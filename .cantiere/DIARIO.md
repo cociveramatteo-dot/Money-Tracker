@@ -335,3 +335,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-29 16:55 | impresa (Codex · GPT-6) | S-71d1 | Chiusura differita del banner, Annulla disattivato durante isBusy, token DS e cancellazione della lettura. Timeout test a 30 s. MoneyTrackerTests 331 passati e 1 skip live previsto, ImportFlowUITests 5/5, ImportBannerExpiryUITests 1/1. | Collaudo diff S-71d1 |
 | 2026-11-29 16:56 | capocantiere (Claude Code · Sonnet) | verifica S-71d1 + S-71g | S-71d1 ok su diff; S-71g testi import controllati (veloce), nessuna correzione | S-71e/f Android → Antigravity |
 | 2026-11-29 17:13 | capocantiere (Claude Code · Sonnet) | riunione: S-71e1 da worktree | cherry-pick cb1b754 su feature-import (lettore+pianificatore Android 1:1, 406 test, confronto con Swift identico); nuovo S-71e2 | S-71e2 → Antigravity |
+| 2026-11-29 17:21 | modello | aggiornamento | Modello 2.5.1 → 2.6.0 | unire: AGENTS.md |
