@@ -47,7 +47,13 @@ nonisolated enum ImportPlanner {
         let accountId: UUID?
     }
 
-    // MARK: - Public API
+    // MARK: - Public Constants & API
+
+    static let fallbackAccountId: UUID = ImportDeterministicUUID.make(
+        namespace: "import-fallback-account",
+        seed: "Importato"
+    )
+    static let defaultCategoryKey: String = "Altro"
 
     static func plan(
         file: ImportFile,
@@ -229,11 +235,18 @@ nonisolated enum ImportPlanner {
             if let existingFallback = synthesizedFallbackAccount {
                 return existingFallback.id
             }
-            let fallbackId = ImportDeterministicUUID.make(namespace: "import-fallback-account", seed: "Importato")
+            let fallbackId = Self.fallbackAccountId
+            let resolvedFallbackName: String
+            if let custom = options.fallbackAccountName?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !custom.isEmpty {
+                resolvedFallbackName = custom
+            } else {
+                resolvedFallbackName = "Importato"
+            }
             let fallback = ImportAccountSnapshot(
                 id: fallbackId,
                 hasExplicitId: true,
-                name: "Importato",
+                name: resolvedFallbackName,
                 type: "Conto Bancario",
                 initialBalance: 0,
                 colorHex: "000000",

@@ -312,7 +312,7 @@ nonisolated struct ImportAppSnapshot: Equatable, Sendable {
 
 // MARK: - Planner Options & Plan Output
 
-nonisolated enum ImportMode: String, Equatable, Sendable {
+nonisolated enum ImportMode: String, Codable, Equatable, Sendable {
     case add
     case replace
 }
@@ -333,19 +333,22 @@ nonisolated struct ImportOptions: Equatable, Sendable {
     var importPossibleDuplicates: Bool
     var accountMappingOverrides: [UUID: ImportAccountMappingTarget]
     var fallbackAccountId: UUID?
+    var fallbackAccountName: String?
 
     init(
         mode: ImportMode = .add,
         conflictResolution: ImportConflictResolution = .keepApp,
         importPossibleDuplicates: Bool = false,
         accountMappingOverrides: [UUID: ImportAccountMappingTarget] = [:],
-        fallbackAccountId: UUID? = nil
+        fallbackAccountId: UUID? = nil,
+        fallbackAccountName: String? = nil
     ) {
         self.mode = mode
         self.conflictResolution = conflictResolution
         self.importPossibleDuplicates = importPossibleDuplicates
         self.accountMappingOverrides = accountMappingOverrides
         self.fallbackAccountId = fallbackAccountId
+        self.fallbackAccountName = fallbackAccountName
     }
 }
 
@@ -356,7 +359,7 @@ nonisolated struct ImportAccountMapping: Equatable, Sendable {
     let createsNewAccount: Bool
 }
 
-nonisolated struct ImportEntityCounts: Equatable, Sendable {
+nonisolated struct ImportEntityCounts: Codable, Equatable, Sendable {
     var accounts: Int = 0
     var categories: Int = 0
     var transactions: Int = 0
