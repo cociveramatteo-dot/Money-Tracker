@@ -1,0 +1,51 @@
+{
+  "accounts": [
+    {
+      "colorHex": "1F7A4D",
+      "createdAt": "2026-01-01T08:00:00Z",
+      "id": "A3000000-0000-4000-8000-000000000001",
+      "initialBalance": 500,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Conto Android",
+      "sortOrder": 0,
+      "type": "Conto Bancario"
+    }
+  ],
+  "app": "Bucktrail",
+  "budgets": [],
+  "categories": [],
+  "currencyCode": "EUR",
+  "exportedAt": "2026-11-29T10:00:00Z",
+  "formatVersion": 2,
+  "goals": [],
+  "platform": "android",
+  "recurringRules": [
+    {
+      "amount": "9.99",
+      "category": "Abbonamenti",
+      "createdAt": "2026-01-01T08:00:00Z",
+      "exceptionsJSON": "{}",
+      "frequency": "mensile",
+      "id": "E3000000-0000-4000-8000-000000000001",
+      "isFixed": true,
+      "name": "Abbonamento Android",
+      "startDate": "2026-01-01T12:00:00Z",
+      "type": "Uscita"
+    }
+  ],
+  "transactions": [
+    {
+      "amount": 19.9,
+      "category": "Cibo",
+      "createdAt": "2026-11-15T12:00:00Z",
+      "date": "2026-11-15T12:00:00Z",
+      "id": "D3000000-0000-4000-8000-000000000001",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "Spesa senza opzionali",
+      "type": "Uscita"
+    }
+  ]
+}
