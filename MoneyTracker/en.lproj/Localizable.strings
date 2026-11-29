@@ -639,3 +639,8 @@
 "In quale categoria?" = "Which category?";
 "Inserisci una descrizione per il movimento" = "Enter a description for the transaction";
 "Da confermare" = "To confirm";
+"+%@ da recuperare" = "+%@ to collect";
+"di cui %@ da recuperare" = "incl. %@ to collect";
+"Crediti da recuperare" = "Amounts to collect";
+"Includi nelle previsioni" = "Include in forecasts";
+"Somma i crediti aperti al saldo atteso e a «A conti fatti»" = "Adds open amounts to collect to expected balance and net total";

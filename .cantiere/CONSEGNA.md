@@ -1,33 +1,32 @@
 # CONSEGNA — MoneyTracker
 
-- **Ultimo turno:** impresa (Antigravity · Gemini) · **2026-11-29 15:02** · ramo `feature-split`
-- **Task:** S-80c · Android logica + Room
+- **Ultimo turno:** impresa (Antigravity · Gemini) · **2026-11-29 15:19** · ramo `feature-split`
+- **Task:** S-80g · iOS consumatori (statistiche, budget, totali, previsione)
 
 ## Fatto
-1. **`03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/SplitMath.kt`** e **`SplitIndex.kt`** — traduzione 1:1 di `MoneyTracker/Splits/*.swift`:
-   - `BigDecimal` ovunque, zero `Double`, tutti i confronti numerici tramite `compareTo`/`signum`, `floor_u` tramite `divide(n, scale, RoundingMode.DOWN)`;
-   - spareggio UUID sempre tramite `toString()` (mai `UUID.compareTo`), verificato esplicitamente con test dedicato su `7fffffff-…` vs `80000000-…`;
-   - insieme unico `usedMoneyTransactionIds` creato in `SplitIndex.build` e condiviso tra tutti gli split nell'ordine stabile `(createdAt, id.toString())` (S-80a1);
-   - resto sotto l'unità con `!includeMe` lasciato su `M` (V30), codec `SplitParticipantCodec` tollerante (chiavi ordinate, `BigDecimal` come stringa, decodifica numerica dal lessema raw senza `Double`, limiti 50 partecipanti / 64 KiB).
-2. **Entità Room, adattatori e schema v4**:
-   - `data/Entities.kt`: `SplitEntity` (`splits`, indice unico `expenseTransactionId`, nessuna FK, factory `fromParticipants` via `SplitParticipantCodec.encode`), `SplitPaymentEntity` (`split_payments`, indice `splitId`, `amount: String` decimale esatto, nessuna FK) e adattatori `toSplitTxSnapshot()` / `toSnapshot()`.
-   - `BucktrailDatabase.kt`: versione `3 → 4` con `SplitEntity` e `SplitPaymentEntity`; generato e tracciato `app/schemas/com.bucktrail.android.BucktrailDatabase/4.json`.
-   - `data/Dao.kt`: CRUD/query per `splits` e `split_payments`, e `clearLocalData()` aggiornato per eliminare anche `split_payments` e `splits` (copre sia logout `RoomLocalStore.clear()` sia reset demo `replaceWithDemo()`).
-   - `data/Migrations.kt` e `BucktrailApplication.kt`: `Migration3To4` solo additiva (`CREATE TABLE`/`CREATE INDEX`), registrata sia su `database` sia su `demoDatabase`.
-3. **Vettori condivisi e test**:
-   - `app/src/test/resources/split-vectors.json`: copia byte-per-byte di `MoneyTrackerTests/Fixtures/split-vectors.json` (30 vettori V01–V30, `cmp` 0 differenze, SHA-256 `c99c8f26b40989dec80b1d78681a1277661318c7e217728b3b77c37b5a8491a7`).
-   - `domain/SplitMathTest.kt`: esegue tutti i 30 vettori condivisi, riscontro esatto mockup S-80m, codec, limite 50/51, spareggio UUID unsigned, adattatori Room e 1000 casi di proprietà a seme fisso (I2 non tautologico, I3, I4, I7, I9).
-   - `data/Migration3To4Test.kt` (JVM + SQLite JDBC reale): carica `schemas/3.json`, popola tutte le 6 tabelle v3, esegue `Migration3To4.run`, verifica conteggi e importi 100% identici prima/dopo, corrispondenza esatta SQL con `schemas/4.json`, vincolo `UNIQUE(expenseTransactionId)` e pulizia delle nuove tabelle.
-   - `androidTest/.../data/Migration3To4InstrumentedTest.kt` (`MigrationTestHelper` Room, `androidx.room:room-testing:2.7.2` in `app/build.gradle.kts`): migrazione validata 3→4 contro `4.json`, persistenza DAO e `clearLocalData()`.
+1. **Cache a impronta e punto unico `SplitIndex` (`MoneyTracker/Models/SplitSnapshotAdapter.swift`, `MoneyTracker/Views/SplitConsumers.swift`)**:
+   - `SplitIndexCache` (caso 52): impronta su valuta, split, incassi e soli movimenti effettivamente referenziati; fast path O(1) con zero split (`SplitIndex.empty`, `buildCount == 0`); nessuna scansione o ricostruzione sui render non legati ai dati.
+   - `SplitPreferences` (`splits.includeInForecast`, default `true` anche quando assente da `UserDefaults`, §6.8) ed estensioni di comodità su `SplitIndex` (`statsAmount(of:)`, `isSplitExpense(_:)`, `isReimbursement(_:)` per `Transaction`, lasciando `MoneyTracker/Splits/` puro senza SwiftData).
+   - `SplitConsumers`: calcoli puri in `Decimal` condivisi fra viste e test (`monthStatistics`, `monthlyTrendDecimals`, `prevMonthSpent`, `budgetSpent`, `monthlyFixedTotals`, `habits`, `forecastWithCredits`).
+2. **Tutti i consumatori della tabella §8 (da Statistiche a E se)**:
+   - **Statistiche** (`Views/StatisticsView.swift`): totali mese, categorie (omette eventuali categorie a 0 € generate da split `!includeMe` aperti), trend 6M/12M e mese precedente tramite `SplitIndex.statsAmount`.
+   - **Budget e notifiche** (`Views/PianificaView.swift`, `Views/BudgetView.swift` `BudgetHistorySheet`, `Domain/NotificationManager.swift`): `spent` via `SplitIndex.statsAmount`; `SystemNotificationManager.checkBudgets` delega a `budgetAlerts(context:forMonth:)` caricando gli incassi e i movimenti collegati anche di mesi diversi quando esistono split (A3 / D3), con fast path `.empty` quando non ci sono split.
+   - **Totali Movimenti** (`Views/MovementSectionTotals.swift`, `Views/MovementListLayout.swift`, `Views/TransactionsView.swift`): `MovementSectionTotals.compute(..., splitIndex:)` (default `.empty`, firme esistenti intatte) e totali delle intestazioni giornaliere via `signedStatsAmount(using:)` (coerenti al centesimo con mockup 04: `−23,34 €` e `−100,00 €`).
+   - **Fisse del mese** (`Views/DashboardView.swift`): spese ed entrate fisse del mese tramite `SplitIndex.statsAmount` (Q1).
+   - **Abitudini** (`Views/HabitsView.swift`, `Views/RecurringSeriesDetailView.swift`): usa `SplitConsumers.habits(from:splitIndex:)` senza toccare `Domain/RecurringSeriesDetector.swift` (rimborsi senza eccedenza esclusi dal rilevamento; totali/media/ultimo calcolati su `statsAmount`).
+   - **Previsione Home / Conti / E se + Impostazione** (§4.6, §6.3, §6.8):
+     - `HomeHeroCard.swift` + `DashboardView.swift`: saldo atteso = `trail.expectedBalance + appliedCredits` con pillola tratteggiata ambra `person.2.fill` + `+%@ da recuperare` coerente con i mockup approvati `05/06 Home` (rispetta `hideBalance` e Dynamic Type AX-XL); `BalanceTrail`, saldo attuale e carte conto invariati.
+     - `AccountsView.swift`: intestazione «A conti fatti» = `Σ conti + appliedCredits` con sottoriga `di cui %@ da recuperare`; `MonthlyPlannedBalance` e «→» dei singoli conti invariati (A8).
+     - `WhatIfScenario.swift` + `WhatIfView.swift`: la baseline `"all"` include `appliedCredits` (con nota `di cui %@ da recuperare` quando > 0), mentre i singoli conti non includono crediti (A8).
+     - `SettingsView.swift`: sezione «Crediti da recuperare» con toggle «Includi nelle previsioni» legato a `splits.includeInForecast` (default `true`).
+3. **Localizzazione e test**:
+   - Aggiunte le 5 nuove chiavi in tutti i 7 `Localizable.strings` (`it`, `en`, `de`, `es`, `fr`, `ja`, `zh-Hans`), tutte valide con `plutil -lint`.
+   - Nuovo `MoneyTrackerTests/SplitConsumersTests.swift`: golden test I5 sul dataset completo di `DemoDataSeeder` (zero split = numeri identici in ogni consumatore), test I6 (setting ON/OFF, conto escluso A8, pianificato mese futuro caso 25, saldo/curva/«→» intatti, `SplitPreferences`), un test per ogni consumatore (Statistiche + D3, Budget + `NotificationManager.budgetAlerts` cross-mese, Totali Movimenti + riscontro mockup 04, Fisse del mese, Abitudini), test cache a impronta caso 52, verifica 7 lingue.
 
 ## Verifiche
-- `ANDROID_HOME=~/Library/Android/sdk ./gradlew assembleDebug lintDebug testDebugUnitTest compileDebugAndroidTestKotlin` → **BUILD SUCCESSFUL**, **380 test JVM in 67 suite** (`failures=0, errors=0, skipped=0`), 0 nuovi warning.
-- `cmp MoneyTrackerTests/Fixtures/split-vectors.json 03_CODICE/bucktrail-android/app/src/test/resources/split-vectors.json` → exit 0 (identici).
-- Nessuna UI, nessuna sync, nessun test esistente modificato.
+- `xcodebuild test -project MoneyTracker.xcodeproj -scheme MoneyTracker -destination 'platform=iOS Simulator,id=37445D1E-DEF7-4A32-9A39-EA9EACCA3E48' -skip-testing:MoneyTrackerUITests` (intero target `MoneyTrackerTests`, senza `-only-testing`): **`** TEST SUCCEEDED **`**, **287 test in 64 suite** (1 XCTest `TwoDeviceLiveSyncTests` skipped), 0 errori, 0 nuovi warning.
+- `plutil -lint MoneyTracker/*.lproj/Localizable.strings` → OK su tutte le 7 lingue.
+- `git diff --check` pulito; nessun file protetto (`Transaction`, `Account`, `AccountBalanceCache`, `BalanceTrail`, ricorrenze, `Auth`, `Intents`, `Sync`, `MonthlyPlannedBalance`, `Export`) né test esistente modificato; nessun `preferredColorScheme`.
 
-## Note per i prossimi task
-- `Migration3To4InstrumentedTest` (`MigrationTestHelper`) è compilato e verificato con `compileDebugAndroidTestKotlin` (non eseguito su emulatore in questo turno perché il gate richiesto era `assembleDebug lintDebug testDebugUnitTest`; eseguibile in S-80s o su emulatore).
-- Nota per **S-80f** (Android sync): `splits(expenseTransactionId)` ha indice `UNIQUE` come da progetto §3.2; in fase di pull S-80f dovrà gestire eventuali conflitti duplicati remoti (caso 51) scegliendo il più vecchio `(createdAt, id)` o allineando la strategia di persistenza.
-
-## Prossimo
-- Collaudo indipendente di **S-80c**, poi **S-80d** (SQL Supabase → architetto Claude Opus + `fake-supabase.py` → Antigravity).
+## Aperto / Prossimo
+- Collaudo indipendente di **S-80g** (poi **S-80c1** o **S-80h** Android consumatori).

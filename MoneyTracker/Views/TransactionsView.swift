@@ -12,13 +12,17 @@ enum TxFilter: String, CaseIterable {
 
 struct TransactionsView: View {
     @Query private var rules: [RecurringRule]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
     @State private var recurrenceSelection: RecurrenceSelection?
 
     @State private var occurrenceCache = RecurrencePresentationCache()
     @State private var overdueCache = OverduePlannedMovements.FilteredCache()
+    @State private var splitIndexCache = SplitIndexCache()
     @State private var projectionDay = Calendar.current.startOfDay(for: Date())
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hideBalance") private var hideBalance: Bool = false
+    @AppStorage("currencyCode") private var currencyCode: String = "EUR"
 
     private var isFutureMonth: Bool {
         let calendar = Calendar(identifier: .gregorian)
@@ -314,14 +318,19 @@ struct TransactionsView: View {
         return day.dayMonthFormatted
     }
 
-    private func groupHeader(_ title: String, items: [MovementListItem], planned: Bool = false) -> some View {
+    private func groupHeader(
+        _ title: String,
+        items: [MovementListItem],
+        splitIndex: SplitIndex,
+        planned: Bool = false
+    ) -> some View {
         HStack {
             Text(title)
                 .font(DS.Typo.secondary)
                 .fontWeight(.semibold)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             Spacer(minLength: DS.Space.s)
-            Text(items.reduce(Decimal.zero) { $0 + $1.signedAmount }.currencyFormatted)
+            Text(items.reduce(Decimal.zero) { $0 + $1.signedStatsAmount(using: splitIndex) }.currencyFormatted)
                 .font(DS.Typo.rowAmount)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
@@ -348,8 +357,14 @@ struct TransactionsView: View {
     }
 
     private func movementList(_ snapshot: [Transaction], virtual: [Occurrence], overdue: [Transaction]) -> some View {
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: all,
+            currencyCode: currencyCode
+        )
         let layout = MovementListLayout.make(real: snapshot, virtual: virtual, isFutureMonth: isFutureMonth)
-        let totals = MovementSectionTotals.compute(real: snapshot, virtual: virtual)
+        let totals = MovementSectionTotals.compute(real: snapshot, virtual: virtual, splitIndex: splitIndex)
         let ruleIDs = Set(rules.map { $0.id.uuidString })
         return List {
             if !overdue.isEmpty {
@@ -371,7 +386,7 @@ struct TransactionsView: View {
                         listItemRow(item, ruleIDs: ruleIDs, isFirst: item.id == layout.planned.first?.id, isLast: item.id == layout.planned.last?.id)
                     }
                 } header: {
-                    groupHeader(NSLocalizedString("In arrivo · pianificati", comment: ""), items: layout.planned, planned: true)
+                    groupHeader(NSLocalizedString("In arrivo · pianificati", comment: ""), items: layout.planned, splitIndex: splitIndex, planned: true)
                 }
                 .listSectionSeparator(.hidden)
             }
@@ -381,7 +396,7 @@ struct TransactionsView: View {
                         listItemRow(item, ruleIDs: ruleIDs, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
                     }
                 } header: {
-                    groupHeader(dayTitle(group.day), items: group.items)
+                    groupHeader(dayTitle(group.day), items: group.items, splitIndex: splitIndex)
                 }
                 .listSectionSeparator(.hidden)
             }

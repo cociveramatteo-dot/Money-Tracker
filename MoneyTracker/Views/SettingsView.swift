@@ -88,6 +88,7 @@ struct SettingsView: View {
     @AppStorage("appLockEnabled")        private var appLockEnabled:       Bool = false
     @AppStorage("showFixedExpensesTotal") private var showFixedExpensesTotal: Bool = true
     @AppStorage("showFixedIncomeTotal")   private var showFixedIncomeTotal:   Bool = true
+    @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
 
     // Letto una volta: cambia solo se l'utente aggiunge/rimuove Face ID o il codice
     // dispositivo mentre l'app è aperta, caso limite non ricontrollato ad ogni render.
@@ -328,6 +329,27 @@ struct SettingsView: View {
                             Toggle("", isOn: $showFixedIncomeTotal)
                                 .tint(DS.ink)
                                 .labelsHidden()
+                        }
+                    }
+
+                    ThinDivider()
+
+                    VStack(alignment: .leading, spacing: DS.Space.l) {
+                        SectionLabel(text: "Crediti da recuperare")
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Includi nelle previsioni")
+                                    .scaledFont(size: 15)
+                                    .foregroundStyle(DS.ink)
+                                Text("Somma i crediti aperti al saldo atteso e a «A conti fatti»")
+                                    .scaledFont(size: 11)
+                                    .foregroundStyle(DS.smoke)
+                            }
+                            Spacer()
+                            Toggle("", isOn: $includeSplitsInForecast)
+                                .tint(DS.ink)
+                                .labelsHidden()
+                                .accessibilityIdentifier("toggle_splitsIncludeInForecast")
                         }
                     }
 

@@ -641,3 +641,8 @@
 "In quale categoria?" = "选择哪个类别？";
 "Inserisci una descrizione per il movimento" = "请输入交易描述";
 "Da confermare" = "待确认";
+"+%@ da recuperare" = "+%@ 待收回";
+"di cui %@ da recuperare" = "其中 %@ 待收回";
+"Crediti da recuperare" = "待收回金额";
+"Includi nelle previsioni" = "计入预测";
+"Somma i crediti aperti al saldo atteso e a «A conti fatti»" = "将待收回金额计入预计余额和最终合计";

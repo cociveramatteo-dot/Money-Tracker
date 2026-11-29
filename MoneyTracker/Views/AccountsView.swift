@@ -3,16 +3,22 @@ import SwiftData
 
 struct AccountsView: View {
     @Query private var accounts: [Account]
+    @Query private var transactions: [Transaction]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Binding var showAdd: Bool
     @AppStorage("hideBalance") private var hideBalance: Bool = false
+    @AppStorage("currencyCode") private var currencyCode: String = "EUR"
+    @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
     @State private var editing: Account?           = nil
     @State private var showSettings               = false
     @State private var accountToDelete: Account?  = nil
     @State private var showArchived = false
     @State private var projectionDay = Calendar.current.startOfDay(for: Date())
     @State private var expectedBalanceCache = MonthlyPlannedBalance.Cache()
+    @State private var splitIndexCache = SplitIndexCache()
     private var partitioned: (active: [Account], archived: [Account]) {
         var active:   [Account] = []
         var archived: [Account] = []
@@ -44,7 +50,22 @@ struct AccountsView: View {
 
     var body: some View {
         let expectedByID = expectedBalanceCache.expectedByAccountID(for: accounts, day: projectionDay)
-        let totalFuture = included.reduce(Decimal(0)) { $0 + (expectedByID[$1.persistentModelID] ?? $1.currentBalance) }
+        let baseTotalFuture = included.reduce(Decimal(0)) { $0 + (expectedByID[$1.persistentModelID] ?? $1.currentBalance) }
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            currencyCode: currencyCode
+        )
+        let forecast = SplitConsumers.forecastWithCredits(
+            baseExpected: baseTotalFuture,
+            splitIndex: splitIndex,
+            includedAccountIds: Set(included.map(\.id)),
+            projectionDay: projectionDay,
+            includeInForecast: includeSplitsInForecast
+        )
+        let totalFuture = forecast.totalExpected
+        let appliedCredits = forecast.appliedCredits
         NavigationStack {
             List {
                 HStack {
@@ -72,7 +93,23 @@ struct AccountsView: View {
                         Text(hideBalance ? "• • •" : totalFuture.currencyFormatted)
                             .font(DS.Typo.rowAmount).foregroundStyle(DS.heroPlanned)
                             .lineLimit(1).minimumScaleFactor(0.7)
+                            .accessibilityIdentifier("accounts_expectedTotal")
                     }.padding(.top, 8)
+                    if appliedCredits > 0 {
+                        let creditText = hideBalance ? "• • •" : appliedCredits.currencyFormatted
+                        HStack(spacing: 5) {
+                            Image(systemName: "person.2.fill")
+                                .scaledFont(size: 11)
+                                .accessibilityHidden(true)
+                            Text(String(format: NSLocalizedString("di cui %@ da recuperare", comment: "Accounts open credits subtitle"), creditText))
+                                .font(DS.Typo.caption)
+                                .monospacedDigit()
+                        }
+                        .foregroundStyle(DS.heroPlanned)
+                        .padding(.top, 2)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("accounts_openCredits")
+                    }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 18)
                 .background(DS.hero, in: RoundedRectangle(cornerRadius: 24))

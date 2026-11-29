@@ -313,6 +313,19 @@ struct WhatIfView: View {
                     nowID: "whatIf.result.end.now",
                     withID: "whatIf.result.end.with"
                 )
+                if activeBaseline.openCredits > 0 {
+                    HStack(spacing: 5) {
+                        Image(systemName: "person.2.fill")
+                            .scaledFont(size: 11)
+                            .accessibilityHidden(true)
+                        Text(String(format: NSLocalizedString("di cui %@ da recuperare", comment: "What-if open credits note"), money(activeBaseline.openCredits)))
+                            .font(DS.Typo.caption)
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(DS.plannedText)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("whatIf.result.openCredits")
+                }
                 ThinDivider()
                 HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                     Text("Differenza totale")

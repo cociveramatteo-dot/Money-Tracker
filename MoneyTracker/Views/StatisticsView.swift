@@ -4,60 +4,40 @@ import Charts
 
 struct StatisticsView: View {
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var transactions: [Transaction]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage("currencyCode") private var currencyCode: String = "EUR"
     @State private var selectedMonth = Date()
     @State private var trendMonths: Int = 6   // toggle 6 / 12
-    // MARK: - Data per il mese selezionato
-
-    private var monthPartitioned: (expenses: [Transaction], incomeTotal: Decimal) {
-        var expenses: [Transaction] = []
-        var incomeTotal = Decimal(0)
-        // !isTransfer: spostare soldi tra i propri conti non è una spesa né un'entrata
-        // reale — includerli gonfierebbe uscite/entrate con importi che si annullano
-        // a vicenda nel totale complessivo (vedi anche NotificationManager.checkBudgets).
-        for t in transactions where t.isDone && !t.isTransfer && t.date.isSameMonth(as: selectedMonth) {
-            if t.transactionType == .uscita  { expenses.append(t) }
-            else                             { incomeTotal += t.amount }
-        }
-        return (expenses, incomeTotal)
-    }
-
-    // Spese raggruppate per categoria (ordinate per importo).
-    // Funzione invece di computed var: riceve le spese già estratte da monthPartitioned,
-    // evitando di richiamare monthPartitioned una terza volta (PERF-03).
-    private func buildCategoryData(from expenses: [Transaction]) -> [CategoryStat] {
-        var dict: [String: (icon: String, amount: Decimal)] = [:]
-        for t in expenses {
-            let cur = dict[t.category] ?? (t.categoryIcon, 0)
-            dict[t.category] = (cur.icon, cur.amount + t.amount)
-        }
-        return dict.map { CategoryStat(name: $0.key, icon: $0.value.icon, amount: $0.value.amount) }
-            .sorted { $0.amount > $1.amount }
-    }
+    @State private var splitIndexCache = SplitIndexCache()
 
     // MonthStat resta in Double: alimenta Swift Charts (BarMark/LineMark), che richiede
     // un tipo Plottable — Decimal non conforma. La somma avviene comunque in Decimal,
     // convertita a Double solo alla fine (asDouble), non nei modelli.
-    private func monthlyTrend(byMonth: [Date: [Transaction]]) -> [MonthStat] {
-        let cal = Calendar.current
-        return (0..<trendMonths).reversed().compactMap { offset -> MonthStat? in
-            guard let month = cal.date(byAdding: .month, value: -offset, to: selectedMonth) else { return nil }
-            let key      = cal.dateInterval(of: .month, for: month)?.start ?? month
-            let ts       = byMonth[key] ?? []
-            let expenses = ts.filter { $0.transactionType == .uscita  }.reduce(Decimal(0)) { $0 + $1.amount }
-            let income   = ts.filter { $0.transactionType == .entrata }.reduce(Decimal(0)) { $0 + $1.amount }
-            return MonthStat(label: month.shortMonthFormatted, expenses: expenses.asDouble, income: income.asDouble, date: month)
+    private func monthlyTrend(byMonth: [Date: [Transaction]], splitIndex: SplitIndex) -> [MonthStat] {
+        SplitConsumers.monthlyTrendDecimals(
+            byMonth: byMonth,
+            selectedMonth: selectedMonth,
+            monthsCount: trendMonths,
+            splitIndex: splitIndex
+        ).map { point in
+            MonthStat(
+                label: point.date.shortMonthFormatted,
+                expenses: point.expenses.asDouble,
+                income: point.income.asDouble,
+                date: point.date
+            )
         }
     }
 
-    private func prevMonthSpent(byMonth: [Date: [Transaction]]) -> Decimal {
-        let cal = Calendar.current
-        guard let prev = cal.date(byAdding: .month, value: -1, to: selectedMonth) else { return 0 }
-        let key = cal.dateInterval(of: .month, for: prev)?.start ?? prev
-        return (byMonth[key] ?? [])
-            .filter { $0.transactionType == .uscita }
-            .reduce(Decimal(0)) { $0 + $1.amount }
+    private func prevMonthSpent(byMonth: [Date: [Transaction]], splitIndex: SplitIndex) -> Decimal {
+        SplitConsumers.prevMonthSpent(
+            byMonth: byMonth,
+            selectedMonth: selectedMonth,
+            splitIndex: splitIndex
+        )
     }
 
     // MARK: - Cached byMonth dictionary (PERF-02)
@@ -102,7 +82,13 @@ struct StatisticsView: View {
                 isTransfer: $0.isTransfer,
                 category:   $0.category
             ) }
-        let prevSpent = prevMonthSpent(byMonth: cachedByMonth)
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            currencyCode: currencyCode
+        )
+        let prevSpent = prevMonthSpent(byMonth: cachedByMonth, splitIndex: splitIndex)
         let month     = selectedMonth
 
         Task.detached(priority: .userInitiated) {
@@ -121,16 +107,19 @@ struct StatisticsView: View {
     // MARK: - Body
 
     var body: some View {
-        // PERF-03: monthPartitioned scansiona transactions una sola volta.
-        // In precedenza era chiamato indirettamente da monthExpenses (×2) e monthIncome (×1),
-        // producendo tre O(n) scan per ogni render del body.
-        let mp           = monthPartitioned
-        let monthExpenses = mp.expenses
-        let monthIncome   = mp.incomeTotal
-        let monthSpent    = monthExpenses.reduce(Decimal(0)) { $0 + $1.amount }
-        let categoryData  = buildCategoryData(from: monthExpenses)
-        let byMonth      = cachedByMonth           // O(1) — dict already built in rebuildByMonth()
-        let trend        = monthlyTrend(byMonth: byMonth)
+        // PERF-03 / caso 52: SplitIndex in cache a impronta e singola scansione del mese.
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            currencyCode: currencyCode
+        )
+        let summary       = SplitConsumers.monthStatistics(transactions: transactions, month: selectedMonth, splitIndex: splitIndex)
+        let monthIncome   = summary.income
+        let monthSpent    = summary.expenses
+        let categoryData  = summary.categories.map { CategoryStat(name: $0.name, icon: $0.icon, amount: $0.amount) }
+        let byMonth       = cachedByMonth           // O(1) — dict already built in rebuildByMonth()
+        let trend         = monthlyTrend(byMonth: byMonth, splitIndex: splitIndex)
         return NavigationStack {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {

@@ -638,3 +638,8 @@
 "In quale categoria?" = "Welche Kategorie?";
 "Inserisci una descrizione per il movimento" = "Gib eine Beschreibung für die Bewegung ein";
 "Da confermare" = "Zu bestätigen";
+"+%@ da recuperare" = "+%@ offen";
+"di cui %@ da recuperare" = "davon %@ offen";
+"Crediti da recuperare" = "Offene Beträge";
+"Includi nelle previsioni" = "In Prognosen einbeziehen";
+"Somma i crediti aperti al saldo atteso e a «A conti fatti»" = "Addiert offene Beträge zum erwarteten Saldo und Gesamtergebnis";

@@ -282,6 +282,7 @@ struct AddBudgetView: View {
 struct BudgetHistorySheet: View {
     let budgets: [Budget]
     let transactions: [Transaction]
+    let splitIndex: SplitIndex
 
     private let months: [Date]
 
@@ -292,9 +293,10 @@ struct BudgetHistorySheet: View {
     // ad ogni render, invece che una volta sola alla creazione della view.
     private let cachedOutflowsByMonth: [Date: [Transaction]]
 
-    init(budgets: [Budget], transactions: [Transaction]) {
+    init(budgets: [Budget], transactions: [Transaction], splitIndex: SplitIndex = .empty) {
         self.budgets = budgets
         self.transactions = transactions
+        self.splitIndex = splitIndex
 
         let cal = Calendar.current
         let months: [Date] = (0..<6).reversed().compactMap { offset in
@@ -328,13 +330,7 @@ struct BudgetHistorySheet: View {
     ) -> Decimal {
         let key      = Calendar.current.dateInterval(of: .month, for: month)?.start ?? month
         let outflows = precomputed[key] ?? []
-        let cats: Set<String> = budget.category == "Tutti"
-            ? []
-            : Set(budget.category.split(separator: ",").map(String.init))
-        return outflows.filter {
-            (cats.isEmpty || cats.contains($0.category))
-            && (budget.account == nil || $0.account?.id == budget.account?.id)
-        }.reduce(Decimal(0)) { $0 + $1.amount }
+        return SplitConsumers.budgetSpent(for: budget, outflows: outflows, splitIndex: splitIndex)
     }
 
     var body: some View {

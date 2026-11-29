@@ -5,11 +5,15 @@ import SwiftData
 struct HabitsView: View {
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var all: [Transaction]
     @Query(sort: \Category.sortOrder) private var categories: [Category]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
+    @AppStorage("currencyCode") private var currencyCode: String = "EUR"
 
     @State private var searchQuery = ""
     @State private var selectedCategory = ""
     @State private var selectedSeries: RecurringSeries? = nil
     @State private var seriesCache = SeriesCache()
+    @State private var splitIndexCache = SplitIndexCache()
 
     private final class SeriesCache {
         var fingerprint: Int?
@@ -17,7 +21,16 @@ struct HabitsView: View {
     }
 
     private func detectedSeries() -> [RecurringSeries] {
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: all,
+            currencyCode: currencyCode
+        )
         var hasher = Hasher()
+        hasher.combine(currencyCode)
+        hasher.combine(splitIndexCache.buildCount)
+        hasher.combine(splits.isEmpty)
         for t in all {
             hasher.combine(t.id); hasher.combine(t.name); hasher.combine(t.category)
             hasher.combine(t.type); hasher.combine(t.date); hasher.combine(t.amount)
@@ -26,7 +39,7 @@ struct HabitsView: View {
         }
         let fingerprint = hasher.finalize()
         if seriesCache.fingerprint != fingerprint {
-            seriesCache.value = RecurringSeriesDetector.detect(from: all)
+            seriesCache.value = SplitConsumers.habits(from: all, splitIndex: splitIndex)
             seriesCache.fingerprint = fingerprint
         }
         return seriesCache.value

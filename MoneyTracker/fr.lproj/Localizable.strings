@@ -640,3 +640,8 @@
 "In quale categoria?" = "Dans quelle catégorie ?";
 "Inserisci una descrizione per il movimento" = "Saisis une description pour l'opération";
 "Da confermare" = "À confirmer";
+"+%@ da recuperare" = "+%@ à récupérer";
+"di cui %@ da recuperare" = "dont %@ à récupérer";
+"Crediti da recuperare" = "Crédits à récupérer";
+"Includi nelle previsioni" = "Inclure dans les prévisions";
+"Somma i crediti aperti al saldo atteso e a «A conti fatti»" = "Ajoute les crédits ouverts au solde prévu et au total net";

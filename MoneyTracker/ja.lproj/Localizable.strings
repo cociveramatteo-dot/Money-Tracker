@@ -638,3 +638,8 @@
 "In quale categoria?" = "どのカテゴリですか？";
 "Inserisci una descrizione per il movimento" = "取引の説明を入力してください";
 "Da confermare" = "確認待ち";
+"+%@ da recuperare" = "+%@ 回収予定";
+"di cui %@ da recuperare" = "うち %@ 回収予定";
+"Crediti da recuperare" = "回収予定の金額";
+"Includi nelle previsioni" = "見込みに含める";
+"Somma i crediti aperti al saldo atteso e a «A conti fatti»" = "未回収の金額を見込み残高と最終見込みに加えます";

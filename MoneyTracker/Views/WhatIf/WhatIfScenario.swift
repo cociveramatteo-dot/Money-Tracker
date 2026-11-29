@@ -6,13 +6,23 @@ struct WhatIfBaseline: Identifiable, Equatable {
     let today: Decimal
     let endOfMonth: Decimal
     let isExcludedFromTotal: Bool
+    /// Crediti aperti già inclusi in `endOfMonth` (solo sul totale «Tutti» se impostazione accesa, §4.6 / A8).
+    let openCredits: Decimal
 
-    init(id: String, name: String?, today: Decimal, endOfMonth: Decimal, isExcludedFromTotal: Bool = false) {
+    init(
+        id: String,
+        name: String?,
+        today: Decimal,
+        endOfMonth: Decimal,
+        isExcludedFromTotal: Bool = false,
+        openCredits: Decimal = 0
+    ) {
         self.id = id
         self.name = name
         self.today = today
         self.endOfMonth = endOfMonth
         self.isExcludedFromTotal = isExcludedFromTotal
+        self.openCredits = openCredits
     }
 }
 

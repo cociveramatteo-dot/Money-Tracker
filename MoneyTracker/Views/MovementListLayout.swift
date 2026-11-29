@@ -45,6 +45,18 @@ enum MovementListItem: Identifiable {
         }
     }
 
+    /// Importo con segno tramite `SplitIndex.statsAmount` (Q1 / mockup 04 Movimenti).
+    func signedStatsAmount(using splitIndex: SplitIndex) -> Decimal {
+        switch self {
+        case .real(let t):
+            guard !t.isTransfer else { return .zero }
+            let amount = splitIndex.statsAmount(of: t)
+            return t.transactionType == .entrata ? amount : -amount
+        case .virtual(let o):
+            return TransactionType(rawValue: o.type) == .entrata ? o.amount : -o.amount
+        }
+    }
+
     var isPlanned: Bool {
         switch self {
         case .real(let t): return !t.isDone

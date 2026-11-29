@@ -638,3 +638,8 @@
 "In quale categoria?" = "¿En qué categoría?";
 "Inserisci una descrizione per il movimento" = "Introduce una descripción para el movimiento";
 "Da confermare" = "Por confirmar";
+"+%@ da recuperare" = "+%@ por cobrar";
+"di cui %@ da recuperare" = "de los cuales %@ por cobrar";
+"Crediti da recuperare" = "Créditos por cobrar";
+"Includi nelle previsioni" = "Incluir en las previsiones";
+"Somma i crediti aperti al saldo atteso e a «A conti fatti»" = "Suma los créditos abiertos al saldo previsto y al total neto";

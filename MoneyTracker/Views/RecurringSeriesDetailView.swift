@@ -11,13 +11,23 @@ struct RecurringSeriesDetailView: View {
     let seriesID: String
 
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var all: [Transaction]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("currencyCode") private var currencyCode: String = "EUR"
 
     @State private var editing: Transaction? = nil
+    @State private var splitIndexCache = SplitIndexCache()
 
     private var series: RecurringSeries? {
-        RecurringSeriesDetector.detect(from: all).first { $0.id == seriesID }
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: all,
+            currencyCode: currencyCode
+        )
+        return SplitConsumers.habits(from: all, splitIndex: splitIndex).first { $0.id == seriesID }
     }
 
     var body: some View {

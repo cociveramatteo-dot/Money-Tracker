@@ -6,6 +6,8 @@ struct DashboardView: View {
     // fetchLimit non è un parametro init di FetchDescriptor (è una var post-init).
     // recentNormal applica .prefix(4) client-side; il dataset dashboard è comunque piccolo.
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var transactions: [Transaction]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Binding var showAdd: Bool
@@ -13,6 +15,8 @@ struct DashboardView: View {
     var goToTab: (Int) -> Void = { _ in }
 
     @AppStorage("hideBalance")              private var hideBalance: Bool   = false
+    @AppStorage("currencyCode")             private var currencyCode: String = "EUR"
+    @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
     @AppStorage("homeAccountOrderedShown") private var homeAccountOrderedShown: String = ""
     @AppStorage("showFixedExpensesTotal")  private var showFixedExpensesTotal: Bool = true
     @AppStorage("showFixedIncomeTotal")    private var showFixedIncomeTotal:   Bool = true
@@ -63,17 +67,13 @@ struct DashboardView: View {
 
     // Voci fisse del mese corrente, a prescindere da isDone (l'utente vuole
     // sapere quanto spende/incassa di fisso ogni mese anche se non ancora
-    // pagato/ricevuto).
-    private var monthlyFixedExpensesTotal: Decimal {
-        transactions
-            .filter { $0.isFixed && !$0.isTransfer && $0.transactionType == .uscita && $0.date.isSameMonth(as: Date()) }
-            .reduce(0) { $0 + $1.amount }
-    }
-
-    private var monthlyFixedIncomeTotal: Decimal {
-        transactions
-            .filter { $0.isFixed && !$0.isTransfer && $0.transactionType == .entrata && $0.date.isSameMonth(as: Date()) }
-            .reduce(0) { $0 + $1.amount }
+    // pagato/ricevuto). Usa `SplitIndex.statsAmount` (Q1 / §8).
+    private func monthlyFixedTotals(splitIndex: SplitIndex) -> SplitConsumers.FixedTotals {
+        SplitConsumers.monthlyFixedTotals(
+            transactions: transactions,
+            referenceDate: projectionDay,
+            splitIndex: splitIndex
+        )
     }
 
     private func money(_ value: Decimal) -> String {
@@ -90,6 +90,7 @@ struct DashboardView: View {
     }
     @State private var projectionCache = ProjectionCache()
     @State private var overdueCache = OverduePlannedMovements.ListCache()
+    @State private var splitIndexCache = SplitIndexCache()
 
     /// Impronta di TUTTO ciò che `buildMonthlyProjection` legge: se non cambia, il risultato è identico.
     private func projectionFingerprint() -> Int {
@@ -154,13 +155,27 @@ struct DashboardView: View {
     var body: some View {
         let projection = monthlyProjection()
         let overduePlanned = overdueCache.list(from: transactions, relativeTo: projectionDay)
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            currencyCode: currencyCode
+        )
+        let includedAccountIDs = Set(includedAccounts.map(\.id))
+        let forecast = SplitConsumers.forecastWithCredits(
+            baseExpected: trail?.expectedBalance ?? totalCurrent,
+            splitIndex: splitIndex,
+            includedAccountIds: includedAccountIDs,
+            projectionDay: projectionDay,
+            includeInForecast: includeSplitsInForecast
+        )
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
-                    saldoHeroSection
+                    saldoHeroSection(appliedCredits: forecast.appliedCredits)
                     contiSection(plannedByAccount: projection.plannedByAccount)
-                    fisseDelMeseSection
+                    fisseDelMeseSection(splitIndex: splitIndex)
                     daConfermareSection(overduePlanned)
                     ultimiMovimentiSection
                     // Lascia scorrere anche l’ultimo importo sopra il pulsante + flottante.
@@ -185,7 +200,12 @@ struct DashboardView: View {
                 refreshProjectionDay()
             }
             .sheet(isPresented: $showSettings)     { SettingsView() }
-            .sheet(isPresented: $showWhatIf)       { WhatIfView(baselines: whatIfBaselines(plannedByAccount: projection.plannedByAccount)) }
+            .sheet(isPresented: $showWhatIf)       {
+                WhatIfView(baselines: whatIfBaselines(
+                    plannedByAccount: projection.plannedByAccount,
+                    appliedCredits: forecast.appliedCredits
+                ))
+            }
             .sheet(item: $editingTransaction)       { AddTransactionView(editing: $0) }
             .sheet(isPresented: $showAccountOrder)  {
                 HomeAccountOrderSheet(
@@ -223,10 +243,15 @@ struct DashboardView: View {
         .padding(.bottom, DS.Space.m)
     }
 
-    private func whatIfBaselines(plannedByAccount: [PersistentIdentifier: Decimal]) -> [WhatIfBaseline] {
+    private func whatIfBaselines(
+        plannedByAccount: [PersistentIdentifier: Decimal],
+        appliedCredits: Decimal
+    ) -> [WhatIfBaseline] {
         let allBaseline = WhatIfBaseline(
             id: "all", name: nil,
-            today: totalCurrent, endOfMonth: trail?.expectedBalance ?? totalCurrent
+            today: totalCurrent,
+            endOfMonth: (trail?.expectedBalance ?? totalCurrent) + appliedCredits,
+            openCredits: appliedCredits
         )
         let included = includedAccounts
             .sorted { $0.currentBalance > $1.currentBalance }
@@ -267,19 +292,25 @@ struct DashboardView: View {
     // MARK: - Hero (saldo attuale + TrailView + saldo atteso)
 
     @ViewBuilder
-    private var saldoHeroSection: some View {
+    private func saldoHeroSection(appliedCredits: Decimal) -> some View {
         if let trail {
             let cal = Calendar.current
             let start = cal.dateInterval(of: .month, for: projectionDay)?.start ?? projectionDay
             let end = cal.date(byAdding: .day, value: trail.daysInMonth - 1, to: start) ?? start
+            let hasPlanned = abs(trail.plannedDelta) > 0.001
+            let hasCredits = appliedCredits > 0
+            let showExpected = hasPlanned || hasCredits
             HomeHeroCard(
                 amount: Text(money(totalCurrent)),
                 trail: trail,
                 monthStart: start,
                 monthEnd: end,
-                expectedAmount: abs(trail.plannedDelta) > 0.001 ? Text(money(trail.expectedBalance)) : nil,
-                plannedSummary: abs(trail.plannedDelta) > 0.001
-                    ? plannedSummary(count: trail.plannedCount, delta: trail.plannedDelta) : nil
+                expectedAmount: showExpected ? Text(money(trail.expectedBalance + appliedCredits)) : nil,
+                plannedSummary: hasPlanned
+                    ? plannedSummary(count: trail.plannedCount, delta: trail.plannedDelta) : nil,
+                creditsSummary: hasCredits
+                    ? Text(String(format: NSLocalizedString("+%@ da recuperare", comment: "Home hero open credits"), money(appliedCredits)))
+                    : nil
             )
             .padding(.horizontal, 16)
         }
@@ -374,8 +405,9 @@ struct DashboardView: View {
     // MARK: - Fisse del mese
 
     @ViewBuilder
-    private var fisseDelMeseSection: some View {
+    private func fisseDelMeseSection(splitIndex: SplitIndex) -> some View {
         if showFixedExpensesTotal || showFixedIncomeTotal {
+            let fixedTotals = monthlyFixedTotals(splitIndex: splitIndex)
             VStack(alignment: .leading, spacing: DS.Space.m) {
                 Text("Fissi del mese").font(DS.Typo.sectionTitle).foregroundStyle(DS.ink)
                     .padding(.top, DS.Space.l)
@@ -384,7 +416,7 @@ struct DashboardView: View {
                     if showFixedExpensesTotal {
                         FixedTotalTile(
                             title: "Spese fisse",
-                            amount: monthlyFixedExpensesTotal,
+                            amount: fixedTotals.expenses,
                             color: DS.negative,
                             hidden: hideBalance
                         )
@@ -392,7 +424,7 @@ struct DashboardView: View {
                     if showFixedIncomeTotal {
                         FixedTotalTile(
                             title: "Entrate fisse",
-                            amount: monthlyFixedIncomeTotal,
+                            amount: fixedTotals.income,
                             color: DS.positive,
                             hidden: hideBalance
                         )

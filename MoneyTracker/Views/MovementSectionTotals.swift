@@ -9,7 +9,12 @@ struct MovementSectionTotalsValue: Equatable {
 enum MovementSectionTotals {
     /// Calcola i totali sulle stesse righe mostrate dalla lista (reali + virtuali),
     /// escludendo i trasferimenti da spese/entrate e deduplicandoli per `transferGroupId`.
-    static func compute(real: [Transaction], virtual: [Occurrence]) -> MovementSectionTotalsValue {
+    /// Usa `SplitIndex.statsAmount` (Q1 / §4.5 / §8): con zero split coincide con `t.amount`.
+    static func compute(
+        real: [Transaction],
+        virtual: [Occurrence],
+        splitIndex: SplitIndex = .empty
+    ) -> MovementSectionTotalsValue {
         var expenses = Decimal.zero
         var income = Decimal.zero
         var transferred = Decimal.zero
@@ -23,9 +28,9 @@ enum MovementSectionTotals {
                 }
                 transferred += t.amount
             } else if t.transactionType == .entrata {
-                income += t.amount
+                income += splitIndex.statsAmount(of: t)
             } else {
-                expenses += t.amount
+                expenses += splitIndex.statsAmount(of: t)
             }
         }
 
