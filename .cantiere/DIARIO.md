@@ -331,3 +331,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-29 16:18 | impresa (Claude Code · Sonnet, operaio) | S-71d | UI import iOS: anteprima, esito, Annulla, 7 lingue; MoneyTrackerTests 328/328, ImportFlowUITests 5/5, screenshot .cantiere/tmp/s71/ | collaudo S-71d + ok grafico Matteo; S-71c2 |
 | 2026-11-29 16:25 | collaudatore (Claude Code · Sonnet) | collaudo S-71d | ok con 3 note basse → S-71d1 facoltativo; manca ok grafico di Matteo | S-71c2 → Codex |
 | 2026-11-29 16:32 | impresa (Codex · GPT-6) | S-71c2 | Rollback dei soli dirty aggiunti da apply e Annulla Sostituisci. MoneyTrackerTests: 330 passati, 1 test live saltato come previsto. | Collaudo diff S-71c2 |
+| 2026-11-29 16:40 | capocantiere (Claude Code · Sonnet) | verifica S-71c2 | ok; corretto lo stesso problema nell'Annulla di Aggiungi + test; suite 331/331; test fragile ImportFlowModelTests annotato in S-71d1 | S-71d1 Copilot; S-71e Antigravity |

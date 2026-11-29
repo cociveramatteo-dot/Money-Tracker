@@ -102,4 +102,39 @@ struct ImportDirtyRollbackTests {
 
         #expect(scenario.syncService.dirtyTransactionIds == dirtyBefore)
     }
+
+    @Test func failedUndoAddPreservesPreviousDirtyIds() async throws {
+        let scenario = try Scenario()
+        defer { scenario.cleanUp() }
+        let context = scenario.container.mainContext
+        let account = Account(name: "Conto", type: .conto, initialBalance: 1_000, colorHex: "1F7A5A")
+        account.id = try #require(UUID(uuidString: "11111111-1111-4111-8111-111111111111"))
+        // Movimento con lo stesso id della fixture ma importo diverso: l'import lo aggiorna,
+        // così l'Annulla deve ripristinarne la versione precedente (previousTransactions non vuoto).
+        let existing = Transaction(name: "Vecchio", amount: 99, type: .uscita, account: account)
+        existing.id = try #require(UUID(uuidString: "33333333-3333-4333-8333-333333333333"))
+        context.insert(account)
+        context.insert(existing)
+        try context.save()
+
+        let applier = scenario.applier()
+        let snapshot = try await applier.snapshotApp(userEmail: nil, currencyCode: "EUR")
+        let plan = try ImportPlanner.plan(
+            file: scenario.file, app: snapshot,
+            options: ImportOptions(mode: .add, conflictResolution: .useFile)
+        )
+        try #require(!plan.transactionsToUpdate.isEmpty)
+        let now = Date()
+        _ = try await applier.apply(plan: plan, userEmail: nil, currencyCode: "EUR", now: now)
+
+        let dirtyBefore: Set<UUID> = [UUID()]
+        scenario.syncService.dirtyTransactionIds = dirtyBefore
+        let failingApplier = scenario.applier(beforeSaveHook: { throw SaveFailure() })
+
+        await #expect(throws: (any Error).self) {
+            try await failingApplier.undoLastImport(now: now.addingTimeInterval(60))
+        }
+
+        #expect(scenario.syncService.dirtyTransactionIds == dirtyBefore)
+    }
 }

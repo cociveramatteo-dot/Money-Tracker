@@ -1465,13 +1465,16 @@ final class ImportApplier {
         var preUndoBackupFileName: String? = nil
         switch journal.mode {
         case .add:
-            syncCoordinator.prepareDirtyTransactionsBeforeApply(
-                Set(journal.previousTransactions.map(\.id))
-            )
-            outcome = try await storeActor.undoAddJournal(
-                journal,
-                beforeSaveHook: beforeSaveHook
-            )
+            let addedDirtyIds = prepareDirtyTransactions(Set(journal.previousTransactions.map(\.id)))
+            do {
+                outcome = try await storeActor.undoAddJournal(
+                    journal,
+                    beforeSaveHook: beforeSaveHook
+                )
+            } catch {
+                syncCoordinator.rollbackDirtyTransactions(addedDirtyIds)
+                throw error
+            }
 
         case .replace:
             // Caso 26 & I8: reimporta il backup automatico in modalità Sostituisci con lo stesso motore.
@@ -1567,7 +1570,11 @@ final class ImportApplier {
     // MARK: Private Helpers
 
     private func prepareDirtyTransactions(for plan: ImportPlan) -> Set<UUID> {
-        let plannedIds = Self.plannedDirtyTransactionIds(for: plan)
+        prepareDirtyTransactions(Self.plannedDirtyTransactionIds(for: plan))
+    }
+
+    /// Marca gli id come dirty e restituisce solo quelli aggiunti ora (da togliere se il save fallisce).
+    private func prepareDirtyTransactions(_ plannedIds: Set<UUID>) -> Set<UUID> {
         let previouslyDirtyIds = syncCoordinator.dirtyTransactionIds
         syncCoordinator.prepareDirtyTransactionsBeforeApply(plannedIds)
         return syncCoordinator.dirtyTransactionIds.subtracting(previouslyDirtyIds)
