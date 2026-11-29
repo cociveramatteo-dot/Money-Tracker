@@ -36,7 +36,7 @@ struct E2EUITestHarness: View {
     }
 
     private func makeEnvironment() async throws -> TestEnvironment {
-        let schema = Schema(versionedSchema: SchemaV3.self)
+        let schema = Schema(versionedSchema: SchemaV4.self)
         let container = try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let user = UUID(uuid: (0xE2, 0xE0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1))
         let suite = "com.bucktrail.e2e.uitest"

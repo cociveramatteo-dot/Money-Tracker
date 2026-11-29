@@ -47,9 +47,9 @@ struct MoneyTrackerApp: App {
 
         // Schema(versionedSchema:) invece di Schema([...]): necessario perché
         // MoneyTrackerMigrationPlan sappia riconoscere/convertire uno store SchemaV1
-        // (importi Double) verso V2 (Decimal), poi V3 (RecurringRule, solo aggiunta).
+        // (importi Double) verso V2 (Decimal), V3 (RecurringRule) e V4 (Split/SplitPayment, solo aggiunta).
         // Vedi Persistence/SchemaMigration.swift.
-        let schema = Schema(versionedSchema: SchemaV3.self)
+        let schema = Schema(versionedSchema: SchemaV4.self)
 
         // Store reale nel container App Group condiviso con l'estensione Intents
         // (Tocco posteriore/Siri/Shortcuts, vedi Persistence/SharedStore.swift) — senza

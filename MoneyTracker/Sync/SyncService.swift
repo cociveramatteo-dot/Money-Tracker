@@ -716,6 +716,11 @@ final class SyncService: ObservableObject {
             }
         }
         struct BatchDeleteIncomplete: Error {}
+        let registeredEntityNames = Set(context.container.schema.entities.map(\.name))
+        let splitEntityName = Schema([Split.self]).entities.first?.name ?? String(describing: Split.self)
+        let splitPaymentEntityName = Schema([SplitPayment.self]).entities.first?.name ?? String(describing: SplitPayment.self)
+        let hasSplit = registeredEntityNames.contains(splitEntityName)
+        let hasSplitPayment = registeredEntityNames.contains(splitPaymentEntityName)
         do {
             try context.transaction {
                 try context.delete(model: Account.self)
@@ -723,8 +728,13 @@ final class SyncService: ObservableObject {
                 try context.delete(model: RecurringRule.self)
                 try context.delete(model: Budget.self)
                 try context.delete(model: Goal.self)
+                if hasSplit { try context.delete(model: Split.self) }
+                if hasSplitPayment { try context.delete(model: SplitPayment.self) }
+                let splitsEmpty = hasSplit ? try isEmpty(Split.self) : true
+                let splitPaymentsEmpty = hasSplitPayment ? try isEmpty(SplitPayment.self) : true
                 guard try isEmpty(Transaction.self), try isEmpty(RecurringRule.self), try isEmpty(Budget.self),
-                      try isEmpty(Goal.self), try isEmpty(Account.self) else { throw BatchDeleteIncomplete() }
+                      try isEmpty(Goal.self), try isEmpty(Account.self),
+                      splitsEmpty, splitPaymentsEmpty else { throw BatchDeleteIncomplete() }
             }
         } catch {
             context.rollback()
@@ -737,6 +747,8 @@ final class SyncService: ObservableObject {
                     try deleteAll(RecurringRule.self)
                     try deleteAll(Budget.self)
                     try deleteAll(Goal.self)
+                    if hasSplit { try deleteAll(Split.self) }
+                    if hasSplitPayment { try deleteAll(SplitPayment.self) }
                     try deleteAll(Account.self)
                 }
             } catch {
