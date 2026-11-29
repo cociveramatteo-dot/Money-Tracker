@@ -15,9 +15,11 @@ struct RecurringSeriesDetailView: View {
     @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("hideBalance") private var hideBalance: Bool = false
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
 
     @State private var editing: Transaction? = nil
+    @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
     @State private var splitIndexCache = SplitIndexCache()
 
     private var series: RecurringSeries? {
@@ -66,12 +68,20 @@ struct RecurringSeriesDetailView: View {
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) {
+                                    let needsConfirm = SplitDeletion.requiresConfirmation(
+                                        for: t,
+                                        splits: splits,
+                                        payments: splitPayments,
+                                        transactions: all,
+                                        currencyCode: currencyCode
+                                    )
+                                    Button(role: needsConfirm ? nil : .destructive) {
                                         haptic(.medium)
                                         deleteTransaction(t)
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
+                                    .tint(.red)
                                 }
                             }
                         } header: {
@@ -106,11 +116,25 @@ struct RecurringSeriesDetailView: View {
                 }
             }
             .sheet(item: $editing) { AddTransactionView(editing: $0) }
+            .splitDeletionDialogs(
+                pending: $pendingSplitDeletion,
+                splits: splits,
+                payments: splitPayments,
+                transactions: all,
+                hideBalance: hideBalance
+            )
         }
     }
 
     private func deleteTransaction(_ t: Transaction) {
-        context.delete(t)
-        context.safeSave()
+        SplitDeletion.requestOrDeleteTransaction(
+            t,
+            splits: splits,
+            payments: splitPayments,
+            transactions: all,
+            currencyCode: currencyCode,
+            context: context,
+            pendingConfirmation: $pendingSplitDeletion
+        )
     }
 }

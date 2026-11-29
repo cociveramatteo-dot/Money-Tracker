@@ -3,6 +3,89 @@ import SwiftUI
 struct MovementRow: View {
     enum Kind { case expense, income, transfer }
 
+    /// Presentazione opzionale per spese divise e rimborsi (progetto S-80 §6.2, mockup 04–05).
+    /// Quando `nil`, `MovementRow` rimane identico a prima.
+    struct SplitPresentation {
+        enum Role {
+            case open(receivedFraction: Double, receivedLabel: String, remainingLabel: String, hasDuplicate: Bool)
+            case settled(summaryLabel: String, hasDuplicate: Bool)
+            case archived(hasDuplicate: Bool)
+            case invalid
+            case reimbursement
+        }
+
+        let role: Role
+        /// Parte evidenziata in `DS.ink` aggiunta dopo `metadata` (es. «tua quota 26,68 €»).
+        let highlightedMetadata: String?
+        let barAccessibilityLabel: String?
+
+        @MainActor
+        static func make(
+            for transaction: Transaction,
+            splitIndex: SplitIndex,
+            money: (Decimal) -> String
+        ) -> SplitPresentation? {
+            if let result = splitIndex.splitResult(forExpenseId: transaction.id) {
+                let hasDuplicate = splitIndex.hasDuplicateSplits(forExpenseId: transaction.id)
+                guard result.isValid else {
+                    return SplitPresentation(
+                        role: .invalid,
+                        highlightedMetadata: nil,
+                        barAccessibilityLabel: NSLocalizedString("Da sistemare", comment: "Invalid split badge")
+                    )
+                }
+                let shareText = String(
+                    format: NSLocalizedString("split_row_your_share", comment: "your share X"),
+                    money(result.countedExpense)
+                )
+                let barA11y = String(
+                    format: NSLocalizedString("split_received_of", comment: "Received X of O"),
+                    money(result.totalReceived),
+                    money(result.totalOwed)
+                )
+                switch result.status {
+                case .open:
+                    let frac = result.totalOwed > 0 ? (result.totalReceived / result.totalOwed).asDouble : 0
+                    return SplitPresentation(
+                        role: .open(
+                            receivedFraction: frac,
+                            receivedLabel: barA11y,
+                            remainingLabel: money(result.openCredit),
+                            hasDuplicate: hasDuplicate
+                        ),
+                        highlightedMetadata: shareText,
+                        barAccessibilityLabel: barA11y
+                    )
+                case .settled:
+                    let summary = result.totalReceived > 0
+                        ? "\(NSLocalizedString("Saldato", comment: "Settled")) · \(money(result.totalReceived))"
+                        : NSLocalizedString("Saldato", comment: "Settled")
+                    return SplitPresentation(
+                        role: .settled(summaryLabel: summary, hasDuplicate: hasDuplicate),
+                        highlightedMetadata: shareText,
+                        barAccessibilityLabel: barA11y
+                    )
+                case .archived:
+                    return SplitPresentation(
+                        role: .archived(hasDuplicate: hasDuplicate),
+                        highlightedMetadata: shareText,
+                        barAccessibilityLabel: NSLocalizedString("Archiviato", comment: "Archived")
+                    )
+                }
+            }
+
+            if splitIndex.isReimbursement(transaction.id) {
+                return SplitPresentation(
+                    role: .reimbursement,
+                    highlightedMetadata: nil,
+                    barAccessibilityLabel: nil
+                )
+            }
+
+            return nil
+        }
+    }
+
     let name: String
     /// Testo già localizzato e formattato dalla vista chiamante.
     let metadata: String
@@ -17,9 +100,26 @@ struct MovementRow: View {
     var isPlanned = false
     var compact = false
     var isRecurring = false
+    var splitPresentation: SplitPresentation? = nil
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private var isArchivedSplit: Bool {
+        if case .archived = splitPresentation?.role { return true }
+        return false
+    }
+
+    private var isInvalidSplit: Bool {
+        if case .invalid = splitPresentation?.role { return true }
+        return false
+    }
+
+    private var isReimbursementRow: Bool {
+        if case .reimbursement = splitPresentation?.role { return true }
+        return false
+    }
+
     private var amountColor: Color {
+        if isArchivedSplit { return DS.smoke }
         if isPlanned { return DS.plannedText }
         switch kind {
         case .expense: return DS.ink
@@ -36,11 +136,11 @@ struct MovementRow: View {
     }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 8) {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: DS.Space.s) {
                     movementTitle
-                    Text(metadata + (metadataTail ?? "")).font(DS.Typo.caption).foregroundStyle(DS.smoke)
+                    metadataView
                     Text(signedAmount).font(DS.Typo.rowAmount).foregroundStyle(amountColor)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -48,6 +148,11 @@ struct MovementRow: View {
                 }
             } else {
                 standardRow
+            }
+
+            if let splitPresentation {
+                splitFooter(splitPresentation)
+                    .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : 50)
             }
         }
         .padding(.vertical, compact ? 10 : DS.Layout.rowVPad)
@@ -63,19 +168,105 @@ struct MovementRow: View {
                     .foregroundStyle(DS.smoke)
                     .accessibilityLabel(Text("Ricorrenza"))
             }
+            if let badgeColor = splitTitleIconColor {
+                Image(systemName: "person.2.fill")
+                    .scaledFont(size: 11, weight: .semibold)
+                    .foregroundStyle(badgeColor)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var splitTitleIconColor: Color? {
+        guard let role = splitPresentation?.role else { return nil }
+        switch role {
+        case .open: return DS.planned
+        case .settled: return DS.accent
+        case .archived: return DS.smoke
+        case .invalid: return DS.danger
+        case .reimbursement: return nil
+        }
+    }
+
+    private var resolvedIconSymbol: String {
+        if isReimbursementRow { return "arrow.uturn.down" }
+        return kind == .transfer ? "arrow.left.arrow.right" : categorySymbol
+    }
+
+    private var resolvedIconForeground: Color {
+        if isReimbursementRow { return DS.accent }
+        if isInvalidSplit { return DS.danger }
+        if isArchivedSplit { return DS.smoke }
+        if isPlanned { return DS.plannedText }
+        return kind == .transfer ? DS.transfer : CategoryTint.tint(for: categoryName).foreground
+    }
+
+    private var resolvedIconBackground: Color {
+        if isReimbursementRow { return DS.accentSoft }
+        if isInvalidSplit { return DS.dangerSoft }
+        if isArchivedSplit { return DS.divider }
+        return CategoryTint.tint(for: kind == .transfer ? "Giroconto" : categoryName).background
+    }
+
+    @ViewBuilder
+    private var metadataView: some View {
+        if let highlighted = splitPresentation?.highlightedMetadata, !highlighted.isEmpty {
+            let prefix = metadata.isEmpty ? "" : "\(metadata) · "
+            if dynamicTypeSize.isAccessibilitySize {
+                (Text(prefix).foregroundStyle(DS.smoke)
+                    + Text(highlighted).foregroundStyle(DS.ink).fontWeight(.medium))
+                    .font(DS.Typo.caption)
+                    .monospacedDigit()
+                    .lineLimit(2)
+            } else {
+                HStack(spacing: 0) {
+                    if !metadata.isEmpty {
+                        Text(metadata)
+                            .foregroundStyle(DS.smoke)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Text(" · ")
+                            .foregroundStyle(DS.smoke)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    Text(highlighted)
+                        .foregroundStyle(DS.ink)
+                        .fontWeight(.medium)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .font(DS.Typo.caption)
+                .monospacedDigit()
+            }
+        } else if let metadataTail, !metadataTail.isEmpty {
+            HStack(spacing: 0) {
+                Text(metadata)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text(metadataTail)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .font(DS.Typo.caption)
+            .foregroundStyle(DS.smoke)
+        } else {
+            Text(metadata)
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.smoke)
+                .lineLimit(singleLineMetadata ? 1 : nil)
         }
     }
 
     private var standardRow: some View {
         HStack(spacing: DS.Space.m) {
-            Image(systemName: kind == .transfer ? "arrow.left.arrow.right" : categorySymbol)
+            Image(systemName: resolvedIconSymbol)
                 .font(DS.Typo.rowName)
-                .foregroundStyle(isPlanned ? DS.plannedText : kind == .transfer ? DS.transfer : CategoryTint.tint(for: categoryName).foreground)
+                .foregroundStyle(resolvedIconForeground)
                 .frame(width: 38, height: 38)
                 .background {
                     if !isPlanned {
                         RoundedRectangle(cornerRadius: DS.Space.m)
-                            .fill(CategoryTint.tint(for: kind == .transfer ? "Giroconto" : categoryName).background)
+                            .fill(resolvedIconBackground)
                     }
                 }
                 .overlay {
@@ -88,23 +279,7 @@ struct MovementRow: View {
             VStack(alignment: .leading, spacing: DS.Space.xs) {
                 movementTitle
                     .lineLimit(1)
-                if let metadataTail, !metadataTail.isEmpty {
-                    HStack(spacing: 0) {
-                        Text(metadata)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        Text(metadataTail)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    .font(DS.Typo.caption)
-                    .foregroundStyle(DS.smoke)
-                } else {
-                    Text(metadata)
-                        .font(DS.Typo.caption)
-                        .foregroundStyle(DS.smoke)
-                        .lineLimit(singleLineMetadata ? 1 : nil)
-                }
+                metadataView
             }
             Spacer(minLength: DS.Space.s)
             Text(signedAmount).font(DS.Typo.rowAmount).foregroundStyle(amountColor)
@@ -112,6 +287,107 @@ struct MovementRow: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
         }
+    }
+
+    @ViewBuilder
+    private func splitFooter(_ presentation: SplitPresentation) -> some View {
+        switch presentation.role {
+        case .open(let fraction, let receivedLabel, let remainingLabel, let hasDuplicate):
+            VStack(alignment: .leading, spacing: 5) {
+                SplitProgressBar(
+                    style: .open(receivedFraction: fraction),
+                    height: 5,
+                    accessibilityText: presentation.barAccessibilityLabel
+                )
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        Text(receivedLabel)
+                            .font(DS.Typo.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(DS.smoke)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(remainingLabel)
+                            .font(DS.Typo.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(DS.plannedText)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(receivedLabel)
+                            .font(DS.Typo.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(DS.smoke)
+                        Text(remainingLabel)
+                            .font(DS.Typo.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(DS.plannedText)
+                    }
+                }
+                if hasDuplicate {
+                    needsAttentionPill
+                }
+            }
+
+        case .settled(let summaryLabel, let hasDuplicate):
+            VStack(alignment: .leading, spacing: 5) {
+                SplitProgressBar(
+                    style: .settled,
+                    height: 5,
+                    accessibilityText: presentation.barAccessibilityLabel
+                )
+                HStack(spacing: 6) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .scaledFont(size: 11)
+                        Text(summaryLabel)
+                            .font(DS.Typo.caption.weight(.semibold))
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(DS.accent)
+                    Spacer(minLength: 4)
+                    Text("100%")
+                        .font(DS.Typo.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(DS.smoke)
+                }
+                if hasDuplicate {
+                    needsAttentionPill
+                }
+            }
+
+        case .archived(let hasDuplicate):
+            VStack(alignment: .leading, spacing: 5) {
+                SplitProgressBar(
+                    style: .archived,
+                    height: 5,
+                    accessibilityText: presentation.barAccessibilityLabel
+                )
+                if hasDuplicate {
+                    needsAttentionPill
+                }
+            }
+
+        case .invalid:
+            needsAttentionPill
+
+        case .reimbursement:
+            EmptyView()
+        }
+    }
+
+    private var needsAttentionPill: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .scaledFont(size: 10, weight: .semibold)
+            Text("Da sistemare")
+                .font(DS.Typo.caption.weight(.semibold))
+        }
+        .foregroundStyle(DS.danger)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(DS.dangerSoft, in: RoundedRectangle(cornerRadius: 8))
     }
 }
 

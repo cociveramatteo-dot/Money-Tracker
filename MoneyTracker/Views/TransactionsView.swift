@@ -80,6 +80,8 @@ struct TransactionsView: View {
     // Tap su un trasferimento: apre AddTransferView in modalità modifica, che
     // aggiorna entrambe le gambe collegate in modo sincronizzato.
     @State private var transferEditing: Transaction? = nil
+    @State private var selectedSplitId: UUID? = nil
+    @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
 
     // Filtri avanzati — le stringhe importo e il flag date sono persistiti via AppStorage
     @AppStorage("txFilterMin")      private var filterMinAmount:      String = ""
@@ -261,7 +263,17 @@ struct TransactionsView: View {
             .tint(DS.ink)
             .themedNavBar()
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .navigationDestination(item: $selectedSplitId) { splitId in
+                SplitDetailView(splitId: splitId)
+            }
             .transferDeleteConfirmation(pending: $transferToDelete, onConfirm: deleteTransactionOrPair)
+            .splitDeletionDialogs(
+                pending: $pendingSplitDeletion,
+                splits: splits,
+                payments: splitPayments,
+                transactions: all,
+                hideBalance: hideBalance
+            )
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { projectionDay = Calendar.current.startOfDay(for: Date()) }
             }
@@ -383,7 +395,7 @@ struct TransactionsView: View {
             if !layout.planned.isEmpty {
                 Section {
                     ForEach(layout.planned) { item in
-                        listItemRow(item, ruleIDs: ruleIDs, isFirst: item.id == layout.planned.first?.id, isLast: item.id == layout.planned.last?.id)
+                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, isFirst: item.id == layout.planned.first?.id, isLast: item.id == layout.planned.last?.id)
                     }
                 } header: {
                     groupHeader(NSLocalizedString("In arrivo · pianificati", comment: ""), items: layout.planned, splitIndex: splitIndex, planned: true)
@@ -393,7 +405,7 @@ struct TransactionsView: View {
             ForEach(layout.days, id: \.day) { group in
                 Section {
                     ForEach(group.items) { item in
-                        listItemRow(item, ruleIDs: ruleIDs, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
+                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
                     }
                 } header: {
                     groupHeader(dayTitle(group.day), items: group.items, splitIndex: splitIndex)
@@ -454,7 +466,14 @@ struct TransactionsView: View {
             .tint(DS.accent)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(role: t.templateId.isEmpty ? .destructive : nil) {
+            let needsConfirm = !t.templateId.isEmpty || SplitDeletion.requiresConfirmation(
+                for: t,
+                splits: splits,
+                payments: splitPayments,
+                transactions: all,
+                currencyCode: currencyCode
+            )
+            Button(role: needsConfirm ? nil : .destructive) {
                 haptic(.medium)
                 deleteTransactionOrPair(t)
             } label: {
@@ -466,10 +485,10 @@ struct TransactionsView: View {
     }
 
     @ViewBuilder
-    private func listItemRow(_ item: MovementListItem, ruleIDs: Set<String>, isFirst: Bool, isLast: Bool) -> some View {
+    private func listItemRow(_ item: MovementListItem, ruleIDs: Set<String>, splitIndex: SplitIndex, isFirst: Bool, isLast: Bool) -> some View {
         switch item {
         case .real(let t):
-            swipeableRow(t, ruleIDs: ruleIDs, isFirst: isFirst, isLast: isLast)
+            swipeableRow(t, ruleIDs: ruleIDs, splitIndex: splitIndex, isFirst: isFirst, isLast: isLast)
         case .virtual(let occ):
             virtualCell(occ)
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
@@ -540,21 +559,63 @@ struct TransactionsView: View {
 
     // MARK: - Transaction cell
 
+    private func formattedMoney(_ value: Decimal) -> String {
+        hideBalance ? "•••• \(Decimal.currencySymbol)" : value.currencyFormatted
+    }
+
+    private func splitDetailTarget(for t: Transaction, splitIndex: SplitIndex) -> UUID? {
+        if let primaryId = splitIndex.primarySplitIdByExpenseId[t.id] {
+            return primaryId
+        }
+        if let outcome = splitIndex.reimbursementOutcome(for: t.id),
+           let split = splits.first(where: { $0.id == outcome.splitId }),
+           all.contains(where: { $0.id == split.expenseTransactionId }) {
+            return outcome.splitId
+        }
+        return nil
+    }
+
     @ViewBuilder
-    private func transactionCell(_ t: Transaction, ruleIDs: Set<String>) -> some View {
-        let row = MovementRow(
-            name: t.name,
-            metadata: (t.isDone
+    private func transactionCell(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex) -> some View {
+        let splitPresentation = MovementRow.SplitPresentation.make(
+            for: t,
+            splitIndex: splitIndex,
+            money: formattedMoney
+        )
+        let metadata: String = {
+            if let splitResult = splitIndex.splitResult(forExpenseId: t.id), splitResult.isValid {
+                if splitResult.status == .archived {
+                    return NSLocalizedString("Archiviato", comment: "Archived")
+                }
+                if t.isDone {
+                    return NSLocalizedString(t.category, comment: "")
+                }
+                return [NSLocalizedString(t.isFixed ? "Fissa" : t.category, comment: ""), t.date.dayMonthFormatted]
+                    .filter { !$0.isEmpty }.joined(separator: " · ")
+            }
+            if let outcome = splitIndex.reimbursementOutcome(for: t.id) {
+                let excessPart = outcome.excess > 0
+                    ? String(format: NSLocalizedString("split_row_excess", comment: "excess X"), formattedMoney(outcome.excess))
+                    : ""
+                return [t.account?.name ?? "", excessPart]
+                    .filter { !$0.isEmpty }.joined(separator: " · ")
+            }
+            return (t.isDone
                 ? [NSLocalizedString(t.category, comment: ""), t.account?.name ?? ""]
                 : [NSLocalizedString(t.isFixed ? "Fissa" : t.category, comment: ""), t.date.dayMonthFormatted])
-                .filter { !$0.isEmpty }.joined(separator: " · "),
-            amount: t.amount.currencyFormatted,
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+        }()
+        let row = MovementRow(
+            name: t.name,
+            metadata: metadata,
+            amount: formattedMoney(t.amount),
             categoryName: t.category,
             categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: t),
             kind: t.isTransfer ? .transfer : t.transactionType == .entrata ? .income : .expense,
             isPlanned: !t.isDone,
             compact: true,
-            isRecurring: ruleIDs.contains(t.templateId)
+            isRecurring: ruleIDs.contains(t.templateId),
+            splitPresentation: splitPresentation
         )
         .padding(.horizontal, 14)
         .contentShape(Rectangle())
@@ -582,14 +643,24 @@ struct TransactionsView: View {
                         // entrambe le gambe) invece dell'editor generico.
                         if t.isTransfer {
                             transferEditing = t
+                        } else if let splitId = splitDetailTarget(for: t, splitIndex: splitIndex) {
+                            selectedSplitId = splitId
                         } else {
                             editing = t
                         }
                     }
             }
         }
-        // long press → elimina, + interrompi ricorrenza da qualunque occorrenza della serie
+        // long press → modifica/elimina, + interrompi ricorrenza da qualunque occorrenza della serie
         .contextMenu {
+            if !t.isTransfer && RecurrenceSelection.resolve(t, rules: rules) == nil {
+                Button {
+                    haptic(.soft)
+                    editing = t
+                } label: {
+                    Label("Modifica", systemImage: "pencil")
+                }
+            }
             RecurrenceContextMenu(transaction: t, rules: rules, onSelect: { recurrenceSelection = $0 }) {
                 haptic(.medium)
                 if t.isTransfer && !t.transferGroupId.isEmpty {
@@ -604,8 +675,17 @@ struct TransactionsView: View {
     // MARK: - Riga con swipe actions (riusata da tutte le sezioni)
 
     @ViewBuilder
-    private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, isFirst: Bool, isLast: Bool) -> some View {
-        transactionCell(t, ruleIDs: ruleIDs)
+    private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, isFirst: Bool, isLast: Bool) -> some View {
+        let needsConfirm = !t.templateId.isEmpty
+            || (t.isTransfer && !t.transferGroupId.isEmpty)
+            || SplitDeletion.requiresConfirmation(
+                for: t,
+                splits: splits,
+                payments: splitPayments,
+                transactions: all,
+                currencyCode: currencyCode
+            )
+        transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex)
             .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
             .listRowInsets(EdgeInsets())
             .listRowBackground(
@@ -633,9 +713,9 @@ struct TransactionsView: View {
                     .tint(t.isDone ? DS.smoke : DS.accent)
                 }
             }
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                // A destructive swipe removes the row optimistically, even if the user cancels the editor.
-                Button(role: t.templateId.isEmpty ? .destructive : nil) {
+            .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
+                // A destructive swipe removes the row optimistically, even if the user cancels the dialog/editor.
+                Button(role: needsConfirm ? nil : .destructive) {
                     haptic(.medium)
                     if t.isTransfer && !t.transferGroupId.isEmpty {
                         transferToDelete = t
@@ -672,13 +752,15 @@ struct TransactionsView: View {
             recurrenceSelection = selection
             return
         }
-        if t.isTransfer, !t.transferGroupId.isEmpty {
-            if let pair = all.first(where: { $0.isTransfer && $0.id != t.id && $0.transferGroupId == t.transferGroupId }) {
-                context.delete(pair)
-            }
-        }
-        context.delete(t)
-        context.safeSave()
+        SplitDeletion.requestOrDeleteTransaction(
+            t,
+            splits: splits,
+            payments: splitPayments,
+            transactions: all,
+            currencyCode: currencyCode,
+            context: context,
+            pendingConfirmation: $pendingSplitDeletion
+        )
     }
 }
 

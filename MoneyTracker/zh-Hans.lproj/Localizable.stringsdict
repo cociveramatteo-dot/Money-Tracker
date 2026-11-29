@@ -16,5 +16,19 @@
 			<string>还剩%lld天</string>
 		</dict>
 	</dict>
+	<key>split_open_credits_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@credits@</string>
+		<key>credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>other</key>
+			<string>%d 笔待收回</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

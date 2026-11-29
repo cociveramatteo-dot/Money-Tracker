@@ -20,5 +20,23 @@
 			<string>Mancano %lld giorni</string>
 		</dict>
 	</dict>
+	<key>split_open_credits_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@credits@</string>
+		<key>credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d credito aperto</string>
+			<key>other</key>
+			<string>%d crediti aperti</string>
+			<key>zero</key>
+			<string>%d crediti aperti</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
