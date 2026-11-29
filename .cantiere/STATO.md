@@ -56,5 +56,6 @@ Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unit
 | `../MoneyTracker-s80i1` | `feature-split-s80i1` (da s80j + WIP Copilot) | S-80i1 + S-80j1 | Antigravity scheda A | da avviare |
 | `../MoneyTracker-s71e2` | `feature-import-s71e2` | S-71e2 Android applicatore | Antigravity scheda B (tolto a Copilot) | da avviare |
 | `../MoneyTracker-s80j` | `feature-split-s80j` | S-80j | Antigravity | finito `3196ae0`, collaudo diff in corso (senza test, decisione Matteo) |
+| `../MoneyTracker-s80f` | `feature-split-s80f` (da S-80e + feature-split) | S-80f sync Android spese divise | Claude Code (operaio, notte) | in corso |
 | `../MoneyTracker-s80e` | `feature-split-s80e` | S-80e sync iOS | operaio | finito `845fa1b`, collaudo con test rifatti + golden opzione (a) in corso |
 Dopo S-80i1: S-80j1 (fascia «Rimborso collegato»/Scollega in AddTransactionView casi 14–16, SplitFormUITests:37 tap → dettaglio) → Antigravity.
