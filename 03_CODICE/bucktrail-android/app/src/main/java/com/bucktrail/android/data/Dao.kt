@@ -21,7 +21,7 @@ interface BucktrailDao {
     @Upsert suspend fun upsertAccounts(accounts: List<AccountEntity>)
     @Delete suspend fun delete(account: AccountEntity)
 
-    @Query("SELECT * FROM accounts") suspend fun accounts(): List<AccountEntity>
+    @Query("SELECT * FROM accounts ORDER BY createdAt, id") suspend fun accounts(): List<AccountEntity>
 
     // Movimenti
     @Query("SELECT * FROM transactions ORDER BY date(date / 1000, 'unixepoch', 'localtime') DESC, createdAt DESC, id")

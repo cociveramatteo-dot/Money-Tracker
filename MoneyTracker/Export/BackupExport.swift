@@ -99,7 +99,13 @@ struct BackupExport: Codable, Equatable {
         self.exportedAt = exportedAt
         self.userEmail = userEmail
         self.currencyCode = currencyCode
-        self.accounts = accounts.enumerated().map { index, account in
+        let orderedAccounts = accounts.sorted {
+            if $0.createdAt != $1.createdAt {
+                return $0.createdAt < $1.createdAt
+            }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+        self.accounts = orderedAccounts.enumerated().map { index, account in
             AccountRecord(
                 id: account.id.uuidString,
                 name: account.name,

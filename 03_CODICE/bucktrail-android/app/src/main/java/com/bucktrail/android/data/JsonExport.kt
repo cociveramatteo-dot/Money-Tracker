@@ -47,12 +47,17 @@ object JsonExport {
         currencyCode: String?,
         includeV2: Boolean,
     ): String {
-        val names = accounts.associate { it.id to it.name }
+        val orderedAccounts = if (includeV2) {
+            accounts.sortedWith(compareBy<AccountEntity> { it.createdAt }.thenBy { it.id })
+        } else {
+            accounts
+        }
+        val names = orderedAccounts.associate { it.id to it.name }
         fun Map<String, Any?>.dropNull() = filterValues { it != null }
         val root = mutableMapOf<String, Any?>(
             "exportedAt" to exportedAt.truncatedTo(ChronoUnit.SECONDS).toString(),
             "userEmail" to userEmail,
-            "accounts" to accounts.mapIndexed { index, account ->
+            "accounts" to orderedAccounts.mapIndexed { index, account ->
                 val fields = mutableMapOf<String, Any?>(
                     "id" to id(account.id), "name" to account.name, "type" to account.type,
                     "initialBalance" to money(account.initialBalanceCents), "isArchived" to account.isArchived,
