@@ -670,6 +670,13 @@
 "split_equal_parts" = "Split equally";
 "split_recent_names" = "Recently used:";
 "split_person_placeholder" = "Person %d";
+"split_person_avatar" = "P%d";
+"split_error_invalid_quote_detail" = "Invalid share for %@: %@.";
+"split_error_sum_exceeds_detail" = "%@'s share of %@ exceeds the expense by %@.";
+"split_save" = "Save";
+"split_save_transaction" = "Save transaction";
+"split_update_transaction" = "Update";
+"Modifica movimento" = "Edit transaction";
 "split_duplicate_names" = "Two people have the same name. Their amounts will be combined in the per-person summary.";
 "split_error_invalid_quote" = "Invalid share";
 "split_error_missing_expense" = "Expense amount is missing";

@@ -669,6 +669,13 @@
 "split_equal_parts" = "均等に分ける";
 "split_recent_names" = "最近使った名前:";
 "split_person_placeholder" = "%d 人目";
+"split_person_avatar" = "%d人";
+"split_error_invalid_quote_detail" = "%@の負担額が無効です: %@。";
+"split_error_sum_exceeds_detail" = "%@の負担額（%@）により、支出額を %@ 超過します。";
+"split_save" = "保存";
+"split_save_transaction" = "取引を保存";
+"split_update_transaction" = "更新";
+"Modifica movimento" = "取引を編集";
 "split_duplicate_names" = "同じ名前の人がいます。人別の集計では金額を合算します。";
 "split_error_invalid_quote" = "負担額が無効です";
 "split_error_missing_expense" = "支出額を入力してください";

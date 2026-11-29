@@ -161,8 +161,9 @@ struct AddTransactionView: View {
     private var recentSplitNames: [String] {
         var seen = Set<String>()
         return splits.sorted { $0.createdAt > $1.createdAt }
-            .flatMap { $0.decodedParticipants ?? [] }
-            .sorted { $0.order < $1.order }
+            .flatMap { split in
+                (split.decodedParticipants ?? []).sorted { $0.order < $1.order }
+            }
             .compactMap { participant -> String? in
                 let name = participant.name.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty, seen.insert(SplitIndex.normalizePersonName(name)).inserted else { return nil }
@@ -378,7 +379,7 @@ struct AddTransactionView: View {
                         ThinDivider()
                     }
 
-                    PrimaryButton(title: editing == nil ? "Salva" : "Aggiorna") { save() }
+                    PrimaryButton(title: editing == nil ? "split_save_transaction" : "split_update_transaction") { save() }
                         .disabled(isSaveDisabled)
                         .accessibilityIdentifier("btn_saveTransaction")
                     if formKind == .split, isSaveDisabled, let validationKey = splitEvaluation.validationKey {
@@ -397,12 +398,17 @@ struct AddTransactionView: View {
             .scrollIndicators(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("transaction_form_scroll")
-            .navigationTitle("Nuovo movimento")
+            .navigationTitle(editing == nil ? "Nuovo movimento" : "Modifica movimento")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
                         .accessibilityIdentifier("btn_cancelAddTransaction")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("split_save") { save() }
+                        .disabled(isSaveDisabled)
+                        .accessibilityIdentifier("btn_saveTransactionTop")
                 }
             }
             .sheet(isPresented: $showCatPicker) {
