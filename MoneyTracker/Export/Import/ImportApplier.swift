@@ -58,6 +58,20 @@ nonisolated struct ImportUndoResult: Equatable, Sendable {
     let undoneMode: ImportMode
     let counts: ImportAppliedCounts
     let saveCount: Int
+    /// Copia di sicurezza automatica creata prima di annullare un «Sostituisci» (nil per «Aggiungi»).
+    let backupFileName: String?
+
+    init(
+        undoneMode: ImportMode,
+        counts: ImportAppliedCounts,
+        saveCount: Int,
+        backupFileName: String? = nil
+    ) {
+        self.undoneMode = undoneMode
+        self.counts = counts
+        self.saveCount = saveCount
+        self.backupFileName = backupFileName
+    }
 }
 
 // MARK: - Sync Coordination Protocol & Live Adapter (I10, casi 21–24)
@@ -68,6 +82,13 @@ protocol ImportSyncCoordinating: AnyObject {
     var isSyncInProgress: Bool { get }
     func pauseSync() throws
     func resumeSync()
+    func prepareDirtyTransactionsBeforeApply(_ dirtyTransactionIds: Set<UUID>)
+    func recordPostApplySyncState(
+        dirtyTransactionIds: Set<UUID>,
+        deletedAccountIds: Set<UUID>,
+        createdAccountIds: Set<UUID>,
+        hasChanges: Bool
+    )
     func notifyLocalImportApplied(
         dirtyTransactionIds: Set<UUID>,
         deletedAccountIds: Set<UUID>,
@@ -76,22 +97,46 @@ protocol ImportSyncCoordinating: AnyObject {
     )
 }
 
+extension ImportSyncCoordinating {
+    func prepareDirtyTransactionsBeforeApply(_ dirtyTransactionIds: Set<UUID>) {}
+
+    func recordPostApplySyncState(
+        dirtyTransactionIds: Set<UUID>,
+        deletedAccountIds: Set<UUID>,
+        createdAccountIds: Set<UUID>,
+        hasChanges: Bool
+    ) {}
+}
+
 /// Adatta il `SyncService` esistente senza modificarne la logica interna (§10).
-/// Usa il lucchetto esistente (`isMigrating`) per mettere in pausa la sync durante
-/// l'applicazione atomica e aggiorna `dirtyTransactionIds` / `accountDeletions` per la sync.
+/// Usa il lucchetto esistente (`isMigrating`) e il coordinatore di lifecycle in
+/// `MoneyTrackerApp` per mettere in pausa anche la sync in chiaro (foreground,
+/// background, ritorno rete) e il ricalcolo ricorrenze durante l'applicazione atomica,
+/// aggiornando `dirtyTransactionIds` prima del commit e `accountDeletions` per la sync.
 @MainActor
 final class LiveImportSyncCoordinator: ImportSyncCoordinating {
     private let syncService: SyncService
+    private let lifecycleCoordinator: AppSyncLifecycleCoordinator
     private weak var mainContext: ModelContext?
+    private weak var pausedLastContext: ModelContext?
     private var holdsPauseLock = false
+    private var wasOfflineAtPause = false
+    private var didReplaySyncOnLastResume = false
 
-    init(syncService: SyncService = .shared, mainContext: ModelContext? = nil) {
+    init(
+        syncService: SyncService = .shared,
+        mainContext: ModelContext? = nil,
+        lifecycleCoordinator: AppSyncLifecycleCoordinator = .shared
+    ) {
         self.syncService = syncService
         self.mainContext = mainContext
+        self.lifecycleCoordinator = lifecycleCoordinator
     }
 
     var isSyncInProgress: Bool {
-        syncService.status == .syncing || syncService.e2eTask != nil
+        syncService.status == .syncing
+            || syncService.e2eTask != nil
+            || lifecycleCoordinator.isLifecycleSyncInProgress
     }
 
     func checkEligibility() throws {
@@ -137,17 +182,28 @@ final class LiveImportSyncCoordinator: ImportSyncCoordinating {
         syncService.debounceTask = nil
         syncService.retryTask?.cancel()
         syncService.retryTask = nil
+        pausedLastContext = syncService.lastContext
+        wasOfflineAtPause = (syncService.status == .offline)
+        // Svuota lastContext durante la pausa così il ritorno rete (NWPathMonitor in
+        // SyncService) non avvia pushResilient in chiaro finché l'import è in corso.
+        syncService.lastContext = nil
         syncService.isMigrating = true
         holdsPauseLock = true
+        didReplaySyncOnLastResume = false
     }
 
-    func resumeSync() {
-        guard holdsPauseLock else { return }
-        holdsPauseLock = false
-        syncService.isMigrating = false
+    func prepareDirtyTransactionsBeforeApply(_ dirtyTransactionIds: Set<UUID>) {
+        guard !dirtyTransactionIds.isEmpty else { return }
+        guard !syncService.isUsingVolatileStore,
+              !syncService.defaults.bool(forKey: SyncService.demoModeKey) else {
+            return
+        }
+        var current = syncService.dirtyTransactionIds
+        current.formUnion(dirtyTransactionIds)
+        syncService.dirtyTransactionIds = current
     }
 
-    func notifyLocalImportApplied(
+    func recordPostApplySyncState(
         dirtyTransactionIds: Set<UUID>,
         deletedAccountIds: Set<UUID>,
         createdAccountIds: Set<UUID>,
@@ -175,6 +231,51 @@ final class LiveImportSyncCoordinator: ImportSyncCoordinating {
         }
 
         syncService.hasPendingChanges = true
+    }
+
+    func resumeSync() {
+        guard holdsPauseLock else { return }
+        holdsPauseLock = false
+        let restoredContext = syncService.lastContext ?? pausedLastContext ?? mainContext
+        syncService.lastContext = restoredContext
+        pausedLastContext = nil
+        let networkReturnedWhilePaused = wasOfflineAtPause
+            && syncService.status != .offline
+            && syncService.hasPendingChanges
+        wasOfflineAtPause = false
+        syncService.isMigrating = false
+        if networkReturnedWhilePaused {
+            lifecycleCoordinator.markNetworkReturnDeferred()
+        }
+        didReplaySyncOnLastResume = lifecycleCoordinator.replayDeferredIfNeeded(
+            syncService: syncService,
+            fallbackContext: restoredContext
+        )
+    }
+
+    func notifyLocalImportApplied(
+        dirtyTransactionIds: Set<UUID>,
+        deletedAccountIds: Set<UUID>,
+        createdAccountIds: Set<UUID>,
+        hasChanges: Bool
+    ) {
+        let replayedSync = didReplaySyncOnLastResume
+        didReplaySyncOnLastResume = false
+
+        guard hasChanges else { return }
+        guard !syncService.isUsingVolatileStore,
+              !syncService.defaults.bool(forKey: SyncService.demoModeKey) else {
+            return
+        }
+
+        recordPostApplySyncState(
+            dirtyTransactionIds: dirtyTransactionIds,
+            deletedAccountIds: deletedAccountIds,
+            createdAccountIds: createdAccountIds,
+            hasChanges: hasChanges
+        )
+
+        guard !replayedSync else { return }
         let targetContext = mainContext ?? syncService.lastContext
         if let targetContext {
             if syncService.status == .offline {
@@ -1222,20 +1323,20 @@ final class ImportApplier {
         try syncCoordinator.pauseSync()
         defer { syncCoordinator.resumeSync() }
 
-        // I7 & caso 27: backup automatico v2 prima di toccare il database locale.
+        // I7 & caso 27: backup automatico v2 prima di toccare il database locale (fuori dal main actor).
         let preSnapshot = try await storeActor.makeAppSnapshot(
             userEmail: userEmail,
             currencyCode: currencyCode
         )
-        let backupData: Data
-        do {
-            let export = BackupExport(snapshot: preSnapshot, exportedAt: now)
-            backupData = try BackupExport.encodeData(export)
-        } catch {
-            throw ImportApplyError.backupWriteFailed
-        }
+        let backupFileName = try await Self.writeAutomaticBackupOffMainActor(
+            snapshot: preSnapshot,
+            storage: storage,
+            now: now
+        )
 
-        let backupFileName = try storage.writeAutomaticBackup(data: backupData, now: now)
+        // Marca i movimenti da creare/aggiornare come dirty PRIMA del commit SwiftData,
+        // così sopravvivono anche a un crash tra save() e la chiusura del turno di import.
+        syncCoordinator.prepareDirtyTransactionsBeforeApply(Self.plannedDirtyTransactionIds(for: plan))
 
         // I9 & I12: applicazione atomica in un singolo save().
         let localizedFallbackName = ImportLocalization.fallbackAccountName(bundle: localizationBundle)
@@ -1252,6 +1353,10 @@ final class ImportApplier {
             Logger.persistence.error("ImportApplier: atomic apply rolled back (mode=\(plan.mode.rawValue, privacy: .public))")
             throw error
         }
+
+        // Invalida la cache saldi anche sul main actor dopo l'await, coprendo eventuali letture
+        // concorrenti avvenute tra il save() in background e il merge sul mainContext.
+        AccountBalanceCache.shared.invalidateAll()
 
         // Caso 28: diario scritto SOLO dopo che il salvataggio atomico è riuscito.
         let journal = ImportJournal(
@@ -1289,12 +1394,20 @@ final class ImportApplier {
 
         storage.pruneBackups(now: now, keeping: backupFileName)
 
-        // Riprende la sync prima di notificare le modifiche pendenti, così il push debounced può partire.
+        // Registra stato sync post-commit prima di rilasciare il lucchetto così un eventuale
+        // replay di syncOnForeground vede subito dirtyTransactionIds, accountDeletions e hasPendingChanges.
+        let createdAccountIdSet = Set(outcome.createdAccountIds)
+        syncCoordinator.recordPostApplySyncState(
+            dirtyTransactionIds: outcome.dirtyTransactionIds,
+            deletedAccountIds: outcome.deletedAccountIds,
+            createdAccountIds: createdAccountIdSet,
+            hasChanges: outcome.counts.hasAnyChanges
+        )
         syncCoordinator.resumeSync()
         syncCoordinator.notifyLocalImportApplied(
             dirtyTransactionIds: outcome.dirtyTransactionIds,
             deletedAccountIds: outcome.deletedAccountIds,
-            createdAccountIds: Set(outcome.createdAccountIds),
+            createdAccountIds: createdAccountIdSet,
             hasChanges: outcome.counts.hasAnyChanges
         )
 
@@ -1337,8 +1450,12 @@ final class ImportApplier {
         defer { syncCoordinator.resumeSync() }
 
         let outcome: StoreMutationOutcome
+        var preUndoBackupFileName: String? = nil
         switch journal.mode {
         case .add:
+            syncCoordinator.prepareDirtyTransactionsBeforeApply(
+                Set(journal.previousTransactions.map(\.id))
+            )
             outcome = try await storeActor.undoAddJournal(
                 journal,
                 beforeSaveHook: beforeSaveHook
@@ -1365,29 +1482,62 @@ final class ImportApplier {
             )
             let restorePlan: ImportPlan
             do {
-                restorePlan = try ImportPlanner.plan(
-                    file: backupFile,
-                    app: currentSnapshot,
-                    options: restoreOptions
-                )
+                restorePlan = try await Task.detached(priority: .userInitiated) {
+                    try ImportPlanner.plan(
+                        file: backupFile,
+                        app: currentSnapshot,
+                        options: restoreOptions
+                    )
+                }.value
             } catch {
                 throw ImportApplyError.backupMissing
             }
 
-            outcome = try await storeActor.applyPlan(
-                restorePlan,
-                localizedFallbackAccountName: ImportLocalization.fallbackAccountName(bundle: localizationBundle),
-                beforeSaveHook: beforeSaveHook
+            // Backup automatico dello stato corrente PRIMA di annullare un Sostituisci,
+            // per salvaguardare eventuali movimenti o modifiche creati dopo l'importazione.
+            let safetyBackupName = try await Self.writeAutomaticBackupOffMainActor(
+                snapshot: currentSnapshot,
+                storage: storage,
+                now: now
             )
+            preUndoBackupFileName = safetyBackupName
+
+            syncCoordinator.prepareDirtyTransactionsBeforeApply(
+                Self.plannedDirtyTransactionIds(for: restorePlan)
+            )
+
+            do {
+                outcome = try await storeActor.applyPlan(
+                    restorePlan,
+                    localizedFallbackAccountName: ImportLocalization.fallbackAccountName(bundle: localizationBundle),
+                    beforeSaveHook: beforeSaveHook
+                )
+            } catch {
+                storage.removeBackup(named: safetyBackupName)
+                throw error
+            }
         }
 
-        storage.clearJournal()
+        // Invalida la cache saldi anche sul main actor dopo l'await dell'Annulla.
+        AccountBalanceCache.shared.invalidateAll()
 
+        storage.clearJournal()
+        if let preUndoBackupFileName {
+            storage.pruneBackups(now: now, keeping: preUndoBackupFileName)
+        }
+
+        let createdAccountIdSet = Set(outcome.createdAccountIds)
+        syncCoordinator.recordPostApplySyncState(
+            dirtyTransactionIds: outcome.dirtyTransactionIds,
+            deletedAccountIds: outcome.deletedAccountIds,
+            createdAccountIds: createdAccountIdSet,
+            hasChanges: outcome.counts.hasAnyChanges
+        )
         syncCoordinator.resumeSync()
         syncCoordinator.notifyLocalImportApplied(
             dirtyTransactionIds: outcome.dirtyTransactionIds,
             deletedAccountIds: outcome.deletedAccountIds,
-            createdAccountIds: Set(outcome.createdAccountIds),
+            createdAccountIds: createdAccountIdSet,
             hasChanges: outcome.counts.hasAnyChanges
         )
 
@@ -1398,8 +1548,36 @@ final class ImportApplier {
         return ImportUndoResult(
             undoneMode: journal.mode,
             counts: outcome.counts,
-            saveCount: outcome.saveCount
+            saveCount: outcome.saveCount,
+            backupFileName: preUndoBackupFileName
         )
+    }
+
+    // MARK: Private Helpers
+
+    private static func plannedDirtyTransactionIds(for plan: ImportPlan) -> Set<UUID> {
+        var ids = Set<UUID>()
+        ids.reserveCapacity(plan.transactionsToCreate.count + plan.transactionsToUpdate.count)
+        for snap in plan.transactionsToCreate { ids.insert(snap.id) }
+        for snap in plan.transactionsToUpdate { ids.insert(snap.id) }
+        return ids
+    }
+
+    private static func writeAutomaticBackupOffMainActor(
+        snapshot: ImportAppSnapshot,
+        storage: ImportBackupStorage,
+        now: Date
+    ) async throws -> String {
+        try await Task.detached(priority: .userInitiated) {
+            let backupData: Data
+            do {
+                let export = BackupExport(snapshot: snapshot, exportedAt: now)
+                backupData = try BackupExport.encodeData(export)
+            } catch {
+                throw ImportApplyError.backupWriteFailed
+            }
+            return try storage.writeAutomaticBackup(data: backupData, now: now)
+        }.value
     }
 
     // MARK: Private Sync Wait Helper (Case 24)
