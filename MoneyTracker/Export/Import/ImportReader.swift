@@ -42,6 +42,17 @@ nonisolated enum ImportTextNormalizer {
 
 nonisolated enum ImportReader {
     private static let posixLocale = Locale(identifier: "en_US_POSIX")
+    private static let iso8601FormatterLock = NSLock()
+    nonisolated(unsafe) private static let iso8601DateFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+    nonisolated(unsafe) private static let iso8601FractionalDateFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
 
     private static let knownRootKeys: Set<String> = [
         "formatVersion", "app", "platform", "exportedAt", "userEmail", "currencyCode",
@@ -724,12 +735,12 @@ nonisolated enum ImportReader {
         guard let raw = value.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return nil
         }
-        let f1 = ISO8601DateFormatter()
-        f1.formatOptions = [.withInternetDateTime]
-        let f2 = ISO8601DateFormatter()
-        f2.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        iso8601FormatterLock.lock()
+        let parsedDate = iso8601DateFormatter.date(from: raw)
+            ?? iso8601FractionalDateFormatter.date(from: raw)
+        iso8601FormatterLock.unlock()
 
-        guard let date = f1.date(from: raw) ?? f2.date(from: raw) else {
+        guard let date = parsedDate else {
             return nil
         }
         guard date >= ImportLimits.minDate, date <= ImportLimits.maxDate else {
@@ -819,25 +830,21 @@ nonisolated enum ImportReader {
     }()
 
     private static func readCSV(text: String, timeZone: TimeZone) throws -> ImportFile {
-        // Detect delimiter from first line (case 8: ',', ';', or '\t')
-        let candidates: [Character] = [",", ";", "\t"]
-        var detectedDelimiter: Character? = nil
-        var parsedRows: [[String]] = []
-
-        for delim in candidates {
-            let rows = parseCSVRows(text, delimiter: delim)
-            guard let header = rows.first, header.count >= 8 else { continue }
-            let normalizedPrefix = header.prefix(8).map { ImportTextNormalizer.normalizeKey(unescapeCSVFormula($0)) }
-            if normalizedCSVHeaders.contains(normalizedPrefix) {
-                detectedDelimiter = delim
-                parsedRows = rows
-                break
+        let candidates: [Unicode.Scalar] = [",", ";", "\t"]
+        let firstLineEnd = text.firstIndex(where: { $0 == "\r" || $0 == "\n" }) ?? text.endIndex
+        let firstLine = String(text[..<firstLineEnd])
+        let detectedDelimiter = candidates.first { delimiter in
+            guard let header = parseCSVRows(firstLine, delimiter: delimiter).first,
+                  header.count >= 8 else {
+                return false
             }
+            let normalizedPrefix = header.prefix(8).map { ImportTextNormalizer.normalizeKey(unescapeCSVFormula($0)) }
+            return normalizedCSVHeaders.contains(normalizedPrefix)
         }
-
-        guard detectedDelimiter != nil else {
+        guard let detectedDelimiter else {
             throw ImportReadError.unrecognizedFormat
         }
+        let parsedRows = parseCSVRows(text, delimiter: detectedDelimiter)
 
         let dataRows = parsedRows.dropFirst().filter { row in
             row.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -1075,63 +1082,64 @@ nonisolated enum ImportReader {
     }
 
     /// RFC 4180 CSV parser supporting quoted fields, doubled quotes, and embedded newlines.
-    private static func parseCSVRows(_ text: String, delimiter: Character) -> [[String]] {
+    private static func parseCSVRows(_ text: String, delimiter: Unicode.Scalar) -> [[String]] {
         var rows: [[String]] = []
         var currentRow: [String] = []
         var field = ""
         var inQuotes = false
 
-        let chars = Array(text)
-        var i = 0
-        while i < chars.count {
-            let ch = chars[i]
+        let scalars = text.unicodeScalars
+        var index = scalars.startIndex
+        while index < scalars.endIndex {
+            let scalar = scalars[index]
+            let nextIndex = scalars.index(after: index)
             if inQuotes {
-                if ch == "\"" {
-                    if i + 1 < chars.count && chars[i + 1] == "\"" {
+                if scalar == "\"" {
+                    if nextIndex < scalars.endIndex && scalars[nextIndex] == "\"" {
                         field.append("\"")
-                        i += 2
+                        index = scalars.index(after: nextIndex)
                         continue
                     } else {
                         inQuotes = false
-                        i += 1
+                        index = nextIndex
                         continue
                     }
                 } else {
-                    field.append(ch)
-                    i += 1
+                    field.unicodeScalars.append(scalar)
+                    index = nextIndex
                     continue
                 }
             } else {
-                if ch == "\"" && field.isEmpty {
+                if scalar == "\"" && field.isEmpty {
                     inQuotes = true
-                    i += 1
+                    index = nextIndex
                     continue
-                } else if ch == delimiter {
+                } else if scalar == delimiter {
                     currentRow.append(field)
                     field = ""
-                    i += 1
+                    index = nextIndex
                     continue
-                } else if ch == "\r" {
+                } else if scalar == "\r" {
                     currentRow.append(field)
                     rows.append(currentRow)
                     currentRow = []
                     field = ""
-                    if i + 1 < chars.count && chars[i + 1] == "\n" {
-                        i += 2
+                    if nextIndex < scalars.endIndex && scalars[nextIndex] == "\n" {
+                        index = scalars.index(after: nextIndex)
                     } else {
-                        i += 1
+                        index = nextIndex
                     }
                     continue
-                } else if ch == "\n" {
+                } else if scalar == "\n" {
                     currentRow.append(field)
                     rows.append(currentRow)
                     currentRow = []
                     field = ""
-                    i += 1
+                    index = nextIndex
                     continue
                 } else {
-                    field.append(ch)
-                    i += 1
+                    field.unicodeScalars.append(scalar)
+                    index = nextIndex
                     continue
                 }
             }

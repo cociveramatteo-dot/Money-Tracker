@@ -87,7 +87,7 @@ nonisolated enum ImportPlanner {
 
         // MARK: 1. Accounts (§5.1, I3, I5, I6, cases 14–16)
 
-        let appAccountsById = Dictionary(uniqueKeysWithValues: app.accounts.map { ($0.id, $0) })
+        let appAccountsById = Dictionary(app.accounts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var appAccountsByNormName: [String: [ImportAccountSnapshot]] = [:]
         // Prefer non-archived accounts first when matching by name
         for acc in app.accounts.sorted(by: { (!$0.isArchived && $1.isArchived) }) {
@@ -205,7 +205,7 @@ nonisolated enum ImportPlanner {
 
         let deletedAccountIds = Set(accountsToDelete)
         let survivingAppAccounts = app.accounts.filter { !deletedAccountIds.contains($0.id) }
-        let updatedAccountById = Dictionary(uniqueKeysWithValues: accountsToUpdate.map { ($0.id, $0) })
+        let updatedAccountById = Dictionary(accountsToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let resultingAccounts: [ImportAccountSnapshot] = survivingAppAccounts.map { updatedAccountById[$0.id] ?? $0 } + accountsToCreate
         let resultingAccountIds = Set(resultingAccounts.map(\.id))
 
@@ -278,7 +278,7 @@ nonisolated enum ImportPlanner {
 
         // MARK: 2. Categories (§5.2, §5.5, case 17)
 
-        let appCategoriesById = Dictionary(uniqueKeysWithValues: app.categories.map { ($0.id, $0) })
+        let appCategoriesById = Dictionary(app.categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let appCategoriesByNormName = Dictionary(
             app.categories.map { (ImportTextNormalizer.normalizeKey($0.name), $0) },
             uniquingKeysWith: { first, _ in first }
@@ -411,7 +411,7 @@ nonisolated enum ImportPlanner {
 
         // MARK: 4. Recurring Rules (I3, I4, I5, I6, I12, case 18)
 
-        let appRulesById = Dictionary(uniqueKeysWithValues: app.recurringRules.map { ($0.id, $0) })
+        let appRulesById = Dictionary(app.recurringRules.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var appRuleDupCounts: [RuleDuplicateKey: Int] = [:]
         for r in app.recurringRules {
             let key = RuleDuplicateKey(
@@ -497,7 +497,7 @@ nonisolated enum ImportPlanner {
 
         // MARK: 5. Transactions (I3, I4, I5, I6, I12, case 18)
 
-        let appTxById = Dictionary(uniqueKeysWithValues: app.transactions.map { ($0.id, $0) })
+        let appTxById = Dictionary(app.transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var appTxDupCounts: [TransactionDuplicateKey: Int] = [:]
         for tx in app.transactions {
             let key = TransactionDuplicateKey(
@@ -568,7 +568,7 @@ nonisolated enum ImportPlanner {
 
         // MARK: 6. Budgets (I3, I4, I5, I6, §5.3, case 31)
 
-        let appBudgetsById = Dictionary(uniqueKeysWithValues: app.budgets.map { ($0.id, $0) })
+        let appBudgetsById = Dictionary(app.budgets.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var existingBudgetKeys: Set<BudgetDuplicateKey> = Set(app.budgets.map {
             BudgetDuplicateKey(
                 normalizedCategory: ImportTextNormalizer.normalizeKey($0.category),
@@ -639,7 +639,7 @@ nonisolated enum ImportPlanner {
 
         // MARK: 7. Goals (I3, I4, I5, I6)
 
-        let appGoalsById = Dictionary(uniqueKeysWithValues: app.goals.map { ($0.id, $0) })
+        let appGoalsById = Dictionary(app.goals.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var appGoalDupCounts: [GoalDuplicateKey: Int] = [:]
         for g in app.goals {
             let key = GoalDuplicateKey(
@@ -729,27 +729,27 @@ nonisolated enum ImportPlanner {
     /// Applica un `ImportPlan` in memoria a un `ImportAppSnapshot` (funzione pura utile per test e invarianti).
     static func applying(_ plan: ImportPlan, to app: ImportAppSnapshot) -> ImportAppSnapshot {
         let accDelete = Set(plan.accountsToDelete)
-        let accUpdate = Dictionary(uniqueKeysWithValues: plan.accountsToUpdate.map { ($0.id, $0) })
+        let accUpdate = Dictionary(plan.accountsToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let accounts = app.accounts.filter { !accDelete.contains($0.id) }.map { accUpdate[$0.id] ?? $0 } + plan.accountsToCreate
 
         let catDelete = Set(plan.categoriesToDelete)
-        let catUpdate = Dictionary(uniqueKeysWithValues: plan.categoriesToUpdate.map { ($0.id, $0) })
+        let catUpdate = Dictionary(plan.categoriesToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let categories = app.categories.filter { !catDelete.contains($0.id) }.map { catUpdate[$0.id] ?? $0 } + plan.categoriesToCreate
 
         let txDelete = Set(plan.transactionsToDelete)
-        let txUpdate = Dictionary(uniqueKeysWithValues: plan.transactionsToUpdate.map { ($0.id, $0) })
+        let txUpdate = Dictionary(plan.transactionsToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let transactions = app.transactions.filter { !txDelete.contains($0.id) }.map { txUpdate[$0.id] ?? $0 } + plan.transactionsToCreate
 
         let ruleDelete = Set(plan.recurringRulesToDelete)
-        let ruleUpdate = Dictionary(uniqueKeysWithValues: plan.recurringRulesToUpdate.map { ($0.id, $0) })
+        let ruleUpdate = Dictionary(plan.recurringRulesToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let rules = app.recurringRules.filter { !ruleDelete.contains($0.id) }.map { ruleUpdate[$0.id] ?? $0 } + plan.recurringRulesToCreate
 
         let budDelete = Set(plan.budgetsToDelete)
-        let budUpdate = Dictionary(uniqueKeysWithValues: plan.budgetsToUpdate.map { ($0.id, $0) })
+        let budUpdate = Dictionary(plan.budgetsToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let budgets = app.budgets.filter { !budDelete.contains($0.id) }.map { budUpdate[$0.id] ?? $0 } + plan.budgetsToCreate
 
         let goalDelete = Set(plan.goalsToDelete)
-        let goalUpdate = Dictionary(uniqueKeysWithValues: plan.goalsToUpdate.map { ($0.id, $0) })
+        let goalUpdate = Dictionary(plan.goalsToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let goals = app.goals.filter { !goalDelete.contains($0.id) }.map { goalUpdate[$0.id] ?? $0 } + plan.goalsToCreate
 
         return ImportAppSnapshot(
@@ -797,11 +797,11 @@ nonisolated enum ImportPlanner {
                 var matchedIdxB: Int? = nil
                 for posB in (posA + 1)..<transferIndices.count {
                     let idxB = transferIndices[posB]
-                    if pairedIndices.contains(idxB) { continue }
                     let b = result[idxB]
+                    if DayKey(b.date, calendar: calendar) != dayA { break }
+                    if pairedIndices.contains(idxB) { continue }
                     guard a.type != b.type,
                           a.amount == b.amount,
-                          dayA == DayKey(b.date, calendar: calendar),
                           let accA = a.accountId, let accB = b.accountId, accA != accB,
                           abs(a.createdAt.timeIntervalSince(b.createdAt)) <= ImportLimits.transferRecompositionWindowSeconds else {
                         continue

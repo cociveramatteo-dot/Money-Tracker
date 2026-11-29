@@ -240,8 +240,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/SettingsView.swift": {
-    "mtime": 1795953223.4020028,
-    "ast_hash": "0227b002a94bc4b1e7c112719b3fa71a",
+    "mtime": 1795953881.1311939,
+    "ast_hash": "7c7ee240586b81e16b91c542f3138899",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/StatisticsView.swift": {
@@ -1090,8 +1090,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/data/JsonExport.kt": {
-    "mtime": 1795953725.828866,
-    "ast_hash": "cd8b54bc54ada83b3bf251f119b41c1d",
+    "mtime": 1795953881.132898,
+    "ast_hash": "32edc6558640a2fcdce68ccae77fca03",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/data/Migrations.kt": {

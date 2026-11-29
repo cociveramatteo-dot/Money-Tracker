@@ -530,8 +530,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1795952025.880125,
-    "ast_hash": "d042ec4b9eb1fe801d8f8079f3c3d7d3",
+    "mtime": 1795957085.0889685,
+    "ast_hash": "02a18e0a84026f2a4fd194dcefec1574",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -540,8 +540,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1795952925.897237,
-    "ast_hash": "457de7315002054d7b32fcf8d0dfdd14",
+    "mtime": 1795957406.4889023,
+    "ast_hash": "8f9802cb3e6ca75355662bd19dd0e8ed",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -560,8 +560,8 @@
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1795952925.8853226,
-    "ast_hash": "f1ccd319849b91df488c25a9d005ca3d",
+    "mtime": 1795957406.4883907,
+    "ast_hash": "936baa71b094aaed19984be875fa21d3",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -575,8 +575,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1795952990.948438,
-    "ast_hash": "0eb71c114c0157f7a13b9b291c9231d7",
+    "mtime": 1795957673.772889,
+    "ast_hash": "433da1745ac1080e5cb53dd501d44fbd",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -3552,6 +3552,126 @@
   "MoneyTrackerTests/Fixtures/import/backup-v2-full.json": {
     "mtime": 1795953182.6502228,
     "ast_hash": "0bf82e2d419d5e23eb736fb60e6499a8",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Export/Import/ExactJSONParser.swift": {
+    "mtime": 1795956358.7358897,
+    "ast_hash": "4675cd55c8959e095e75384dc2de1cf9",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Export/Import/ImportPlanner.swift": {
+    "mtime": 1795957889.0788214,
+    "ast_hash": "d28ffa0fee27ffdecd65f14536cd516b",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Export/Import/ImportReader.swift": {
+    "mtime": 1795957947.0701423,
+    "ast_hash": "24aa9a23a5d039e9e6bb51bd2aac26d5",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Export/Import/ImportTypes.swift": {
+    "mtime": 1795956882.27877,
+    "ast_hash": "3a4fc65a4738cda420db4cb799bca153",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-android-dropnull-rule.json": {
+    "mtime": 1795956808.5190291,
+    "ast_hash": "0c9f7b29b1b72e2ab405db39f196a319",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-conflicts-and-duplicates.json": {
+    "mtime": 1795956808.5192678,
+    "ast_hash": "0883a9109c3adeb13e47be177b63a555",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-demo-roundtrip.json": {
+    "mtime": 1795956808.5195844,
+    "ast_hash": "2b972e6c7eb095bf40f3b59496f8ed96",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-duplicate-ids-in-file.json": {
+    "mtime": 1795956808.5198314,
+    "ast_hash": "673fd9b40be3b2b65f4c74585c9685b2",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-future-features.json": {
+    "mtime": 1795956687.9534736,
+    "ast_hash": "73cd62b4bf405eff5812e0e904561aa9",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-future-version.json": {
+    "mtime": 1795956687.9533584,
+    "ast_hash": "bfa21aa8ac9c3b49567ab1564cfc179f",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-invalid-rows.json": {
+    "mtime": 1795956808.5210881,
+    "ast_hash": "5e9cabd264103f68fcf0033c2c1c8a22",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-orphan-transfer.json": {
+    "mtime": 1795956808.5212753,
+    "ast_hash": "847ed916dc978cc4831e12528ea195f4",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-precision-amounts.json": {
+    "mtime": 1795956808.5214894,
+    "ast_hash": "199aeb58cdf4f63a06f1932b8f204dd3",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/backup-v2-recurring-with-occurrences.json": {
+    "mtime": 1795956808.5216682,
+    "ast_hash": "f8201b3650781a921cf1e85a4be49e78",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/broken-empty.json": {
+    "mtime": 1795956687.9553459,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/broken-malformed.json": {
+    "mtime": 1795956687.9552562,
+    "ast_hash": "bcfedc5046696a21e51869e17499c77e",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/legacy-v1-ambiguous-accounts-and-null.json": {
+    "mtime": 1795956687.9544775,
+    "ast_hash": "48e62a6786c761e47ea5a24433c153ed",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/legacy-v1-android.json": {
+    "mtime": 1795956687.9543111,
+    "ast_hash": "9f4b26e1cef04200bb40f3a6b0de67f1",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/legacy-v1-ios.json": {
+    "mtime": 1795956687.954234,
+    "ast_hash": "b45c1ace4c9a4902e72faf30d7ece12a",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/legacy-v1-transfers-recompose.json": {
+    "mtime": 1795956687.954399,
+    "ast_hash": "3c7244c23fb3aed9ab06f4a9489bbb2e",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/ImportColloadoRegressionTests.swift": {
+    "mtime": 1795958044.087454,
+    "ast_hash": "978ac73a278aa1f02ee8eacb5b0a69a1",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/ImportPlannerTests.swift": {
+    "mtime": 1795956929.4961944,
+    "ast_hash": "1951224dc5b57533a858dddc28b1daab",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/ImportReaderTests.swift": {
+    "mtime": 1795956774.275971,
+    "ast_hash": "45d7cb99348e5d3d3d4475eb078f3757",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/Fixtures/import/broken-unrecognized.txt": {
+    "mtime": 1795956687.9553204,
+    "ast_hash": "42e45755029cb492ecb0e98c5219dceb",
     "semantic_hash": ""
   }
 }
