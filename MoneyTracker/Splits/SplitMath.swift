@@ -147,6 +147,11 @@ nonisolated enum SplitMath {
             let userShare = q + remainder
             return (shares, userShare)
         } else {
+            // Regola A6 con utente escluso (!includeMe):
+            // i centesimi/unità intere di resto vanno ai primi `extraCount` partecipanti in `order`.
+            // Se `expenseAmount` non è un multiplo esatto di `u` (es. cambio valuta o dato da sync),
+            // la frazione sotto l'unità minima (`< u`) resta su `userShare` (M = A - Σ owed_p),
+            // così ogni quota partecipante è un multiplo esatto di `u` e Σ owed_p + M == A resta esatto.
             let u = minorUnit(scale: scale)
             let extraUnits = floorToUnit(remainder / u, scale: 0)
             let extraCount = max(0, min(participantCount, NSDecimalNumber(decimal: extraUnits).intValue))
@@ -184,6 +189,25 @@ nonisolated enum SplitMath {
         transactionsById: [UUID: SplitTxSnapshot],
         scale: Int,
         isDuplicateForExpense: Bool = false
+    ) -> SplitResult {
+        var usedMoneyTransactionIds: Set<UUID> = []
+        return evaluate(
+            split: split,
+            payments: payments,
+            transactionsById: transactionsById,
+            scale: scale,
+            isDuplicateForExpense: isDuplicateForExpense,
+            usedMoneyTransactionIds: &usedMoneyTransactionIds
+        )
+    }
+
+    static func evaluate(
+        split: SplitSnapshot,
+        payments: [SplitPaymentSnapshot],
+        transactionsById: [UUID: SplitTxSnapshot],
+        scale: Int,
+        isDuplicateForExpense: Bool = false,
+        usedMoneyTransactionIds: inout Set<UUID>
     ) -> SplitResult {
         // A14: compatibilità in avanti (schemaVersion > 1 o direction sconosciuta → sola lettura, ignorato)
         if split.schemaVersion > SplitLimits.supportedSchemaVersion
@@ -278,7 +302,6 @@ nonisolated enum SplitMath {
 
         var receivedByIndex = Array(repeating: Decimal(0), count: sortedParticipants.count)
         var excessByIndex = Array(repeating: Decimal(0), count: sortedParticipants.count)
-        var usedMoneyTransactionIds: Set<UUID> = []
 
         var totalMoneyEffective: Decimal = 0
         var totalOffsetApplied: Decimal = 0

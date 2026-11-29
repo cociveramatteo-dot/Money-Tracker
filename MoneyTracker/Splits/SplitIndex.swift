@@ -77,6 +77,7 @@ nonisolated struct SplitIndex: Equatable, Sendable {
         var allSplitIdsByExpenseId: [UUID: [UUID]] = [:]
         var reimbursementOutcomeByTxId: [UUID: SplitPaymentOutcome] = [:]
         var claimedExpenseIds: Set<UUID> = []
+        var usedMoneyTransactionIds: Set<UUID> = []
 
         for split in sortedSplits {
             allSplitIdsByExpenseId[split.expenseTransactionId, default: []].append(split.id)
@@ -88,7 +89,8 @@ nonisolated struct SplitIndex: Equatable, Sendable {
                 payments: splitPayments,
                 transactionsById: txById,
                 scale: scale,
-                isDuplicateForExpense: isDuplicate
+                isDuplicateForExpense: isDuplicate,
+                usedMoneyTransactionIds: &usedMoneyTransactionIds
             )
             resultsBySplitId[split.id] = result
 

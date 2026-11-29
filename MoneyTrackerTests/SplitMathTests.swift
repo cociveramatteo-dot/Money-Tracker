@@ -109,7 +109,7 @@ struct SplitMathTests {
         let data = try Data(contentsOf: Self.vectorsURL)
         let decoded = try JSONDecoder().decode(VectorFile.self, from: data)
         #expect(decoded.version == 1)
-        #expect(decoded.vectors.count >= 25)
+        #expect(decoded.vectors.count >= 30)
 
         for vector in decoded.vectors {
             let txs: [SplitTxSnapshot] = try vector.transactions.map { t in
@@ -158,6 +158,9 @@ struct SplitMathTests {
                 currencyCode: vector.currencyCode
             )
 
+            let splitById = Dictionary(uniqueKeysWithValues: splits.map { ($0.id, $0) })
+            let scale = SplitMath.fractionDigits(forCurrencyCode: vector.currencyCode)
+
             for (splitIdStr, exp) in vector.expected.splits {
                 let splitId = try #require(UUID(uuidString: splitIdStr))
                 let res = try #require(index.result(for: splitId), "Missing result for \(vector.id) / \(splitIdStr)")
@@ -188,9 +191,9 @@ struct SplitMathTests {
                     }
                 }
 
-                // Always verify I3 & I4 on every valid vector result
-                if res.isValid {
-                    assertInvariantsI2I3I4(result: res, label: vector.id)
+                // Always verify I2, I3 & I4 on every valid vector result
+                if res.isValid, let snap = splitById[splitId] {
+                    assertInvariantsI2I3I4(result: res, split: snap, scale: scale, label: vector.id)
                 }
             }
 
@@ -297,6 +300,58 @@ struct SplitMathTests {
         #expect(SplitParticipantCodec.decode("[{\"id\":\"bad\"}]") == nil)
         let huge = "[" + String(repeating: " ", count: SplitLimits.maxParticipantsJSONBytes + 10) + "]"
         #expect(SplitParticipantCodec.decode(huge) == nil)
+    }
+
+    @Test func accepts50ParticipantsAndRejects51() throws {
+        let txId = UUID()
+        let tx = SplitTxSnapshot(
+            id: txId,
+            amount: try dec("100.00"),
+            type: "Uscita",
+            date: try iso("2026-11-28T12:00:00Z"),
+            accountId: UUID()
+        )
+
+        let fifty = (0..<50).map { idx in
+            SplitParticipantSnapshot(id: UUID(), name: "P\(idx + 1)", order: idx)
+        }
+        let encoded50 = SplitParticipantCodec.encode(fifty)
+        let decoded50 = try #require(SplitParticipantCodec.decode(encoded50))
+        #expect(decoded50.count == 50)
+
+        let split50 = SplitSnapshot(
+            id: UUID(),
+            expenseTransactionId: txId,
+            mode: SplitLimits.modeEqual,
+            includeMe: false,
+            participantsJSON: encoded50,
+            createdAt: tx.date
+        )
+        let res50 = SplitMath.evaluate(split: split50, payments: [], transactionsById: [txId: tx], currencyCode: "EUR")
+        #expect(res50.isValid == true)
+        #expect(res50.participants.count == 50)
+        #expect(res50.totalOwed == (try dec("100.00")))
+        #expect(res50.userShare == 0)
+        #expect(res50.participants.allSatisfy { $0.owed == (try? dec("2.00")) })
+        assertInvariantsI2I3I4(result: res50, split: split50, scale: 2, label: "50-participants")
+
+        let fiftyOne = (0..<51).map { idx in
+            SplitParticipantSnapshot(id: UUID(), name: "P\(idx + 1)", order: idx)
+        }
+        let encoded51 = SplitParticipantCodec.encode(fiftyOne)
+        #expect(SplitParticipantCodec.decode(encoded51) == nil)
+
+        let split51 = SplitSnapshot(
+            id: UUID(),
+            expenseTransactionId: txId,
+            mode: SplitLimits.modeEqual,
+            includeMe: false,
+            participantsJSON: encoded51,
+            createdAt: tx.date
+        )
+        let res51 = SplitMath.evaluate(split: split51, payments: [], transactionsById: [txId: tx], currencyCode: "EUR")
+        #expect(res51.isValid == false)
+        #expect(res51.invalidReason == .malformedParticipants)
     }
 
     @Test func zeroSplitsPreservesOriginalAmounts() throws {
@@ -457,7 +512,7 @@ struct SplitMathTests {
             #expect(res.isValid == true, "Case \(caseIdx): expected valid split")
 
             // I2, I3, I4
-            assertInvariantsI2I3I4(result: res, label: "case-\(caseIdx)")
+            assertInvariantsI2I3I4(result: res, split: splitSnap, scale: scale, label: "case-\(caseIdx)")
 
             // I7: Determinism under random permutation of payments, transactions, and participant JSON order
             var shuffledParticipants = participants
@@ -546,12 +601,63 @@ struct SplitMathTests {
 
     // MARK: - Invariant Assertions Helper (I2, I3, I4)
 
-    private func assertInvariantsI2I3I4(result: SplitResult, label: String) {
-        // I2: Somma quote = A esatta, M = A - O >= 0
+    private func isMultiple(_ value: Decimal, ofScale scale: Int) -> Bool {
+        var scaled = value * pow(Decimal(10), scale)
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &scaled, 0, .plain)
+        return scaled == rounded
+    }
+
+    private func assertInvariantsI2I3I4(result: SplitResult, split: SplitSnapshot, scale: Int, label: String) {
+        // I2: Somma quote = A esatta, M = A - O >= 0 + verifica non tautologica delle quote equal (A6)
         let sumOwed = result.participants.reduce(Decimal(0)) { $0 + $1.owed }
         #expect(sumOwed == result.totalOwed, "[\(label)] I2 sumOwed")
         #expect(sumOwed + result.userShare == result.expenseAmount, "[\(label)] I2 sum + userShare == A")
         #expect(result.userShare >= 0, "[\(label)] I2 userShare >= 0")
+
+        if split.mode == SplitLimits.modeEqual {
+            let u = SplitMath.minorUnit(scale: scale)
+            let totalParts = result.participants.count + (split.includeMe ? 1 : 0)
+            let n = Decimal(totalParts)
+            let q = SplitMath.floorToUnit(result.expenseAmount / n, scale: scale)
+
+            // Verifica indipendente che q = floor_u(A / N): multiplo di u con q*N <= A < (q + u)*N
+            #expect(isMultiple(q, ofScale: scale), "[\(label)] I2 q multiple of u")
+            #expect(q * n <= result.expenseAmount, "[\(label)] I2 q*N <= A")
+            #expect((q + u) * n > result.expenseAmount, "[\(label)] I2 (q+u)*N > A")
+
+            for p in result.participants {
+                #expect(isMultiple(p.owed, ofScale: scale), "[\(label)] I2 participant owed multiple of u")
+            }
+
+            let amountIsMultipleOfU = isMultiple(result.expenseAmount, ofScale: scale)
+            if split.includeMe {
+                for p in result.participants {
+                    #expect(p.owed == q, "[\(label)] I2 includeMe participant owed == q")
+                }
+                let diff = result.userShare - q
+                #expect(diff >= 0 && diff < n * u, "[\(label)] I2 0 <= M - q < N*u (diff=\(diff))")
+                if amountIsMultipleOfU {
+                    #expect(isMultiple(result.userShare, ofScale: scale), "[\(label)] I2 M multiple of u")
+                }
+            } else {
+                let shares = result.participants.map(\.owed)
+                for s in shares {
+                    #expect(s == q || s == q + u, "[\(label)] I2 !includeMe share in {q, q+u}")
+                }
+                for i in 0..<(shares.count - 1) {
+                    #expect(shares[i] >= shares[i + 1], "[\(label)] I2 !includeMe shares non-increasing")
+                }
+                if let first = shares.first, let last = shares.last {
+                    #expect(first - last <= u, "[\(label)] I2 !includeMe spread <= u")
+                }
+                if amountIsMultipleOfU {
+                    #expect(result.userShare == 0, "[\(label)] I2 !includeMe M == 0 for multiple of u")
+                } else {
+                    #expect(result.userShare > 0 && result.userShare < u, "[\(label)] I2 !includeMe sub-unit remainder on M")
+                }
+            }
+        }
 
         // I3: Limiti
         for p in result.participants {

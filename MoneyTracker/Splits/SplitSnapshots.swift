@@ -11,6 +11,8 @@ nonisolated enum SplitLimits {
     static let paymentKindOffset: String = "offset"
 
     static let maxParticipants: Int = 50
+    /// Limite lunghezza nome partecipante (§6.1, §13): fatto rispettare dal form UI;
+    /// `SplitParticipantCodec` e `SplitMath` non rifiutano nomi più lunghi per tolleranza sync.
     static let maxParticipantNameLength: Int = 40
     static let maxParticipantsJSONBytes: Int = 64 * 1024 // 64 KiB (§13)
     static let maxAmount: Decimal = 1_000_000_000
