@@ -271,7 +271,9 @@ final class ImportFlowModel {
     }
 
     nonisolated static func readFileData(at url: URL) async throws -> Data {
-        try await Task.detached(priority: .userInitiated) {
+        try Task.checkCancellation()
+        let reader = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             // §9: rifiuto prima di leggere tutto il file.
@@ -279,12 +281,21 @@ final class ImportFlowModel {
                size > ImportLimits.maxFileBytes {
                 throw ImportReadError.fileTooLarge(bytes: size, limit: ImportLimits.maxFileBytes)
             }
+            try Task.checkCancellation()
+            let data: Data
             do {
-                return try Data(contentsOf: url)
+                data = try Data(contentsOf: url)
             } catch {
                 throw ImportFileAccessError.unreadable
             }
-        }.value
+            try Task.checkCancellation()
+            return data
+        }
+        return try await withTaskCancellationHandler {
+            try await reader.value
+        } onCancel: {
+            reader.cancel()
+        }
     }
 
     nonisolated static func makePlan(

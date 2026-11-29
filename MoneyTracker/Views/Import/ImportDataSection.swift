@@ -45,6 +45,7 @@ private struct ImportDataSectionContent: View {
     @Bindable var model: ImportFlowModel
     @Environment(\.modelContext) private var context
     @State private var showFilePicker = false
+    @State private var isBannerDismissalDeferred = false
     #if DEBUG
     @State private var showHarnessFiles = false
     #endif
@@ -151,6 +152,11 @@ private struct ImportDataSectionContent: View {
                 Text(verbatim: ImportFlowModel.undoConfirmationMessage(for: preview))
             }
         }
+        .onChange(of: model.undoPreview != nil) { _, isPresented in
+            guard !isPresented, isBannerDismissalDeferred else { return }
+            isBannerDismissalDeferred = false
+            withAnimation { model.dismissBanner() }
+        }
         #if DEBUG
         .confirmationDialog(Text(verbatim: "UI test"), isPresented: $showHarnessFiles) {
             Button(action: { loadDemoBackup(dropping: 0) }) { Text(verbatim: "Backup demo") }
@@ -204,6 +210,7 @@ private struct ImportDataSectionContent: View {
                         .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(DS.accent)
                 }
+                .disabled(model.isBusy)
                 .accessibilityIdentifier("import_bannerUndo")
             }
         }
@@ -213,8 +220,12 @@ private struct ImportDataSectionContent: View {
         .transition(.opacity)
         .task(id: result.journal?.id) {
             try? await Task.sleep(for: .seconds(8))
-            guard !Task.isCancelled, model.undoPreview == nil else { return }
-            withAnimation { model.dismissBanner() }
+            guard !Task.isCancelled else { return }
+            if model.undoPreview != nil {
+                isBannerDismissalDeferred = true
+            } else {
+                withAnimation { model.dismissBanner() }
+            }
         }
     }
 
@@ -230,8 +241,8 @@ private struct ImportDataSectionContent: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(DS.Space.m)
-        .background(DS.fog.opacity(0.5))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .background(DS.infoBackground)
+        .clipShape(RoundedRectangle(cornerRadius: DS.Layout.infoRadius))
         .accessibilityElement(children: .combine)
     }
 }

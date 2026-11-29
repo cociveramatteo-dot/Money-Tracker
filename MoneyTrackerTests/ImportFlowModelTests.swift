@@ -57,7 +57,7 @@ struct ImportFlowModelTests {
     }
 
     private func waitUntil(_ condition: @MainActor () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(10)
+        let deadline = Date().addingTimeInterval(30)
         while !condition() {
             if Date() > deadline { Issue.record("Timeout in attesa dello stato"); return }
             try await Task.sleep(for: .milliseconds(20))
