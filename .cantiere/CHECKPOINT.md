@@ -15,6 +15,7 @@
   | Copilot | S-80i1 (1–2 h) poi S-71e2 Android applicatore (~5 h) | S-80i1 in `../MoneyTracker-split`; S-71e2 worktree da `feature-import` |
   | Claude Code (operaio) | S-80e iOS sync spese divise (~6 h, delicato, collaudo vero) — Matteo può spostarlo su una 2ª scheda Antigravity per risparmiare quota Claude | worktree da `feature-split` |
   | Codex (7% settimanale) | solo task corto: resti di S-80c1 Android (`Currency.defaultFractionDigits` IQD, case-folding nomi) ~30 min | worktree da `feature-split` |
+  **Prompt (Matteo):** ogni prompt dice di lavorare in autonomia totale, decidere da soli scegliendo l'opzione consigliata (Matteo non risponde), portare il lavoro finito (build/test verdi, commit sul proprio ramo) e chiudere con il cartellino di lavoro finito. Al ritorno Matteo vuole solo i cartellini, poi riunione.
   Regola test (Matteo): prima di ogni collaudo chiedere se i test li rifà il collaudatore.
 
 - Sentiero completo, collaudato e **unito su `main`** (S-73h/j chiusi). Si lavora da `main`, un ramo nuovo per ogni funzione.
