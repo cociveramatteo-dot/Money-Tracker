@@ -5,7 +5,8 @@
 ## Siamo qui
 
 - Sentiero completo, collaudato e **unito su `main`** (S-73h/j chiusi). Si lavora da `main`, un ramo nuovo per ogni funzione.
-- L'architetto ha scritto i progetti di 3 funzioni nuove (commit d2746d0), **in attesa delle risposte di Matteo**: S-71 Import (`.cantiere/progetto-s71-import.md`, ~40 h), S-81 Valute estere (`progetto-s81-valute.md`, ~45 h), S-82 Archivio con allegati sincronizzati (`progetto-s82-archivio.md`, ~105 h + fase C ~19 h). Ordine consigliato in DECISIONI 2026-11-29: S-71 → S-80 → S-81 → S-82 → S-60 (banca rinviata da Matteo); una versione di schema per funzione, solo additiva.
+- **Aggiornamento 2026-11-29 12:48:** Matteo ha approvato S-71/S-81/S-82 «tutto come consigliato». In corso, in parallelo: **S-71a → Copilot** (ramo `feature-import`) e **S-80m → Antigravity** (mockup spese divise, ramo `feature-split`, output `.cantiere/tmp/s80/mockup/`). Prompt dati a Matteo in chat.
+- L'architetto ha scritto i progetti di 3 funzioni nuove (commit d2746d0), approvati: S-71 Import (`.cantiere/progetto-s71-import.md`, ~40 h), S-81 Valute estere (`progetto-s81-valute.md`, ~45 h), S-82 Archivio con allegati sincronizzati (`progetto-s82-archivio.md`, ~105 h + fase C ~19 h). Ordine consigliato in DECISIONI 2026-11-29: S-71 → S-80 → S-81 → S-82 → S-60 (banca rinviata da Matteo); una versione di schema per funzione, solo additiva.
 - Pulizia fatta: build Android cancellate (~350 MB). Voci PER-MATTEO chiuse: NotebookLM, TikTok, Android aggiornata; SC-2 tolto su richiesta.
 
 ## Fatto dall'ultimo checkpoint (00:59)
@@ -55,9 +56,9 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 ## Domani si riparte così
 
 1. Sessione nuova → «riprendiamo».
-2. Matteo risponde alle domande dei 3 progetti (riassunto nella chat del 29/11; dettagli nella sezione «Domande per Matteo» di ogni file). Basta «tutto come consigliato» o le eccezioni.
-3. Dopo l'ok: S-71 (prima S-71a export v2 → Copilot, poi il resto → Antigravity) su ramo da `main`. Il capocantiere prepara i prompt.
-4. Poi S-80m (mockup spese divise) → Antigravity.
+2. Progetti già approvati (12:48). Controllare a che punto sono S-71a (Copilot, `feature-import`) e S-80m (Antigravity, `feature-split`): leggere CONSEGNA/DIARIO e `git log` dei due rami.
+3. S-71a finito → collaudo diff, poi prompt S-71b → Antigravity.
+4. S-80m finito → mostrare a Matteo i mockup in `.cantiere/tmp/s80/mockup/` per l'approvazione (APPROVAZIONI.md).
 
 ## Cose che deve fare Matteo
 
