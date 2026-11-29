@@ -1,21 +1,27 @@
 # CONSEGNA — MoneyTracker
 
-- **Ultimo turno:** architetto (Claude Code · Opus) · **2026-11-29 12:33** · ramo `main` (solo file `.cantiere/`, nessun codice)
-- **Task:** S-71p (progetto import) + progetti S-81 (valute estere) e S-82 (Archivio)
+- **Ultimo turno:** impresa (Antigravity · Gemini) · **2026-11-29 13:04** · ramo `feature-split` (solo file `.cantiere/`, nessun codice toccato)
+- **Task:** S-80m · Mockup delle schermate spese divise e crediti da recuperare (D-014)
 
 ## Fatto
-1. `.cantiere/progetto-s71-import.md`: export v2 completo + import JSON v2/v1 e CSV Bucktrail, anteprima, Aggiungi/Sostituisci, doppioni, Annulla, nessun cambio di schema. ≈ 40 h.
-2. `.cantiere/progetto-s81-valute.md`: modello `TransactionFx` 1:1, Frankfurter v1 (BCE) verificata il 2026-11-29 con riserva BCE, cambio provvisorio offline, importo manuale. ≈ 45 h.
-3. `.cantiere/progetto-s82-archivio.md`: `ArchiveItem`/`ArchiveFolder`/`Attachment`, Storage Supabase privato con quota, E2E sui file, navigazione senza tab nuova, export PDF+ZIP, scadenze; due fasi (A 66 h, B 39 h) + fase C share extension 19 h.
-4. DECISIONI «2026-11-29 · Proposte S-71/S-81/S-82»: ordine S-71 → S-80 → S-81 → S-82 → S-60; una versione di schema per funzione assegnata all'avvio del ramo (S-80 V4, S-81 V5, S-82 V6, S-60 V7).
-5. PIANO: S-71 completato, S-81 e S-82 aggiunti (prima voce `[?]` approvazione di Matteo); nota in S-80o per estendere l'import.
+1. Generati 20 mockup PNG ad alta risoluzione (393×852 @2x = 786×1704 px, stile «Sentiero» con token `DS` reali da `Views/Theme.swift`, font locali Space Grotesk + Inter, cifre tabulari, semantica verde pieno = ricevuto / ambra tratteggiata = da recuperare) in `.cantiere/tmp/s80/mockup/` (10 schermate × chiaro e scuro):
+   - `01-form-pari-{light,dark}.png`: form movimento con `Tipo = Diviso con altri`, cena pizzeria 80,00 € in 3 parti uguali (Da ricevere 53,32 €, tua quota 26,68 €, Marco 26,66 €, Anna 26,66 €).
+   - `02-form-personalizzata-{light,dark}.png`: quote personalizzate (Marco 30,00 €, Anna 25,00 €, tua quota 25,00 €), pulsante «Parti uguali» e suggerimenti nomi recenti.
+   - `03-form-errori-{light,dark}.png`: errori bloccanti («La somma delle quote supera la spesa» 85,00 € su 80,00 €, «Quota non valida» su Persona 3), avviso non bloccante nomi doppi e Salva disabilitato con motivo sotto.
+   - `04-movimenti-righe-{light,dark}.png`: righe Movimenti in tutti gli stati (aperta con barretta verde/ambra tratteggiata, rimborso `arrow.uturn.down`, saldata con spunta, archiviata grigia, non valida «Da sistemare»).
+   - `05-home-chiusa-{light,dark}.png`: Home con hero «+86,66 € da recuperare» nel saldo atteso a fine mese, Ultimi movimenti con barretta su Cena pizzeria e sezione «Da recuperare» chiusa (totale ambra + freccia).
+   - `06-home-aperta-{light,dark}.png`: Home con sezione «Da recuperare» aperta (4 card stile Pianifica con nome, data, barretta e residuo; pulsanti «Per persona» e «Vedi tutti»).
+   - `07-dettaglio-credito-{light,dark}.png`: dettaglio credito Cena pizzeria (testata 80,00 € / tua quota 26,68 € / barra / da recuperare 26,66 €, persone Marco saldato + Anna con Registra incasso / Promemoria / Segna saldato, incasso 30,00 € con eccedenza +3,34 €, azioni).
+   - `08-foglio-incasso-eccedenza-{light,dark}.png`: foglio «Registra incasso» (Marco 30,00 € su 26,66 €, avviso eccedenza ambra, conto Carta Revolut + «+ Crea conto Contanti», data ≤ oggi, toggle compensato).
+   - `09-riepilogo-persona-{light,dark}.png`: riepilogo «Per persona» (Anna espansa 46,66 € su 2 spese, Luca 25,00 €, Persona 1 senza nome non raggruppata 15,00 €, pulsanti condividi e anteprima promemoria).
+   - `10-filtro-da-rimborsare-{light,dark}.png`: Movimenti con chip «Da rimborsare» attivo, segmento Aperti · Saldati · Archiviati, barra totale 86,66 € + «Per persona» e lista crediti aperti.
+2. Creato `.cantiere/tmp/s80/mockup/LEGGIMI.md` con elenco puntato di una riga per ogni immagine.
+3. Aggiunta voce ⏳ `S-80m` in `.cantiere/APPROVAZIONI.md` e segnato `S-80m [~]` in `.cantiere/PIANO.md`.
 
-## Falle trovate
-- Export JSON di oggi incompleto (manca collegamento trasferimenti, ricorrenze, categorie, id conti, colori) → S-71a.
-- Elenco valute: HRK abolita dal 2023, simbolo CHF «₣» errato → S-81z (se Matteo vuole).
-
-## Fuori dal commit (lasciato intenzionalmente)
-- `MoneyTracker.xcodeproj/xcshareddata/xcschemes/MoneyTracker.xcscheme` (non mio). Nessun push.
+## Controlli eseguiti
+- Verifica visiva diretta su tutti i PNG generati (chiaro e scuro): corretti nel secondo giro il tratteggio ambra della barretta, lo spazio sopra il FAB su `04`/`05`/`06`/`10`, i troncamenti su `tua quota` e `Persona 1`, e l'allineamento su riga singola dei pulsanti in `03` e `07`.
+- Verifica coerenza aritmetica su tutte le schermate (cena 80,00 € in 3 → 26,66/26,66/26,68 €; rimborso Marco 30,00 € → 26,66 € applicati + 3,34 € eccedenza; residuo totale 86,66 € coerente su Home, Per persona e Filtro).
+- Nessun file toccato in `MoneyTracker/` o `03_CODICE/`. Nota: `.cantiere/tmp/` è in `.gitignore`, quindi i PNG e `LEGGIMI.md` restano in locale in `.cantiere/tmp/s80/mockup/`, mentre il commit registra le modifiche a `.cantiere/{APPROVAZIONI,CONSEGNA,DIARIO,PIANO,STATO}.md`.
 
 ## Prossimo
-- Matteo: leggere le sezioni «Domande per Matteo» dei tre progetti e approvare (S-71q, poi S-81q, S-82q). Dopo S-71q: S-71a → Copilot.
+- Matteo: visionare i mockup in `.cantiere/tmp/s80/mockup/` (indice in `LEGGIMI.md`) e approvare `S-80m` in `.cantiere/APPROVAZIONI.md` (o indicare eventuali ritocchi) prima dell'avvio dell'implementazione UI (`S-80i/j/k/n`). Parallelamente si può partire con `S-80a` (logica pura `SplitMath` + `SplitIndex` + vettori) sul ramo `feature-split`.
