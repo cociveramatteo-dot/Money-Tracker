@@ -52,7 +52,8 @@ Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unit
 **Mappa reparti (2026-11-30 00:15):**
 | Cartella | Ramo | Task | Esecutore | Stato |
 |---|---|---|---|---|
-| `../MoneyTracker-split` | `feature-split` | S-80i1 correzioni form | Copilot | in corso (lento, ripartito); S-80c1+c2 (Codex) già uniti qui `9c8ad0c` |
+| `../MoneyTracker-split` | `feature-split` | ramo comune S-80 (libero) | — | S-80c1+c2 uniti `9c8ad0c`; Copilot fermato, WIP salvato in `wip-s80i1-copilot` |
+| `../MoneyTracker-s80i1` | `feature-split-s80i1` (da s80j + WIP Copilot) | S-80i1 + S-80j1 | Antigravity scheda A | da avviare |
 | `../MoneyTracker-s71e2` | `feature-import-s71e2` | S-71e2 Android applicatore | Antigravity scheda B (tolto a Copilot) | da avviare |
 | `../MoneyTracker-s80j` | `feature-split-s80j` | S-80j | Antigravity | finito `3196ae0`, collaudo diff in corso (senza test, decisione Matteo) |
 | `../MoneyTracker-s80e` | `feature-split-s80e` | S-80e sync iOS | operaio | finito `845fa1b`, collaudo con test rifatti + golden opzione (a) in corso |
