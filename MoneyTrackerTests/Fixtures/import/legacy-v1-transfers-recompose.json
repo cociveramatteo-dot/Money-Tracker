@@ -1,0 +1,97 @@
+{
+  "accounts": [
+    {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "11000000-0000-4000-8000-000000000001",
+      "initialBalance": 1000,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Conto A",
+      "type": "Conto Bancario"
+    },
+    {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "11000000-0000-4000-8000-000000000002",
+      "initialBalance": 500,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Conto B",
+      "type": "Risparmio"
+    }
+  ],
+  "budgets": [],
+  "exportedAt": "2026-11-25T10:00:00Z",
+  "goals": [],
+  "transactions": [
+    {
+      "accountName": "Conto A",
+      "amount": 300,
+      "category": "Giroconto",
+      "createdAt": "2026-11-10T10:00:00Z",
+      "date": "2026-11-10T10:00:00Z",
+      "id": "21000000-0000-4000-8000-000000000001",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": true,
+      "name": "Trasferimento",
+      "notes": "",
+      "type": "Uscita"
+    },
+    {
+      "accountName": "Conto B",
+      "amount": 300,
+      "category": "Giroconto",
+      "createdAt": "2026-11-10T10:00:02Z",
+      "date": "2026-11-10T10:00:00Z",
+      "id": "21000000-0000-4000-8000-000000000002",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": true,
+      "name": "Trasferimento",
+      "notes": "",
+      "type": "Entrata"
+    },
+    {
+      "accountName": "Conto A",
+      "amount": 50,
+      "category": "Giroconto",
+      "createdAt": "2026-11-11T10:00:00Z",
+      "date": "2026-11-11T10:00:00Z",
+      "id": "21000000-0000-4000-8000-000000000003",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": true,
+      "name": "Trasf lento",
+      "notes": "",
+      "type": "Uscita"
+    },
+    {
+      "accountName": "Conto B",
+      "amount": 50,
+      "category": "Giroconto",
+      "createdAt": "2026-11-11T10:00:10Z",
+      "date": "2026-11-11T10:00:00Z",
+      "id": "21000000-0000-4000-8000-000000000004",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": true,
+      "name": "Trasf lento",
+      "notes": "",
+      "type": "Entrata"
+    },
+    {
+      "accountName": "Conto A",
+      "amount": 75,
+      "category": "Giroconto",
+      "createdAt": "2026-11-12T10:00:00Z",
+      "date": "2026-11-12T10:00:00Z",
+      "id": "21000000-0000-4000-8000-000000000005",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": true,
+      "name": "Gamba sola",
+      "notes": "",
+      "type": "Uscita"
+    }
+  ]
+}

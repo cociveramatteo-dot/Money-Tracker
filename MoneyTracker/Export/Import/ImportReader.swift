@@ -1,0 +1,1146 @@
+import CryptoKit
+import Foundation
+
+// MARK: - Shared Pure Helpers (Deterministic UUID & Normalization)
+
+nonisolated enum ImportDeterministicUUID {
+    static func make(namespace: String, seed: String) -> UUID {
+        let input = Data((namespace + ":" + seed).utf8)
+        let digest = Array(SHA256.hash(data: input))
+        var bytes = Array(digest.prefix(16))
+        // RFC 4122 version 5 & variant 10xx bits
+        bytes[6] = (bytes[6] & 0x0F) | 0x50
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        return UUID(uuid: (
+            bytes[0], bytes[1], bytes[2], bytes[3],
+            bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11],
+            bytes[12], bytes[13], bytes[14], bytes[15]
+        ))
+    }
+}
+
+nonisolated enum ImportTextNormalizer {
+    static func normalizeKey(_ raw: String) -> String {
+        let collapsed = raw
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+        return collapsed.folding(
+            options: [.caseInsensitive, .diacriticInsensitive],
+            locale: Locale(identifier: "en_US_POSIX")
+        )
+    }
+
+    static func truncate(_ raw: String, limit: Int) -> String {
+        guard raw.count > limit else { return raw }
+        return String(raw.prefix(limit))
+    }
+}
+
+// MARK: - ImportReader (§4, §5, §8, §9)
+
+nonisolated enum ImportReader {
+    private static let posixLocale = Locale(identifier: "en_US_POSIX")
+
+    private static let knownRootKeys: Set<String> = [
+        "formatVersion", "app", "platform", "exportedAt", "userEmail", "currencyCode",
+        "accounts", "categories", "transactions", "recurringRules", "budgets", "goals"
+    ]
+
+    private static let attachmentFeatureKeys: Set<String> = [
+        "attachments", "archiveItems"
+    ]
+
+    /// Default category canonical Italian name -> SF Symbol icon (matches Category.defaults).
+    static let defaultCategoryIcons: [String: String] = [
+        "Cibo": "fork.knife",
+        "Trasporti": "car.fill",
+        "Svago": "gamecontroller.fill",
+        "Shopping": "bag.fill",
+        "Salute": "heart.fill",
+        "Casa": "house.fill",
+        "Abbonamenti": "repeat.circle.fill",
+        "Lavoro": "briefcase.fill",
+        "Istruzione": "book.fill",
+        "Viaggi": "airplane",
+        "Regali": "gift.fill",
+        "Risparmio": "banknote",
+        "Giroconto": "arrow.left.arrow.right",
+        "Altro": "tray.fill",
+        "Rettifica saldo": "arrow.triangle.2.circlepath"
+    ]
+
+    // MARK: Public Entry Points
+
+    /// Legge e valida un file fuori dal main thread (§5).
+    static func readAsync(data: Data, timeZone: TimeZone = .current) async throws -> ImportFile {
+        try await Task.detached(priority: .userInitiated) {
+            try read(data: data, timeZone: timeZone)
+        }.value
+    }
+
+    /// Lettore puro sincrono: riconosce formato (v2, v1, CSV 7 lingue), valida riga per riga.
+    static func read(data: Data, timeZone: TimeZone = .current) throws -> ImportFile {
+        if data.count > ImportLimits.maxFileBytes {
+            throw ImportReadError.fileTooLarge(bytes: data.count, limit: ImportLimits.maxFileBytes)
+        }
+        guard !data.isEmpty else {
+            throw ImportReadError.emptyFile
+        }
+
+        // Strip UTF-8 BOM if present
+        let cleanData: Data
+        if data.count >= 3, data[0] == 0xEF, data[1] == 0xBB, data[2] == 0xBF {
+            cleanData = data.dropFirst(3)
+        } else {
+            cleanData = data
+        }
+
+        guard let text = String(data: cleanData, encoding: .utf8) else {
+            throw ImportReadError.unreadableEncoding
+        }
+
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw ImportReadError.emptyFile
+        }
+
+        if let first = trimmed.first, first == "{" || first == "[" {
+            let rootValue = try ExactJSONParser.parse(cleanData)
+            guard let root = rootValue.objectValue else {
+                throw ImportReadError.unrecognizedFormat
+            }
+            return try readJSON(root: root)
+        } else {
+            return try readCSV(text: text, timeZone: timeZone)
+        }
+    }
+
+    // MARK: - JSON v2 & v1
+
+    private static func readJSON(root: [String: ExactJSONValue]) throws -> ImportFile {
+        let format: ImportFormat
+        let formatVersion: Int?
+
+        if let versionVal = root["formatVersion"], !versionVal.isNull {
+            guard let v = versionVal.intValue else {
+                throw ImportReadError.unrecognizedFormat
+            }
+            if v > ImportLimits.currentFormatVersion {
+                throw ImportReadError.unsupportedFutureVersion(version: v)
+            } else if v == ImportLimits.currentFormatVersion {
+                format = .backupV2
+                formatVersion = v
+            } else if v == 1 {
+                format = .legacyV1
+                formatVersion = v
+            } else {
+                throw ImportReadError.unrecognizedFormat
+            }
+        } else {
+            // §5: JSON con exportedAt + transactions senza formatVersion → v1
+            guard root["exportedAt"] != nil, root["transactions"] != nil else {
+                throw ImportReadError.unrecognizedFormat
+            }
+            format = .legacyV1
+            formatVersion = nil
+        }
+
+        // Check total row count before processing (case 11)
+        let rawAccounts = root["accounts"]?.arrayValue ?? []
+        let rawCategories = root["categories"]?.arrayValue ?? []
+        let rawTransactions = root["transactions"]?.arrayValue ?? []
+        let rawRules = root["recurringRules"]?.arrayValue ?? []
+        let rawBudgets = root["budgets"]?.arrayValue ?? []
+        let rawGoals = root["goals"]?.arrayValue ?? []
+
+        // If any known collection key is present and neither null nor array, format is malformed
+        for key in ["accounts", "categories", "transactions", "recurringRules", "budgets", "goals"] {
+            if let v = root[key], !v.isNull, v.arrayValue == nil {
+                throw ImportReadError.malformedJSON
+            }
+        }
+
+        let totalRows = rawAccounts.count + rawCategories.count + rawTransactions.count
+            + rawRules.count + rawBudgets.count + rawGoals.count
+        if totalRows > ImportLimits.maxTotalRows {
+            throw ImportReadError.tooManyRows(rows: totalRows, limit: ImportLimits.maxTotalRows)
+        }
+
+        var warnings: [ImportWarning] = []
+        if format == .legacyV1 {
+            warnings.append(.legacyFormatIncomplete)
+        }
+
+        // Future feature keys & attachments warnings (cases 29 & 30)
+        let unknownKeys = root.keys
+            .filter { !knownRootKeys.contains($0) && (root[$0]?.isNonEmptyCollection == true) }
+            .sorted()
+        if !unknownKeys.isEmpty {
+            warnings.append(.unknownFutureFeaturesPresent(keys: unknownKeys))
+            if unknownKeys.contains(where: { attachmentFeatureKeys.contains($0) }) {
+                warnings.append(.attachmentsNotIncluded)
+            }
+        }
+
+        let exportedAt = root["exportedAt"].flatMap(parseISO8601Date)
+        let fallbackCreatedAt = exportedAt ?? ImportLimits.minDate
+        let userEmail = root["userEmail"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let currencyCode = root["currencyCode"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let platform = root["platform"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        var invalidRows: [ImportInvalidRow] = []
+
+        // Parse accounts
+        var accounts: [ImportAccountSnapshot] = []
+        var seenAccountIds: Set<UUID> = []
+        for (i, item) in rawAccounts.enumerated() {
+            switch parseAccount(item, index: i, fallbackDate: fallbackCreatedAt, seenIds: &seenAccountIds) {
+            case .success(let acc): accounts.append(acc)
+            case .failure(let reason): invalidRows.append(ImportInvalidRow(entity: .account, index: i, reason: reason))
+            }
+        }
+
+        // Parse categories
+        var categories: [ImportCategorySnapshot] = []
+        var seenCategoryIds: Set<UUID> = []
+        for (i, item) in rawCategories.enumerated() {
+            switch parseCategory(item, index: i, fallbackDate: fallbackCreatedAt, seenIds: &seenCategoryIds) {
+            case .success(let cat): categories.append(cat)
+            case .failure(let reason): invalidRows.append(ImportInvalidRow(entity: .category, index: i, reason: reason))
+            }
+        }
+
+        // Parse transactions
+        var transactions: [ImportTransactionSnapshot] = []
+        var seenTxIds: Set<UUID> = []
+        for (i, item) in rawTransactions.enumerated() {
+            switch parseTransaction(item, fallbackDate: fallbackCreatedAt, seenIds: &seenTxIds) {
+            case .success(let tx): transactions.append(tx)
+            case .failure(let reason): invalidRows.append(ImportInvalidRow(entity: .transaction, index: i, reason: reason))
+            }
+        }
+
+        // Parse recurring rules
+        var recurringRules: [ImportRecurringRuleSnapshot] = []
+        var seenRuleIds: Set<UUID> = []
+        for (i, item) in rawRules.enumerated() {
+            switch parseRecurringRule(item, fallbackDate: fallbackCreatedAt, seenIds: &seenRuleIds) {
+            case .success(let rule): recurringRules.append(rule)
+            case .failure(let reason): invalidRows.append(ImportInvalidRow(entity: .recurringRule, index: i, reason: reason))
+            }
+        }
+
+        // Parse budgets
+        var budgets: [ImportBudgetSnapshot] = []
+        var seenBudgetIds: Set<UUID> = []
+        for (i, item) in rawBudgets.enumerated() {
+            switch parseBudget(item, fallbackDate: fallbackCreatedAt, seenIds: &seenBudgetIds) {
+            case .success(let budget): budgets.append(budget)
+            case .failure(let reason): invalidRows.append(ImportInvalidRow(entity: .budget, index: i, reason: reason))
+            }
+        }
+
+        // Parse goals
+        var goals: [ImportGoalSnapshot] = []
+        var seenGoalIds: Set<UUID> = []
+        for (i, item) in rawGoals.enumerated() {
+            switch parseGoal(item, fallbackDate: fallbackCreatedAt, seenIds: &seenGoalIds) {
+            case .success(let goal): goals.append(goal)
+            case .failure(let reason): invalidRows.append(ImportInvalidRow(entity: .goal, index: i, reason: reason))
+            }
+        }
+
+        return ImportFile(
+            format: format,
+            formatVersion: formatVersion,
+            platform: platform?.isEmpty == true ? nil : platform,
+            exportedAt: exportedAt,
+            userEmail: userEmail?.isEmpty == true ? nil : userEmail,
+            currencyCode: currencyCode?.isEmpty == true ? nil : currencyCode,
+            accounts: accounts,
+            categories: categories,
+            transactions: transactions,
+            recurringRules: recurringRules,
+            budgets: budgets,
+            goals: goals,
+            invalidRows: invalidRows,
+            warnings: warnings
+        )
+    }
+
+    // MARK: - JSON Entity Parsers
+
+    private static func parseAccount(
+        _ value: ExactJSONValue,
+        index: Int,
+        fallbackDate: Date,
+        seenIds: inout Set<UUID>
+    ) -> Result<ImportAccountSnapshot, ImportInvalidRow.Reason> {
+        guard let obj = value.objectValue else { return .failure(.invalidFields) }
+        guard let idStr = obj["id"]?.stringValue, let id = UUID(uuidString: idStr.trimmingCharacters(in: .whitespaces)) else {
+            return .failure(.invalidId)
+        }
+        guard seenIds.insert(id).inserted else {
+            return .failure(.duplicateIdInFile)
+        }
+        guard let rawName = obj["name"]?.stringValue else { return .failure(.missingName) }
+        let name = ImportTextNormalizer.truncate(rawName.trimmingCharacters(in: .whitespacesAndNewlines), limit: ImportLimits.maxNameLength)
+        guard !name.isEmpty else { return .failure(.missingName) }
+
+        guard let type = obj["type"]?.stringValue, ImportLimits.validAccountTypes.contains(type) else {
+            return .failure(.invalidAccountType)
+        }
+        guard let initialBalance = parseDecimal(obj["initialBalance"]),
+              initialBalance >= -ImportLimits.maxAmount,
+              initialBalance <= ImportLimits.maxAmount else {
+            return .failure(.invalidAmount)
+        }
+
+        let createdAt: Date
+        if let rawDate = obj["createdAt"], !rawDate.isNull {
+            guard let parsed = parseISO8601Date(rawDate) else { return .failure(.invalidDate) }
+            createdAt = parsed
+        } else {
+            createdAt = fallbackDate
+        }
+
+        let colorHex = ImportTextNormalizer.truncate(
+            obj["colorHex"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "000000",
+            limit: 16
+        )
+        let isArchived = obj["isArchived"]?.boolValue ?? false
+        let isExcludedFromTotal = obj["isExcludedFromTotal"]?.boolValue ?? false
+        let sortOrder = obj["sortOrder"]?.intValue ?? index
+
+        return .success(ImportAccountSnapshot(
+            id: id,
+            hasExplicitId: true,
+            name: name,
+            type: type,
+            initialBalance: initialBalance,
+            colorHex: colorHex.isEmpty ? "000000" : colorHex,
+            isArchived: isArchived,
+            isExcludedFromTotal: isExcludedFromTotal,
+            sortOrder: sortOrder,
+            createdAt: createdAt
+        ))
+    }
+
+    private static func parseCategory(
+        _ value: ExactJSONValue,
+        index: Int,
+        fallbackDate: Date,
+        seenIds: inout Set<UUID>
+    ) -> Result<ImportCategorySnapshot, ImportInvalidRow.Reason> {
+        guard let obj = value.objectValue else { return .failure(.invalidFields) }
+        guard let idStr = obj["id"]?.stringValue, let id = UUID(uuidString: idStr.trimmingCharacters(in: .whitespaces)) else {
+            return .failure(.invalidId)
+        }
+        guard seenIds.insert(id).inserted else {
+            return .failure(.duplicateIdInFile)
+        }
+        guard let rawName = obj["name"]?.stringValue else { return .failure(.missingName) }
+        let name = ImportTextNormalizer.truncate(rawName.trimmingCharacters(in: .whitespacesAndNewlines), limit: ImportLimits.maxNameLength)
+        guard !name.isEmpty else { return .failure(.missingName) }
+
+        let iconRaw = obj["icon"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let icon = iconRaw.isEmpty ? (defaultCategoryIcons[name] ?? "circle.dotted") : ImportTextNormalizer.truncate(iconRaw, limit: 64)
+        let isDefault = obj["isDefault"]?.boolValue ?? false
+        let sortOrder = obj["sortOrder"]?.intValue ?? index
+
+        let createdAt: Date
+        if let rawDate = obj["createdAt"], !rawDate.isNull {
+            guard let parsed = parseISO8601Date(rawDate) else { return .failure(.invalidDate) }
+            createdAt = parsed
+        } else {
+            createdAt = fallbackDate
+        }
+
+        return .success(ImportCategorySnapshot(
+            id: id,
+            hasExplicitId: true,
+            name: name,
+            icon: icon,
+            isDefault: isDefault,
+            sortOrder: sortOrder,
+            createdAt: createdAt
+        ))
+    }
+
+    private static func parseTransaction(
+        _ value: ExactJSONValue,
+        fallbackDate: Date,
+        seenIds: inout Set<UUID>
+    ) -> Result<ImportTransactionSnapshot, ImportInvalidRow.Reason> {
+        guard let obj = value.objectValue else { return .failure(.invalidFields) }
+        guard let idStr = obj["id"]?.stringValue, let id = UUID(uuidString: idStr.trimmingCharacters(in: .whitespaces)) else {
+            return .failure(.invalidId)
+        }
+        guard seenIds.insert(id).inserted else {
+            return .failure(.duplicateIdInFile)
+        }
+        guard let rawName = obj["name"]?.stringValue else { return .failure(.missingName) }
+        let name = ImportTextNormalizer.truncate(rawName.trimmingCharacters(in: .whitespacesAndNewlines), limit: ImportLimits.maxNameLength)
+        guard !name.isEmpty else { return .failure(.missingName) }
+
+        guard let amount = parseDecimal(obj["amount"]),
+              amount > 0,
+              amount <= ImportLimits.maxAmount else {
+            return .failure(.invalidAmount)
+        }
+
+        guard let type = obj["type"]?.stringValue, ImportLimits.validTransactionTypes.contains(type) else {
+            return .failure(.invalidType)
+        }
+
+        guard let dateVal = obj["date"], let date = parseISO8601Date(dateVal) else {
+            return .failure(.invalidDate)
+        }
+
+        let createdAt: Date
+        if let rawCreated = obj["createdAt"], !rawCreated.isNull {
+            guard let parsed = parseISO8601Date(rawCreated) else { return .failure(.invalidDate) }
+            createdAt = parsed
+        } else {
+            createdAt = fallbackDate
+        }
+
+        let rawCat = obj["category"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let category = rawCat.isEmpty ? "Altro" : ImportTextNormalizer.truncate(rawCat, limit: ImportLimits.maxNameLength)
+        let rawIcon = obj["categoryIcon"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let categoryIcon = rawIcon.isEmpty ? (defaultCategoryIcons[category] ?? "circle.dotted") : ImportTextNormalizer.truncate(rawIcon, limit: 64)
+
+        let notes = ImportTextNormalizer.truncate(obj["notes"]?.stringValue ?? "", limit: ImportLimits.maxNotesLength)
+        let isDone = obj["isDone"]?.boolValue ?? true
+        let isFixed = obj["isFixed"]?.boolValue ?? false
+        let isTransfer = obj["isTransfer"]?.boolValue ?? false
+
+        let rawTransferGroup = obj["transferGroupId"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let transferGroupId: String
+        if rawTransferGroup.isEmpty {
+            transferGroupId = ""
+        } else if let gId = UUID(uuidString: rawTransferGroup) {
+            transferGroupId = gId.uuidString
+        } else {
+            return .failure(.invalidId)
+        }
+
+        let recurringFrequency = obj["recurringFrequency"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !recurringFrequency.isEmpty && !ImportLimits.validFrequencies.contains(recurringFrequency) {
+            return .failure(.invalidFrequency)
+        }
+
+        let rawTemplate = obj["templateId"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let templateId: String
+        if rawTemplate.isEmpty {
+            templateId = ""
+        } else if let tId = UUID(uuidString: rawTemplate) {
+            templateId = tId.uuidString
+        } else {
+            return .failure(.invalidId)
+        }
+
+        var accountId: UUID? = nil
+        if let rawAccId = obj["accountId"], !rawAccId.isNull {
+            guard let str = rawAccId.stringValue else { return .failure(.invalidId) }
+            let trimmedId = str.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedId.isEmpty {
+                guard let parsed = UUID(uuidString: trimmedId) else { return .failure(.invalidId) }
+                accountId = parsed
+            }
+        }
+
+        let accountNameRaw = obj["accountName"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let accountName = accountNameRaw.flatMap { $0.isEmpty ? nil : ImportTextNormalizer.truncate($0, limit: ImportLimits.maxNameLength) }
+
+        return .success(ImportTransactionSnapshot(
+            id: id,
+            hasExplicitId: true,
+            name: name,
+            amount: amount,
+            type: type,
+            category: category,
+            categoryIcon: categoryIcon,
+            date: date,
+            isDone: isDone,
+            isFixed: isFixed,
+            isTransfer: isTransfer,
+            transferGroupId: transferGroupId,
+            notes: notes,
+            recurringFrequency: recurringFrequency,
+            templateId: templateId,
+            accountId: accountId,
+            accountName: accountName,
+            createdAt: createdAt
+        ))
+    }
+
+    private static func parseRecurringRule(
+        _ value: ExactJSONValue,
+        fallbackDate: Date,
+        seenIds: inout Set<UUID>
+    ) -> Result<ImportRecurringRuleSnapshot, ImportInvalidRow.Reason> {
+        guard let obj = value.objectValue else { return .failure(.invalidFields) }
+        guard let idStr = obj["id"]?.stringValue, let id = UUID(uuidString: idStr.trimmingCharacters(in: .whitespaces)) else {
+            return .failure(.invalidId)
+        }
+        guard seenIds.insert(id).inserted else {
+            return .failure(.duplicateIdInFile)
+        }
+        guard let rawName = obj["name"]?.stringValue else { return .failure(.missingName) }
+        let name = ImportTextNormalizer.truncate(rawName.trimmingCharacters(in: .whitespacesAndNewlines), limit: ImportLimits.maxNameLength)
+        guard !name.isEmpty else { return .failure(.missingName) }
+
+        guard let amount = parseDecimal(obj["amount"]),
+              amount > 0,
+              amount <= ImportLimits.maxAmount else {
+            return .failure(.invalidAmount)
+        }
+        guard let type = obj["type"]?.stringValue, ImportLimits.validTransactionTypes.contains(type) else {
+            return .failure(.invalidType)
+        }
+        guard let frequency = obj["frequency"]?.stringValue, ImportLimits.validFrequencies.contains(frequency) else {
+            return .failure(.invalidFrequency)
+        }
+        guard let rawStart = obj["startDate"], let startDate = parseISO8601Date(rawStart) else {
+            return .failure(.invalidDate)
+        }
+
+        let endDate: Date?
+        if let rawEnd = obj["endDate"], !rawEnd.isNull {
+            guard let parsed = parseISO8601Date(rawEnd) else { return .failure(.invalidDate) }
+            endDate = parsed
+        } else {
+            endDate = nil
+        }
+
+        let materializedThrough: Date?
+        if let rawMat = obj["materializedThrough"], !rawMat.isNull {
+            guard let parsed = parseISO8601Date(rawMat) else { return .failure(.invalidDate) }
+            materializedThrough = parsed
+        } else {
+            materializedThrough = nil
+        }
+
+        let createdAt: Date
+        if let rawCreated = obj["createdAt"], !rawCreated.isNull {
+            guard let parsed = parseISO8601Date(rawCreated) else { return .failure(.invalidDate) }
+            createdAt = parsed
+        } else {
+            createdAt = fallbackDate
+        }
+
+        var accountId: UUID? = nil
+        if let rawAccId = obj["accountId"], !rawAccId.isNull {
+            guard let str = rawAccId.stringValue else { return .failure(.invalidId) }
+            let trimmedId = str.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedId.isEmpty {
+                guard let parsed = UUID(uuidString: trimmedId) else { return .failure(.invalidId) }
+                accountId = parsed
+            }
+        }
+
+        let rawCat = obj["category"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let category = rawCat.isEmpty ? "Altro" : ImportTextNormalizer.truncate(rawCat, limit: ImportLimits.maxNameLength)
+        let rawIcon = obj["categoryIcon"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let categoryIcon = rawIcon.isEmpty ? (defaultCategoryIcons[category] ?? "circle.dotted") : ImportTextNormalizer.truncate(rawIcon, limit: 64)
+        let notes = ImportTextNormalizer.truncate(obj["notes"]?.stringValue ?? "", limit: ImportLimits.maxNotesLength)
+        let isFixed = obj["isFixed"]?.boolValue ?? false
+        let exceptionsJSON = obj["exceptionsJSON"]?.stringValue ?? "{}"
+
+        return .success(ImportRecurringRuleSnapshot(
+            id: id,
+            name: name,
+            type: type,
+            category: category,
+            categoryIcon: categoryIcon,
+            notes: notes,
+            amount: amount,
+            isFixed: isFixed,
+            accountId: accountId,
+            frequency: frequency,
+            startDate: startDate,
+            endDate: endDate,
+            exceptionsJSON: exceptionsJSON,
+            materializedThrough: materializedThrough,
+            createdAt: createdAt
+        ))
+    }
+
+    private static func parseBudget(
+        _ value: ExactJSONValue,
+        fallbackDate: Date,
+        seenIds: inout Set<UUID>
+    ) -> Result<ImportBudgetSnapshot, ImportInvalidRow.Reason> {
+        guard let obj = value.objectValue else { return .failure(.invalidFields) }
+        guard let idStr = obj["id"]?.stringValue, let id = UUID(uuidString: idStr.trimmingCharacters(in: .whitespaces)) else {
+            return .failure(.invalidId)
+        }
+        guard seenIds.insert(id).inserted else {
+            return .failure(.duplicateIdInFile)
+        }
+        guard let rawCat = obj["category"]?.stringValue else { return .failure(.missingName) }
+        let category = ImportTextNormalizer.truncate(rawCat.trimmingCharacters(in: .whitespacesAndNewlines), limit: ImportLimits.maxNameLength)
+        guard !category.isEmpty else { return .failure(.missingName) }
+
+        guard let monthlyLimit = parseDecimal(obj["monthlyLimit"]),
+              monthlyLimit > 0,
+              monthlyLimit <= ImportLimits.maxAmount else {
+            return .failure(.invalidAmount)
+        }
+        guard let month = obj["month"]?.intValue, (1...12).contains(month),
+              let year = obj["year"]?.intValue, (ImportLimits.minYear...ImportLimits.maxYear).contains(year) else {
+            return .failure(.invalidMonthOrYear)
+        }
+
+        let createdAt: Date
+        if let rawCreated = obj["createdAt"], !rawCreated.isNull {
+            guard let parsed = parseISO8601Date(rawCreated) else { return .failure(.invalidDate) }
+            createdAt = parsed
+        } else {
+            createdAt = fallbackDate
+        }
+
+        var accountId: UUID? = nil
+        if let rawAccId = obj["accountId"], !rawAccId.isNull {
+            guard let str = rawAccId.stringValue else { return .failure(.invalidId) }
+            let trimmedId = str.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedId.isEmpty {
+                guard let parsed = UUID(uuidString: trimmedId) else { return .failure(.invalidId) }
+                accountId = parsed
+            }
+        }
+        let accountNameRaw = obj["accountName"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let accountName = accountNameRaw.flatMap { $0.isEmpty ? nil : ImportTextNormalizer.truncate($0, limit: ImportLimits.maxNameLength) }
+
+        let rawIcon = obj["categoryIcon"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let categoryIcon = rawIcon.isEmpty ? (defaultCategoryIcons[category] ?? "circle.dotted") : ImportTextNormalizer.truncate(rawIcon, limit: 64)
+
+        return .success(ImportBudgetSnapshot(
+            id: id,
+            category: category,
+            categoryIcon: categoryIcon,
+            monthlyLimit: monthlyLimit,
+            month: month,
+            year: year,
+            accountId: accountId,
+            accountName: accountName,
+            createdAt: createdAt
+        ))
+    }
+
+    private static func parseGoal(
+        _ value: ExactJSONValue,
+        fallbackDate: Date,
+        seenIds: inout Set<UUID>
+    ) -> Result<ImportGoalSnapshot, ImportInvalidRow.Reason> {
+        guard let obj = value.objectValue else { return .failure(.invalidFields) }
+        guard let idStr = obj["id"]?.stringValue, let id = UUID(uuidString: idStr.trimmingCharacters(in: .whitespaces)) else {
+            return .failure(.invalidId)
+        }
+        guard seenIds.insert(id).inserted else {
+            return .failure(.duplicateIdInFile)
+        }
+        guard let rawName = obj["name"]?.stringValue else { return .failure(.missingName) }
+        let name = ImportTextNormalizer.truncate(rawName.trimmingCharacters(in: .whitespacesAndNewlines), limit: ImportLimits.maxNameLength)
+        guard !name.isEmpty else { return .failure(.missingName) }
+
+        guard let targetAmount = parseDecimal(obj["targetAmount"]),
+              targetAmount > 0,
+              targetAmount <= ImportLimits.maxAmount else {
+            return .failure(.invalidAmount)
+        }
+        guard let currentAmount = parseDecimal(obj["currentAmount"]),
+              currentAmount >= 0,
+              currentAmount <= ImportLimits.maxAmount else {
+            return .failure(.invalidAmount)
+        }
+
+        let deadline: Date?
+        if let rawDeadline = obj["deadline"], !rawDeadline.isNull {
+            guard let parsed = parseISO8601Date(rawDeadline) else { return .failure(.invalidDate) }
+            deadline = parsed
+        } else {
+            deadline = nil
+        }
+
+        let createdAt: Date
+        if let rawCreated = obj["createdAt"], !rawCreated.isNull {
+            guard let parsed = parseISO8601Date(rawCreated) else { return .failure(.invalidDate) }
+            createdAt = parsed
+        } else {
+            createdAt = fallbackDate
+        }
+
+        let rawEmoji = obj["emoji"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let emoji = rawEmoji.isEmpty ? "target" : ImportTextNormalizer.truncate(rawEmoji, limit: 32)
+        let isCompleted = obj["isCompleted"]?.boolValue ?? false
+
+        return .success(ImportGoalSnapshot(
+            id: id,
+            name: name,
+            emoji: emoji,
+            targetAmount: targetAmount,
+            currentAmount: currentAmount,
+            deadline: deadline,
+            isCompleted: isCompleted,
+            createdAt: createdAt
+        ))
+    }
+
+    // MARK: - Exact Decimal & Date Parsing (No Double!)
+
+    static func parseDecimal(_ value: ExactJSONValue?) -> Decimal? {
+        guard let value else { return nil }
+        let raw: String
+        switch value {
+        case .number(let lexeme):
+            raw = lexeme
+        case .string(let s):
+            raw = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        default:
+            return nil
+        }
+        guard !raw.isEmpty else { return nil }
+        // Accept strict JSON numeric grammar (optional sign, digits, optional frac/exp)
+        guard matchesNumericPattern(raw) else { return nil }
+        guard let dec = Decimal(string: raw, locale: posixLocale), !dec.isNaN else {
+            return nil
+        }
+        return dec
+    }
+
+    private static func matchesNumericPattern(_ raw: String) -> Bool {
+        let range = raw.range(
+            of: #"^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$"#,
+            options: .regularExpression
+        )
+        return range == raw.startIndex..<raw.endIndex
+    }
+
+    private static func parseISO8601Date(_ value: ExactJSONValue) -> Date? {
+        guard let raw = value.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return nil
+        }
+        let f1 = ISO8601DateFormatter()
+        f1.formatOptions = [.withInternetDateTime]
+        let f2 = ISO8601DateFormatter()
+        f2.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+
+        guard let date = f1.date(from: raw) ?? f2.date(from: raw) else {
+            return nil
+        }
+        guard date >= ImportLimits.minDate, date <= ImportLimits.maxDate else {
+            return nil
+        }
+        return date
+    }
+
+    // MARK: - CSV Bucktrail (7 Languages, F4, Cases 7 & 8)
+
+    private static let csvHeadersByLanguage: [[String]] = [
+        // it
+        ["Data", "Descrizione", "Importo", "Tipo", "Categoria", "Conto", "Fatto", "Ricorrenza"],
+        // en
+        ["Date", "Description", "Amount", "Type", "Category", "Account", "Done", "Recurrence"],
+        // de
+        ["Datum", "Beschreibung", "Betrag", "Typ", "Kategorie", "Konto", "Erledigt", "Wiederholung"],
+        // es
+        ["Fecha", "Descripción", "Importe", "Tipo", "Categoría", "Cuenta", "Hecho", "Recurrencia"],
+        // fr
+        ["Date", "Description", "Montant", "Type", "Catégorie", "Compte", "Fait", "Récurrence"],
+        // ja
+        ["日付", "説明", "金額", "種類", "カテゴリ", "口座", "完了", "繰り返し"],
+        // zh-Hans
+        ["日期", "描述", "金额", "类型", "类别", "账户", "完成", "重复"]
+    ]
+
+    private static let normalizedCSVHeaders: Set<[String]> = Set(
+        csvHeadersByLanguage.map { row in row.map(ImportTextNormalizer.normalizeKey) }
+    )
+
+    private static let csvExpenseTokens: Set<String> = Set([
+        "uscita", "expense", "ausgabe", "gasto", "dépense", "depense", "支出"
+    ].map(ImportTextNormalizer.normalizeKey))
+
+    private static let csvIncomeTokens: Set<String> = Set([
+        "entrata", "income", "einnahme", "ingreso", "revenu", "収入", "收入"
+    ].map(ImportTextNormalizer.normalizeKey))
+
+    private static let csvYesTokens: Set<String> = Set([
+        "sì", "si", "yes", "ja", "sí", "oui", "はい", "是", "true", "1"
+    ].map(ImportTextNormalizer.normalizeKey))
+
+    private static let csvNoTokens: Set<String> = Set([
+        "no", "nein", "non", "いいえ", "否", "false", "0"
+    ].map(ImportTextNormalizer.normalizeKey))
+
+    private static let csvFrequencyMap: [String: String] = {
+        let pairs: [(String, String)] = [
+            ("settimanale", "settimanale"), ("weekly", "settimanale"), ("wöchentlich", "settimanale"),
+            ("semanal", "settimanale"), ("hebdomadaire", "settimanale"), ("毎週", "settimanale"), ("每周", "settimanale"),
+            ("mensile", "mensile"), ("monthly", "mensile"), ("monatlich", "mensile"),
+            ("mensual", "mensile"), ("mensuel", "mensile"), ("毎月", "mensile"), ("每月", "mensile"),
+            ("annuale", "annuale"), ("annual", "annuale"), ("jährlich", "annuale"),
+            ("anual", "annuale"), ("annuel", "annuale"), ("毎年", "annuale"), ("每年", "annuale")
+        ]
+        var dict: [String: String] = [:]
+        for (k, v) in pairs { dict[ImportTextNormalizer.normalizeKey(k)] = v }
+        return dict
+    }()
+
+    /// Maps localized default category names (all 7 languages) back to canonical Italian category keys.
+    private static let localizedDefaultCategoryMap: [String: String] = {
+        let groups: [(String, [String])] = [
+            ("Cibo", ["Cibo", "Food", "Essen", "Comida", "Alimentation", "食費", "食物"]),
+            ("Trasporti", ["Trasporti", "Transport", "Transporte", "Transports", "交通"]),
+            ("Svago", ["Svago", "Entertainment", "Freizeit", "Ocio", "Loisirs", "娯楽", "娱乐"]),
+            ("Shopping", ["Shopping", "Einkaufen", "Compras", "ショッピング", "购物"]),
+            ("Salute", ["Salute", "Health", "Gesundheit", "Salud", "Santé", "健康"]),
+            ("Casa", ["Casa", "Home", "Zuhause", "Hogar", "Maison", "住居", "家庭"]),
+            ("Abbonamenti", ["Abbonamenti", "Subscriptions", "Abonnements", "Suscripciones", "サブスク", "订阅"]),
+            ("Lavoro", ["Lavoro", "Work", "Arbeit", "Trabajo", "Travail", "仕事", "工作"]),
+            ("Istruzione", ["Istruzione", "Education", "Bildung", "Educación", "Éducation", "教育"]),
+            ("Viaggi", ["Viaggi", "Travel", "Reisen", "Viajes", "Voyages", "旅行"]),
+            ("Regali", ["Regali", "Gifts", "Geschenke", "Regalos", "Cadeaux", "ギフト", "礼物"]),
+            ("Giroconto", ["Giroconto", "Internal Transfer", "Interne Überweisung", "Transferencia interna", "Virement interne", "内部振替", "内部转账"]),
+            ("Risparmio", ["Risparmio", "Savings", "Sparkonto", "Ahorro", "Épargne", "貯蓄", "储蓄"]),
+            ("Altro", ["Altro", "Other", "Sonstiges", "Otro", "Autre", "その他", "其他"])
+        ]
+        var dict: [String: String] = [:]
+        for (canonical, aliases) in groups {
+            for alias in aliases {
+                dict[ImportTextNormalizer.normalizeKey(alias)] = canonical
+            }
+        }
+        return dict
+    }()
+
+    private static func readCSV(text: String, timeZone: TimeZone) throws -> ImportFile {
+        // Detect delimiter from first line (case 8: ',', ';', or '\t')
+        let candidates: [Character] = [",", ";", "\t"]
+        var detectedDelimiter: Character? = nil
+        var parsedRows: [[String]] = []
+
+        for delim in candidates {
+            let rows = parseCSVRows(text, delimiter: delim)
+            guard let header = rows.first, header.count >= 8 else { continue }
+            let normalizedPrefix = header.prefix(8).map { ImportTextNormalizer.normalizeKey(unescapeCSVFormula($0)) }
+            if normalizedCSVHeaders.contains(normalizedPrefix) {
+                detectedDelimiter = delim
+                parsedRows = rows
+                break
+            }
+        }
+
+        guard detectedDelimiter != nil else {
+            throw ImportReadError.unrecognizedFormat
+        }
+
+        let dataRows = parsedRows.dropFirst().filter { row in
+            row.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        }
+        if dataRows.count > ImportLimits.maxTotalRows {
+            throw ImportReadError.tooManyRows(rows: dataRows.count, limit: ImportLimits.maxTotalRows)
+        }
+
+        let csvDateFormatter = DateFormatter()
+        csvDateFormatter.calendar = Calendar(identifier: .gregorian)
+        csvDateFormatter.locale = posixLocale
+        csvDateFormatter.timeZone = timeZone
+        csvDateFormatter.dateFormat = "dd/MM/yyyy"
+        csvDateFormatter.isLenient = false
+
+        var transactions: [ImportTransactionSnapshot] = []
+        var invalidRows: [ImportInvalidRow] = []
+        var accountByNormName: [String: ImportAccountSnapshot] = [:]
+        var accountOrder: [String] = []
+
+        for (offset, rawRow) in dataRows.enumerated() {
+            let rowNumber = offset + 1 // 1-based data row index
+            guard rawRow.count >= 8 else {
+                invalidRows.append(ImportInvalidRow(entity: .transaction, index: rowNumber, reason: .invalidFields))
+                continue
+            }
+
+            let dateStr = unescapeCSVFormula(rawRow[0]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let nameRaw = unescapeCSVFormula(rawRow[1]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let amountStr = unescapeCSVFormula(rawRow[2]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let typeStr = unescapeCSVFormula(rawRow[3]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let catStr = unescapeCSVFormula(rawRow[4]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let accStr = unescapeCSVFormula(rawRow[5]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let doneStr = unescapeCSVFormula(rawRow[6]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let recStr = unescapeCSVFormula(rawRow[7]).trimmingCharacters(in: .whitespacesAndNewlines)
+
+            guard let date = csvDateFormatter.date(from: dateStr),
+                  date >= ImportLimits.minDate,
+                  date <= ImportLimits.maxDate else {
+                invalidRows.append(ImportInvalidRow(entity: .transaction, index: rowNumber, reason: .invalidDate))
+                continue
+            }
+
+            let name = ImportTextNormalizer.truncate(nameRaw, limit: ImportLimits.maxNameLength)
+            guard !name.isEmpty else {
+                invalidRows.append(ImportInvalidRow(entity: .transaction, index: rowNumber, reason: .missingName))
+                continue
+            }
+
+            guard let amount = parseCSVAmount(amountStr),
+                  amount > 0,
+                  amount <= ImportLimits.maxAmount else {
+                invalidRows.append(ImportInvalidRow(entity: .transaction, index: rowNumber, reason: .invalidAmount))
+                continue
+            }
+
+            let normType = ImportTextNormalizer.normalizeKey(typeStr)
+            let canonicalType: String
+            if csvExpenseTokens.contains(normType) {
+                canonicalType = "Uscita"
+            } else if csvIncomeTokens.contains(normType) {
+                canonicalType = "Entrata"
+            } else {
+                invalidRows.append(ImportInvalidRow(entity: .transaction, index: rowNumber, reason: .invalidType))
+                continue
+            }
+
+            let normDone = ImportTextNormalizer.normalizeKey(doneStr)
+            let isDone: Bool
+            if csvYesTokens.contains(normDone) {
+                isDone = true
+            } else if csvNoTokens.contains(normDone) {
+                isDone = false
+            } else {
+                invalidRows.append(ImportInvalidRow(entity: .transaction, index: rowNumber, reason: .invalidFields))
+                continue
+            }
+
+            let recurringFrequency: String
+            if recStr.isEmpty {
+                recurringFrequency = ""
+            } else if let mappedFreq = csvFrequencyMap[ImportTextNormalizer.normalizeKey(recStr)] {
+                recurringFrequency = mappedFreq
+            } else {
+                invalidRows.append(ImportInvalidRow(entity: .transaction, index: rowNumber, reason: .invalidFrequency))
+                continue
+            }
+
+            let trimmedCat = ImportTextNormalizer.truncate(catStr, limit: ImportLimits.maxNameLength)
+            let canonicalCategory: String
+            if trimmedCat.isEmpty {
+                canonicalCategory = "Altro"
+            } else if let mapped = localizedDefaultCategoryMap[ImportTextNormalizer.normalizeKey(trimmedCat)] {
+                canonicalCategory = mapped
+            } else {
+                canonicalCategory = trimmedCat
+            }
+            let categoryIcon = defaultCategoryIcons[canonicalCategory] ?? "circle.dotted"
+
+            let accountName: String?
+            let accountId: UUID?
+            if accStr.isEmpty {
+                accountName = nil
+                accountId = nil
+            } else {
+                let truncAcc = ImportTextNormalizer.truncate(accStr, limit: ImportLimits.maxNameLength)
+                let normAcc = ImportTextNormalizer.normalizeKey(truncAcc)
+                if let existing = accountByNormName[normAcc] {
+                    accountName = existing.name
+                    accountId = existing.id
+                } else {
+                    let syntheticAccId = ImportDeterministicUUID.make(namespace: "csv-account", seed: normAcc)
+                    let acc = ImportAccountSnapshot(
+                        id: syntheticAccId,
+                        hasExplicitId: false,
+                        name: truncAcc,
+                        type: "Conto Bancario",
+                        initialBalance: 0,
+                        colorHex: "000000",
+                        isArchived: false,
+                        isExcludedFromTotal: false,
+                        sortOrder: accountOrder.count,
+                        createdAt: date
+                    )
+                    accountByNormName[normAcc] = acc
+                    accountOrder.append(normAcc)
+                    accountName = acc.name
+                    accountId = acc.id
+                }
+            }
+
+            let syntheticTxId = ImportDeterministicUUID.make(
+                namespace: "csv-tx",
+                seed: "\(rowNumber)|\(dateStr)|\(name)|\(amount)|\(canonicalType)"
+            )
+            transactions.append(ImportTransactionSnapshot(
+                id: syntheticTxId,
+                hasExplicitId: false,
+                name: name,
+                amount: amount,
+                type: canonicalType,
+                category: canonicalCategory,
+                categoryIcon: categoryIcon,
+                date: date,
+                isDone: isDone,
+                isFixed: false,
+                isTransfer: false,
+                transferGroupId: "",
+                notes: "",
+                recurringFrequency: recurringFrequency,
+                templateId: "",
+                accountId: accountId,
+                accountName: accountName,
+                createdAt: date
+            ))
+        }
+
+        let accounts = accountOrder.compactMap { accountByNormName[$0] }
+        return ImportFile(
+            format: .csv,
+            formatVersion: nil,
+            platform: nil,
+            exportedAt: nil,
+            userEmail: nil,
+            currencyCode: nil,
+            accounts: accounts,
+            categories: [],
+            transactions: transactions,
+            recurringRules: [],
+            budgets: [],
+            goals: [],
+            invalidRows: invalidRows,
+            warnings: [.legacyFormatIncomplete]
+        )
+    }
+
+    /// F4: toglie l'apostrofo iniziale aggiunto da `csvEscape` davanti a `= + - @ \t \r \n`.
+    static func unescapeCSVFormula(_ field: String) -> String {
+        guard field.first == "'", field.count >= 2 else { return field }
+        let secondIndex = field.index(after: field.startIndex)
+        let second = field[secondIndex]
+        if "=+-@\t\r\n".contains(second) {
+            return String(field[secondIndex...])
+        }
+        return field
+    }
+
+    /// Parses CSV amount accepting `.` or `,` decimal separator (and optional thousands separator).
+    static func parseCSVAmount(_ raw: String) -> Decimal? {
+        let stripped = raw
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "\u{00A0}", with: "")
+        guard !stripped.isEmpty else { return nil }
+
+        let normalized: String
+        let hasComma = stripped.contains(",")
+        let hasDot = stripped.contains(".")
+
+        if hasComma && hasDot {
+            // Determine decimal separator by last occurrence (e.g. 1.234,56 vs 1,234.56)
+            if let lastComma = stripped.lastIndex(of: ","),
+               let lastDot = stripped.lastIndex(of: ".") {
+                if lastComma > lastDot {
+                    normalized = stripped.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
+                } else {
+                    normalized = stripped.replacingOccurrences(of: ",", with: "")
+                }
+            } else {
+                return nil
+            }
+        } else if hasComma {
+            let parts = stripped.split(separator: ",", omittingEmptySubsequences: false)
+            if parts.count == 2 {
+                normalized = stripped.replacingOccurrences(of: ",", with: ".")
+            } else {
+                // Multiple commas = thousands separators only
+                normalized = stripped.replacingOccurrences(of: ",", with: "")
+            }
+        } else {
+            let parts = stripped.split(separator: ".", omittingEmptySubsequences: false)
+            if parts.count <= 2 {
+                normalized = stripped
+            } else {
+                normalized = stripped.replacingOccurrences(of: ".", with: "")
+            }
+        }
+
+        guard matchesNumericPattern(normalized),
+              let dec = Decimal(string: normalized, locale: posixLocale),
+              !dec.isNaN else {
+            return nil
+        }
+        return dec
+    }
+
+    /// RFC 4180 CSV parser supporting quoted fields, doubled quotes, and embedded newlines.
+    private static func parseCSVRows(_ text: String, delimiter: Character) -> [[String]] {
+        var rows: [[String]] = []
+        var currentRow: [String] = []
+        var field = ""
+        var inQuotes = false
+
+        let chars = Array(text)
+        var i = 0
+        while i < chars.count {
+            let ch = chars[i]
+            if inQuotes {
+                if ch == "\"" {
+                    if i + 1 < chars.count && chars[i + 1] == "\"" {
+                        field.append("\"")
+                        i += 2
+                        continue
+                    } else {
+                        inQuotes = false
+                        i += 1
+                        continue
+                    }
+                } else {
+                    field.append(ch)
+                    i += 1
+                    continue
+                }
+            } else {
+                if ch == "\"" && field.isEmpty {
+                    inQuotes = true
+                    i += 1
+                    continue
+                } else if ch == delimiter {
+                    currentRow.append(field)
+                    field = ""
+                    i += 1
+                    continue
+                } else if ch == "\r" {
+                    currentRow.append(field)
+                    rows.append(currentRow)
+                    currentRow = []
+                    field = ""
+                    if i + 1 < chars.count && chars[i + 1] == "\n" {
+                        i += 2
+                    } else {
+                        i += 1
+                    }
+                    continue
+                } else if ch == "\n" {
+                    currentRow.append(field)
+                    rows.append(currentRow)
+                    currentRow = []
+                    field = ""
+                    i += 1
+                    continue
+                } else {
+                    field.append(ch)
+                    i += 1
+                    continue
+                }
+            }
+        }
+
+        if !field.isEmpty || !currentRow.isEmpty {
+            currentRow.append(field)
+            rows.append(currentRow)
+        }
+        return rows
+    }
+}

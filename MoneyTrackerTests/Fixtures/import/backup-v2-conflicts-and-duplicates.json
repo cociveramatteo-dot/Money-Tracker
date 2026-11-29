@@ -1,0 +1,96 @@
+{
+  "accounts": [
+    {
+      "colorHex": "1F7A4D",
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "A6000000-0000-4000-8000-000000000001",
+      "initialBalance": 1000,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Conto Principale",
+      "sortOrder": 0,
+      "type": "Conto Bancario"
+    }
+  ],
+  "app": "Bucktrail",
+  "budgets": [
+    {
+      "accountId": "A6000000-0000-4000-8000-000000000001",
+      "accountName": "Conto Principale",
+      "category": "cibo",
+      "categoryIcon": "fork.knife",
+      "createdAt": "2026-11-01T00:00:00Z",
+      "id": "B6000000-0000-4000-8000-000000000099",
+      "month": 11,
+      "monthlyLimit": 350,
+      "year": 2026
+    }
+  ],
+  "categories": [],
+  "currencyCode": "USD",
+  "exportedAt": "2026-11-29T10:00:00Z",
+  "formatVersion": 2,
+  "goals": [],
+  "platform": "ios",
+  "recurringRules": [],
+  "transactions": [
+    {
+      "accountId": "A6000000-0000-4000-8000-000000000001",
+      "accountName": "Conto Principale",
+      "amount": 850,
+      "category": "Casa",
+      "categoryIcon": "house.fill",
+      "createdAt": "2026-11-01T10:00:00Z",
+      "date": "2026-11-01T10:00:00Z",
+      "id": "D6000000-0000-4000-8000-000000000001",
+      "isDone": true,
+      "isFixed": true,
+      "isTransfer": false,
+      "name": "Affitto",
+      "notes": "Dal file",
+      "recurringFrequency": "",
+      "templateId": "",
+      "transferGroupId": "",
+      "type": "Uscita"
+    },
+    {
+      "accountId": "A6000000-0000-4000-8000-000000000001",
+      "accountName": "Conto Principale",
+      "amount": 2.5,
+      "category": "Cibo",
+      "categoryIcon": "fork.knife",
+      "createdAt": "2026-11-15T17:45:00Z",
+      "date": "2026-11-15T17:45:00Z",
+      "id": "D6000000-0000-4000-8000-000000000099",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "  CAFFÈ  al bar ",
+      "notes": "",
+      "recurringFrequency": "",
+      "templateId": "",
+      "transferGroupId": "",
+      "type": "Uscita"
+    },
+    {
+      "accountId": "A6000000-0000-4000-8000-000000000001",
+      "accountName": "Conto Principale",
+      "amount": 39,
+      "category": "Istruzione",
+      "categoryIcon": "book.fill",
+      "createdAt": "2026-11-18T12:00:00Z",
+      "date": "2026-11-18T12:00:00Z",
+      "id": "D6000000-0000-4000-8000-000000000003",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "Libro Swift",
+      "notes": "",
+      "recurringFrequency": "",
+      "templateId": "",
+      "transferGroupId": "",
+      "type": "Uscita"
+    }
+  ],
+  "userEmail": "altro@example.test"
+}
