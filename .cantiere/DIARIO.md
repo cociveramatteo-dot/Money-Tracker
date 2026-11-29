@@ -321,3 +321,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-29 14:03 | collaudatore (Claude Code · Sonnet) | collaudo S-71b | promosso con note: prestazioni import (formatter, memoria CSV), crash con id doppi, 2 note minori → S-71b1 | S-71b1 + S-71a1 → Antigravity, poi S-71c |
 | 2026-11-29 14:15 | impresa (GitHub Copilot · Fusion) | S-71b1 | formatter/CSV/dizionari/trasferimenti corretti; regressioni 4/4; benchmark 190k movimenti 73,31 s → 17,68 s | S-71a1; poi suite iOS e Android completa |
 | 2026-11-29 14:20 | impresa (GitHub Copilot · Fusion) | S-71a1 | account ordinati per data di creazione nell'export v2 iOS/Android; fixture invariata; iOS 298 passati + 1 skip, Android build/lint/unit test verdi | collaudo S-71b1/S-71a1; poi S-71c |
+| 2026-11-29 14:21 | capocantiere (Claude Code · Sonnet) | verifica S-71b1 + S-71a1 | chiusi su diff + test (import 73 s → 18 s su 190k movimenti) | S-71c → Antigravity |
