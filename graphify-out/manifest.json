@@ -190,8 +190,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AddTransactionView.swift": {
-    "mtime": 1795953082.5127885,
-    "ast_hash": "bde5715524d2d8bef1de3d6cbfe44ab7",
+    "mtime": 1795970714.4024942,
+    "ast_hash": "dfc7311b9d857f8f6154afdce34086f5",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AddTransferView.swift": {
@@ -525,18 +525,18 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1795962769.4274137,
-    "ast_hash": "620300e2a006cdd6fde4ffccd7ae1986",
+    "mtime": 1795964480.6074834,
+    "ast_hash": "e5935da1bb1c6efb4bbe2301e3f5b2c8",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1795959894.8538496,
-    "ast_hash": "7e5225787771c98f40bf6570d4cbfa25",
+    "mtime": 1795967307.3139236,
+    "ast_hash": "a2929aecf1a1de9a598d50a605e142b0",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1795962963.2861378,
-    "ast_hash": "1f37bcd70dbf867000e4a1c9b85496ca",
+    "mtime": 1795964480.3255863,
+    "ast_hash": "c63fddcfb160c6c0feff1d7827cf90cd",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -550,13 +550,13 @@
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1795953082.3177443,
-    "ast_hash": "21b2cdadd1bff4699432181dd4115f42",
+    "mtime": 1795967456.7075136,
+    "ast_hash": "c52d8a8d573796c5f8a5915817b83eb8",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1795962963.2835433,
-    "ast_hash": "7e699549020b78abb1a2d6856a437077",
+    "mtime": 1795964480.243455,
+    "ast_hash": "7f1e794ddeef5491742755ad3a22841a",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1795963025.4060268,
-    "ast_hash": "b2864b5f466cac7c6ed2e6710fdb430d",
+    "mtime": 1795970304.0909035,
+    "ast_hash": "1a14c9dfa0e5ecb1c5cbd7a3dc92a20f",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -1225,8 +1225,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/Statistics.kt": {
-    "mtime": 1795963182.6750941,
-    "ast_hash": "b839a97fd5652703075b2f2b19cc0828",
+    "mtime": 1795964180.803547,
+    "ast_hash": "e0bb5ebeab5adbe0ec0eab05aa6ceeb0",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/SwipeRules.kt": {
@@ -1455,8 +1455,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/RecurrenceScreens.kt": {
-    "mtime": 1795953082.4347324,
-    "ast_hash": "f33e0e6d5059c879ac78cbccf56f80c5",
+    "mtime": 1795964180.9924436,
+    "ast_hash": "cd05f70dc8607e0cafeb92ed8af05f6a",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/SettingsSheets.kt": {
@@ -2745,8 +2745,8 @@
     "semantic_hash": ""
   },
   ".cantiere/progetto-split-rimborsi.md": {
-    "mtime": 1795962212.6918113,
-    "ast_hash": "fe9cc11a5e12d864e60c1d5a4f773c6b",
+    "mtime": 1795966630.1298738,
+    "ast_hash": "2096fd53db6e7d29958b043887383d50",
     "semantic_hash": ""
   },
   "MoneyTrackerTests/CacheInvalidationTests.swift": {
@@ -2862,6 +2862,26 @@
   "MoneyTrackerTests/SplitPersistenceTests.swift": {
     "mtime": 1795959287.6978958,
     "ast_hash": "a056a4a83df935f4fe46b8d3c8483b45",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/SplitConsumers.kt": {
+    "mtime": 1795964200.2735715,
+    "ast_hash": "b053cabbdacb1317e516a5c803150124",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/domain/SplitHabitsConsumersTest.kt": {
+    "mtime": 1795964200.8029475,
+    "ast_hash": "7ee25a82219aba5bfe872f4e159d418f",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Views/SplitEditor.swift": {
+    "mtime": 1795968299.5974777,
+    "ast_hash": "d7b83679c1bf1bf12392f9d5a173a296",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerUITests/SplitFormUITests.swift": {
+    "mtime": 1795970714.4547954,
+    "ast_hash": "58c9994b5651492ac6ba8bc687e55460",
     "semantic_hash": ""
   }
 }

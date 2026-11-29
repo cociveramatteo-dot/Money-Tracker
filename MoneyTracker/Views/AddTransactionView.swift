@@ -7,6 +7,9 @@ struct AddTransactionView: View {
     @State private var recurrenceStatus = RecurrenceOperationStatus()
     @Query private var accounts: [Account]
     @Query private var rules: [RecurringRule]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
+    @Query private var transactions: [Transaction]
     @Query(sort: \Category.sortOrder) private var categories: [Category]
 
     var editing: Transaction? = nil
@@ -21,6 +24,11 @@ struct AddTransactionView: View {
     @State private var wasPlannedOnOpen:     Bool        = false
     @State private var isFixed:              Bool        = false
     @State private var recurringFrequency:   String      = ""
+    @State private var formKind: TransactionFormKind = .normal
+    @State private var splitDraft = SplitEditorDraft()
+    @State private var showSplitRemovalConfirmation = false
+    @State private var pendingSplitRemoval: SplitRemovalChoice?
+    @State private var newTransactionId = UUID()
     @State private var notes:                String      = ""
     @State private var showCatPicker:        Bool        = false
     @State private var suggestedCat:         String      = ""
@@ -34,6 +42,25 @@ struct AddTransactionView: View {
 
     private enum AddTxFocus: Hashable { case importo, nome }
     @FocusState private var focus: AddTxFocus?
+
+    private enum TransactionFormKind: String, CaseIterable {
+        case normal
+        case recurring
+        case split
+
+        var localizedTitle: LocalizedStringKey {
+            switch self {
+            case .normal: LocalizedStringKey("split_type_normal")
+            case .recurring: LocalizedStringKey("split_type_recurring")
+            case .split: LocalizedStringKey("split_type_split")
+            }
+        }
+    }
+
+    private enum SplitRemovalChoice: Equatable {
+        case keepReimbursements
+        case deleteReimbursements
+    }
 
     private let frequencies: [(label: String, value: String)] = [
         ("Nessuna",     ""),
@@ -77,7 +104,72 @@ struct AddTransactionView: View {
 
     private var isSaveDisabled: Bool {
         let v = Decimal.parseAmount(amount) ?? 0
-        return name.isEmpty || v <= 0 || v > 1_000_000_000
+        return name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || v <= 0
+            || v > 1_000_000_000
+            || (formKind == .split && splitEvaluation.validationKey != nil)
+    }
+
+    private var existingSplit: Split? {
+        guard let editing else { return nil }
+        return splits.first { $0.expenseTransactionId == editing.id }
+    }
+
+    private var paymentsForExistingSplit: [SplitPayment] {
+        guard let existingSplit else { return [] }
+        return splitPayments.filter { $0.splitId == existingSplit.id }
+    }
+
+    private var hasReceivedOnExistingSplit: Bool {
+        guard let existingSplit else { return false }
+        let index = SplitSnapshotAdapter.buildIndex(
+            splits: [existingSplit],
+            payments: paymentsForExistingSplit,
+            transactions: transactions,
+            currencyCode: Decimal.activeCurrencyCode
+        )
+        return (index.result(for: existingSplit.id)?.totalReceived ?? 0) > 0
+    }
+
+    private var splitIsLocked: Bool {
+        existingSplit != nil && (
+            hasReceivedOnExistingSplit
+                || paymentsForExistingSplit.contains(where: { $0.kind == SplitLimits.paymentKindMoney })
+        )
+    }
+
+    private var isExistingRecurringTransaction: Bool {
+        guard let editing else { return false }
+        return !editing.templateId.isEmpty || !editing.recurringFrequency.isEmpty
+    }
+
+    private var splitEvaluation: SplitEditorEvaluation {
+        splitDraft.evaluate(
+            amount: Decimal.parseAmount(amount),
+            expenseId: editing?.id ?? newTransactionId,
+            expenseDate: date,
+            isDone: isDone,
+            templateId: editing?.templateId ?? "",
+            recurringFrequency: recurringFrequency,
+            existingSplit: existingSplit,
+            payments: paymentsForExistingSplit,
+            transactions: transactions,
+            currencyCode: Decimal.activeCurrencyCode
+        )
+    }
+
+    private var recentSplitNames: [String] {
+        var seen = Set<String>()
+        return splits.sorted { $0.createdAt > $1.createdAt }
+            .flatMap { $0.decodedParticipants ?? [] }
+            .sorted { $0.order < $1.order }
+            .compactMap { participant -> String? in
+                let name = participant.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !name.isEmpty, seen.insert(SplitIndex.normalizePersonName(name)).inserted else { return nil }
+                return name
+            }
+            .prefix(3)
+            .map { $0 }
     }
 
     var body: some View {
@@ -90,6 +182,7 @@ struct AddTransactionView: View {
                 VStack(alignment: .leading, spacing: DS.Space.xxl) {
 
                     UnderlineSegment(options: TransactionType.allCases, selected: $type)
+                        .disabled(splitIsLocked)
 
                     VStack(alignment: .leading, spacing: DS.Space.m) {
                         SectionLabel(text: "Importo")
@@ -234,19 +327,16 @@ struct AddTransactionView: View {
 
                         ThinDivider()
 
-                        if editing == nil {
+                        formTypeSelector
+
+                        if formKind == .recurring && editing == nil {
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Ricorrenza")
-                                        .scaledFont(size: 15)
-                                        .foregroundStyle(DS.ink)
-                                    Text("Crea automaticamente al prossimo periodo")
-                                        .scaledFont(size: 11)
-                                        .foregroundStyle(DS.smoke)
-                                }
+                                Text("Ricorrenza")
+                                    .scaledFont(size: 15)
+                                    .foregroundStyle(DS.smoke)
                                 Spacer()
                                 Picker("", selection: $recurringFrequency) {
-                                    ForEach(frequencies, id: \.value) { f in
+                                    ForEach(frequencies.filter { !$0.value.isEmpty }, id: \.value) { f in
                                         Text(LocalizedStringKey(f.label)).tag(f.value)
                                     }
                                 }
@@ -291,6 +381,13 @@ struct AddTransactionView: View {
                     PrimaryButton(title: editing == nil ? "Salva" : "Aggiorna") { save() }
                         .disabled(isSaveDisabled)
                         .accessibilityIdentifier("btn_saveTransaction")
+                    if formKind == .split, isSaveDisabled, let validationKey = splitEvaluation.validationKey {
+                        Text(String(format: NSLocalizedString("split_save_blocked", comment: ""), NSLocalizedString(validationKey, comment: "")))
+                            .scaledFont(size: 13, weight: .medium)
+                            .foregroundStyle(DS.danger)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .accessibilityIdentifier("split_save_blocked")
+                    }
                 }
                 .padding(.horizontal, DS.Layout.margin)
                 .padding(.top, DS.Space.xl)
@@ -298,6 +395,10 @@ struct AddTransactionView: View {
             }
             .background(DS.paper)
             .scrollIndicators(.hidden)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("transaction_form_scroll")
+            .navigationTitle("Nuovo movimento")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
@@ -314,7 +415,128 @@ struct AddTransactionView: View {
                 }
             }
             .recurrenceErrorAlert(recurrenceStatus)
+            .confirmationDialog(
+                "split_remove_confirmation",
+                isPresented: $showSplitRemovalConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("split_keep_reimbursements") {
+                    pendingSplitRemoval = .keepReimbursements
+                    formKind = .normal
+                    save()
+                }
+                Button("split_delete_reimbursements", role: .destructive) {
+                    pendingSplitRemoval = .deleteReimbursements
+                    formKind = .normal
+                    save()
+                }
+                Button("Annulla", role: .cancel) {}
+            } message: {
+                Text("split_remove_confirmation_message")
+            }
             .onAppear { load() }
+            .onChange(of: type) { _, newType in
+                if newType == .entrata && formKind == .split && !splitIsLocked {
+                    formKind = .normal
+                }
+            }
+        }
+    }
+
+    private var formTypeSelector: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            SectionLabel(text: "split_form_type")
+            HStack(spacing: 4) {
+                ForEach(TransactionFormKind.allCases, id: \.self) { kind in
+                    if kind != .split || type == .uscita || existingSplit != nil {
+                        let disabled = (kind != .split && splitIsLocked)
+                            || (kind == .split && isExistingRecurringTransaction && existingSplit == nil)
+                        Button {
+                            selectFormKind(kind)
+                        } label: {
+                            Text(kind.localizedTitle)
+                                .scaledFont(size: 14, weight: formKind == kind ? .semibold : .regular)
+                                .foregroundStyle(formKind == kind ? DS.ink : DS.smoke)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .padding(.horizontal, 4)
+                                .background(
+                                    formKind == kind ? DS.surface : Color.clear,
+                                    in: Capsule()
+                                )
+                                .overlay {
+                                    if formKind == kind {
+                                        Capsule().strokeBorder(DS.fog)
+                                    }
+                                }
+                        }
+                        .disabled(disabled)
+                        .accessibilityIdentifier("split_type_\(kind.rawValue)")
+                    }
+                }
+            }
+            .padding(4)
+            .background(DS.fog.opacity(0.7), in: Capsule())
+
+            if splitIsLocked {
+                Text("split_locked_type_explanation")
+                    .scaledFont(size: 12)
+                    .foregroundStyle(DS.smoke)
+            } else if isExistingRecurringTransaction {
+                Text("split_recurring_not_supported")
+                    .scaledFont(size: 12)
+                    .foregroundStyle(DS.smoke)
+            }
+
+            if formKind == .split {
+                SplitEditor(
+                    draft: $splitDraft,
+                    amount: Decimal.parseAmount(amount),
+                    expenseId: editing?.id ?? newTransactionId,
+                    expenseDate: date,
+                    isDone: isDone,
+                    templateId: editing?.templateId ?? "",
+                    recurringFrequency: recurringFrequency,
+                    existingSplit: existingSplit,
+                    payments: paymentsForExistingSplit,
+                    transactions: transactions,
+                    currencyCode: Decimal.activeCurrencyCode,
+                    recentNames: recentSplitNames,
+                    onRemoveDivision: requestSplitRemoval
+                )
+            }
+        }
+    }
+
+    private func selectFormKind(_ kind: TransactionFormKind) {
+        guard !splitIsLocked || kind == .split else { return }
+        guard kind != .split || type == .uscita || existingSplit != nil else { return }
+        guard kind != .split || !isExistingRecurringTransaction || existingSplit != nil else { return }
+        formKind = kind
+        recurringFrequency = kind == .recurring ? (recurringFrequency.isEmpty ? "mensile" : recurringFrequency) : ""
+        if kind == .split {
+            splitDraft.couldNotLoadExistingParticipants = false
+            if splitDraft.mode == SplitLimits.modeEqual, splitDraft.quotaText.isEmpty {
+                splitDraft.quotaText = equalQuota(for: Decimal.parseAmount(amount))
+            }
+        }
+    }
+
+    private func equalQuota(for amount: Decimal?) -> String {
+        guard let amount else { return "" }
+        return SplitMath.computeEqualShares(
+            expenseAmount: amount,
+            participantCount: splitDraft.participants.count,
+            includeMe: splitDraft.includeMe,
+            currencyCode: Decimal.activeCurrencyCode
+        ).participantShares.first?.editableString ?? ""
+    }
+
+    private func requestSplitRemoval() {
+        guard existingSplit != nil else { return }
+        if paymentsForExistingSplit.contains(where: { $0.kind == SplitLimits.paymentKindMoney }) {
+            showSplitRemovalConfirmation = true
+        } else {
+            formKind = .normal
         }
     }
 
@@ -346,6 +568,10 @@ struct AddTransactionView: View {
             wasPlannedOnOpen         = false
             isFixed                  = false
             recurringFrequency       = ""
+            formKind                 = .normal
+            splitDraft              = SplitEditorDraft()
+            newTransactionId        = UUID()
+            pendingSplitRemoval      = nil
             notes                    = ""
             suggestedCat             = ""
             suggestionFromHistory    = false
@@ -365,6 +591,18 @@ struct AddTransactionView: View {
         recurringFrequency  = t.recurringFrequency
         notes               = t.notes
         categoryManuallyOverridden = false
+        pendingSplitRemoval = nil
+        if let split = existingSplit {
+            formKind = .split
+            if let loadedDraft = SplitEditorDraft.load(split) {
+                splitDraft = loadedDraft
+            } else {
+                splitDraft = SplitEditorDraft(couldNotLoadExistingParticipants: true)
+            }
+        } else {
+            formKind = t.recurringFrequency.isEmpty ? .normal : .recurring
+            splitDraft = SplitEditorDraft()
+        }
     }
 
     /// Suggerisce la categoria: prima l'ultima usata per lo stesso nome, poi le parole chiave.
@@ -405,7 +643,7 @@ struct AddTransactionView: View {
 
     private func save() {
         let amt = Decimal.parseAmount(amount) ?? 0
-        guard amt > 0 else { return }
+        guard amt > 0, !isSaveDisabled else { return }
 
         let catName = selectedCat?.name ?? "Altro"
         let catIcon = selectedCat?.icon ?? "circle.dotted"
@@ -438,6 +676,15 @@ struct AddTransactionView: View {
             t.isDone              = isDone
             t.isFixed             = isFixed
             t.notes               = notes
+            if let split = existingSplit {
+                if formKind == .split {
+                    update(split: split)
+                } else {
+                    remove(split: split, choice: pendingSplitRemoval)
+                }
+            } else if formKind == .split {
+                context.insert(makeSplit(for: t.id))
+            }
         } else {
             let transaction = Transaction(
                 name:               name,
@@ -452,6 +699,7 @@ struct AddTransactionView: View {
                 recurringFrequency: "",
                 account:            selectedAccount
             )
+            transaction.id = newTransactionId
             if !recurringFrequency.isEmpty {
                 let rule = RecurringRule(name: name, amount: amt, type: type.rawValue,
                                          category: catName, categoryIcon: catIcon, notes: notes,
@@ -469,7 +717,9 @@ struct AddTransactionView: View {
                 }
             } else {
                 context.insert(transaction)
-                guard context.safeSave() else { return }
+                if formKind == .split {
+                    context.insert(makeSplit(for: transaction.id))
+                }
             }
         }
         guard context.safeSave() else { return }
@@ -488,6 +738,52 @@ struct AddTransactionView: View {
         }
 
         dismiss()
+    }
+
+    private func splitParticipantsForSave() -> [SplitParticipant] {
+        splitDraft.participants.enumerated().map { index, participant in
+            SplitParticipant(
+                id: participant.id,
+                name: participant.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                owed: splitDraft.mode == SplitLimits.modeCustom ? Decimal.parseAmount(participant.owedText) : nil,
+                settledAt: participant.settledAt,
+                order: index
+            )
+        }
+    }
+
+    private func makeSplit(for expenseId: UUID) -> Split {
+        Split(
+            id: splitDraft.id,
+            expenseTransactionId: expenseId,
+            mode: splitDraft.mode,
+            includeMe: splitDraft.includeMe,
+            participants: splitParticipantsForSave()
+        )
+    }
+
+    private func update(split: Split) {
+        split.mode = splitDraft.mode
+        split.includeMe = splitDraft.includeMe
+        split.setParticipants(splitParticipantsForSave())
+    }
+
+    private func remove(split: Split, choice: SplitRemovalChoice?) {
+        let payments = splitPayments.filter { $0.splitId == split.id }
+        let paymentIds = Set(payments.compactMap(\.transactionId))
+        if choice == .deleteReimbursements {
+            for transactionId in paymentIds {
+                let referencedByAnotherSplit = splitPayments.contains {
+                    $0.splitId != split.id && $0.transactionId == transactionId
+                }
+                if !referencedByAnotherSplit, let reimbursement = transactions.first(where: { $0.id == transactionId }) {
+                    context.delete(reimbursement)
+                }
+            }
+        }
+        payments.forEach(context.delete)
+        context.delete(split)
+        pendingSplitRemoval = nil
     }
 }
 
