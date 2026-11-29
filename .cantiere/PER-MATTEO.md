@@ -23,13 +23,13 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 - Nelle build di prova da Xcode (Debug) è nascosta apposta. 📍 Per vederla: Xcode → Product → Scheme → Edit Scheme… → Run → Arguments → «Arguments Passed On Launch» → + → `-E2EEnabled YES` → Close → ▶︎ Run (resta solo sul tuo Mac, non va in git).
 - Sul tuo account VERO non è attiva. ▶️ Quando vuoi attivarla: prima Impostazioni → Esporta dati (backup), poi Impostazioni → Protezione avanzata → Attiva, con Bucktrail chiusa su Android; salva frase e chiave di recupero fuori dal telefono. ↩️ Dimmi com'è andata.
 
-### SOCIAL · TikTok — nome e account Business
-📍 TikTok → Profilo → Modifica profilo → Nome. ▶️ Scrivi `Bucktrail · budget`. Dopo il primo post passa ad Account Business (Impostazioni e privacy → Account) e nel campo Sito web metti `https://bucktrailapp.com/?utm_source=tiktok&utm_medium=bio`; poi la bio può tornare a «link in bio». ↩️ Scrivi «tiktok ok».
 
 ### SOCIAL · SC-2 — materiale per i contenuti faceless
 📍 Sul Mac, Finder → Vai → Vai alla cartella: `/Users/matteo/Desktop/APP/MoneyTracker/SOCIAL/schermate-app`. ▶️ Per i video con le mani e il telefono servono le tue riprese; le schermate dell'app le fa l'IA dal simulatore. Se vuoi aggiungere tue catture trascinale lì (l'elenco delle viste è nel README). ↩️ «schermate pronte» e quali aree hai coperto.
 
 ## Fatte
+
+- 2026-11-29 11:56 · TikTok: Matteo ha impostato il nome e l'account Business.
 
 - 2026-11-29 11:55 · NotebookLM: Matteo ha aggiunto le 6 fonti (BRIEF_CANTIERE, DESIGN_HANDOFF, licenze font) al notebook «MoneyTracker App».
 

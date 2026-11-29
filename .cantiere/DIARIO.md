@@ -309,3 +309,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-28 12:18 | capocantiere (Claude Code · Sonnet) | merge su main | S-73h/j chiusi dall'operaio senza collaudo (richiesta Matteo); redesign-sentiero portato su main (fast-forward) e push | prossimi: S-80m o S-71p su rami da main |
 | 2026-11-29 11:54 | capocantiere (Claude Code · Sonnet) | guardiano + pulizia disco | guardiano già verde su main dal 28/11 (fix S-50g2 arrivata col merge; giri 28/11 11:18 e 29/11 08:45 success); cancellati app/build e .gradle Android (~353 MB, rigenerabili, ok Matteo) | ULTIMO.md locale vecchio (si aggiorna al prossimo download rapporto) |
 | 2026-11-29 11:55 | capocantiere (Claude Code · Sonnet) | PER-MATTEO | NotebookLM: 6 fonti aggiunte da Matteo, voce spostata in Fatte | niente |
+| 2026-11-29 11:56 | capocantiere (Claude Code · Sonnet) | PER-MATTEO | TikTok nome + account Business fatti da Matteo, voce in Fatte | niente |
