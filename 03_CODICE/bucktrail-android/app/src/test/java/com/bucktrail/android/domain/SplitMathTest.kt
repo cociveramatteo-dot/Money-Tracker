@@ -83,6 +83,40 @@ class SplitMathTest {
         }
     }
 
+    @Test fun personNamesPreserveJapaneseVoicingMarks() {
+        val kana = listOf(
+            Triple("ば", "は", "\u3099"),
+            Triple("ぱ", "は", "\u309A"),
+            Triple("ガ", "カ", "\u3099"),
+        )
+        for ((voiced, base, mark) in kana) {
+            assertEquals(voiced, SplitIndex.normalizePersonName(voiced))
+            assertEquals(voiced, SplitIndex.normalizePersonName(base + mark))
+            assertEquals(base, SplitIndex.normalizePersonName(base))
+        }
+    }
+
+    @Test fun personNamesMatchFoundationDiacriticFolding() {
+        val cases = mapOf(
+            "José" to "jose",
+            "jose" to "jose",
+            "Jose\u0301" to "jose",
+            "Μάϊος" to "μαιοσ",
+            "Фёдор" to "федор",
+            "שָׁלוֹם" to "שָׁלוֹם",
+            "أحمد" to "أحمد",
+            "क्" to "क्",
+            "☀\uFE0F" to "☀\uFE0F",
+            "a\u0897" to "a",
+            "a\u20DD" to "a",
+            "は\u0301\u3099" to "ば",
+            "は\u3099\u0301" to "ば\u0301",
+        )
+        for ((name, expected) in cases) {
+            assertEquals(name, expected, SplitIndex.normalizePersonName(name))
+        }
+    }
+
     // MARK: - 1. All Shared Vectors (30 vectors: V01..V30)
 
     @Test fun executesAllSharedSplitVectors() {
