@@ -408,6 +408,13 @@ struct SettingsView: View {
                     ThinDivider()
 
                     VStack(alignment: .leading, spacing: DS.Space.l) {
+                        SectionLabel(text: "Importazione dati")
+                        ImportDataSection()
+                    }
+
+                    ThinDivider()
+
+                    VStack(alignment: .leading, spacing: DS.Space.l) {
                         SectionLabel(text: "Modalità Demo")
                         Text("Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare MoneyTracker ad amici o colleghi.")
                             .scaledFont(size: 13)
