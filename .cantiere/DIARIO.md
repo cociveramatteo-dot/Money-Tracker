@@ -336,3 +336,5 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-29 16:56 | capocantiere (Claude Code · Sonnet) | verifica S-71d1 + S-71g | S-71d1 ok su diff; S-71g testi import controllati (veloce), nessuna correzione | S-71e/f Android → Antigravity |
 | 2026-11-29 17:13 | capocantiere (Claude Code · Sonnet) | riunione: S-71e1 da worktree | cherry-pick cb1b754 su feature-import (lettore+pianificatore Android 1:1, 406 test, confronto con Swift identico); nuovo S-71e2 | S-71e2 → Antigravity |
 | 2026-11-29 17:21 | modello | aggiornamento | Modello 2.5.1 → 2.6.0 | unire: AGENTS.md |
+| 2026-11-29 18:35 | capocantiere (Claude Code · Sonnet) | ripresa dopo crash + aggiornamento 2.6.0 | verificati tutti i cantieri (THE-LORD completato in sessione sua, a58674b); AGENTS.md unito qui alle 17:24 (riga mancante); S-80d unito su feature-split, S-80i collaudato (754512f), worktree fake rimosso | S-80i1, S-80j, S-71e2, S-80e, resti S-80c1 |
+| 2026-11-29 18:35 | == CHECKPOINT (veloce) | | pagella misurata 91 (sito), magazzino 🟡 invariato, grafo aggiornato, bibliotecario allineato | |

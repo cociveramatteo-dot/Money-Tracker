@@ -1,7 +1,7 @@
 # STATO DEL CANTIERE
 
 In turno: nessuno
-Ultimo checkpoint: 2026-11-29 12:47 (checkpoint-2026-11-29-1247, veloce)
+Ultimo checkpoint: 2026-11-29 18:35 (checkpoint-2026-11-29-1835, veloce)
 Fase: progetto SOCIAL, post 1 pubblicato il 19/11 su Instagram e TikTok, primo rilevamento registrato; post 2 F13 pubblicato su Instagram e TikTok, formato faceless. Ramo redesign-sentiero (da portare su main con l'ok di Matteo). Fix curva Home S-36 da chiudere.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
 S-41: competenza mensile delle spese fisse singole in Home, implementata e verificata con la suite BalanceTrailTests e una prova mirata; da collaudare in UI.
@@ -47,3 +47,6 @@ S-71c 2026-11-29 15:01: implementato da impresa (Antigravity · Gemini) [~] sul 
 S-71d 2026-11-29 16:18: UI import iOS implementata [~] (Claude Code · operaio): MoneyTrackerTests 328/328, ImportFlowUITests 5/5, screenshot `.cantiere/tmp/s71/`. Prossimo: collaudo S-71d + ok grafico Matteo, poi S-71c2.
 S-71c2 2026-11-29 16:32: rollback dirty implementato [~] su feature-import per apply e Annulla Sostituisci. MoneyTrackerTests: 330 passati, 1 test live saltato come previsto. Prossimo: collaudo diff S-71c2.
 S-71d1 2026-11-29 16:55: implementato [~] su feature-import. MoneyTrackerTests 331 passati e 1 skip live previsto, ImportFlowUITests 5/5, ImportBannerExpiryUITests 1/1. Prossimo: collaudo diff S-71d1.
+
+Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unito e collaudato [x]; S-80i collaudato con test rifatti, 5 bug corretti (`754512f`), resto in S-80i1 → Copilot. Aggiornamento 2.6.0 completo in tutti i cantieri.
+**Mappa reparti:** `../MoneyTracker-split` · `feature-split` · (libera, pronta per S-80i1) · — · pulita. Prossimo: 4 esecutori in parallelo (vedi CHECKPOINT «Siamo qui»).

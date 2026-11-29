@@ -155,8 +155,8 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1795483198.3322208,
-    "ast_hash": "0967c3ae44ae07b5c1e5cbeaee536f2d",
+    "mtime": 1795969290.6876032,
+    "ast_hash": "cee35013d3129fb89486a027eae6c9cf",
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/AppIcon.appiconset/AppIcon_light_1024.png": {
@@ -250,8 +250,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Theme.swift": {
-    "mtime": 1795541502.2881699,
-    "ast_hash": "c3167e072b9d326bdfbd10a92d23615c",
+    "mtime": 1795966943.8270051,
+    "ast_hash": "5ff0e9df149b7a2fece544f243cea747",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/TransactionsView.swift": {
@@ -340,8 +340,8 @@
     "semantic_hash": ""
   },
   ".cantiere/cantiere.json": {
-    "mtime": 1795483198.2569358,
-    "ast_hash": "b442c2d7adcbaf42250dac95f4bb2ffa",
+    "mtime": 1795969290.4751139,
+    "ast_hash": "a67d07332a2e3b84a99d670ef6b8cf1b",
     "semantic_hash": ""
   },
   ".cantiere/guardiano.json": {
@@ -350,7 +350,7 @@
     "semantic_hash": ""
   },
   ".cantiere/magazzino.json": {
-    "mtime": 1795218702.0327039,
+    "mtime": 1795969290.1934166,
     "ast_hash": "d458411a1d15c0b9756a61e267f4a6de",
     "semantic_hash": ""
   },
@@ -360,82 +360,82 @@
     "semantic_hash": ""
   },
   ".cantiere/strumenti/backup.sh": {
-    "mtime": 1795483198.2579818,
+    "mtime": 1795969290.180164,
     "ast_hash": "36b517c79815b7bae01ec0ae2a14fb45",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/biblioteca.py": {
-    "mtime": 1795218702.0192618,
+    "mtime": 1795969290.1756845,
     "ast_hash": "161f789b2a19875da3da91848b1b0eb6",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/bilingue.py": {
-    "mtime": 1795864721.4934366,
-    "ast_hash": "0ae877f80d1321b6c700c340226699ef",
+    "mtime": 1795969290.185085,
+    "ast_hash": "ee51a77d7ca3bc480417a763bb1828ab",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/catalogo.py": {
-    "mtime": 1795218702.018669,
+    "mtime": 1795969290.174737,
     "ast_hash": "dc1eeb18f304df8f07111b0526981664",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/collaudo.sh": {
-    "mtime": 1795483198.2581413,
+    "mtime": 1795969290.1744652,
     "ast_hash": "2a3d5b64cc0b49d3bff73980952706f6",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/controlli.py": {
-    "mtime": 1795218702.0230026,
+    "mtime": 1795969290.1805766,
     "ast_hash": "e131592309a6fc8199b3769b8e7753e3",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/guardiano/esegui.sh": {
-    "mtime": 1795218702.0233247,
+    "mtime": 1795969290.1809769,
     "ast_hash": "750abf899de2c2c1971a1dd2197bf583",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/guardiano/giro.mjs": {
-    "mtime": 1795864721.4939172,
-    "ast_hash": "a1ccbc6a741e2e849c3c708bb99508c3",
+    "mtime": 1795969290.1843915,
+    "ast_hash": "a209755e197a69a2042e0f9a1fcb6a6d",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/guardiano/installa-nel-repo.sh": {
-    "mtime": 1795218702.024709,
+    "mtime": 1795969290.1817346,
     "ast_hash": "2ffdaf11f25e545752bcbf9faf8c08ea",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/guardiano/package.json": {
-    "mtime": 1795218702.023619,
+    "mtime": 1795969290.1811903,
     "ast_hash": "713f7640ac591c47b280b72271668b99",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/guardiano/riassunto.mjs": {
-    "mtime": 1795218702.0258694,
+    "mtime": 1795969290.1846876,
     "ast_hash": "0037e506ec63afe52e76dcb50e949ce3",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/guardiano/scarica.sh": {
-    "mtime": 1795218702.024896,
+    "mtime": 1795969290.182013,
     "ast_hash": "5bcc870dcd78dc7cc6a7968ac672e749",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/magazzino.py": {
-    "mtime": 1795218702.026578,
+    "mtime": 1795969290.1853573,
     "ast_hash": "4b173729ac7bc4bb092b2964115ff50a",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/pagella.py": {
-    "mtime": 1795218702.0196354,
+    "mtime": 1795969290.1767533,
     "ast_hash": "4ea841d8729148c1117524ddf3355b09",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/spazio.sh": {
-    "mtime": 1795218702.0178034,
+    "mtime": 1795969290.1732326,
     "ast_hash": "3e12004526809811365a2163b60fd1ca",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/trasloco.sh": {
-    "mtime": 1795218702.018937,
+    "mtime": 1795969290.1750286,
     "ast_hash": "3e1cfcaddc6fd85d930ca1928773b743",
     "semantic_hash": ""
   },
@@ -515,8 +515,8 @@
     "semantic_hash": ""
   },
   ".cantiere/APPROVAZIONI.md": {
-    "mtime": 1795864721.480048,
-    "ast_hash": "bb00ccd3505bef3ea713e9e64df93733",
+    "mtime": 1795966139.2136164,
+    "ast_hash": "b3ac2e180679c205d9dd6fbe8b6170af",
     "semantic_hash": ""
   },
   ".cantiere/AVVIO.md": {
@@ -530,18 +530,18 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1795965488.3830686,
-    "ast_hash": "9569d2c92a90e4ece86ae0f6a9bff66f",
+    "mtime": 1795967736.9196577,
+    "ast_hash": "e92b6a20c80c5d97fe0f1abd4949a8b5",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1795962731.0847588,
-    "ast_hash": "56f2269bc8ec5e3cf432bbad72bd57d5",
+    "mtime": 1795968556.0270908,
+    "ast_hash": "845ffd493de0428261daad5cd97ea591",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1795965488.3818579,
-    "ast_hash": "215284c2bf864f4d7e7566411c79ce61",
+    "mtime": 1795969291.0465288,
+    "ast_hash": "c684b1679deabb0052fe1f21b72a7b26",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -550,8 +550,8 @@
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
-    "mtime": 1795952854.6773088,
-    "ast_hash": "063850f3e12e185d4e7c739bf3f30537",
+    "mtime": 1795971504.803072,
+    "ast_hash": "03f4c2b88f26567bf423f1eda6a1d2f1",
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
@@ -560,23 +560,23 @@
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1795965488.3812432,
-    "ast_hash": "60ff1af339fd49df7b848749adf96755",
+    "mtime": 1795968790.5744896,
+    "ast_hash": "0b095dd29b45a62d66ba717e645a251c",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
-    "mtime": 1795218701.991531,
+    "mtime": 1795969290.1367586,
     "ast_hash": "1f1a69fb9297ad154c6efd240af2a1f2",
     "semantic_hash": ""
   },
   ".cantiere/SQUADRA.md": {
-    "mtime": 1795483198.2210763,
+    "mtime": 1795969290.2235527,
     "ast_hash": "0992631a9ef9874f185745b498f170dc",
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1795965488.3822317,
-    "ast_hash": "2dcd0c2de306185bb9a627f93be670ff",
+    "mtime": 1795967736.9043062,
+    "ast_hash": "64f005902e358cfd93246c445de15058",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -590,23 +590,23 @@
     "semantic_hash": ""
   },
   ".cantiere/prompt/CONSULENTE.md": {
-    "mtime": 1795218702.015586,
+    "mtime": 1795969290.1704,
     "ast_hash": "ba54b9f1d48199f80f5533ca95c57f22",
     "semantic_hash": ""
   },
   ".cantiere/prompt/IMPRESA.md": {
-    "mtime": 1795483198.2578545,
-    "ast_hash": "bc31814f7ec858ae9b3706750ee4cfce",
+    "mtime": 1795969290.1698956,
+    "ast_hash": "40ef1baa6425c7350426fcacacc09ea9",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/guardiano/guardiano.yml": {
-    "mtime": 1795218702.0250356,
+    "mtime": 1795969290.1830657,
     "ast_hash": "62b297ccab77decd3b2ff69ace344f7e",
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1795864721.5343728,
-    "ast_hash": "5ad3c259983e55a468a55d6e9bd5fa8c",
+    "mtime": 1795969473.9936147,
+    "ast_hash": "dee9daa856f9d2e1e60c29fc72643d99",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -820,12 +820,12 @@
     "semantic_hash": ""
   },
   ".github/copilot-instructions.md": {
-    "mtime": 1795483198.2595217,
+    "mtime": 1795969290.190789,
     "ast_hash": "2bbd4e10fd75ee6a73445e6edae2cdb9",
     "semantic_hash": ""
   },
   ".github/workflows/guardiano.yml": {
-    "mtime": 1795218702.0289,
+    "mtime": 1795969290.1881979,
     "ast_hash": "62b297ccab77decd3b2ff69ace344f7e",
     "semantic_hash": ""
   },
@@ -880,8 +880,8 @@
     "semantic_hash": ""
   },
   ".cantiere/REGOLE-PROGETTO.md": {
-    "mtime": 1795962731.0795238,
-    "ast_hash": "012c04f8128800ed642ebc426249f1ce",
+    "mtime": 1795968556.0237896,
+    "ast_hash": "7ba84db30b7d4ae2be102c2180b32475",
     "semantic_hash": ""
   },
   "SOCIAL/landing/_worker.js": {
@@ -3685,13 +3685,13 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Export/Import/ImportApplier.swift": {
-    "mtime": 1795961693.4110785,
-    "ast_hash": "42f4a004708e9a77490a89b54aabb296",
+    "mtime": 1795966564.3730068,
+    "ast_hash": "edbba18d2a90bc704b8216ee54436efc",
     "semantic_hash": ""
   },
   "MoneyTracker/Export/Import/ImportFlowModel.swift": {
-    "mtime": 1795964870.9009507,
-    "ast_hash": "d54a34e35a97d89fbce825ecf7c0f9f0",
+    "mtime": 1795966943.8276384,
+    "ast_hash": "b97760d7d6521b45451992de9b3177a3",
     "semantic_hash": ""
   },
   "MoneyTracker/Export/Import/ImportStorage.swift": {
@@ -3700,8 +3700,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Import/ImportDataSection.swift": {
-    "mtime": 1795964101.0725782,
-    "ast_hash": "c68dbb376265f53a4987839f1c89ab2e",
+    "mtime": 1795966943.826001,
+    "ast_hash": "fdfbf6ddf3ab0db64a6fc16004cd8f13",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Import/ImportPreviewSheet.swift": {
@@ -3725,13 +3725,143 @@
     "semantic_hash": ""
   },
   "MoneyTrackerTests/ImportFlowModelTests.swift": {
-    "mtime": 1795963662.4806159,
-    "ast_hash": "bc645c22afda77d6b27f6a616e405d44",
+    "mtime": 1795966943.8279033,
+    "ast_hash": "8ceec7e25910fd0531ca0028c7e37f97",
     "semantic_hash": ""
   },
   "MoneyTrackerUITests/ImportFlowUITests.swift": {
     "mtime": 1795964870.901296,
     "ast_hash": "07cabb49f34fe5da3e0670d5fc97ff22",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/ImportDirtyRollbackTests.swift": {
+    "mtime": 1795966430.1579762,
+    "ast_hash": "d0335c4c55c55f8210f9b21d1cfb817b",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerUITests/ImportBannerExpiryUITests.swift": {
+    "mtime": 1795967485.872417,
+    "ast_hash": "671c5a26a0aa5510e1d7fe76af12eec5",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/data/importer/ExactJsonParser.kt": {
+    "mtime": 1795968790.505359,
+    "ast_hash": "4587437392805fc5e85510e418ce5aab",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/data/importer/ImportReader.kt": {
+    "mtime": 1795968790.5056775,
+    "ast_hash": "9df3feae2366015650db3c0856dc897e",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/importer/ImportPlanner.kt": {
+    "mtime": 1795968790.5060523,
+    "ast_hash": "2fd81ecc6860527ebd72ec03b58b2566",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/importer/ImportSupport.kt": {
+    "mtime": 1795968790.5062938,
+    "ast_hash": "a5f1243ca7a03421761e9cf3bfdde385",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/importer/ImportTypes.kt": {
+    "mtime": 1795968790.5064795,
+    "ast_hash": "a05614edd2024dc829b5ca0741d5ae7f",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/data/importer/ImportReaderTest.kt": {
+    "mtime": 1795968790.5068152,
+    "ast_hash": "6a88329c106c4ab23a253d99c3604495",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/domain/importer/ImportPlannerTest.kt": {
+    "mtime": 1795968790.507101,
+    "ast_hash": "bc7be47d4498dc62eae627f65de3013a",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-android-dropnull-rule.json": {
+    "mtime": 1795968790.5073686,
+    "ast_hash": "0c9f7b29b1b72e2ab405db39f196a319",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-conflicts-and-duplicates.json": {
+    "mtime": 1795968790.507623,
+    "ast_hash": "0883a9109c3adeb13e47be177b63a555",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-demo-roundtrip.json": {
+    "mtime": 1795968790.5083919,
+    "ast_hash": "2b972e6c7eb095bf40f3b59496f8ed96",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-duplicate-ids-in-file.json": {
+    "mtime": 1795968790.5086596,
+    "ast_hash": "673fd9b40be3b2b65f4c74585c9685b2",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-future-features.json": {
+    "mtime": 1795968790.5094094,
+    "ast_hash": "73cd62b4bf405eff5812e0e904561aa9",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-future-version.json": {
+    "mtime": 1795968790.5095425,
+    "ast_hash": "bfa21aa8ac9c3b49567ab1564cfc179f",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-invalid-rows.json": {
+    "mtime": 1795968790.5097241,
+    "ast_hash": "5e9cabd264103f68fcf0033c2c1c8a22",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-orphan-transfer.json": {
+    "mtime": 1795968790.5098505,
+    "ast_hash": "847ed916dc978cc4831e12528ea195f4",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-precision-amounts.json": {
+    "mtime": 1795968790.5099866,
+    "ast_hash": "199aeb58cdf4f63a06f1932b8f204dd3",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/backup-v2-recurring-with-occurrences.json": {
+    "mtime": 1795968790.5101144,
+    "ast_hash": "f8201b3650781a921cf1e85a4be49e78",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/broken-empty.json": {
+    "mtime": 1795968790.5101497,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/broken-malformed.json": {
+    "mtime": 1795968790.5109737,
+    "ast_hash": "bcfedc5046696a21e51869e17499c77e",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/legacy-v1-ambiguous-accounts-and-null.json": {
+    "mtime": 1795968790.5124142,
+    "ast_hash": "48e62a6786c761e47ea5a24433c153ed",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/legacy-v1-android.json": {
+    "mtime": 1795968790.5125396,
+    "ast_hash": "9f4b26e1cef04200bb40f3a6b0de67f1",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/legacy-v1-ios.json": {
+    "mtime": 1795968790.5126674,
+    "ast_hash": "b45c1ace4c9a4902e72faf30d7ece12a",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/legacy-v1-transfers-recompose.json": {
+    "mtime": 1795968790.5127869,
+    "ast_hash": "3c7244c23fb3aed9ab06f4a9489bbb2e",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/resources/import/broken-unrecognized.txt": {
+    "mtime": 1795968790.5111113,
+    "ast_hash": "42e45755029cb492ecb0e98c5219dceb",
     "semantic_hash": ""
   }
 }

@@ -4,11 +4,18 @@
 
 ## Siamo qui
 
-- **⏸️ RIPRESA 2026-11-29 15:11 (prima del /clear) — DUE SCHEDE ANTIGRAVITY IN PARALLELO:**
-  - **Scheda 1** = `../MoneyTracker-split` (ramo `feature-split`, simulatore iPhone 18 Pro 37445D1E): sta facendo **S-80g** (consumatori iOS). Chiusi oggi: S-80m (mockup approvati, vincolanti per tutta la UI S-80), S-80a, S-80a1, S-80b, S-80b1 (riga Intents SchemaV4, ok Matteo), S-80c. Quando S-80g finisce: (1) collaudare S-80g; (2) **subito** dare alla scheda 1 il prompt di S-80c1 (sotto), che non aspetta il collaudo di S-80g (solo Android).
-  - **Scheda 2** = questa cartella (ramo `feature-import`, simulatore «iPhone 18 Pro B» 0C1336D0-EDF4-4F7B-90F4-DE4EBE60A654, creato oggi): sta facendo **S-71c1**. Chiusi oggi: S-71a, S-71a1, S-71b, S-71b1, S-71c. Dopo S-71c1: collaudo, poi S-71d (UI) → Antigravity.
-  - **Prompt S-80c1 per la scheda 1 (da dare a Matteo dopo S-80g):** «Implementa SOLO S-80c1 sul ramo feature-split come descritto nella riga S-80c1 di .cantiere/PIANO.md: indice splits(expenseTransactionId) NON unico in Entities.kt, CREATE INDEX non UNIQUE nella Migration3To4, 4.json rigenerato, nel Migration3To4Test sostituisci la verifica della violazione con «due righe sulla stessa spesa accettate», e correggi il §3.2 di .cantiere/progetto-split-rimborsi.md. Le tre divergenze minori (Currency.defaultFractionDigits, UUID.fromString, case-folding) correggile solo se banali, altrimenti lasciale annotate. Non toccare UI, sync né altri test. ./gradlew assembleDebug lintDebug testDebugUnitTest verde in 03_CODICE/bucktrail-android. Un commit [impresa] … (S-80c1) con push; segna [~] nel PIANO e aggiorna CONSEGNA, DIARIO e STATO.»
-  - Il PIANO di S-80 aggiornato sta sul ramo `feature-split` (leggerlo in `../MoneyTracker-split/.cantiere/PIANO.md`). Nuovi in coda: SC-10 post e SC-11 sito sulle funzioni nuove, solo dopo il merge su main.
+- **⏸️ RIPRESA 2026-11-29 18:35 (checkpoint veloce dopo crash del Mac, poi /clear).** Nessun lavoro perso. Aggiornamento modello 2.6.0 completo in TUTTI i cantieri (MoneyTracker, VAQUERO, TARTUFARM, PRIMITIVE-BEEF, THE-LORD-AND-THE-LION).
+- **Reparti aperti:** solo `../MoneyTracker-split` (ramo `feature-split`, pushato `c09aa05`, pulito). `MoneyTracker-fake` unito e rimosso.
+- **Ramo `feature-split` (S-80 spese divise):** S-80d server finto [x] (11/11). S-80i form iOS [~]: collaudo con test rifatti (290+1 skip, UI 3/3) bocciato per 5 bug, tutti corretti dal collaudatore in `754512f`; il resto (mockup 03, test screenshot, dettagli) è **S-80i1 → Copilot**. PIANO di S-80 aggiornato su quel ramo (`../MoneyTracker-split/.cantiere/PIANO.md`).
+- **Ramo `feature-import` (S-71 import, questa cartella):** S-71a…d1 chiusi, S-71e1 unito. Prossimo **S-71e2** (applicatore Android, ~5 h).
+- **Piano di Matteo dopo il /clear — 4 esecutori in parallelo, lavori anche lunghi (Matteo fa altro):**
+  | Chi | Task | Cartella da creare (capocantiere) |
+  |---|---|---|
+  | Antigravity | S-80j iOS righe/Home «Da recuperare»/dettaglio/incasso (~8 h, mockup 04–08) — parte solo dopo S-80i1, oppure in parallelo se non tocca `SplitEditor.swift`/`AddTransactionView.swift` | worktree da `feature-split` |
+  | Copilot | S-80i1 (1–2 h) poi S-71e2 Android applicatore (~5 h) | S-80i1 in `../MoneyTracker-split`; S-71e2 worktree da `feature-import` |
+  | Claude Code (operaio) | S-80e iOS sync spese divise (~6 h, delicato, collaudo vero) — Matteo può spostarlo su una 2ª scheda Antigravity per risparmiare quota Claude | worktree da `feature-split` |
+  | Codex (7% settimanale) | solo task corto: resti di S-80c1 Android (`Currency.defaultFractionDigits` IQD, case-folding nomi) ~30 min | worktree da `feature-split` |
+  Regola test (Matteo): prima di ogni collaudo chiedere se i test li rifà il collaudatore.
 
 - Sentiero completo, collaudato e **unito su `main`** (S-73h/j chiusi). Si lavora da `main`, un ramo nuovo per ogni funzione.
 - **Aggiornamento 2026-11-29 12:48:** Matteo ha approvato S-71/S-81/S-82 «tutto come consigliato». In corso, in parallelo: **S-71a → Copilot** (ramo `feature-import`) e **S-80m → Antigravity** (mockup spese divise, ramo `feature-split`, output `.cantiere/tmp/s80/mockup/`). Prompt dati a Matteo in chat.

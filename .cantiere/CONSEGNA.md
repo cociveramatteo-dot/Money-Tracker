@@ -1,25 +1,10 @@
-# CONSEGNA — MoneyTracker
+# CONSEGNA — 2026-11-29 18:35
 
-- **Ultimo turno:** impresa (Codex · GPT-6) · **2026-11-29 16:55** · ramo `feature-import`
-- **Task:** S-71d1 · rifiniture UI import
+**Da:** capocantiere (Claude Code · Sonnet) · checkpoint veloce dopo crash del Mac.
 
-## Fatto
-
-- Il banner rinvia la chiusura se la conferma di Annulla è aperta allo scadere degli 8 s. Si chiude quando termina la conferma e «Annulla» è disattivato con `isBusy`.
-- Il riquadro informativo usa i token `DS.Layout.infoRadius` e `DS.infoBackground`. Il riempimento mantiene lo stesso aspetto adattivo.
-- `readFileData(at:)` propaga la cancellazione al task detached e la controlla prima e dopo l'accesso sincrono al file. Se l'I/O è già in corso, il controllo scatta al suo ritorno.
-- In `ImportFlowModelTests.swift` il solo cambio è il timeout da 10 a 30 s. La nuova suite `ImportBannerExpiryUITests` copre «Indietro» dopo la scadenza del banner.
-
-## Verifiche
-
-- Su iPhone 18 Pro B (`0C1336D0-EDF4-4F7B-90F4-DE4EBE60A654`): MoneyTrackerTests 331 passati e 1 skip live previsto, ImportFlowUITests 5/5, ImportBannerExpiryUITests 1/1.
-- `git diff --check` sui file del commit.
-
-## Aperto
-
-- Collaudo del diff S-71d1.
-
-## Fuori dal commit
-
-- Modifica locale preesistente a `MoneyTracker.xcodeproj/xcshareddata/xcschemes/MoneyTracker.xcscheme`.
-- Aggiornamento locale di `graphify-out/`.
+- Niente perso. Aggiornamento modello 2.6.0 completo in tutti i cantieri.
+- `feature-split`: S-80d unito e collaudato; S-80i collaudato (test rifatti), 5 bug corretti in `754512f`, resto in **S-80i1** (PIANO del ramo `feature-split`). Push fatto (`c09aa05`).
+- `feature-import`: S-71d1 era già chiuso; prossimo S-71e2.
+- Worktree `MoneyTracker-fake` rimosso (unito). Resta solo `../MoneyTracker-split`.
+- Fuori dal commit, come sempre: `MoneyTracker.xcodeproj/xcshareddata/xcschemes/MoneyTracker.xcscheme` (modifica locale vecchia).
+- Prossimo: 4 esecutori in parallelo, piano in CHECKPOINT «Siamo qui».
