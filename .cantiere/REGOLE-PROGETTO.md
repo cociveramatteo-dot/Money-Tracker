@@ -90,3 +90,18 @@ Quando un'impresa ha già passato la suite sullo stesso commit, **nessuno decide
 il capocantiere chiede ogni volta a Matteo «i test li rifà il collaudatore o bastano quelli dell'impresa?».
 Matteo sceglie in base a chi ha più crediti in quel momento. La lettura del diff il collaudatore la fa sempre.
 Nessuna regola fissa: si chiede caso per caso.
+
+## Lavoro in parallelo: reparti separati e «riunione» (decisione di Matteo, 2026-11-29)
+
+Si lavora come un'azienda con più reparti: **3, 4, 5 IA anche contemporaneamente**, se i lavori sono indipendenti.
+
+1. **Ognuno la sua cartella clonata.** Ogni esecutore (impresa o subagente) lavora in un `git worktree` suo, su un ramo suo:
+   `git worktree add ../MoneyTracker-<lavoro> -b <ramo> <ramo-di-partenza>`. Mai due esecutori nella stessa cartella.
+2. **Mai interferire.** Ognuno tocca solo la sua cartella e i file del suo lavoro; le altre cartelle si leggono soltanto.
+   Nelle cartelle clonate NON si aggiornano PIANO/STATO/DIARIO/CONSEGNA: li registra il capocantiere (evita conflitti al merge).
+   Commit sul proprio ramo, push solo se il capocantiere lo dice.
+3. **Ognuno verifica il suo lavoro** (build e test del proprio pezzo) prima di consegnare.
+4. **«Riunione» (merge).** Appena possibile, e senza fermare chi sta ancora lavorando, il capocantiere porta i lavori finiti
+   nel ramo comune uno alla volta (cherry-pick o merge), risolve i conflitti, rifà build e test dell'insieme, registra
+   tutto in PIANO/DIARIO e cancella la cartella clonata (`git worktree remove`). Se un lavoro non funziona resta nel suo ramo.
+5. **Il capocantiere tiene la mappa** di chi lavora dove (cartella, ramo, task) e la mostra a Matteo nel riepilogo.

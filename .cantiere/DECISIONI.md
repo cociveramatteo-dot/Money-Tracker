@@ -400,3 +400,9 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Perché:** su S-80g la suite iOS girava due volte (Antigravity + collaudatore). Matteo sceglie in base a chi ha più crediti.
 - **Scartate:** regola fissa «il collaudatore non ripete mai la suite» (proposta dal capocantiere, rifiutata da Matteo).
 - **Dove:** `.cantiere/REGOLE-PROGETTO.md` (sezione «Chi riesegue i test»), `.claude/agents/collaudatore.md`.
+
+## 2026-11-29 17:09 · Lavoro in parallelo a reparti (worktree) + riunione di merge
+- **Cosa:** più IA insieme (anche 3-5), ognuna in una cartella clonata (git worktree) e ramo suo, senza toccare il lavoro degli altri; il capocantiere poi unisce i lavori riusciti nel ramo comune e rifà i test («riunione»).
+- **Perché:** Matteo (chat 2026-11-29): «lavorano anche 3-4-5 AI contemporaneamente su cartelle e lavori clonati, che se funzionano poi vengono portati sul lavoro insieme agli altri… ognuno fa il suo lavoro come in una azienda, e poi si fa un meeting». Provato oggi: server finto (MoneyTracker-fake) e import Android (MoneyTracker-import-android) in parallelo a Copilot e Codex.
+- **Scartate:** turni uno alla volta nella stessa cartella (lento); più imprese nella stessa cartella (si rovinano il ramo a vicenda).
+- **Dove:** `.cantiere/REGOLE-PROGETTO.md` (sezione «Lavoro in parallelo»), memoria del capocantiere; per lo stampo dell'azienda: messaggio alla chat «Azienda».
