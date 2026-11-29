@@ -83,3 +83,10 @@ Rules:
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+## Chi riesegue i test nel collaudo (decisione di Matteo, 2026-11-29)
+
+Quando un'impresa ha già passato la suite sullo stesso commit, **nessuno decide da solo** se il collaudatore la riesegue:
+il capocantiere chiede ogni volta a Matteo «i test li rifà il collaudatore o bastano quelli dell'impresa?».
+Matteo sceglie in base a chi ha più crediti in quel momento. La lettura del diff il collaudatore la fa sempre.
+Nessuna regola fissa: si chiede caso per caso.

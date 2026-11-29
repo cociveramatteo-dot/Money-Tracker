@@ -394,3 +394,9 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Falle trovate (da sistemare nei task):** export JSON incompleto (S-71a); elenco valute con HRK abolita e simbolo CHF «₣» errato (S-81z, se Matteo vuole); categorie non sincronizzate (accettato, cartelle dell'archivio invece sì).
 - **Stime:** S-71 ≈ 40 h · S-81 ≈ 45 h · S-82 ≈ 105 h (A 66 + B 39; fase C share extension ≈ 19 h a parte) · tempo di Matteo ≈ 2,5 h in tutto (approvazioni, SQL, prove reali).
 - **Stato:** ⏳ in attesa di Matteo (S-71q, S-81q, S-82q).
+
+## 2026-11-29 15:32 · Test ripetuti nel collaudo: decide Matteo caso per caso
+- **Cosa:** prima di ogni collaudo il capocantiere chiede a Matteo se il collaudatore riesegue i test o bastano quelli dell'impresa. Il diff si legge sempre.
+- **Perché:** su S-80g la suite iOS girava due volte (Antigravity + collaudatore). Matteo sceglie in base a chi ha più crediti.
+- **Scartate:** regola fissa «il collaudatore non ripete mai la suite» (proposta dal capocantiere, rifiutata da Matteo).
+- **Dove:** `.cantiere/REGOLE-PROGETTO.md` (sezione «Chi riesegue i test»), `.claude/agents/collaudatore.md`.
