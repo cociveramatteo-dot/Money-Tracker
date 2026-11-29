@@ -82,7 +82,9 @@ protocol ImportSyncCoordinating: AnyObject {
     var isSyncInProgress: Bool { get }
     func pauseSync() throws
     func resumeSync()
+    var dirtyTransactionIds: Set<UUID> { get }
     func prepareDirtyTransactionsBeforeApply(_ dirtyTransactionIds: Set<UUID>)
+    func rollbackDirtyTransactions(_ dirtyTransactionIds: Set<UUID>)
     func recordPostApplySyncState(
         dirtyTransactionIds: Set<UUID>,
         deletedAccountIds: Set<UUID>,
@@ -98,7 +100,9 @@ protocol ImportSyncCoordinating: AnyObject {
 }
 
 extension ImportSyncCoordinating {
+    var dirtyTransactionIds: Set<UUID> { [] }
     func prepareDirtyTransactionsBeforeApply(_ dirtyTransactionIds: Set<UUID>) {}
+    func rollbackDirtyTransactions(_ dirtyTransactionIds: Set<UUID>) {}
 
     func recordPostApplySyncState(
         dirtyTransactionIds: Set<UUID>,
@@ -192,6 +196,8 @@ final class LiveImportSyncCoordinator: ImportSyncCoordinating {
         didReplaySyncOnLastResume = false
     }
 
+    var dirtyTransactionIds: Set<UUID> { syncService.dirtyTransactionIds }
+
     func prepareDirtyTransactionsBeforeApply(_ dirtyTransactionIds: Set<UUID>) {
         guard !dirtyTransactionIds.isEmpty else { return }
         guard !syncService.isUsingVolatileStore,
@@ -201,6 +207,11 @@ final class LiveImportSyncCoordinator: ImportSyncCoordinating {
         var current = syncService.dirtyTransactionIds
         current.formUnion(dirtyTransactionIds)
         syncService.dirtyTransactionIds = current
+    }
+
+    func rollbackDirtyTransactions(_ dirtyTransactionIds: Set<UUID>) {
+        guard !dirtyTransactionIds.isEmpty else { return }
+        syncService.dirtyTransactionIds.subtract(dirtyTransactionIds)
     }
 
     func recordPostApplySyncState(
@@ -1336,7 +1347,7 @@ final class ImportApplier {
 
         // Marca i movimenti da creare/aggiornare come dirty PRIMA del commit SwiftData,
         // così sopravvivono anche a un crash tra save() e la chiusura del turno di import.
-        syncCoordinator.prepareDirtyTransactionsBeforeApply(Self.plannedDirtyTransactionIds(for: plan))
+        let addedDirtyIds = prepareDirtyTransactions(for: plan)
 
         // I9 & I12: applicazione atomica in un singolo save().
         let localizedFallbackName = ImportLocalization.fallbackAccountName(bundle: localizationBundle)
@@ -1349,6 +1360,7 @@ final class ImportApplier {
             )
         } catch {
             // Caso 28 / rollback: il DB non è cambiato, rimuove la copia inutilizzata e non tocca il diario.
+            syncCoordinator.rollbackDirtyTransactions(addedDirtyIds)
             storage.removeBackup(named: backupFileName)
             Logger.persistence.error("ImportApplier: atomic apply rolled back (mode=\(plan.mode.rawValue, privacy: .public))")
             throw error
@@ -1502,9 +1514,7 @@ final class ImportApplier {
             )
             preUndoBackupFileName = safetyBackupName
 
-            syncCoordinator.prepareDirtyTransactionsBeforeApply(
-                Self.plannedDirtyTransactionIds(for: restorePlan)
-            )
+            let addedDirtyIds = prepareDirtyTransactions(for: restorePlan)
 
             do {
                 outcome = try await storeActor.applyPlan(
@@ -1513,6 +1523,7 @@ final class ImportApplier {
                     beforeSaveHook: beforeSaveHook
                 )
             } catch {
+                syncCoordinator.rollbackDirtyTransactions(addedDirtyIds)
                 storage.removeBackup(named: safetyBackupName)
                 throw error
             }
@@ -1554,6 +1565,13 @@ final class ImportApplier {
     }
 
     // MARK: Private Helpers
+
+    private func prepareDirtyTransactions(for plan: ImportPlan) -> Set<UUID> {
+        let plannedIds = Self.plannedDirtyTransactionIds(for: plan)
+        let previouslyDirtyIds = syncCoordinator.dirtyTransactionIds
+        syncCoordinator.prepareDirtyTransactionsBeforeApply(plannedIds)
+        return syncCoordinator.dirtyTransactionIds.subtracting(previouslyDirtyIds)
+    }
 
     private static func plannedDirtyTransactionIds(for plan: ImportPlan) -> Set<UUID> {
         var ids = Set<UUID>()
