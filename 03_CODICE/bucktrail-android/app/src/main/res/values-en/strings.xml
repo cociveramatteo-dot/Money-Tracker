@@ -589,4 +589,9 @@
     <string name="abitudini_vuoto" formatted="false">Transactions repeated at least 3 times in 3 different months will appear here.</string>
     <string name="nessuna_serie_programmata_mese" formatted="false">No scheduled series this month.</string>
     <string name="da_confermare" formatted="false">To confirm</string>
+    <string name="da_recuperare">+%s to collect</string>
+    <string name="di_cui_da_recuperare">incl. %s to collect</string>
+    <string name="crediti_da_recuperare" formatted="false">Amounts to collect</string>
+    <string name="includi_nelle_previsioni" formatted="false">Include in forecasts</string>
+    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">Adds open amounts to collect to expected balance and net total</string>
 </resources>

@@ -28,6 +28,7 @@ import com.bucktrail.android.data.toData
 import com.bucktrail.android.domain.AccountData
 import com.bucktrail.android.domain.AccountType
 import com.bucktrail.android.domain.Balance
+import com.bucktrail.android.domain.HomeProjection
 import com.bucktrail.android.ui.AppData
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.accountTypeCategoryProxy
@@ -87,12 +88,26 @@ fun AccountsScreen(
     val ledger = data.ledger
     val hidden = data.prefs.hideBalance
     val currency = data.prefs.currencyCode
-    val calc = remember(ledger.accounts, ledger.transactions, today, zone) {
+    val splitIndex = data.splitIndex
+    val calc = remember(ledger.accounts, ledger.transactions, ledger.splits, ledger.splitPayments, today, zone, splitIndex, data.prefs.splitsIncludeInForecast) {
         val txs = ledger.transactionData
         val accounts = ledger.accountData
+        val includedIds = accounts.asSequence()
+            .filter { !it.isArchived && !it.isExcludedFromTotal }
+            .mapNotNull { runCatching { java.util.UUID.fromString(it.id) }.getOrNull() }
+            .toSet()
+        val forecast = HomeProjection.forecastWithCredits(
+            Balance.totalExpectedInMonth(accounts, txs, today, zone),
+            splitIndex,
+            includedIds,
+            today,
+            data.prefs.splitsIncludeInForecast,
+            zone,
+        )
         object {
             val total = Balance.total(accounts, txs)
-            val future = Balance.totalExpectedInMonth(accounts, txs, today, zone)
+            val future = forecast.totalExpected
+            val appliedCredits = forecast.appliedCredits
             val current = accounts.associate { it.id to Balance.current(it, txs) }
             val futureBy = accounts.associate { it.id to Balance.expectedInMonth(it, txs, today, zone) }
             val txCount = ledger.transactions.groupingBy { it.accountId }.eachCount()
@@ -119,6 +134,15 @@ fun AccountsScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.a_conti_fatti), style = Typo.secondary, color = c.heroSecondary, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         FitText(money(calc.future, currency, hidden), Typo.rowAmount, c.heroPlanned, Modifier.weight(1f), minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
+                    if (calc.appliedCredits.compareTo(BigDecimal.ZERO) > 0) {
+                        Text(
+                            stringResource(R.string.di_cui_da_recuperare, money(calc.appliedCredits, currency, hidden)),
+                            style = Typo.caption,
+                            color = c.heroSecondary,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                        )
                     }
                 }
             }

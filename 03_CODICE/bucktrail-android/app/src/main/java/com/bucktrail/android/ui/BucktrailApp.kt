@@ -295,6 +295,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         data, SettingsActions(
             vm::setCurrency, vm::setShowFixedExpenses, vm::setShowFixedIncome, vm::setNotifications, vm::setMonthlyReport, vm::setAppLock,
             vm::setDemoMode, { runCatching { vm.exportCsv() }.getOrNull() }, { runCatching { vm.exportJson() }.getOrNull() },
+            onSetSplitsIncludeInForecast = vm::setSplitsIncludeInForecast,
             onOpenAudit = { auditOpen = true }, onClose = { settingsOpen = false },
         ),
         AccountSettings(session?.email, vm.syncConfigured, onSignIn = { authOpen = true }, onSignOut = { vm.signOut().join() }, onDelete = { vm.deleteAccount() }),
@@ -334,12 +335,30 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         )
     }
     if (whatIfOpen) {
-        val baselines = remember(ledger.accounts, ledger.transactions, today, zone) {
+        val baselines = remember(
+            ledger.accounts,
+            ledger.transactions,
+            ledger.splits,
+            ledger.splitPayments,
+            data.prefs.currencyCode,
+            data.prefs.splitsIncludeInForecast,
+            today,
+            zone,
+        ) {
             val txs = ledger.transactionData
             val accs = ledger.accountData
             val proj = com.bucktrail.android.domain.HomeProjection.make(accs, txs, today, zone)
             val balances = Balance.included(accs).associate { it.id to Balance.current(it, txs) }
-            WhatIfScenario.baselines(ledger.accounts, ledger.transactions, proj, balances, today, zone)
+            WhatIfScenario.baselines(
+                ledger.accounts,
+                ledger.transactions,
+                proj,
+                balances,
+                today,
+                zone,
+                data.splitIndex,
+                data.prefs.splitsIncludeInForecast,
+            )
         }
         com.bucktrail.android.ui.screens.WhatIfSheet(
             baselines = baselines,

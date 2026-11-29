@@ -383,5 +383,10 @@
  "I movimenti che si ripetono almeno 3 volte in 3 mesi diversi appariranno qui.": "abitudini_vuoto",
  "💰 Saldo totale: %@": "saldo_totale",
  "Nessuna serie programmata in questo mese.": "nessuna_serie_programmata_mese",
- "💸 %.2f€ per %@ — salvato!": "s_2f_per_salvato_9b5fb3"
+ "💸 %.2f€ per %@ — salvato!": "s_2f_per_salvato_9b5fb3",
+ "+%@ da recuperare": "da_recuperare",
+ "di cui %@ da recuperare": "di_cui_da_recuperare",
+ "Crediti da recuperare": "crediti_da_recuperare",
+ "Includi nelle previsioni": "includi_nelle_previsioni",
+ "Somma i crediti aperti al saldo atteso e a «A conti fatti»": "somma_i_crediti_aperti_al_saldo_atteso_e"
 }

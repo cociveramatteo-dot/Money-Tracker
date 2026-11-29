@@ -90,9 +90,10 @@ fun StatisticsScreen(
         return
     }
     val transactions = data.ledger.transactionData
-    val byMonth = remember(transactions, zone) { Statistics.byMonth(transactions, zone) }
+    val splitIndex = data.splitIndex
+    val byMonth = remember(transactions, zone, splitIndex) { Statistics.byMonth(transactions, zone, splitIndex) }
     val totals = Statistics.totalsOf(month, byMonth)
-    val categories = remember(transactions, month, zone) { Statistics.categories(transactions, month, zone) }
+    val categories = remember(transactions, month, zone, splitIndex) { Statistics.categories(transactions, month, zone, splitIndex) }
     val trend = remember(byMonth, month, range) { Statistics.trend(byMonth, month, range) }
     fun money(v: BigDecimal) = Fmt.currency(v, currency)
 

@@ -589,4 +589,9 @@
     <string name="abitudini_vuoto" formatted="false">Buchungen, die sich mindestens 3-mal in 3 verschiedenen Monaten wiederholen, erscheinen hier.</string>
     <string name="nessuna_serie_programmata_mese" formatted="false">Keine geplanten Serien in diesem Monat.</string>
     <string name="da_confermare" formatted="false">Zu bestätigen</string>
+    <string name="da_recuperare">+%s offen</string>
+    <string name="di_cui_da_recuperare">davon %s offen</string>
+    <string name="crediti_da_recuperare" formatted="false">Offene Beträge</string>
+    <string name="includi_nelle_previsioni" formatted="false">In Prognosen einbeziehen</string>
+    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">Addiert offene Beträge zum erwarteten Saldo und Gesamtergebnis</string>
 </resources>

@@ -1,24 +1,18 @@
 # CONSEGNA — MoneyTracker
 
-- **Ultimo turno:** impresa (Antigravity · Gemini) · **2026-11-29 15:32** · ramo `feature-split`
-- **Task:** S-80c1 · Android: indice `splits(expenseTransactionId)` NON unico (caso 51, parità iOS)
+- **Ultimo turno:** impresa (Copilot · Fusion) · **2026-11-29 15:50** · ramo `feature-split`
+- **Task:** S-80h · consumatori Android per spese divise e rimborsi
 
 ## Fatto
-1. **Indice non unico su `splits(expenseTransactionId)` (parità iOS / caso 51):**
-   - `03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/data/Entities.kt`: `SplitEntity` aggiornato a `Index(value = ["expenseTransactionId"])` (non unico).
-   - `03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/data/Migrations.kt`: `Migration3To4.createStatements` aggiornato da `CREATE UNIQUE INDEX` a `CREATE INDEX IF NOT EXISTS \`index_splits_expenseTransactionId\` ON \`splits\` (\`expenseTransactionId\`)`.
-   - `03_CODICE/bucktrail-android/app/schemas/com.bucktrail.android.BucktrailDatabase/4.json`: rigenerato da Room KAPT (`"unique": false`, `createSql` senza `UNIQUE`, `identityHash` aggiornato a `fc373a5cac55a880a1c4fd95d2adeae8`).
-   - `03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/data/Migration3To4Test.kt`: rimosso il test di violazione `UNIQUE` e sostituito con inserimento di due righe `splits` sulla stessa spesa (`tx1`), verificando che entrambe vengano accettate (conteggio 2) oltre alla corrispondenza esatta SQL con `4.json`.
-   - `.cantiere/progetto-split-rimborsi.md` (§3.2): aggiornata la specifica da «unico» a «non unico (duplicati gestiti dal caso 51, parità con iOS)».
-2. **Tre divergenze minori (facoltative):**
-   - **Corretta (banale):** `03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/SplitMath.kt` (`SplitParticipantCodec.decode`): aggiunta validazione regex canonica `8-4-4-4-12` (`canonicalUuidPattern`) prima di `UUID.fromString`, così gli UUID malformati (es. `1-2-3-4-5`) vengono rifiutati come su iOS.
-   - **Lasciate annotate (non banali):**
-     1. `SplitMath.kt:258` (`Currency.getInstance(code).defaultFractionDigits`): diverge da `NumberFormatter` iOS/CLDR su pochissime valute secondarie (es. IQD); replicare la tabella CLDR di Apple senza introdurre dipendenze o divergenze da ISO 4217 non è banale.
-     2. `SplitIndex.kt:281` (`normalizePersonName`): usa `Normalizer.NFD` + `lowercase(Locale.ROOT)` anziché Unicode case-folding completo (es. `ß` → `ss`), perché `android.icu` non è disponibile nei test unitari JVM puri senza aggiungere ICU4J.
+- Portati i consumatori S-80g: statistiche, budget/avvisi, totali movimenti, projection Home/conti e baseline E se; calcoli monetari in `BigDecimal`, confronti tramite `compareTo`.
+- I dati split sono osservati tramite i flussi DAO già esistenti; nessuna modifica a Room (schema, DAO, entity o migrazioni), sync, UI di inserimento, file iOS o test esistenti.
+- Aggiunta la preferenza locale `splits.includeInForecast` (default `true`) e i cinque testi in tutte le sette lingue Android.
+- Aggiunto `SplitConsumersTest.kt` con golden test demo a zero split e casi split-aware. Aggiornata l'invalidazione dei baseline E se al variare di split e preferenza.
+- Aggiornato il grafo con `graphify update .` (7.339 nodi, 16.420 archi, 543 comunità; HTML non generato perché il grafo supera il limite di 5.000 nodi).
 
 ## Verifiche
-- `cd 03_CODICE/bucktrail-android && ANDROID_HOME=/Users/matteo/Library/Android/sdk ./gradlew assembleDebug lintDebug testDebugUnitTest --rerun`: **`BUILD SUCCESSFUL`** — **380 test in 67 suite**, 0 falliti, 0 errori, 0 saltati.
-- `git diff --check` pulito; nessun file iOS, nessuna UI Android, nessun file sync né altro test toccato.
+- `cd 03_CODICE/bucktrail-android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleDebug lintDebug testDebugUnitTest`: **BUILD SUCCESSFUL**.
+- `git diff --check` pulito.
 
 ## Aperto / Prossimo
-- Collaudo diff di **S-80c1** (insieme o dopo S-80g), poi **S-80h** (Android consumatori) o **S-80d** (SQL Supabase + server finto).
+- S-80h è `[~]`, in attesa di collaudo del diff.

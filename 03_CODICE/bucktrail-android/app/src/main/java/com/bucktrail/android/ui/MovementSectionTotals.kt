@@ -15,6 +15,7 @@ import com.bucktrail.android.R
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Occurrence
+import com.bucktrail.android.domain.SplitIndex
 import com.bucktrail.android.ui.screens.FixedTotalTile
 import com.bucktrail.android.ui.screens.amountValue
 import com.bucktrail.android.ui.screens.money
@@ -34,14 +35,18 @@ object MovementSectionTotals {
      * Calcola i totali sulle stesse righe mostrate dalla lista (reali + virtuali),
      * escludendo i trasferimenti da spese/entrate e deduplicandoli per `transferGroupId`.
      */
-    fun compute(real: List<TransactionEntity>, virtual: List<Occurrence>): Totals {
+    fun compute(
+        real: List<TransactionEntity>,
+        virtual: List<Occurrence>,
+        splitIndex: SplitIndex = SplitIndex.EMPTY,
+    ): Totals {
         var expenses = BigDecimal.ZERO
         var income = BigDecimal.ZERO
         var transferred = BigDecimal.ZERO
         val seenGroups = HashSet<String>()
 
         for (t in real) {
-            val amount = t.amountValue()
+            val amount = splitIndex.statsAmount(t.id, t.amountValue())
             if (t.isTransfer) {
                 val group = t.transferGroupId.trim().lowercase()
                 if (group.isNotEmpty() && !seenGroups.add(group)) continue

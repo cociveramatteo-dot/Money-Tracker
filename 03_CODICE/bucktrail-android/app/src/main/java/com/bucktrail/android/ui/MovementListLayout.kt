@@ -4,6 +4,7 @@ import com.bucktrail.android.data.RecurringRuleEntity
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Occurrence
+import com.bucktrail.android.domain.SplitIndex
 import com.bucktrail.android.ui.screens.amountValue
 import java.math.BigDecimal
 import java.time.Instant
@@ -33,6 +34,12 @@ sealed interface MovementItem {
         override val signedAmount: BigDecimal = Amounts.signed(occurrence.amount, occurrence.type)
         override val isPlanned: Boolean = true
     }
+}
+
+fun MovementItem.statsSignedAmount(splitIndex: SplitIndex): BigDecimal = when (this) {
+    is MovementItem.Real -> if (tx.isTransfer) BigDecimal.ZERO else
+        Amounts.signed(splitIndex.statsAmount(tx.id, tx.amountValue()), tx.type)
+    is MovementItem.Virtual -> signedAmount
 }
 
 object MovementListLayout {

@@ -588,4 +588,9 @@
     <string name="abitudini_vuoto" formatted="false">3か月以上にわたり3回以上繰り返された取引がここに表示されます。</string>
     <string name="nessuna_serie_programmata_mese" formatted="false">今月の予定シリーズはありません。</string>
     <string name="da_confermare" formatted="false">確認待ち</string>
+    <string name="da_recuperare">+%s 回収予定</string>
+    <string name="di_cui_da_recuperare">うち %s 回収予定</string>
+    <string name="crediti_da_recuperare" formatted="false">回収予定の金額</string>
+    <string name="includi_nelle_previsioni" formatted="false">見込みに含める</string>
+    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">未回収の金額を見込み残高と最終見込みに加えます</string>
 </resources>

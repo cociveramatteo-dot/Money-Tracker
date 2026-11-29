@@ -48,7 +48,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-data class AppData(val ledger: LedgerState = LedgerState(), val prefs: PrefsState = PrefsState(), val loaded: Boolean = false)
+data class AppData(val ledger: LedgerState = LedgerState(), val prefs: PrefsState = PrefsState(), val loaded: Boolean = false) {
+    val splitIndex by lazy(LazyThreadSafetyMode.NONE) { ledger.splitIndex(prefs.currencyCode) }
+}
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val application = app as BucktrailApplication
@@ -160,7 +162,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching {
                 val ledger = repository.snapshot()
-                if (t.type == Amounts.TYPE_EXPENSE) scheduler.checkBudgets(ledger, YearMonth.from(Instant.ofEpochMilli(t.date).atZone(zone)), zone)
+                if (t.type == Amounts.TYPE_EXPENSE) {
+                    scheduler.checkBudgets(
+                        ledger,
+                        YearMonth.from(Instant.ofEpochMilli(t.date).atZone(zone)),
+                        zone,
+                        data.value.prefs.currencyCode,
+                    )
+                }
                 val account = ledger.accounts.firstOrNull { it.id == t.accountId } ?: return@runCatching
                 val threshold = data.value.prefs.balanceThresholds[account.id]?.let { Amounts.parse(it) }
                 if (threshold == null || threshold.signum() <= 0) return@runCatching
@@ -285,6 +294,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setCurrency(code: String) = viewModelScope.launch { prefs.setCurrency(code) }
     fun setShowFixedExpenses(v: Boolean) = viewModelScope.launch { prefs.setShowFixedExpenses(v) }
     fun setShowFixedIncome(v: Boolean) = viewModelScope.launch { prefs.setShowFixedIncome(v) }
+    fun setSplitsIncludeInForecast(v: Boolean) = viewModelScope.launch { prefs.setSplitsIncludeInForecast(v) }
     fun setTxFilters(min: String, max: String, useDates: Boolean) = viewModelScope.launch { prefs.setTxFilters(min, max, useDates) }
 
     // Notifiche, sicurezza, demo (§4.9)

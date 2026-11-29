@@ -61,8 +61,16 @@ class SplitIndex private constructor(
         return originalAmount
     }
 
+    fun statsAmount(transactionId: String, originalAmount: BigDecimal): BigDecimal {
+        val id = runCatching { UUID.fromString(transactionId) }.getOrNull() ?: return originalAmount
+        return statsAmount(id, originalAmount)
+    }
+
     fun isSplitExpense(transactionId: UUID): Boolean =
         primarySplitIdByExpenseId.containsKey(transactionId)
+
+    fun isSplitExpense(transactionId: String): Boolean =
+        runCatching { UUID.fromString(transactionId) }.getOrNull()?.let(::isSplitExpense) ?: false
 
     fun splitResultForExpense(transactionId: UUID): SplitResult? =
         primarySplitIdByExpenseId[transactionId]?.let { resultsBySplitId[it] }

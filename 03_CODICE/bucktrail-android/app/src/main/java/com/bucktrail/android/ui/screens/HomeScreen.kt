@@ -91,8 +91,18 @@ fun HomeScreen(
     val locale = Locale.getDefault()
     val month = YearMonth.from(today)
 
-    val projection = remember(ledger.accounts, ledger.transactions, today, zone) {
-        HomeProjection.make(ledger.accountData, ledger.transactionData, today, zone)
+    val splitIndex = data.splitIndex
+    val projection = remember(
+        ledger.accounts, ledger.transactions, ledger.splits, ledger.splitPayments, today, zone, splitIndex, data.prefs.splitsIncludeInForecast,
+    ) {
+        HomeProjection.make(
+            ledger.accountData,
+            ledger.transactionData,
+            today,
+            zone,
+            splitIndex,
+            data.prefs.splitsIncludeInForecast,
+        )
     }
     val (total, trail, plannedByAccount) = projection.let { Triple(it.total, it.trail, it.plannedByAccount) }
 
@@ -106,11 +116,9 @@ fun HomeScreen(
         if (saved.isEmpty()) included.sortedByDescending { balances[it.id] }.take(3)
         else saved.mapNotNull { id -> included.firstOrNull { it.id == id } }
     }
-    val fixed = remember(ledger.transactions, today) {
-        fun sum(type: String) = ledger.transactions.filter {
-            it.isFixed && !it.isTransfer && it.type == type && YearMonth.from(it.localDate(zone)) == month
-        }.fold(BigDecimal.ZERO) { a, t -> a + t.amountValue() }
-        sum(Amounts.TYPE_EXPENSE) to sum(Amounts.TYPE_INCOME)
+    val fixed = remember(ledger.transactions, ledger.splits, ledger.splitPayments, today, zone, splitIndex) {
+        val totals = com.bucktrail.android.domain.Statistics.fixedTotals(ledger.transactionData, month, zone, splitIndex)
+        totals.expenses to totals.income
     }
     val latest = remember(ledger.transactions, zone) {
         ledger.transactions.filter { !it.isFixed && !it.isTransfer && it.recurringFrequency.isEmpty() }.sortedForDisplay(zone).take(4)
@@ -159,19 +167,24 @@ fun HomeScreen(
                     todayLabel = stringResource(R.string.oggi),
                     lastLabel = "${trail.daysInMonth} ${Fmt.shortMonth(month, locale).lowercase(locale)}",
                 )
-                if (trail.plannedDelta.abs() > EPS) {
+                if (trail.plannedDelta.abs() > EPS || projection.appliedCredits.compareTo(BigDecimal.ZERO) > 0) {
                     Spacer(Modifier.height(10.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(c.heroDivider))
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.saldo_atteso_a_fine_mese), style = Typo.caption, color = c.heroSecondary)
-                            FitText(money(trail.expectedBalance, currency, hidden, hiddenText), Typo.sectionTitle, c.heroPlanned, minScale = 0.6f)
+                            FitText(money(projection.expectedWithCredits, currency, hidden, hiddenText), Typo.sectionTitle, c.heroPlanned, minScale = 0.6f)
                         }
                         val count = trail.plannedCount
                         val delta = (if (trail.plannedDelta.signum() > 0 && !hidden) "+" else "") + money(trail.plannedDelta, currency, hidden, hiddenText)
+                        val creditHint = when {
+                            projection.appliedCredits.compareTo(BigDecimal.ZERO) <= 0 -> ""
+                            hidden -> "\n" + stringResource(R.string.crediti_da_recuperare)
+                            else -> "\n" + stringResource(R.string.da_recuperare, money(projection.appliedCredits, currency, hidden))
+                        }
                         Text(
-                            (if (count == 1) stringResource(R.string.s_1_movimento_pianificato) else stringResource(R.string.lld_movimenti_pianificati, count)) + "\n" + delta,
+                            (if (count == 1) stringResource(R.string.s_1_movimento_pianificato) else stringResource(R.string.lld_movimenti_pianificati, count)) + "\n" + delta + creditHint,
                             style = Typo.caption, color = c.heroSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(1f),
                         )
                     }

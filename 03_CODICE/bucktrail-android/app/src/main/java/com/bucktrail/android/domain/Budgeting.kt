@@ -20,14 +20,20 @@ object Budgeting {
     fun categoryString(names: Collection<String>): String =
         if (names.isEmpty()) "Tutti" else names.sorted().joinToString(",")
 
-    fun spent(budget: BudgetData, month: YearMonth, transactions: List<TransactionData>, zone: ZoneId): BigDecimal {
+    fun spent(
+        budget: BudgetData,
+        month: YearMonth,
+        transactions: List<TransactionData>,
+        zone: ZoneId,
+        splitIndex: SplitIndex = SplitIndex.EMPTY,
+    ): BigDecimal {
         val cats = categorySet(budget.category)
         return transactions.asSequence().filter {
             it.isDone && it.type == Amounts.TYPE_EXPENSE && !it.isTransfer &&
                 YearMonth.from(it.date.atZone(zone)) == month &&
                 (cats.isEmpty() || it.category in cats) &&
                 (budget.accountId == null || it.accountId == budget.accountId)
-        }.fold(BigDecimal.ZERO) { a, t -> a + t.amount }
+        }.fold(BigDecimal.ZERO) { a, t -> a + splitIndex.statsAmount(t.id, t.amount) }
     }
 
     /** `min(spent/limit, 1)`; 0 se limite <= 0. */

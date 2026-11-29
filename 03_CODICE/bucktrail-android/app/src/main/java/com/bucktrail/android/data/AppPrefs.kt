@@ -27,6 +27,7 @@ data class PrefsState(
     val homeAccountOrderedShown: String = "",
     val showFixedExpensesTotal: Boolean = true,
     val showFixedIncomeTotal: Boolean = true,
+    val splitsIncludeInForecast: Boolean = true,
     val txFilterMin: String = "",
     val txFilterMax: String = "",
     val txFilterUseDates: Boolean = false,
@@ -49,6 +50,7 @@ class AppPrefs(private val context: Context) {
         val homeAccounts = stringPreferencesKey("homeAccountOrderedShown")
         val fixedExp = booleanPreferencesKey("showFixedExpensesTotal")
         val fixedInc = booleanPreferencesKey("showFixedIncomeTotal")
+        val splitsIncludeInForecast = booleanPreferencesKey("splits.includeInForecast")
         val filterMin = stringPreferencesKey("txFilterMin")
         val filterMax = stringPreferencesKey("txFilterMax")
         val filterDates = booleanPreferencesKey("txFilterUseDates")
@@ -67,6 +69,7 @@ class AppPrefs(private val context: Context) {
             homeAccountOrderedShown = p[K.homeAccounts] ?: "",
             showFixedExpensesTotal = p[K.fixedExp] ?: true,
             showFixedIncomeTotal = p[K.fixedInc] ?: true,
+            splitsIncludeInForecast = p[K.splitsIncludeInForecast] ?: true,
             txFilterMin = p[K.filterMin] ?: "",
             txFilterMax = p[K.filterMax] ?: "",
             txFilterUseDates = p[K.filterDates] ?: false,
@@ -86,6 +89,7 @@ class AppPrefs(private val context: Context) {
     suspend fun setHomeAccounts(ids: List<String>) = context.dataStore.edit { it[K.homeAccounts] = ids.joinToString(",") }
     suspend fun setShowFixedExpenses(value: Boolean) = context.dataStore.edit { it[K.fixedExp] = value }
     suspend fun setShowFixedIncome(value: Boolean) = context.dataStore.edit { it[K.fixedInc] = value }
+    suspend fun setSplitsIncludeInForecast(value: Boolean) = context.dataStore.edit { it[K.splitsIncludeInForecast] = value }
     suspend fun setTxFilters(min: String, max: String, useDates: Boolean) = context.dataStore.edit {
         it[K.filterMin] = min; it[K.filterMax] = max; it[K.filterDates] = useDates
     }

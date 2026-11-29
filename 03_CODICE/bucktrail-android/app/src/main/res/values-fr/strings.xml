@@ -589,4 +589,9 @@
     <string name="abitudini_vuoto" formatted="false">Les opérations répétées au moins 3 fois sur 3 mois différents apparaîtront ici.</string>
     <string name="nessuna_serie_programmata_mese" formatted="false">Aucune série programmée ce mois-ci.</string>
     <string name="da_confermare" formatted="false">À confirmer</string>
+    <string name="da_recuperare">+%s à récupérer</string>
+    <string name="di_cui_da_recuperare">dont %s à récupérer</string>
+    <string name="crediti_da_recuperare" formatted="false">Crédits à récupérer</string>
+    <string name="includi_nelle_previsioni" formatted="false">Inclure dans les prévisions</string>
+    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">Ajoute les crédits ouverts au solde prévu et au total net</string>
 </resources>

@@ -63,6 +63,7 @@ import com.bucktrail.android.ui.MovementListLayout
 import com.bucktrail.android.ui.MovementSection
 import com.bucktrail.android.ui.MovementSectionFilter
 import com.bucktrail.android.ui.MovementSectionTotals
+import com.bucktrail.android.ui.statsSignedAmount
 import com.bucktrail.android.ui.MovementTotalsBlock
 import com.bucktrail.android.ui.MovementTotalsKind
 import com.bucktrail.android.ui.categoryLabel
@@ -177,8 +178,9 @@ fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: Move
             }
         }
     }
-    val totals = remember(filtered, virtual) {
-        MovementSectionTotals.compute(filtered, virtual.map { it.second })
+    val splitIndex = data.splitIndex
+    val totals = remember(filtered, virtual, splitIndex) {
+        MovementSectionTotals.compute(filtered, virtual.map { it.second }, splitIndex)
     }
     val totalsKind = when (section) {
         MovementSection.All -> MovementTotalsKind.All
@@ -188,7 +190,7 @@ fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: Move
         MovementSection.Income -> MovementTotalsKind.Income
         MovementSection.Recurring -> MovementTotalsKind.Recurring
     }
-    fun sumItems(list: List<MovementItem>) = list.fold(BigDecimal.ZERO) { a, item -> a + item.signedAmount }
+    fun sumItems(list: List<MovementItem>) = list.fold(BigDecimal.ZERO) { a, item -> a + item.statsSignedAmount(splitIndex) }
 
     val isRecurringSection = section == MovementSection.Recurring
     val rowTap: (TransactionEntity) -> Unit = { t -> if (isRecurringSection) actions.onRecurrence(t) else actions.onEdit(t) }

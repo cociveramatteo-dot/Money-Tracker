@@ -87,6 +87,7 @@ class SettingsActions(
     val onSetCurrency: (String) -> Unit, val onSetFixedExpenses: (Boolean) -> Unit, val onSetFixedIncome: (Boolean) -> Unit,
     val onSetNotifications: (Boolean) -> Unit, val onSetMonthlyReport: (Boolean) -> Unit, val onSetAppLock: (Boolean) -> Unit,
     val onSetDemo: (Boolean) -> Unit, val onExportCsv: suspend () -> File?, val onExportJson: suspend () -> File?,
+    val onSetSplitsIncludeInForecast: (Boolean) -> Unit,
     val onOpenAudit: () -> Unit, val onClose: () -> Unit,
 )
 
@@ -227,6 +228,15 @@ fun SettingsSheet(
                 }
                 OptionRow(stringResource(R.string.entrate_fisse_mensili), stringResource(R.string.mostra_il_totale_delle_entrate_fisse_del)) {
                     FormSwitch(prefs.showFixedIncomeTotal, actions.onSetFixedIncome, stringResource(R.string.entrate_fisse_mensili))
+                }
+                ThinDivider(color = c.fog)
+                OptionRow(stringResource(R.string.crediti_da_recuperare), stringResource(R.string.somma_i_crediti_aperti_al_saldo_atteso_e)) {
+                    FormSwitch(
+                        prefs.splitsIncludeInForecast,
+                        actions.onSetSplitsIncludeInForecast,
+                        stringResource(R.string.includi_nelle_previsioni),
+                        Modifier.testTag("toggle_includeSplitCreditsInForecast"),
+                    )
                 }
             }
             ThinDivider(color = c.fog)
