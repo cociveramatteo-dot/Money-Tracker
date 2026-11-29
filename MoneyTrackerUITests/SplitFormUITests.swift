@@ -35,6 +35,9 @@ final class SplitFormUITests: MoneyTrackerUITestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
 
         row.tap()
+        let editFromDetail = app.buttons["btn_splitDetail_editTop"]
+        XCTAssertTrue(editFromDetail.waitForExistence(timeout: 5), "Pulsante Modifica del dettaglio credito non trovato")
+        editFromDetail.tap()
         XCTAssertTrue(app.buttons["split_type_split"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.textFields["tf_split_person_0"].value as? String, "Marco")
         XCTAssertEqual(app.textFields["tf_split_person_1"].value as? String, "Anna")

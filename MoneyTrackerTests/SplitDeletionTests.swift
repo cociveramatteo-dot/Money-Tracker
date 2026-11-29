@@ -466,6 +466,8 @@ struct SplitDeletionTests {
             "split_delete_offset_message",
             "split_delete_money_payment_message",
             "split_account_delete_impact",
+            "split_reimbursement_linked_to",
+            "split_unlink_reimbursement",
         ]
 
         let appBundle = Bundle(for: Split.self)
@@ -484,5 +486,63 @@ struct SplitDeletionTests {
                 #expect(rendered.contains("\(count)"), "Plurale non formattato per \(count) in \(lang): \(rendered)")
             }
         }
+    }
+
+    @Test("stageRemoveSplits keep vs delete reimbursements preserves expense and shared reimbursements")
+    func stageRemoveSplitsRespectsChoice() throws {
+        let container = try makeV4Container()
+        let context = container.mainContext
+        let account = Account(name: "Conto", type: .conto)
+        let expenseA = Transaction(name: "Cena A", amount: 80, type: .uscita, category: "Cibo", account: account)
+        let expenseB = Transaction(name: "Cena B", amount: 60, type: .uscita, category: "Cibo", account: account)
+        let reimbA = Transaction(name: "Rimborso A", amount: 40, type: .entrata, category: "Cibo", account: account)
+        let reimbB = Transaction(name: "Rimborso B", amount: 30, type: .entrata, category: "Cibo", account: account)
+        let pA = SplitParticipant(name: "Marco", order: 0)
+        let pB = SplitParticipant(name: "Anna", order: 0)
+        let splitA = Split(expenseTransactionId: expenseA.id, mode: SplitLimits.modeEqual, includeMe: true, participants: [pA])
+        let splitB = Split(expenseTransactionId: expenseB.id, mode: SplitLimits.modeEqual, includeMe: true, participants: [pB])
+        let payA = SplitPayment(splitId: splitA.id, participantId: pA.id, kind: SplitLimits.paymentKindMoney, amount: 40, transactionId: reimbA.id)
+        let payB = SplitPayment(splitId: splitB.id, participantId: pB.id, kind: SplitLimits.paymentKindMoney, amount: 30, transactionId: reimbB.id)
+        [account].forEach(context.insert)
+        [expenseA, expenseB, reimbA, reimbB].forEach(context.insert)
+        [splitA, splitB].forEach(context.insert)
+        [payA, payB].forEach(context.insert)
+        try context.save()
+
+        // Keep reimbursements on A
+        SplitDeletion.stageRemoveSplits(
+            forExpenseId: expenseA.id,
+            choice: .keepReimbursements,
+            splits: [splitA, splitB],
+            payments: [payA, payB],
+            transactions: [expenseA, expenseB, reimbA, reimbB],
+            context: context
+        )
+        #expect(context.safeSave())
+
+        let txsAfterA = try context.fetch(FetchDescriptor<Transaction>())
+        let splitsAfterA = try context.fetch(FetchDescriptor<Split>())
+        #expect(txsAfterA.contains { $0.id == expenseA.id })
+        #expect(txsAfterA.contains { $0.id == reimbA.id })
+        #expect(!splitsAfterA.contains { $0.id == splitA.id })
+
+        // Delete reimbursements on B
+        SplitDeletion.stageRemoveSplits(
+            forExpenseId: expenseB.id,
+            choice: .deleteReimbursements,
+            splits: splitsAfterA,
+            payments: try context.fetch(FetchDescriptor<SplitPayment>()),
+            transactions: txsAfterA,
+            context: context
+        )
+        #expect(context.safeSave())
+
+        let txsAfterB = try context.fetch(FetchDescriptor<Transaction>())
+        let splitsAfterB = try context.fetch(FetchDescriptor<Split>())
+        let paymentsAfterB = try context.fetch(FetchDescriptor<SplitPayment>())
+        #expect(txsAfterB.contains { $0.id == expenseB.id })
+        #expect(!txsAfterB.contains { $0.id == reimbB.id })
+        #expect(splitsAfterB.isEmpty)
+        #expect(paymentsAfterB.isEmpty)
     }
 }

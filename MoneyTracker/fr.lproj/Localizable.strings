@@ -753,3 +753,5 @@
 "split_delete_offset_message" = "La compensation sera supprimée et le crédit sera mis à jour automatiquement.";
 "split_delete_money_payment_message" = "Le remboursement ainsi que le mouvement d'entrée lié sur le compte seront supprimés.";
 "split_account_delete_impact" = "Contient %d dépenses partagées et %d remboursements.";
+"split_reimbursement_linked_to" = "Remboursement lié à « %@ »";
+"split_unlink_reimbursement" = "Dissocier";

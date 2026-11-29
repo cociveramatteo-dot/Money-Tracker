@@ -230,6 +230,58 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         XCTAssertTrue(waitForDisappearance(of: removedReimbB, timeout: 5), "Il rimborso collegato doveva essere eliminato")
     }
 
+    // MARK: - Cases 14 & 16: Edit Linked Reimbursement Banner, Locked Type & Unlink
+
+    func testEditLinkedReimbursementBannerLockAndUnlink() throws {
+        let expenseName = uniqueName("CenaLink")
+        createEqualSplitExpense(name: expenseName, amount: "80", people: ["Marco", "Anna"])
+
+        let row = transactionRow(named: expenseName)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+
+        let recordBtn = app.buttons["btn_splitDetail_recordPayment_0"]
+        XCTAssertTrue(recordBtn.waitForExistence(timeout: 5))
+        recordBtn.tap()
+        let savePaymentBtn = app.buttons["btn_saveSplitPayment"]
+        XCTAssertTrue(savePaymentBtn.waitForExistence(timeout: 5))
+        scrollSheetDownTo(savePaymentBtn)
+        savePaymentBtn.tap()
+
+        // Torna in Movimenti e apri in modifica l'entrata di rimborso dal menu contestuale (Caso 14)
+        navigateBack()
+        let reimbPrefix = "Rimborso · \(expenseName)"
+        let reimbRow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", reimbPrefix)).firstMatch
+        XCTAssertTrue(reimbRow.waitForExistence(timeout: 5), "Riga rimborso non trovata in Movimenti")
+        reimbRow.press(forDuration: 1.0)
+        let editMenuBtn = app.buttons["Modifica"].firstMatch
+        XCTAssertTrue(editMenuBtn.waitForExistence(timeout: 5), "Voce Modifica del menu contestuale non apparsa")
+        editMenuBtn.tap()
+
+        // Caso 14: fascia «Rimborso collegato a «…»» visibile + selettore tipo bloccato su Entrata
+        let banner = app.descendants(matching: .any)["split_linked_reimbursement_banner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 5), "Fascia rimborso collegato non visibile")
+        let unlinkBtn = app.buttons["btn_unlink_reimbursement"]
+        XCTAssertTrue(unlinkBtn.exists, "Pulsante Scollega non visibile")
+        XCTAssertFalse(app.buttons["Uscita"].isEnabled, "Il selettore tipo deve essere bloccato su Entrata")
+        XCTAssertFalse(app.buttons["Entrata"].isEnabled, "Il selettore tipo deve essere bloccato su Entrata")
+
+        // Caso 16: tocca «Scollega» → fascia sparisce, selettore tipo si sblocca, il movimento resta entrata normale
+        unlinkBtn.tap()
+        XCTAssertTrue(waitForDisappearance(of: banner, timeout: 5), "La fascia doveva sparire dopo Scollega")
+        XCTAssertTrue(app.buttons["Uscita"].isEnabled, "Il selettore tipo doveva sbloccarsi dopo Scollega")
+        app.buttons["btn_cancelAddTransaction"].tap()
+
+        // Il movimento di entrata esiste ancora come entrata normale e il credito sulla spesa è tornato a 53,32
+        XCTAssertTrue(reimbRow.waitForExistence(timeout: 5), "Il movimento di entrata deve restare dopo Scollega")
+        let expenseRow = transactionRow(named: expenseName)
+        XCTAssertTrue(expenseRow.waitForExistence(timeout: 5))
+        expenseRow.tap()
+        let kpiRemaining = app.descendants(matching: .any)["splitDetail_kpi_remaining"]
+        XCTAssertTrue(kpiRemaining.waitForExistence(timeout: 5))
+        XCTAssertTrue(kpiRemaining.label.contains("53,32"), "Dopo Scollega il credito deve tornare a 53,32: \(kpiRemaining.label)")
+    }
+
     // MARK: - Screenshot Capture Suite (Mockups 04–08 in Light, Dark, and German AX-XL)
 
     /// Cattura schermate 04–08 con i dati coerenti dei mockup S-80m (Cena pizzeria 80/3, Marco 30 con eccedenza 3,34).

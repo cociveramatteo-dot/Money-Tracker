@@ -337,3 +337,5 @@
 "split_delete_offset_message" = "La compensazione verrà rimossa e il credito si aggiornerà automaticamente.";
 "split_delete_money_payment_message" = "Verranno eliminati sia l'incasso sia il movimento di entrata collegato sul conto.";
 "split_account_delete_impact" = "Contiene %d spese divise e %d rimborsi.";
+"split_reimbursement_linked_to" = "Rimborso collegato a «%@»";
+"split_unlink_reimbursement" = "Scollega";

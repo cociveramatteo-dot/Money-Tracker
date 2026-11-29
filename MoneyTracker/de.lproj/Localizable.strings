@@ -751,3 +751,5 @@
 "split_delete_offset_message" = "Die Verrechnung wird entfernt und das offene Guthaben automatisch aktualisiert.";
 "split_delete_money_payment_message" = "Sowohl die Zahlung als auch die verknüpfte Einnahme auf dem Konto werden gelöscht.";
 "split_account_delete_impact" = "Enthält %d geteilte Ausgaben und %d Rückzahlungen.";
+"split_reimbursement_linked_to" = "Rückzahlung verknüpft mit „%@“";
+"split_unlink_reimbursement" = "Trennen";

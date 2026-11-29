@@ -754,3 +754,5 @@
 "split_delete_offset_message" = "将移除该抵消记录，待收回金额将自动更新。";
 "split_delete_money_payment_message" = "将同时删除此笔收款及账户中关联的收入记录。";
 "split_account_delete_impact" = "包含 %d 笔分摊支出和 %d 笔还款。";
+"split_reimbursement_linked_to" = "关联到“%@”的还款";
+"split_unlink_reimbursement" = "取消关联";

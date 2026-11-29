@@ -751,3 +751,5 @@
 "split_delete_offset_message" = "相殺が削除され、未回収額が自動的に更新されます。";
 "split_delete_money_payment_message" = "この受領と口座上の関連収入取引の両方が削除されます。";
 "split_account_delete_impact" = "%d件の割り勘支出と%d件の返金が含まれています。";
+"split_reimbursement_linked_to" = "「%@」に紐づく返金";
+"split_unlink_reimbursement" = "連携解除";

@@ -258,17 +258,17 @@ enum SplitDeletion {
         }
     }
 
-    /// Elimina una spesa divisa applicando la scelta A9 (caso 12).
-    @discardableResult
-    static func deleteSplitExpense(
-        _ expense: Transaction,
+    /// Prepara nel `ModelContext` la rimozione della divisione per una spesa (senza eliminare la spesa e senza chiamare `safeSave()`),
+    /// così chiamanti come `AddTransactionView.save()` o `deleteSplitExpense` eseguono un unico salvataggio atomico.
+    static func stageRemoveSplits(
+        forExpenseId expenseId: UUID,
         choice: ExpenseDeletionChoice,
         splits: [Split],
         payments: [SplitPayment],
         transactions: [Transaction],
         context: ModelContext
-    ) -> Bool {
-        let matchingSplits = splits.filter { $0.expenseTransactionId == expense.id }
+    ) {
+        let matchingSplits = splits.filter { $0.expenseTransactionId == expenseId }
         let splitIds = Set(matchingSplits.map(\.id))
         let matchingPayments = payments.filter { splitIds.contains($0.splitId) }
 
@@ -283,6 +283,26 @@ enum SplitDeletion {
         }
         matchingPayments.forEach(context.delete)
         matchingSplits.forEach(context.delete)
+    }
+
+    /// Elimina una spesa divisa applicando la scelta A9 (caso 12).
+    @discardableResult
+    static func deleteSplitExpense(
+        _ expense: Transaction,
+        choice: ExpenseDeletionChoice,
+        splits: [Split],
+        payments: [SplitPayment],
+        transactions: [Transaction],
+        context: ModelContext
+    ) -> Bool {
+        stageRemoveSplits(
+            forExpenseId: expense.id,
+            choice: choice,
+            splits: splits,
+            payments: payments,
+            transactions: transactions,
+            context: context
+        )
         context.delete(expense)
         return context.safeSave()
     }
