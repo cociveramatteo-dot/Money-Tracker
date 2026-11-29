@@ -69,7 +69,9 @@ extension SyncService {
                   try context.fetchCount(FetchDescriptor<Transaction>()) == 0,
                   try context.fetchCount(FetchDescriptor<Budget>()) == 0,
                   try context.fetchCount(FetchDescriptor<Goal>()) == 0,
-                  try context.fetchCount(FetchDescriptor<RecurringRule>()) == 0 else {
+                  try context.fetchCount(FetchDescriptor<RecurringRule>()) == 0,
+                  try !context.supportsSplits || (context.fetchCount(FetchDescriptor<Split>()) == 0
+                      && context.fetchCount(FetchDescriptor<SplitPayment>()) == 0) else {
                 Logger.persistence.error("SyncService: E2E login stopped because local data remains")
                 return false
             }
@@ -478,7 +480,7 @@ extension SyncService {
                                 validateSession: () throws -> Void,
                                 uploadMode: UploadMode = .incremental) async throws -> Bool {
         for table in SyncTable.allCases {
-            let ids = try await remote.fetchIds(table: table, userId: userId)
+            let ids = try await remote.fetchIdsOrEmpty(table: table, userId: userId)
             try validateSession()
             if !ids.isEmpty {
                 try await downloadE2E(context: context, remote: remote, userId: userId,

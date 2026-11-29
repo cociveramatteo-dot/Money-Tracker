@@ -259,6 +259,8 @@ struct E2EServer: E2EServerAccess {
         if case .wrongKey? = error as? VaultRemote.Failure { return true }
         guard let error = error as? PostgrestError, error.code == "P0001" else { return false }
         return ["bt_e2e_state_changed", "bt_e2e_counts", "bt_e2e_key_mismatch",
-                "bt_e2e_vault_locked", "bt_e2e_use_activate", "bt_e2e_use_rollback"].contains(error.message)
+                "bt_e2e_vault_locked", "bt_e2e_use_activate", "bt_e2e_use_rollback",
+                // S-80d Q7: an older app is disabling protection; recompute the mode, never destructive.
+                "bt_e2e_split_pending"].contains(error.message)
     }
 }

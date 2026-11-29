@@ -17,6 +17,10 @@ enum E2EVerifier {
         let budgets: [SBBudget]
         let goals: [SBGoal]
         let rules: [SBRecurringRule]
+        // S-80e. nil = table missing on the server (A15) or split models not in the local schema.
+        // Optional so that backups written before S-80e still decode.
+        var splits: [SBSplit]? = nil
+        var splitPayments: [SBSplitPayment]? = nil
 
         init(context: ModelContext, userId: UUID) throws {
             accounts = try context.fetch(FetchDescriptor<Account>()).map { SBAccount($0, userId: userId) }
@@ -24,6 +28,10 @@ enum E2EVerifier {
             budgets = try context.fetch(FetchDescriptor<Budget>()).map { SBBudget($0, userId: userId) }
             goals = try context.fetch(FetchDescriptor<Goal>()).map { SBGoal($0, userId: userId) }
             rules = try context.fetch(FetchDescriptor<RecurringRule>()).map { SBRecurringRule($0, userId: userId) }
+            if context.supportsSplits {
+                splits = try context.fetch(FetchDescriptor<Split>()).map { SBSplit($0, userId: userId) }
+                splitPayments = try context.fetch(FetchDescriptor<SplitPayment>()).map { SBSplitPayment($0, userId: userId) }
+            }
         }
 
         init(remote: any SyncRemote, userId: UUID) async throws {
@@ -32,6 +40,8 @@ enum E2EVerifier {
             budgets = try await remote.select(table: .budgets, userId: userId)
             goals = try await remote.select(table: .goals, userId: userId)
             rules = try await remote.select(table: .recurringRules, userId: userId)
+            splits = try await remote.selectIfAvailable(table: .splits, userId: userId)
+            splitPayments = try await remote.selectIfAvailable(table: .splitPayments, userId: userId)
         }
 
         func rows(_ table: SyncTable) -> [any SyncRow] {
@@ -41,6 +51,8 @@ enum E2EVerifier {
             case .budgets: budgets
             case .goals: goals
             case .recurringRules: rules
+            case .splits: splits ?? []
+            case .splitPayments: splitPayments ?? []
             }
         }
     }
@@ -81,6 +93,8 @@ enum E2EVerifier {
                 }
                 actual[id] = other
             }
+            // Receipts stay identical for users without split expenses.
+            if table.isSplitTable, expected.isEmpty, actual.isEmpty { continue }
             before[table.kind] = try lines(expected, table: table)
             after[table.kind] = try lines(actual, table: table)
         }
@@ -108,9 +122,12 @@ enum E2EVerifier {
     }
 
     private static let dateKeys: Set<String> = [
-        "created_at", "date", "deadline", "start_date", "end_date", "materialized_through"
+        "created_at", "date", "deadline", "start_date", "end_date", "materialized_through", "archived_at"
     ]
-    private static let idKeys: Set<String> = ["id", "user_id", "account_id", "transfer_group_id", "template_id"]
+    private static let idKeys: Set<String> = [
+        "id", "user_id", "account_id", "transfer_group_id", "template_id",
+        "expense_transaction_id", "rule_id", "split_id", "participant_id", "transaction_id"
+    ]
     private static let amountKeys: Set<String> = [
         "amount", "initial_balance", "monthly_limit", "target_amount", "current_amount"
     ]
@@ -145,6 +162,12 @@ enum E2EVerifier {
                 fields["account_id"] = fields["account_id"] ?? .null
             case .goals:
                 fields["deadline"] = fields["deadline"] ?? .null
+            case .splits:
+                fields["archived_at"] = fields["archived_at"] ?? .null
+                fields["rule_id"] = fields["rule_id"] ?? .null
+            case .splitPayments:
+                fields["participant_id"] = fields["participant_id"] ?? .null
+                fields["transaction_id"] = fields["transaction_id"] ?? .null
             case .accounts:
                 break
             }

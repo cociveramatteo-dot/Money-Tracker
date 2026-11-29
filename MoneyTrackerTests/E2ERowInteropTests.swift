@@ -77,6 +77,8 @@ struct E2ERowInteropTests {
             let rule = try await read(SBRecurringRule.self)
             #expect(RecurrenceExceptionCodec.decode(rule.exceptionsJSON)["2023-11-16"]?.skip == true)
             return try encoder.encode(rule)
+        case .splits: return try await encoder.encode(read(SBSplit.self))
+        case .splitPayments: return try await encoder.encode(read(SBSplitPayment.self))
         }
     }
 
