@@ -501,3 +501,326 @@ Stime in ore di impresa. Imprese consigliate secondo `.cantiere/SQUADRA.md` (Ant
 task piccoli e descritti; architetto/collaudatore Claude).
 
 Dettaglio di ogni task in `PIANO.md` sezione «S-80».
+
+---
+
+## Appendice S-80d · SQL
+
+Scritta dall'architetto il 2026-11-29. Tre blocchi: **A.1** script da eseguire (Matteo, S-80d2), **A.3** script di ritorno
+(solo se Matteo lo chiede), **A.5** cosa deve fare l'impresa sul server finto e nei client (S-80d parte impresa, S-80e, S-80f).
+Lo script **non è stato provato su un PostgreSQL vero** (Docker spento sul Mac dell'architetto): l'impresa di S-80d lo prova su
+PostgreSQL 16 locale prima che Matteo lo esegua (vedi A.5, punto 1).
+
+### A.0 Scelte (cosa, perché, alternative scartate)
+| # | Scelta | Perché | Scartato |
+|---|---|---|---|
+| Q1 | `participants` è **`text`**, non `jsonb` | `jsonb` riordina le chiavi e riscrive i numeri (26.60 → 26.6): il client vedrebbe un JSON diverso da quello inviato e il merge a tre vie (S-51d) segnalerebbe conflitti finti (nota S-80f). Il server non deve mai interpretare i dati dei partecipanti (in E2E non li vede comunque). | `jsonb` con controllo dello schema lato server |
+| Q2 | **Nessuna FK** verso `mt_transactions` né fra `mt_split_payments.split_id` e `mt_splits` | A1/A10: un pezzo può arrivare prima dell'altro (caso 37); in E2E le righe non esistono in chiaro. Unica FK: `user_id → auth.users on delete cascade`, come le altre 7 tabelle. | FK con `on delete cascade` (cancellerebbe denaro reale, vietato da A9) |
+| Q3 | **Controlli minimi** sui valori: solo lunghezze e un tetto sugli importi, **nessun elenco chiuso** per `direction`, `mode`, `kind`, nessun segno obbligatorio su `amount` | A14: un client futuro scriverà `direction = 'debt'` o un `schema_version` 2; un `check` stretto bloccherebbe l'intero push di quella tabella. La validità è decisa dalla funzione pura (§4.2), non dal server. I limiti di lunghezza restano (difesa da abuso, OWASP: payload < 64 KiB). | Enumerazioni nel `check` |
+| Q4 | Indice `(user_id, expense_transaction_id)` **non unico** | Caso 51: due split sulla stessa spesa possono esistere dopo un conflitto e vanno sincronizzati entrambi. | Indice unico (il secondo push fallirebbe per sempre) |
+| Q5 | Guardia E2E esistente `mt_e2e_guard` agganciata anche alle due tabelle | Con la protezione attiva un client non può scrivere spese divise in chiaro, come per le altre 5 tabelle (S-50n). | Policy RLS restrittiva (403 → i client vecchi la scambiano per sessione scaduta, §6.1 E2E) |
+| Q6 | `mt_e2e_activate` conta anche `split` e `split_payment`, **ma solo se il client li manda in `p_counts`**. Se non li manda e l'utente ha righe in chiaro in `mt_splits`/`mt_split_payments` → `bt_e2e_counts` | Un'app vecchia che attiva la protezione non copierebbe le spese divise nel vault e poi (A7) le lascerebbe in chiaro congelate: dati persi per i dispositivi nuovi. Così l'attivazione da app vecchia fallisce pulita (rollback già previsto) finché l'utente ha spese divise; per chi non le ha non cambia nulla. | Contare sempre i 7 `kind` (romperebbe l'attivazione delle app di oggi anche senza spese divise) |
+| Q7 | `mt_e2e_state_guard`: la `DELETE mt_e2e` in stato `disabling` (passo D6) viene rifiutata con `bt_e2e_split_pending` se il vault della chiave viva ha righe `split` (o `split_payment`) e la tabella in chiaro corrispondente non ne ha **nessuna** | È la firma di un'app vecchia che disattiva: ricopia in chiaro solo le 5 tabelle che conosce, poi D7 cancellerebbe il vault → spese divise perse. Il controllo «nessuna riga in chiaro» invece di «ogni id presente» evita di bloccare per sempre un'app nuova se l'utente cancella uno split durante la disattivazione. | Confronto id per id (blocco perpetuo possibile); nessuna protezione |
+| Q8 | `anon` senza alcun privilegio sulle due tabelle; policy solo `to authenticated` | Difesa in profondità: RLS già nega, il `revoke` toglie anche la lettura dello schema. | Lasciare i permessi predefiniti di Supabase |
+| Q9 | Cancellazione account: **nessuna modifica** a `delete_own_account` | Verificato il 2026-11-26 (DECISIONI): la RPC cancella `auth.users`; la FK `on delete cascade` delle due tabelle nuove le svuota nella stessa transazione. Il vault (che contiene i `kind` nuovi) ha già la cascata. Caso 47 coperto dal server. | Pulizia dal client |
+| Q10 | Inerte per le app di oggi | Tabelle nuove che nessuna app vecchia legge; il `check` del vault si **allarga** soltanto; Q6 e Q7 scattano solo se esistono spese divise. Non serve aggiornare i telefoni prima di eseguire lo script (al contrario di S-52s). | — |
+
+### A.1 Script (da incollare UNA volta; rieseguirlo non fa danni)
+```sql
+-- Bucktrail · S-80d · Spese divise: mt_splits, mt_split_payments · schema split v1
+-- Additivo, idempotente, reversibile (A.3). Richiede S-50n, S-50q, S-50q.1 già eseguiti.
+-- Non modifica colonne, policy o dati esistenti. Inerte per le versioni dell'app senza spese divise.
+begin;
+
+-- (0) Prerequisiti: se manca un pezzo della Protezione avanzata lo script si ferma senza cambiare nulla.
+do $$
+begin
+  if to_regclass('public.mt_vault') is null
+     or to_regprocedure('public.mt_e2e_guard()') is null
+     or to_regprocedure('public.mt_e2e_state_guard()') is null
+     or to_regprocedure('public.mt_e2e_rollback(text, timestamptz)') is null then
+    raise exception 'S-80d: prima vanno eseguiti gli script E2E S-50n, S-50q e S-50q.1';
+  end if;
+end $$;
+
+-- (1) Tabelle. Nessuna FK verso mt_transactions né fra le due tabelle (A1, A10): solo user_id -> auth.users.
+create table if not exists public.mt_splits (
+  id                      uuid primary key,
+  user_id                 uuid not null references auth.users(id) on delete cascade,
+  expense_transaction_id  uuid not null,
+  direction               text not null default 'credit' check (length(direction) between 1 and 32),
+  schema_version          int  not null default 1 check (schema_version between 1 and 1000),
+  mode                    text not null default 'equal' check (length(mode) between 1 and 32),
+  include_me              boolean not null default true,
+  participants            text not null default '[]' check (length(participants) < 65536),
+  archived_at             timestamptz,
+  rule_id                 uuid,
+  created_at              timestamptz not null
+);
+
+create table if not exists public.mt_split_payments (
+  id              uuid primary key,
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  split_id        uuid not null,
+  participant_id  uuid,
+  kind            text not null check (length(kind) between 1 and 32),
+  amount          numeric(15,2) not null check (abs(amount) < 1000000000000),
+  transaction_id  uuid,
+  date            timestamptz not null,
+  created_at      timestamptz not null
+);
+
+-- Indici: nessuno unico oltre alla chiave primaria (caso 51: due split sulla stessa spesa sono ammessi).
+create index if not exists mt_splits_user_id_idx            on public.mt_splits (user_id, id);
+create index if not exists mt_splits_user_expense_idx       on public.mt_splits (user_id, expense_transaction_id);
+create index if not exists mt_split_payments_user_id_idx    on public.mt_split_payments (user_id, id);
+create index if not exists mt_split_payments_user_split_idx on public.mt_split_payments (user_id, split_id);
+
+-- (2) Permessi e RLS per utente, come le altre tabelle mt_*.
+alter table public.mt_splits         enable row level security;
+alter table public.mt_split_payments enable row level security;
+revoke all on table public.mt_splits, public.mt_split_payments from anon;
+grant select, insert, update, delete on table public.mt_splits, public.mt_split_payments to authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['mt_splits','mt_split_payments'] loop
+    execute format('drop policy if exists %I on public.%I', t || '_select', t);
+    execute format('drop policy if exists %I on public.%I', t || '_insert', t);
+    execute format('drop policy if exists %I on public.%I', t || '_update', t);
+    execute format('drop policy if exists %I on public.%I', t || '_delete', t);
+    execute format('create policy %I on public.%I for select to authenticated using (user_id = (select auth.uid()))', t || '_select', t);
+    execute format('create policy %I on public.%I for insert to authenticated with check (user_id = (select auth.uid()))', t || '_insert', t);
+    execute format('create policy %I on public.%I for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t || '_update', t);
+    execute format('create policy %I on public.%I for delete to authenticated using (user_id = (select auth.uid()))', t || '_delete', t);
+    -- (3) Stessa guardia E2E delle altre 5 tabelle in chiaro (S-50n): bt_e2e_active / bt_e2e_migrating.
+    execute format('drop trigger if exists mt_e2e_guard on public.%I', t);
+    execute format('create trigger mt_e2e_guard before insert or update or delete on public.%I for each row execute function public.mt_e2e_guard()', t);
+  end loop;
+end $$;
+
+-- (4) Vault: due kind nuovi. Si toglie il vecchio check sul kind (qualunque nome abbia) e si mette quello allargato.
+do $$
+declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+    where conrelid = 'public.mt_vault'::regclass and contype = 'c'
+      and pg_get_constraintdef(oid) like '%kind%'
+  loop
+    execute format('alter table public.mt_vault drop constraint %I', c.conname);
+  end loop;
+end $$;
+alter table public.mt_vault add constraint mt_vault_kind_check
+  check (kind in ('account','transaction','budget','goal','rule','split','split_payment'));
+
+-- (5) A6 atomico (S-50q.1) esteso: i due kind nuovi si contano se il client li manda (Q6).
+create or replace function public.mt_e2e_activate(
+  p_key_id text, p_from_generation timestamptz, p_to_generation timestamptz, p_counts jsonb
+) returns void
+language plpgsql security invoker set search_path = '' as $$
+declare
+  k public.mt_e2e%rowtype;
+  kd text;
+  expected bigint;
+  actual bigint;
+begin
+  select * into k from public.mt_e2e where user_id = (select auth.uid()) for update;
+  if not found or k.state <> 'migrating' or k.key_id <> p_key_id
+     or k.updated_at is distinct from p_from_generation then
+    raise exception 'bt_e2e_state_changed' using errcode = 'P0001';
+  end if;
+  foreach kd in array array['account','transaction','budget','goal','rule','split','split_payment'] loop
+    if kd in ('split','split_payment') and not (coalesce(p_counts, '{}'::jsonb) ? kd) then
+      -- App senza spese divise: può attivare solo se non lascia spese divise in chiaro.
+      if (kd = 'split' and exists (select 1 from public.mt_splits s where s.user_id = k.user_id))
+         or (kd = 'split_payment' and exists (select 1 from public.mt_split_payments p where p.user_id = k.user_id)) then
+        raise exception 'bt_e2e_counts' using errcode = 'P0001', detail = kd || ': client senza spese divise';
+      end if;
+      continue;
+    end if;
+    expected := coalesce((p_counts ->> kd)::bigint, 0);
+    select count(*) into actual from public.mt_vault v
+      where v.user_id = k.user_id and v.key_id = p_key_id and v.kind = kd;
+    if actual <> expected then
+      raise exception 'bt_e2e_counts' using errcode = 'P0001', detail = kd || ': ' || actual || ' <> ' || expected;
+    end if;
+  end loop;
+  perform set_config('bt.e2e_transition', 'on', true);
+  update public.mt_e2e set state = 'active', updated_at = p_to_generation where user_id = k.user_id;
+  perform set_config('bt.e2e_transition', '', true);
+end $$;
+
+revoke all on function public.mt_e2e_activate(text, timestamptz, timestamptz, jsonb) from public, anon;
+grant execute on function public.mt_e2e_activate(text, timestamptz, timestamptz, jsonb) to authenticated;
+
+-- (6) Guardia di stato (S-50q.1) estesa: D6 rifiutato se un'app vecchia sta per buttare le spese divise del vault (Q7).
+create or replace function public.mt_e2e_state_guard() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user = 'authenticated' and old.state = 'migrating'
+     and coalesce(current_setting('bt.e2e_transition', true), '') <> 'on' then
+    if tg_op = 'DELETE' then
+      raise exception 'bt_e2e_use_rollback' using errcode = 'P0001';
+    elsif new.state = 'active' then
+      raise exception 'bt_e2e_use_activate' using errcode = 'P0001';
+    end if;
+  end if;
+  if current_user = 'authenticated' and tg_op = 'DELETE' and old.state = 'disabling' then
+    if (exists (select 1 from public.mt_vault v
+                where v.user_id = old.user_id and v.key_id = old.key_id and v.kind = 'split')
+        and not exists (select 1 from public.mt_splits s where s.user_id = old.user_id))
+       or (exists (select 1 from public.mt_vault v
+                   where v.user_id = old.user_id and v.key_id = old.key_id and v.kind = 'split_payment')
+           and not exists (select 1 from public.mt_split_payments p where p.user_id = old.user_id)) then
+      raise exception 'bt_e2e_split_pending' using errcode = 'P0001';
+    end if;
+  end if;
+  return coalesce(new, old);
+end $$;
+-- Il trigger mt_e2e_state_guard (before update or delete) esiste già da S-50q.1 e usa la funzione appena sostituita.
+
+notify pgrst, 'reload schema';
+commit;
+
+-- Verifica (deve restituire 19 righe: 2 tabelle con RLS, 8 policy, 2 trigger, 4 indici, 1 vincolo vault, 2 funzioni)
+select 'tabella con RLS' as tipo, c.relname::text as nome from pg_class c
+  where c.relnamespace = 'public'::regnamespace and c.relname in ('mt_splits','mt_split_payments') and c.relrowsecurity
+union all
+select 'policy', policyname::text from pg_policies
+  where schemaname = 'public' and tablename in ('mt_splits','mt_split_payments')
+union all
+select 'trigger', event_object_table::text from information_schema.triggers
+  where trigger_name = 'mt_e2e_guard' and event_manipulation = 'INSERT'
+    and event_object_table in ('mt_splits','mt_split_payments')
+union all
+select 'indice non unico', indexname::text from pg_indexes
+  where schemaname = 'public'
+    and indexname in ('mt_splits_user_id_idx','mt_splits_user_expense_idx','mt_split_payments_user_id_idx','mt_split_payments_user_split_idx')
+    and indexdef not like 'CREATE UNIQUE%'
+union all
+select 'vincolo vault', conname::text from pg_constraint
+  where conrelid = 'public.mt_vault'::regclass and conname = 'mt_vault_kind_check'
+    and pg_get_constraintdef(oid) like '%split_payment%'
+union all
+select 'funzione', proname::text from pg_proc
+  where (proname = 'mt_e2e_activate' and prosrc like '%split_payment%')
+     or (proname = 'mt_e2e_state_guard' and prosrc like '%bt_e2e_split_pending%')
+order by 1, 2;
+```
+
+### A.2 Istruzioni per Matteo (S-80d2) — sono anche in `PER-MATTEO.md`
+📍 browser → supabase.com → progetto **Bucktrail** (lo stesso degli script E2E del 26-27/11) → **SQL Editor** → **New query**.
+▶️ Incolla tutto il blocco del §A.1 (da `-- Bucktrail · S-80d` fino a `order by 1, 2;`) e premi **Run**.
+↩️ Devono comparire **19 righe**. Se compare un errore, riportane il testo (nessuna modifica resta a metà: è tutto in una transazione).
+
+### A.3 Script di ritorno (SOLO se Matteo lo chiede)
+Toglie le due tabelle (e le spese divise salvate in chiaro sul server; quelle sui telefoni restano) e rimette le funzioni E2E come
+dopo S-50q.1. **Non tocca il vault**: le spese divise cifrate di chi ha la Protezione avanzata restano dove sono (cancellarle farebbe
+credere ai telefoni che l'utente le abbia eliminate, vedi A.5 punto 3).
+```sql
+-- Bucktrail · S-80d · RITORNO
+begin;
+create or replace function public.mt_e2e_activate(
+  p_key_id text, p_from_generation timestamptz, p_to_generation timestamptz, p_counts jsonb
+) returns void
+language plpgsql security invoker set search_path = '' as $$
+declare
+  k public.mt_e2e%rowtype;
+  kd text;
+  expected bigint;
+  actual bigint;
+begin
+  select * into k from public.mt_e2e where user_id = (select auth.uid()) for update;
+  if not found or k.state <> 'migrating' or k.key_id <> p_key_id
+     or k.updated_at is distinct from p_from_generation then
+    raise exception 'bt_e2e_state_changed' using errcode = 'P0001';
+  end if;
+  foreach kd in array array['account','transaction','budget','goal','rule'] loop
+    expected := coalesce((p_counts ->> kd)::bigint, 0);
+    select count(*) into actual from public.mt_vault v
+      where v.user_id = k.user_id and v.key_id = p_key_id and v.kind = kd;
+    if actual <> expected then
+      raise exception 'bt_e2e_counts' using errcode = 'P0001', detail = kd || ': ' || actual || ' <> ' || expected;
+    end if;
+  end loop;
+  perform set_config('bt.e2e_transition', 'on', true);
+  update public.mt_e2e set state = 'active', updated_at = p_to_generation where user_id = k.user_id;
+  perform set_config('bt.e2e_transition', '', true);
+end $$;
+
+create or replace function public.mt_e2e_state_guard() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user = 'authenticated' and old.state = 'migrating'
+     and coalesce(current_setting('bt.e2e_transition', true), '') <> 'on' then
+    if tg_op = 'DELETE' then
+      raise exception 'bt_e2e_use_rollback' using errcode = 'P0001';
+    elsif new.state = 'active' then
+      raise exception 'bt_e2e_use_activate' using errcode = 'P0001';
+    end if;
+  end if;
+  return coalesce(new, old);
+end $$;
+
+drop table if exists public.mt_split_payments;
+drop table if exists public.mt_splits;
+notify pgrst, 'reload schema';
+commit;
+
+-- Verifica del ritorno (deve restituire 0)
+select count(*) from pg_class where relnamespace = 'public'::regnamespace and relname in ('mt_splits','mt_split_payments');
+```
+Ritorno completo (distrugge anche le copie cifrate; solo se nessuna build con le spese divise è mai stata usata con la Protezione
+avanzata attiva):
+```sql
+begin;
+delete from public.mt_vault where kind in ('split','split_payment');
+alter table public.mt_vault drop constraint if exists mt_vault_kind_check;
+alter table public.mt_vault add constraint mt_vault_kind_check check (kind in ('account','transaction','budget','goal','rule'));
+notify pgrst, 'reload schema';
+commit;
+```
+
+### A.4 Cosa vede ogni versione dell'app dopo lo script
+| App | Effetto |
+|---|---|
+| di oggi (senza spese divise) | nessuno. Attiva/disattiva la protezione come prima, purché l'utente non abbia spese divise create da un'altra app (Q6, Q7: in quel caso l'operazione fallisce pulita, senza perdite, e serve aggiornare l'app) |
+| con le spese divise, script **non** eseguito | A15: `mt_splits`/`mt_split_payments` → 404 `PGRST205`; vault `kind=split` → 400 `23514` (check) → salta le due tabelle |
+| con le spese divise, script eseguito | sync completa, in chiaro o nel vault |
+
+### A.5 Lavoro per le imprese
+**S-80d, parte impresa (Antigravity) — server finto `03_CODICE/bucktrail-android/scripts/fake-supabase.py`** (oggi accetta già qualsiasi
+tabella `mt_*` in modo generico; servono le regole):
+1. Prova dello script A.1 su PostgreSQL 16 locale (Docker `postgres:16`, con uno schema `auth` finto: tabella `auth.users`, funzione
+   `auth.uid()` che legge `request.jwt.claims`, ruoli `authenticated`/`anon`), dopo gli script E2E §6.2, §6.7, §6.9: eseguito **due volte
+   di fila** senza errori, verifica = 19 righe, poi ritorno A.3 = 0, poi di nuovo A.1 = 19. Esito e comandi in CONSEGNA.
+2. `PLAIN_TABLES` += `mt_splits`, `mt_split_payments` (stessa emulazione della guardia: `bt_e2e_active`, `bt_e2e_migrating`).
+3. `E2E_KINDS` += `split`, `split_payment`; POST su `mt_vault` con un `kind` fuori dai 7 → **400** `{"code":"23514","message":"new row for relation \"mt_vault\" violates check constraint \"mt_vault_kind_check\""}`.
+4. Nuova variabile `FAKE_NO_SPLITS=1` (script non eseguito): ogni richiesta su `mt_splits`/`mt_split_payments` → **404** `PGRST205`;
+   POST su `mt_vault` con `kind` `split`/`split_payment` → 400 `23514`; `mt_e2e_activate` come prima di S-80d (solo 5 kind).
+5. `activate_e2e`: i due kind nuovi si confrontano solo se presenti in `p_counts`; se assenti e l'utente ha righe in `mt_splits` o
+   `mt_split_payments` → `bt_e2e_counts`.
+6. DELETE su `mt_e2e` con stato `disabling`: se il vault della chiave viva ha righe `split` e `mt_splits` dell'utente è vuota (o lo stesso
+   per `split_payment`) → 400 `bt_e2e_split_pending`.
+7. GET: portare in minuscolo anche `expense_transaction_id`, `split_id`, `participant_id`, `transaction_id`, `rule_id` (come fa Postgres con
+   `uuid`); **mai** toccare `participants` (testo restituito byte per byte) né `payload`. `amount` restituito arrotondato a 2 decimali
+   half-up (come `numeric(15,2)`).
+8. RLS: GET di un utente non restituisce mai righe di un altro (già vero: filtro su `uid`); upsert di una riga con `user_id` altrui → 403/42501.
+9. `delete_own_account` del server finto cancella già tutte le righe dell'utente in ogni tabella: aggiungere solo il test.
+10. Test (libreria standard, stile `test-fake-supabase-e2e.py`, nuovo file `test-fake-supabase-split.py` o casi in coda all'esistente):
+    utente B legge A → 0 righe; due split con la stessa `expense_transaction_id` accettati; `FAKE_NO_SPLITS`; guardia in `active` e
+    `migrating`; vault con kind sconosciuto → 23514; activate con e senza le chiavi nuove; D6 → `bt_e2e_split_pending`; cancellazione
+    account svuota le due tabelle; `participants` restituito identico.
+
+**S-80e (iOS) e S-80f (Android), oltre a quanto già scritto nel PIANO:**
+1. `mt_e2e_activate`: mandare **sempre** `split` e `split_payment` in `p_counts`, anche a 0.
+2. Nuovo messaggio `bt_e2e_split_pending` → trattarlo come «stato cambiato» (ricalcolo della modalità, nessun passo distruttivo).
+3. **Tolleranza A15 e base del merge:** quando una delle due tabelle risponde 404/`PGRST205` (o il vault 23514), oltre a saltarla bisogna
+   **cancellare la base S-51d di quella tabella**. Altrimenti, se la tabella torna vuota (script rieseguito dopo un ritorno, o eseguito
+   tardi), il merge a tre vie vedrebbe «presente nella base, assente sul server» e cancellerebbe le spese divise locali. Senza base vale il
+   percorso di primo accesso (unione: il locale viene caricato). Test dedicato in `SplitSyncTests` e nell'equivalente Android.
+4. Tutte le DELETE sul vault restano filtrate per `kind` e `key_id` (già così in `VaultRemote.swift` e `SupabaseApi.kt`): verificarlo anche
+   per i due kind nuovi.
+5. `participants` inviato così com'è (testo dell'encoder), mai ricodificato al pull (nota S-80f).

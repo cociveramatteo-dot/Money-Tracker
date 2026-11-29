@@ -16,6 +16,12 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 3. 📍 Un avvocato o consulente fintech/privacy. ▶️ La domanda della riga L2 del §9 dello stesso file (registrazione presso Banca d'Italia) e il registro dei trattamenti. ↩️ La risposta in 3 righe.
 
 
+### SPESE DIVISE · S-80d2 — eseguire lo SQL su Supabase (5 minuti, non blocca il lavoro delle IA)
+Aspetta l'ok del capocantiere: prima l'impresa prova lo script su un database di prova (S-80d). Non serve aggiornare i telefoni prima: per le app di oggi non cambia nulla.
+1. 📍 Browser → supabase.com → accedi → progetto **Bucktrail** (lo stesso dove hai eseguito gli script della Protezione avanzata il 26-27/11) → menu a sinistra **SQL Editor** → **New query**.
+2. ▶️ Apri `.cantiere/progetto-split-rimborsi.md` (cartella `MoneyTracker-split`), sezione **«Appendice S-80d · SQL» → A.1**: copia tutto il blocco SQL, dalla riga `-- Bucktrail · S-80d · Spese divise` fino all'ultima riga `order by 1, 2;`, incollalo nella query vuota e premi **Run** (o Cmd+Invio). Se preferisci, chiedi al capocantiere «dammi lo SQL di S-80d» e te lo incolla in chat pronto da copiare.
+3. ↩️ Riportami: il numero di righe della tabella che compare in basso — devono essere **19** (2 «tabella con RLS», 8 «policy», 2 «trigger», 4 «indice non unico», 1 «vincolo vault», 2 «funzione»). Se invece compare un errore, copiami il testo: lo script è in un'unica transazione, quindi non resta nulla a metà.
+
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.
 - Nelle build di prova da Xcode (Debug) è nascosta apposta. 📍 Per vederla: Xcode → Product → Scheme → Edit Scheme… → Run → Arguments → «Arguments Passed On Launch» → + → `-E2EEnabled YES` → Close → ▶︎ Run (resta solo sul tuo Mac, non va in git).

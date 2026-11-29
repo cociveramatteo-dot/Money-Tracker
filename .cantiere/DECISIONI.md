@@ -399,3 +399,9 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Cosa:** Matteo autorizza («ok Intents») a modificare `MoneyTracker/Intents/AddExpenseIntent.swift:18` da `SchemaV3.self` a `SchemaV4.self`, e solo quella riga.
 - **Perché:** dopo la migrazione a V4 l'intent «Aggiungi spesa» apre lo store App Group con lo schema vecchio e fallisce (CoreData 134506).
 - **Alternative scartate:** lasciarlo così (Siri e Comandi rotti dopo l'aggiornamento).
+
+## 2026-11-29 16:40 · S-80d SQL spese divise (architetto)
+- **Cosa:** appendice «S-80d · SQL» in `.cantiere/progetto-split-rimborsi.md` (script idempotente in un'unica transazione, ritorno separato, controllo finale 19 righe).
+- **Scelte (Q1, Q3, Q6, Q7 dell'appendice):** `participants` come `text` e non `jsonb` (il server non riscrive il JSON, niente conflitti finti nel merge); nessuna FK verso le transazioni né tra le due tabelle, solo `user_id → auth.users on delete cascade`; `mt_e2e_activate` conta i due kind nuovi solo se il client li manda (app vecchie → `bt_e2e_counts`, nessuna perdita); disattivazione rifiutata con `bt_e2e_split_pending` se il vault ha spese divise e la tabella in chiaro è vuota.
+- **Rischi:** script non provato su un database vero (lo prova l'impresa su PostgreSQL 16 prima di Matteo); funzioni E2E riscritte per intero; caso raro di disattivazione bloccata (Q7).
+- **Per S-80e/f:** mandare sempre `split`/`split_payment` nei conteggi (anche 0), gestire `bt_e2e_split_pending` come «stato cambiato», azzerare la base del merge della tabella quando risponde 404.
