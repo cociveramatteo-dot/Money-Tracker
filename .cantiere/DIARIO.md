@@ -311,3 +311,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-29 11:55 | capocantiere (Claude Code · Sonnet) | PER-MATTEO | NotebookLM: 6 fonti aggiunte da Matteo, voce spostata in Fatte | niente |
 | 2026-11-29 11:56 | capocantiere (Claude Code · Sonnet) | PER-MATTEO | TikTok nome + account Business fatti da Matteo, voce in Fatte | niente |
 | 2026-11-29 11:56 | capocantiere (Claude Code · Sonnet) | PER-MATTEO | Android aggiornata sul telefono da Matteo, voce in Fatte | niente |
+| 2026-11-29 11:57 | capocantiere (Claude Code · Sonnet) | PER-MATTEO | SC-2 (materiale faceless) tolto dalla lista su richiesta di Matteo: non va più ricordato | niente |

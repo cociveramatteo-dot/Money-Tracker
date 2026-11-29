@@ -22,8 +22,6 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 - Sul tuo account VERO non è attiva. ▶️ Quando vuoi attivarla: prima Impostazioni → Esporta dati (backup), poi Impostazioni → Protezione avanzata → Attiva, con Bucktrail chiusa su Android; salva frase e chiave di recupero fuori dal telefono. ↩️ Dimmi com'è andata.
 
 
-### SOCIAL · SC-2 — materiale per i contenuti faceless
-📍 Sul Mac, Finder → Vai → Vai alla cartella: `/Users/matteo/Desktop/APP/MoneyTracker/SOCIAL/schermate-app`. ▶️ Per i video con le mani e il telefono servono le tue riprese; le schermate dell'app le fa l'IA dal simulatore. Se vuoi aggiungere tue catture trascinale lì (l'elenco delle viste è nel README). ↩️ «schermate pronte» e quali aree hai coperto.
 
 ## Fatte
 
