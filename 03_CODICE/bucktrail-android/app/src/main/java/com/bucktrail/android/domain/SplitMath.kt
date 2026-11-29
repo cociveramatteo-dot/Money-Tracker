@@ -12,7 +12,7 @@ import java.math.RoundingMode
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
-import java.util.Currency
+import java.util.Locale
 import java.util.UUID
 
 // MARK: - Limits & Constants (progetto S-80 §3.1, §4, §13 — traduzione 1:1 di SplitSnapshots.swift / SplitMath.swift)
@@ -256,11 +256,17 @@ data class EqualSharesResult(
 object SplitMath {
     private val ZERO: BigDecimal = BigDecimal.ZERO
 
-    /** Cifre decimali della valuta corrente (es. EUR → 2, JPY → 0, KWD → 3; §4, caso 23). */
-    fun fractionDigits(currencyCode: String): Int =
-        runCatching { Currency.getInstance(currencyCode).defaultFractionDigits }
-            .getOrDefault(2)
-            .coerceAtLeast(0)
+    /** Eccezioni ai due decimali di NumberFormatter (.currency, en_US_POSIX), rilevate su iOS 27.2. */
+    fun fractionDigits(currencyCode: String): Int = when (currencyCode.uppercase(Locale.ROOT)) {
+        "ADP", "AFN", "ALL", "BIF", "BYR", "CLP", "COP", "DJF", "ESP", "GNF",
+        "HUF", "IDR", "IQD", "IRR", "ISK", "ITL", "JPY", "KMF", "KPW", "KRW",
+        "LAK", "LBP", "LUF", "MGA", "MGF", "MMK", "MRO", "PKR", "PYG", "RSD",
+        "RWF", "SLL", "SOS", "STD", "SYP", "TMM", "TRL", "UGX", "UYI", "VND",
+        "VUV", "XAF", "XOF", "XPF", "YER", "ZMK", "ZWD" -> 0
+        "BHD", "JOD", "KWD", "LYD", "OMR", "TND" -> 3
+        "CLF", "UYW" -> 4
+        else -> 2
+    }
 
     /** Unità minima `u = 10^-cifre` della valuta (es. EUR → 0.01, JPY → 1). */
     fun minorUnit(currencyCode: String): BigDecimal = minorUnit(fractionDigits(currencyCode))
