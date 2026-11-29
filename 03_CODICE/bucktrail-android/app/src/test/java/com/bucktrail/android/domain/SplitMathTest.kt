@@ -53,6 +53,36 @@ class SplitMathTest {
         return if (el is JsonNull) null else el.jsonPrimitive.content
     }
 
+    @Test fun currencyFractionDigitsMatchIosNumberFormatter() {
+        val expectedDigits = mapOf(
+            "IQD" to 0, "iqd" to 0, "HUF" to 0, "EUR" to 2,
+            "JPY" to 0, "KWD" to 3, "UYW" to 4, "XXX" to 2,
+        )
+        for ((currency, digits) in expectedDigits) {
+            assertEquals(currency, digits, SplitMath.fractionDigits(currency))
+        }
+        assertDecEquals("1", SplitMath.minorUnit("IQD"))
+    }
+
+    @Test fun personNamesUseLocaleIndependentCaseFolding() {
+        val cases = mapOf(
+            "Straße" to "strasse",
+            "STRASSE" to "strasse",
+            "STRAẞE" to "strasse",
+            "İpek" to "ipek",
+            "Ipek" to "ipek",
+            "ıpek" to "ıpek",
+            "ΟΣ" to "οσ",
+            "ος" to "οσ",
+            "οσ" to "οσ",
+            "ᲂ" to "ᲂ",
+            "  Oﬃce\tCafé  " to "office cafe",
+        )
+        for ((name, expected) in cases) {
+            assertEquals(name, expected, SplitIndex.normalizePersonName(name))
+        }
+    }
+
     // MARK: - 1. All Shared Vectors (30 vectors: V01..V30)
 
     @Test fun executesAllSharedSplitVectors() {

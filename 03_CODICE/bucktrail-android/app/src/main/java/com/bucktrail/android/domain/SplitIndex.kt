@@ -286,7 +286,21 @@ class SplitIndex private constructor(
         fun normalizePersonName(raw: String): String {
             val collapsed = raw.trim().replace(whitespace, " ")
             val decomposed = Normalizer.normalize(collapsed, Normalizer.Form.NFD)
-            return combiningMarks.replace(decomposed, "").lowercase(Locale.ROOT)
+            val unaccented = combiningMarks.replace(decomposed, "")
+            return buildString(unaccented.length) {
+                // Convert each code point separately to expand ligatures and avoid contextual final sigma.
+                unaccented.codePoints().forEachOrdered { codePoint ->
+                    val character = String(Character.toChars(codePoint))
+                    append(
+                        when (codePoint) {
+                            // Foundation keeps dotless i and these Cyrillic variants distinct.
+                            0x0131, in 0x1C80..0x1C88 -> character
+                            0x1E9E -> "ss" // Capital sharp S needs the same expansion as ß.
+                            else -> character.uppercase(Locale.ROOT).lowercase(Locale.ROOT)
+                        },
+                    )
+                }
+            }
         }
 
         private fun deduplicateAndSortSplits(splits: List<SplitSnapshot>): List<SplitSnapshot> {
