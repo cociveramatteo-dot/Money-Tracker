@@ -394,3 +394,8 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Falle trovate (da sistemare nei task):** export JSON incompleto (S-71a); elenco valute con HRK abolita e simbolo CHF «₣» errato (S-81z, se Matteo vuole); categorie non sincronizzate (accettato, cartelle dell'archivio invece sì).
 - **Stime:** S-71 ≈ 40 h · S-81 ≈ 45 h · S-82 ≈ 105 h (A 66 + B 39; fase C share extension ≈ 19 h a parte) · tempo di Matteo ≈ 2,5 h in tutto (approvazioni, SQL, prove reali).
 - **Stato:** ⏳ in attesa di Matteo (S-71q, S-81q, S-82q).
+
+## 2026-11-29 14:44 · Autorizzazione Intents per SchemaV4 (S-80b)
+- **Cosa:** Matteo autorizza («ok Intents») a modificare `MoneyTracker/Intents/AddExpenseIntent.swift:18` da `SchemaV3.self` a `SchemaV4.self`, e solo quella riga.
+- **Perché:** dopo la migrazione a V4 l'intent «Aggiungi spesa» apre lo store App Group con lo schema vecchio e fallisce (CoreData 134506).
+- **Alternative scartate:** lasciarlo così (Siri e Comandi rotti dopo l'aggiornamento).
