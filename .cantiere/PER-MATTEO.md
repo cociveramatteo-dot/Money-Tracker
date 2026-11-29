@@ -15,8 +15,6 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 2. 📍 Email a info@enablebanking.com. ▶️ Incolla il messaggio in inglese del §11.4 S-60t di `.cantiere/progetto-banca.md` (te lo copio io se vuoi). ↩️ Incollami la risposta.
 3. 📍 Un avvocato o consulente fintech/privacy. ▶️ La domanda della riga L2 del §9 dello stesso file (registrazione presso Banca d'Italia) e il registro dei trattamenti. ↩️ La risposta in 3 righe.
 
-### ANDROID · aggiornare l'app sul tuo telefono
-📍 Terminale, cartella `03_CODICE/bucktrail-android`, telefono collegato con Debug USB acceso. ▶️ Per le prove sul cloud vero NON usare il solo `./gradlew installDebug` (punta a un server finto: «Nessuna connessione»). Chiedi al capocantiere: lo installa lui con URL e chiave veri e `-Pe2e=true`. Si aggiorna sopra la versione installata, i dati restano. ↩️ Dimmi se all'apertura non vedi più l'icona e se lucchetto e icona del login ti sembrano come su iPhone.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.
@@ -28,6 +26,8 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 📍 Sul Mac, Finder → Vai → Vai alla cartella: `/Users/matteo/Desktop/APP/MoneyTracker/SOCIAL/schermate-app`. ▶️ Per i video con le mani e il telefono servono le tue riprese; le schermate dell'app le fa l'IA dal simulatore. Se vuoi aggiungere tue catture trascinale lì (l'elenco delle viste è nel README). ↩️ «schermate pronte» e quali aree hai coperto.
 
 ## Fatte
+
+- 2026-11-29 11:56 · Android: Matteo ha aggiornato da solo l'app sul telefono.
 
 - 2026-11-29 11:56 · TikTok: Matteo ha impostato il nome e l'account Business.
 
