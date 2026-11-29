@@ -115,7 +115,7 @@ struct SplitParticipant: Codable, Hashable, Identifiable {
 ### 3.2 Android — Room
 - `SplitEntity` (`splits`) e `SplitPaymentEntity` (`split_payments`) con gli stessi campi (UUID come `String` minuscola,
   `Decimal` come `String` come per gli altri importi di `data/Entities.kt`, date in millisecondi).
-- Indici: `split_payments(splitId)`, `splits(expenseTransactionId)` unico.
+- Indici: `split_payments(splitId)`, `splits(expenseTransactionId)` non unico (duplicati gestiti dal caso 51, parità con iOS).
 - Nuova versione del database = versione attuale + 1, migrazione additiva `CREATE TABLE` in `data/Migrations.kt`.
 
 ### 3.3 Supabase (righe in chiaro) e vault (E2E)

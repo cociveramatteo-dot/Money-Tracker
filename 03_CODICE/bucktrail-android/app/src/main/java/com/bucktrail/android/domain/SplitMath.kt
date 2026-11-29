@@ -84,6 +84,7 @@ data class SplitPaymentSnapshot(
 
 object SplitParticipantCodec {
     private val decimalPattern = Regex("^[+-]?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")
+    private val canonicalUuidPattern = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
     /** Codifica deterministica con chiavi ordinate alfabeticamente e `BigDecimal` come stringa (§3.1). */
     fun encode(participants: List<SplitParticipantSnapshot>): String {
@@ -116,7 +117,9 @@ object SplitParticipantCodec {
 
             val idPrim = obj["id"] as? JsonPrimitive ?: return null
             if (!idPrim.isString) return null
-            val id = runCatching { UUID.fromString(idPrim.content.trim()) }.getOrNull() ?: return null
+            val idRaw = idPrim.content.trim()
+            if (!canonicalUuidPattern.matches(idRaw)) return null
+            val id = runCatching { UUID.fromString(idRaw) }.getOrNull() ?: return null
 
             val name = when (val nameEl = obj["name"]) {
                 null -> ""

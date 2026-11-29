@@ -8,18 +8,17 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
-import java.sql.SQLException
 import java.util.UUID
 
 /**
  * Prova la migrazione Room v3 → v4 su SQLite reale (JDBC) partendo dallo schema esportato `3.json`,
  * verificando conteggi/importi identici prima e dopo, corrispondenza esatta SQL con `4.json`,
- * vincolo unico su `splits(expenseTransactionId)` e pulizia delle nuove tabelle.
+ * indice non unico su `splits(expenseTransactionId)` (due righe sulla stessa spesa accettate, caso 51)
+ * e pulizia delle nuove tabelle.
  */
 class Migration3To4Test {
 
@@ -162,17 +161,14 @@ class Migration3To4Test {
             assertEquals(1, (sql.rows("SELECT COUNT(*) AS n FROM splits")[0]["n"] as Number).toInt())
             assertEquals("26.66", sql.rows("SELECT amount FROM split_payments WHERE id = '$payId'")[0]["amount"])
 
-            // Indice unico su splits(expenseTransactionId)
-            var uniqueFailed = false
-            try {
-                sql.exec(
-                    "INSERT INTO splits (id, expenseTransactionId, direction, schemaVersion, mode, includeMe, participantsJson, archivedAt, ruleId, createdAt) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                    listOf(UUID.randomUUID().toString(), tx1, "credit", 1, "equal", 1, json, null, null, 1_760_100_001_000L),
-                )
-            } catch (_: SQLException) {
-                uniqueFailed = true
-            }
-            assertTrue("Expected UNIQUE constraint violation on splits(expenseTransactionId)", uniqueFailed)
+            // Indice non unico su splits(expenseTransactionId): due righe sulla stessa spesa sono accettate (caso 51, parità iOS)
+            val duplicateSplitId = UUID.randomUUID().toString()
+            sql.exec(
+                "INSERT INTO splits (id, expenseTransactionId, direction, schemaVersion, mode, includeMe, participantsJson, archivedAt, ruleId, createdAt) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                listOf(duplicateSplitId, tx1, SplitLimits.CREDIT_DIRECTION, 1, SplitLimits.MODE_EQUAL, 1, json, null, null, 1_760_100_001_000L),
+            )
+            assertEquals(2, (sql.rows("SELECT COUNT(*) AS n FROM splits WHERE expenseTransactionId = '$tx1'")[0]["n"] as Number).toInt())
+            assertEquals(2, (sql.rows("SELECT COUNT(*) AS n FROM splits")[0]["n"] as Number).toInt())
 
             // Verifica che la sequenza di pulizia (clearLocalData) svuoti anche splits e split_payments
             sql.exec("DELETE FROM split_payments")

@@ -116,10 +116,10 @@ data class RecurringRuleEntity(
     val createdAt: Long = System.currentTimeMillis(),
 )
 
-/** Spesa divisa (progetto S-80 §3.2): nessuna foreign key verso `transactions` (A1/A10). */
+/** Spesa divisa (progetto S-80 §3.2): nessuna foreign key verso `transactions` (A1/A10); indice non unico (duplicati gestiti dal caso 51). */
 @Entity(
     tableName = "splits",
-    indices = [Index(value = ["expenseTransactionId"], unique = true)],
+    indices = [Index(value = ["expenseTransactionId"])],
 )
 data class SplitEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),

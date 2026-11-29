@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "ecd0f1509ee89115eb33ac81d0992c77",
+    "identityHash": "fc373a5cac55a880a1c4fd95d2adeae8",
     "entities": [
       {
         "tableName": "accounts",
@@ -599,12 +599,12 @@
         "indices": [
           {
             "name": "index_splits_expenseTransactionId",
-            "unique": true,
+            "unique": false,
             "columnNames": [
               "expenseTransactionId"
             ],
             "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_splits_expenseTransactionId` ON `${TABLE_NAME}` (`expenseTransactionId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_splits_expenseTransactionId` ON `${TABLE_NAME}` (`expenseTransactionId`)"
           }
         ]
       },
@@ -680,7 +680,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ecd0f1509ee89115eb33ac81d0992c77')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fc373a5cac55a880a1c4fd95d2adeae8')"
     ]
   }
 }
