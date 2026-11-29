@@ -670,8 +670,8 @@
 "split_recent_names" = "最近使った名前:";
 "split_person_placeholder" = "%d 人目";
 "split_person_avatar" = "%d人";
-"split_error_invalid_quote_detail" = "%@の負担額が無効です: %@。";
-"split_error_sum_exceeds_detail" = "%@の負担額（%@）により、支出額を %@ 超過します。";
+"split_error_invalid_quote_detail" = "%@の負担額が無効です（0以上の有効な金額を入力してください）。";
+"split_error_sum_exceeds_detail" = "負担額の合計が支出額を%@超過しています（%@ / %@）。";
 "split_save" = "保存";
 "split_save_transaction" = "取引を保存";
 "split_update_transaction" = "更新";

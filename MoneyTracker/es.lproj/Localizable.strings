@@ -670,8 +670,8 @@
 "split_recent_names" = "Usados recientemente:";
 "split_person_placeholder" = "Persona %d";
 "split_person_avatar" = "P%d";
-"split_error_invalid_quote_detail" = "Parte no válida para %@: %@.";
-"split_error_sum_exceeds_detail" = "La parte de %@ (%@) supera el gasto por %@.";
+"split_error_invalid_quote_detail" = "Parte no válida en %@ (introduce un importe válido ≥ 0).";
+"split_error_sum_exceeds_detail" = "La suma de las partes supera el gasto en %@ (%@ de %@).";
 "split_save" = "Guardar";
 "split_save_transaction" = "Guardar movimiento";
 "split_update_transaction" = "Actualizar";

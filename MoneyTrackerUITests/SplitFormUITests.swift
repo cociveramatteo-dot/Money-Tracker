@@ -51,41 +51,49 @@ final class SplitFormUITests: MoneyTrackerUITestCase {
         swipeToDeleteTransaction(named: name)
     }
 
+    /// Il tema scuro si attiva da terminale con `xcrun simctl ui <id> appearance dark`
+    /// prima di lanciare questo test (`-uiuserinterfacestyle` non cambia il tema nel simulatore).
     func testApprovedSplitFormScreenshotsLightAndDark() throws {
-        for appearance in ["Light", "Dark"] {
-            launchAppearance(appearance)
+        let appearance = XCUIDevice.shared.appearance == .dark ? "dark" : "light"
 
-            openSplitForm(amount: "80,00", name: "Cena pizzeria")
-            fillParticipantName(0, with: "Marco")
-            fillParticipantName(1, with: "Anna")
-            dismissKeyboard()
-            scrollFormToTop()
-            XCTAssertEqual(app.textFields["tf_split_owed_0"].value as? String, "26,66")
-            XCTAssertEqual(app.textFields["tf_split_owed_1"].value as? String, "26,66")
-            attachScreenshot("01-form-pari-\(appearance.lowercased())")
+        openSplitForm(amount: "80,00", name: "Cena pizzeria")
+        fillParticipantName(0, with: "Marco")
+        fillParticipantName(1, with: "Anna")
+        dismissKeyboard()
+        scrollSplitPanelIntoView(target: app.textFields["tf_split_owed_1"])
+        XCTAssertTrue(app.staticTexts["split_receivable_amount"].isHittable, "Il pannello divisione non è visibile nello screenshot 01")
+        XCTAssertEqual(app.textFields["tf_split_owed_0"].value as? String, "26,66")
+        XCTAssertEqual(app.textFields["tf_split_owed_1"].value as? String, "26,66")
+        XCTAssertTrue(app.staticTexts["split_user_share"].label.contains("26,68"))
+        attachScreenshot("01-form-pari-\(appearance)")
 
-            setTextField("tf_split_quota", to: "30")
-            dismissKeyboard()
-            setTextField("tf_split_owed_1", to: "25")
-            dismissKeyboard()
-            scrollSplitPanelIntoView()
-            XCTAssertEqual(app.textFields["tf_split_owed_0"].value as? String, "30,00")
-            XCTAssertEqual(app.textFields["tf_split_owed_1"].value as? String, "25,00")
-            attachScreenshot("02-form-personalizzata-\(appearance.lowercased())")
+        setTextField("tf_split_quota", to: "30")
+        dismissKeyboard()
+        setTextField("tf_split_owed_1", to: "25")
+        dismissKeyboard()
+        scrollSplitPanelIntoView(target: app.textFields["tf_split_owed_1"])
+        XCTAssertTrue(app.buttons["btn_split_equal_parts"].exists, "Modalità personalizzata non attiva nello screenshot 02")
+        XCTAssertEqual(app.textFields["tf_split_owed_0"].value as? String, "30,00")
+        XCTAssertEqual(app.textFields["tf_split_owed_1"].value as? String, "25,00")
+        XCTAssertTrue(app.staticTexts["split_user_share"].label.contains("25,00"))
+        attachScreenshot("02-form-personalizzata-\(appearance)")
 
-            setTextField("tf_split_owed_0", to: "46")
-            setTextField("tf_split_owed_1", to: "45")
-            app.buttons["split_people_increment"].tap()
-            setTextField("tf_split_owed_1", to: "40")
-            fillParticipantName(1, with: "Marco")
-            setTextField("tf_split_owed_2", to: "-1")
-            dismissKeyboard()
-            scrollSplitPanelIntoView()
-            XCTAssertEqual(app.textFields["tf_split_owed_0"].value as? String, "46,00")
-            XCTAssertEqual(app.textFields["tf_split_owed_1"].value as? String, "40,00")
-            XCTAssertEqual(app.textFields["tf_split_owed_2"].value as? String, "-1")
-            attachScreenshot("03-form-errori-\(appearance.lowercased())")
-        }
+        setTextField("tf_split_owed_0", to: "45")
+        setTextField("tf_split_owed_1", to: "40")
+        fillParticipantName(1, with: "Marco")
+        app.buttons["split_people_increment"].tap()
+        setTextField("tf_split_owed_2", to: "12,5a")
+        dismissKeyboard()
+        scrollSplitPanelIntoView(target: app.descendants(matching: .any)["split_validation_error"])
+        XCTAssertEqual(app.textFields["tf_split_owed_0"].value as? String, "45,00")
+        XCTAssertEqual(app.textFields["tf_split_owed_1"].value as? String, "40,00")
+        XCTAssertEqual(app.textFields["tf_split_owed_2"].value as? String, "12,5a")
+        XCTAssertTrue(app.descendants(matching: .any)["split_duplicate_warning"].exists)
+        let errorBox = app.descendants(matching: .any)["split_validation_error"]
+        XCTAssertTrue(errorBox.exists, "Riquadro d'errore non visibile")
+        XCTAssertFalse(app.staticTexts["split_user_share"].label.contains("-"), "La quota utente non deve essere negativa in errore")
+        XCTAssertFalse(app.buttons["btn_saveTransaction"].isEnabled)
+        attachScreenshot("03-form-errori-\(appearance)")
     }
 
     private func openSplitForm(amount: String, name: String) {
@@ -101,12 +109,14 @@ final class SplitFormUITests: MoneyTrackerUITestCase {
     private func fillParticipantName(_ index: Int, with name: String) {
         let field = app.textFields["tf_split_person_\(index)"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        scrollUntilHittable(field)
         replaceText(in: field, with: name)
     }
 
     private func setTextField(_ identifier: String, to value: String) {
         let field = app.textFields[identifier]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Campo \(identifier) non trovato")
+        scrollUntilHittable(field)
         replaceText(in: field, with: value)
     }
 
@@ -118,35 +128,58 @@ final class SplitFormUITests: MoneyTrackerUITestCase {
 
     private func dismissKeyboard() {
         let done = app.keyboards.buttons.matching(
-            NSPredicate(format: "identifier == 'Done'")
+            NSPredicate(format: "identifier == 'Done' OR label == 'Fine' OR label == 'Fertig'")
         ).firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 3), "Tasto Fine della tastiera non trovato")
-        done.tap()
-    }
-
-    private func scrollFormToTop() {
-        let marker = app.buttons["Uscita"]
-        let scroll = verticalFormScrollView()
-        for _ in 0..<8 {
-            if marker.isHittable && marker.frame.minY >= 100 && marker.frame.minY <= 220 { return }
-            dragForm(scroll, towardTop: true)
+        if done.waitForExistence(timeout: 2) {
+            done.tap()
+            return
         }
-        XCTAssertTrue(marker.isHittable, "L'inizio del form non è visibile")
-    }
-
-    private func scrollSplitPanelIntoView() {
-        let marker = app.buttons["split_type_split"]
-        let scroll = verticalFormScrollView()
-        for _ in 0..<8 {
-            if marker.isHittable && marker.frame.minY >= 100 && marker.frame.minY <= 240 { return }
-            dragForm(scroll, towardTop: true)
+        let toolbarDone = app.toolbars.buttons.matching(
+            NSPredicate(format: "label == 'Fine' OR label == 'Done' OR label == 'Fertig'")
+        ).firstMatch
+        if toolbarDone.exists {
+            toolbarDone.tap()
         }
-        XCTAssertTrue(marker.isHittable, "Il pannello divisione non è visibile")
     }
 
-    private func dragForm(_ scroll: XCUIElement, towardTop: Bool) {
-        let startY: CGFloat = towardTop ? 0.35 : 0.65
-        let endY: CGFloat = towardTop ? 0.55 : 0.45
+    private func scrollUntilHittable(_ element: XCUIElement) {
+        let scroll = verticalFormScrollView()
+        let windowHeight = app.windows.element(boundBy: 0).frame.height
+        for _ in 0..<8 {
+            if element.isHittable && element.frame.minY >= 100 && element.frame.maxY <= windowHeight - 80 {
+                return
+            }
+            if element.frame.minY < 100 {
+                dragForm(scroll, scrollDown: false)
+            } else {
+                dragForm(scroll, scrollDown: true)
+            }
+        }
+    }
+
+    private func scrollSplitPanelIntoView(target: XCUIElement) {
+        let summary = app.staticTexts["split_receivable_amount"]
+        let scroll = verticalFormScrollView()
+        let windowHeight = app.windows.element(boundBy: 0).frame.height
+        XCTAssertTrue(summary.waitForExistence(timeout: 5), "Riepilogo divisione non trovato")
+        for _ in 0..<10 {
+            let summaryVisible = summary.isHittable && summary.frame.minY >= 90 && summary.frame.minY <= 360
+            let targetVisible = target.exists && target.frame.maxY <= windowHeight - 24 && target.frame.minY >= 90
+            if summaryVisible && targetVisible { return }
+            if target.exists && target.frame.maxY > windowHeight - 24 {
+                dragForm(scroll, scrollDown: true)
+            } else if summary.frame.minY < 90 {
+                dragForm(scroll, scrollDown: false)
+            } else {
+                dragForm(scroll, scrollDown: true)
+            }
+        }
+        XCTAssertTrue(summary.isHittable || target.isHittable, "Il pannello divisione non è visibile")
+    }
+
+    private func dragForm(_ scroll: XCUIElement, scrollDown: Bool) {
+        let startY: CGFloat = scrollDown ? 0.72 : 0.30
+        let endY: CGFloat = scrollDown ? 0.32 : 0.70
         let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
         let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: endY))
         start.press(forDuration: 0.05, thenDragTo: end)
@@ -156,13 +189,6 @@ final class SplitFormUITests: MoneyTrackerUITestCase {
         let scroll = app.scrollViews["transaction_form_scroll"]
         XCTAssertTrue(scroll.waitForExistence(timeout: 5), "ScrollView del form non trovato")
         return scroll
-    }
-
-    private func launchAppearance(_ appearance: String) {
-        app.terminate()
-        app = XCUIApplication()
-        app.launchArguments = ["--uitesting", "-uiuserinterfacestyle", appearance]
-        app.launch()
     }
 
     private func attachScreenshot(_ name: String) {

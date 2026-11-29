@@ -671,8 +671,8 @@
 "split_recent_names" = "Recently used:";
 "split_person_placeholder" = "Person %d";
 "split_person_avatar" = "P%d";
-"split_error_invalid_quote_detail" = "Invalid share for %@: %@.";
-"split_error_sum_exceeds_detail" = "%@'s share of %@ exceeds the expense by %@.";
+"split_error_invalid_quote_detail" = "Invalid share for %@ (enter a valid amount ≥ 0).";
+"split_error_sum_exceeds_detail" = "The sum of shares exceeds the expense by %@ (%@ of %@).";
 "split_save" = "Save";
 "split_save_transaction" = "Save transaction";
 "split_update_transaction" = "Update";

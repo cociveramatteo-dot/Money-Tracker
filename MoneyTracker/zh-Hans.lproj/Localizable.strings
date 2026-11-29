@@ -673,8 +673,8 @@
 "split_recent_names" = "最近使用：";
 "split_person_placeholder" = "参与者 %d";
 "split_person_avatar" = "%d号";
-"split_error_invalid_quote_detail" = "%@的分摊金额无效：%@。";
-"split_error_sum_exceeds_detail" = "%@的份额（%@）使支出超出 %@。";
+"split_error_invalid_quote_detail" = "%@的分摊金额无效（请输入 ≥ 0 的有效金额）。";
+"split_error_sum_exceeds_detail" = "分摊总和超出支出 %@（%@ / %@）。";
 "split_save" = "保存";
 "split_save_transaction" = "保存交易";
 "split_update_transaction" = "更新";

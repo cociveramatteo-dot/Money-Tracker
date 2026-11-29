@@ -670,8 +670,8 @@
 "split_recent_names" = "Zuletzt verwendet:";
 "split_person_placeholder" = "Person %d";
 "split_person_avatar" = "P%d";
-"split_error_invalid_quote_detail" = "Ungültiger Anteil für %@: %@.";
-"split_error_sum_exceeds_detail" = "Der Anteil von %@ (%@) übersteigt die Ausgabe um %@.";
+"split_error_invalid_quote_detail" = "Ungültiger Anteil bei %@ (gib einen gültigen Betrag ≥ 0 ein).";
+"split_error_sum_exceeds_detail" = "Die Summe der Anteile übersteigt die Ausgabe um %@ (%@ von %@).";
 "split_save" = "Speichern";
 "split_save_transaction" = "Buchung speichern";
 "split_update_transaction" = "Aktualisieren";

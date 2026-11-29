@@ -256,8 +256,8 @@
 "split_recent_names" = "Usati di recente:";
 "split_person_placeholder" = "Persona %d";
 "split_person_avatar" = "P%d";
-"split_error_invalid_quote_detail" = "Quota non valida per %@: %@.";
-"split_error_sum_exceeds_detail" = "La quota di %@ (%@) supera la spesa di %@.";
+"split_error_invalid_quote_detail" = "Quota non valida su %@ (inserisci un importo valido ≥ 0).";
+"split_error_sum_exceeds_detail" = "La somma delle quote supera la spesa di %@ (%@ su %@).";
 "split_save" = "Salva";
 "split_save_transaction" = "Salva movimento";
 "split_update_transaction" = "Aggiorna";

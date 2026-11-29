@@ -159,8 +159,16 @@ struct AddTransactionView: View {
     }
 
     private var recentSplitNames: [String] {
+        Self.recentParticipantNames(from: splits, limit: 8)
+    }
+
+    static func recentParticipantNames(from splits: [Split], limit: Int = 8) -> [String] {
         var seen = Set<String>()
-        return splits.sorted { $0.createdAt > $1.createdAt }
+        return splits
+            .sorted { lhs, rhs in
+                if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }
             .flatMap { split in
                 (split.decodedParticipants ?? []).sorted { $0.order < $1.order }
             }
@@ -169,7 +177,7 @@ struct AddTransactionView: View {
                 guard !name.isEmpty, seen.insert(SplitIndex.normalizePersonName(name)).inserted else { return nil }
                 return name
             }
-            .prefix(3)
+            .prefix(limit)
             .map { $0 }
     }
 
@@ -398,7 +406,7 @@ struct AddTransactionView: View {
             .scrollIndicators(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("transaction_form_scroll")
-            .navigationTitle(editing == nil ? "Nuovo movimento" : "Modifica movimento")
+            .navigationTitle(LocalizedStringKey(editing == nil ? "Nuovo movimento" : "Modifica movimento"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -407,6 +415,8 @@ struct AddTransactionView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("split_save") { save() }
+                        .font(DS.Typo.rowName.weight(.semibold))
+                        .foregroundStyle(isSaveDisabled ? DS.accent.opacity(0.4) : DS.accent)
                         .disabled(isSaveDisabled)
                         .accessibilityIdentifier("btn_saveTransactionTop")
                 }
