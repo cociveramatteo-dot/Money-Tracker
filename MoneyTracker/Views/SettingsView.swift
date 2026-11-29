@@ -20,51 +20,6 @@ struct CSVFile: Transferable {
 // copre TUTTI i dati personali dell'utente in un unico file leggibile (conti, budget,
 // obiettivi inclusi), così l'utente può richiedere/portare via l'intero suo profilo.
 
-struct JSONExportFile: Transferable {
-    let jsonString: String
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .json) { file in
-            Data(file.jsonString.utf8)
-        }
-        .suggestedFileName { _ in "i-miei-dati-moneytracker.json" }
-    }
-}
-
-private struct GDPRExport: Codable {
-    struct AccountExport: Codable {
-        let id, name, type: String
-        let initialBalance: Decimal
-        let isArchived, isExcludedFromTotal: Bool
-        let createdAt: Date
-    }
-    struct TransactionExport: Codable {
-        let id, name, type, category, notes: String
-        let amount: Decimal
-        let date, createdAt: Date
-        let isDone, isFixed, isTransfer: Bool
-        let accountName: String?
-    }
-    struct BudgetExport: Codable {
-        let id, category: String
-        let monthlyLimit: Decimal
-        let month, year: Int
-        let accountName: String?
-    }
-    struct GoalExport: Codable {
-        let id, name: String
-        let targetAmount, currentAmount: Decimal
-        let deadline: Date?
-        let isCompleted: Bool
-    }
-
-    let exportedAt: Date
-    let userEmail: String?
-    let accounts: [AccountExport]
-    let transactions: [TransactionExport]
-    let budgets: [BudgetExport]
-    let goals: [GoalExport]
-}
-
 extension EnvironmentValues {
     @Entry var accountModelContext: ModelContext? = nil
 }
@@ -80,6 +35,7 @@ struct SettingsView: View {
     @State private var isGeneratingCSV: Bool = false
     @State private var jsonExportData: JSONExportFile? = nil
     @State private var isGeneratingJSON: Bool = false
+    @State private var jsonExportError: String? = nil
 
     @AppStorage("currencyCode")          private var savedCurrency:       String = "EUR"
     @AppStorage("notificationsEnabled")  private var notificationsEnabled: Bool = true
@@ -442,6 +398,11 @@ struct SettingsView: View {
                                     .clipShape(RoundedRectangle(cornerRadius: DS.Layout.buttonRadius))
                             }
                         }
+                        if let jsonExportError {
+                            Text(jsonExportError)
+                                .scaledFont(size: 13)
+                                .foregroundStyle(DS.negative)
+                        }
                     }
 
                     ThinDivider()
@@ -778,41 +739,23 @@ struct SettingsView: View {
     /// GDPR art. 20 — export completo e leggibile di tutti i dati personali dell'utente,
     /// non solo le transazioni (vedi generateCSV sopra).
     private func generateFullExport() {
-        let accounts     = (try? context.fetch(FetchDescriptor<Account>()))     ?? []
-        let transactions = (try? context.fetch(FetchDescriptor<Transaction>())) ?? []
-        let budgets      = (try? context.fetch(FetchDescriptor<Budget>()))      ?? []
-        let goals        = (try? context.fetch(FetchDescriptor<Goal>()))        ?? []
-
-        let export = GDPRExport(
-            exportedAt: Date(),
-            userEmail: SupabaseManager.shared.userEmail,
-            accounts: accounts.map {
-                .init(id: $0.id.uuidString, name: $0.name, type: $0.type,
-                      initialBalance: $0.initialBalance, isArchived: $0.isArchived,
-                      isExcludedFromTotal: $0.isExcludedFromTotal, createdAt: $0.createdAt)
-            },
-            transactions: transactions.map {
-                .init(id: $0.id.uuidString, name: $0.name, type: $0.type, category: $0.category,
-                      notes: $0.notes, amount: $0.amount, date: $0.date, createdAt: $0.createdAt,
-                      isDone: $0.isDone, isFixed: $0.isFixed, isTransfer: $0.isTransfer,
-                      accountName: $0.account?.name)
-            },
-            budgets: budgets.map {
-                .init(id: $0.id.uuidString, category: $0.category, monthlyLimit: $0.monthlyLimit,
-                      month: $0.month, year: $0.year, accountName: $0.account?.name)
-            },
-            goals: goals.map {
-                .init(id: $0.id.uuidString, name: $0.name, targetAmount: $0.targetAmount,
-                      currentAmount: $0.currentAmount, deadline: $0.deadline, isCompleted: $0.isCompleted)
-            }
-        )
-
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(export),
-              let json = String(data: data, encoding: .utf8) else { return }
-        jsonExportData = JSONExportFile(jsonString: json)
+        do {
+            let backup = BackupExport(
+                accounts: try context.fetch(FetchDescriptor<Account>()),
+                categories: try context.fetch(FetchDescriptor<Category>()),
+                transactions: try context.fetch(FetchDescriptor<Transaction>()),
+                recurringRules: try context.fetch(FetchDescriptor<RecurringRule>()),
+                budgets: try context.fetch(FetchDescriptor<Budget>()),
+                goals: try context.fetch(FetchDescriptor<Goal>()),
+                exportedAt: Date(),
+                userEmail: SupabaseManager.shared.userEmail,
+                currencyCode: savedCurrency
+            )
+            jsonExportData = JSONExportFile(jsonString: try BackupExport.encode(backup))
+            jsonExportError = nil
+        } catch {
+            jsonExportError = error.localizedDescription
+        }
     }
 }
 

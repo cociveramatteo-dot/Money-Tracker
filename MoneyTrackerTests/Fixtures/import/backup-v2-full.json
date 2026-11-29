@@ -1,0 +1,96 @@
+{
+  "accounts" : [
+    {
+      "colorHex" : "1A2B3C",
+      "createdAt" : "2026-01-02T03:04:05Z",
+      "id" : "11111111-1111-4111-8111-111111111111",
+      "initialBalance" : 1234.56,
+      "isArchived" : false,
+      "isExcludedFromTotal" : false,
+      "name" : "Conto",
+      "sortOrder" : 0,
+      "type" : "Conto Bancario"
+    }
+  ],
+  "app" : "Bucktrail",
+  "budgets" : [
+    {
+      "accountId" : "11111111-1111-4111-8111-111111111111",
+      "accountName" : "Conto",
+      "category" : "Casa",
+      "categoryIcon" : "house.fill",
+      "createdAt" : "2026-01-02T03:04:05Z",
+      "id" : "55555555-5555-4555-8555-555555555555",
+      "month" : 11,
+      "monthlyLimit" : 250.5,
+      "year" : 2026
+    }
+  ],
+  "categories" : [
+    {
+      "createdAt" : "2026-01-02T03:04:05Z",
+      "icon" : "house.fill",
+      "id" : "22222222-2222-4222-8222-222222222222",
+      "isDefault" : false,
+      "name" : "Casa",
+      "sortOrder" : 2
+    }
+  ],
+  "currencyCode" : "EUR",
+  "exportedAt" : "2026-11-29T10:00:00Z",
+  "formatVersion" : 2,
+  "goals" : [
+    {
+      "createdAt" : "2026-01-02T03:04:05Z",
+      "currentAmount" : 123.45,
+      "deadline" : "2027-12-31T00:00:00Z",
+      "emoji" : "target",
+      "id" : "66666666-6666-4666-8666-666666666666",
+      "isCompleted" : false,
+      "name" : "Vacanza",
+      "targetAmount" : 900
+    }
+  ],
+  "platform" : "ios",
+  "recurringRules" : [
+    {
+      "accountId" : "11111111-1111-4111-8111-111111111111",
+      "amount" : "15.75",
+      "category" : "Casa",
+      "categoryIcon" : "house.fill",
+      "createdAt" : "2026-01-02T03:04:05Z",
+      "endDate" : "2027-11-01T12:00:00Z",
+      "exceptionsJSON" : "{}",
+      "frequency" : "mensile",
+      "id" : "77777777-7777-4777-8777-777777777777",
+      "isFixed" : true,
+      "materializedThrough" : "2026-11-22T12:00:00Z",
+      "name" : "Affitto",
+      "notes" : "Ricorrenza",
+      "startDate" : "2026-11-01T12:00:00Z",
+      "type" : "Uscita"
+    }
+  ],
+  "transactions" : [
+    {
+      "accountId" : "11111111-1111-4111-8111-111111111111",
+      "accountName" : "Conto",
+      "amount" : 12.34,
+      "category" : "Casa",
+      "categoryIcon" : "house.fill",
+      "createdAt" : "2026-11-23T10:00:00Z",
+      "date" : "2026-11-23T09:30:00Z",
+      "id" : "33333333-3333-4333-8333-333333333333",
+      "isDone" : true,
+      "isFixed" : false,
+      "isTransfer" : true,
+      "name" : "Giroconto",
+      "notes" : "Fixture",
+      "recurringFrequency" : "mensile",
+      "templateId" : "88888888-8888-4888-8888-888888888888",
+      "transferGroupId" : "44444444-4444-4444-8444-444444444444",
+      "type" : "Uscita"
+    }
+  ],
+  "userEmail" : "backup@example.test"
+}

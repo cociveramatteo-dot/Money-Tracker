@@ -328,7 +328,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun exportJson(): java.io.File = withContext(Dispatchers.Default) {
         val l = repository.snapshot()
-        val json = JsonExport.build(l.accounts, l.transactions, l.budgets, l.goals, Instant.now())
+        val json = JsonExport.buildV2(
+            accounts = l.accounts,
+            transactions = l.transactions,
+            budgets = l.budgets,
+            goals = l.goals,
+            categories = l.categories,
+            recurringRules = l.rules,
+            exportedAt = Instant.now(),
+            userEmail = null,
+            currencyCode = data.value.prefs.currencyCode,
+        )
         ShareFiles.write(application, JsonExport.FILE_NAME, json.toByteArray(Charsets.UTF_8))
     }
 
