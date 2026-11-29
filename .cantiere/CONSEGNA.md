@@ -1,19 +1,21 @@
 # CONSEGNA — MoneyTracker
 
-- **Ultimo turno:** operaio (Claude Code · Sonnet) · **2026-11-28 12:18** · ramo `redesign-sentiero`
-- **Task:** S-73h (icona categoria coerente nelle righe) + S-73j (test invalidazione cache)
+- **Ultimo turno:** architetto (Claude Code · Opus) · **2026-11-29 12:33** · ramo `main` (solo file `.cantiere/`, nessun codice)
+- **Task:** S-71p (progetto import) + progetti S-81 (valute estere) e S-82 (Archivio)
 
 ## Fatto
-1. **S-73h** (`d46c7fe`): `TransactionsView.transactionCell` e `DashboardView.movementRow` usano `OverduePlannedMovements.resolvedCategorySymbol(for:)`; su Android `screens/TransactionRow.kt` (usata da Home e Movimenti) usa `OverduePlannedMovements.resolvedCategoryIcon(t)`. Nessuna duplicazione, nessun altro cambio di aspetto. Le righe virtuali delle serie Android (`VirtualMovementRow`, non `TransactionEntity`) restano invariate.
-2. **S-73j**: nuovo `MoneyTrackerTests/CacheInvalidationTests.swift`: (1) previsione 880 → 580 dopo la conferma di un pianificato di dicembre, ListCache 2 → 1 dopo una conferma; (2) FilteredCache con la stessa istanza: categoria, poi min/max, poi reset. Test esistenti intatti.
+1. `.cantiere/progetto-s71-import.md`: export v2 completo + import JSON v2/v1 e CSV Bucktrail, anteprima, Aggiungi/Sostituisci, doppioni, Annulla, nessun cambio di schema. ≈ 40 h.
+2. `.cantiere/progetto-s81-valute.md`: modello `TransactionFx` 1:1, Frankfurter v1 (BCE) verificata il 2026-11-29 con riserva BCE, cambio provvisorio offline, importo manuale. ≈ 45 h.
+3. `.cantiere/progetto-s82-archivio.md`: `ArchiveItem`/`ArchiveFolder`/`Attachment`, Storage Supabase privato con quota, E2E sui file, navigazione senza tab nuova, export PDF+ZIP, scadenze; due fasi (A 66 h, B 39 h) + fase C share extension 19 h.
+4. DECISIONI «2026-11-29 · Proposte S-71/S-81/S-82»: ordine S-71 → S-80 → S-81 → S-82 → S-60; una versione di schema per funzione assegnata all'avvio del ramo (S-80 V4, S-81 V5, S-82 V6, S-60 V7).
+5. PIANO: S-71 completato, S-81 e S-82 aggiunti (prima voce `[?]` approvazione di Matteo); nota in S-80o per estendere l'import.
 
-## Verifiche eseguite
-- iOS: intero target MoneyTrackerTests, 267/267 in 61 suite (iPhone 18 Pro).
-- Android: `assembleDebug lintDebug testDebugUnitTest` verdi, 370/370.
-- Entrambi i task `[x]` in PIANO: chiusi senza collaudo su richiesta di Matteo.
+## Falle trovate
+- Export JSON di oggi incompleto (manca collegamento trasferimenti, ricorrenze, categorie, id conti, colori) → S-71a.
+- Elenco valute: HRK abolita dal 2023, simbolo CHF «₣» errato → S-81z (se Matteo vuole).
 
 ## Fuori dal commit (lasciato intenzionalmente)
-- `MoneyTracker.xcodeproj/xcshareddata/xcschemes/MoneyTracker.xcscheme`. Grafo non aggiornato. Nessun push.
+- `MoneyTracker.xcodeproj/xcshareddata/xcschemes/MoneyTracker.xcscheme` (non mio). Nessun push.
 
 ## Prossimo
-- Matteo: merge di `redesign-sentiero` su `main` (sì o no). Poi S-80m (mockup) oppure S-71p (progetto import).
+- Matteo: leggere le sezioni «Domande per Matteo» dei tre progetti e approvare (S-71q, poi S-81q, S-82q). Dopo S-71q: S-71a → Copilot.

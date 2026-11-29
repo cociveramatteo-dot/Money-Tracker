@@ -312,3 +312,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-29 11:56 | capocantiere (Claude Code · Sonnet) | PER-MATTEO | TikTok nome + account Business fatti da Matteo, voce in Fatte | niente |
 | 2026-11-29 11:56 | capocantiere (Claude Code · Sonnet) | PER-MATTEO | Android aggiornata sul telefono da Matteo, voce in Fatte | niente |
 | 2026-11-29 11:57 | capocantiere (Claude Code · Sonnet) | PER-MATTEO | SC-2 (materiale faceless) tolto dalla lista su richiesta di Matteo: non va più ricordato | niente |
+| 2026-11-29 12:33 | architetto (Claude Code · Opus) | S-71p, S-81, S-82 | progetti esecutivi in progetto-s71-import.md, progetto-s81-valute.md, progetto-s82-archivio.md; DECISIONI «Proposte S-71/S-81/S-82» (ordine S-71→S-80→S-81→S-82, una versione di schema per funzione); task in PIANO | approvazioni di Matteo S-71q, S-81q, S-82q |

@@ -583,9 +583,23 @@ Sintomo: account di prova, iPhone (Release, `-E2EEnabled YES`) → Attiva → fr
 - **Test aggiunti:** `MoneyTrackerTests/RecoveryKeyInputFormatterTests.swift` e `RecoveryKeyInputFormatterTest.kt`. Da collaudare.
 
 ### S-71 · Importare i dati esportati (Matteo 2026-11-27 19:05)
-Oggi l'export c'è ma non c'è dove reimportarlo. Import con scelta «sostituisci i dati dell'app» o «aggiungi a quelli esistenti» (domanda solo se l'app non è vuota). Tocca Export/, persistenza, sync e Protezione avanzata (doppioni, cancellazioni propagate al cloud): PRIMA progetto dell'architetto, poi impresa.
-  - [ ] **S-71p · Progetto import (architetto)** → architetto
-  - [ ] **S-71a · Implementazione** → Antigravity, dopo S-71p e ok di Matteo
+Oggi l'export c'è ma non c'è dove reimportarlo. Import con scelta «sostituisci i dati dell'app» o «aggiungi a quelli esistenti» (domanda solo se l'app non è vuota).
+> Progetto completo e autosufficiente: `.cantiere/progetto-s71-import.md` (architetto, 2026-11-29). Nessun cambio di schema: consigliata come PRIMA tra S-71/S-80/S-81/S-82 (DECISIONI «2026-11-29 · Proposte S-71/S-81/S-82»). Ramo `feature-import` da `main`.
+> Regole per tutti i task: un commit per task `[impresa] … (S-71x)`; intero target `MoneyTrackerTests` verde (mai `-only-testing` su singole `@Suite`); Android `./gradlew assembleDebug lintDebug testDebugUnitTest`; nessun test esistente modificato; non toccare `Models/`, `Persistence/`, `Sync/`, `Auth/`, `Domain/`.
+> **Regola permanente (R5 del progetto):** ogni funzione che aggiunge dati estende nello stesso task sia l'export v2 sia l'import.
+
+  - [?] **S-71q · Matteo: approvare il progetto e rispondere a Q1–Q4** → Matteo · 10 minuti · Progetto §3 e §14. Raccomandazioni: Q1 Annulla per 7 giorni; Q2 niente CSV di altre app in v1 (S-71h facoltativo dopo); Q3 niente «Apri con»; Q4 backup automatico solo nella memoria privata dell'app. Autorizzare le zone del §10 (`SettingsView` + `Export/`).
+  - [x] 2026-11-29 · progetto scritto dall'architetto. **S-71p · Progetto import (architetto)** → architetto
+  - [ ] **S-71a · Export v2 iOS + Android** → consigliata: Copilot (descritto, medio) · 4 h · dopo S-71q · Progetto §2, §4. `Export/BackupExport.swift` estratto da `SettingsView`, `data/JsonExport.kt` esteso, `formatVersion: 2`, campi mancanti (F1, F5), fixture canonica `Fixtures/import/backup-v2-full.json` + copia Android, test andata/ritorno dell'export. **Non fare:** togliere campi del formato attuale.
+  - [ ] **S-71b · iOS `ImportReader` + `ImportPlanner` puri + vettori** → consigliata: Antigravity · 8 h · dopo S-71a · Progetto §3 (I2–I5, I11–I13), §5, §8, §11.1. ≥ 20 file di prova.
+  - [ ] **S-71c · iOS `ImportApplier` (atomico, pausa sync, backup automatico, diario, Annulla)** → consigliata: Antigravity · 5 h · dopo S-71b · Progetto I6–I10, §5 «Applica», casi 21–28.
+  - [ ] **S-71d · iOS UI anteprima, esito, Annulla** → consigliata: Antigravity · 5 h · dopo S-71c · Progetto §6. UI test §11.2, screenshot `.cantiere/tmp/s71/`.
+  - [ ] **S-71e · Android lettore + pianificatore + applicatore** → consigliata: Antigravity · 9 h · dopo S-71b · traduzione 1:1, stessi vettori, test incrociati iOS↔Android (§11.1).
+  - [ ] **S-71f · Android UI (parità S-71d)** → consigliata: Antigravity · 5 h · dopo S-71e e S-71d · aggiornare `android-parita.md`.
+  - [ ] **S-71g · Testi 7 lingue** → consigliato: redattore · 1 h · dopo S-71d · Progetto §6.
+  - [ ] **S-71s · Stress test + collaudo + Commissione** → consigliato: collaudatore (skill `stress-test`) · 3 h · dopo S-71f/S-71g · Progetto §11.3–11.4.
+  - [?] **S-71r · Matteo: prova reale** → Matteo · 20 minuti · dopo S-71s · export iPhone → import Android e ritorno; Sostituisci + Annulla. Poi merge su `main` solo con il suo ok.
+  - [ ] **S-71h · (facoltativo, solo se Q2 = sì) CSV di altre app con abbinamento colonne** → Antigravity · 10 h · dopo S-71r.
 
 ### S-70 · Doppio tap con categorie + simulazione «E se…?» (idee di Matteo, 2026-11-26)
 Progetto: `.cantiere/progetto-s70-doppio-tap-simulazione.md` (architetto, 2026-11-26). Una sessione Codex, 3 commit. Autorizzazione di Matteo a toccare `Intents/` per S-70 (2026-11-26, in chat): Codex la registra in DECISIONI.
@@ -674,7 +688,50 @@ Progetto: `.cantiere/progetto-s72-movimenti-abitudini.md` (architetto, 2026-11-2
   - [ ] **S-80j · iOS righe, Home «Da recuperare», dettaglio, foglio incasso, eliminazioni** → consigliata: Antigravity · 8 h · dopo S-80i · Progetto §6.2–6.5, A9, A13, casi 9–22, 51. Helper unico `SplitDeletion` usato da tutti i percorsi di eliminazione elencati in §8. UI test §14.3 (parte).
   - [ ] **S-80k · iOS filtro, per persona, condivisione, notifiche, impostazioni, «Segna come da rimborsare»** → consigliata: Antigravity · 5 h · dopo S-80j · Progetto §6.2 (filtro, segna), §6.6–6.8. Test programmazione/annullo notifiche.
   - [ ] **S-80n · Android UI completa (parità S-80i/j/k)** → consigliata: Antigravity · 12 h · dopo S-80h e S-80k · stessa UI e stessi comportamenti; aggiornare `android-parita.md` (§1.5 icone, §2, §3).
-  - [ ] **S-80o · Export JSON/CSV/PDF + demo (iOS e Android)** → consigliata: Copilot (task descritto, medio) · 3 h · dopo S-80j · Progetto §8 riga Export, casi 46, 49. Campi nuovi opzionali e colonne CSV in coda; aggiungere a S-71p il requisito di importare `splits`/`splitPayments`.
+  - [ ] **S-80o · Export JSON/CSV/PDF + demo (iOS e Android)** → consigliata: Copilot (task descritto, medio) · 3 h · dopo S-80j · Progetto §8 riga Export, casi 46, 49. Campi nuovi opzionali e colonne CSV in coda; aggiungere a S-71p il requisito di importare `splits`/`splitPayments`. **Agg. 2026-11-29:** se S-71 è già unito (ordine consigliato), estendere anche l'import (`ImportReader`/`ImportPlanner`, vettori) nello stesso task (+1 h).
   - [ ] **S-80p · Traduzioni 7 lingue** → consigliato: redattore (Claude · Sonnet) o Gemini · 2 h · dopo S-80k/S-80n · Progetto §12. Test di presenza chiavi e plurali; giro tedesco AX-XL e giapponese.
   - [ ] **S-80s · Stress test + collaudo + Commissione Suprema** → consigliato: collaudatore (Claude · Sonnet) con skill `stress-test` · 3 h · dopo S-80p · Progetto §14.3–14.4, tutti gli invarianti, due simulatori + Android su server finto, build vecchia che modifica spese/rimborsi.
   - [?] **S-80r · Matteo: prova reale su iPhone e Android** → Matteo · 20 minuti · dopo S-80s · cena 80/3, incasso su altro conto, eccedenza, saldato, archivia, sync tra i due telefoni. Poi merge `feature-split` → `main` solo con il suo ok.
+
+### S-81 · Valute estere con cambio automatico (idea di Matteo, progetto architetto 2026-11-29)
+> Progetto completo e autosufficiente: `.cantiere/progetto-s81-valute.md`. Decisione: DECISIONI «2026-11-29 · Proposte S-71/S-81/S-82». Ramo `feature-valute` da `main`, **dopo S-80 unito**. Versione di schema: la successiva all'ultima unita (regola in DECISIONI; con l'ordine consigliato SchemaV5 / Room 5).
+> Regole per tutti i task: come S-80 (un commit per task, intero `MoneyTrackerTests` verde, Android `assembleDebug lintDebug testDebugUnitTest`, nessun test esistente modificato, mai `preferredColorScheme`); non toccare `Transaction`, `Account`, `AccountBalanceCache`, `BalanceTrail`, ricorrenze, Auth, Intents, Statistiche, Budget. Zone autorizzate solo con S-81q (progetto §10).
+
+  - [?] **S-81q · Matteo: approvare il progetto e rispondere a Q1–Q6** → Matteo · 10 minuti · Progetto §2 e §15. Raccomandazioni: Q1 niente conti in valuta; Q2 importo in € nella colonna e «24,00 £» sotto; Q3 niente ricorrenze in valuta in v1; Q4 offline con cambio provvisorio corretto da solo; Q5 nessuna conversione dello storico, Q5b sì a togliere HRK e correggere «₣»; Q6 niente bandierine.
+  - [ ] **S-81m · Mockup (D-014)** → consigliata: Antigravity · 2 h · dopo S-81q · Progetto §7. Output `.cantiere/tmp/s81/mockup/`. Fatto quando Matteo approva in APPROVAZIONI.
+  - [ ] **S-81a · iOS logica pura `Fx/` + client + cache + vettori + tabella inclusa** → consigliata: Antigravity · 6 h · dopo S-81q · Progetto §3, §5, §6, §12. Tassi letti dal testo, mai `Double`.
+  - [ ] **S-81b · iOS modello `TransactionFx` + schema + `clearLocalStore`** → consigliata: Antigravity · 2 h · dopo S-81a · Progetto §4.1. Test migrazione con store popolato.
+  - [ ] **S-81c · Android logica + Room + vettori** → consigliata: Antigravity · 6 h · dopo S-81a/b · Progetto §4.2, §5.
+  - [ ] **S-81d · SQL Supabase + server finto** → architetto scrive lo script; Antigravity estende `fake-supabase.py` · 1,5 h · Progetto §4.3. Istruzioni in PER-MATTEO.
+  - [?] **S-81d2 · Matteo: eseguire lo SQL di S-81d** → Matteo · 5 minuti · non blocca il codice (tolleranza tabella assente).
+  - [ ] **S-81e · Sync iOS + Android (tabella, E2E, baseline, tolleranza)** → consigliata: Antigravity · 6 h · dopo S-81b/c/d · Progetto §8. **Collaudo vero obbligatorio.**
+  - [ ] **S-81f · iOS form, foglio valuta, righe, dettaglio, risolutore** → consigliata: Antigravity · 8 h · dopo S-81m approvato e S-81e · Progetto §6, §7, casi §9.
+  - [ ] **S-81g · Android UI + risolutore (parità)** → consigliata: Antigravity · 7 h · dopo S-81f · aggiornare `android-parita.md`.
+  - [ ] **S-81h · Export/import (S-71) + demo** → consigliata: Copilot · 2 h · dopo S-81f · Progetto casi 23–25.
+  - [ ] **S-81i · Testi 7 lingue + frase informativa privacy** → consigliato: redattore · 1,5 h · dopo S-81f/g.
+  - [ ] **S-81s · Stress test + collaudo + Commissione** → consigliato: collaudatore (skill `stress-test`) · 3 h · dopo S-81i.
+  - [?] **S-81r · Matteo: prova reale** → Matteo · 20 minuti · spesa in £ in modalità aereo, poi rete; modifica manuale; sync tra i due telefoni. Poi merge solo con il suo ok.
+  - [ ] **S-81z · Elenco valute principali: togliere HRK, simbolo CHF** → consigliata: Copilot · 1 h · indipendente, solo se Q5b = sì · Progetto §13.
+
+### S-82 · Archivio: «Da conservare», allegati sincronizzati, cartelle, scadenze (idea di Matteo, progetto architetto 2026-11-29)
+> Progetto completo e autosufficiente: `.cantiere/progetto-s82-archivio.md`. Decisione: DECISIONI «2026-11-29 · Proposte S-71/S-81/S-82». Ramo `feature-archivio` da `main`, **dopo S-81 unito**. Due fasi rilasciabili (A: allegati sul dispositivo; B: sync dei file + E2E) se Q1 = sì. Versione di schema: la successiva all'ultima unita (con l'ordine consigliato SchemaV6 / Room 6).
+> Regole per tutti i task: come S-80; non toccare `Transaction`, `Account`, `AccountBalanceCache`, `BalanceTrail`, ricorrenze, Intents. Zone autorizzate solo con S-82q (progetto §11, inclusi `Auth/SupabaseManager.deleteAccount`, `E2EMigrator`, notifiche, `Info.plist`).
+
+  - [?] **S-82q · Matteo: approvare il progetto e rispondere a Q1–Q8** → Matteo · 15 minuti · Progetto §2 e §17. Raccomandazioni: Q1 due fasi; Q2 riga «Da conservare» in fondo al modulo con interruttore per nasconderla; Q3 opzione A (icona in Movimenti dopo il primo uso + card Home «Da smistare»); Q4 250 MB a utente; Q5 avvisi scadenze spenti di serie; Q6 sync anche senza Protezione con avviso; Q7 spazzino sì; Q8 solo occorrenze già fatte.
+  - [ ] **S-82m · Mockup (D-014)** → consigliata: Antigravity · 4 h · dopo S-82q · Progetto §6, §7. Output `.cantiere/tmp/s82/mockup/`. Fatto quando Matteo approva in APPROVAZIONI.
+  - [ ] **S-82a · iOS logica pura `Archive/` + vettori** → consigliata: Antigravity · 5 h · dopo S-82q · Progetto §3, §6.2, §10, §14.
+  - [ ] **S-82b · iOS modelli + schema + `clearLocalStore` + sync righe (3 tabelle) + SQL righe** → consigliata: Antigravity (SQL scritto dall'architetto) · 7 h · dopo S-82a · Progetto §3, §9. **Collaudo vero obbligatorio.**
+  - [ ] **S-82c · iOS file locali: scanner, foto, file, normalizzazione, QuickLook, cache** → consigliata: Antigravity · 7 h · dopo S-82b · Progetto R6–R8, §4.
+  - [ ] **S-82d · iOS UI: modulo, Archivio, cartelle, Da smistare, righe, ricerca, impostazioni** → consigliata: Antigravity · 10 h · dopo S-82m approvato e S-82c · Progetto §6.
+  - [ ] **S-82e · iOS export PDF + ZIP, scadenze e notifiche** → consigliata: Antigravity · 6 h · dopo S-82d · Progetto §7, §8, R13, R14.
+  - [ ] **S-82f · Android fase A completa (parità)** → consigliata: Antigravity · 22 h · dopo S-82e · aggiornare `android-parita.md`.
+  - [ ] **S-82g · Testi 7 lingue + bozza informativa privacy** → consigliato: redattore · 2 h · dopo S-82d/f. Informativa poi approvata da Matteo in APPROVAZIONI.
+  - [ ] **S-82s1 · Stress + collaudo + Commissione fase A** → consigliato: collaudatore · 3 h · dopo S-82g.
+  - [ ] **S-82h · SQL Storage (bucket, policy, quota) + Edge Function spazzino + server finto Storage** → architetto (SQL/funzione) + Antigravity (server finto) · 4 h · dopo S-82s1 · Progetto §3.4, §9, §13.
+  - [?] **S-82h2 · Matteo: eseguire SQL, accettare DPA Supabase, pubblicare la funzione** → Matteo · 30 minuti · istruzioni in PER-MATTEO.
+  - [ ] **S-82i · iOS canale file (code, background, download pigro, anteprime, pulizia, cancellazione account)** → consigliata: Antigravity · 9 h · dopo S-82h · Progetto R5, R8–R12, §4, §9.
+  - [ ] **S-82j · iOS E2E file (HKDF, `BTF1`, fase allegati nel migratore, verificatore)** → consigliata: Antigravity col modello più forte · 8 h · dopo S-82i · Progetto §5. **Collaudo vero obbligatorio.**
+  - [ ] **S-82k · Android canale file + E2E file (parità, vettori incrociati)** → consigliata: Antigravity · 14 h · dopo S-82j.
+  - [ ] **S-82s2 · Stress test file/rete/E2E + collaudo + Commissione** → consigliato: collaudatore (skill `stress-test`) · 4 h · dopo S-82k.
+  - [?] **S-82r · Matteo: prova reale** → Matteo · 30 minuti · scontrino su iPhone visibile su Android; Protezione on/off con allegati; elimina account di prova. Poi merge solo con il suo ok.
+  - [ ] **S-82x · (fase C, facoltativa) «Condividi → Bucktrail»** → Antigravity · ≈ 19 h · solo su richiesta di Matteo dopo S-82r · Progetto §15 fase C.
