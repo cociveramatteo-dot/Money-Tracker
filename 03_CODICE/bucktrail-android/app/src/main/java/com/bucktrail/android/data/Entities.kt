@@ -10,7 +10,14 @@ import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Budgeting
 import com.bucktrail.android.domain.RuleSnapshot
 import com.bucktrail.android.domain.RecurrenceExceptionCodec
+import com.bucktrail.android.domain.SplitLimits
+import com.bucktrail.android.domain.SplitParticipantCodec
+import com.bucktrail.android.domain.SplitParticipantSnapshot
+import com.bucktrail.android.domain.SplitPaymentSnapshot
+import com.bucktrail.android.domain.SplitSnapshot
+import com.bucktrail.android.domain.SplitTxSnapshot
 import com.bucktrail.android.domain.TransactionData
+import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 
@@ -109,6 +116,67 @@ data class RecurringRuleEntity(
     val createdAt: Long = System.currentTimeMillis(),
 )
 
+/** Spesa divisa (progetto S-80 §3.2): nessuna foreign key verso `transactions` (A1/A10). */
+@Entity(
+    tableName = "splits",
+    indices = [Index(value = ["expenseTransactionId"], unique = true)],
+)
+data class SplitEntity(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val expenseTransactionId: String,
+    @ColumnInfo(defaultValue = "'credit'") val direction: String = SplitLimits.CREDIT_DIRECTION,
+    @ColumnInfo(defaultValue = "1") val schemaVersion: Int = SplitLimits.SUPPORTED_SCHEMA_VERSION,
+    val mode: String = SplitLimits.MODE_EQUAL,
+    @ColumnInfo(defaultValue = "1") val includeMe: Boolean = true,
+    /** Codificato esclusivamente tramite `SplitParticipantCodec.encode`. */
+    @ColumnInfo(defaultValue = "'[]'") val participantsJson: String = "[]",
+    val archivedAt: Long? = null,
+    val ruleId: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+) {
+    companion object {
+        fun fromParticipants(
+            expenseTransactionId: String,
+            participants: List<SplitParticipantSnapshot>,
+            id: String = UUID.randomUUID().toString(),
+            direction: String = SplitLimits.CREDIT_DIRECTION,
+            schemaVersion: Int = SplitLimits.SUPPORTED_SCHEMA_VERSION,
+            mode: String = SplitLimits.MODE_EQUAL,
+            includeMe: Boolean = true,
+            archivedAt: Long? = null,
+            ruleId: String? = null,
+            createdAt: Long = System.currentTimeMillis(),
+        ): SplitEntity = SplitEntity(
+            id = id,
+            expenseTransactionId = expenseTransactionId,
+            direction = direction,
+            schemaVersion = schemaVersion,
+            mode = mode,
+            includeMe = includeMe,
+            participantsJson = SplitParticipantCodec.encode(participants),
+            archivedAt = archivedAt,
+            ruleId = ruleId,
+            createdAt = createdAt,
+        )
+    }
+}
+
+/** Incasso o compensazione di una spesa divisa (§3.2): `amount` salvato come stringa decimale esatta. */
+@Entity(
+    tableName = "split_payments",
+    indices = [Index("splitId")],
+)
+data class SplitPaymentEntity(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val splitId: String,
+    val participantId: String? = null,
+    val kind: String = SplitLimits.PAYMENT_KIND_MONEY,
+    val amount: String,
+    val transactionId: String? = null,
+    val date: Long = System.currentTimeMillis(),
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
 fun AccountEntity.toData() = AccountData(id, name, type, Amounts.fromCents(initialBalanceCents), isArchived, isExcludedFromTotal)
 
 fun TransactionEntity.toData() = TransactionData(
@@ -125,3 +193,69 @@ fun RecurringRuleEntity.toSnapshot() = RuleSnapshot(
     frequency = frequency, startDate = Instant.ofEpochMilli(startDate), endDate = endDate?.let(Instant::ofEpochMilli),
     exceptions = RecurrenceExceptionCodec.decode(exceptionsJson),
 )
+
+private fun parseUuidOrNull(raw: String?): UUID? =
+    raw?.trim()?.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+
+fun TransactionEntity.toSplitTxSnapshot(): SplitTxSnapshot? {
+    val txId = parseUuidOrNull(id) ?: return null
+    return SplitTxSnapshot(
+        id = txId,
+        amount = Amounts.fromCents(amountCents),
+        type = type,
+        date = Instant.ofEpochMilli(date),
+        isDone = isDone,
+        isTransfer = isTransfer,
+        templateId = templateId,
+        recurringFrequency = recurringFrequency,
+        accountId = parseUuidOrNull(accountId),
+    )
+}
+
+fun TransactionData.toSplitTxSnapshot(): SplitTxSnapshot? {
+    val txId = parseUuidOrNull(id) ?: return null
+    return SplitTxSnapshot(
+        id = txId,
+        amount = amount,
+        type = type,
+        date = date,
+        isDone = isDone,
+        isTransfer = isTransfer,
+        templateId = templateId,
+        recurringFrequency = recurringFrequency,
+        accountId = parseUuidOrNull(accountId),
+    )
+}
+
+fun SplitEntity.toSnapshot(): SplitSnapshot? {
+    val splitId = parseUuidOrNull(id) ?: return null
+    val expenseId = parseUuidOrNull(expenseTransactionId) ?: return null
+    return SplitSnapshot(
+        id = splitId,
+        expenseTransactionId = expenseId,
+        direction = direction,
+        schemaVersion = schemaVersion,
+        mode = mode,
+        includeMe = includeMe,
+        participantsJson = participantsJson,
+        archivedAt = archivedAt?.let(Instant::ofEpochMilli),
+        ruleId = parseUuidOrNull(ruleId),
+        createdAt = Instant.ofEpochMilli(createdAt),
+    )
+}
+
+fun SplitPaymentEntity.toSnapshot(): SplitPaymentSnapshot? {
+    val payId = parseUuidOrNull(id) ?: return null
+    val splitUuid = parseUuidOrNull(splitId) ?: return null
+    val dec = runCatching { BigDecimal(amount.trim()) }.getOrNull() ?: return null
+    return SplitPaymentSnapshot(
+        id = payId,
+        splitId = splitUuid,
+        participantId = parseUuidOrNull(participantId),
+        kind = kind,
+        amount = dec,
+        transactionId = parseUuidOrNull(transactionId),
+        date = Instant.ofEpochMilli(date),
+        createdAt = Instant.ofEpochMilli(createdAt),
+    )
+}

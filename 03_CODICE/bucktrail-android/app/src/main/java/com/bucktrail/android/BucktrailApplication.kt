@@ -7,6 +7,7 @@ import com.bucktrail.android.data.AuditLog
 import com.bucktrail.android.data.AuditTracker
 import com.bucktrail.android.data.DemoSeeder
 import com.bucktrail.android.data.Migration2To3
+import com.bucktrail.android.data.Migration3To4
 import com.bucktrail.android.data.Repository
 import com.bucktrail.android.data.migration1To2
 import com.bucktrail.android.notifications.NotificationScheduler
@@ -37,10 +38,13 @@ class BucktrailApplication : Application() {
 
     val database by lazy {
         Room.databaseBuilder(applicationContext, BucktrailDatabase::class.java, BucktrailDatabase.NAME)
-            .addMigrations(migration1To2, Migration2To3.migration).build()
+            .addMigrations(migration1To2, Migration2To3.migration, Migration3To4.migration).build()
     }
     /** Database separato della modalità demo (§4.12): i dati reali non si toccano mai. */
-    val demoDatabase by lazy { Room.databaseBuilder(applicationContext, BucktrailDatabase::class.java, "bucktrail-demo.db").build() }
+    val demoDatabase by lazy {
+        Room.databaseBuilder(applicationContext, BucktrailDatabase::class.java, "bucktrail-demo.db")
+            .addMigrations(Migration3To4.migration).build()
+    }
     val prefs by lazy { AppPrefs(applicationContext) }
     val repository by lazy {
         val demo = runBlocking { prefs.state.first().demoModeEnabled }

@@ -86,3 +86,21 @@ val migration1To2 = object : Migration(1, 2) {
         db.execSQL("ALTER TABLE movements ADD COLUMN planned INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** Migrazione v3 -> v4 (solo additiva, progetto S-80 §3.2): aggiunge `splits` e `split_payments` senza toccare i dati esistenti. */
+object Migration3To4 {
+    val createStatements = listOf(
+        "CREATE TABLE IF NOT EXISTS `splits` (`id` TEXT NOT NULL, `expenseTransactionId` TEXT NOT NULL, `direction` TEXT NOT NULL DEFAULT 'credit', `schemaVersion` INTEGER NOT NULL DEFAULT 1, `mode` TEXT NOT NULL, `includeMe` INTEGER NOT NULL DEFAULT 1, `participantsJson` TEXT NOT NULL DEFAULT '[]', `archivedAt` INTEGER, `ruleId` TEXT, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_splits_expenseTransactionId` ON `splits` (`expenseTransactionId`)",
+        "CREATE TABLE IF NOT EXISTS `split_payments` (`id` TEXT NOT NULL, `splitId` TEXT NOT NULL, `participantId` TEXT, `kind` TEXT NOT NULL, `amount` TEXT NOT NULL, `transactionId` TEXT, `date` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE INDEX IF NOT EXISTS `index_split_payments_splitId` ON `split_payments` (`splitId`)",
+    )
+
+    fun run(sql: MigrationSql) {
+        createStatements.forEach { sql.exec(it) }
+    }
+
+    val migration = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) = run(SupportSql(db))
+    }
+}

@@ -1,34 +1,33 @@
 # CONSEGNA — MoneyTracker
 
-- **Ultimo turno:** impresa (Antigravity · Gemini) · **2026-11-29 14:36** · ramo `feature-split`
-- **Task:** S-80a1 (correzioni collaudo `SplitMath`) + S-80b (modelli `Split`/`SplitPayment` + `SchemaV4`)
+- **Ultimo turno:** impresa (Antigravity · Gemini) · **2026-11-29 15:02** · ramo `feature-split`
+- **Task:** S-80c · Android logica + Room
 
 ## Fatto
+1. **`03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/SplitMath.kt`** e **`SplitIndex.kt`** — traduzione 1:1 di `MoneyTracker/Splits/*.swift`:
+   - `BigDecimal` ovunque, zero `Double`, tutti i confronti numerici tramite `compareTo`/`signum`, `floor_u` tramite `divide(n, scale, RoundingMode.DOWN)`;
+   - spareggio UUID sempre tramite `toString()` (mai `UUID.compareTo`), verificato esplicitamente con test dedicato su `7fffffff-…` vs `80000000-…`;
+   - insieme unico `usedMoneyTransactionIds` creato in `SplitIndex.build` e condiviso tra tutti gli split nell'ordine stabile `(createdAt, id.toString())` (S-80a1);
+   - resto sotto l'unità con `!includeMe` lasciato su `M` (V30), codec `SplitParticipantCodec` tollerante (chiavi ordinate, `BigDecimal` come stringa, decodifica numerica dal lessema raw senza `Double`, limiti 50 partecipanti / 64 KiB).
+2. **Entità Room, adattatori e schema v4**:
+   - `data/Entities.kt`: `SplitEntity` (`splits`, indice unico `expenseTransactionId`, nessuna FK, factory `fromParticipants` via `SplitParticipantCodec.encode`), `SplitPaymentEntity` (`split_payments`, indice `splitId`, `amount: String` decimale esatto, nessuna FK) e adattatori `toSplitTxSnapshot()` / `toSnapshot()`.
+   - `BucktrailDatabase.kt`: versione `3 → 4` con `SplitEntity` e `SplitPaymentEntity`; generato e tracciato `app/schemas/com.bucktrail.android.BucktrailDatabase/4.json`.
+   - `data/Dao.kt`: CRUD/query per `splits` e `split_payments`, e `clearLocalData()` aggiornato per eliminare anche `split_payments` e `splits` (copre sia logout `RoomLocalStore.clear()` sia reset demo `replaceWithDemo()`).
+   - `data/Migrations.kt` e `BucktrailApplication.kt`: `Migration3To4` solo additiva (`CREATE TABLE`/`CREATE INDEX`), registrata sia su `database` sia su `demoDatabase`.
+3. **Vettori condivisi e test**:
+   - `app/src/test/resources/split-vectors.json`: copia byte-per-byte di `MoneyTrackerTests/Fixtures/split-vectors.json` (30 vettori V01–V30, `cmp` 0 differenze, SHA-256 `c99c8f26b40989dec80b1d78681a1277661318c7e217728b3b77c37b5a8491a7`).
+   - `domain/SplitMathTest.kt`: esegue tutti i 30 vettori condivisi, riscontro esatto mockup S-80m, codec, limite 50/51, spareggio UUID unsigned, adattatori Room e 1000 casi di proprietà a seme fisso (I2 non tautologico, I3, I4, I7, I9).
+   - `data/Migration3To4Test.kt` (JVM + SQLite JDBC reale): carica `schemas/3.json`, popola tutte le 6 tabelle v3, esegue `Migration3To4.run`, verifica conteggi e importi 100% identici prima/dopo, corrispondenza esatta SQL con `schemas/4.json`, vincolo `UNIQUE(expenseTransactionId)` e pulizia delle nuove tabelle.
+   - `androidTest/.../data/Migration3To4InstrumentedTest.kt` (`MigrationTestHelper` Room, `androidx.room:room-testing:2.7.2` in `app/build.gradle.kts`): migrazione validata 3→4 contro `4.json`, persistenza DAO e `clearLocalData()`.
 
-### 1. S-80a1 (`01c0452`, pushato su `origin/feature-split`)
-1. **`usedMoneyTransactionIds` condiviso tra split** (`MoneyTracker/Splits/SplitMath.swift`, `MoneyTracker/Splits/SplitIndex.swift`): un singolo `Set<UUID>` creato in `SplitIndex.build` e passato `inout` a `SplitMath.evaluate` nell'ordine stabile `(createdAt, id)` degli split, impedendo il doppio conteggio di un movimento di entrata collegato a due split diversi. Aggiunto vettore **V29** in `MoneyTrackerTests/Fixtures/split-vectors.json`.
-2. **Test I2 non tautologico** (`MoneyTrackerTests/SplitMathTests.swift`): `assertInvariantsI2I3I4` verifica ora indipendentemente che `q` e tutte le quote partecipanti siano multipli di `u`, `q·N ≤ A < (q+u)·N`, `0 ≤ M − q < N·u` con `includeMe`, e quote non crescenti in `{q, q+u}` con scarto `≤ u` (e `M == 0` o `0 < M < u` se sotto-unità) con `!includeMe`.
-3. **Resto sotto l'unità con `!includeMe`** (`MoneyTracker/Splits/SplitMath.swift`, `split-vectors.json`): documentata la scelta (la frazione `< u` resta su `M = A − Σ owed_p`) con commento esplicito e vettore **V30** (`10.015` EUR in 2 senza utente → `5.01`, `5.00`, `M = 0.005`).
-4. **Limite 50/51 partecipanti + nota `maxParticipantNameLength`** (`SplitSnapshots.swift`, `SplitMathTests.swift`): aggiunto commento su `maxParticipantNameLength` (applicato dal form UI) e test `accepts50ParticipantsAndRejects51()` (50 accettate, 51 rifiutate da codec ed `evaluate`).
-- **Verifica S-80a1:** intero target `MoneyTrackerTests` su iPhone 18 Pro → **273 test in 62 suite passati** (`TEST SUCCEEDED`, 0 warning compilatore).
+## Verifiche
+- `ANDROID_HOME=~/Library/Android/sdk ./gradlew assembleDebug lintDebug testDebugUnitTest compileDebugAndroidTestKotlin` → **BUILD SUCCESSFUL**, **380 test JVM in 67 suite** (`failures=0, errors=0, skipped=0`), 0 nuovi warning.
+- `cmp MoneyTrackerTests/Fixtures/split-vectors.json 03_CODICE/bucktrail-android/app/src/test/resources/split-vectors.json` → exit 0 (identici).
+- Nessuna UI, nessuna sync, nessun test esistente modificato.
 
-### 2. S-80b (commit successivo su `feature-split`, pushato su `origin/feature-split`)
-1. **`MoneyTracker/Models/Split.swift`**: `SplitParticipant` (`Codable, Hashable, Identifiable, Sendable`) e `@Model final class Split` con tutti i campi §3.1 (incluso `createdAt` per lo spareggio, nessuna `@Relationship`). `participantsJSON` viene scritto esclusivamente tramite `SplitParticipantCodec.encode` (da `init(..., participants:)` e `setParticipants(_:)`).
-2. **`MoneyTracker/Models/SplitPayment.swift`**: `@Model final class SplitPayment` con tutti i campi §3.1, `amount: Decimal` e `createdAt: Date`, nessuna `@Relationship`.
-3. **`MoneyTracker/Models/SplitSnapshotAdapter.swift`**: adattatore modello→istantanea che mappa `Transaction` passando `type` esatto (`"Uscita"`/`"Entrata"`), `isDone`, `isTransfer`, `templateId`, `recurringFrequency` e `accountId`, oltre a `Split` e `SplitPayment` (inclusi `createdAt` e `amount: Decimal`) e `buildIndex(...)`.
-4. **`MoneyTracker/Persistence/SchemaMigration.swift`**: aggiunti solo `SchemaV4` (`Schema.Version(4, 0, 0)`, modelli V3 + `Split` + `SplitPayment`) e lo stadio lightweight `migrateV3toV4`. **V1, V2 e V3 NON sono stati modificati** (non richiesto da SwiftData).
-5. **Registrazione schema**: aggiornati a `SchemaV4.self` `MoneyTracker/MoneyTrackerApp.swift` (`realContainer`, `demoContainer` e `SharedStore.migrateLegacyStoreIfNeeded`) e `MoneyTracker/Views/E2E/E2EUITestHarness.swift`.
-6. **`MoneyTracker/Sync/SyncService.swift` (`clearLocalStore`)**: elimina `Split` e `SplitPayment` sia nel batch delete sia nel fallback per istanza e ne verifica l'azzeramento (con controllo sulla presenza delle entità nello schema del container così i test esistenti su `SchemaV3` continuano a passare senza toccarli).
-7. **`MoneyTrackerTests/SplitPersistenceTests.swift`**: 5 nuovi test:
-   - migrazione lightweight V3→V4 su disco (conteggi, relazioni e tutti gli importi `Decimal` identici prima e dopo; 0 split post-migrazione; inserimento e riapertura V4);
-   - migrazione completa V1→V2→V3→V4 su disco;
-   - persistenza su disco di `Split`/`SplitPayment` con `Decimal` esatti, `createdAt` e `participantsJSON` uguale a `SplitParticipantCodec.encode`;
-   - verifica completa di `SplitSnapshotAdapter` + `SplitIndex` (tutti i campi, spareggio `createdAt`, ineleggibilità di trasferimenti e ricorrenze);
-   - `clearLocalStore` su store V4 (batch con `clearLocalStoreFallbackCount == 0` + percorso con record non salvati).
-- **Verifica S-80b:** intero target `MoneyTrackerTests` su iPhone 18 Pro → **278 test in 63 suite passati** (`TEST SUCCEEDED`, 1 skip `TwoDeviceLiveSyncTests`, 0 warning compilatore). Nessun modello/modulo protetto (`Transaction`, `Account`, `AccountBalanceCache`, `BalanceTrail`, ricorrenze, `Auth`, `Intents`) né alcun test esistente modificato.
-
-## Aperto / Rilievo importante
-- **`MoneyTracker/Intents/AddExpenseIntent.swift:18` (`IntentContainer.shared`):** NON modificato per rispettare il vincolo «non toccare Intents». Tuttavia nel log dei test è emerso che quando l'app host migra lo store App Group condiviso (`default.store`) a `SchemaV4`, `IntentContainer.shared` (ancora fermo a `SchemaV3.self`) fallisce l'apertura con `NSCocoaErrorDomain Code=134506 "A store file cannot be migrated backwards with staged migration."`. **Serve autorizzazione di Matteo / capocantiere** per aggiornare quella singola riga `SchemaV3.self` → `SchemaV4.self` (come già fatto in S-13b per V2→V3) prima del merge su `main`.
+## Note per i prossimi task
+- `Migration3To4InstrumentedTest` (`MigrationTestHelper`) è compilato e verificato con `compileDebugAndroidTestKotlin` (non eseguito su emulatore in questo turno perché il gate richiesto era `assembleDebug lintDebug testDebugUnitTest`; eseguibile in S-80s o su emulatore).
+- Nota per **S-80f** (Android sync): `splits(expenseTransactionId)` ha indice `UNIQUE` come da progetto §3.2; in fase di pull S-80f dovrà gestire eventuali conflitti duplicati remoti (caso 51) scegliendo il più vecchio `(createdAt, id)` o allineando la strategia di persistenza.
 
 ## Prossimo
-- Collaudo indipendente del diff di **S-80a1** (`01c0452`) e **S-80b** + autorizzazione per il fix di 1 riga in `Intents/AddExpenseIntent.swift:18`; poi **S-80c** (Android logica + Room + copia identica dei 30 vettori JSON) → Antigravity.
+- Collaudo indipendente di **S-80c**, poi **S-80d** (SQL Supabase → architetto Claude Opus + `fake-supabase.py` → Antigravity).

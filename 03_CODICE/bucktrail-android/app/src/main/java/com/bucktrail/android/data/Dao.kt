@@ -97,9 +97,27 @@ interface BucktrailDao {
         applyRecurring(c)
     }
 
+    // Spese divise e incassi (§3.2)
+    @Query("SELECT * FROM splits ORDER BY createdAt, id") fun observeSplits(): Flow<List<SplitEntity>>
+    @Query("SELECT * FROM splits ORDER BY createdAt, id") suspend fun splits(): List<SplitEntity>
+    @Upsert suspend fun upsert(split: SplitEntity)
+    @Upsert suspend fun upsertSplits(splits: List<SplitEntity>)
+    @Delete suspend fun delete(split: SplitEntity)
+    @Query("DELETE FROM splits WHERE id = :id") suspend fun deleteSplitById(id: String)
+    @Query("DELETE FROM splits WHERE id IN (:ids)") suspend fun deleteSplits(ids: List<String>)
+
+    @Query("SELECT * FROM split_payments ORDER BY date, createdAt, id") fun observeSplitPayments(): Flow<List<SplitPaymentEntity>>
+    @Query("SELECT * FROM split_payments ORDER BY date, createdAt, id") suspend fun splitPayments(): List<SplitPaymentEntity>
+    @Upsert suspend fun upsert(payment: SplitPaymentEntity)
+    @Upsert suspend fun upsertSplitPayments(payments: List<SplitPaymentEntity>)
+    @Delete suspend fun delete(payment: SplitPaymentEntity)
+    @Query("DELETE FROM split_payments WHERE id = :id") suspend fun deleteSplitPaymentById(id: String)
+    @Query("DELETE FROM split_payments WHERE id IN (:ids)") suspend fun deleteSplitPayments(ids: List<String>)
+
     /** Pulizia al logout (`clearLocalData`): tutto tranne le categorie. */
     @Transaction
     suspend fun clearLocalData() {
+        deleteAllSplitPayments(); deleteAllSplits()
         deleteAllTransactions(); deleteAllRules(); deleteAllBudgets(); deleteAllGoals(); deleteAllAccounts()
     }
 
@@ -137,6 +155,8 @@ interface BucktrailDao {
         p.goals.chunked(500).forEach { upsertGoals(it) }
     }
 
+    @Query("DELETE FROM split_payments") suspend fun deleteAllSplitPayments()
+    @Query("DELETE FROM splits") suspend fun deleteAllSplits()
     @Query("DELETE FROM transactions") suspend fun deleteAllTransactions()
     @Query("DELETE FROM recurring_rules") suspend fun deleteAllRules()
     @Query("DELETE FROM budgets") suspend fun deleteAllBudgets()
