@@ -671,6 +671,13 @@
 "split_equal_parts" = "Parts égales";
 "split_recent_names" = "Récemment utilisés :";
 "split_person_placeholder" = "Personne %d";
+"split_person_avatar" = "P%d";
+"split_error_invalid_quote_detail" = "Part non valide pour %@ : %@.";
+"split_error_sum_exceeds_detail" = "La part de %@ (%@) dépasse la dépense de %@.";
+"split_save" = "Enregistrer";
+"split_save_transaction" = "Enregistrer l’opération";
+"split_update_transaction" = "Mettre à jour";
+"Modifica movimento" = "Modifier l’opération";
 "split_duplicate_names" = "Deux personnes ont le même nom. Leurs montants seront regroupés dans le récapitulatif par personne.";
 "split_error_invalid_quote" = "Part non valide";
 "split_error_missing_expense" = "Montant de la dépense manquant";

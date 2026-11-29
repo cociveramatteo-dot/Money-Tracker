@@ -669,6 +669,13 @@
 "split_equal_parts" = "Gleich aufteilen";
 "split_recent_names" = "Zuletzt verwendet:";
 "split_person_placeholder" = "Person %d";
+"split_person_avatar" = "P%d";
+"split_error_invalid_quote_detail" = "Ungültiger Anteil für %@: %@.";
+"split_error_sum_exceeds_detail" = "Der Anteil von %@ (%@) übersteigt die Ausgabe um %@.";
+"split_save" = "Speichern";
+"split_save_transaction" = "Buchung speichern";
+"split_update_transaction" = "Aktualisieren";
+"Modifica movimento" = "Buchung bearbeiten";
 "split_duplicate_names" = "Zwei Personen haben denselben Namen. Ihre Beträge werden in der Personenübersicht addiert.";
 "split_error_invalid_quote" = "Ungültiger Anteil";
 "split_error_missing_expense" = "Ausgabenbetrag fehlt";
