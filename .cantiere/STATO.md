@@ -49,11 +49,11 @@ S-71c2 2026-11-29 16:32: rollback dirty implementato [~] su feature-import per a
 S-71d1 2026-11-29 16:55: implementato [~] su feature-import. MoneyTrackerTests 331 passati e 1 skip live previsto, ImportFlowUITests 5/5, ImportBannerExpiryUITests 1/1. Prossimo: collaudo diff S-71d1.
 
 Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unito e collaudato [x]; S-80i collaudato con test rifatti, 5 bug corretti (`754512f`), resto in S-80i1 → Copilot. Aggiornamento 2.6.0 completo in tutti i cantieri.
-**Mappa reparti (2026-11-29 18:34, 4 esecutori in parallelo, autonomia totale):**
+**Mappa reparti (2026-11-30 00:15):**
 | Cartella | Ramo | Task | Esecutore | Stato |
 |---|---|---|---|---|
-| `../MoneyTracker-split` | `feature-split` | S-80i1 correzioni form | Copilot (1°) | in corso |
-| `../MoneyTracker-s71e2` | `feature-import-s71e2` | S-71e2 Android applicatore | Copilot (2°, dopo S-80i1) | in attesa |
-| `../MoneyTracker-s80j` | `feature-split-s80j` | S-80j righe/Home/dettaglio/incasso iOS | Antigravity | in corso |
-| `../MoneyTracker-s80e` | `feature-split-s80e` | S-80e sync iOS spese divise | Claude Code (operaio) | in corso |
-| `../MoneyTracker-s80c1` | `feature-split-s80c1` | S-80c1 resti Android (IQD, case-folding) | Codex | in corso |
+| `../MoneyTracker-split` | `feature-split` | S-80i1 correzioni form | Copilot | in corso (lento, ripartito); S-80c1+c2 (Codex) già uniti qui `9c8ad0c` |
+| `../MoneyTracker-s71e2` | `feature-import-s71e2` | S-71e2 Android applicatore | Antigravity scheda B (tolto a Copilot) | da avviare |
+| `../MoneyTracker-s80j` | `feature-split-s80j` | S-80j | Antigravity | finito `3196ae0`, collaudo diff in corso (senza test, decisione Matteo) |
+| `../MoneyTracker-s80e` | `feature-split-s80e` | S-80e sync iOS | operaio | finito `845fa1b`, collaudo con test rifatti + golden opzione (a) in corso |
+Dopo S-80i1: S-80j1 (fascia «Rimborso collegato»/Scollega in AddTransactionView casi 14–16, SplitFormUITests:37 tap → dettaglio) → Antigravity.
