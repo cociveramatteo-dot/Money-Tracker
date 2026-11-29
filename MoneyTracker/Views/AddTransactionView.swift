@@ -451,6 +451,7 @@ struct AddTransactionView: View {
                     if kind != .split || type == .uscita || existingSplit != nil {
                         let disabled = (kind != .split && splitIsLocked)
                             || (kind == .split && isExistingRecurringTransaction && existingSplit == nil)
+                            || (editing != nil && kind != .split && (kind == .recurring) != isExistingRecurringTransaction)
                         Button {
                             selectFormKind(kind)
                         } label: {
@@ -511,6 +512,7 @@ struct AddTransactionView: View {
         guard !splitIsLocked || kind == .split else { return }
         guard kind != .split || type == .uscita || existingSplit != nil else { return }
         guard kind != .split || !isExistingRecurringTransaction || existingSplit != nil else { return }
+        guard editing == nil || kind == .split || (kind == .recurring) == isExistingRecurringTransaction else { return }
         formKind = kind
         recurringFrequency = kind == .recurring ? (recurringFrequency.isEmpty ? "mensile" : recurringFrequency) : ""
         if kind == .split {

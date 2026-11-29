@@ -230,6 +230,7 @@ struct SplitEditor: View {
         let digits = SplitMath.fractionDigits(forCurrencyCode: currencyCode)
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
         formatter.minimumFractionDigits = digits
         formatter.maximumFractionDigits = digits
         return formatter.string(from: amount as NSDecimalNumber) ?? amount.editableString
@@ -272,6 +273,8 @@ struct SplitEditor: View {
                         .textCase(.uppercase)
                     Text((hasError ? evaluation.requestedOwed : result.openCredit).currencyFormatted)
                         .font(DS.Typo.heroAmountSm)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(hasError ? DS.danger : DS.plannedText)
                         .accessibilityIdentifier("split_receivable_amount")
                 }
@@ -491,10 +494,14 @@ struct SplitEditor: View {
         .onChange(of: amount) { _, _ in
             if draft.mode == SplitLimits.modeEqual { draft.quotaText = equalShareText }
         }
+        .onChange(of: draft.participants.count) { _, _ in
+            if draft.mode == SplitLimits.modeEqual { draft.quotaText = equalShareText }
+        }
         .onChange(of: quotaIsFocused) { wasFocused, isFocused in
             guard wasFocused, !isFocused, draft.mode == SplitLimits.modeEqual else { return }
-            draft.mode = SplitLimits.modeCustom
             let amount = Decimal.parseAmount(draft.quotaText) ?? 0
+            guard amount != equalShares.first else { draft.quotaText = equalShareText; return }
+            draft.mode = SplitLimits.modeCustom
             draft.quotaText = localizedAmountText(amount)
             for index in draft.participants.indices {
                 draft.participants[index].owedText = localizedAmountText(amount)
