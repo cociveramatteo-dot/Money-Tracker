@@ -52,6 +52,7 @@ import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Occurrence
 import com.bucktrail.android.domain.RecurrenceCalculator
 import com.bucktrail.android.domain.RecurringSeries
+import com.bucktrail.android.domain.SplitConsumers
 import com.bucktrail.android.ui.AppViewModel
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.categoryLabel
@@ -133,13 +134,19 @@ fun RecurringSeriesDetailSheet(
     val c = Bt.colors
     val res = LocalContext.current.resources
     val ledger = data.ledger
-    SheetPage(series?.name.orEmpty(), onClose, trailing = { BarAction(stringResource(R.string.fine), onClose, Modifier.testTag("btn_closeSeries")) }) {
-        if (series == null) {
+    val splitAwareSeries = remember(series?.id, ledger.transactionData, zone, data.splitIndex) {
+        series?.let { selected ->
+            SplitConsumers.habits(ledger.transactionData, zone, data.splitIndex)
+                .firstOrNull { it.id == selected.id }
+        }
+    }
+    SheetPage(splitAwareSeries?.name.orEmpty(), onClose, trailing = { BarAction(stringResource(R.string.fine), onClose, Modifier.testTag("btn_closeSeries")) }) {
+        if (splitAwareSeries == null) {
             EmptyState(SfIcons.forName("arrow.triangle.2.circlepath"), stringResource(R.string.serie_eliminata), stringResource(R.string.tutte_le_occorrenze_di_questo_pagamento))
         } else {
-            RecurringSeriesCard(series, data.prefs.currencyCode, zone, res, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+            RecurringSeriesCard(splitAwareSeries, data.prefs.currencyCode, zone, res, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
             SectionLabel(stringResource(R.string.storico), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-            val rows = series.occurrences.mapNotNull { o -> ledger.transactions.firstOrNull { it.id == o.id } }.sortedForDisplay(zone)
+            val rows = splitAwareSeries.occurrences.mapNotNull { o -> ledger.transactions.firstOrNull { it.id == o.id } }.sortedForDisplay(zone)
             Column(Modifier.fillMaxWidth().background(c.surface)) {
                 rows.forEachIndexed { i, t ->
                     androidx.compose.runtime.key(t.id) {
@@ -169,8 +176,8 @@ fun HabitsPage(
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
     var selectedSeries by remember { mutableStateOf<String?>(null) }
-    val detected = remember(ledger.transactions, zone) {
-        com.bucktrail.android.domain.RecurringSeriesDetector.detect(ledger.transactionData, zone)
+    val detected = remember(ledger.transactions, zone, data.splitIndex) {
+        SplitConsumers.habits(ledger.transactionData, zone, data.splitIndex)
     }
     val trimmed = query.trim()
     val series = detected.filter {

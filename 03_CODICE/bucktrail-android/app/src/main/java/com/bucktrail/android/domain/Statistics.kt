@@ -43,7 +43,7 @@ object Statistics {
         for (t in transactions) {
             if (!valid(t) || t.type != Amounts.TYPE_EXPENSE || YearMonth.from(t.date.atZone(zone)) != month) continue
             val amount = splitIndex.statsAmount(t.id, t.amount)
-            if (amount.compareTo(BigDecimal.ZERO) == 0 && splitIndex.isSplitExpense(t.id)) continue
+            if (amount.compareTo(BigDecimal.ZERO) <= 0 && splitIndex.isSplitExpense(t.id)) continue
             val cur = acc[t.category]
             acc[t.category] = (cur?.first ?: t.categoryIcon) to ((cur?.second ?: BigDecimal.ZERO) + amount)
         }
