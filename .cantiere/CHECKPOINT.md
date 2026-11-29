@@ -1,12 +1,12 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-11-28 12:06 · **Tag:** da creare (`checkpoint-2026-11-28-1206`) · **Ramo:** `redesign-sentiero` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint COMPLETO (ultimo veloce: 2026-11-28 00:59)
+**Data:** 2026-11-29 12:47 · **Tag:** `checkpoint-2026-11-29-1247` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (ultimo completo: 2026-11-28 12:06)
 
 ## Siamo qui
 
-- Sentiero completo e collaudato: S-73a..g e S-73i chiusi (Conti come la Home, data futura = pianificato, sezione «Da confermare» approvata da Matteo). Restano in coda bassa priorità S-73h (icona) e S-73j (2 test cache).
-- Commissione Suprema giro 2: 10/10/10/10/10/10. Test iOS 265/265 + UI 5/5, Android 370/370, lint verde.
-- Prossimo passo: decidere con Matteo il merge di `redesign-sentiero` su `main`. Poi S-80 (mockup S-80m) oppure S-71 import (progetto S-71p).
+- Sentiero completo, collaudato e **unito su `main`** (S-73h/j chiusi). Si lavora da `main`, un ramo nuovo per ogni funzione.
+- L'architetto ha scritto i progetti di 3 funzioni nuove (commit d2746d0), **in attesa delle risposte di Matteo**: S-71 Import (`.cantiere/progetto-s71-import.md`, ~40 h), S-81 Valute estere (`progetto-s81-valute.md`, ~45 h), S-82 Archivio con allegati sincronizzati (`progetto-s82-archivio.md`, ~105 h + fase C ~19 h). Ordine consigliato in DECISIONI 2026-11-29: S-71 → S-80 → S-81 → S-82 → S-60 (banca rinviata da Matteo); una versione di schema per funzione, solo additiva.
+- Pulizia fatta: build Android cancellate (~350 MB). Voci PER-MATTEO chiuse: NotebookLM, TikTok, Android aggiornata; SC-2 tolto su richiesta.
 
 ## Fatto dall'ultimo checkpoint (00:59)
 
@@ -27,14 +27,13 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟢 | iOS 265/265 + 1 live skip, UI 5/5; Android 370/370; lint verde. Lanciare sempre tutto il target (mai `-only-testing` su singole suite) |
-| Guardiano notturno | 🔴 | ultimo rapporto 28/11: solo CORS `cloudflareinsights` sul sito in locale (127.0.0.1). Non riguarda l'app |
-| Pagella (misurata) | 🟡 | 84/100. Codice, sicurezza, lingue 100. Bassi solo sito: robustezza 32, velocità 56 |
-| Lingue allineate | 🟢 | 7 lingue su iOS e Android per le voci nuove (S-73f/g/i, S-70h) |
-| Sicurezza | 🟢 | Zone intoccabili non toccate (`Domain/` solo `ProjectionRules` fuori dal dominio, `Models/`, `Sync/`, `Auth/`, `Intents/`, `Export/`) |
-| Ordine e spazio | 🟡 | 23 GB liberi (soglia 35). Pulizia tmp -38 MB. Build Android rigenerabili ~110 MB ancora presenti (non verificato se cancellate) |
-| Grafo aggiornato | 🟢 | 6816 nodi, 15141 archi, 544 comunità |
-| Documento master | 🟢 | `docs/MoneyTracker.md` v3.31, PDF rigenerato 2026-11-28 12:07 (34 pagine) |
+| Build / test / lint | 🟢 | Nessun codice cambiato dopo l'ultima prova (iOS 267/267, Android 370/370 al 28/11) |
+| Guardiano notturno | 🟡 | 29/11 09:51: 0 errori, 7 avvisi; verde su main dopo il merge della fix S-50g2 |
+| Pagella (misurata) | 🟡 | 94/100 (robustezza 98). Basso solo velocità sito 56 (LCP 4,2 s) |
+| Lingue | 🟢 | invariato |
+| Ordine e spazio | 🟡 | 25 GB liberi (soglia 35). Avvisi di magazzino.py sulla radice Xcode attesi (struttura permessa da REGOLE-PROGETTO) |
+| Grafo | 🟢 | `graphify update .` eseguito |
+| Notebook | 🟢 | 6 fonti registrate, allineato |
 
 ## Bug
 
@@ -55,11 +54,10 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 ## Domani si riparte così
 
-1. Sessione nuova nella cartella del cantiere → «riprendiamo».
-2. Matteo decide il merge di `redesign-sentiero` su `main` (Sentiero completo e collaudato). Non si fa senza il suo ok.
-3. Bassa priorità → Copilot: S-73h. Prompt: «Cantiere /Users/matteo/Desktop/APP/MoneyTracker, ramo redesign-sentiero. Leggi AGENTS.md e .cantiere/PIANO.md e fai SOLO S-73h: la card «Da confermare» mostra l'icona della categoria, le righe normali no. Applica la stessa regola: `resolvedCategorySymbol` su iOS (`TransactionsView.swift:531`, `DashboardView.swift:520`), `resolvedCategoryIcon` su Android. Non cambiare calcoli. Verifica: intero target MoneyTrackerTests verde (mai -only-testing), Android assembleDebug lintDebug testDebugUnitTest verdi. Non toccare Domain/, Models/, Sync/, Auth/, Intents/, Export/ né MoneyTracker.xcscheme. Segna [~] in PIANO, scrivi CONSEGNA e una riga DIARIO, committa solo i tuoi file con "[impresa] … (S-73h)".»
-4. Bassa priorità → Copilot: S-73j. Prompt: «Cantiere /Users/matteo/Desktop/APP/MoneyTracker, ramo redesign-sentiero. Leggi AGENTS.md e .cantiere/PIANO.md e fai SOLO S-73j, solo test nuovi, nessun codice di produzione: (1) in ProjectionAndOverdueCacheTests il controllo dopo la conferma (880 prima e dopo) deve usare un caso in cui il valore atteso cambia; (2) test FilteredCache che cambia categoria e importo min/max con la stessa cache. Verifica: intero target MoneyTrackerTests verde (mai -only-testing). Segna [~] in PIANO, scrivi CONSEGNA e una riga DIARIO, committa solo i tuoi file con "[impresa] … (S-73j)".»
-5. Poi collaudatore su S-73h e S-73j. Dopo il merge (con ok di Matteo): S-80m (mockup S-80, Antigravity) oppure S-71p (progetto import, architetto).
+1. Sessione nuova → «riprendiamo».
+2. Matteo risponde alle domande dei 3 progetti (riassunto nella chat del 29/11; dettagli nella sezione «Domande per Matteo» di ogni file). Basta «tutto come consigliato» o le eccezioni.
+3. Dopo l'ok: S-71 (prima S-71a export v2 → Copilot, poi il resto → Antigravity) su ramo da `main`. Il capocantiere prepara i prompt.
+4. Poi S-80m (mockup spese divise) → Antigravity.
 
 ## Cose che deve fare Matteo
 
