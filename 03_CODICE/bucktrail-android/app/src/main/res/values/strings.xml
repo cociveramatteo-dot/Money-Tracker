@@ -591,4 +591,89 @@
     <string name="nessuna_serie_programmata_mese" formatted="false">Nessuna serie programmata in questo mese.</string>
     <string name="da_confermare" formatted="false">Da confermare</string>
     <string name="importato" formatted="false">Importato</string>
+
+    <!-- Import dati · S-71f -->
+    <string name="import_err_csv_only_add" formatted="false">Con un file CSV puoi solo aggiungere ai dati esistenti.</string>
+    <string name="import_err_file_unreadable" formatted="false">Non è stato possibile aprire il file.</string>
+    <string name="import_err_generic" formatted="false">Qualcosa è andato storto. Nulla è cambiato.</string>
+    <string name="import_err_file_too_large" formatted="false">Il file è troppo grande (massimo 50 MB).</string>
+    <string name="import_err_too_many_rows" formatted="false">Il file ha troppe righe (massimo 200.000).</string>
+    <string name="import_err_future_version" formatted="false">Il file viene da una versione più recente dell\'app: aggiorna l\'app e riprova.</string>
+    <string name="import_err_unreadable_format" formatted="false">File non leggibile: serve un backup JSON o un CSV esportato da quest\'app. Nulla è cambiato.</string>
+    <string name="import_err_demo_mode" formatted="false">Importazione non disponibile in modalità demo.</string>
+    <string name="import_err_volatile_store" formatted="false">Importazione non disponibile: l\'archivio dei dati non si è aperto correttamente. Riavvia l\'app.</string>
+    <string name="import_err_e2e_locked" formatted="false">Importazione non disponibile: prima sblocca la Protezione avanzata.</string>
+    <string name="import_err_e2e_transition" formatted="false">Importazione non disponibile mentre la Protezione avanzata si attiva o si disattiva. Riprova al termine.</string>
+    <string name="import_err_account_closing" formatted="false">Importazione non disponibile durante la chiusura dell\'account.</string>
+    <string name="import_err_sync_timeout" formatted="false">Sincronizzazione in corso. Riprova tra poco.</string>
+    <string name="import_err_already_in_progress" formatted="false">C\'è già un\'importazione in corso.</string>
+    <string name="import_err_insufficient_disk" formatted="false">Serve spazio per la copia di sicurezza: libera spazio sul telefono e riprova.</string>
+    <string name="import_err_backup_write" formatted="false">Non è stato possibile creare la copia di sicurezza. Nulla è cambiato.</string>
+    <string name="import_err_backup_missing" formatted="false">La copia di sicurezza non è più disponibile: impossibile annullare.</string>
+    <string name="import_err_persistence" formatted="false">Salvataggio non riuscito. Nulla è cambiato.</string>
+    <string name="import_err_no_undo" formatted="false">Nessuna importazione recente da annullare.</string>
+    <string name="import_err_undo_expired" formatted="false">Sono passati più di 7 giorni: l\'importazione non si può più annullare.</string>
+    <string name="import_undo_done" formatted="false">Importazione annullata.</string>
+    <string name="import_undo_add_msg">Verranno eliminati i dati aggiunti con l\'importazione del %1$s.</string>
+    <string name="import_undo_add_unlinked_note" formatted="false">I movimenti creati dopo su un conto importato resteranno senza conto.</string>
+    <string name="import_undo_replace_msg">I dati torneranno com\'erano prima dell\'importazione del %1$s.</string>
+    <string name="import_undo_replace_loss_note" formatted="false">Tutto ciò che hai creato o modificato dopo l\'importazione andrà perso. Prima facciamo una copia di sicurezza automatica.</string>
+    <string name="import_replace_confirm_count">Elementi che verranno eliminati: %1$d. Prima facciamo una copia di sicurezza.</string>
+    <string name="import_replace_confirm_cloud" formatted="false">La sostituzione vale anche sul cloud e sugli altri dispositivi.</string>
+    <string name="import_banner_nothing" formatted="false">Niente da importare: era già tutto presente.</string>
+    <string name="import_warn_legacy" formatted="false">File di una versione precedente: ricorrenze, colori dei conti e collegamenti dei trasferimenti potrebbero non essere completi.</string>
+    <string name="import_warn_future_features" formatted="false">Alcuni dati di funzioni più nuove non verranno importati.</string>
+    <string name="import_warn_attachments" formatted="false">Gli allegati non sono nel file.</string>
+    <string name="import_warn_different_account">Il file viene da un altro account (%1$s).</string>
+    <string name="import_warn_different_currency">File in %1$s, l\'app usa %2$s: nessuna conversione.</string>
+    <string name="import_warn_ambiguous_account">Più conti si chiamano «%1$s»: i movimenti vanno al primo.</string>
+    <string name="import_warn_orphan_transfer">Trasferimento «%1$s» incompleto: importato come movimento singolo.</string>
+    <string name="import_section_desc" formatted="false">Importa un backup JSON o un CSV esportato da quest\'app. Prima di cambiare qualcosa vedrai un\'anteprima.</string>
+    <string name="import_btn_pick" formatted="false">Importa dati…</string>
+    <string name="import_undo_last_row">Annulla ultima importazione (%1$s)</string>
+    <string name="import_undoing" formatted="false">Annullamento in corso…</string>
+    <string name="import_undo_dialog_title" formatted="false">Annullare l\'importazione?</string>
+    <string name="import_undo_dialog_confirm" formatted="false">Annulla importazione</string>
+    <string name="import_back" formatted="false">Indietro</string>
+    <string name="import_section_title" formatted="false">Importazione dati</string>
+    <string name="import_sheet_title" formatted="false">Importa dati</string>
+    <string name="import_replace_dialog_title" formatted="false">Sostituire tutti i dati?</string>
+    <string name="import_mode_replace" formatted="false">Sostituisci tutto</string>
+    <string name="import_reading" formatted="false">Lettura del file…</string>
+    <string name="import_applying" formatted="false">Importazione in corso…</string>
+    <string name="import_dont_close" formatted="false">Non chiudere l\'app.</string>
+    <string name="import_format_v2" formatted="false">Backup completo</string>
+    <string name="import_format_v1" formatted="false">Backup di una versione precedente</string>
+    <string name="import_format_csv" formatted="false">File CSV</string>
+    <string name="import_what_to_do" formatted="false">Cosa vuoi fare?</string>
+    <string name="import_mode_add" formatted="false">Aggiungi ai dati esistenti</string>
+    <string name="import_mode_replace_sub" formatted="false">Anche sul cloud e sugli altri dispositivi</string>
+    <string name="import_incoming" formatted="false">Entreranno</string>
+    <string name="import_skipped" formatted="false">Saltati</string>
+    <string name="import_already_present" formatted="false">Già presenti</string>
+    <string name="import_possible_duplicates" formatted="false">Possibili doppioni</string>
+    <string name="import_toggle_duplicates" formatted="false">Importa comunque i possibili doppioni</string>
+    <string name="import_invalid_rows" formatted="false">Non validi</string>
+    <string name="import_details" formatted="false">Dettagli</string>
+    <string name="import_nothing_to_import" formatted="false">Niente da importare</string>
+    <string name="import_cta_generic" formatted="false">Importa</string>
+    <string name="import_create_new_account" formatted="false">Crea nuovo</string>
+    <string name="import_no_account_tx" formatted="false">Movimenti senza conto</string>
+    <string name="import_will_delete" formatted="false">Verranno eliminati</string>
+    <string name="import_view_deletions" formatted="false">Vedi</string>
+    <string name="import_no_new_data" formatted="false">Nessun dato nuovo da importare.</string>
+    <string name="import_copied" formatted="false">Copiato</string>
+    <string name="import_copy_details" formatted="false">Copia dettagli</string>
+    <plurals name="import_cta_transactions">
+        <item quantity="one">Importa %1$d movimento</item>
+        <item quantity="other">Importa %1$d movimenti</item>
+    </plurals>
+    <plurals name="import_banner_imported">
+        <item quantity="one">Importato %1$d movimento</item>
+        <item quantity="other">Importati %1$d movimenti</item>
+    </plurals>
+    <plurals name="import_undo_modified_tx">
+        <item quantity="one">%1$d movimento importato è stato modificato: verrà eliminato comunque.</item>
+        <item quantity="other">%1$d movimenti importati sono stati modificati: verranno eliminati comunque.</item>
+    </plurals>
 </resources>

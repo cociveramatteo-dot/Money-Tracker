@@ -318,8 +318,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setDemoMode(enabled: Boolean) = viewModelScope.launch { application.setDemoMode(enabled) }
 
-    // Esportazioni: file temporanei in cache, condivisi col foglio di sistema
+    // Esportazioni e import dati: file temporanei in cache, condivisi col foglio di sistema
     private val res get() = application.resources
+
+    val importFlow: ImportFlowModel by lazy {
+        ImportFlowModel(
+            applier = application.importApplier,
+            scope = viewModelScope,
+            strings = ResourcesImportStrings(application.resources),
+            userEmail = { session.value?.email },
+            currencyCode = { data.value.prefs.currencyCode },
+        )
+    }
 
     suspend fun exportCsv(): java.io.File = withContext(Dispatchers.Default) {
         val ledger = repository.snapshot()
