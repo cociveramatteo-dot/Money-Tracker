@@ -52,6 +52,10 @@
 - `02_RISORSE/lavorate/fuori-git/parita-android-2026-11-23/` — screenshot di parità iOS↔Android del 2026-11-23 (114 MB, fuori da git, magazzino). Già spostata: `99_DA_SMISTARE/` è vuota
 - `02_RISORSE/lavorate/screenshot-app-iphone/` — doppione di `screenshot-app/` (stessi 13 file): da decidere se eliminarlo (non cancellato). Doppioni del manuale in `social-manuale-versioni/` e `non-committati-2026-11-18/`: stesso caso
 
+- `01_PROGETTO/research_notes/Collegamento banche senza canone/` — ricerca approvata su collegamento banche senza canone: aggregatori, alternative no PSD2, chiave utente, regole e licenze (git). Rapporto in `01_PROGETTO/reports/Collegamento banche senza canone.md` (git)
+- `01_PROGETTO/research_notes/Notifiche banche italiane/notifiche_banche.md` — ricerca sulle notifiche delle banche italiane, base per le spese automatiche S-83 (git)
+- `02_RISORSE/lavorate/screenshot-collaudi/2026-11-30/` — screenshot dei task S-80n, S-80p, S-80p1 (chiusi e uniti, ~15 MB, fuori da git, magazzino): `s80n/`, `s80p/`, `s80p1/`. Spostati da `.cantiere/tmp/` il 2026-11-30
+
 ## Social · backup novembre 2026
 
 - Export dei Post-3–42: Google Drive → «Da postare». Istruzioni e grafiche sorgenti testuali in Git sotto `SOCIAL/`.
