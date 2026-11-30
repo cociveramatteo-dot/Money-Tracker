@@ -154,11 +154,13 @@ object SfIcons {
             "chevron.up" to Icons.Outlined.KeyboardArrowUp, "chevron.down" to Icons.Outlined.KeyboardArrowDown,
             "arrow.right" to Icons.AutoMirrored.Outlined.ArrowForward, "arrowtriangle.down.fill" to Icons.Filled.ArrowDropDown, "arrow.up" to Icons.Outlined.ArrowUpward, "arrow.down" to Icons.Outlined.ArrowDownward,
             "person.circle" to Icons.Outlined.AccountCircle, "plus.circle" to Icons.Outlined.AddCircleOutline,
-            "pencil.circle" to Icons.Outlined.Edit, "circle" to Icons.Outlined.RadioButtonUnchecked, "line.3.horizontal" to Icons.Outlined.DragHandle, "creditcard.tab" to Icons.Outlined.CreditCard, "rectangle.portrait.and.arrow.right" to Icons.AutoMirrored.Outlined.Logout,
+            "pencil.circle" to Icons.Outlined.Edit, "circle" to Icons.Outlined.RadioButtonUnchecked, "largecircle.fill.circle" to Icons.Outlined.RadioButtonChecked,
+            "exclamationmark.triangle.fill" to Icons.Filled.Warning, "exclamationmark.circle.fill" to Icons.Filled.Error,
+            "line.3.horizontal" to Icons.Outlined.DragHandle, "creditcard.tab" to Icons.Outlined.CreditCard, "rectangle.portrait.and.arrow.right" to Icons.AutoMirrored.Outlined.Logout,
             // spese divise (S-80n)
             "person.2.fill" to Icons.Filled.Group, "person.2" to Icons.Outlined.Group,
             "arrow.uturn.down" to Icons.Outlined.UTurnLeft, "arrow.counterclockwise" to Icons.Outlined.Replay,
-            "exclamationmark.triangle.fill" to Icons.Filled.Warning, "calendar" to Icons.Outlined.CalendarToday,
+            "calendar" to Icons.Outlined.CalendarToday,
         )
     }
 

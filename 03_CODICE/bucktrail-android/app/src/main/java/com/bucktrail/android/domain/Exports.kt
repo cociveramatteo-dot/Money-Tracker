@@ -58,24 +58,47 @@ object PrettyJson {
     /** Numero già formattato (nessuna virgolette). */
     class Num(val text: String)
 
-    fun write(value: Any?, indent: Int = 0): String = when (value) {
-        null -> "null"
-        is Boolean -> value.toString()
-        is Num -> value.text
-        is String -> quote(value)
-        is Map<*, *> -> if (value.isEmpty()) "{\n${"  ".repeat(indent)}}" else {
-            val pad = "  ".repeat(indent + 1)
-            value.entries.sortedBy { it.key as String }.joinToString(",\n", "{\n", "\n${"  ".repeat(indent)}}") { "$pad${quote(it.key as String)} : ${write(it.value, indent + 1)}" }
+    fun write(value: Any?, indent: Int = 0): String = buildString { writeTo(this, value, indent) }
+
+    /** Stesso testo di [write], scritto un pezzo alla volta su [out] (file grandi senza costruire tutta la stringa). */
+    fun writeTo(out: Appendable, value: Any?, indent: Int = 0) {
+        when (value) {
+            null -> out.append("null")
+            is Boolean -> out.append(value.toString())
+            is Num -> out.append(value.text)
+            is String -> appendQuoted(out, value)
+            is Map<*, *> -> if (value.isEmpty()) {
+                out.append("{\n").append("  ".repeat(indent)).append('}')
+            } else {
+                val pad = "  ".repeat(indent + 1)
+                out.append("{\n")
+                value.entries.sortedBy { it.key as String }.forEachIndexed { index, entry ->
+                    if (index > 0) out.append(",\n")
+                    out.append(pad)
+                    appendQuoted(out, entry.key as String)
+                    out.append(" : ")
+                    writeTo(out, entry.value, indent + 1)
+                }
+                out.append('\n').append("  ".repeat(indent)).append('}')
+            }
+            is List<*> -> if (value.isEmpty()) {
+                out.append("[\n").append("  ".repeat(indent)).append(']')
+            } else {
+                val pad = "  ".repeat(indent + 1)
+                out.append("[\n")
+                value.forEachIndexed { index, item ->
+                    if (index > 0) out.append(",\n")
+                    out.append(pad)
+                    writeTo(out, item, indent + 1)
+                }
+                out.append('\n').append("  ".repeat(indent)).append(']')
+            }
+            else -> appendQuoted(out, value.toString())
         }
-        is List<*> -> if (value.isEmpty()) "[\n${"  ".repeat(indent)}]" else {
-            val pad = "  ".repeat(indent + 1)
-            value.joinToString(",\n", "[\n", "\n${"  ".repeat(indent)}]") { "$pad${write(it, indent + 1)}" }
-        }
-        else -> quote(value.toString())
     }
 
-    private fun quote(s: String): String {
-        val sb = StringBuilder("\"")
+    private fun appendQuoted(sb: Appendable, s: String) {
+        sb.append('"')
         for (ch in s) when (ch) {
             '"' -> sb.append("\\\"")
             '\\' -> sb.append("\\\\")
@@ -87,6 +110,6 @@ object PrettyJson {
             '\u000C' -> sb.append("\\f")
             else -> if (ch < ' ') sb.append(String.format("\\u%04x", ch.code)) else sb.append(ch)
         }
-        return sb.append('"').toString()
+        sb.append('"')
     }
 }

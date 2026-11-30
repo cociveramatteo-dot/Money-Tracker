@@ -1,0 +1,51 @@
+{
+  "accounts": [
+    {
+      "createdAt": "2026-01-01T09:00:00Z",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "initialBalance": 2000,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Fineco",
+      "type": "Conto Bancario"
+    }
+  ],
+  "budgets": [
+    {
+      "accountName": "Fineco",
+      "category": "Cibo",
+      "id": "30000000-0000-4000-8000-000000000001",
+      "month": 11,
+      "monthlyLimit": 300,
+      "year": 2026
+    }
+  ],
+  "exportedAt": "2026-11-20T14:30:00Z",
+  "goals": [
+    {
+      "currentAmount": 250,
+      "deadline": "2027-06-01T00:00:00Z",
+      "id": "40000000-0000-4000-8000-000000000001",
+      "isCompleted": false,
+      "name": "Bici nuova",
+      "targetAmount": 800
+    }
+  ],
+  "transactions": [
+    {
+      "accountName": "Fineco",
+      "amount": 18.5,
+      "category": "Cibo",
+      "createdAt": "2026-11-19T20:05:00Z",
+      "date": "2026-11-19T20:00:00Z",
+      "id": "20000000-0000-4000-8000-000000000001",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "Pizza",
+      "notes": "Con amici",
+      "type": "Uscita"
+    }
+  ],
+  "userEmail": "ios-v1@example.test"
+}

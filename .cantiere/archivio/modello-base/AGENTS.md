@@ -1,20 +1,21 @@
-# REGOLAMENTO DI CANTIERE — MoneyTracker
+# REGOLAMENTO DI CANTIERE — {{NOME_PROGETTO}}
 
 > Lo leggono TUTTI: Claude Code, Antigravity, Codex, Copilot, subagenti, consulenti. È corto apposta (viene caricato
 > a ogni sessione): i dettagli stanno nelle skill (`.agents/skills/`), da aprire solo quando servono.
 
 ## 1. Il progetto
-- **Nome:** MoneyTracker
-- **Committente:** Matteo (l'app è sua, nessun cliente esterno) · **Chi approva:** Matteo
-- **Obiettivo:** applicare a tutta l'app il redesign grafico «Sentiero» (`02_RISORSE/originali/bucktrail-redesign/DESIGN_HANDOFF.md`). Restyling **solo visivo**: nessuna funzione sparisce, nessun calcolo cambia (unica eccezione: rimozione del tour, step 0)
-- **Stack:** app iOS nativa SwiftUI + SwiftData, auth e sync Supabase, 7 lingue (it, en, de, es, fr, ja, zh-Hans). Non è un sito web
-- **Hosting:** nessuno (app iOS). Nessuna pubblicazione App Store/TestFlight senza l'ok di Matteo
-- **Skill in più dallo scaffale:** `frontend-design` (direzione grafica: l'handoff vince sempre)
-- **Vincoli non negoziabili:** `.cantiere/REGOLE-PROGETTO.md` è prioritario e vale per tutti (struttura cartelle, Commissione Suprema, documento master `docs/MoneyTracker.md`, workflow di checkpoint, regole SOCIAL). Zone intoccabili: Models/Persistence, Domain/ (salvo l'aggiunta pura dello step 4), Sync/, Auth/, Intents/, Export/, Formatting/, notifiche, ricorrenze, test esistenti. Lavoro solo sul ramo `redesign-sentiero`; merge su `main` solo con l'ok di Matteo. Mai `preferredColorScheme` né colori non adattivi. Brief completo: `02_RISORSE/originali/bucktrail-redesign/BRIEF_CANTIERE.md`
+- **Nome:** {{NOME_PROGETTO}}
+- **Committente:** [DA COMPILARE] · **Chi approva:** [DA COMPILARE]
+- **Obiettivo:** [DA COMPILARE]
+- **Stack:** [DA COMPILARE] (standard dell'azienda: HTML/CSS/JS statico, niente framework se non serve)
+- **Hosting:** [DA COMPILARE] (standard: GitHub Pages. Netlify o altro solo se servono redirect 301, moduli,
+  intestazioni o anteprime: lo propone il capocantiere all'avvio e si scrive qui con il motivo)
+- **Skill in più dallo scaffale:** [nessuna] (skill `attrezza`)
+- **Vincoli non negoziabili:** [DA COMPILARE]
 - **Regole specifiche del progetto:** `.cantiere/REGOLE-PROGETTO.md` — da leggere SEMPRE, valgono per TUTTI gli strumenti
-- **Sito online / anteprima:** nessuno (simulatore Xcode) · **Repository GitHub:** https://github.com/cociveramatteo-dot/Money-Tracker (`origin`)
-- **Notebook NotebookLM (bibliotecario):** «MoneyTracker App» (già esistente, da riusare; aggiungere `DESIGN_HANDOFF.md` come fonte)
-- **Magazzino:** `~/Library/CloudStorage/GoogleDrive-cociveramatteo@gmail.com/Il mio Drive/MAGAZZINO/CANTIERI/moneytracker`
+- **Sito online / anteprima:** [DA COMPILARE] · **Repository GitHub:** [DA COMPILARE]
+- **Notebook NotebookLM (bibliotecario):** [DA COMPILARE: link]
+- **Magazzino:** `{{MAGAZZINO_CANTIERE}}`
 
 ## 2. La squadra
 | Ruolo | Chi | Quando |
@@ -22,8 +23,8 @@
 | **Direttore dei lavori** | Matteo | decide, assegna, approva: ultima parola |
 | **Capocantiere** | Claude Code (Sonnet) | coordina, smista, controlla, checkpoint. Non esegue lavori lunghi |
 | **Architetto** | subagente `architetto` (Opus) | piani, scelte tecniche, bug difficili. Si chiama poco |
-| **Impresa principale** | **Antigravity** — ⏸ **NON DISPONIBILE fino al 2026-11-20** (Matteo, 2026-11-14): non assegnargli né proporgli nulla, i suoi lavori vanno a Codex; poi torna principale (Gemini: Flash col piano gratuito, modelli più forti con AI Pro) | implementazione, grafica, CSS, refactor, test nel browser, Lighthouse |
-| **Seconda impresa** | **Codex** | logica JS, script, contenuti; riserva quando Antigravity è senza quota (abbonamento fino al 9/12 circa); **fino al 2026-11-20 fa anche le mansioni di Antigravity** |
+| **Impresa principale** | **Antigravity** (Gemini: Flash col piano gratuito, modelli più forti con AI Pro) | implementazione, grafica, CSS, refactor, test nel browser, Lighthouse |
+| **Seconda impresa** | **Codex** | logica JS, script, contenuti; riserva quando Antigravity è senza quota (abbonamento fino al 9/12 circa) |
 | **Terza impresa** | **GitHub Copilot** (CLI `copilot`, Copilot Fusion: sceglie il modello da solo) | task piccoli e medi già descritti, correzioni del guardiano, logica JS; 200 crediti al mese (~1,5 per task piccolo) |
 | **Operaio** | subagente `operaio` (Sonnet) | riserva: task piccoli o urgenti dentro Claude Code |
 | **Redattore** | subagente `redattore` (Sonnet) o Gemini | testi, traduzioni, SEO, messaggi al cliente |
@@ -55,13 +56,33 @@ Regola d'oro: **chi costa di più pensa, chi costa meno esegue.** Albo e assunzi
 | "assumi …" | `assumi` |
 | "chiudi il turno" · "salva e chiudi" | §4 Fine turno |
 
-## 4. Turni (uno alla volta, sempre)
-**Inizio turno**
+## 4. Turni e lavoro in parallelo (reparti + «riunione»)
+Si lavora come un'azienda a reparti: **più IA anche contemporaneamente (3–5)** se i lavori sono indipendenti.
+- **Una cartella a testa.** Nella cartella principale lavora un solo esecutore alla volta (di solito il capocantiere).
+  Ogni altro esecutore (impresa o subagente) lavora in un `git worktree` suo, su un ramo suo, creato dal capocantiere:
+  `git worktree add ../<cantiere>-<lavoro> -b <ramo> <ramo-di-partenza>`. Mai due esecutori nella stessa cartella.
+- **Mai interferire.** Ognuno tocca solo la sua cartella e i file del suo task; le altre si leggono soltanto.
+- **Ognuno verifica il suo pezzo** (build e test) prima di consegnare.
+- **«Riunione» (merge)**: la fa il capocantiere appena possibile (skill `checkpoint` fase 0 o quando un lavoro è finito):
+  porta i lavori finiti nel ramo comune uno alla volta (cherry-pick o merge), risolve i conflitti, rifà build e test
+  dell'insieme, registra in PIANO/DIARIO e rimuove la cartella (`git worktree remove`). Se un lavoro non funziona resta nel suo ramo.
+- **Mappa dei reparti**: il capocantiere la tiene in `.cantiere/STATO.md` (cartella · ramo · task · esecutore · stato)
+  e la mostra a Matteo nel cartellino.
+
+**Inizio turno — nella cartella principale**
 1. Leggi `.cantiere/STATO.md`. Se `In turno` non è `nessuno` → FERMATI e avvisa Matteo.
 2. Scrivi in STATO.md ruolo/strumento e ora (`date "+%Y-%m-%d %H:%M"`).
 3. **Lettura a strati** (§5): non leggere altro finché non serve.
 
-**Fine turno** (vale per OGNI turno, anche un collaudo di un minuto: ciò che non è nei file non è successo)
+**Inizio turno — in una cartella clonata (worktree)**
+1. Controlla di essere nella cartella e sul ramo scritti nel prompt (`pwd`, `git branch --show-current`). Se no → FERMATI.
+2. Non scrivere STATO.md: la mappa la tiene il capocantiere. Poi lettura a strati (§5).
+
+**Fine turno — in una cartella clonata (worktree)**: build e test del tuo pezzo; commit SOLO dei file del lavoro sul tuo
+ramo (`git add <file> && git commit -m "[ruolo] cosa (T-xxx)"`); **NON** toccare PIANO/STATO/DIARIO/CONSEGNA e **niente push**
+(salvo ordine del capocantiere). Cartellino con in più `📂 Cartella · ramo · commit` e l'esito di build/test: registra tutto il capocantiere alla riunione.
+
+**Fine turno — nella cartella principale** (vale per OGNI turno, anche un collaudo di un minuto: ciò che non è nei file non è successo)
 1. Ora vera: `date "+%Y-%m-%d %H:%M"` (mai inventarla o lasciare "xx").
 2. Una riga in `.cantiere/DIARIO.md`: `| AAAA-MM-GG HH:MM | ruolo (strumento · modello) | task | fatto | aperto |`
 3. Riscrivi `.cantiere/CONSEGNA.md` · aggiorna `.cantiere/PIANO.md` · STATO: `In turno: nessuno`

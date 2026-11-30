@@ -191,5 +191,53 @@
 			<string>%2$d reimbursements</string>
 		</dict>
 	</dict>
+	<key>%lld movimenti importati sono stati modificati: verranno eliminati comunque.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld imported transaction has been edited: it will be deleted anyway.</string>
+			<key>other</key>
+			<string>%lld imported transactions have been edited: they will be deleted anyway.</string>
+		</dict>
+	</dict>
+	<key>Importa %lld movimenti</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Import %lld transaction</string>
+			<key>other</key>
+			<string>Import %lld transactions</string>
+		</dict>
+	</dict>
+	<key>Importati %lld movimenti</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Imported %lld transaction</string>
+			<key>other</key>
+			<string>Imported %lld transactions</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

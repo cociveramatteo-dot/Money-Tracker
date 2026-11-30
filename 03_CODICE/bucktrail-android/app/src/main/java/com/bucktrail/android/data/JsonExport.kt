@@ -9,7 +9,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 /**
- * Export completo del profilo (§5.6, GDPR art. 20): conti, movimenti, budget e obiettivi; non include regole né categorie.
+ * Export del profilo: build mantiene il formato precedente; buildV2 include tutti i dati esportabili.
  * S-80o: `splits` e `splitPayments` (stesso formato di iOS `SplitExport.swift`) solo se non vuoti → file identico per chi non li usa.
  */
 object JsonExport {
@@ -23,28 +23,164 @@ object JsonExport {
         accounts: List<AccountEntity>, transactions: List<TransactionEntity>, budgets: List<BudgetEntity>, goals: List<GoalEntity>,
         exportedAt: Instant, userEmail: String? = null,
         splits: List<SplitEntity> = emptyList(), splitPayments: List<SplitPaymentEntity> = emptyList(),
+    ): String = serialize(
+        accounts, transactions, budgets, goals, emptyList(), emptyList(), exportedAt, userEmail, null, includeV2 = false,
+        splits, splitPayments,
+    )
+
+    fun buildV2(
+        accounts: List<AccountEntity>,
+        transactions: List<TransactionEntity>,
+        budgets: List<BudgetEntity>,
+        goals: List<GoalEntity>,
+        categories: List<CategoryEntity>,
+        recurringRules: List<RecurringRuleEntity>,
+        exportedAt: Instant,
+        userEmail: String?,
+        currencyCode: String,
+    ): String = serialize(
+        accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2 = true,
+        emptyList(), emptyList(),
+    )
+
+    /**
+     * Stesso testo di [buildV2], scritto un pezzo alla volta su [out]: i movimenti vengono convertiti uno per volta,
+     * così un backup di centinaia di migliaia di movimenti non deve stare tutto in memoria (S-71s2).
+     */
+    fun writeV2(
+        out: Appendable,
+        accounts: List<AccountEntity>,
+        transactions: List<TransactionEntity>,
+        budgets: List<BudgetEntity>,
+        goals: List<GoalEntity>,
+        categories: List<CategoryEntity>,
+        recurringRules: List<RecurringRuleEntity>,
+        exportedAt: Instant,
+        userEmail: String?,
+        currencyCode: String,
+    ) = serializeTo(
+        out, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2 = true,
+        emptyList(), emptyList(),
+    )
+
+    private fun serialize(
+        accounts: List<AccountEntity>,
+        transactions: List<TransactionEntity>,
+        budgets: List<BudgetEntity>,
+        goals: List<GoalEntity>,
+        categories: List<CategoryEntity>,
+        recurringRules: List<RecurringRuleEntity>,
+        exportedAt: Instant,
+        userEmail: String?,
+        currencyCode: String?,
+        includeV2: Boolean,
+        splits: List<SplitEntity>,
+        splitPayments: List<SplitPaymentEntity>,
     ): String {
-        val names = accounts.associate { it.id to it.name }
+        // Prima si conta la lunghezza, poi si scrive in un buffer della misura esatta: con molti movimenti
+        // evita le copie del buffer che cresce (fino a 2-3 volte la memoria del testo finale).
+        val counter = CharCounter()
+        serializeTo(counter, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2, splits, splitPayments)
+        val out = StringBuilder(counter.count)
+        serializeTo(out, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2, splits, splitPayments)
+        return out.toString()
+    }
+
+    /** Conta i caratteri scritti senza conservarli. */
+    private class CharCounter : Appendable {
+        var count = 0
+            private set
+
+        override fun append(csq: CharSequence?): Appendable = apply { count = Math.addExact(count, (csq ?: "null").length) }
+        override fun append(csq: CharSequence?, start: Int, end: Int): Appendable = apply { count = Math.addExact(count, end - start) }
+        override fun append(c: Char): Appendable = apply { count = Math.addExact(count, 1) }
+    }
+
+    /** Lista di sola lettura che converte ogni elemento solo quando viene letto (nessuna copia di tutta la lista). */
+    private fun <T, R> List<T>.lazyMap(transform: (T) -> R): List<R> = object : AbstractList<R>() {
+        override val size: Int get() = this@lazyMap.size
+        override fun get(index: Int): R = transform(this@lazyMap[index])
+    }
+
+    private fun serializeTo(
+        out: Appendable,
+        accounts: List<AccountEntity>,
+        transactions: List<TransactionEntity>,
+        budgets: List<BudgetEntity>,
+        goals: List<GoalEntity>,
+        categories: List<CategoryEntity>,
+        recurringRules: List<RecurringRuleEntity>,
+        exportedAt: Instant,
+        userEmail: String?,
+        currencyCode: String?,
+        includeV2: Boolean,
+        splits: List<SplitEntity>,
+        splitPayments: List<SplitPaymentEntity>,
+    ) {
+        val orderedAccounts = if (includeV2) {
+            accounts.sortedWith(compareBy<AccountEntity> { it.createdAt }.thenBy { it.id })
+        } else {
+            accounts
+        }
+        val names = orderedAccounts.associate { it.id to it.name }
         fun Map<String, Any?>.dropNull() = filterValues { it != null }
-        val root = mapOf(
+        val root = mutableMapOf<String, Any?>(
             "exportedAt" to exportedAt.truncatedTo(ChronoUnit.SECONDS).toString(),
             "userEmail" to userEmail,
-            "accounts" to accounts.map {
-                mapOf("id" to id(it.id), "name" to it.name, "type" to it.type, "initialBalance" to money(it.initialBalanceCents),
-                    "isArchived" to it.isArchived, "isExcludedFromTotal" to it.isExcludedFromTotal, "createdAt" to iso(it.createdAt))
+            "accounts" to orderedAccounts.mapIndexed { index, account ->
+                val fields = mutableMapOf<String, Any?>(
+                    "id" to id(account.id), "name" to account.name, "type" to account.type,
+                    "initialBalance" to money(account.initialBalanceCents), "isArchived" to account.isArchived,
+                    "isExcludedFromTotal" to account.isExcludedFromTotal, "createdAt" to iso(account.createdAt),
+                )
+                if (includeV2) {
+                    fields["colorHex"] = account.colorHex
+                    fields["sortOrder"] = Num("$index")
+                }
+                fields.dropNull()
             },
-            "transactions" to transactions.map {
-                mapOf("id" to id(it.id), "name" to it.name, "type" to it.type, "category" to it.category, "notes" to it.notes,
-                    "amount" to money(it.amountCents), "date" to iso(it.date), "createdAt" to iso(it.createdAt), "isDone" to it.isDone,
-                    "isFixed" to it.isFixed, "isTransfer" to it.isTransfer, "accountName" to it.accountId?.let { a -> names[a] }).dropNull()
+            "transactions" to transactions.lazyMap { transaction ->
+                val fields = mutableMapOf<String, Any?>(
+                    "id" to id(transaction.id), "name" to transaction.name, "type" to transaction.type,
+                    "category" to transaction.category, "notes" to transaction.notes,
+                    "amount" to money(transaction.amountCents), "date" to iso(transaction.date),
+                    "createdAt" to iso(transaction.createdAt), "isDone" to transaction.isDone,
+                    "isFixed" to transaction.isFixed, "isTransfer" to transaction.isTransfer,
+                    "accountName" to transaction.accountId?.let { accountId -> names[accountId] },
+                )
+                if (includeV2) {
+                    fields["accountId"] = transaction.accountId?.let(::id)
+                    fields["categoryIcon"] = transaction.categoryIcon
+                    fields["transferGroupId"] = transaction.transferGroupId.uppercase()
+                    fields["recurringFrequency"] = transaction.recurringFrequency
+                    fields["templateId"] = transaction.templateId.uppercase()
+                }
+                fields.dropNull()
             },
-            "budgets" to budgets.map {
-                mapOf("id" to id(it.id), "category" to it.category, "monthlyLimit" to money(it.monthlyLimitCents), "month" to Num("${it.month}"),
-                    "year" to Num("${it.year}"), "accountName" to it.accountId?.let { a -> names[a] }).dropNull()
+            "budgets" to budgets.map { budget ->
+                val fields = mutableMapOf<String, Any?>(
+                    "id" to id(budget.id), "category" to budget.category,
+                    "monthlyLimit" to money(budget.monthlyLimitCents), "month" to Num("${budget.month}"),
+                    "year" to Num("${budget.year}"), "accountName" to budget.accountId?.let { accountId -> names[accountId] },
+                )
+                if (includeV2) {
+                    fields["accountId"] = budget.accountId?.let(::id)
+                    fields["categoryIcon"] = budget.categoryIcon
+                    fields["createdAt"] = iso(budget.createdAt)
+                }
+                fields.dropNull()
             },
-            "goals" to goals.map {
-                mapOf("id" to id(it.id), "name" to it.name, "targetAmount" to money(it.targetCents), "currentAmount" to money(it.currentCents),
-                    "deadline" to it.deadline?.let(::iso), "isCompleted" to it.isCompleted).dropNull()
+            "goals" to goals.map { goal ->
+                val fields = mutableMapOf<String, Any?>(
+                    "id" to id(goal.id), "name" to goal.name, "targetAmount" to money(goal.targetCents),
+                    "currentAmount" to money(goal.currentCents), "deadline" to goal.deadline?.let(::iso),
+                    "isCompleted" to goal.isCompleted,
+                )
+                if (includeV2) {
+                    fields["emoji"] = goal.emoji
+                    fields["createdAt"] = iso(goal.createdAt)
+                }
+                fields.dropNull()
             },
             "splits" to splits.takeIf { it.isNotEmpty() }
                 ?.sortedWith(compareBy<SplitEntity> { it.createdAt }.thenBy { id(it.id) })
@@ -56,8 +192,31 @@ object JsonExport {
                         "amount" to decimal(it.amount), "transactionId" to it.transactionId?.let(::id), "date" to iso(it.date),
                         "createdAt" to iso(it.createdAt)).dropNull()
                 },
-        ).dropNull()
-        return PrettyJson.write(root)
+        )
+        if (includeV2) {
+            root["formatVersion"] = Num("2")
+            root["app"] = "Bucktrail"
+            root["platform"] = "android"
+            root["currencyCode"] = currencyCode
+            root["categories"] = categories.map { category ->
+                mapOf(
+                    "id" to id(category.id), "name" to category.name, "icon" to category.icon,
+                    "isDefault" to category.isDefault, "sortOrder" to Num("${category.sortOrder}"), "createdAt" to iso(category.createdAt),
+                )
+            }
+            root["recurringRules"] = recurringRules.map { rule ->
+                mapOf(
+                    "id" to id(rule.id), "name" to rule.name, "type" to rule.type, "category" to rule.category,
+                    "categoryIcon" to rule.categoryIcon, "notes" to rule.notes,
+                    "amount" to Amounts.fromCents(rule.amountCents).stripTrailingZeros().toPlainString(),
+                    "isFixed" to rule.isFixed, "accountId" to rule.accountId?.let(::id), "frequency" to rule.frequency,
+                    "startDate" to iso(rule.startDate), "endDate" to rule.endDate?.let(::iso),
+                    "exceptionsJSON" to rule.exceptionsJson, "materializedThrough" to rule.materializedThrough?.let(::iso),
+                    "createdAt" to iso(rule.createdAt),
+                ).dropNull()
+            }
+        }
+        PrettyJson.writeTo(out, root.dropNull())
     }
 
     /** Importo decimale esatto come numero JSON (come `Decimal` su iOS); un valore illeggibile resta testo, senza perdita. */

@@ -80,6 +80,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (application.syncConfigured) viewModelScope.launch {
             application.syncService.pulled.collect { kotlinx.coroutines.delay(500); materializeDue() }
         }
+        viewModelScope.launch {
+            application.importRecurrencesReplay.collect { materializeDue() }
+        }
     }
 
     // ---- Account e sync (B9) ----
@@ -406,10 +409,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Copie mancanti delle serie (avvio, ritorno in foreground, cambio giorno). */
     fun materializeDue() {
+        if (!application.importRecurrenceGate.tryRunOrDefer()) return
         val state = data.value
         if (!state.loaded || state.ledger.rules.isEmpty()) return
         viewModelScope.launch {
             runCatching {
+                if (!application.importRecurrenceGate.tryRunOrDefer()) return@runCatching
                 val l = data.value.ledger
                 val c = RecurringOps.materialize(l.rules, l.transactions, accountIds(), Instant.now(), zone)
                 if (!c.isEmpty) repository.dao.applyRecurring(c)
@@ -555,8 +560,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setDemoMode(enabled: Boolean) = viewModelScope.launch { application.setDemoMode(enabled) }
 
-    // Esportazioni: file temporanei in cache, condivisi col foglio di sistema
+    // Esportazioni e import dati: file temporanei in cache, condivisi col foglio di sistema
     private val res get() = application.resources
+
+    val importFlow: ImportFlowModel by lazy {
+        ImportFlowModel(
+            applier = application.importApplier,
+            scope = viewModelScope,
+            strings = ResourcesImportStrings(application.resources),
+            userEmail = { session.value?.email },
+            currencyCode = { data.value.prefs.currencyCode },
+        )
+    }
 
     suspend fun exportCsv(): java.io.File = withContext(Dispatchers.Default) {
         val ledger = repository.snapshot()
@@ -573,7 +588,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun exportJson(): java.io.File = withContext(Dispatchers.Default) {
         val l = repository.snapshot()
-        val json = JsonExport.build(l.accounts, l.transactions, l.budgets, l.goals, Instant.now(), splits = l.splits, splitPayments = l.splitPayments)
+        val json = JsonExport.buildV2(
+            accounts = l.accounts,
+            transactions = l.transactions,
+            budgets = l.budgets,
+            goals = l.goals,
+            categories = l.categories,
+            recurringRules = l.rules,
+            exportedAt = Instant.now(),
+            userEmail = null,
+            currencyCode = data.value.prefs.currencyCode,
+        )
         ShareFiles.write(application, JsonExport.FILE_NAME, json.toByteArray(Charsets.UTF_8))
     }
 

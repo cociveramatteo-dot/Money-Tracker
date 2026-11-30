@@ -108,3 +108,12 @@ File: solo `<head>` di `SOCIAL/landing/privacy.html`, `privacy-en.html`, `chi-si
 File: `SOCIAL/landing/privacy.html`, `privacy-en.html`. Tre frasi: §account «inviate da Supabase tramite Brevo, il servizio che usiamo anche per la lista d’attesa» / «sent by Supabase through Brevo…»; destinatari Supabase «…invio delle email di servizio dell’account tramite Brevo»; destinatari Brevo «…e recapita le email di servizio dell’account (conferma dell’iscrizione, recupero della password)».
 
 | Stato | ✅ approvato da Matteo 2026-11-26 18:54 · pubblicato su Cloudflare Pages |
+
+## S-71d · UI import iOS (anteprima, esito, Annulla) · ✅ Matteo 2026-11-29 16:28
+Screenshot: `.cantiere/tmp/s71/` (14: chiaro, scuro, tedesco AX-XL), commit 5ebcbd8. Matteo in chat: «screenshot ok».
+
+| Stato | ✅ approvato da Matteo 2026-11-29 16:28 |
+
+## SC-11 · Sito: sezione «Novità» (Spese divise, Import/Export) IT/EN — 2026-11-30 20:12
+Ramo `sito-s84` commit 784c300, `SOCIAL/landing/index.html` + `en.html`. Testi completi nel cartellino del 2026-11-30 20:12. 4 segnaposto schermata da sostituire.
+| Stato | ✅ testi approvati da Matteo 2026-11-30 21:12 · schermate approvate 2026-11-30 (dettaglio-credito.png, importa-dati.png) · pubblicazione: da approvare |

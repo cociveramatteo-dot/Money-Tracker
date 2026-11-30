@@ -1,0 +1,75 @@
+{
+  "accounts": [
+    {
+      "colorHex": "000000",
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "A4000000-0000-4000-8000-000000000001",
+      "initialBalance": 100,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Primo",
+      "sortOrder": 0,
+      "type": "Conto Bancario"
+    },
+    {
+      "colorHex": "000000",
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "a4000000-0000-4000-8000-000000000001",
+      "initialBalance": 200,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Duplicato",
+      "sortOrder": 1,
+      "type": "Carta"
+    }
+  ],
+  "app": "Bucktrail",
+  "budgets": [],
+  "categories": [],
+  "currencyCode": "EUR",
+  "exportedAt": "2026-11-29T10:00:00Z",
+  "formatVersion": 2,
+  "goals": [],
+  "platform": "ios",
+  "recurringRules": [],
+  "transactions": [
+    {
+      "accountId": "A4000000-0000-4000-8000-000000000001",
+      "accountName": "Primo",
+      "amount": 10,
+      "category": "Cibo",
+      "categoryIcon": "fork.knife",
+      "createdAt": "2026-11-01T10:00:00Z",
+      "date": "2026-11-01T10:00:00Z",
+      "id": "D4000000-0000-4000-8000-000000000001",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "Prima copia",
+      "notes": "",
+      "recurringFrequency": "",
+      "templateId": "",
+      "transferGroupId": "",
+      "type": "Uscita"
+    },
+    {
+      "accountId": "A4000000-0000-4000-8000-000000000001",
+      "accountName": "Primo",
+      "amount": 99,
+      "category": "Cibo",
+      "categoryIcon": "fork.knife",
+      "createdAt": "2026-11-02T10:00:00Z",
+      "date": "2026-11-02T10:00:00Z",
+      "id": "D4000000-0000-4000-8000-000000000001",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "Seconda copia",
+      "notes": "",
+      "recurringFrequency": "",
+      "templateId": "",
+      "transferGroupId": "",
+      "type": "Uscita"
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "accounts": [
+    {
+      "colorHex": "1F7A4D",
+      "createdAt": "2026-01-01T08:00:00Z",
+      "id": "A1000000-0000-4000-8000-000000000001",
+      "initialBalance": 1500.5,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Conto Principale",
+      "sortOrder": 0,
+      "type": "Conto Bancario"
+    },
+    {
+      "colorHex": "2F6FB0",
+      "createdAt": "2026-01-01T08:05:00Z",
+      "id": "A1000000-0000-4000-8000-000000000002",
+      "initialBalance": 3000,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Risparmio",
+      "sortOrder": 1,
+      "type": "Risparmio"
+    }
+  ],
+  "app": "Bucktrail",
+  "budgets": [
+    {
+      "accountId": null,
+      "accountName": null,
+      "category": "Cibo",
+      "categoryIcon": "fork.knife",
+      "createdAt": "2026-11-01T08:00:00Z",
+      "id": "B1000000-0000-4000-8000-000000000001",
+      "month": 11,
+      "monthlyLimit": 400,
+      "year": 2026
+    }
+  ],
+  "categories": [
+    {
+      "createdAt": "2026-01-01T08:00:00Z",
+      "icon": "fork.knife",
+      "id": "C1000000-0000-4000-8000-000000000001",
+      "isDefault": true,
+      "name": "Cibo",
+      "sortOrder": 0
+    },
+    {
+      "createdAt": "2026-01-01T08:00:00Z",
+      "icon": "house.fill",
+      "id": "C1000000-0000-4000-8000-000000000002",
+      "isDefault": true,
+      "name": "Casa",
+      "sortOrder": 5
+    },
+    {
+      "createdAt": "2026-01-01T08:00:00Z",
+      "icon": "arrow.left.arrow.right",
+      "id": "C1000000-0000-4000-8000-000000000003",
+      "isDefault": true,
+      "name": "Giroconto",
+      "sortOrder": 12
+    },
+    {
+      "createdAt": "2026-02-01T09:00:00Z",
+      "icon": "dumbbell.fill",
+      "id": "C1000000-0000-4000-8000-000000000004",
+      "isDefault": false,
+      "name": "Sport",
+      "sortOrder": 15
+    }
+  ],
+  "currencyCode": "EUR",
+  "exportedAt": "2026-11-29T10:00:00Z",
+  "formatVersion": 2,
+  "goals": [
+    {
+      "createdAt": "2026-01-01T08:00:00Z",
+      "currentAmount": 1250.75,
+      "deadline": "2027-12-31T00:00:00Z",
+      "emoji": "shield",
+      "id": "F1000000-0000-4000-8000-000000000001",
+      "isCompleted": false,
+      "name": "Fondo emergenza",
+      "targetAmount": 5000
+    }
+  ],
+  "platform": "ios",
+  "recurringRules": [
+    {
+      "accountId": "A1000000-0000-4000-8000-000000000001",
+      "amount": "750",
+      "category": "Casa",
+      "categoryIcon": "house.fill",
+      "createdAt": "2026-01-01T08:00:00Z",
+      "endDate": null,
+      "exceptionsJSON": "{}",
+      "frequency": "mensile",
+      "id": "E1000000-0000-4000-8000-000000000001",
+      "isFixed": true,
+      "materializedThrough": "2026-11-01T12:00:00Z",
+      "name": "Affitto",
+      "notes": "Mensile",
+      "startDate": "2026-01-01T12:00:00Z",
+      "type": "Uscita"
+    }
+  ],
+  "transactions": [
+    {
+      "accountId": "A1000000-0000-4000-8000-000000000001",
+      "accountName": "Conto Principale",
+      "amount": 42.35,
+      "category": "Cibo",
+      "categoryIcon": "fork.knife",
+      "createdAt": "2026-11-20T18:31:00Z",
+      "date": "2026-11-20T18:30:00Z",
+      "id": "D1000000-0000-4000-8000-000000000001",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "Spesa supermercato",
+      "notes": "Esselunga",
+      "recurringFrequency": "",
+      "templateId": "",
+      "transferGroupId": "",
+      "type": "Uscita"
+    },
+    {
+      "accountId": "A1000000-0000-4000-8000-000000000001",
+      "accountName": "Conto Principale",
+      "amount": 200,
+      "category": "Giroconto",
+      "categoryIcon": "arrow.left.arrow.right",
+      "createdAt": "2026-11-21T10:00:01Z",
+      "date": "2026-11-21T10:00:00Z",
+      "id": "D1000000-0000-4000-8000-000000000002",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": true,
+      "name": "Giroconto risparmio",
+      "notes": "",
+      "recurringFrequency": "",
+      "templateId": "",
+      "transferGroupId": "99999999-0000-4000-8000-000000000001",
+      "type": "Uscita"
+    },
+    {
+      "accountId": "A1000000-0000-4000-8000-000000000002",
+      "accountName": "Risparmio",
+      "amount": 200,
+      "category": "Giroconto",
+      "categoryIcon": "arrow.left.arrow.right",
+      "createdAt": "2026-11-21T10:00:01Z",
+      "date": "2026-11-21T10:00:00Z",
+      "id": "D1000000-0000-4000-8000-000000000003",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": true,
+      "name": "Giroconto risparmio",
+      "notes": "",
+      "recurringFrequency": "",
+      "templateId": "",
+      "transferGroupId": "99999999-0000-4000-8000-000000000001",
+      "type": "Entrata"
+    },
+    {
+      "accountId": "A1000000-0000-4000-8000-000000000001",
+      "accountName": "Conto Principale",
+      "amount": 750,
+      "category": "Casa",
+      "categoryIcon": "house.fill",
+      "createdAt": "2026-11-01T12:00:00Z",
+      "date": "2026-11-01T12:00:00Z",
+      "id": "D1000000-0000-4000-8000-000000000004",
+      "isDone": true,
+      "isFixed": true,
+      "isTransfer": false,
+      "name": "Affitto",
+      "notes": "Mensile",
+      "recurringFrequency": "mensile",
+      "templateId": "E1000000-0000-4000-8000-000000000001",
+      "transferGroupId": "",
+      "type": "Uscita"
+    }
+  ],
+  "userEmail": "matteo@example.test"
+}

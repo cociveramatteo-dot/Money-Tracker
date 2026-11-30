@@ -191,5 +191,53 @@
 			<string>%2$d reembolsos</string>
 		</dict>
 	</dict>
+	<key>%lld movimenti importati sono stati modificati: verranno eliminati comunque.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld movimiento importado se ha modificado: se eliminará igualmente.</string>
+			<key>other</key>
+			<string>%lld movimientos importados se han modificado: se eliminarán igualmente.</string>
+		</dict>
+	</dict>
+	<key>Importa %lld movimenti</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Importar %lld movimiento</string>
+			<key>other</key>
+			<string>Importar %lld movimientos</string>
+		</dict>
+	</dict>
+	<key>Importati %lld movimenti</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld movimiento importado</string>
+			<key>other</key>
+			<string>%lld movimientos importados</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -54,6 +54,7 @@ enum DS {
         static let buttonHeight: CGFloat = 52
         static let buttonRadius: CGFloat = 14
         static let cardRadius:   CGFloat = 16
+        static let infoRadius:   CGFloat = 10
     }
 
     // MARK: Tipografia «Sentiero»
@@ -103,6 +104,7 @@ enum DS {
     static let paper = Color(lightHex: 0xF3F4EF, darkHex: 0x0E1210)
     static let filterBorder = Color(lightHex: 0xB9BFB6, darkHex: 0x2A332E)
     static let fog   = Color(lightHex: 0xDCDFD8, darkHex: 0x2A332E)
+    static let infoBackground = fog.opacity(0.5)
     static let smoke = Color(lightHex: 0x5B635E, darkHex: 0x9AA39D)
 
     /// Card, liste, tab bar.

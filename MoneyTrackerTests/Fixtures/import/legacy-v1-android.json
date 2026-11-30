@@ -1,0 +1,48 @@
+{
+  "accounts": [
+    {
+      "createdAt": "2026-02-01T10:00:00Z",
+      "id": "10000000-0000-4000-8000-000000000002",
+      "initialBalance": 450.25,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Revolut",
+      "type": "Carta"
+    }
+  ],
+  "budgets": [
+    {
+      "category": "Trasporti",
+      "id": "30000000-0000-4000-8000-000000000002",
+      "month": 11,
+      "monthlyLimit": 60,
+      "year": 2026
+    }
+  ],
+  "exportedAt": "2026-11-22T09:15:00Z",
+  "goals": [
+    {
+      "currentAmount": 0,
+      "id": "40000000-0000-4000-8000-000000000002",
+      "isCompleted": false,
+      "name": "Viaggio",
+      "targetAmount": 1200
+    }
+  ],
+  "transactions": [
+    {
+      "accountName": "Revolut",
+      "amount": 2.2,
+      "category": "Trasporti",
+      "createdAt": "2026-11-21T08:16:00Z",
+      "date": "2026-11-21T08:15:00Z",
+      "id": "20000000-0000-4000-8000-000000000002",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "Metro",
+      "notes": "",
+      "type": "Uscita"
+    }
+  ]
+}

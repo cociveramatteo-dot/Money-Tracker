@@ -159,18 +159,216 @@ struct MoneyTrackerApp: App {
             if !isDemo {
                 guard auth.isLoggedIn else { return }
                 guard let userID = auth.session?.user.id else { return }
-                if afterLogin || recurrenceSyncedUserID != userID {
-                    await SyncService.shared.syncOnLogin(context: container.mainContext)
-                } else {
-                    await SyncService.shared.syncOnForeground(context: container.mainContext)
-                }
-                guard auth.isLoggedIn, auth.session?.user.id == userID, !demoModeEnabled else { return }
-                recurrenceSyncedUserID = userID
+                let needsLoginSync = afterLogin || recurrenceSyncedUserID != userID
+                _ = await AppSyncLifecycleCoordinator.shared.runForegroundSyncAndRecurrenceIfAllowed(
+                    syncService: SyncService.shared,
+                    afterLogin: needsLoginSync,
+                    performSync: {
+                        if needsLoginSync {
+                            await SyncService.shared.syncOnLogin(context: container.mainContext)
+                        } else {
+                            await SyncService.shared.syncOnForeground(context: container.mainContext)
+                        }
+                    },
+                    shouldMaterializeAfterSync: {
+                        guard auth.isLoggedIn, auth.session?.user.id == userID, !demoModeEnabled else {
+                            return false
+                        }
+                        recurrenceSyncedUserID = userID
+                        return true
+                    },
+                    performMaterialization: {
+                        recurrenceStatus.perform {
+                            try RecurringMaterializer().materializeDue(context: container.mainContext)
+                        }
+                    }
+                )
+                return
             }
             recurrenceStatus.perform {
                 try RecurringMaterializer().materializeDue(context: container.mainContext)
             }
         }
+    }
+}
+
+/// Coordina gli ingressi di lifecycle (foreground, background, ritorno rete, didSave e
+/// materializzazione ricorrenze) quando `SyncService.isMigrating` è attivo (es. durante
+/// un import atomico o una migrazione E2E), senza modificare `Sync/`.
+@MainActor
+final class AppSyncLifecycleCoordinator {
+    static let shared = AppSyncLifecycleCoordinator()
+
+    private(set) var activeLifecycleSyncCount = 0
+    private(set) var hasDeferredForegroundRefresh = false
+    private(set) var deferredForegroundAfterLogin = false
+    private(set) var hasDeferredBackgroundPush = false
+    private(set) var hasDeferredScheduledPush = false
+    private(set) var hasDeferredNetworkReturnPush = false
+
+    var onReplayForegroundRefresh: (@MainActor (_ afterLogin: Bool) -> Void)?
+    var onReplayBackgroundPush: (@MainActor () -> Void)?
+    var onReplayNetworkReturnPush: (@MainActor () -> Void)?
+    var onReplayScheduledPush: (@MainActor () -> Void)?
+
+    var isLifecycleSyncInProgress: Bool {
+        activeLifecycleSyncCount > 0
+    }
+
+    init() {}
+
+    @discardableResult
+    func runForegroundSyncAndRecurrenceIfAllowed(
+        syncService: SyncService,
+        afterLogin: Bool,
+        performSync: () async -> Void,
+        shouldMaterializeAfterSync: () -> Bool = { true },
+        performMaterialization: () -> Void
+    ) async -> Bool {
+        if syncService.isMigrating {
+            hasDeferredForegroundRefresh = true
+            deferredForegroundAfterLogin = deferredForegroundAfterLogin || afterLogin
+            return false
+        }
+
+        activeLifecycleSyncCount += 1
+        do {
+            defer { activeLifecycleSyncCount = max(0, activeLifecycleSyncCount - 1) }
+            await performSync()
+        }
+
+        guard shouldMaterializeAfterSync() else { return false }
+
+        if syncService.isMigrating {
+            hasDeferredForegroundRefresh = true
+            return false
+        }
+
+        performMaterialization()
+        return true
+    }
+
+    @discardableResult
+    func runBackgroundPushIfAllowed(
+        syncService: SyncService,
+        performPush: () async -> Void
+    ) async -> Bool {
+        if syncService.isMigrating {
+            hasDeferredBackgroundPush = true
+            return false
+        }
+
+        activeLifecycleSyncCount += 1
+        defer { activeLifecycleSyncCount = max(0, activeLifecycleSyncCount - 1) }
+        await performPush()
+        return true
+    }
+
+    func schedulePushIfAllowed(syncService: SyncService, context: ModelContext) {
+        if syncService.isMigrating {
+            hasDeferredScheduledPush = true
+            return
+        }
+        syncService.schedulePush(context: context)
+    }
+
+    func markNetworkReturnDeferred() {
+        hasDeferredNetworkReturnPush = true
+    }
+
+    /// Rilancia eventuali sync o ricalcoli ricorrenze saltati mentre `isMigrating` era attivo.
+    /// Ritorna `true` se ha avviato un replay di sincronizzazione.
+    @discardableResult
+    func replayDeferredIfNeeded(
+        syncService: SyncService,
+        fallbackContext: ModelContext?
+    ) -> Bool {
+        guard !syncService.isMigrating else { return false }
+
+        let needsForeground = hasDeferredForegroundRefresh
+        let afterLogin = deferredForegroundAfterLogin
+        let needsBackground = hasDeferredBackgroundPush
+        let needsNetworkReturn = hasDeferredNetworkReturnPush
+        let needsScheduled = hasDeferredScheduledPush
+
+        hasDeferredForegroundRefresh = false
+        deferredForegroundAfterLogin = false
+        hasDeferredBackgroundPush = false
+        hasDeferredNetworkReturnPush = false
+        hasDeferredScheduledPush = false
+
+        if needsForeground {
+            if let handler = onReplayForegroundRefresh {
+                handler(afterLogin)
+                return true
+            }
+            if let context = fallbackContext ?? syncService.lastContext {
+                Task { @MainActor in
+                    _ = await self.runForegroundSyncAndRecurrenceIfAllowed(
+                        syncService: syncService,
+                        afterLogin: afterLogin,
+                        performSync: {
+                            if afterLogin {
+                                await syncService.syncOnLogin(context: context)
+                            } else {
+                                await syncService.syncOnForeground(context: context)
+                            }
+                        },
+                        performMaterialization: {}
+                    )
+                }
+                return true
+            }
+            return false
+        }
+
+        if needsBackground {
+            if let handler = onReplayBackgroundPush {
+                handler()
+                return true
+            }
+            if let context = fallbackContext ?? syncService.lastContext {
+                Task { @MainActor in
+                    _ = await self.runBackgroundPushIfAllowed(syncService: syncService) {
+                        _ = await syncService.pushResilient(context: context)
+                    }
+                }
+                return true
+            }
+            return false
+        }
+
+        if needsNetworkReturn {
+            if let handler = onReplayNetworkReturnPush {
+                handler()
+                return true
+            }
+            if syncService.hasPendingChanges,
+               syncService.status != .offline,
+               let context = fallbackContext ?? syncService.lastContext {
+                Task { @MainActor in
+                    _ = await self.runBackgroundPushIfAllowed(syncService: syncService) {
+                        _ = await syncService.pushResilient(context: context)
+                    }
+                }
+                return true
+            }
+            return false
+        }
+
+        if needsScheduled {
+            if let handler = onReplayScheduledPush {
+                handler()
+                return true
+            }
+            if let context = fallbackContext ?? syncService.lastContext {
+                syncService.schedulePush(context: context)
+                return true
+            }
+            return false
+        }
+
+        return false
     }
 }
 
@@ -209,6 +407,17 @@ private struct RootView: View {
         // Login/restored session sync starts in mainAppView.task, after mounting
         // the active container. Logout never clears local data here.
         // Sync su lifecycle app (solo se loggato e non in demo).
+        .onAppear {
+            registerLifecycleReplayHandlers()
+        }
+        .onChange(of: syncService.isMigrating) { wasMigrating, isMigrating in
+            guard wasMigrating, !isMigrating else { return }
+            registerLifecycleReplayHandlers()
+            AppSyncLifecycleCoordinator.shared.replayDeferredIfNeeded(
+                syncService: SyncService.shared,
+                fallbackContext: realContainer.mainContext
+            )
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
@@ -217,7 +426,13 @@ private struct RootView: View {
                 // siano su Supabase prima che l'utente chiuda l'app. Resiliente:
                 // se fallisce (rete assente proprio ora), resta in coda e riparte
                 // da solo al prossimo ritorno in foreground o al rientro della rete.
-                Task { await SyncService.shared.pushResilient(context: realContainer.mainContext) }
+                Task {
+                    _ = await AppSyncLifecycleCoordinator.shared.runBackgroundPushIfAllowed(
+                        syncService: SyncService.shared
+                    ) {
+                        await SyncService.shared.pushResilient(context: realContainer.mainContext)
+                    }
+                }
             case .active:
                 // Push resiliente (retry automatico con backoff se fallisce) e poi
                 // pull solo se il push è andato a buon fine — vedi SyncService.syncOnForeground.
@@ -225,6 +440,48 @@ private struct RootView: View {
             default:
                 break
             }
+        }
+    }
+
+    private func registerLifecycleReplayHandlers() {
+        let coordinator = AppSyncLifecycleCoordinator.shared
+        let realContext = realContainer.mainContext
+        let auth = self.auth
+        let refresh = self.scheduleRecurrenceRefresh
+        coordinator.onReplayForegroundRefresh = { afterLogin in
+            refresh(afterLogin)
+        }
+        coordinator.onReplayBackgroundPush = {
+            guard auth.isLoggedIn,
+                  !UserDefaults.standard.bool(forKey: SyncService.demoModeKey),
+                  !MoneyTrackerApp.isUITesting else { return }
+            Task {
+                _ = await AppSyncLifecycleCoordinator.shared.runBackgroundPushIfAllowed(
+                    syncService: SyncService.shared
+                ) {
+                    await SyncService.shared.pushResilient(context: realContext)
+                }
+            }
+        }
+        coordinator.onReplayNetworkReturnPush = {
+            guard auth.isLoggedIn,
+                  !UserDefaults.standard.bool(forKey: SyncService.demoModeKey),
+                  !MoneyTrackerApp.isUITesting else { return }
+            guard SyncService.shared.hasPendingChanges,
+                  SyncService.shared.status != .offline else { return }
+            Task {
+                _ = await AppSyncLifecycleCoordinator.shared.runBackgroundPushIfAllowed(
+                    syncService: SyncService.shared
+                ) {
+                    await SyncService.shared.pushResilient(context: realContext)
+                }
+            }
+        }
+        coordinator.onReplayScheduledPush = {
+            guard auth.isLoggedIn,
+                  !UserDefaults.standard.bool(forKey: SyncService.demoModeKey),
+                  !MoneyTrackerApp.isUITesting else { return }
+            SyncService.shared.schedulePush(context: realContext)
         }
     }
 
@@ -330,7 +587,12 @@ private struct RootView: View {
             guard !demoModeEnabled, auth.isLoggedIn,
                   let context = save.notification.object as? ModelContext,
                   context === realContainer.mainContext else { return }
-            if save.shouldPush { SyncService.shared.schedulePush(context: context) }
+            if save.shouldPush {
+                AppSyncLifecycleCoordinator.shared.schedulePushIfAllowed(
+                    syncService: SyncService.shared,
+                    context: context
+                )
+            }
             // Registro immutabile di ogni creazione/modifica/cancellazione (PROP-02).
             AuditLogger.shared.record(from: save.notification, context: context)
         }

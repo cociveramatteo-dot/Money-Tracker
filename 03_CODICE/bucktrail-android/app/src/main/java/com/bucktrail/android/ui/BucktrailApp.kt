@@ -453,7 +453,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             onOpenAudit = { auditOpen = true }, onClose = { settingsOpen = false },
         ),
         AccountSettings(session?.email, vm.syncConfigured, onSignIn = { authOpen = true }, onSignOut = { vm.signOut().join() }, onDelete = { vm.deleteAccount() }),
-        protection = protection, onProtection = { protectionOpen = true },
+        protection = protection, onProtection = { protectionOpen = true }, importFlow = vm.importFlow,
     )
     if ((protectionOpen || unlockOpen) && protectionSync != null && protectionUser != null) {
         androidx.compose.runtime.key(protectionUser) {

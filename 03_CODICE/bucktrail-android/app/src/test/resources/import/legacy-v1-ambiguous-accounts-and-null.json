@@ -1,0 +1,55 @@
+{
+  "accounts": [
+    {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "12000000-0000-4000-8000-000000000001",
+      "initialBalance": 100,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Carta",
+      "type": "Carta"
+    },
+    {
+      "createdAt": "2026-01-02T00:00:00Z",
+      "id": "12000000-0000-4000-8000-000000000002",
+      "initialBalance": 200,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "carta",
+      "type": "Carta"
+    }
+  ],
+  "budgets": [],
+  "exportedAt": "2026-11-25T10:00:00Z",
+  "goals": [],
+  "transactions": [
+    {
+      "accountName": "Carta",
+      "amount": 15,
+      "category": "Cibo",
+      "createdAt": "2026-11-10T10:00:00Z",
+      "date": "2026-11-10T10:00:00Z",
+      "id": "22000000-0000-4000-8000-000000000001",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "Ambiguo",
+      "notes": "",
+      "type": "Uscita"
+    },
+    {
+      "accountName": null,
+      "amount": 20,
+      "category": "Altro",
+      "createdAt": "2026-11-11T10:00:00Z",
+      "date": "2026-11-11T10:00:00Z",
+      "id": "22000000-0000-4000-8000-000000000002",
+      "isDone": true,
+      "isFixed": false,
+      "isTransfer": false,
+      "name": "Senza conto",
+      "notes": "",
+      "type": "Uscita"
+    }
+  ]
+}

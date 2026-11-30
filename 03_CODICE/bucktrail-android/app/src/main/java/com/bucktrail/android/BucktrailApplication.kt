@@ -77,6 +77,35 @@ class BucktrailApplication : Application() {
             syncEnabled = { !repository.isDemo }, e2e = e2e,
         )
     }
+    /** Ferma anche la materializzazione delle ricorrenze mentre l'import è in corso (S-71e2). */
+    val importRecurrenceGate = com.bucktrail.android.data.importer.ImportRecurrenceGate()
+    private val _importRecurrencesReplay = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+    val importRecurrencesReplay: kotlinx.coroutines.flow.SharedFlow<Unit> = _importRecurrencesReplay
+    val importApplier by lazy {
+        val replay: () -> Unit = { _importRecurrencesReplay.tryEmit(Unit) }
+        val coordinator = if (syncConfigured) {
+            com.bucktrail.android.data.importer.LiveImportSyncCoordinator(
+                syncService = syncService,
+                isDemo = { repository.isDemo },
+                recurrenceGate = importRecurrenceGate,
+                onReplayRecurrences = replay,
+            )
+        } else {
+            com.bucktrail.android.data.importer.LocalOnlyImportSyncCoordinator(
+                isDemo = { repository.isDemo },
+                recurrenceGate = importRecurrenceGate,
+                onReplayRecurrences = replay,
+            )
+        }
+        com.bucktrail.android.data.importer.ImportApplier(
+            store = com.bucktrail.android.data.importer.RoomImportDatabaseStore(database),
+            storage = com.bucktrail.android.data.importer.ImportBackupStorage(
+                com.bucktrail.android.data.importer.ImportStorageConstants.defaultBaseDirectory(applicationContext),
+            ),
+            syncCoordinator = coordinator,
+            fallbackAccountNameProvider = { com.bucktrail.android.data.importer.ImportLocalization.fallbackAccountName(resources) },
+        )
+    }
     private var syncStarted = false
 
     /** Avvia (una volta) account e sync: sessione, monitor di rete, ciclo di vita (background = push, foreground = sync). */

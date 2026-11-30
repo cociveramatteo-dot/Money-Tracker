@@ -770,4 +770,100 @@
         <item quantity="other">返金%d件</item>
     </plurals>
     <string name="split_edit_transaction" formatted="false">取引を編集</string>
+    <string name="importato" formatted="false">インポート済み</string>
+
+    <!-- Import dati · S-71f -->
+    <string name="import_err_csv_only_add" formatted="false">CSVファイルでは既存のデータへの追加のみできます。</string>
+    <string name="import_err_file_unreadable" formatted="false">ファイルを開けませんでした。</string>
+    <string name="import_err_generic" formatted="false">問題が発生しました。何も変更されていません。</string>
+    <string name="import_err_file_too_large" formatted="false">ファイルが大きすぎます（最大50 MB）。</string>
+    <string name="import_err_too_many_rows" formatted="false">ファイルの行数が多すぎます（最大50,000行）。</string>
+    <string name="import_err_future_version" formatted="false">このファイルは新しいバージョンのアプリで作成されています。アプリをアップデートしてもう一度お試しください。</string>
+    <string name="import_err_unreadable_format" formatted="false">ファイルを読み取れません。このアプリから書き出したJSONバックアップまたはCSVが必要です。何も変更されていません。</string>
+    <string name="import_err_unreadable_encoding" formatted="false">ファイルを読み取れません。テキストのエンコーディングに対応していません。UTF-8で保存してもう一度お試しください。何も変更されていません。</string>
+    <string name="import_err_demo_mode" formatted="false">デモモードではインポートできません。</string>
+    <string name="import_err_volatile_store" formatted="false">インポートできません：データ保存領域が正しく開けませんでした。アプリを再起動してください。</string>
+    <string name="import_err_e2e_locked" formatted="false">インポートできません：先に高度な保護のロックを解除してください。</string>
+    <string name="import_err_e2e_transition" formatted="false">高度な保護のオン／オフを切り替えている間はインポートできません。完了後にもう一度お試しください。</string>
+    <string name="import_err_account_closing" formatted="false">アカウントの削除中はインポートできません。</string>
+    <string name="import_err_sync_timeout" formatted="false">同期中です。しばらくしてからもう一度お試しください。</string>
+    <string name="import_err_already_in_progress" formatted="false">すでにインポート中です。</string>
+    <string name="import_err_insufficient_disk" formatted="false">安全のためのバックアップに空き容量が必要です。端末の空き容量を増やしてもう一度お試しください。</string>
+    <string name="import_err_backup_write" formatted="false">安全のためのバックアップを作成できませんでした。何も変更されていません。</string>
+    <string name="import_err_backup_missing" formatted="false">安全のためのバックアップがないため、取り消せません。</string>
+    <string name="import_err_persistence" formatted="false">保存できませんでした。何も変更されていません。</string>
+    <string name="import_err_no_undo" formatted="false">取り消せる最近のインポートはありません。</string>
+    <string name="import_err_undo_expired" formatted="false">7日以上経過したため、このインポートは取り消せません。</string>
+    <string name="import_undo_done" formatted="false">インポートを取り消しました。</string>
+    <string name="import_undo_add_msg">%1$sのインポートで追加されたデータが削除されます。</string>
+    <string name="import_undo_add_unlinked_note" formatted="false">インポートした口座にその後作成した取引は、口座なしになります。</string>
+    <string name="import_undo_replace_msg">データは%1$sのインポート前の状態に戻ります。</string>
+    <string name="import_undo_replace_loss_note" formatted="false">インポート後に作成・変更した内容はすべて失われます。先に自動で安全のためのバックアップを作成します。</string>
+    <string name="import_replace_confirm_count">削除される項目：%1$d。先に安全のためのバックアップを作成します。</string>
+    <string name="import_replace_confirm_cloud" formatted="false">置き換えはクラウドとほかのデバイスにも反映されます。</string>
+    <string name="import_banner_nothing" formatted="false">インポートするものはありません。すべて登録済みでした。</string>
+    <string name="import_banner_no_undo" formatted="false">インポートは完了しましたが、取り消し用のデータを保存できませんでした。このインポートは取り消せません。</string>
+    <string name="import_warn_legacy" formatted="false">以前のバージョンのファイルです。繰り返し、口座の色、振替のつながりが不完全な場合があります。</string>
+    <string name="import_warn_future_features" formatted="false">新しい機能の一部のデータはインポートされません。</string>
+    <string name="import_warn_attachments" formatted="false">添付ファイルはファイルに含まれていません。</string>
+    <string name="import_warn_different_account">このファイルは別のアカウント（%1$s）のものです。</string>
+    <string name="import_warn_different_currency">ファイルは%1$s、アプリは%2$sです。換算は行いません。</string>
+    <string name="import_warn_ambiguous_account">「%1$s」という名前の口座が複数あります。取引は最初の口座に入ります。</string>
+    <string name="import_warn_orphan_transfer">振替「%1$s」が不完全なため、単独の取引としてインポートしました。</string>
+    <string name="import_section_desc" formatted="false">このアプリから書き出したJSONバックアップまたはCSVをインポートします。変更前にプレビューが表示されます。</string>
+    <string name="import_btn_pick" formatted="false">データをインポート…</string>
+    <string name="import_undo_last_row">前回のインポートを取り消す（%1$s）</string>
+    <string name="import_undoing" formatted="false">取り消し中…</string>
+    <string name="import_undo_dialog_title" formatted="false">インポートを取り消しますか？</string>
+    <string name="import_undo_dialog_confirm" formatted="false">インポートを取り消す</string>
+    <string name="import_back" formatted="false">戻る</string>
+    <string name="import_section_title" formatted="false">データインポート</string>
+    <string name="import_sheet_title" formatted="false">データをインポート</string>
+    <string name="import_replace_dialog_title" formatted="false">すべてのデータを置き換えますか？</string>
+    <string name="import_mode_replace" formatted="false">すべて置き換える</string>
+    <string name="import_reading" formatted="false">ファイルを読み込み中…</string>
+    <string name="import_applying" formatted="false">インポート中…</string>
+    <string name="import_dont_close" formatted="false">アプリを閉じないでください。</string>
+    <string name="import_format_v2" formatted="false">完全バックアップ</string>
+    <string name="import_format_v1" formatted="false">以前のバージョンのバックアップ</string>
+    <string name="import_format_csv" formatted="false">CSVファイル</string>
+    <string name="import_what_to_do" formatted="false">どうしますか？</string>
+    <string name="import_mode_add" formatted="false">既存のデータに追加</string>
+    <string name="import_mode_replace_sub" formatted="false">クラウドとほかのデバイスにも反映</string>
+    <string name="import_incoming" formatted="false">インポートされる項目</string>
+    <string name="import_skipped" formatted="false">スキップ</string>
+    <string name="import_already_present" formatted="false">登録済み</string>
+    <string name="import_possible_duplicates" formatted="false">重複の可能性</string>
+    <string name="import_toggle_duplicates" formatted="false">重複の可能性がある項目もインポート</string>
+    <string name="import_invalid_rows" formatted="false">無効</string>
+    <string name="import_details" formatted="false">詳細</string>
+    <string name="import_entity_transaction" formatted="false">取引</string>
+    <string name="import_reason_invalid_id" formatted="false">無効なID</string>
+    <string name="import_reason_duplicate_id_in_file" formatted="false">ファイル内で重複したID</string>
+    <string name="import_reason_missing_name" formatted="false">名前がありません</string>
+    <string name="import_reason_invalid_amount" formatted="false">無効な金額</string>
+    <string name="import_reason_invalid_date" formatted="false">無効な日付</string>
+    <string name="import_reason_invalid_type" formatted="false">無効な種類</string>
+    <string name="import_reason_invalid_account_type" formatted="false">無効な口座の種類</string>
+    <string name="import_reason_invalid_frequency" formatted="false">無効な頻度</string>
+    <string name="import_reason_invalid_month_or_year" formatted="false">無効な月または年</string>
+    <string name="import_reason_invalid_fields" formatted="false">無効な項目</string>
+    <string name="import_nothing_to_import" formatted="false">インポートするものはありません</string>
+    <string name="import_cta_generic" formatted="false">インポート</string>
+    <string name="import_create_new_account" formatted="false">新規作成</string>
+    <string name="import_no_account_tx" formatted="false">口座のない取引</string>
+    <string name="import_will_delete" formatted="false">削除される項目</string>
+    <string name="import_view_deletions" formatted="false">表示</string>
+    <string name="import_no_new_data" formatted="false">インポートする新しいデータはありません。</string>
+    <string name="import_copied" formatted="false">コピーしました</string>
+    <string name="import_copy_details" formatted="false">詳細をコピー</string>
+    <plurals name="import_cta_transactions">
+        <item quantity="other">%1$d件の取引をインポート</item>
+    </plurals>
+    <plurals name="import_banner_imported">
+        <item quantity="other">%1$d件の取引をインポートしました</item>
+    </plurals>
+    <plurals name="import_undo_modified_tx">
+        <item quantity="other">インポートした取引のうち%1$d件が編集されていますが、それらも削除されます。</item>
+    </plurals>
 </resources>
