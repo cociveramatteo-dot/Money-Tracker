@@ -378,6 +378,7 @@
 "Su quale conto?" = "Sur quel compte ?";
 "Inserisci una descrizione per l'entrata" = "Entrez une description pour le revenu";
 "+%.2f %@ — salvato!" = "+%.2f %@ — enregistré !";
+" su %@" = " sur %@";
 "Controlla saldo" = "Vérifier le solde";
 "Mostra il saldo attuale di tutti i conti" = "Affiche le solde actuel de tous les comptes";
 "Saldo conti" = "Solde des comptes";

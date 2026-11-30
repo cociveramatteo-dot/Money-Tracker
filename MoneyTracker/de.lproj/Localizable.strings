@@ -378,6 +378,7 @@
 "Su quale conto?" = "Auf welches Konto?";
 "Inserisci una descrizione per l'entrata" = "Gib eine Beschreibung für die Einnahme ein";
 "+%.2f %@ — salvato!" = "+%.2f %@ — gespeichert!";
+" su %@" = " auf %@";
 "Controlla saldo" = "Kontostand prüfen";
 "Mostra il saldo attuale di tutti i conti" = "Zeigt den aktuellen Kontostand aller Konten";
 "Saldo conti" = "Kontostand";

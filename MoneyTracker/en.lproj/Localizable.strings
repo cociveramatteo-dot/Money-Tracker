@@ -379,6 +379,7 @@
 "Su quale conto?" = "Which account?";
 "Inserisci una descrizione per l'entrata" = "Enter a description for the income";
 "+%.2f %@ — salvato!" = "+%.2f %@ — saved!";
+" su %@" = " on %@";
 "Controlla saldo" = "Check Balance";
 "Mostra il saldo attuale di tutti i conti" = "Shows the current balance of all accounts";
 "Saldo conti" = "Account Balance";

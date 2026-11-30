@@ -379,6 +379,7 @@
 "Su quale conto?" = "哪个账户？";
 "Inserisci una descrizione per l'entrata" = "请输入收入描述";
 "+%.2f %@ — salvato!" = "+%.2f %@ — 已保存！";
+" su %@" = " 在 %@";
 "Controlla saldo" = "查看余额";
 "Mostra il saldo attuale di tutti i conti" = "显示所有账户的当前余额";
 "Saldo conti" = "账户余额";

@@ -15,6 +15,16 @@ enum IntentAmount {
     static func isValid(_ amount: Double) -> Bool {
         amount.isFinite && amount <= 1_000_000_000 && Decimal(roundedFromDouble: amount) > 0
     }
+
+    /// Siri confirmation with the user's decimal separator and a localized account suffix (S-86).
+    static func savedMessage(_ formatKey: String, amount: Double, name: String, accountName: String?,
+                             locale: Locale = .current, bundle: Bundle = .main) -> String {
+        let account = accountName.map {
+            String(format: bundle.localizedString(forKey: " su %@", value: nil, table: nil), locale: locale, $0)
+        } ?? ""
+        return String(format: bundle.localizedString(forKey: formatKey, value: nil, table: nil),
+                      locale: locale, amount, name + account)
+    }
 }
 
 enum IntentContainer {
@@ -113,8 +123,8 @@ struct AddExpenseIntent: AppIntent {
         // altrimenti il prossimo pull la considera orfana e la cancella (vedi SyncService).
         SyncService.shared.markTransactionDirty(tx.id)
 
-        let accStr  = account.map { " su \($0.name)" } ?? ""
-        let msgBody = String(format: NSLocalizedString("%.2f per %@ — salvato!", comment: ""), amount, name + accStr)
+        let msgBody = IntentAmount.savedMessage("%.2f per %@ — salvato!", amount: amount, name: name,
+                                                accountName: account?.name)
         return .result(dialog: "💸 \(msgBody)")
     }
 }
@@ -187,8 +197,8 @@ struct AddIncomeIntent: AppIntent {
         // prossimo pull tratterebbe questa transazione come cancellata altrove.
         SyncService.shared.markTransactionDirty(tx.id)
 
-        let accStr  = account.map { " su \($0.name)" } ?? ""
-        let incBody = String(format: NSLocalizedString("+%.2f %@ — salvato!", comment: ""), amount, name + accStr)
+        let incBody = IntentAmount.savedMessage("+%.2f %@ — salvato!", amount: amount, name: name,
+                                                accountName: account?.name)
         return .result(dialog: "💰 \(incBody)")
     }
 }

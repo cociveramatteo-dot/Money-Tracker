@@ -166,9 +166,8 @@ struct AddMovementIntent: AppIntent {
         AccountBalanceCache.shared.invalidateAll()
         SyncService.shared.markTransactionDirty(saved.transaction.id)
 
-        let accStr = saved.accountName.map { " su \($0)" } ?? ""
         let formatKey = movementType == .entrata ? "+%.2f %@ — salvato!" : "%.2f per %@ — salvato!"
-        let msgBody = String(format: NSLocalizedString(formatKey, comment: ""), amount, name + accStr)
+        let msgBody = IntentAmount.savedMessage(formatKey, amount: amount, name: name, accountName: saved.accountName)
         let prefix = movementType == .entrata ? "💰" : "💸"
         return .result(dialog: "\(prefix) \(msgBody)")
     }

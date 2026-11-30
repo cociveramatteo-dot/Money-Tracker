@@ -378,6 +378,7 @@
 "Su quale conto?" = "¿En qué cuenta?";
 "Inserisci una descrizione per l'entrata" = "Introduce una descripción para el ingreso";
 "+%.2f %@ — salvato!" = "+%.2f %@ — guardado!";
+" su %@" = " en %@";
 "Controlla saldo" = "Consultar saldo";
 "Mostra il saldo attuale di tutti i conti" = "Muestra el saldo actual de todas las cuentas";
 "Saldo conti" = "Saldo de cuentas";
