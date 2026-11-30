@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -467,6 +468,11 @@ class ImportFlowModel(
         val plan = current.plan ?: return
         if (!current.canApply) return
         _state.update { it.copy(phase = ImportFlowPhase.Applying) }
+        // Non annullabile: se la UI che l'ha lanciato sparisce a metà, Room, segni di sync, diario e stato finiscono insieme.
+        withContext(NonCancellable) { applyNow(plan) }
+    }
+
+    private suspend fun applyNow(plan: ImportPlan) {
         try {
             val result = applier.apply(
                 plan = plan,
@@ -528,6 +534,10 @@ class ImportFlowModel(
                 phase = ImportFlowPhase.Undoing,
             )
         }
+        withContext(NonCancellable) { undoNow() }
+    }
+
+    private suspend fun undoNow() {
         try {
             applier.undoLastImport(
                 userEmail = userEmail(),

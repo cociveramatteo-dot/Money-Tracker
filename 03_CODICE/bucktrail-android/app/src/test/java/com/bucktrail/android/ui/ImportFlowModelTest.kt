@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -122,6 +123,53 @@ class ImportFlowModelTest {
         model.dismissBanner()
         assertNull(model.state.value.bannerResult)
         assertNotNull(model.state.value.activeJournal)
+    }
+
+    /** Collaudo S-71e2/S-71f: se la UI che ha lanciato l'applicazione sparisce dopo il commit, l'import finisce comunque. */
+    @Test
+    fun applyCancelledByCallerAfterCommitStillCompletesAndDoesNotStayApplying() = runBlocking {
+        val committed = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val gatedStore = object : ImportDatabaseStore {
+            override suspend fun readSnapshot() = store.readSnapshot()
+            override suspend fun <T> runInTransaction(block: suspend (ImportStoreSession) -> T): T {
+                val result = store.runInTransaction(block)
+                committed.complete(Unit)
+                release.await()
+                return result
+            }
+        }
+        val applier = ImportApplier(
+            store = gatedStore,
+            storage = storage,
+            syncCoordinator = NoopSyncCoordinator,
+            computeDispatcher = Dispatchers.Unconfined,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+        val model = ImportFlowModel(
+            applier = applier,
+            scope = scope,
+            strings = TestItalianImportStrings,
+            userEmail = { "utente@example.test" },
+            currencyCode = { "EUR" },
+            now = { Instant.parse("2026-11-29T10:00:00Z") },
+            zone = { ZoneOffset.UTC },
+            computeDispatcher = Dispatchers.Unconfined,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+        model.load(readFixture("backup-v2-full.json"), "backup.json")
+        assertTrue(model.state.value.canApply)
+
+        val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        uiScope.launch { model.apply() }
+        committed.await()
+        uiScope.cancel()
+        release.complete(Unit)
+
+        val after = model.state.value
+        assertEquals(ImportFlowPhase.Idle, after.phase)
+        assertNotNull(after.bannerResult)
+        assertNotNull(after.activeJournal)
     }
 
     @Test

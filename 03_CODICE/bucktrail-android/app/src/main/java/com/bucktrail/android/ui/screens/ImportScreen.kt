@@ -1120,7 +1120,7 @@ private fun ImportAccountChoices(
             }
         }
 
-        if (needsFallback && fallbackId != null) {
+        if (needsFallback) {
             val choices = remember(appAccounts, plan.accountsToCreate) {
                 val existingIds = appAccounts.map { it.id }.toSet()
                 appAccounts + plan.accountsToCreate.filter { it.id !in existingIds }
