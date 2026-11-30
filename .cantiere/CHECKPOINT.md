@@ -1,12 +1,12 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-11-30 14:29 · **Tag:** `checkpoint-2026-11-30-1429` (da creare dal capocantiere) · **Ramo:** `feature-import` · **Fatto da:** segretario (Claude Code · Haiku 5.5)
+**Data:** 2026-11-30 21:10 (veloce) · **Tag:** `checkpoint-2026-11-30-2110` · **Ramo:** `feature-import` · **Fatto da:** capocantiere (Claude Code · Sonnet 5.5)
 
 ## Siamo qui
 
-- **feature-import (S-71 import):** pronto. iOS 359/359, Android 449, Commissione 10/10 ×6, limite 50.000 righe. Manca la prova reale di Matteo (S-71r), poi merge su `main` solo con il suo ok.
-- **feature-split (S-80 spese divise):** su GitHub (`de5f5ca`, pushato). Uniti S-80n (Android UI), S-80p e S-80n1 (traduzioni 7 lingue, plurali), S-80p1 e S-80t (rifiniture tedesco AX-XL). Restano S-80s (stress test + Commissione) e S-80r (prova reale Matteo).
-- **S-83 spese automatiche dalle notifiche banca:** prova reale su iPhone (iOS 27) riuscita. Il collegamento PSD2 è abbandonato per i costi. Si aspettano i testi veri delle notifiche prima di S-83p.
+- **main = 1c305ec** (collaudo-main3g, ok di Matteo S-86m). feature-import (`a92eb83`) e feature-split (`119e1e4`) contengono main, pushati: test iOS 375/375 e 369/369, Android split 443/443.
+- **Sito (S-84 + SC-11):** ramo `sito-s84` nella cartella clonata `../MoneyTracker-sito` (`9452c3b`), collaudato ok, NON pubblicato. Lighthouse mobile index/en 99–100, lingue/velocità 100 sul ramo. Sezione «Novità» IT/EN pronta: aspetta l'ok testi di Matteo e 2 schermate iPhone.
+- Restano: prove reali S-71r e S-80r (Matteo), S-86f crash intermittente della suite iOS, S-83 in attesa dei testi notifiche.
 
 ## Fatto dall'ultimo checkpoint (07:18 → 14:29)
 
@@ -25,13 +25,13 @@
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟢 | Test iOS e Android verdi su entrambi i rami (vedi sopra). `collaudo.sh` 🔴 falso: 2 JSON rotti voluti per i test import (S-85). |
-| Guardiano notturno | 🟡 | Giro 30/11 10:57: sito 0 errori, 7 avvisi. Heading-order su index/en (S-84). «Header overflow» su YouTube = falso positivo. Lighthouse 91/99/100/96. |
-| Pagella (misurata) | 🟡 | 91/100, non consegnabile (mancano i giudici). Più bassa: lingue 48 e velocità 60, entrambe del SITO, non dell'app. |
-| Lingue allineate | 🟢 | S-80p: 7 lingue con plurali veri. Collaudo 13:35. |
-| Sicurezza | non verificato | Nessun controllo di sicurezza in questo turno. S-80s lo copre per lo split. |
-| Ordine e spazio | 🟡 | 22 GB liberi su 228 GB (sotto soglia 35 GB). 5 `.DS_Store` tolti. Due doppioni screenshot da decidere. |
-| Grafo aggiornato | 🟡 | 8803 nodi, 20615 archi, 599 comunità. 52 file JSON a zero nodi (avviso, non bloccante). |
+| Build / test / lint | 🟢 | iOS import 375/375 (2° giro), split 369/369; Android split 443/443. |
+| Crash intermittente | 🟡 | S-86f: 1° giro suite iOS feature-import crashato (signal trap), 2° giro verde. |
+| Guardiano notturno | 🟡 | Giro 30/11: avvisi risolti sul ramo sito-s84 (non ancora pubblicato); YouTube «Header overflow» falso positivo. |
+| Pagella (misurata) | 🟡 | Ramo principale 91/100 (sito vecchio: lingue 48, velocità 60). Sul ramo sito-s84: lingue 100, velocità 100, totale 99. |
+| Ordine e spazio | 🔴 | 15 GB liberi su 228 GB (soglia 35). Magazzino: avvisi noti (cartelle Xcode e nomi Xcode, ammessi da REGOLE-PROGETTO). |
+| Grafo aggiornato | 🟢 | `graphify update .` 2026-11-30 21:10. |
+| Bibliotecario | 🟢 | Notebook allineato. |
 
 ## Bug
 
@@ -52,11 +52,11 @@
 
 ## Domani si riparte così
 
-1. Sessione nuova nella cartella del cantiere → scrivere «riprendiamo».
-2. Matteo: S-71r prova reale dell'import. Istruzioni in `.cantiere/PER-MATTEO.md`. Poi merge `feature-import` → `main` solo con il suo ok.
-3. S-80s stress test + Commissione su feature-split → collaudatore (Claude · Sonnet, skill `stress-test`). Prima di partire chiedere a Matteo: «i test li rifà il collaudatore o bastano quelli dell'impresa?». Prompt: «Sei il collaudatore di MoneyTracker. Cartella /Users/matteo/Desktop/APP/MoneyTracker, ramo feature-split. Fai lo stress test (skill stress-test) e la Commissione Suprema su S-80 (progetto `.cantiere/progetto-split-rimborsi.md` §14.3–14.4). Solo lettura del diff. Scrivi l'esito in PIANO (S-80s) e in DIARIO.»
-4. Piccoli in parallelo (worktree creati dal capocantiere prima): S-84 e S-85 → Copilot. Prompt: «Esegui S-85 in MoneyTracker: strumento collaudo.sh deve ignorare i file `broken-*.json` nei test. Lavora solo nel tuo worktree sul tuo ramo. Build e test prima del commit. Commit: `[copilot] … (S-85)`.»
-5. Poi S-80r (Matteo) e S-83t (testi notifiche, quando capitano). S-83p solo dopo i testi.
+1. Sessione nuova nella cartella del cantiere → «riprendiamo».
+2. Matteo: ok testi «Novità» + 2 schermate iPhone (PER-MATTEO). Poi capocantiere: schermate al posto dei 4 [DA COMPLETARE] in `../MoneyTracker-sito`, riunione sito-s84 → feature-import, pubblicazione Cloudflare solo dopo ✅ in APPROVAZIONI.
+3. S-86f crash intermittente suite iOS → architetto per la diagnosi (ripetere la suite senza parallelo).
+4. Matteo: prove reali S-71r (import) e S-80r (spese divise); poi merge feature-import/feature-split → main con il suo ok.
+5. Da segnalare in «Azienda»: bilingue.py (abbinamento via hreflang) ed esegui.sh del guardiano (bash 3.2). Spazio disco: 15 GB, proporre `spazio`.
 
 ## Cose che deve fare Matteo
 
