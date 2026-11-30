@@ -738,7 +738,7 @@
 "split_duplicate_message" = "Für diese Ausgabe existiert eine doppelte Aufteilung (Sync-Konflikt).";
 "split_invalid_message" = "Diese Aufteilung ist ungültig und wird nicht mitgezählt. Zum Beheben bearbeiten.";
 "split_share_single_reminder" = "Hallo %@! Für „%@“ vom %@ schuldest du mir noch %@. Danke!";
-"split_payment_context_subtitle" = "%@ · %@ durch %d";
+"split_payment_context_subtitle" = "%@ · %@ · geteilt durch %d";
 "split_payment_remaining_badge" = "Rest %@";
 "split_payment_amount_label" = "Erhaltener Betrag";
 "split_payment_owed_hint" = "offen %@";
