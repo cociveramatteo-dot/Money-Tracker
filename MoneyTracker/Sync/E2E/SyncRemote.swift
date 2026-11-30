@@ -111,10 +111,14 @@ struct PlainRemote: SyncRemote {
     }
 
     func delete(ids: [UUID], table: SyncTable, userId: UUID) async throws {
-        try await client.from(table.rawValue)
-            .delete()
-            .in("id", values: ids.map { $0.uuidString })
-            .eq("user_id", value: userId.uuidString)
-            .execute()
+        // The id list travels in the URL: batches keep large deletions under proxy URL limits.
+        for offset in stride(from: 0, to: ids.count, by: 200) {
+            try Task.checkCancellation()
+            try await client.from(table.rawValue)
+                .delete()
+                .in("id", values: ids[offset..<min(offset + 200, ids.count)].map { $0.uuidString })
+                .eq("user_id", value: userId.uuidString)
+                .execute()
+        }
     }
 }
