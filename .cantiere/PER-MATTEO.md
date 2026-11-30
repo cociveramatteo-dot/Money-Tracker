@@ -13,12 +13,12 @@ L'import è pronto: Commissione 10/10, tutti i test verdi. Serve una prova tua s
 
 ### ✅ Decisioni dalla notte 2026-11-30 — risposte il 30/11 10:50 («tutto come consigliato»), registrate in DECISIONI.md
 
-### ▶️ Lancia Antigravity per S-80n (Android UI spese divise, ~12 h)
-📍 Terminale, nuova scheda. ▶️ Incolla:
+### ▶️ Lancia Antigravity per S-80p + S-80n1 (traduzioni spese divise + pulizia stringhe Android, ~2–3 h)
+📍 Terminale, nuova scheda (o la stessa di prima, dopo aver chiuso agy). ▶️ Incolla:
 ```
-cd /Users/matteo/Desktop/APP/MoneyTracker-s80n && agy --dangerously-skip-permissions -i "$(cat .cantiere/tmp/prompt-s80n.md)"
+cd /Users/matteo/Desktop/APP/MoneyTracker-s80p && agy --dangerously-skip-permissions -i "$(cat .cantiere/tmp/prompt-s80p.md)"
 ```
-↩️ Quando finisce, scrivi al capocantiere «agy ha finito S-80n» (il riassunto lo trova in `.cantiere/tmp/agy-s80n-fatto.md`).
+↩️ Quando finisce, incolla il suo cartellino al capocantiere.
 
 ### BANCA · modello economico — cosa resta a te (tutto spiegato in `.cantiere/banca-modello-economico.md`, copia su Drive `02_RISORSE/lavorate/banca-modello-economico-2026-11-25.md`)
 1. ✅ Fatto 2026-11-25: nessun account Apple Developer ancora (si sceglie «Individual» all'iscrizione, dopo il gate del 6/12; la banca resta in coda e si chiede ad Apple prima di costruirla). Dettagli nel §10 del documento.
