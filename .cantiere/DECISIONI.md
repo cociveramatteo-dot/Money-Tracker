@@ -406,3 +406,13 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Rischi:** script non provato su un database vero (lo prova l'impresa su PostgreSQL 16 prima di Matteo); funzioni E2E riscritte per intero; caso raro di disattivazione bloccata (Q7).
 - **Per S-80e/f:** mandare sempre `split`/`split_payment` nei conteggi (anche 0), gestire `bt_e2e_split_pending` come «stato cambiato», azzerare la base del merge della tabella quando risponde 404.
 - **Prova 2026-11-29 16:48 (capocantiere):** PostgreSQL 16.16 locale con base Supabase simulata (ruoli anon/authenticated/service_role, auth.users, auth.uid(), 5 tabelle mt_* minime) + S-50n, S-50q, S-50q.1 (13/4/3 righe come su Supabase). Script A.1 eseguito due volte → 19 righe entrambe; prerequisiti mancanti → si ferma senza cambiare nulla. Prove: 2 split sulla stessa spesa ok, participants identico, kind futuro accettato, importo ≥1e13 rifiutato, RLS tra utenti e anon, bt_e2e_active con protezione attiva, vault kind nuovi ok e sconosciuti rifiutati, Q7 bt_e2e_split_pending, disattivazione con righe in chiaro ok, Q6 bt_e2e_counts per app vecchia con split, activate app nuova e app vecchia senza split ok, cascata alla cancellazione account. A.3 ritorno: tabelle e funzioni ripristinate, idempotente, riapplicazione A.1 ok. Resta all'impresa solo il server finto (A.5).
+
+## 2026-11-30 · S-88: «Sostituisci» con backup senza spese divise le cancella
+- **Cosa:** regola «il file è la verità»: Sostituisci con un backup v2 privo di `splits` cancella le spese divise presenti; l'anteprima mostra quante. Backup resta formatVersion 2 con chiavi opzionali (piano `.cantiere/tmp/s88-piano.md`).
+- **Perché:** coerenza con Sostituisci per tutti gli altri dati; v3 scartata (le app S-71 rifiuterebbero il file).
+- **Chi:** Matteo «sì va bene». Esecuzione: Claude Code (subagenti) invece di Antigravity, su richiesta di Matteo.
+
+## 2026-11-30 · Roadmap di lancio
+- **Prima del lancio:** S-88 (spese divise nel backup), S-89 login Apple/Google, S-92 prova 7 giorni + 4,99 € una tantum, S-83 lettura notifiche banca, S-91 tour nuovo della demo, S-90 stress test totale (per ultimo).
+- **Dopo il lancio:** S-82 scontrini (Archivio), S-81 cambio valuta.
+- **Chi:** Matteo. Il tour torna (era stato tolto in S-0) come tour nuovo.

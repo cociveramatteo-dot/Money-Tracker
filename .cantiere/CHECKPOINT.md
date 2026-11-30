@@ -1,77 +1,79 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-11-30 21:39 (veloce) · **Tag:** `checkpoint-2026-11-30-2139` · **Ramo:** `feature-import` · **Fatto da:** capocantiere (Claude Code · Sonnet 5.5)
+**Data:** 2026-11-29 12:47 · **Tag:** `checkpoint-2026-11-29-1247` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (ultimo completo: 2026-11-28 12:06)
 
 ## Siamo qui
 
-- **main = 6757bab**: nome «Bucktrail» in tutti i testi visibili iOS (S-87) + sito S-84/SC-11. feature-import `9d4db96+` e feature-split `2df9491` contengono main, pushati, MoneyTrackerTests verdi su entrambi.
-- **Sito bucktrailapp.com pubblicato** da Matteo (30/11 sera) con sezione «Novità» e schermate reali; verificato online IT/EN (200, niente segnaposto).
-- S-85 chiuso. Nessuna cartella clonata aperta.
-- Restano: prove reali S-71r e S-80r (Matteo), S-86f crash intermittente (Matteo: non ora), S-87t traduzioni Face ID/notifica, S-83 in attesa dei testi notifiche.
+- **2026-11-30 23:07 (veloce).** Cartella principale sul ramo `feature-split`.
+- **main = 87ca784**: Sentiero + Bucktrail (S-87, collaudato) + traduzioni S-87t + **Import/Export S-71** (riunito, iOS 372/0, Android 456/0), pushato.
+- **S-88** (spese divise nel backup v2 + riunione di feature-split): FATTO in `../MoneyTracker-s88`, ramo `s88-split-v2` (93f1af4, 7122bf1, ed72c30, 917c84d), iOS 487/0, Android 545/0. Da collaudare.
+- Versione di prova per Matteo: `../MoneyTracker-prova` (ramo `prova-tutto` @7122bf1) + APK `Il mio Drive/Bucktrail-APK/bucktrail-tutto-2026-11-30.apk`. Niente Sostituisci/Annulla sui dati veri.
+- Matteo ha provato import (S-71r) e spese divise (S-80r): ok. Roadmap di lancio decisa (DECISIONI 2026-11-30): S-88 → S-89 login Apple/Google → S-92 prova 7 gg + 4,99 € → S-83 notifiche banca → S-91 tour demo → S-90 stress test totale. Dopo il lancio: S-82 scontrini, S-81 valute.
 
-## Fatto dall'ultimo checkpoint (07:18 → 14:29)
+## Fatto dall'ultimo checkpoint (00:59)
 
 | Quando | Chi (strumento · modello) | Cosa |
 |---|---|---|
-| 10:48 | capocantiere (Claude Code · Sonnet) | Decisioni di Matteo («tutto come consigliato»). Uniti S-80o1 e S-80o3 su feature-split (`d9375fd`, iOS 347/347). Uniti S-71s2b (limite 50k) e S-71s3 (flush sync Android) su feature-import (`853252d`). |
-| 10:54 | collaudatore (Claude Code · Sonnet) | Collaudo S-71s2b/s3: ok con note minori, [x]. |
-| 11:18 | collaudatore (Claude Code · Sonnet) | Commissione S-71 giro 2: 10/10 ×6 dopo 5 correzioni (`81be54d`, `db3ddc9`). iOS 359/359, Android 449. |
-| 12:00 | capocantiere + collaudatore | S-80n collaudato (437/437 rifatti, fix boot receiver `bf57274`). Feature-split avanzato a `bf57274`. Worktree rimossa. |
-| 13:35 | capocantiere + collaudatore | S-80p + S-80n1 collaudati. iOS 351/351, Android 437/437. Merge `ae97dbf` pushato. Worktree e ramo rimossi. |
-| 14:27 | capocantiere + collaudatore | S-80p1 + S-80t collaudati. iOS 351 + UI, Android 437. Merge `de5f5ca` pushato. Worktree e ramo rimossi. |
-| 14:20 | capocantiere (Claude Code · Sonnet) | Banca: prova trigger iOS 27 riuscita (anche a telefono bloccato). Ricerca notifiche banche: ✅ 5 banche, 🟡 12, ❓ 8. S-83 nel PIANO. Salt Edge: solo aziende, min 1000 €/mese. |
-| 10:50 | capocantiere (Claude Code · Sonnet) | Decisioni: valute (S-81) e archivio (S-82) dopo il lancio. |
+| 00:59–03:13 | impresa + collaudatore (Antigravity · Gemini 4 Hydrogen; Claude Code · Sonnet) | S-73a..e (Conti come Home, data futura = pianificato, swipe), collaudo ok (iOS 255/255, Android 366/366) |
+| 03:04 | impresa (Antigravity) | S-70h (segnaposto «0» e conteggio conti leggero), S-73f (sezione «Da confermare»); S-52a chiuso (senza conto 13/209) |
+| 10:25 | impresa (Antigravity) | S-73g (conferma ✓ 44pt/48dp, card identica Home/Movimenti, conti archiviati esclusi, ja «確認待ち») |
+| 10:50 | collaudatore (Claude Code · Sonnet) | collaudo ok S-73g; Commissione giro 1 10/9/10/9/9/10, aperto S-73i e proposte |
+| 11:19 | impresa (Antigravity) | S-73i (interruttore «Già effettuato» per pianificati scaduti), `ProjectionRules.swift`, cache iOS |
+| 12:05 | collaudatore (Claude Code · Sonnet) | Commissione giro 2 10/10/10/10/10/10; S-73i [x] |
+| 01:51 | architetto (Claude Code · Opus) | progetto spese divise e rimborsi (S-80), approvato da Matteo, parcheggiato dopo Sentiero |
+| 12:06 | capocantiere (checkpoint) | docs/MoneyTracker.md v3.31 e PDF rigenerato (12:07) |
+
+Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spuntate.
 
 ## Stato di salute
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟢 | MoneyTrackerTests verdi su feature-import e feature-split dopo S-87; controlli.py: 0 errori JSON (S-85). |
-| Crash intermittente | 🟡 | S-86f aperto, rimandato da Matteo. |
-| Guardiano notturno | 🟡 | Ultimo giro 30/11 sul sito vecchio; il sito nuovo è online da stasera, il prossimo giro lo misura. |
-| Pagella (misurata) | 🟡 | 94/100 (velocità 60 e prestazioni 91 misurate sul sito vecchio; sul ramo nuovo erano 99–100). |
-| Ordine e spazio | 🔴 | 13 GB liberi su 228 GB (soglia 35). Magazzino: avvisi noti (cartelle Xcode/SOCIAL/docs ammesse da REGOLE-PROGETTO). |
-| Grafo aggiornato | 🟢 | `graphify update .` 2026-11-30 21:39. |
-| Bibliotecario | 🟢 | Notebook allineato. |
+| Build / test | 🟢 | main 87ca784: iOS 372/0, Android 456/0 · s88-split-v2: iOS 487/0, Android 545/0 |
+| Guardiano notturno | 🟡 | 30/11: 0 errori, 7 avvisi (sito) |
+| Pagella (misurata) | 🟡 | robustezza 98, codice/sicurezza/lingue 100; bassa velocità sito 60 (LCP 4,0 s) |
+| Ordine e spazio | 🔴 | **11 GB liberi** (soglia 35): pesano le build nelle cartelle clonate (DerivedData, Android build) |
+| Grafo | 🟢 | `graphify update .` eseguito |
+| Notebook | 🟢 | allineato |
 
 ## Bug
 
-- Risolti: nessun bug nuovo in questo turno. Commissione S-71: 5 correzioni (`81be54d`, `db3ddc9`).
-- Aperti: S-84 (heading-order sito, piccolo), S-85 (`collaudo.sh` ignori `broken-*`, piccolo), S-80t1 (rifiniture tedesco e Android 200%, non bloccante).
+- Risolti: S-73 (Conti e «A conti fatti» diversi dalla Home); S-70h; S-52a; S-73e (fissa «già effettuata» non più riportata a pianificata).
+- Aperti: nessun bug. Bassa priorità: S-73h (icona coerente) → Copilot; S-73j (2 test cache) → Copilot.
 
 ## Cantiere
 
-- Spostati: screenshot s80n, s80p, s80p1 in `02_RISORSE/lavorate/screenshot-collaudi/2026-11-30/` (magazzino). Ricerche banche in git (`e2e5652`).
-- Eliminati: 5 `.DS_Store`. Cartelle clonate `MoneyTracker-s80n` e `MoneyTracker-s80p1` rimosse (con i loro rami).
-- Da confermare (Matteo): doppione `screenshot-app-iphone/` vs `screenshot-app/`. Ramo vecchio `fix/nightly-20260727-0411` (non unito): tenere o cancellare.
+- Spostati/rinominati: nessuno.
+- Eliminati: solo temporanei (-38 MB in `.cantiere/tmp`, S-54/55-56/70/72/72f/73).
+- Magazzino: CATALOGO 54 file. MAPPA aggiornata con S-80.
+- Da confermare (Matteo): vedi «Cose che deve fare Matteo».
 
 ## Struttura (dal grafo)
 
-- iOS, import: `MoneyTracker/` con `ImportReader`, `ImportPlanner`, `ImportApplier`, `ImportStorage`. Split: nuova cartella `MoneyTracker/Splits/`.
-- Android, import: `domain/importer/` e `data/importer/` in `03_CODICE/bucktrail-android`.
-- Riunione futura feature-split ↔ feature-import: attesi conflitti nei file di `.cantiere/`.
+- Codice iOS in `MoneyTracker/`, Android in `03_CODICE/bucktrail-android/`. Nuovo file `MoneyTracker/Views/ProjectionRules.swift` (regola previsione fuori dalle View).
+- Il progetto S-80 (spese divise) è solo progettato in `.cantiere/progetto-split-rimborsi.md`: nessun codice.
 
 ## Domani si riparte così
 
-1. Sessione nuova nella cartella del cantiere → «riprendiamo».
-2. Matteo: prove reali S-71r (import) e S-80r (spese divise) → poi merge feature-import / feature-split su main con il suo ok (attenzione: schemi dati diversi).
-3. S-87t traduzioni Face ID / «Sblocca Bucktrail…» / notifica resoconto → redattore o impresa (piccolo).
-4. Spazio disco 13 GB: proporre «come siamo messi a spazio?».
+1. Sessione nuova → «riprendiamo: lancia collaudo + stress test + Commissione su S-88 (ramo s88-split-v2, diff 93f1af4..917c84d)».
+2. Decisione Matteo: il collaudatore NON riesegue la suite (legge il diff, con attenzione ad Android `toSyncSnapshot` con gli split); la suite la rilanciano stress-test e riunione.
+3. Poi, con ok Matteo: riunione `s88-split-v2` → `main`, build+test, push; rimuovere worktree `MoneyTracker-s88` e `MoneyTracker-prova`, chiudere `feature-split`.
+4. Poi S-89 → architetto (dopo S-88). Spazio: proporre «come siamo messi a spazio?».
 
 ## Cose che deve fare Matteo
 
-- [ ] S-71r · prova reale dell'import (20 min). Istruzioni in `.cantiere/PER-MATTEO.md`. Rispondere «import ok» o cosa non va.
-- [ ] S-80r · prova reale spese divise (dopo S-80s). Istruzioni nel PIANO.
-- [ ] S-83t · testi veri delle notifiche UniCredit (carta, bonifico in uscita, prelievo) e screenshot da Comandi.
-- [ ] S-80q · rifare gli screenshot social con le cifre della demo v7.
-- [ ] Banca S-60: S-60r, S-60t, S-60u sono legati al PSD2 abbandonato. Dire se si chiudono o si sospendono.
-- [ ] Decidere: doppioni screenshot, ramo `fix/nightly-20260727-0411`, pulizia build Android (~110 MB).
-- Approvazioni: nessuna voce ⏳ in `.cantiere/APPROVAZIONI.md`.
+- [ ] Merge di `redesign-sentiero` su `main`: dire sì o no (Sentiero completo e collaudato).
+- [ ] S-80 spese divise: dopo Sentiero, parte solo con il suo via libera (progetto approvato in DECISIONI 2026-11-28 · S-80).
+- [ ] Pulizia disco: cancellare build Android rigenerabili (~110 MB) e `.gradle`/temporanei SOCIAL (`_out`, `_work`). Dire sì o no. Non verificato.
+- [ ] Doppioni: `screenshot-app-iphone/` vs `screenshot-app/`; `social-manuale-versioni/` vs `non-committati-2026-11-18/`. Cosa tenere.
+- [ ] NotebookLM: 6 fonti da aggiungere (`.cantiere/PER-MATTEO.md`).
+- [ ] Banca (S-60): risposta di Enable Banking e 4 domande al professionista (`.cantiere/PER-MATTEO.md`).
+- [ ] Approvazioni: nessuna voce ⏳ in `.cantiere/APPROVAZIONI.md` (trovata solo la legenda).
 
 ## Suggerimenti · Rischi
 
-- Pagella 91 e guardiano 🟡: non bloccano l'app, sono del sito. Per una consegna servono i giudici.
-- `collaudo.sh` 🔴 falso fino a S-85: non usarlo come verdetto finché non è corretto.
-- Rami su GitHub non ancora uniti in `main`: `feature-import` (S-71) e `feature-split` (S-80). Nessun merge su `main` senza ok di Matteo.
-- S-83 tocca Intents/ (nuovo App Intent): va autorizzato da Matteo prima del codice (S-83p).
-- Tag `checkpoint-2026-11-30-1429` e commit del checkpoint: li fa il capocantiere.
+- Il guardiano è 🔴 solo per il beacon CORS del sito in locale: non blocca l'app. Non verificato se il prossimo giro notturno sarà verde.
+- Pagella 84/100 solo per il sito (robustezza 32, velocità 56, LCP 4,2 s). Nessun task assegnato: non verificato se entra nel lancio.
+- `AGENTS.md` §2 dice ancora «Antigravity sospeso fino al 2026-11-20»: i fatti dicono che lavora. Da aggiornare, non fatto in questo turno.
+- `MoneyTracker.xcscheme` locale (`-E2EEnabled YES`): non va committato.
+- Tag `checkpoint-2026-11-28-1206` e commit del checkpoint: da fare dal capocantiere.
