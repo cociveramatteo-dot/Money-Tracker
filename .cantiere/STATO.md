@@ -52,9 +52,10 @@ Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unit
 **Mappa reparti (2026-11-30 03:40, dopo il checkpoint notturno):**
 | Cartella | Ramo | Task | Esecutore | Stato |
 |---|---|---|---|---|
-| `../MoneyTracker-s80k` | `feature-split-s80k` (da feature-split c021949) | S-80k iOS filtro, per persona, notifiche, segna | Claude Code (operaio) | in corso |
-| `../MoneyTracker-s71s2` | `feature-import-s71s2` (da feature-import ad432e8) | S-71s2 memoria import Android | Claude Code (operaio) | in corso |
+| `../MoneyTracker-s80k` | `feature-split-s80k` | S-80k (48d1345) | Claude Code (operaio → collaudatore) | collaudo + 3 UI test rossi in corso |
+| `../MoneyTracker-s71s1` | `feature-import-s71s1` (da feature-import ff9db99) | S-71s1 import iOS lineare | Claude Code (operaio) | in corso |
 Modo di lavoro deciso da Matteo (2026-11-30): solo 2 sessioni (capocantiere + 1 agy). Finite le mie, controllo agy ogni tanto (file `../MoneyTracker-s71e2/.cantiere/tmp/AGY-FATTO.md`), poi riunione e lancio il task successivo.
 Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).
 Notte 2026-11-30 (Matteo): dopo la pulizia il capocantiere continua IN AUTONOMIA finché Matteo non torna (circa alle 09:00 del 2026-11-30): tutti i rami e le cose aperte, poi i task del PIANO in ordine. A ogni cosa finita: commit + DIARIO/STATO + push del ramo di lavoro (mai main, mai App Store/TestFlight). Decisioni: opzione consigliata, annotate. Ciclo per task: esecutore (operaio/agy) → collaudatore → riunione → salva.
 - 2026-11-30: ripartenza notturna programmata (launchd `com.cantiere.moneytracker.ripartenza`, 05:00 e 07:00) → DA RIMUOVERE al ritorno di Matteo: `launchctl bootout gui/$(id -u)/com.cantiere.moneytracker.ripartenza && rm ~/Library/LaunchAgents/com.cantiere.moneytracker.ripartenza.plist`
+- 05:11: la ripartenza launchd delle 05:00 è fallita (macOS blocca la Scrivania alle attività programmate); script spostato in ~/Library/Application Support/cantiere-ripartenza/. La rimozione al ritorno resta: `launchctl bootout gui/$(id -u)/com.cantiere.moneytracker.ripartenza && rm ~/Library/LaunchAgents/com.cantiere.moneytracker.ripartenza.plist && rm -r ~/Library/Application\ Support/cantiere-ripartenza`
