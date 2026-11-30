@@ -595,7 +595,7 @@
     <string name="import_err_file_unreadable" formatted="false">无法打开该文件。</string>
     <string name="import_err_generic" formatted="false">出了点问题。未做任何更改。</string>
     <string name="import_err_file_too_large" formatted="false">文件过大（最大 50 MB）。</string>
-    <string name="import_err_too_many_rows" formatted="false">文件行数过多（最多 200,000 行）。</string>
+    <string name="import_err_too_many_rows" formatted="false">文件行数过多（最多 50,000 行）。</string>
     <string name="import_err_future_version" formatted="false">该文件来自更新版本的应用：请更新应用后重试。</string>
     <string name="import_err_unreadable_format" formatted="false">无法读取文件：需要从本应用导出的 JSON 备份或 CSV 文件。未做任何更改。</string>
     <string name="import_err_unreadable_encoding" formatted="false">无法读取文件：不支持该文本编码。请将其另存为 UTF-8 后重试。未做任何更改。</string>

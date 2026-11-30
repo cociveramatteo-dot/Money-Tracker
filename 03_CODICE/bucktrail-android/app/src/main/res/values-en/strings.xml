@@ -596,7 +596,7 @@
     <string name="import_err_file_unreadable" formatted="false">The file couldn\'t be opened.</string>
     <string name="import_err_generic" formatted="false">Something went wrong. Nothing has changed.</string>
     <string name="import_err_file_too_large" formatted="false">The file is too large (maximum 50 MB).</string>
-    <string name="import_err_too_many_rows" formatted="false">The file has too many rows (maximum 200,000).</string>
+    <string name="import_err_too_many_rows" formatted="false">The file has too many rows (maximum 50,000).</string>
     <string name="import_err_future_version" formatted="false">This file comes from a newer version of the app: update the app and try again.</string>
     <string name="import_err_unreadable_format" formatted="false">Unreadable file: you need a JSON backup or a CSV exported from this app. Nothing has changed.</string>
     <string name="import_err_unreadable_encoding" formatted="false">Unreadable file: the text encoding is not supported. Save it as UTF-8 and try again. Nothing has changed.</string>

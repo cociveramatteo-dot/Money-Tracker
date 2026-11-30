@@ -245,6 +245,17 @@ class ImportReaderTest {
         }
     }
 
+    @Test fun acceptsExactlyMaxTotalRows() {
+        assertEquals(50_000, ImportLimits.MAX_TOTAL_ROWS)
+        val rows = (1..ImportLimits.MAX_TOTAL_ROWS).joinToString(",") { i ->
+            """{"id":"99999999-0000-4000-8000-${"%012d".format(i)}","name":"R$i","amount":1,""" +
+                """"type":"Uscita","category":"Cibo","date":"2026-11-29T10:00:00Z"}"""
+        }
+        val json = """{"formatVersion":2,"transactions":[$rows]}"""
+        val file = ImportReader.read(json.toByteArray(), utc)
+        assertEquals(ImportLimits.MAX_TOTAL_ROWS, file.transactions.size)
+    }
+
     @Test fun truncatesOverlongNameAndNotes() {
         val json = """
             {"formatVersion": 2, "exportedAt": "2026-11-29T10:00:00Z", "transactions": [{

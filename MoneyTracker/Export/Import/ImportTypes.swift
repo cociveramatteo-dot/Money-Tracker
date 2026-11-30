@@ -4,7 +4,7 @@ import Foundation
 
 nonisolated enum ImportLimits {
     static let maxFileBytes: Int = 50 * 1024 * 1024 // 50 MB
-    static let maxTotalRows: Int = 200_000
+    static let maxTotalRows: Int = 50_000
     static let maxAmount: Decimal = 1_000_000_000
     static let maxNameLength: Int = 200
     static let maxNotesLength: Int = 2_000

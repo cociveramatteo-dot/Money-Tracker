@@ -227,6 +227,22 @@ struct ImportReaderTests {
         }
     }
 
+    @Test func acceptsExactlyMaxTotalRowsAndRejectsOneMore() throws {
+        #expect(ImportLimits.maxTotalRows == 50_000)
+        let rows = (1...ImportLimits.maxTotalRows).map { i in
+            #"{"id":"99999999-0000-4000-8000-\#(String(format: "%012d", i))","name":"R\#(i)","amount":1,"type":"Uscita","category":"Cibo","date":"2026-11-29T10:00:00Z"}"#
+        }
+        let atLimit = #"{"formatVersion":2,"transactions":["# + rows.joined(separator: ",") + "]}"
+        let file = try ImportReader.read(data: Data(atLimit.utf8))
+        #expect(file.transactions.count == ImportLimits.maxTotalRows)
+
+        let overLimit = #"{"formatVersion":2,"transactions":["#
+            + Array(repeating: "1", count: ImportLimits.maxTotalRows + 1).joined(separator: ",") + "]}"
+        #expect(throws: ImportReadError.tooManyRows(rows: ImportLimits.maxTotalRows + 1, limit: ImportLimits.maxTotalRows)) {
+            _ = try ImportReader.read(data: Data(overLimit.utf8))
+        }
+    }
+
     @Test func truncatesOverlongNameAndNotes() throws {
         let longName = String(repeating: "A", count: 250)
         let longNotes = String(repeating: "B", count: 2500)

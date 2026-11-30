@@ -36,6 +36,8 @@ interface SyncStateStore {
     fun accountDeletions(user: String): Set<String> = emptySet()
     fun setAccountDeletions(user: String, ids: Set<String>) {}
     fun reset()
+    /** Scrive su disco in modo sincrono i segni ancora in coda (S-71s3). Chiamare fuori dal main thread. */
+    fun flush() {}
 }
 
 /** Accesso al database locale reale (mai la demo). */

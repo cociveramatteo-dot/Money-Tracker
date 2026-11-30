@@ -46,7 +46,7 @@ nonisolated struct ImportFailure: Equatable, Sendable {
             )
         case let .tooManyRows(rows, limit):
             return ImportFailure(
-                message: L("Il file ha troppe righe (massimo 200.000)."),
+                message: L("Il file ha troppe righe (massimo 50.000)."),
                 code: "IMP-READ-tooManyRows rows=\(rows) limit=\(limit)"
             )
         case let .unsupportedFutureVersion(version):

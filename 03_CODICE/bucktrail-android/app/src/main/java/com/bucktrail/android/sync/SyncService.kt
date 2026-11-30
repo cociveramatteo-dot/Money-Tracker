@@ -166,6 +166,11 @@ class SyncService(
         )
     }
 
+    /** Rende durevoli su disco i segni sync dell'import/Annulla appena salvati (S-71s3). Fuori dal main thread. */
+    fun flushImportSyncState() {
+        state.flush()
+    }
+
     /** Ripristina esattamente lo stato sync precedente se la transazione Room dell'import va in rollback. */
     fun rollbackImportChanges(rollback: ImportSyncStateRollback?) {
         if (rollback == null) return
