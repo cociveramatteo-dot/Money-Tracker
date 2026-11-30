@@ -1,6 +1,6 @@
 # STATO DEL CANTIERE
 
-In turno: capocantiere (Claude Code · Sonnet) dal 2026-11-30 18:28 — S-86a/b collaudo + simulatore pulito
+In turno: nessuno
 Ultimo checkpoint: 2026-11-30 14:29 (checkpoint-2026-11-30-1429, completo)
 Fase: progetto SOCIAL, post 1 pubblicato il 19/11 su Instagram e TikTok, primo rilevamento registrato; post 2 F13 pubblicato su Instagram e TikTok, formato faceless. Ramo redesign-sentiero (da portare su main con l'ok di Matteo). Fix curva Home S-36 da chiudere.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
@@ -54,7 +54,8 @@ Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unit
 |---|---|---|---|---|
 | (chiuso) | feature-split 0412943 | S-80s: 5 bug corretti, 10/10 ×5 + perf 9 accettato | collaudatore | unito e pushato 15:34 |
 | (chiuso) | feature-import 2e2bfd5 | S-71s4: 5 bug corretti, 10/10 ×6 | collaudatore | unito e pushato |
-| ../MoneyTracker-s86c | collaudo-main3g | collaudo S-86a/b + fix S-86c + giro completo | collaudatore (Claude · Sonnet) | in corso |
+| (chiuso) | collaudo-main3g 1c305ec (pushato) | S-86 + S-86a/b/c collaudati | collaudatore | in attesa ok Matteo per main (S-86m) |
+| ../MoneyTracker-sito | sito-s84 | S-84 sito tecnico + SC-11 contenuti Import/Spese divise | capocantiere (Claude Code) dopo /clear | in coda, prompt in .cantiere/tmp/prompt-sito-s84.md |
 Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).
 Notte 2026-11-30 (Matteo): dopo la pulizia il capocantiere continua IN AUTONOMIA finché Matteo non torna (circa alle 09:00 del 2026-11-30): tutti i rami e le cose aperte, poi i task del PIANO in ordine. A ogni cosa finita: commit + DIARIO/STATO + push del ramo di lavoro (mai main, mai App Store/TestFlight). Decisioni: opzione consigliata, annotate. Ciclo per task: esecutore (operaio/agy) → collaudatore → riunione → salva.
 - 2026-11-30: ripartenza notturna launchd RIMOSSA alle 07:10 (non serve più).
