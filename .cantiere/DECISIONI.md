@@ -421,3 +421,8 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Cosa:** S-82 rimandato a dopo il lancio (fase A e B); progetto `.cantiere/progetto-s82-archivio.md` resta valido.
 - **Perché:** Matteo (chat 30/11): «sì, anche archivio dopo il lancio». È la funzione più grande (~80 h), con costi cloud e dati sanitari.
 - **Scartate:** fase A subito dopo S-80.
+
+## 2026-11-30 · Spese automatiche dalle notifiche della banca (S-83)
+- **Cosa:** S-83 entra nel PIANO. Bucktrail legge le notifiche dell'app della banca: su iPhone con il trigger di Comandi di iOS 27 + un'azione Bucktrail, su Android con il lettore delle notifiche. Funzione facoltativa, per le banche che scrivono l'importo nella notifica.
+- **Perché:** Matteo vuole collegare le banche ma non può pagare 900–1000 €/mese (Enable Banking, Salt Edge). Il 30/11 la prova reale su iPhone è riuscita: il trigger parte da solo anche a telefono bloccato e ha catturato una notifica UniCredit vera.
+- **Scartate:** aggregatori PSD2 (troppo cari o solo per aziende); licenza AISP propria (solo aziende, assicurazione); chiave dell'aggregatore portata dall'utente (troppo complicato per l'utente medio).

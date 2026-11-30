@@ -181,6 +181,15 @@ il task e i file indicati.
 - **Collaudo 2026-11-17 13:35 (collaudatore):** [x] collaudo ok. Fetch tutti throwing, nessun try?/?? [] nel push; unica delete remota in deleteOrphans con guardia volatile; flag impostato nel catch; parseAmount regex completa, test esistenti invariati. Suite su iPhone 18 Pro: 94 unit + 45 UI verdi, 0 falliti. `git diff --check` pulito. S-16 non toccato.
 - **Eseguito Codex 2026-11-17 12:52:** ramo `fix-sync-integrita` da main; quattro fetch throwing prima delle scritture remote, flag volatile con blocco push/debounce/retry/delete remoto, parsing completo degli importi e degli override ricorrenze (unica modifica Domain autorizzata in chat). Quattro nuovi test, nessun test esistente modificato. Build pulita e suite completa verdi: 94 unit + 45 UI. S-33 non riprodotto. S-16 invariato. Nessun push/merge. Dettagli in CONSEGNA.md.
 
+### S-83 · Spese automatiche dalle notifiche della banca (idea di Matteo, 2026-11-30)
+> Al posto del collegamento PSD2 (Enable Banking 900–1500 €/mese, Salt Edge solo aziende: troppo cari). Funzione **facoltativa**, per le banche supportate.
+> Prova reale riuscita il 30/11 su iPhone con iOS 27: il trigger di Comandi «Quando ricevo una notifica da <app>» parte da solo anche a telefono bloccato e passa Titolo e Corpo. Testo UniCredit catturato. Dettagli: `.cantiere/banca-modello-economico.md` §«Prova reale trigger notifiche iOS 27».
+> Come funziona: iPhone (iOS 27+, iPhone 11 / SE 2 e successivi) = l'utente crea l'automazione Comandi una volta e sceglie l'azione Bucktrail «Registra da notifica» (nuovo App Intent: Intents/ va autorizzato da Matteo); Android = `NotificationListenerService` con permesso dell'utente (attenzione revisione Google Play). Regole di lettura condivise per banca, stato «Da verificare», nessun doppione. Requisito utente: notifiche dei movimenti attive nell'app della banca, con importo nel testo.
+> Quando: **prima o dopo il lancio da decidere** con Matteo dopo il progetto dell'architetto.
+  - [ ] 2026-11-30 · ricerca in corso (capocantiere). **S-83r · Ricerca: quali banche italiane mandano notifiche push con importo** → general-purpose (Claude · Sonnet) · 30 min · output `01_PROGETTO/research_notes/Notifiche banche italiane/`.
+  - [?] **S-83t · Matteo: raccogliere testi veri delle notifiche UniCredit** (pagamento carta, bonifico in uscita, prelievo) → Matteo · man mano che capitano · screenshot della notifica di Comandi.
+  - [ ] **S-83p · Progetto completo (iOS + Android, regole per banca, privacy, Play policy, guida utente)** → architetto (Claude · Opus) · dopo S-83r.
+
 ## Progetto SOCIAL (avviato 2026-11-17)
 
 Leggere `SOCIAL/direttive-social.md` prima di ogni lavoro social.
