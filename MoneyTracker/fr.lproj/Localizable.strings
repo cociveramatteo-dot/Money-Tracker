@@ -735,3 +735,8 @@
 "Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "Ajouter ${amount} pour ${name} sur ${accountName} — ${categoryName}";
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Ajouter un revenu de ${amount} : ${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Ajouter ${movementType} de ${amount} : ${name} sur ${accountName} — ${category}";
+
+/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+"Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Déverrouillez Bucktrail pour voir vos données financières";
+"Il tuo report mensile è pronto" = "Votre rapport mensuel est prêt";
+"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Ouvrez Bucktrail pour générer et partager le PDF du mois dernier.";
