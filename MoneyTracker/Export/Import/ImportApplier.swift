@@ -1128,9 +1128,9 @@ actor ImportStoreActor {
         )
     }
 
-    /// Come `ModelContext.supportsSplits` (Sync/), ma utilizzabile fuori dal main actor.
     private static let splitEntityNames = Set(Schema([Split.self, SplitPayment.self]).entities.map(\.name))
 
+    /// Come `ModelContext.supportsSplits` (Sync/), ma utilizzabile fuori dal main actor.
     private static func supportsSplitModels(_ context: ModelContext) -> Bool {
         let names = Set(context.container.schema.entities.map(\.name))
         return splitEntityNames.isSubset(of: names)
