@@ -37,6 +37,38 @@ struct SplitSyncTests {
         #expect(try b.payments().count == 2)
     }
 
+    /// S-80s: gli incassi non cambiano mai dopo la creazione: ogni sync manda solo quelli che mancano al server
+    /// (prima venivano rimandati tutti a ogni sync: con 5000 incassi ~1 MB a ogni avvio).
+    @Test(arguments: [false, true])
+    func paymentsAreUploadedOnlyOnce(encrypted: Bool) async throws {
+        let server = try Server(encrypted: encrypted)
+        defer { server.cleanup() }
+        let a = try server.device(), b = try server.device()
+        let (_, split) = try a.insertSplit()
+        for amount in [5, 6, 7] as [Decimal] { _ = try a.insertPayment(splitId: split.id, amount: amount) }
+        try await a.push()
+        #expect(server.upsertedRows["split_payment"] == 3)
+        #expect(try await server.ids(.splitPayments).count == 3)
+
+        try await a.pull()
+        try await a.push()
+        #expect(server.upsertedRows["split_payment"] == 3, "nessun incasso rimandato")
+
+        // Primo scambio di un altro telefono con un incasso solo suo (base assente): parte solo quello.
+        let offline = try b.insertPayment(splitId: split.id, amount: 9)
+        try await b.push()
+        #expect(server.upsertedRows["split_payment"] == 4)
+        try await b.pull()
+        try await a.pull()
+        #expect(Set(try a.payments().map(\.id)).contains(offline.id))
+        #expect(try await server.ids(.splitPayments).count == 4)
+
+        // Gli split (modificabili: saldato, archiviato, persone) restano inviati per intero.
+        let before = server.upsertedRows["split"] ?? 0
+        try await a.push()
+        #expect((server.upsertedRows["split"] ?? 0) > before)
+    }
+
     @Test(arguments: [false, true])
     func crossDeletionRemovesSplitAndKeepsOfflinePaymentAsOrphan(encrypted: Bool) async throws {
         let server = try Server(encrypted: encrypted)
@@ -478,6 +510,8 @@ struct SplitSyncTests {
         /// S-80f1: plain split tables reject the row with a check violation (23514).
         var plainSplitRowRejected = false
         var activationCounts: [String: Int]?
+        /// S-80s: righe inviate per tabella (in chiaro e vault), per misurare cosa ogni sync rimanda.
+        var upsertedRows: [String: Int] = [:]
         private var devices: [Device] = []
 
         init(encrypted: Bool) throws { self.encrypted = encrypted }
@@ -540,6 +574,7 @@ struct SplitSyncTests {
             if plainSplitRowRejected, table.isSplitTable {
                 throw PostgrestError(code: "23514", message: "new row for relation \"\(table.rawValue)\" violates check constraint")
             }
+            upsertedRows[table.kind, default: 0] += rows.count
             try await memory.upsert(rows, table: table, userId: userId)
         }
 
@@ -573,6 +608,7 @@ struct SplitSyncTests {
             if splitsMissing, rows.contains(where: { $0.kind == "split" || $0.kind == "split_payment" }) {
                 throw PostgrestError(code: "23514", message: "violates check constraint \"mt_vault_kind_check\"")
             }
+            for row in rows { upsertedRows[row.kind, default: 0] += 1 }
             try await memory.upsertVault(rows)
         }
         func deleteVault(ids: [UUID], table: SyncTable, userId: UUID, keyId: String) async throws {

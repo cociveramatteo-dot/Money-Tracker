@@ -174,8 +174,10 @@ class SyncEngine(
                 val local = localIds.getValue(kind)
                 val remote = remoteIds.getValue(kind)
                 val base = baseline.base(kind, local)
-                val dirty = if (reconcile && base == null) dirtyAtStart.keys + (local - remote) else dirtyAtStart.keys
-                SyncBaseline.plan(local, remote, base, dirty = dirty, fullUpsert = kind != VaultKind.Transaction)
+                // S-80s: gli incassi non cambiano mai dopo la creazione: si manda solo ciò che manca al server.
+                val immutableRows = kind == VaultKind.SplitPayment
+                val dirty = if ((reconcile && base == null) || immutableRows) dirtyAtStart.keys + (local - remote) else dirtyAtStart.keys
+                SyncBaseline.plan(local, remote, base, dirty = dirty, fullUpsert = kind != VaultKind.Transaction && !immutableRows)
             } else null
             val deletions = plans?.values?.sumOf { it.deleteRemote.size }
                 ?: if (pruneOrphans) VaultKind.entries.sumOf { (remoteIds.getValue(it) - localIds.getValue(it)).size } else 0

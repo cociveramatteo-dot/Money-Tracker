@@ -78,6 +78,26 @@ class SplitSyncTest {
         assertEquals(2, server.base.plain.rows("mt_split_payments").size)
     }
 
+    /** S-80s: gli incassi non cambiano mai: ogni sync manda solo quelli che mancano al server. */
+    @Test
+    fun paymentsAreUploadedOnlyOnce() = runBlocking {
+        val server = SplitServer()
+        val a = Device(server, start())
+        a.add(payment(P1, S1, "10.00"), income(I1))
+        a.sync()
+        assertEquals(1, server.upsertedRows["mt_split_payments"])
+        a.sync(); a.sync()
+        assertEquals(1, server.upsertedRows["mt_split_payments"])
+
+        val b = Device(server)
+        b.add(payment(P2, S1, "15.00"), income(I2))
+        b.sync()
+        assertEquals(2, server.upsertedRows["mt_split_payments"])
+        a.sync()
+        assertEquals(setOf(P1, P2), a.store.snap.splitPayments.map { it.id }.toSet())
+        assertEquals(2, server.base.plain.rows("mt_split_payments").size)
+    }
+
     @Test
     fun crossDeletionLeavesTheOfflinePaymentAsHarmlessOrphan() = runBlocking {
         val server = SplitServer()
@@ -569,6 +589,8 @@ internal class SplitServer(val base: FakeVaultSupabase = FakeVaultSupabase()) : 
     /** S-80f1: le tabelle in chiaro rifiutano la riga con un vincolo violato (23514). */
     var plainSplitRowRejected = false
     var lastCounts: Map<String, Int>? = null
+    /** S-80s: righe inviate per tabella, per misurare cosa rimanda ogni sync. */
+    val upsertedRows = HashMap<String, Int>()
 
     private fun requireTable(table: String) {
         if (noSplits && table in TABLES) {
@@ -586,6 +608,7 @@ internal class SplitServer(val base: FakeVaultSupabase = FakeVaultSupabase()) : 
         if (plainSplitRowRejected && table in TABLES) {
             throw ApiException(ErrorKind.Client, 400, "new row for relation \"$table\" violates check constraint", "23514")
         }
+        upsertedRows[table] = (upsertedRows[table] ?: 0) + rows.size
         base.upsert(table, rows, token)
     }
 

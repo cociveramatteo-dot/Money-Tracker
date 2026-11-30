@@ -904,8 +904,12 @@ final class SyncService: ObservableObject {
                 if case .migrationReconcile = mode, base == nil {
                     dirty.formUnion(local.subtracting(remoteIds))
                 }
+                // S-80s: split payments never change after creation (the app only inserts or deletes them),
+                // so only the ones missing on the server are sent, not all of them at every sync.
+                let immutableRows = table == .splitPayments
+                if immutableRows { dirty.formUnion(local.subtracting(remoteIds)) }
                 let plan = SyncBaseline.plan(local: local, remote: remoteIds, base: base,
-                                             dirty: dirty, fullUpsert: table != .transactions)
+                                             dirty: dirty, fullUpsert: table != .transactions && !immutableRows)
                 let rows = models.filter { plan.upload.contains($0.id) }.map(\.row)
                 if !rows.isEmpty {
                     try await remote.upsert(rows, table: table, userId: userId)
