@@ -154,6 +154,8 @@ class SplitReminderReceiver : BroadcastReceiver() {
 /** Dopo il riavvio del telefono riprogramma i promemoria crediti dai dati reali. */
 class SplitReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Receiver esportato (necessario per BOOT_COMPLETED): ignora intent espliciti con altre azioni.
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val app = context.applicationContext as BucktrailApplication
         val result = goAsync()
         app.appScope.launch {
