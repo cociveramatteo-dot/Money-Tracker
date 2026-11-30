@@ -65,6 +65,8 @@ nonisolated enum ImportPlanner {
         if file.format == .csv && options.mode == .replace {
             throw ImportPlanError.replaceNotSupportedForCSV
         }
+        // S-71s4: l'app salva gli importi a 2 decimali; confronti, doppioni e salvataggio usano lo stesso valore.
+        let file = roundingAmountsToCents(file)
 
         let mode = options.mode
         var warnings: [ImportWarning] = []
@@ -778,6 +780,22 @@ nonisolated enum ImportPlanner {
             userEmail: app.userEmail,
             currencyCode: app.currencyCode
         )
+    }
+
+    /// Importi del file ai centesimi (il lettore conserva la precisione esatta, l'app no).
+    static func roundingAmountsToCents(_ file: ImportFile) -> ImportFile {
+        var rounded = file
+        rounded.accounts = file.accounts.map { var a = $0; a.initialBalance = ImportLimits.roundedToCents(a.initialBalance); return a }
+        rounded.transactions = file.transactions.map { var t = $0; t.amount = ImportLimits.roundedToCents(t.amount); return t }
+        rounded.recurringRules = file.recurringRules.map { var r = $0; r.amount = ImportLimits.roundedToCents(r.amount); return r }
+        rounded.budgets = file.budgets.map { var b = $0; b.monthlyLimit = ImportLimits.roundedToCents(b.monthlyLimit); return b }
+        rounded.goals = file.goals.map { goal in
+            var g = goal
+            g.targetAmount = ImportLimits.roundedToCents(g.targetAmount)
+            g.currentAmount = ImportLimits.roundedToCents(g.currentAmount)
+            return g
+        }
+        return rounded
     }
 
     // MARK: - Transfer Recomposition (I13 & Case 19)

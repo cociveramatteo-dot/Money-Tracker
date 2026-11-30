@@ -13,6 +13,17 @@ nonisolated enum ImportLimits {
     static let maxYear: Int = 2100
     static let currentFormatVersion: Int = 2
     static let transferRecompositionWindowSeconds: TimeInterval = 5.0
+    /// S-71s4: gli importi si salvano a 2 decimali (come `Decimal.parseAmount` e Android in centesimi),
+    /// quindi un importo positivo che arrotonda a 0,00 non è valido.
+    static let minPositiveAmount = Decimal(sign: .plus, exponent: -3, significand: 5)
+
+    /// Arrotonda ai centesimi (metà lontano da zero, come `parseAmount` e `RoundingMode.HALF_UP` su Android).
+    static func roundedToCents(_ value: Decimal) -> Decimal {
+        var source = value
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &source, 2, .plain)
+        return rounded
+    }
 
     /// 1970-01-01T00:00:00Z
     static let minDate: Date = Date(timeIntervalSince1970: 0)
@@ -94,7 +105,7 @@ nonisolated struct ImportAccountSnapshot: Equatable, Hashable, Sendable {
     let hasExplicitId: Bool
     let name: String
     let type: String
-    let initialBalance: Decimal
+    var initialBalance: Decimal
     let colorHex: String
     let isArchived: Bool
     let isExcludedFromTotal: Bool
@@ -158,7 +169,7 @@ nonisolated struct ImportTransactionSnapshot: Equatable, Hashable, Sendable {
     let id: UUID
     let hasExplicitId: Bool
     let name: String
-    let amount: Decimal
+    var amount: Decimal
     let type: String
     let category: String
     let categoryIcon: String
@@ -222,7 +233,7 @@ nonisolated struct ImportRecurringRuleSnapshot: Equatable, Hashable, Sendable {
     let category: String
     let categoryIcon: String
     let notes: String
-    let amount: Decimal
+    var amount: Decimal
     let isFixed: Bool
     let accountId: UUID?
     let frequency: String
@@ -237,7 +248,7 @@ nonisolated struct ImportBudgetSnapshot: Equatable, Hashable, Sendable {
     let id: UUID
     let category: String
     let categoryIcon: String
-    let monthlyLimit: Decimal
+    var monthlyLimit: Decimal
     let month: Int
     let year: Int
     let accountId: UUID?
@@ -249,8 +260,8 @@ nonisolated struct ImportGoalSnapshot: Equatable, Hashable, Sendable {
     let id: UUID
     let name: String
     let emoji: String
-    let targetAmount: Decimal
-    let currentAmount: Decimal
+    var targetAmount: Decimal
+    var currentAmount: Decimal
     let deadline: Date?
     let isCompleted: Bool
     let createdAt: Date
@@ -265,12 +276,12 @@ nonisolated struct ImportFile: Equatable, Sendable {
     let exportedAt: Date?
     let userEmail: String?
     let currencyCode: String?
-    let accounts: [ImportAccountSnapshot]
+    var accounts: [ImportAccountSnapshot]
     let categories: [ImportCategorySnapshot]
-    let transactions: [ImportTransactionSnapshot]
-    let recurringRules: [ImportRecurringRuleSnapshot]
-    let budgets: [ImportBudgetSnapshot]
-    let goals: [ImportGoalSnapshot]
+    var transactions: [ImportTransactionSnapshot]
+    var recurringRules: [ImportRecurringRuleSnapshot]
+    var budgets: [ImportBudgetSnapshot]
+    var goals: [ImportGoalSnapshot]
     let invalidRows: [ImportInvalidRow]
     let warnings: [ImportWarning]
 }

@@ -234,7 +234,7 @@ object ImportReader {
 
     private fun positiveAmount(obj: Map<String, ExactJsonValue>, key: String): BigDecimal {
         val amount = parseDecimal(obj[key]) ?: fail(Reason.INVALID_AMOUNT)
-        if (amount.signum() <= 0 || amount > ImportLimits.MAX_AMOUNT) fail(Reason.INVALID_AMOUNT)
+        if (amount < ImportLimits.MIN_POSITIVE_AMOUNT || amount > ImportLimits.MAX_AMOUNT) fail(Reason.INVALID_AMOUNT)
         return amount
     }
 
@@ -609,7 +609,7 @@ object ImportReader {
             if (name.isEmpty()) { invalid(Reason.MISSING_NAME); continue }
 
             val amount = parseCsvAmount(amountStr)
-            if (amount == null || amount.signum() <= 0 || amount > ImportLimits.MAX_AMOUNT) { invalid(Reason.INVALID_AMOUNT); continue }
+            if (amount == null || amount < ImportLimits.MIN_POSITIVE_AMOUNT || amount > ImportLimits.MAX_AMOUNT) { invalid(Reason.INVALID_AMOUNT); continue }
 
             val normType = ImportTextNormalizer.normalizeKey(typeStr)
             val canonicalType = when (normType) {

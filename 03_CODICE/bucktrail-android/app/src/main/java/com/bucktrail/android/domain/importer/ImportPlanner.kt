@@ -37,6 +37,20 @@ object ImportPlanner {
     val fallbackAccountId: UUID = ImportDeterministicUuid.make("import-fallback-account", "Importato")
     const val DEFAULT_CATEGORY_KEY: String = "Altro"
 
+    /** Importi del file ai centesimi (il lettore conserva la precisione esatta, Room salva in centesimi). */
+    fun roundingAmountsToCents(file: ImportFile): ImportFile = file.copy(
+        accounts = file.accounts.map { it.copy(initialBalance = ImportLimits.roundedToCents(it.initialBalance)) },
+        transactions = file.transactions.map { it.copy(amount = ImportLimits.roundedToCents(it.amount)) },
+        recurringRules = file.recurringRules.map { it.copy(amount = ImportLimits.roundedToCents(it.amount)) },
+        budgets = file.budgets.map { it.copy(monthlyLimit = ImportLimits.roundedToCents(it.monthlyLimit)) },
+        goals = file.goals.map {
+            it.copy(
+                targetAmount = ImportLimits.roundedToCents(it.targetAmount),
+                currentAmount = ImportLimits.roundedToCents(it.currentAmount),
+            )
+        },
+    )
+
     private fun day(instant: Instant, zone: ZoneId): LocalDate = instant.atZone(zone).toLocalDate()
 
     /** Come `Dictionary(_:uniquingKeysWith: { first, _ in first })`: a parità di chiave vale il primo. */
@@ -49,7 +63,6 @@ object ImportPlanner {
     /** Stesso ordine di `sorted(by: { !$0.isArchived && $1.isArchived })`: prima i conti attivi, ordine stabile. */
     private fun activeFirst(accounts: List<ImportAccountSnapshot>) = accounts.sortedBy { it.isArchived }
 
-    @Suppress("LongMethod", "CyclomaticComplexMethod")
     fun plan(
         file: ImportFile,
         app: ImportAppSnapshot,
@@ -58,6 +71,17 @@ object ImportPlanner {
     ): ImportPlan {
         // I2: il CSV Bucktrail consente solo «Aggiungi»
         if (file.format == ImportFormat.CSV && options.mode == ImportMode.REPLACE) throw ImportPlanError.ReplaceNotSupportedForCsv
+        // S-71s4: l'app salva in centesimi; confronti e doppioni usano lo stesso valore che verrà salvato.
+        return planRounded(roundingAmountsToCents(file), app, options, zone)
+    }
+
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
+    private fun planRounded(
+        file: ImportFile,
+        app: ImportAppSnapshot,
+        options: ImportOptions,
+        zone: ZoneId,
+    ): ImportPlan {
 
         val mode = options.mode
         val add = mode == ImportMode.ADD

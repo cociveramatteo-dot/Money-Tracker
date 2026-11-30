@@ -21,6 +21,12 @@ object ImportLimits {
     const val CURRENT_FORMAT_VERSION: Int = 2
     val TRANSFER_RECOMPOSITION_WINDOW: Duration = Duration.ofSeconds(5)
 
+    /** S-71s4: l'app salva in centesimi, quindi un importo positivo che arrotonda a 0,00 non è valido. */
+    val MIN_POSITIVE_AMOUNT: BigDecimal = BigDecimal("0.005")
+
+    /** Arrotonda ai centesimi (HALF_UP = metà lontano da zero, come `NSDecimalRound(.plain)` su iOS). */
+    fun roundedToCents(value: BigDecimal): BigDecimal = value.setScale(2, java.math.RoundingMode.HALF_UP)
+
     /** 1970-01-01T00:00:00Z */
     val MIN_DATE: Instant = Instant.ofEpochSecond(0)
 

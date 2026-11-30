@@ -406,7 +406,7 @@ nonisolated enum ImportReader {
         guard !name.isEmpty else { return .failure(.missingName) }
 
         guard let amount = parseDecimal(obj["amount"]),
-              amount > 0,
+              amount >= ImportLimits.minPositiveAmount,
               amount <= ImportLimits.maxAmount else {
             return .failure(.invalidAmount)
         }
@@ -514,7 +514,7 @@ nonisolated enum ImportReader {
         guard !name.isEmpty else { return .failure(.missingName) }
 
         guard let amount = parseDecimal(obj["amount"]),
-              amount > 0,
+              amount >= ImportLimits.minPositiveAmount,
               amount <= ImportLimits.maxAmount else {
             return .failure(.invalidAmount)
         }
@@ -606,7 +606,7 @@ nonisolated enum ImportReader {
         guard !category.isEmpty else { return .failure(.missingName) }
 
         guard let monthlyLimit = parseDecimal(obj["monthlyLimit"]),
-              monthlyLimit > 0,
+              monthlyLimit >= ImportLimits.minPositiveAmount,
               monthlyLimit <= ImportLimits.maxAmount else {
             return .failure(.invalidAmount)
         }
@@ -668,7 +668,7 @@ nonisolated enum ImportReader {
         guard !name.isEmpty else { return .failure(.missingName) }
 
         guard let targetAmount = parseDecimal(obj["targetAmount"]),
-              targetAmount > 0,
+              targetAmount >= ImportLimits.minPositiveAmount,
               targetAmount <= ImportLimits.maxAmount else {
             return .failure(.invalidAmount)
         }
@@ -958,7 +958,7 @@ nonisolated enum ImportReader {
             }
 
             guard let amount = parseCSVAmount(amountStr),
-                  amount > 0,
+                  amount >= ImportLimits.minPositiveAmount,
                   amount <= ImportLimits.maxAmount else {
                 invalidRows.append(ImportInvalidRow(entity: .transaction, index: rowNumber, reason: .invalidAmount))
                 continue
