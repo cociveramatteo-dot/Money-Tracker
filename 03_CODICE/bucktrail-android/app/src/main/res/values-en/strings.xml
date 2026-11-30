@@ -599,6 +599,7 @@
     <string name="import_err_too_many_rows" formatted="false">The file has too many rows (maximum 200,000).</string>
     <string name="import_err_future_version" formatted="false">This file comes from a newer version of the app: update the app and try again.</string>
     <string name="import_err_unreadable_format" formatted="false">Unreadable file: you need a JSON backup or a CSV exported from this app. Nothing has changed.</string>
+    <string name="import_err_unreadable_encoding" formatted="false">Unreadable file: the text encoding is not supported. Save it as UTF-8 and try again. Nothing has changed.</string>
     <string name="import_err_demo_mode" formatted="false">Import isn\'t available in demo mode.</string>
     <string name="import_err_volatile_store" formatted="false">Import isn\'t available: the data store didn\'t open correctly. Restart the app.</string>
     <string name="import_err_e2e_locked" formatted="false">Import isn\'t available: unlock Advanced Protection first.</string>

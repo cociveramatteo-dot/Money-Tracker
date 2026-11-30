@@ -66,6 +66,8 @@ interface ImportStrings {
     val errTooManyRows: String
     val errFutureVersion: String
     val errUnreadableFormat: String
+    /** CSV in Latin-1 o UTF-16: suggerisce di salvarlo in UTF-8 (S-71s5). */
+    val errUnreadableEncoding: String get() = errUnreadableFormat
     val errDemoMode: String
     val errVolatileStore: String
     val errE2eLocked: String
@@ -107,6 +109,7 @@ class ResourcesImportStrings(private val res: Resources) : ImportStrings {
     override val errTooManyRows: String get() = res.getString(R.string.import_err_too_many_rows)
     override val errFutureVersion: String get() = res.getString(R.string.import_err_future_version)
     override val errUnreadableFormat: String get() = res.getString(R.string.import_err_unreadable_format)
+    override val errUnreadableEncoding: String get() = res.getString(R.string.import_err_unreadable_encoding)
     override val errDemoMode: String get() = res.getString(R.string.import_err_demo_mode)
     override val errVolatileStore: String get() = res.getString(R.string.import_err_volatile_store)
     override val errE2eLocked: String get() = res.getString(R.string.import_err_e2e_locked)
@@ -180,7 +183,7 @@ data class ImportFailure(
                 code = "IMP-READ-unsupportedFutureVersion version=${error.version}",
             )
             ImportReadError.EmptyFile -> ImportFailure(strings.errUnreadableFormat, "IMP-READ-emptyFile")
-            ImportReadError.UnreadableEncoding -> ImportFailure(strings.errUnreadableFormat, "IMP-READ-unreadableEncoding")
+            ImportReadError.UnreadableEncoding -> ImportFailure(strings.errUnreadableEncoding, "IMP-READ-unreadableEncoding")
             ImportReadError.MalformedJson -> ImportFailure(strings.errUnreadableFormat, "IMP-READ-malformedJSON")
             ImportReadError.UnrecognizedFormat -> ImportFailure(strings.errUnreadableFormat, "IMP-READ-unrecognizedFormat")
         }

@@ -1289,9 +1289,18 @@ final class ImportApplier {
         storage.loadActiveJournal(now: now)
     }
 
+    /// S-71s4: data e modalità dell'ultimo import (riga «Annulla ultima importazione»), letti fuori dal main thread
+    /// da un'intestazione leggera invece che dal diario completo.
+    func activeJournalHeader(now: Date = Date()) async -> ImportJournalHeader? {
+        let storage = storage
+        return await Task.detached(priority: .userInitiated) {
+            storage.loadActiveJournalHeader(now: now)
+        }.value
+    }
+
     /// Caso 25: controlla se l'annullamento è disponibile e quanti movimenti importati sono stati modificati.
     func inspectUndo(now: Date = Date()) async throws -> ImportUndoPreview? {
-        guard let journal = storage.loadActiveJournal(now: now) else {
+        guard let journal = await loadActiveJournalOffMainActor(now: now) else {
             return nil
         }
         let modifiedCount = try await storeActor.countModifiedTransactions(
@@ -1395,7 +1404,7 @@ final class ImportApplier {
 
         var savedJournal: ImportJournal? = nil
         do {
-            try storage.writeJournal(journal)
+            try await Self.writeJournalOffMainActor(journal, storage: storage)
             savedJournal = journal
         } catch {
             // Il DB è già salvato: non fallire l'import per un errore secondario sul diario,
@@ -1448,7 +1457,7 @@ final class ImportApplier {
 
         try syncCoordinator.checkEligibility()
 
-        guard let journal = storage.loadJournal() else {
+        guard let journal = await loadJournalOffMainActor() else {
             throw ImportApplyError.noUndoAvailable
         }
         if journal.isExpired(at: now) {
@@ -1586,6 +1595,28 @@ final class ImportApplier {
         for snap in plan.transactionsToCreate { ids.insert(snap.id) }
         for snap in plan.transactionsToUpdate { ids.insert(snap.id) }
         return ids
+    }
+
+    // S-71s4: il diario con molti movimenti pesa decine di MB, quindi codifica e decodifica non stanno sul main thread.
+
+    private static func writeJournalOffMainActor(_ journal: ImportJournal, storage: ImportBackupStorage) async throws {
+        try await Task.detached(priority: .userInitiated) {
+            try storage.writeJournal(journal)
+        }.value
+    }
+
+    private func loadJournalOffMainActor() async -> ImportJournal? {
+        let storage = storage
+        return await Task.detached(priority: .userInitiated) {
+            storage.loadJournal()
+        }.value
+    }
+
+    private func loadActiveJournalOffMainActor(now: Date) async -> ImportJournal? {
+        let storage = storage
+        return await Task.detached(priority: .userInitiated) {
+            storage.loadActiveJournal(now: now)
+        }.value
     }
 
     private static func writeAutomaticBackupOffMainActor(

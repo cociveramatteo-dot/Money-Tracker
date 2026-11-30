@@ -649,6 +649,7 @@
 "Il file ha troppe righe (massimo 200.000)." = "The file has too many rows (maximum 200,000).";
 "Il file viene da una versione più recente dell'app: aggiorna l'app e riprova." = "This file comes from a newer version of the app: update the app and try again.";
 "File non leggibile: serve un backup JSON o un CSV esportato da quest'app. Nulla è cambiato." = "Unreadable file: you need a JSON backup or a CSV exported from this app. Nothing has changed.";
+"File non leggibile: la codifica del testo non è supportata. Salvalo in UTF-8 e riprova. Nulla è cambiato." = "Unreadable file: the text encoding is not supported. Save it as UTF-8 and try again. Nothing has changed.";
 "Importazione non disponibile in modalità demo." = "Import isn't available in demo mode.";
 "Importazione non disponibile: l'archivio dei dati non si è aperto correttamente. Riavvia l'app." = "Import isn't available: the data store didn't open correctly. Restart the app.";
 "Importazione non disponibile: prima sblocca la Protezione avanzata." = "Import isn't available: unlock Advanced Protection first.";

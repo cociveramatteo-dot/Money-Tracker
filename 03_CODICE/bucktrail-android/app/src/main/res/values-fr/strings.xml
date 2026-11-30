@@ -599,6 +599,7 @@
     <string name="import_err_too_many_rows" formatted="false">Le fichier contient trop de lignes (200 000 maximum).</string>
     <string name="import_err_future_version" formatted="false">Ce fichier provient d\'une version plus récente de l\'app : mets l\'app à jour et réessaie.</string>
     <string name="import_err_unreadable_format" formatted="false">Fichier illisible : il faut une sauvegarde JSON ou un CSV exporté depuis cette app. Rien n\'a été modifié.</string>
+    <string name="import_err_unreadable_encoding" formatted="false">Fichier illisible : l\'encodage du texte n\'est pas pris en charge. Enregistre-le en UTF-8 et réessaie. Rien n\'a été modifié.</string>
     <string name="import_err_demo_mode" formatted="false">L\'importation n\'est pas disponible en mode démo.</string>
     <string name="import_err_volatile_store" formatted="false">Importation indisponible : le stockage des données ne s\'est pas ouvert correctement. Redémarre l\'app.</string>
     <string name="import_err_e2e_locked" formatted="false">Importation indisponible : déverrouille d\'abord la Protection avancée.</string>

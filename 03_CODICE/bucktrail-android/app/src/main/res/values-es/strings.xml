@@ -599,6 +599,7 @@
     <string name="import_err_too_many_rows" formatted="false">El archivo tiene demasiadas filas (máximo 200.000).</string>
     <string name="import_err_future_version" formatted="false">Este archivo procede de una versión más reciente de la app: actualiza la app y vuelve a intentarlo.</string>
     <string name="import_err_unreadable_format" formatted="false">Archivo ilegible: necesitas una copia JSON o un CSV exportado desde esta app. No se ha cambiado nada.</string>
+    <string name="import_err_unreadable_encoding" formatted="false">Archivo ilegible: la codificación del texto no es compatible. Guárdalo en UTF-8 e inténtalo de nuevo. No se ha cambiado nada.</string>
     <string name="import_err_demo_mode" formatted="false">La importación no está disponible en el modo demo.</string>
     <string name="import_err_volatile_store" formatted="false">Importación no disponible: el almacén de datos no se ha abierto correctamente. Reinicia la app.</string>
     <string name="import_err_e2e_locked" formatted="false">Importación no disponible: primero desbloquea la Protección avanzada.</string>

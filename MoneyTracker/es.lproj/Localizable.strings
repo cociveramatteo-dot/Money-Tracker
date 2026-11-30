@@ -648,6 +648,7 @@
 "Il file ha troppe righe (massimo 200.000)." = "El archivo tiene demasiadas filas (máximo 200.000).";
 "Il file viene da una versione più recente dell'app: aggiorna l'app e riprova." = "Este archivo procede de una versión más reciente de la app: actualiza la app y vuelve a intentarlo.";
 "File non leggibile: serve un backup JSON o un CSV esportato da quest'app. Nulla è cambiato." = "Archivo ilegible: necesitas una copia JSON o un CSV exportado desde esta app. No se ha cambiado nada.";
+"File non leggibile: la codifica del testo non è supportata. Salvalo in UTF-8 e riprova. Nulla è cambiato." = "Archivo ilegible: la codificación del texto no es compatible. Guárdalo en UTF-8 e inténtalo de nuevo. No se ha cambiado nada.";
 "Importazione non disponibile in modalità demo." = "La importación no está disponible en el modo demo.";
 "Importazione non disponibile: l'archivio dei dati non si è aperto correttamente. Riavvia l'app." = "Importación no disponible: el almacén de datos no se ha abierto correctamente. Reinicia la app.";
 "Importazione non disponibile: prima sblocca la Protezione avanzata." = "Importación no disponible: primero desbloquea la Protección avanzada.";
