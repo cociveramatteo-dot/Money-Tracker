@@ -33,9 +33,17 @@ import com.bucktrail.android.data.AppPrefs
 import com.bucktrail.android.data.LedgerState
 import com.bucktrail.android.data.PrefsState
 import com.bucktrail.android.data.Repository
+import com.bucktrail.android.data.SplitEntity
+import com.bucktrail.android.data.SplitPaymentEntity
 import com.bucktrail.android.data.TransactionEntity
+import com.bucktrail.android.data.toSplitTxSnapshot
+import com.bucktrail.android.domain.AccountType
 import com.bucktrail.android.domain.Categories
 import com.bucktrail.android.domain.KeywordCategoryClassifier
+import com.bucktrail.android.domain.SplitDeletion
+import com.bucktrail.android.domain.SplitParticipantCodec
+import com.bucktrail.android.domain.SplitResult
+import com.bucktrail.android.ui.forms.SplitSaveAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +69,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppData())
 
     private val scheduler get() = application.notifications
+    private val splitReminders get() = application.splitReminders
 
     init {
         application.startAudit()
@@ -155,6 +164,195 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }.isSuccess.also { if (it) afterTransactionSaved(transaction) }
+
+    /** Salva movimento + eventuale creazione/modifica/rimozione split in un'unica transazione Room (§6.1). */
+    suspend fun saveTransactionWithSplit(
+        transaction: TransactionEntity,
+        frequency: String = "",
+        splitAction: SplitSaveAction = SplitSaveAction.None,
+        isNew: Boolean = true,
+    ): Boolean {
+        if (splitAction is SplitSaveAction.None) {
+            return saveTransaction(transaction, frequency, isNew)
+        }
+        val ok = runCatching {
+            val ledger = data.value.ledger
+            when (splitAction) {
+                is SplitSaveAction.Upsert -> {
+                    repository.dao.saveExpenseWithSplit(transaction = transaction, upsertSplit = splitAction.split)
+                }
+                is SplitSaveAction.Remove -> {
+                    val txUuid = UUID.fromString(transaction.id)
+                    val existingIds = ledger.transactions.mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }.toSet()
+                    val (delPay, delSplit, delTx) = SplitDeletion.planRemoveSplits(
+                        expenseId = txUuid,
+                        choice = splitAction.choice,
+                        splits = ledger.splits.mapNotNull { it.toSnapshot() },
+                        payments = ledger.splitPayments.mapNotNull { it.toSnapshot() },
+                        existingTxIds = existingIds,
+                    )
+                    repository.dao.saveExpenseWithSplit(
+                        transaction = transaction,
+                        deletePaymentIds = delPay.map { it.toString() },
+                        deleteSplitIds = delSplit.map { it.toString() },
+                        deleteTransactionIds = delTx.map { it.toString() },
+                    )
+                }
+                SplitSaveAction.None -> Unit
+            }
+        }.isSuccess
+        if (ok) {
+            afterTransactionSaved(transaction)
+            refreshSplitReminders()
+        }
+        return ok
+    }
+
+    /** «Segna come da rimborsare» (§6.2): salva solo il nuovo `SplitEntity` senza modificare la spesa. */
+    suspend fun saveSplitOnly(split: SplitEntity): Boolean =
+        runCatching { repository.dao.upsert(split) }.isSuccess.also { if (it) refreshSplitReminders() }
+
+    /** Foglio «Registra incasso» (§6.5): salva movimento entrata (se money) + `SplitPaymentEntity` atomicamente. */
+    suspend fun saveReimbursementPayment(reimbursementTx: TransactionEntity?, payment: SplitPaymentEntity): Boolean =
+        runCatching { repository.dao.saveReimbursementPayment(reimbursementTx, payment) }.isSuccess.also { ok ->
+            if (ok) {
+                reimbursementTx?.let { afterTransactionSaved(it) }
+                refreshSplitReminders()
+            }
+        }
+
+    /** A13: crea un conto Contanti con saldo iniziale 0 e lo aggiunge alla Home. */
+    suspend fun createCashAccount(): AccountEntity? {
+        val account = AccountEntity(
+            name = res.getString(R.string.contanti),
+            type = AccountType.Cash.raw,
+            initialBalanceCents = 0L,
+            isExcludedFromTotal = false,
+        )
+        return if (saveAccount(account, null, null, addToHome = true)) account else null
+    }
+
+    fun setParticipantSettled(split: SplitEntity, participantId: UUID, settled: Boolean) = viewModelScope.launch {
+        val list = SplitParticipantCodec.decode(split.participantsJson) ?: return@launch
+        val now = if (settled) Instant.now() else null
+        val updated = list.map { if (it.id == participantId) it.copy(settledAt = now) else it }
+        repository.dao.upsert(split.copy(participantsJson = SplitParticipantCodec.encode(updated)))
+        refreshSplitReminders()
+    }
+
+    fun settleAllRemaining(split: SplitEntity, result: SplitResult) = viewModelScope.launch {
+        val list = SplitParticipantCodec.decode(split.participantsJson) ?: return@launch
+        val remainingIds = result.participants.filter { it.remaining.signum() > 0 }.map { it.id }.toSet()
+        val now = Instant.now()
+        val updated = list.map { if (it.id in remainingIds) it.copy(settledAt = now) else it }
+        repository.dao.upsert(split.copy(participantsJson = SplitParticipantCodec.encode(updated)))
+        refreshSplitReminders()
+    }
+
+    fun reopenAllManualSettled(split: SplitEntity) = viewModelScope.launch {
+        val list = SplitParticipantCodec.decode(split.participantsJson) ?: return@launch
+        val updated = list.map { if (it.settledAt != null) it.copy(settledAt = null) else it }
+        repository.dao.upsert(split.copy(participantsJson = SplitParticipantCodec.encode(updated)))
+        refreshSplitReminders()
+    }
+
+    fun setSplitArchived(split: SplitEntity, archived: Boolean) = viewModelScope.launch {
+        repository.dao.upsert(split.copy(archivedAt = if (archived) System.currentTimeMillis() else null))
+        refreshSplitReminders()
+    }
+
+    fun deleteSplitPayment(payment: SplitPaymentEntity) = viewModelScope.launch {
+        val ledger = data.value.ledger
+        val snap = payment.toSnapshot() ?: return@launch
+        val existingTxIds = ledger.transactions.mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }.toSet()
+        val (delPay, delTx) = SplitDeletion.planDeletePayment(
+            payment = snap,
+            allPayments = ledger.splitPayments.mapNotNull { it.toSnapshot() },
+            existingTxIds = existingTxIds,
+        )
+        repository.dao.deleteSplitBundle(
+            deletePaymentIds = delPay.map { it.toString() },
+            deleteTransactionIds = delTx.map { it.toString() },
+        )
+        refreshSplitReminders()
+    }
+
+    fun deleteDuplicateSplits(expenseId: UUID, keepingSplitId: UUID) = viewModelScope.launch {
+        val ledger = data.value.ledger
+        val (delPay, delSplits) = SplitDeletion.planDeleteDuplicateSplits(
+            expenseId = expenseId,
+            keepingSplitId = keepingSplitId,
+            splits = ledger.splits.mapNotNull { it.toSnapshot() },
+            payments = ledger.splitPayments.mapNotNull { it.toSnapshot() },
+        )
+        if (delPay.isNotEmpty() || delSplits.isNotEmpty()) {
+            repository.dao.deleteSplitBundle(
+                deletePaymentIds = delPay.map { it.toString() },
+                deleteSplitIds = delSplits.map { it.toString() },
+            )
+            refreshSplitReminders()
+        }
+    }
+
+    /** Scollega un rimborso dal suo split (caso 16): elimina i `SplitPaymentEntity` collegati, l'entrata resta normale. */
+    suspend fun unlinkReimbursement(transaction: TransactionEntity) {
+        val matching = data.value.ledger.splitPayments.filter {
+            it.transactionId.equals(transaction.id, ignoreCase = true)
+        }
+        if (matching.isNotEmpty()) {
+            repository.dao.deleteSplitPayments(matching.map { it.id })
+            refreshSplitReminders()
+        }
+    }
+
+    /** Ispeziona l'eliminazione di un movimento tramite l'helper unico `SplitDeletion` (§8, A9, casi 12–13). */
+    fun inspectTransactionDeletion(transaction: TransactionEntity): SplitDeletion.TransactionDeletionPlan {
+        val txUuid = runCatching { UUID.fromString(transaction.id) }.getOrNull()
+            ?: return SplitDeletion.TransactionDeletionPlan.Standard
+        val ledger = data.value.ledger
+        val txInfos = ledger.transactions.mapNotNull { t ->
+            val snap = t.toSplitTxSnapshot() ?: return@mapNotNull null
+            SplitDeletion.TxInfo(snap.id, t.name, snap.accountId, snap)
+        }
+        return SplitDeletion.inspectTransactionDeletion(
+            transactionId = txUuid,
+            splits = ledger.splits.mapNotNull { it.toSnapshot() },
+            payments = ledger.splitPayments.mapNotNull { it.toSnapshot() },
+            transactions = txInfos,
+            currencyCode = data.value.prefs.currencyCode,
+            personPlaceholder = { res.getString(R.string.split_person_placeholder, it) },
+            otherPaymentsLabel = res.getString(R.string.split_other_payments),
+        )
+    }
+
+    fun deleteSplitExpense(
+        expenseId: UUID,
+        splitIds: List<UUID>,
+        paymentIds: List<UUID>,
+        linkedReimbursementTxIds: List<UUID>,
+        choice: SplitDeletion.ExpenseDeletionChoice,
+    ) = viewModelScope.launch {
+        val delTx = buildList {
+            add(expenseId.toString())
+            if (choice == SplitDeletion.ExpenseDeletionChoice.DELETE_REIMBURSEMENTS) {
+                linkedReimbursementTxIds.forEach { add(it.toString()) }
+            }
+        }
+        repository.dao.deleteSplitBundle(
+            deletePaymentIds = paymentIds.map { it.toString() },
+            deleteSplitIds = splitIds.map { it.toString() },
+            deleteTransactionIds = delTx,
+        )
+        refreshSplitReminders()
+    }
+
+    fun deleteReimbursementTransaction(transactionId: UUID, paymentIds: List<UUID>) = viewModelScope.launch {
+        repository.dao.deleteSplitBundle(
+            deletePaymentIds = paymentIds.map { it.toString() },
+            deleteTransactionIds = listOf(transactionId.toString()),
+        )
+        refreshSplitReminders()
+    }
 
     /** Dopo il salvataggio (§5.5): Uscita fatta → avvisi budget del mese; movimento fatto con conto → soglia saldo. */
     private fun afterTransactionSaved(t: TransactionEntity) {
@@ -261,12 +459,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setAccountArchived(account: AccountEntity, archived: Boolean) = viewModelScope.launch { repository.dao.upsert(account.copy(isArchived = archived)) }
     fun setAccountExcluded(account: AccountEntity, excluded: Boolean) = viewModelScope.launch { repository.dao.upsert(account.copy(isExcludedFromTotal = excluded)) }
 
-    /** Elimina conto + movimenti + budget del conto (cascata Room) e le preferenze legate. */
+    /** Elimina conto + movimenti + budget del conto (cascata Room) + pulizia split/incassi collegati (casi 19 & 20). */
     fun deleteAccount(account: AccountEntity) = viewModelScope.launch {
-        sync.deleteLedgerAccount(account.id) { repository.dao.delete(account) }
+        val ledger = data.value.ledger
+        val accTxIds = ledger.transactions.asSequence()
+            .filter { it.accountId == account.id }
+            .mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }
+            .toSet()
+        val cleanup = SplitDeletion.planAccountDeletionCleanup(
+            accountTransactionIds = accTxIds,
+            splits = ledger.splits.mapNotNull { it.toSnapshot() },
+            payments = ledger.splitPayments.mapNotNull { it.toSnapshot() },
+        )
+        sync.deleteLedgerAccount(account.id) {
+            repository.dao.deleteAccountWithSplitCleanup(
+                account = account,
+                deletePaymentIds = cleanup.deletePaymentIds.map { it.toString() },
+                deleteSplitIds = cleanup.deleteSplitIds.map { it.toString() },
+            )
+        }
         prefs.removeBalanceThreshold(account.id)
         val saved = data.value.prefs.homeAccountIds
         if (account.id in saved) prefs.setHomeAccounts(saved - account.id)
+        refreshSplitReminders()
     }
 
     // Categorie
@@ -295,14 +510,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowFixedExpenses(v: Boolean) = viewModelScope.launch { prefs.setShowFixedExpenses(v) }
     fun setShowFixedIncome(v: Boolean) = viewModelScope.launch { prefs.setShowFixedIncome(v) }
     fun setSplitsIncludeInForecast(v: Boolean) = viewModelScope.launch { prefs.setSplitsIncludeInForecast(v) }
+    fun setSplitsReminderDays(days: Int) = viewModelScope.launch { prefs.setSplitsReminderDays(days); refreshSplitReminders() }
+    fun setHomeOpenCreditsExpanded(expanded: Boolean) = viewModelScope.launch { prefs.setHomeOpenCreditsExpanded(expanded) }
     fun setTxFilters(min: String, max: String, useDates: Boolean) = viewModelScope.launch { prefs.setTxFilters(min, max, useDates) }
 
     // Notifiche, sicurezza, demo (§4.9)
     /** Avvisi automatici: spegnerli cancella tutto il programmato e spegne anche il report mensile. */
     fun setNotifications(enabled: Boolean) = viewModelScope.launch {
         prefs.setNotifications(enabled)
-        if (enabled) refreshNotifications(force = true) else {
+        if (enabled) {
+            refreshNotifications(force = true)
+            refreshSplitReminders()
+        } else {
             scheduler.cancelAll(data.value.ledger.goals.map { it.id })
+            splitReminders.cancelAll()
             prefs.setMonthlyReport(false)
         }
     }
@@ -317,6 +538,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val state = data.value
         if (!state.loaded || state.ledger.demo || !(state.prefs.notificationsEnabled || force)) return
         scheduler.rescheduleAll(state.ledger, state.prefs.monthlyReportEnabled)
+    }
+
+    /** Ripianifica i promemoria crediti aperti (`split-*`) sui dati reali (§6.7; no-op in modalità demo). */
+    fun refreshSplitReminders() {
+        val state = data.value
+        if (!state.loaded) return
+        viewModelScope.launch(Dispatchers.Default) {
+            val ledger = repository.snapshot()
+            val plan = splitReminders.buildPlan(ledger, data.value.prefs) ?: return@launch
+            splitReminders.apply(plan)
+        }
     }
 
     fun setAppLock(enabled: Boolean) = viewModelScope.launch { prefs.setAppLock(enabled) }

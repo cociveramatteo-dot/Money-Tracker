@@ -52,6 +52,7 @@ class BucktrailApplication : Application() {
     }
     val auditLog by lazy { AuditLog(File(filesDir, "audit-log.jsonl")) }
     val notifications by lazy { NotificationScheduler(applicationContext, appScope) }
+    val splitReminders by lazy { com.bucktrail.android.notifications.SplitReminderScheduler(applicationContext) }
 
     // --- Account e sync Supabase (B9). URL e chiave arrivano da BuildConfig: release da SupabaseConfig.swift, debug URL finto salvo -P espliciti. ---
     /** Falso se l'URL o la chiave non sono disponibili al build: l'app resta pienamente locale. */
