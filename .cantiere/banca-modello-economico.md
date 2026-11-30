@@ -184,5 +184,9 @@ Note per Matteo: il volume («qualche centinaio di conti nel primo anno») è un
   - Titolo: «Bonifico Istantaneo»
   - Corpo: «Caro Cliente, hai appena ricevuto un bonifico istantaneo di 10 EUR alle ore 14.03. I fondi sono già nella tua disponibilità.»
   - Note parser: importo senza decimali («10 EUR»), ora «14.03» con punto, entrate riconoscibili da «ricevuto», nessun nome del mittente.
-- Da raccogliere: testo UniCredit del pagamento con carta (uscita), bonifico in uscita, prelievo.
+- **UniCredit bonifico in uscita (14:08):**
+  - Titolo: «Ordine di bonifico»
+  - Corpo: «UniCredit  c/c n.xxNNNN  bonifico  di  EUR 10.00  disposto tramite Banca Multicanale ben.  TRADE REPUBBLIC  30/11/26 , 14:08  .Per Info 800575757» (ultime cifre del conto mascherate qui)
+  - Note parser: formato diverso dall'entrata → «EUR 10.00» (valuta PRIMA, decimali col PUNTO) vs «10 EUR»; spazi doppi; beneficiario dopo «ben.» fino alla data; data «gg/mm/aa , hh:mm»; ultime 4 cifre del conto → abbinamento al conto in Bucktrail.
+- Da raccogliere: testo UniCredit del pagamento con carta, prelievo.
 - Idea tenuta in sospeso da Matteo («tienila lì»): non ancora in PIANO.
