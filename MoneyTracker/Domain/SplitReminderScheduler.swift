@@ -63,6 +63,10 @@ final class SplitReminderScheduler {
 
     private let center: SplitReminderNotificationCenter
     private var lastApplied: [SplitReminderRequest]?
+    /// S-80s: le applicazioni vanno in fila. Due `apply` sovrapposti (cambio dati ravvicinato) leggevano
+    /// entrambi i promemoria in attesa prima delle aggiunte dell'altro e potevano lasciare un promemoria
+    /// di un credito già chiuso.
+    private var tail: Task<Void, Never>?
 
     init(center: SplitReminderNotificationCenter) {
         self.center = center
@@ -70,6 +74,16 @@ final class SplitReminderScheduler {
 
     /// Idempotente: se il piano è identico all'ultimo applicato non fa nulla (nessuna chiamata al sistema).
     func apply(_ plan: [SplitReminderRequest], calendar: Calendar = .current) async {
+        let previous = tail
+        let task = Task { @MainActor in
+            await previous?.value
+            await self.applyNow(plan, calendar: calendar)
+        }
+        tail = task
+        await task.value
+    }
+
+    private func applyNow(_ plan: [SplitReminderRequest], calendar: Calendar) async {
         if lastApplied == plan { return }
         lastApplied = plan
 

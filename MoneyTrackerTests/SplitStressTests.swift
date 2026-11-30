@@ -332,4 +332,37 @@ struct SplitStressTests {
         print("S-80s cache fingerprint 500/5000 median ms:", med, timings)
         #expect(med < 200)
     }
+
+    // MARK: - Promemoria: applicazioni sovrapposte (concorrenza)
+
+    @MainActor
+    final class SlowReminderCenter: SplitReminderNotificationCenter {
+        var pending: Set<String> = []
+        func pendingIdentifiers() async -> [String] {
+            let snapshot = Array(pending)
+            for _ in 0..<5 { await Task.yield() }
+            return snapshot
+        }
+        func removePending(identifiers: [String]) { identifiers.forEach { pending.remove($0) } }
+        func add(identifier: String, title: String, body: String, fireComponents: DateComponents) async throws {
+            for _ in 0..<5 { await Task.yield() }
+            pending.insert(identifier)
+        }
+    }
+
+    @MainActor
+    @Test("Promemoria: due applicazioni sovrapposte non lasciano il promemoria di un credito chiuso")
+    func overlappingAppliesLeaveNoStaleReminder() async {
+        let center = SlowReminderCenter()
+        let scheduler = SplitReminderScheduler(center: center)
+        let request = SplitReminderRequest(
+            identifier: SplitReminderPlanner.identifier(for: UUID()), splitId: UUID(),
+            fireDate: Self.base.addingTimeInterval(86_400), title: "t", body: "b"
+        )
+        let first = Task { @MainActor in await scheduler.apply([request]) }
+        await Task.yield()
+        await scheduler.apply([])
+        await first.value
+        #expect(center.pending.isEmpty, "vince l'ultimo piano (credito chiuso → nessun promemoria)")
+    }
 }
