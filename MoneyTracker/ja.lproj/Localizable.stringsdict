@@ -40,8 +40,6 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
-			<key>one</key>
-			<string>%d日</string>
 			<key>other</key>
 			<string>%d日</string>
 		</dict>
@@ -56,8 +54,6 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
-			<key>one</key>
-			<string>%d人</string>
 			<key>other</key>
 			<string>%d人</string>
 		</dict>
@@ -72,10 +68,64 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
-			<key>one</key>
-			<string>未回収の支出 %d件</string>
 			<key>other</key>
 			<string>未回収の支出 %d件</string>
+		</dict>
+	</dict>
+	<key>split_people_with_me</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@others@</string>
+		<key>others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>other</key>
+			<string>自分＋%d人</string>
+		</dict>
+	</dict>
+	<key>split_people_without_me</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@participants@</string>
+		<key>participants</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>other</key>
+			<string>%d人</string>
+		</dict>
+	</dict>
+	<key>split_detail_equal_parts</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@shares@</string>
+		<key>shares</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>other</key>
+			<string>均等割り・%d人分</string>
+		</dict>
+	</dict>
+	<key>split_detail_custom_parts</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@shares@</string>
+		<key>shares</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>other</key>
+			<string>個別割り・%d人分</string>
 		</dict>
 	</dict>
 	<key>split_person_owes_count</key>
@@ -88,10 +138,31 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
-			<key>one</key>
-			<string>%3$d件の支出</string>
 			<key>other</key>
 			<string>%3$d件の支出</string>
+		</dict>
+	</dict>
+	<key>split_account_delete_impact</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@splits@と%2$#@reimbursements@が含まれています。</string>
+		<key>splits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>other</key>
+			<string>割り勘支出%1$d件</string>
+		</dict>
+		<key>reimbursements</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>other</key>
+			<string>返金%2$d件</string>
 		</dict>
 	</dict>
 </dict>

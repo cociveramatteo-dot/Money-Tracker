@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -133,9 +134,9 @@ fun SplitEditor(
     }
 
     val peopleSummary = if (draft.includeMe) {
-        stringResource(R.string.split_people_with_me, draft.participants.size)
+        pluralStringResource(R.plurals.split_people_with_me, draft.participants.size, draft.participants.size)
     } else {
-        stringResource(R.string.split_people_without_me, draft.participants.size)
+        pluralStringResource(R.plurals.split_people_without_me, draft.participants.size, draft.participants.size)
     }
 
     val cardShape = RoundedCornerShape(20.dp)

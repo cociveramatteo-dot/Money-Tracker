@@ -592,7 +592,7 @@
     <string name="di_cui_da_recuperare">其中 %s 待收回</string>
     <string name="crediti_da_recuperare" formatted="false">待收回金额</string>
     <string name="includi_nelle_previsioni" formatted="false">计入预测</string>
-    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">将待收回金额计入预计余额和最终合计</string>
+    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">将待收回金额计入预期余额和“净余额”</string>
     <!-- S-80o: export e demo delle spese divise -->
     <string name="csv_split_role" formatted="false">分摊</string>
     <string name="csv_personal_share" formatted="false">你的份额</string>
@@ -616,12 +616,10 @@
     <string name="split_summary_expense_total" formatted="false">支出总额</string>
     <string name="split_already_received">已收取 %s</string>
     <string name="split_include_me" formatted="false">包括我</string>
-    <string name="split_user_remainder">你的份额还剩 %s</string>
+    <string name="split_user_remainder">余数 %s 计入你的份额</string>
     <string name="split_user_not_included" formatted="false">你的份额为零</string>
     <string name="split_user_share_auto" formatted="false">你的份额会自动更新</string>
     <string name="split_people" formatted="false">人数</string>
-    <string name="split_people_with_me">你 + %d 人</string>
-    <string name="split_people_without_me">%d 位参与者</string>
     <string name="split_per_person" formatted="false">每人份额</string>
     <string name="split_custom_shares" formatted="false">自定义份额</string>
     <string name="split_customized_for_person" formatted="false">已按参与者调整</string>
@@ -643,12 +641,12 @@
     <string name="split_error_sum_exceeds" formatted="false">份额总和超过支出金额</string>
     <string name="split_excess_warning">超额 %s 将计为收入</string>
     <string name="split_remove_division" formatted="false">移除分摊</string>
-    <string name="split_remove_participant_received">%1$s 已支付 %2$s。请先删除其退款记录。</string>
+    <string name="split_remove_participant_received">%1$s 已支付 %2$s，请先删除其还款记录。</string>
     <string name="split_save_blocked">无法保存：%s</string>
     <string name="split_remove_confirmation" formatted="false">移除此分摊？</string>
-    <string name="split_remove_confirmation_message" formatted="false">可将退款保留为普通收入，或与分摊一起删除。</string>
-    <string name="split_keep_reimbursements" formatted="false">将退款保留为普通收入</string>
-    <string name="split_delete_reimbursements" formatted="false">同时删除退款</string>
+    <string name="split_remove_confirmation_message" formatted="false">可将还款保留为普通收入，或与分摊一起删除。</string>
+    <string name="split_keep_reimbursements" formatted="false">将还款保留为普通收入</string>
+    <string name="split_delete_reimbursements" formatted="false">同时删除还款</string>
     <string name="split_row_your_share">你的份额 %s</string>
     <string name="split_received_of">已收 %1$s / %2$s</string>
     <string name="split_of_total">共 %s</string>
@@ -657,21 +655,19 @@
     <string name="split_status_open" formatted="false">未结清</string>
     <string name="split_detail_total_expense" formatted="false">总支出</string>
     <string name="split_detail_your_share" formatted="false">你的份额</string>
-    <string name="split_detail_people_header">参与人 (%d)</string>
-    <string name="split_detail_equal_parts">均分 · %d 份</string>
-    <string name="split_detail_custom_parts">自定义分摊 · %d 份</string>
+    <string name="split_detail_people_header">参与者 (%d)</string>
     <string name="split_detail_payments_header">已记录收款 (%d)</string>
     <string name="split_detail_swipe_delete" formatted="false">滑动删除</string>
     <string name="split_detail_no_payments" formatted="false">暂无收款记录。</string>
     <string name="split_person_owed_received">应收 %1$s · 已收 %2$s</string>
-    <string name="split_payment_income_row" formatted="false">收入记录</string>
-    <string name="split_payment_ignored_note" formatted="false">关联记录无效或缺失：未计入。</string>
+    <string name="split_payment_income_row" formatted="false">收入交易</string>
+    <string name="split_payment_ignored_note" formatted="false">关联交易无效或缺失：未计入。</string>
     <string name="split_payment_excess_badge">多收 +%s（计作收入）</string>
     <string name="split_future_readonly_title" formatted="false">只读分摊</string>
     <string name="split_future_readonly_message" formatted="false">此分摊使用较新格式，无法在当前版本中编辑。</string>
     <string name="split_duplicate_message" formatted="false">此支出存在重复的分摊记录（同步冲突）。</string>
     <string name="split_invalid_message" formatted="false">此分摊无效，目前未计入统计。请编辑修复。</string>
-    <string name="split_share_single_reminder">你好 %1$s！%3$s 的「%2$s」还差 %4$s，谢谢！</string>
+    <string name="split_share_single_reminder">你好 %1$s！%3$s 的“%2$s”还差 %4$s，谢谢！</string>
     <string name="split_payment_context_subtitle">%1$s · %2$s（%3$d 人分摊）</string>
     <string name="split_payment_remaining_badge">剩余 %s</string>
     <string name="split_payment_amount_label" formatted="false">实收金额</string>
@@ -685,22 +681,22 @@
     <string name="split_payment_cta_with_amount">记录收款 · +%s</string>
     <string name="split_reimbursement_title_format">还款 · %1$s · %2$s</string>
     <string name="split_delete_expense_title" formatted="false">删除分摊支出？</string>
-    <string name="split_delete_expense_message" formatted="false">该支出已有收款记录，请选择如何处理关联的收入记录。</string>
+    <string name="split_delete_expense_message" formatted="false">该支出已有收款记录，请选择如何处理关联的收入交易。</string>
     <string name="split_delete_reimbursement_title" formatted="false">删除还款记录？</string>
-    <string name="split_delete_reimbursement_message">这是 %1$s 为「%2$s」支付的还款：待收回金额将恢复为 %3$s。</string>
+    <string name="split_delete_reimbursement_message">这是 %1$s 为“%2$s”支付的还款：待收回金额将恢复为 %3$s。</string>
     <string name="split_delete_payment_title" formatted="false">删除此笔收款？</string>
     <string name="split_delete_offset_message" formatted="false">将移除该抵消记录，待收回金额将自动更新。</string>
-    <string name="split_delete_money_payment_message" formatted="false">将同时删除此笔收款及账户中关联的收入记录。</string>
-    <string name="split_account_delete_impact">包含 %1$d 笔分摊支出和 %2$d 笔还款。</string>
+    <string name="split_delete_money_payment_message" formatted="false">将同时删除此笔收款及账户中关联的收入交易。</string>
+    <string name="split_account_delete_impact">包含 %1$s和 %2$s。</string>
     <string name="split_reimbursement_linked_to">关联到“%s”的还款</string>
     <string name="split_unlink_reimbursement" formatted="false">取消关联</string>
     <string name="split_reminder_setting_subtitle" formatted="false">所选时间过后，每笔未收回款项发送一条通知</string>
     <string name="split_reminder_title" formatted="false">待收回款项</string>
-    <string name="split_reminder_body">「%1$s」：还有 %2$s 未收回。要发送提醒吗？</string>
-    <string name="split_reminder_body_hidden">「%s」：仍有待收回款项。</string>
+    <string name="split_reminder_body">“%1$s”：还有 %2$s 未收回。要发送提醒吗？</string>
+    <string name="split_reminder_body_hidden">“%s”：仍有待收回款项。</string>
     <string name="split_share_multi_reminder">%1$s 你好！你还欠我 %2$s：\n%3$s\n谢谢！</string>
     <string name="split_share_multi_line">• %1$s（%2$s）：%3$s</string>
-    <string name="split_people_empty_title" formatted="false">没有未收回款项</string>
+    <string name="split_people_empty_title" formatted="false">没有未结清款项</string>
     <string name="split_people_empty_subtitle" formatted="false">分摊支出后，你可以在这里看到谁欠你多少。</string>
     <string name="split_people_grouped_header" formatted="false">按姓名分组</string>
     <string name="split_people_unnamed_header" formatted="false">未命名（按支出）</string>
@@ -730,10 +726,10 @@
     <string name="split_offset" formatted="false">已抵消</string>
     <string name="split_create_cash_account" formatted="false">创建现金账户</string>
     <string name="split_delete_duplicate" formatted="false">删除重复项</string>
-    <string name="split_state_open" formatted="false">未结清</string>
+    <string name="split_state_open" formatted="false">已展开</string>
     <string name="split_state_closed" formatted="false">已收起</string>
-    <string name="split_to_reimburse" formatted="false">待还款</string>
-    <string name="split_mark_for_reimbursement" formatted="false">标记为待还款</string>
+    <string name="split_to_reimburse" formatted="false">待收回</string>
+    <string name="split_mark_for_reimbursement" formatted="false">标记为待收回</string>
     <string name="split_per_person_summary" formatted="false">按人员</string>
     <string name="split_segment_open" formatted="false">未结清</string>
     <string name="split_segment_settled" formatted="false">已结清</string>
@@ -753,8 +749,26 @@
     <plurals name="split_open_expenses_count">
         <item quantity="other">%d 笔未结清支出</item>
     </plurals>
+    <plurals name="split_people_with_me">
+        <item quantity="other">你 + %d 人</item>
+    </plurals>
+    <plurals name="split_people_without_me">
+        <item quantity="other">%d 位参与者</item>
+    </plurals>
+    <plurals name="split_detail_equal_parts">
+        <item quantity="other">均分 · %d 份</item>
+    </plurals>
+    <plurals name="split_detail_custom_parts">
+        <item quantity="other">自定义分摊 · %d 份</item>
+    </plurals>
     <plurals name="split_person_owes_count">
         <item quantity="other">%1$s 欠你 %2$s（%3$d 笔支出）</item>
+    </plurals>
+    <plurals name="split_account_delete_splits_count">
+        <item quantity="other">%d 笔分摊支出</item>
+    </plurals>
+    <plurals name="split_account_delete_reimbursements_count">
+        <item quantity="other">%d 笔还款</item>
     </plurals>
     <string name="split_edit_transaction" formatted="false">编辑交易</string>
 </resources>

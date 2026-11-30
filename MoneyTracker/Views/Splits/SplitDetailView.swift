@@ -195,8 +195,8 @@ struct SplitDetailView: View {
             if result.isValid && !result.participants.isEmpty {
                 let totalParts = result.participants.count + (split.includeMe ? 1 : 0)
                 let modeLabel = split.mode == SplitLimits.modeEqual
-                    ? String(format: NSLocalizedString("split_detail_equal_parts", comment: "Equal parts count"), totalParts)
-                    : String(format: NSLocalizedString("split_detail_custom_parts", comment: "Custom parts count"), totalParts)
+                    ? String.localizedStringWithFormat(NSLocalizedString("split_detail_equal_parts", comment: "Equal parts count"), totalParts)
+                    : String.localizedStringWithFormat(NSLocalizedString("split_detail_custom_parts", comment: "Custom parts count"), totalParts)
 
                 Group {
                     if dynamicTypeSize.isAccessibilitySize {

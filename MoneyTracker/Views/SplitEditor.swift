@@ -583,9 +583,9 @@ struct SplitEditor: View {
 
     private var peopleSummary: String {
         if draft.includeMe {
-            String(format: NSLocalizedString("split_people_with_me", comment: ""), draft.participants.count)
+            String.localizedStringWithFormat(NSLocalizedString("split_people_with_me", comment: ""), draft.participants.count)
         } else {
-            String(format: NSLocalizedString("split_people_without_me", comment: ""), draft.participants.count)
+            String.localizedStringWithFormat(NSLocalizedString("split_people_without_me", comment: ""), draft.participants.count)
         }
     }
 

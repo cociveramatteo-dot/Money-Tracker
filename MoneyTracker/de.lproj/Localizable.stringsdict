@@ -31,11 +31,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d offenes Guthaben</string>
+			<string>%d offener Betrag</string>
 			<key>other</key>
-			<string>%d offene Guthaben</string>
-			<key>zero</key>
-			<string>%d offene Guthaben</string>
+			<string>%d offene Beträge</string>
 		</dict>
 	</dict>
 	<key>split_reminder_days</key>
@@ -86,6 +84,70 @@
 			<string>%d offene Ausgaben</string>
 		</dict>
 	</dict>
+	<key>split_people_with_me</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@others@</string>
+		<key>others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Du + %d weitere Person</string>
+			<key>other</key>
+			<string>Du + %d weitere Personen</string>
+		</dict>
+	</dict>
+	<key>split_people_without_me</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@participants@</string>
+		<key>participants</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Person</string>
+			<key>other</key>
+			<string>%d Personen</string>
+		</dict>
+	</dict>
+	<key>split_detail_equal_parts</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@shares@</string>
+		<key>shares</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Gleich geteilt · %d Anteil</string>
+			<key>other</key>
+			<string>Gleich geteilt · %d Anteile</string>
+		</dict>
+	</dict>
+	<key>split_detail_custom_parts</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@shares@</string>
+		<key>shares</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Individuell · %d Anteil</string>
+			<key>other</key>
+			<string>Individuell · %d Anteile</string>
+		</dict>
+	</dict>
 	<key>split_person_owes_count</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -100,6 +162,33 @@
 			<string>%3$d Ausgabe</string>
 			<key>other</key>
 			<string>%3$d Ausgaben</string>
+		</dict>
+	</dict>
+	<key>split_account_delete_impact</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Enthält %1$#@splits@ und %2$#@reimbursements@.</string>
+		<key>splits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d geteilte Ausgabe</string>
+			<key>other</key>
+			<string>%1$d geteilte Ausgaben</string>
+		</dict>
+		<key>reimbursements</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$d Rückzahlung</string>
+			<key>other</key>
+			<string>%2$d Rückzahlungen</string>
 		</dict>
 	</dict>
 </dict>

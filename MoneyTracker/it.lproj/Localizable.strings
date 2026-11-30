@@ -245,8 +245,6 @@
 "split_user_not_included" = "La tua quota è zero";
 "split_user_share_auto" = "La tua parte si aggiorna in automatico";
 "split_people" = "Persone";
-"split_people_with_me" = "Tu + %d altri partecipanti";
-"split_people_without_me" = "%d partecipanti";
 "split_per_person" = "Quota a testa";
 "split_custom_shares" = "Quote personalizzate";
 "split_customized_for_person" = "Modificata per singolo partecipante";
@@ -314,8 +312,6 @@
 "split_detail_total_expense" = "Totale spesa";
 "split_detail_your_share" = "Tua quota";
 "split_detail_people_header" = "Persone (%d)";
-"split_detail_equal_parts" = "Parti uguali · %d quote";
-"split_detail_custom_parts" = "Quote personalizzate · %d quote";
 "split_detail_payments_header" = "Incassi registrati (%d)";
 "split_detail_swipe_delete" = "Scorri per eliminare";
 "split_detail_no_payments" = "Nessun incasso registrato.";
@@ -347,7 +343,6 @@
 "split_delete_payment_title" = "Eliminare questo incasso?";
 "split_delete_offset_message" = "La compensazione verrà rimossa e il credito si aggiornerà automaticamente.";
 "split_delete_money_payment_message" = "Verranno eliminati sia l'incasso sia il movimento di entrata collegato sul conto.";
-"split_account_delete_impact" = "Contiene %d spese divise e %d rimborsi.";
 "split_reimbursement_linked_to" = "Rimborso collegato a «%@»";
 "split_unlink_reimbursement" = "Scollega";
 

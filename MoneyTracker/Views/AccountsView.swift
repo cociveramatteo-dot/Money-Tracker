@@ -302,8 +302,8 @@ struct AccountsView: View {
                     let impact = SplitDeletion.accountDeletionImpact(account: acc, splits: splits, payments: splitPayments)
                     if impact.hasSplitImpact {
                         Text(
-                            String(
-                                format: NSLocalizedString("split_account_delete_impact", comment: "Account contains N split expenses and M reimbursements"),
+                            String.localizedStringWithFormat(
+                                NSLocalizedString("split_account_delete_impact", comment: "Account contains N split expenses and M reimbursements"),
                                 impact.splitExpenseCount,
                                 impact.reimbursementCount
                             )
