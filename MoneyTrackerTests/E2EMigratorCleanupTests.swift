@@ -3,6 +3,7 @@ import SwiftData
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2EMigratorCleanupTests {
     @Test func emptyVaultAfterA6PreventsAnyPlaintextDelete() async throws {
@@ -86,7 +87,7 @@ struct E2EMigratorCleanupTests {
             defaults = try #require(UserDefaults(suiteName: defaultsName))
             defaults.set(user.uuidString, forKey: "syncService.lastUserId")
             let schema = Schema(versionedSchema: SchemaV3.self)
-            store = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+            store = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
             context.insert(Account(name: "Conto", type: .conto, initialBalance: 35))
             context.insert(Goal(name: "Viaggio", targetAmount: 500))
             try context.save()

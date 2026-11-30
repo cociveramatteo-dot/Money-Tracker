@@ -3,6 +3,7 @@ import SwiftData
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct SyncServiceFlagOffTests {
     private let tables: [SyncTable] = [.accounts, .transactions, .budgets, .goals, .recurringRules]
@@ -169,7 +170,7 @@ struct SyncServiceFlagOffTests {
 
         init(previousUser: UUID? = nil) throws {
             let schema = Schema(versionedSchema: SchemaV3.self)
-            store = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+            store = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
             defaultsName = "SyncServiceFlagOffTests.\(user.uuidString)"
             defaults = try #require(UserDefaults(suiteName: defaultsName))
             defaults.set((previousUser ?? user).uuidString, forKey: "syncService.lastUserId")

@@ -4,6 +4,7 @@ import Synchronization
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2EObsoleteVaultFilterTests {
     @Test func cleanupSelectsOnlyObsoleteVaultKeys() async throws {

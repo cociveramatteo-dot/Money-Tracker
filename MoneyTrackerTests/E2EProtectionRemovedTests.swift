@@ -5,6 +5,7 @@ import Testing
 @testable import MoneyTracker
 
 /// Gate with no `mt_e2e` row (S-50m, decision of 2026-11-26).
+@Suite(.serialized)
 @MainActor
 struct E2EProtectionRemovedTests {
     private let keyStore = E2EKeyStore()
@@ -163,7 +164,7 @@ struct E2EProtectionRemovedTests {
         init(remote: InMemoryRemote, user: UUID) throws {
             self.user = user
             let schema = Schema(versionedSchema: SchemaV3.self)
-            store = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+            store = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
             defaultsName = "E2EProtectionRemovedTests.\(user)"
             defaults = try #require(UserDefaults(suiteName: defaultsName))
             defaults.set(user.uuidString, forKey: SyncService.lastUserKey)

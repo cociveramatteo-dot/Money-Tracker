@@ -21,7 +21,7 @@ struct OverduePlannedMovementsTests {
         let schema = Schema(versionedSchema: SchemaV3.self)
         let container = try ModelContainer(
             for: schema,
-            configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration.isolatedInMemory(schema: schema)
         )
         let ctx = container.mainContext
 
@@ -61,7 +61,7 @@ struct OverduePlannedMovementsTests {
         let schema = Schema(versionedSchema: SchemaV3.self)
         let container = try ModelContainer(
             for: schema,
-            configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration.isolatedInMemory(schema: schema)
         )
         let ctx = container.mainContext
 

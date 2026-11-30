@@ -5,6 +5,7 @@ import SwiftData
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2EGateTests {
     private let keyStore = E2EKeyStore()
@@ -361,7 +362,7 @@ struct E2EGateTests {
 
         init(remote: InMemoryRemote, user: UUID, previousUser: UUID?) throws {
             let schema = Schema(versionedSchema: SchemaV3.self)
-            store = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+            store = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
             defaultsName = "E2EGateTests.\(user)"
             defaults = try #require(UserDefaults(suiteName: defaultsName))
             defaults.set((previousUser ?? user).uuidString, forKey: "syncService.lastUserId")

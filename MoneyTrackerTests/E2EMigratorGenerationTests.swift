@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2EMigratorGenerationTests {
     private struct Interrupted: Error {}

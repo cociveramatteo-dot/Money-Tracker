@@ -20,7 +20,7 @@ struct RecurringMaterializerTests {
 
     private func makeContainer() throws -> ModelContainer {
         let schema = Schema(versionedSchema: SchemaV3.self)
-        return try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        return try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
     }
 
     private func rule(start: Date, frequency: String = "mensile", watermark: Date? = nil) -> RecurringRule {

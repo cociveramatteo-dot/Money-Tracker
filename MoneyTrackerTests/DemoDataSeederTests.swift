@@ -9,7 +9,7 @@ struct DemoDataSeederTests {
     @Test("Reset replaces series and copies; showcase covers history, plans and overrides")
     func showcaseAndReset() throws {
         let schema = Schema(versionedSchema: SchemaV3.self)
-        let container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
         let context = container.mainContext
         // Do not leave the app's global version marker changed by an in-memory test.
         let saved = UserDefaults.standard.object(forKey: "demoSeedVersion")

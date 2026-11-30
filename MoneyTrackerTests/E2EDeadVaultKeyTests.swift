@@ -3,6 +3,7 @@ import SwiftData
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2EDeadVaultKeyTests {
     @Test(arguments: [false, true])
@@ -81,7 +82,7 @@ struct E2EDeadVaultKeyTests {
             defaults = try #require(UserDefaults(suiteName: defaultsName))
             defaults.set(user.uuidString, forKey: "syncService.lastUserId")
             let schema = Schema(versionedSchema: SchemaV3.self)
-            container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+            container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
             service = SyncService(remote: remote, userId: user, defaults: defaults,
                                   e2eLaunchArguments: ["-E2EEnabled", "YES"], e2eBackupDirectory: backup,
                                   e2eKeyStore: keyStore)

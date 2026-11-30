@@ -206,8 +206,7 @@ struct SplitExportTests {
     @Test("Demo dell'app: un credito aperto con un incasso e uno saldato")
     func demoSeedsTwoSplits() throws {
         let schema = Schema(versionedSchema: SchemaV4.self)
-        // Nome univoco: archivio in memoria isolato da quelli delle suite di sync che girano in parallelo.
-        let config = ModelConfiguration("s80o-demo-\(UUID().uuidString)", schema: schema, isStoredInMemoryOnly: true)
+        let config = ModelConfiguration.isolatedInMemory(schema: schema)
         let container = try ModelContainer(for: schema, configurations: config)
         let context = container.mainContext
         let saved = UserDefaults.standard.object(forKey: "demoSeedVersion")
@@ -216,6 +215,8 @@ struct SplitExportTests {
             else { UserDefaults.standard.removeObject(forKey: "demoSeedVersion") }
         }
 
+        // Doppio reset: il secondo deve sostituire i dati del primo, senza doppioni.
+        DemoDataSeeder.forceReset(context: context, includeSplits: true)
         DemoDataSeeder.forceReset(context: context, includeSplits: true)
         let transactions = try context.fetch(FetchDescriptor<Transaction>())
         let splits = try context.fetch(FetchDescriptor<Split>())

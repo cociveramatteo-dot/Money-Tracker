@@ -4,6 +4,7 @@ import SwiftData
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2EDeadVaultCleanupRetryTests {
     @Test(arguments: [false, true])
@@ -20,7 +21,7 @@ struct E2EDeadVaultCleanupRetryTests {
         }
         defaults.set(user.uuidString, forKey: "syncService.lastUserId")
         let schema = Schema(versionedSchema: SchemaV3.self)
-        let container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
         let context = container.mainContext
         let live = Account(name: "Conto vivo", type: .conto)
         context.insert(live)

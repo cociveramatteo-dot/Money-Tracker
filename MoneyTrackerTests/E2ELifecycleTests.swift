@@ -6,6 +6,7 @@ import SwiftData
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2ELifecycleTests {
     @Test(arguments: [true, false], [true, false])
@@ -18,7 +19,7 @@ struct E2ELifecycleTests {
 
         let schema = Schema(versionedSchema: SchemaV3.self)
         let config = inMemory
-            ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            ? ModelConfiguration.isolatedInMemory(schema: schema)
             : ModelConfiguration(schema: schema, url: root.appending(path: "test.store"))
         let store = try ModelContainer(for: schema, configurations: config)
         let context = store.mainContext
@@ -151,7 +152,7 @@ final class LifecycleFixture {
 
     init(count: Int = 0) throws {
         let schema = Schema(versionedSchema: SchemaV3.self)
-        store = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        store = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
         recovery = try E2EMigrator.makeRecoveryKey()
         suite = "LifecycleFixture.\(user)"
         defaults = try #require(UserDefaults(suiteName: suite))

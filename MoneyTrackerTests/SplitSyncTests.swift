@@ -6,6 +6,7 @@ import Testing
 @testable import MoneyTracker
 
 /// S-80e: sync iOS delle spese divise (progetto §3.3, §10, casi 33–42, 47–48; A15; I8).
+@Suite(.serialized)
 @MainActor
 struct SplitSyncTests {
 
@@ -598,7 +599,7 @@ struct SplitSyncTests {
             defaults = try #require(UserDefaults(suiteName: defaultsName))
             defaults.set(server.user.uuidString, forKey: SyncService.lastUserKey)
             store = try ModelContainer(for: schema,
-                                       configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+                                       configurations: ModelConfiguration.isolatedInMemory(schema: schema))
             service = SyncService(remote: server, userId: server.user, defaults: defaults,
                                   e2eLaunchArguments: ["-E2EEnabled", e2e ? "YES" : "NO"],
                                   e2eBackupDirectory: backup, e2eKeyStore: keyStore)
