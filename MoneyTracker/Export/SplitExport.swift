@@ -44,7 +44,7 @@ enum SplitExport {
     }
 
     /// Ordine stabile `(createdAt, id)` come `SplitIndex`; `nil` se non ci sono split (chiave omessa).
-    static func splitRecords(_ splits: [SplitSnapshot]) -> [SplitRecord]? {
+    nonisolated static func splitRecords(_ splits: [SplitSnapshot]) -> [SplitRecord]? {
         guard !splits.isEmpty else { return nil }
         return splits
             .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
@@ -72,7 +72,7 @@ enum SplitExport {
     }
 
     /// Ordine stabile `(date, createdAt, id)` come `SplitMath`; `nil` se non ci sono incassi (chiave omessa).
-    static func paymentRecords(_ payments: [SplitPaymentSnapshot]) -> [PaymentRecord]? {
+    nonisolated static func paymentRecords(_ payments: [SplitPaymentSnapshot]) -> [PaymentRecord]? {
         guard !payments.isEmpty else { return nil }
         return payments
             .sorted { ($0.date, $0.createdAt, $0.id.uuidString) < ($1.date, $1.createdAt, $1.id.uuidString) }

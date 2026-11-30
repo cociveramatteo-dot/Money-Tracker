@@ -293,6 +293,9 @@ nonisolated struct ImportAppSnapshot: Equatable, Sendable {
     let recurringRules: [ImportRecurringRuleSnapshot]
     let budgets: [ImportBudgetSnapshot]
     let goals: [ImportGoalSnapshot]
+    /// S-88: spese divise e incassi (vuoti se il contenitore non le supporta); finiscono nel backup automatico v2.
+    let splits: [SplitSnapshot]
+    let splitPayments: [SplitPaymentSnapshot]
     let userEmail: String?
     let currencyCode: String
 
@@ -303,6 +306,8 @@ nonisolated struct ImportAppSnapshot: Equatable, Sendable {
         recurringRules: [ImportRecurringRuleSnapshot] = [],
         budgets: [ImportBudgetSnapshot] = [],
         goals: [ImportGoalSnapshot] = [],
+        splits: [SplitSnapshot] = [],
+        splitPayments: [SplitPaymentSnapshot] = [],
         userEmail: String? = nil,
         currencyCode: String = "EUR"
     ) {
@@ -312,6 +317,8 @@ nonisolated struct ImportAppSnapshot: Equatable, Sendable {
         self.recurringRules = recurringRules
         self.budgets = budgets
         self.goals = goals
+        self.splits = splits
+        self.splitPayments = splitPayments
         self.userEmail = userEmail
         self.currencyCode = currencyCode
     }

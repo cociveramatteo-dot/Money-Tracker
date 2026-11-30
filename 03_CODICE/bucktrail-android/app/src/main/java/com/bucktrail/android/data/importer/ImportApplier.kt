@@ -11,6 +11,8 @@ import com.bucktrail.android.data.CategoryEntity
 import com.bucktrail.android.data.GoalEntity
 import com.bucktrail.android.data.JsonExport
 import com.bucktrail.android.data.RecurringRuleEntity
+import com.bucktrail.android.data.SplitEntity
+import com.bucktrail.android.data.SplitPaymentEntity
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Categories
@@ -262,6 +264,9 @@ data class ImportRawStoreSnapshot(
     val recurringRules: List<RecurringRuleEntity>,
     val budgets: List<BudgetEntity>,
     val goals: List<GoalEntity>,
+    // S-88: spese divise e incassi (in coda, così i costruttori esistenti restano validi); finiscono nel backup automatico.
+    val splits: List<SplitEntity> = emptyList(),
+    val splitPayments: List<SplitPaymentEntity> = emptyList(),
 ) {
     fun toSyncSnapshot(): Snapshot = Snapshot(
         accounts = accounts,
@@ -318,6 +323,8 @@ class RoomImportDatabaseStore(
         recurringRules = dao.rules(),
         budgets = dao.budgets(),
         goals = dao.goals(),
+        splits = dao.splits(),
+        splitPayments = dao.splitPayments(),
     )
 
     private inner class RoomImportStoreSession(private val dao: BucktrailDao) : ImportStoreSession {
@@ -1552,6 +1559,8 @@ class ImportApplier(
                     exportedAt = now,
                     userEmail = userEmail,
                     currencyCode = currencyCode,
+                    splits = raw.splits,
+                    splitPayments = raw.splitPayments,
                 )
             }
         } catch (cancelled: CancellationException) {
@@ -1573,6 +1582,9 @@ class ImportApplier(
         val otherRows = raw.accounts.size + raw.budgets.size + raw.goals.size + raw.categories.size + raw.recurringRules.size
         bytes += otherRows.toLong() * BACKUP_BYTES_PER_ROW
         for (rule in raw.recurringRules) bytes += UTF8_MAX_BYTES_PER_CHAR * (rule.exceptionsJson.length + rule.notes.length).toLong()
+        // S-88: i partecipanti si espandono con indentazione nel backup → doppio della lunghezza salvata.
+        for (split in raw.splits) bytes += BACKUP_BYTES_PER_ROW + 2 * UTF8_MAX_BYTES_PER_CHAR * split.participantsJson.length.toLong()
+        bytes += raw.splitPayments.size.toLong() * BACKUP_BYTES_PER_ROW
         return bytes
     }
 

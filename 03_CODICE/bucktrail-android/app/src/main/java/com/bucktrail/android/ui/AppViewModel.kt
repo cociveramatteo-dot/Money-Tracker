@@ -598,6 +598,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             exportedAt = Instant.now(),
             userEmail = null,
             currencyCode = data.value.prefs.currencyCode,
+            splits = l.splits,
+            splitPayments = l.splitPayments,
         )
         ShareFiles.write(application, JsonExport.FILE_NAME, json.toByteArray(Charsets.UTF_8))
     }

@@ -338,6 +338,10 @@ actor ImportStoreActor {
         let rules = try modelContext.fetch(FetchDescriptor<RecurringRule>())
         let budgets = try modelContext.fetch(FetchDescriptor<Budget>())
         let goals = try modelContext.fetch(FetchDescriptor<Goal>())
+        // S-88: le spese divise entrano nel backup automatico; un contenitore senza split (test, archivio vecchio) non le ha.
+        let hasSplits = Self.supportsSplitModels(modelContext)
+        let splits = hasSplits ? try modelContext.fetch(FetchDescriptor<Split>()) : []
+        let splitPayments = hasSplits ? try modelContext.fetch(FetchDescriptor<SplitPayment>()) : []
 
         let orderedAccounts = accounts.sorted {
             if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }
@@ -353,6 +357,8 @@ actor ImportStoreActor {
             recurringRules: rules.map(Self.ruleSnapshot),
             budgets: budgets.map(Self.budgetSnapshot),
             goals: goals.map(Self.goalSnapshot),
+            splits: splits.map(Self.splitSnapshot),
+            splitPayments: splitPayments.map(Self.splitPaymentSnapshot),
             userEmail: userEmail,
             currencyCode: currencyCode
         )
@@ -952,6 +958,42 @@ actor ImportStoreActor {
             isExcludedFromTotal: snap.isExcludedFromTotal,
             sortOrder: snap.sortOrder,
             createdAt: snap.createdAt
+        )
+    }
+
+    /// Come `ModelContext.supportsSplits` (Sync/), ma utilizzabile fuori dal main actor.
+    private static func supportsSplitModels(_ context: ModelContext) -> Bool {
+        let names = Set(context.container.schema.entities.map(\.name))
+        let splitNames = Set(Schema([Split.self, SplitPayment.self]).entities.map(\.name))
+        return splitNames.isSubset(of: names)
+    }
+
+    /// Stessi campi di `SplitSnapshotAdapter.snapshot(of:)` (isolato sul main actor), letti dentro l'attore.
+    private static func splitSnapshot(_ split: Split) -> SplitSnapshot {
+        SplitSnapshot(
+            id: split.id,
+            expenseTransactionId: split.expenseTransactionId,
+            direction: split.direction,
+            schemaVersion: split.schemaVersion,
+            mode: split.mode,
+            includeMe: split.includeMe,
+            participantsJSON: split.participantsJSON,
+            archivedAt: split.archivedAt,
+            ruleId: split.ruleId,
+            createdAt: split.createdAt
+        )
+    }
+
+    private static func splitPaymentSnapshot(_ payment: SplitPayment) -> SplitPaymentSnapshot {
+        SplitPaymentSnapshot(
+            id: payment.id,
+            splitId: payment.splitId,
+            participantId: payment.participantId,
+            kind: payment.kind,
+            amount: payment.amount,
+            transactionId: payment.transactionId,
+            date: payment.date,
+            createdAt: payment.createdAt
         )
     }
 

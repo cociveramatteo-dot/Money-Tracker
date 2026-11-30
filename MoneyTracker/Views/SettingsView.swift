@@ -831,6 +831,8 @@ struct SettingsView: View {
                 recurringRules: try context.fetch(FetchDescriptor<RecurringRule>()),
                 budgets: try context.fetch(FetchDescriptor<Budget>()),
                 goals: try context.fetch(FetchDescriptor<Goal>()),
+                splits: context.supportsSplits ? try context.fetch(FetchDescriptor<Split>()) : [],
+                splitPayments: context.supportsSplits ? try context.fetch(FetchDescriptor<SplitPayment>()) : [],
                 exportedAt: Date(),
                 userEmail: SupabaseManager.shared.userEmail,
                 currencyCode: savedCurrency

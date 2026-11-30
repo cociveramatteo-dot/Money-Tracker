@@ -10,10 +10,11 @@ import java.time.temporal.ChronoUnit
 
 /**
  * Export del profilo: build mantiene il formato precedente; buildV2 include tutti i dati esportabili.
- * S-80o: `splits` e `splitPayments` (stesso formato di iOS `SplitExport.swift`) solo se non vuoti → file identico per chi non li usa.
+ * S-80o/S-88: `splits` e `splitPayments` (stesso formato di iOS `SplitExport.swift`) solo se non vuoti → file identico
+ * per chi non li usa; nel backup v2 `formatVersion` resta 2.
  */
 object JsonExport {
-    const val FILE_NAME = "i-miei-dati-moneytracker.json"
+    const val FILE_NAME = "i-miei-dati-bucktrail.json"
 
     private fun iso(millis: Long) = Instant.ofEpochMilli(millis).truncatedTo(ChronoUnit.SECONDS).toString()
     private fun money(cents: Long) = Num(Amounts.fromCents(cents).stripTrailingZeros().toPlainString())
@@ -38,9 +39,11 @@ object JsonExport {
         exportedAt: Instant,
         userEmail: String?,
         currencyCode: String,
+        splits: List<SplitEntity> = emptyList(),
+        splitPayments: List<SplitPaymentEntity> = emptyList(),
     ): String = serialize(
         accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2 = true,
-        emptyList(), emptyList(),
+        splits, splitPayments,
     )
 
     /**
@@ -58,9 +61,11 @@ object JsonExport {
         exportedAt: Instant,
         userEmail: String?,
         currencyCode: String,
+        splits: List<SplitEntity> = emptyList(),
+        splitPayments: List<SplitPaymentEntity> = emptyList(),
     ) = serializeTo(
         out, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2 = true,
-        emptyList(), emptyList(),
+        splits, splitPayments,
     )
 
     private fun serialize(
