@@ -1364,6 +1364,9 @@ final class ImportApplier {
         // così sopravvivono anche a un crash tra save() e la chiusura del turno di import.
         let addedDirtyIds = prepareDirtyTransactions(for: plan)
 
+        // S-71s4: il diario precedente si mette da parte finché il salvataggio non è riuscito (crash a metà).
+        await Self.onStorageOffMainActor(storage) { $0.parkJournal() }
+
         // I9 & I12: applicazione atomica in un singolo save().
         let localizedFallbackName = ImportLocalization.fallbackAccountName(bundle: localizationBundle)
         let outcome: StoreMutationOutcome
@@ -1374,12 +1377,14 @@ final class ImportApplier {
                 beforeSaveHook: beforeSaveHook
             )
         } catch {
-            // Caso 28 / rollback: il DB non è cambiato, rimuove la copia inutilizzata e non tocca il diario.
+            // Caso 28 / rollback: il DB non è cambiato, rimuove la copia inutilizzata e il diario torna com'era.
             syncCoordinator.rollbackDirtyTransactions(addedDirtyIds)
             await Self.removeBackupOffMainActor(storage: storage, named: backupFileName)
+            await Self.onStorageOffMainActor(storage) { $0.restoreParkedJournal() }
             Logger.persistence.error("ImportApplier: atomic apply rolled back (mode=\(plan.mode.rawValue, privacy: .public))")
             throw error
         }
+        await Self.onStorageOffMainActor(storage) { $0.discardParkedJournal() }
 
         // Invalida la cache saldi anche sul main actor dopo l'await, coprendo eventuali letture
         // concorrenti avvenute tra il save() in background e il merge sul mainContext.
@@ -1622,6 +1627,16 @@ final class ImportApplier {
     private static func pruneBackupsOffMainActor(storage: ImportBackupStorage, now: Date, keeping fileName: String) async {
         await Task.detached(priority: .utility) {
             storage.pruneBackups(now: now, keeping: fileName)
+        }.value
+    }
+
+    /// Piccole operazioni sui file del diario, fuori dal main thread (prendono `journalLock`).
+    private static func onStorageOffMainActor(
+        _ storage: ImportBackupStorage,
+        _ work: @escaping @Sendable (ImportBackupStorage) -> Void
+    ) async {
+        await Task.detached(priority: .userInitiated) {
+            work(storage)
         }.value
     }
 

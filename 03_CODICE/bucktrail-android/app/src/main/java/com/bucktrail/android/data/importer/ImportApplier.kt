@@ -36,6 +36,7 @@ import com.bucktrail.android.sync.SyncService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -494,6 +495,9 @@ class ImportApplier(
                 val localizedFallbackName = fallbackAccountNameProvider().trim()
                     .ifEmpty { ImportLocalization.FALLBACK_ACCOUNT_KEY }
 
+                // S-71s4: il diario precedente si mette da parte finché la transazione non è riuscita (crash a metà).
+                withContext(ioDispatcher) { storage.parkJournal() }
+
                 // I9 & I12: unica transazione Room con i cambi da sincronizzare segnati nella stessa transazione.
                 val outcome = try {
                     executeApplyTransaction(
@@ -502,14 +506,21 @@ class ImportApplier(
                         now = now,
                     )
                 } catch (cancelled: CancellationException) {
-                    withContext(ioDispatcher) { storage.removeBackup(backupFileName) }
+                    withContext(NonCancellable + ioDispatcher) {
+                        storage.removeBackup(backupFileName)
+                        storage.restoreParkedJournal()
+                    }
                     throw cancelled
                 } catch (error: Throwable) {
-                    withContext(ioDispatcher) { storage.removeBackup(backupFileName) }
+                    withContext(ioDispatcher) {
+                        storage.removeBackup(backupFileName)
+                        storage.restoreParkedJournal()
+                    }
                     logger.warning("ImportApplier: atomic apply rolled back (mode=${plan.mode})")
                     if (error is ImportApplyError) throw error
                     throw ImportApplyError.PersistenceFailed
                 }
+                withContext(ioDispatcher) { storage.discardParkedJournal() }
                 // S-71s3: segni sync durevoli prima di tutto il resto (l'app può essere chiusa subito dopo).
                 withContext(ioDispatcher) { syncCoordinator.flushSyncState() }
 

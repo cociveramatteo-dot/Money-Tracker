@@ -628,6 +628,42 @@ nonisolated struct ImportBackupStorage: Sendable {
         return header
     }
 
+    /// Diario dell'import precedente messo da parte durante un nuovo import (S-71s4).
+    var parkedJournalURL: URL {
+        baseDirectory.appending(path: "journal-parked.json", directoryHint: .notDirectory)
+    }
+
+    /// S-71s4: prima del salvataggio di un nuovo import il diario precedente si mette da parte. Se l'app viene
+    /// chiusa tra il salvataggio e la scrittura del nuovo diario, non resta un diario che descrive un altro stato
+    /// (annullare un vecchio «Sostituisci» cancellerebbe l'import appena fatto): si perde solo l'Annulla.
+    func parkJournal() {
+        Self.journalLock.withLock {
+            removeJournalHeader()
+            let fm = FileManager.default
+            try? fm.removeItem(at: parkedJournalURL)
+            if fm.fileExists(atPath: journalURL.path) {
+                try? fm.moveItem(at: journalURL, to: parkedJournalURL)
+            }
+        }
+    }
+
+    /// Salvataggio fallito, nulla è cambiato: il diario precedente torna valido (l'intestazione si ricrea alla lettura).
+    func restoreParkedJournal() {
+        Self.journalLock.withLock {
+            let fm = FileManager.default
+            guard fm.fileExists(atPath: parkedJournalURL.path),
+                  !fm.fileExists(atPath: journalURL.path) else { return }
+            try? fm.moveItem(at: parkedJournalURL, to: journalURL)
+        }
+    }
+
+    /// Salvataggio riuscito: il diario precedente non descrive più lo stato attuale.
+    func discardParkedJournal() {
+        Self.journalLock.withLock {
+            try? FileManager.default.removeItem(at: parkedJournalURL)
+        }
+    }
+
     func clearJournal() {
         Self.journalLock.lock()
         defer { Self.journalLock.unlock() }

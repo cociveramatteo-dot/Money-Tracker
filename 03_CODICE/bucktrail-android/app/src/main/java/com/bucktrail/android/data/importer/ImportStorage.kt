@@ -908,6 +908,29 @@ class ImportBackupStorage(
         runCatching { journalFile.delete() }
     }
 
+    /** Diario dell'import precedente messo da parte durante un nuovo import (S-71s4). */
+    val parkedJournalFile: File get() = File(baseDirectory, "journal-parked.json")
+
+    /**
+     * S-71s4: prima della transazione di un nuovo import il diario precedente si mette da parte. Se l'app viene chiusa
+     * tra la transazione e la scrittura del nuovo diario, non resta un diario che descrive un altro stato (annullare un
+     * vecchio «Sostituisci» cancellerebbe l'import appena fatto): si perde solo l'Annulla.
+     */
+    fun parkJournal() {
+        runCatching { parkedJournalFile.delete() }
+        if (journalFile.isFile) runCatching { journalFile.renameTo(parkedJournalFile) }
+    }
+
+    /** Transazione fallita, nulla è cambiato: il diario precedente torna valido. */
+    fun restoreParkedJournal() {
+        if (parkedJournalFile.isFile && !journalFile.exists()) runCatching { parkedJournalFile.renameTo(journalFile) }
+    }
+
+    /** Transazione riuscita: il diario precedente non descrive più lo stato attuale. */
+    fun discardParkedJournal() {
+        runCatching { parkedJournalFile.delete() }
+    }
+
     // MARK: Helpers
 
     private data class BackupEntry(
