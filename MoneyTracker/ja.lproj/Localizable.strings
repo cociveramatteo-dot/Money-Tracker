@@ -263,7 +263,7 @@
 "Promemoria il 1° di ogni mese per generare il report PDF" = "毎月1日にPDFレポート作成のリマインダー";
 "Generazione in corso…" = "生成中…";
 "Modalità Demo" = "デモモード";
-"Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare MoneyTracker ad amici o colleghi." = "実データを公開せずにサンプルデータでアプリを表示。友人や同僚にMoneyTrackerを見せるときに便利。";
+"Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "実データを公開せずにサンプルデータでアプリを表示。友人や同僚にBucktrailを見せるときに便利。";
 "Attiva modalità demo" = "デモモードを有効にする";
 "I tuoi dati reali restano intatti e privati" = "実データはそのまま安全に保たれます";
 "L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "デモデータでアプリが再起動します。元のデータに戻すにはスイッチをオフにしてください。";
@@ -523,7 +523,7 @@
 "Icona budget" = "予算アイコン";
 "Invia link" = "リンクを送信";
 "Le password non coincidono" = "パスワードが一致しません";
-"MoneyTracker è bloccato" = "MoneyTrackerはロックされています";
+"Bucktrail è bloccato" = "Bucktrailはロックされています";
 "Nessuna modifica registrata" = "記録された変更はありません";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "財務データへの変更はすべてここに表示されます。";
 "Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "または、プロフィール全体（口座・予算・目標を含む）を1つのJSONファイルに書き出します。";

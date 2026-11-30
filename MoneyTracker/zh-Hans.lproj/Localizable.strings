@@ -264,7 +264,7 @@
 "Promemoria il 1° di ogni mese per generare il report PDF" = "每月1日生成PDF报告的提醒";
 "Generazione in corso…" = "生成中…";
 "Modalità Demo" = "演示模式";
-"Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare MoneyTracker ad amici o colleghi." = "使用示例数据展示应用，不暴露真实数据。适合向朋友或同事展示MoneyTracker。";
+"Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "使用示例数据展示应用，不暴露真实数据。适合向朋友或同事展示Bucktrail。";
 "Attiva modalità demo" = "启用演示模式";
 "I tuoi dati reali restano intatti e privati" = "您的真实数据保持完整且私密";
 "L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "应用将以演示数据重启。要恢复真实数据，只需关闭开关。";
@@ -526,7 +526,7 @@
 "Icona budget" = "预算图标";
 "Invia link" = "发送链接";
 "Le password non coincidono" = "两次密码不一致";
-"MoneyTracker è bloccato" = "MoneyTracker 已锁定";
+"Bucktrail è bloccato" = "Bucktrail 已锁定";
 "Nessuna modifica registrata" = "暂无修改记录";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "您对财务数据的每次修改都会显示在这里。";
 "Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "或将整个资料（含账户、预算和目标）导出为单个 JSON 文件。";
