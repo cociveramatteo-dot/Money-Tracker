@@ -598,6 +598,7 @@
     <string name="import_err_too_many_rows" formatted="false">文件行数过多（最多 200,000 行）。</string>
     <string name="import_err_future_version" formatted="false">该文件来自更新版本的应用：请更新应用后重试。</string>
     <string name="import_err_unreadable_format" formatted="false">无法读取文件：需要从本应用导出的 JSON 备份或 CSV 文件。未做任何更改。</string>
+    <string name="import_err_unreadable_encoding" formatted="false">无法读取文件：不支持该文本编码。请将其另存为 UTF-8 后重试。未做任何更改。</string>
     <string name="import_err_demo_mode" formatted="false">演示模式下无法导入。</string>
     <string name="import_err_volatile_store" formatted="false">无法导入：数据存储未能正确打开。请重新启动应用。</string>
     <string name="import_err_e2e_locked" formatted="false">无法导入：请先解锁高级保护。</string>

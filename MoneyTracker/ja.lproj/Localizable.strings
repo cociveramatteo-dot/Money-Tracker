@@ -648,6 +648,7 @@
 "Il file ha troppe righe (massimo 200.000)." = "ファイルの行数が多すぎます（最大200,000行）。";
 "Il file viene da una versione più recente dell'app: aggiorna l'app e riprova." = "このファイルは新しいバージョンのアプリで作成されています。アプリをアップデートしてもう一度お試しください。";
 "File non leggibile: serve un backup JSON o un CSV esportato da quest'app. Nulla è cambiato." = "ファイルを読み取れません。このアプリから書き出したJSONバックアップまたはCSVが必要です。何も変更されていません。";
+"File non leggibile: la codifica del testo non è supportata. Salvalo in UTF-8 e riprova. Nulla è cambiato." = "ファイルを読み取れません。テキストのエンコーディングに対応していません。UTF-8で保存してもう一度お試しください。何も変更されていません。";
 "Importazione non disponibile in modalità demo." = "デモモードではインポートできません。";
 "Importazione non disponibile: l'archivio dei dati non si è aperto correttamente. Riavvia l'app." = "インポートできません：データ保存領域が正しく開けませんでした。アプリを再起動してください。";
 "Importazione non disponibile: prima sblocca la Protezione avanzata." = "インポートできません：先に高度な保護のロックを解除してください。";

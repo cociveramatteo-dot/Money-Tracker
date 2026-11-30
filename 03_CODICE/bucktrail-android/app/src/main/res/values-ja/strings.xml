@@ -598,6 +598,7 @@
     <string name="import_err_too_many_rows" formatted="false">ファイルの行数が多すぎます（最大200,000行）。</string>
     <string name="import_err_future_version" formatted="false">このファイルは新しいバージョンのアプリで作成されています。アプリをアップデートしてもう一度お試しください。</string>
     <string name="import_err_unreadable_format" formatted="false">ファイルを読み取れません。このアプリから書き出したJSONバックアップまたはCSVが必要です。何も変更されていません。</string>
+    <string name="import_err_unreadable_encoding" formatted="false">ファイルを読み取れません。テキストのエンコーディングに対応していません。UTF-8で保存してもう一度お試しください。何も変更されていません。</string>
     <string name="import_err_demo_mode" formatted="false">デモモードではインポートできません。</string>
     <string name="import_err_volatile_store" formatted="false">インポートできません：データ保存領域が正しく開けませんでした。アプリを再起動してください。</string>
     <string name="import_err_e2e_locked" formatted="false">インポートできません：先に高度な保護のロックを解除してください。</string>

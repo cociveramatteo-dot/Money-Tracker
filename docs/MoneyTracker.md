@@ -393,6 +393,11 @@ Il tab Pianifica ha un selettore a pillola Budget / Obiettivi, con hero ad anell
 - Toggle "Report mensile PDF" — notifica locale il 1° di ogni mese alle 10:00
 - Avviso saldo basso per conto (persistito in UserDefaults)
 - Sezione "Home": toggle indipendenti per mostrare/nascondere le mini-card "Spese fisse mensili"/"Entrate fisse mensili"
+- Sezione "Dati": «Importa dati…» (backup JSON o CSV esportato dall'app, con anteprima) e «Annulla ultima importazione» per 7 giorni. Limiti noti di import/export:
+  - **File oltre 50 MB:** l'import rifiuta i file sopra 50 MB, anche quando il sistema non ne dichiara la dimensione (lettura a blocchi). Il backup JSON esportato supera i 50 MB oltre circa 90.000 movimenti: sopra questa soglia l'export non si può reimportare.
+  - **Importi con più di 2 decimali:** Android salva gli importi in centesimi, mentre l'export iOS passa da `Double`. Con più di 2 decimali i due export possono differire nelle ultime cifre (Android arrotonda al centesimo). Con importi reali a 2 decimali coincidono.
+  - **CSV non in UTF-8** (Latin-1, UTF-16): non si legge. Il messaggio suggerisce di salvarlo in UTF-8.
+  - Il diario per l'Annulla si scrive e si legge fuori dal main thread. La riga «Annulla ultima importazione» legge solo una piccola intestazione (`journal-header.json`, accanto a `journal.json`), che per i diari più vecchi viene ricreata alla prima lettura.
 
 ### Biometria (Auth/)
 

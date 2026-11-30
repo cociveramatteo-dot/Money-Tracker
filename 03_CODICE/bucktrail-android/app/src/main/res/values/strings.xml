@@ -600,6 +600,7 @@
     <string name="import_err_too_many_rows" formatted="false">Il file ha troppe righe (massimo 200.000).</string>
     <string name="import_err_future_version" formatted="false">Il file viene da una versione più recente dell\'app: aggiorna l\'app e riprova.</string>
     <string name="import_err_unreadable_format" formatted="false">File non leggibile: serve un backup JSON o un CSV esportato da quest\'app. Nulla è cambiato.</string>
+    <string name="import_err_unreadable_encoding" formatted="false">File non leggibile: la codifica del testo non è supportata. Salvalo in UTF-8 e riprova. Nulla è cambiato.</string>
     <string name="import_err_demo_mode" formatted="false">Importazione non disponibile in modalità demo.</string>
     <string name="import_err_volatile_store" formatted="false">Importazione non disponibile: l\'archivio dei dati non si è aperto correttamente. Riavvia l\'app.</string>
     <string name="import_err_e2e_locked" formatted="false">Importazione non disponibile: prima sblocca la Protezione avanzata.</string>

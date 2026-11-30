@@ -57,7 +57,10 @@ nonisolated struct ImportFailure: Equatable, Sendable {
         case .emptyFile:
             return unreadable(code: "IMP-READ-emptyFile")
         case .unreadableEncoding:
-            return unreadable(code: "IMP-READ-unreadableEncoding")
+            return ImportFailure(
+                message: L("File non leggibile: la codifica del testo non è supportata. Salvalo in UTF-8 e riprova. Nulla è cambiato."),
+                code: "IMP-READ-unreadableEncoding"
+            )
         case .malformedJSON:
             return unreadable(code: "IMP-READ-malformedJSON")
         case .unrecognizedFormat:
@@ -133,7 +136,8 @@ final class ImportFlowModel {
     private(set) var isPlanning = false
     /// Motivo per cui l'import non è disponibile (casi 21, 22), già localizzato.
     private(set) var unavailableReason: String?
-    private(set) var activeJournal: ImportJournal?
+    /// Solo data e modalità dell'ultimo import (S-71s4): il diario completo si legge solo per Annulla.
+    private(set) var activeJournal: ImportJournalHeader?
     /// Esito dell'ultima applicazione, per il banner (8 s) in Impostazioni.
     private(set) var bannerResult: ImportApplyResult?
     /// Dati per la conferma di Annulla (casi 25, 26).
@@ -150,6 +154,8 @@ final class ImportFlowModel {
     private var loadTask: Task<Void, Never>?
     private var planTask: Task<Void, Never>?
     private var planGeneration = 0
+    private var journalTask: Task<Void, Never>?
+    private var journalGeneration = 0
 
     init(
         applier: ImportApplier,
@@ -181,14 +187,39 @@ final class ImportFlowModel {
 
     // MARK: Disponibilità e diario
 
+    /// Chiamata a ogni apertura delle Impostazioni: la disponibilità è immediata, il diario si legge in background.
     func refresh() {
+        refreshEligibility()
+        journalTask?.cancel()
+        journalTask = Task { [weak self] in
+            await self?.reloadJournal()
+        }
+    }
+
+    private func refreshEligibility() {
         do {
             try applier.checkEligibility()
             unavailableReason = nil
         } catch {
             unavailableReason = ImportFailure.from(error).message
         }
-        activeJournal = applier.activeJournal()
+    }
+
+    /// Rilegge l'intestazione del diario fuori dal main thread; vince sempre l'ultima lettura avviata.
+    func reloadJournal() async {
+        journalGeneration += 1
+        let generation = journalGeneration
+        let header = await applier.activeJournalHeader()
+        guard generation == journalGeneration else { return }
+        activeJournal = header
+    }
+
+    /// Dopo Applica/Annulla: aspetta la rilettura così lo stato è già aggiornato al ritorno.
+    private func refreshAndWait() async {
+        journalTask?.cancel()
+        journalTask = nil
+        refreshEligibility()
+        await reloadJournal()
     }
 
     // MARK: Lettura e pianificazione (fuori dal main thread, annullabile)
@@ -270,24 +301,23 @@ final class ImportFlowModel {
         phase = .idle
     }
 
-    nonisolated static func readFileData(at url: URL) async throws -> Data {
+    nonisolated static func readFileData(
+        at url: URL,
+        maxBytes: Int = ImportLimits.maxFileBytes,
+        fileSize: @escaping @Sendable (URL) -> Int? = { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize }
+    ) async throws -> Data {
         try Task.checkCancellation()
         let reader = Task.detached(priority: .userInitiated) {
             try Task.checkCancellation()
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             // §9: rifiuto prima di leggere tutto il file.
-            if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-               size > ImportLimits.maxFileBytes {
-                throw ImportReadError.fileTooLarge(bytes: size, limit: ImportLimits.maxFileBytes)
+            if let size = fileSize(url), size > maxBytes {
+                throw ImportReadError.fileTooLarge(bytes: size, limit: maxBytes)
             }
             try Task.checkCancellation()
-            let data: Data
-            do {
-                data = try Data(contentsOf: url)
-            } catch {
-                throw ImportFileAccessError.unreadable
-            }
+            // S-71s5: anche senza dimensione nota si legge a blocchi e ci si ferma appena si supera il limite.
+            let data = try readLimited(at: url, maxBytes: maxBytes)
             try Task.checkCancellation()
             return data
         }
@@ -296,6 +326,37 @@ final class ImportFlowModel {
         } onCancel: {
             reader.cancel()
         }
+    }
+
+    /// Legge al massimo `maxBytes` (+1 blocco per accorgersi del superamento), mai l'intero file se è troppo grande.
+    nonisolated static func readLimited(
+        at url: URL,
+        maxBytes: Int,
+        chunkSize: Int = 1_048_576
+    ) throws -> Data {
+        let handle: FileHandle
+        do {
+            handle = try FileHandle(forReadingFrom: url)
+        } catch {
+            throw ImportFileAccessError.unreadable
+        }
+        defer { try? handle.close() }
+        var data = Data()
+        while true {
+            try Task.checkCancellation()
+            let chunk: Data?
+            do {
+                chunk = try handle.read(upToCount: max(1, chunkSize))
+            } catch {
+                throw ImportFileAccessError.unreadable
+            }
+            guard let chunk, !chunk.isEmpty else { break }
+            if chunk.count > maxBytes - data.count {
+                throw ImportReadError.fileTooLarge(bytes: data.count + chunk.count, limit: maxBytes)
+            }
+            data.append(chunk)
+        }
+        return data
     }
 
     nonisolated static func makePlan(
@@ -372,7 +433,7 @@ final class ImportFlowModel {
             Logger.persistence.info("ImportFlow: applicazione fallita (\(ImportFailure.from(error).code, privacy: .public))")
             phase = .failed(ImportFailure.from(error))
         }
-        refresh()
+        await refreshAndWait()
     }
 
     func dismissBanner() {
@@ -390,7 +451,7 @@ final class ImportFlowModel {
                 undoPreview = preview
             } else {
                 sectionFailure = ImportFailure.from(ImportApplyError.noUndoAvailable)
-                refresh()
+                await refreshAndWait()
             }
         } catch {
             sectionFailure = ImportFailure.from(error)
@@ -415,7 +476,7 @@ final class ImportFlowModel {
             sectionFailure = ImportFailure.from(error)
         }
         phase = .idle
-        refresh()
+        await refreshAndWait()
     }
 
     /// Testo della conferma di Annulla con gli avvisi obbligatori (collaudo S-71c, casi 25–26).

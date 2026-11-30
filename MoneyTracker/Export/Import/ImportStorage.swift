@@ -407,6 +407,31 @@ nonisolated struct ImportJournal: Codable, Equatable, Sendable {
     }
 }
 
+// MARK: - Import Journal Header (S-71s4)
+
+/// Intestazione leggera del diario: basta per la riga «Annulla ultima importazione» senza decodificare
+/// i movimenti (con 190k movimenti il diario completo pesa ~80 MB). Le chiavi coincidono con quelle di
+/// `ImportJournal`, quindi si può decodificare anche da un diario completo senza intestazione.
+nonisolated struct ImportJournalHeader: Codable, Equatable, Sendable {
+    let version: Int
+    let id: UUID
+    let mode: ImportMode
+    let appliedAt: Date
+    let expiresAt: Date
+
+    init(_ journal: ImportJournal) {
+        version = journal.version
+        id = journal.id
+        mode = journal.mode
+        appliedAt = journal.appliedAt
+        expiresAt = journal.expiresAt
+    }
+
+    func isExpired(at now: Date) -> Bool {
+        now > expiresAt
+    }
+}
+
 // MARK: - Private Backup & Journal File Store (I7, I8, Q4, §9)
 
 nonisolated struct ImportBackupStorage: Sendable {
@@ -429,6 +454,11 @@ nonisolated struct ImportBackupStorage: Sendable {
 
     var journalURL: URL {
         baseDirectory.appending(path: "journal.json", directoryHint: .notDirectory)
+    }
+
+    /// Intestazione leggera accanto al diario (S-71s4). Assente nei diari scritti prima: viene ricreata alla prima lettura.
+    var journalHeaderURL: URL {
+        baseDirectory.appending(path: "journal-header.json", directoryHint: .notDirectory)
     }
 
     func backupURL(named fileName: String) -> URL? {
@@ -529,28 +559,30 @@ nonisolated struct ImportBackupStorage: Sendable {
 
     // MARK: Journal (I8, Q1, caso 28)
 
+    /// Scrive diario e intestazione. Ordine: via la vecchia intestazione, poi il diario, poi la nuova intestazione,
+    /// così un'interruzione a metà non lascia mai un'intestazione che descrive un altro diario.
+    /// Pesante con molti movimenti: chiamarla fuori dal main thread.
     func writeJournal(_ journal: ImportJournal) throws {
         try ensureProtectedDirectory(baseDirectory)
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
-        let data = try encoder.encode(journal)
+        let data = try Self.journalEncoder().encode(journal)
+        removeJournalHeader()
         do {
             try data.write(to: journalURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             try excludeFromSystemBackup(journalURL)
         } catch {
             throw mapWriteError(error)
         }
+        // L'intestazione è solo una scorciatoia: se non si scrive, la lettura ripiega sul diario completo.
+        writeJournalHeader(ImportJournalHeader(journal))
     }
 
+    /// Pesante con molti movimenti: chiamarla fuori dal main thread.
     func loadJournal() -> ImportJournal? {
         guard FileManager.default.fileExists(atPath: journalURL.path),
               let data = try? Data(contentsOf: journalURL) else {
             return nil
         }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(ImportJournal.self, from: data)
+        return try? Self.journalDecoder().decode(ImportJournal.self, from: data)
     }
 
     func loadActiveJournal(now: Date) -> ImportJournal? {
@@ -562,8 +594,63 @@ nonisolated struct ImportBackupStorage: Sendable {
         return journal
     }
 
+    /// Solo data e modalità dell'ultimo import, senza decodificare i movimenti.
+    /// Diari senza intestazione (scritti prima di S-71s4): una decodifica completa, poi l'intestazione viene salvata.
+    func loadJournalHeader() -> ImportJournalHeader? {
+        guard FileManager.default.fileExists(atPath: journalURL.path) else {
+            removeJournalHeader()
+            return nil
+        }
+        if let data = try? Data(contentsOf: journalHeaderURL),
+           let header = try? Self.journalDecoder().decode(ImportJournalHeader.self, from: data) {
+            return header
+        }
+        guard let journal = loadJournal() else { return nil }
+        let header = ImportJournalHeader(journal)
+        writeJournalHeader(header)
+        return header
+    }
+
+    func loadActiveJournalHeader(now: Date) -> ImportJournalHeader? {
+        guard let header = loadJournalHeader() else { return nil }
+        if header.isExpired(at: now) {
+            clearJournal()
+            return nil
+        }
+        return header
+    }
+
     func clearJournal() {
         try? FileManager.default.removeItem(at: journalURL)
+        removeJournalHeader()
+    }
+
+    private func writeJournalHeader(_ header: ImportJournalHeader) {
+        do {
+            let data = try Self.journalEncoder().encode(header)
+            try data.write(to: journalHeaderURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try excludeFromSystemBackup(journalHeaderURL)
+        } catch {
+            removeJournalHeader()
+            Logger.persistence.error("ImportStorage: journal header write failed")
+        }
+    }
+
+    private func removeJournalHeader() {
+        try? FileManager.default.removeItem(at: journalHeaderURL)
+    }
+
+    private static func journalEncoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }
+
+    private static func journalDecoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
     }
 
     // MARK: Helpers
