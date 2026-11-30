@@ -531,42 +531,34 @@ actor ImportStoreActor {
                 }
             }
 
-            // 4. Transactions: create & update (link accounts prima delle eliminazioni per sicurezza cascade)
-            for snap in plan.transactionsToCreate {
+            // 4. Transactions: create & update (link accounts prima delle eliminazioni per sicurezza cascade).
+            // S-71s1: il collegamento al conto si fa in blocco (un'assegnazione per conto) dopo il ciclo,
+            // perché il setter `Transaction.account` aggiorna l'inversa a ogni chiamata (costo quadratico).
+            var accountLinks = TransactionAccountLinker()
+            var importedTransactionObjects: [Transaction] = []
+            for snap in plan.transactionsToCreate + plan.transactionsToUpdate {
                 let targetAccount = snap.accountId.flatMap { accountsById[$0] }
                 if let existing = transactionsById[snap.id] {
                     previousTransactions.append(ImportJournal.TransactionRecord(Self.transactionSnapshot(existing)))
-                    Self.updateTransaction(existing, from: snap, account: targetAccount)
-                    importedTransactions.append(ImportJournal.TransactionRecord(Self.transactionSnapshot(existing)))
+                    Self.updateTransaction(existing, from: snap, account: targetAccount, linker: &accountLinks)
+                    importedTransactionObjects.append(existing)
                     dirtyTransactionIds.insert(existing.id)
                     counts.updated.transactions += 1
                 } else {
-                    let created = Self.makeTransaction(from: snap, account: targetAccount)
+                    let created = Self.makeTransaction(from: snap)
                     modelContext.insert(created)
+                    accountLinks.link(created, to: targetAccount)
                     transactionsById[created.id] = created
                     createdTransactionIds.append(created.id)
-                    importedTransactions.append(ImportJournal.TransactionRecord(Self.transactionSnapshot(created)))
+                    importedTransactionObjects.append(created)
                     dirtyTransactionIds.insert(created.id)
                     counts.created.transactions += 1
                 }
             }
-            for snap in plan.transactionsToUpdate {
-                let targetAccount = snap.accountId.flatMap { accountsById[$0] }
-                if let existing = transactionsById[snap.id] {
-                    previousTransactions.append(ImportJournal.TransactionRecord(Self.transactionSnapshot(existing)))
-                    Self.updateTransaction(existing, from: snap, account: targetAccount)
-                    importedTransactions.append(ImportJournal.TransactionRecord(Self.transactionSnapshot(existing)))
-                    dirtyTransactionIds.insert(existing.id)
-                    counts.updated.transactions += 1
-                } else {
-                    let created = Self.makeTransaction(from: snap, account: targetAccount)
-                    modelContext.insert(created)
-                    transactionsById[created.id] = created
-                    createdTransactionIds.append(created.id)
-                    importedTransactions.append(ImportJournal.TransactionRecord(Self.transactionSnapshot(created)))
-                    dirtyTransactionIds.insert(created.id)
-                    counts.created.transactions += 1
-                }
+            accountLinks.commit()
+            // Il diario registra lo stato finale (conto compreso), quindi si legge dopo il collegamento.
+            importedTransactions = importedTransactionObjects.map {
+                ImportJournal.TransactionRecord(Self.transactionSnapshot($0))
             }
 
             // 5. Budgets: create & update
@@ -629,11 +621,11 @@ actor ImportStoreActor {
 
             // 7. Deletes in safe leaf-to-parent order
             let deletedTxIdSet = Set(plan.transactionsToDelete)
-            for id in deletedTxIdSet {
-                if let existing = transactionsById.removeValue(forKey: id) {
-                    modelContext.delete(existing)
-                    counts.deleted.transactions += 1
-                }
+            let transactionsToDelete = deletedTxIdSet.compactMap { transactionsById.removeValue(forKey: $0) }
+            TransactionAccountLinker.unlink(transactionsToDelete)
+            for existing in transactionsToDelete {
+                modelContext.delete(existing)
+                counts.deleted.transactions += 1
             }
 
             let deletedBudgetIdSet = Set(plan.budgetsToDelete)
@@ -674,11 +666,10 @@ actor ImportStoreActor {
             if !targetDeletedAccountIds.isEmpty {
                 // Scollega eventuali movimenti o budget sopravvissuti prima di eliminare il conto
                 // per impedire al deleteRule: .cascade su Account di eliminarli.
-                for tx in transactionsById.values {
-                    if let accId = tx.account?.id, targetDeletedAccountIds.contains(accId) {
-                        tx.account = nil
-                    }
-                }
+                TransactionAccountLinker.unlink(transactionsById.values.filter {
+                    guard let accId = $0.account?.id else { return false }
+                    return targetDeletedAccountIds.contains(accId)
+                })
                 for budget in budgetsById.values {
                     if let accId = budget.account?.id, targetDeletedAccountIds.contains(accId) {
                         budget.account = nil
@@ -798,21 +789,24 @@ actor ImportStoreActor {
                 }
             }
 
+            var accountLinks = TransactionAccountLinker()
             for record in journal.previousTransactions {
                 let snap = record.snapshot
                 let targetAccount = snap.accountId.flatMap { accountsById[$0] }
                 if let existing = transactionsById[snap.id] {
-                    Self.updateTransaction(existing, from: snap, account: targetAccount)
+                    Self.updateTransaction(existing, from: snap, account: targetAccount, linker: &accountLinks)
                     dirtyTransactionIds.insert(existing.id)
                     counts.updated.transactions += 1
                 } else {
-                    let recreated = Self.makeTransaction(from: snap, account: targetAccount)
+                    let recreated = Self.makeTransaction(from: snap)
                     modelContext.insert(recreated)
+                    accountLinks.link(recreated, to: targetAccount)
                     transactionsById[recreated.id] = recreated
                     dirtyTransactionIds.insert(recreated.id)
                     counts.created.transactions += 1
                 }
             }
+            accountLinks.commit()
 
             for record in journal.previousBudgets {
                 let snap = record.snapshot
@@ -842,11 +836,11 @@ actor ImportStoreActor {
             }
 
             // 2. Elimina tutti gli oggetti creati dall'import in ordine foglia → genitore
-            for id in Set(journal.createdTransactionIds) {
-                if let existing = transactionsById.removeValue(forKey: id) {
-                    modelContext.delete(existing)
-                    counts.deleted.transactions += 1
-                }
+            let transactionsToDelete = Set(journal.createdTransactionIds).compactMap { transactionsById.removeValue(forKey: $0) }
+            TransactionAccountLinker.unlink(transactionsToDelete)
+            for existing in transactionsToDelete {
+                modelContext.delete(existing)
+                counts.deleted.transactions += 1
             }
 
             for id in Set(journal.createdBudgetIds) {
@@ -883,11 +877,10 @@ actor ImportStoreActor {
 
             let createdAccIdSet = Set(journal.createdAccountIds)
             if !createdAccIdSet.isEmpty {
-                for tx in transactionsById.values {
-                    if let accId = tx.account?.id, createdAccIdSet.contains(accId) {
-                        tx.account = nil
-                    }
-                }
+                TransactionAccountLinker.unlink(transactionsById.values.filter {
+                    guard let accId = $0.account?.id else { return false }
+                    return createdAccIdSet.contains(accId)
+                })
                 for budget in budgetsById.values {
                     if let accId = budget.account?.id, createdAccIdSet.contains(accId) {
                         budget.account = nil
@@ -1152,7 +1145,8 @@ actor ImportStoreActor {
         if rule.createdAt != snap.createdAt { rule.createdAt = snap.createdAt }
     }
 
-    private static func makeTransaction(from snap: ImportTransactionSnapshot, account: Account?) -> Transaction {
+    /// Crea il movimento senza conto: il collegamento lo fa `TransactionAccountLinker` in blocco (S-71s1).
+    private static func makeTransaction(from snap: ImportTransactionSnapshot) -> Transaction {
         let tx = Transaction(
             name: snap.name,
             amount: snap.amount,
@@ -1167,7 +1161,7 @@ actor ImportStoreActor {
             notes: snap.notes,
             recurringFrequency: snap.recurringFrequency,
             templateId: snap.templateId,
-            account: account
+            account: nil
         )
         tx.id = snap.id
         tx.type = snap.type
@@ -1175,7 +1169,12 @@ actor ImportStoreActor {
         return tx
     }
 
-    private static func updateTransaction(_ tx: Transaction, from snap: ImportTransactionSnapshot, account: Account?) {
+    private static func updateTransaction(
+        _ tx: Transaction,
+        from snap: ImportTransactionSnapshot,
+        account: Account?,
+        linker: inout TransactionAccountLinker
+    ) {
         if tx.name != snap.name { tx.name = snap.name }
         if tx.amount != snap.amount { tx.amount = snap.amount }
         if tx.type != snap.type { tx.type = snap.type }
@@ -1189,7 +1188,7 @@ actor ImportStoreActor {
         if tx.notes != snap.notes { tx.notes = snap.notes }
         if tx.recurringFrequency != snap.recurringFrequency { tx.recurringFrequency = snap.recurringFrequency }
         if tx.templateId != snap.templateId { tx.templateId = snap.templateId }
-        if tx.account?.id != account?.id { tx.account = account }
+        if tx.account?.id != account?.id { linker.link(tx, to: account) }
         if tx.createdAt != snap.createdAt { tx.createdAt = snap.createdAt }
     }
 
