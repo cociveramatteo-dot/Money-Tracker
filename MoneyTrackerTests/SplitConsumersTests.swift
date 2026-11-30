@@ -20,7 +20,7 @@ struct SplitConsumersTests {
         let schema = Schema(versionedSchema: SchemaV4.self)
         return try ModelContainer(
             for: schema,
-            configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration.isolatedInMemory(schema: schema)
         )
     }
 

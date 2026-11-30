@@ -10,7 +10,7 @@ struct RecurrencePresentationTests {
     }
 
     @Test func resolvesOriginalDateAfterCopyWasMovedBackwards() throws {
-        let container = try ModelContainer(for: Schema(versionedSchema: SchemaV3.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let container = try ModelContainer(for: Schema(versionedSchema: SchemaV3.self), configurations: ModelConfiguration.isolatedInMemory())
         let context = container.mainContext
         let rule = RecurringRule(name: "Rent", amount: 100, type: "uscita", frequency: "mensile", startDate: date(1, 15), materializedThrough: date(11, 1))
         context.insert(rule)

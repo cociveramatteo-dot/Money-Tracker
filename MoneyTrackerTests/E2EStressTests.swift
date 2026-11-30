@@ -4,6 +4,7 @@ import Supabase
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2EStressTests {
     @Test func twentyThousandMovementsMigrateAndVerifyInMemory() async throws {

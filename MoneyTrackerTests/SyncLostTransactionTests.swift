@@ -4,6 +4,7 @@ import SwiftData
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct SyncLostTransactionTests {
     @Test(arguments: [false, true])
@@ -80,7 +81,7 @@ struct SyncLostTransactionTests {
             defaults.set(user.uuidString, forKey: SyncService.lastUserKey)
             let schema = Schema(versionedSchema: SchemaV3.self)
             store = try ModelContainer(for: schema,
-                                       configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+                                       configurations: ModelConfiguration.isolatedInMemory(schema: schema))
             service = SyncService(remote: remote, userId: user, defaults: defaults,
                                   e2eLaunchArguments: ["-E2EEnabled", e2e ? "YES" : "NO"],
                                   e2eBackupDirectory: backup, e2eKeyStore: keyStore, volatileStore: volatileStore)

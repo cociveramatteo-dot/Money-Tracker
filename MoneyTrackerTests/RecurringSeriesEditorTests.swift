@@ -14,7 +14,7 @@ struct RecurringSeriesEditorTests {
     }
     func setup(frequency: String = "mensile", start: Int = 1) throws -> (ModelContainer, RecurringRule) {
         let schema = Schema(versionedSchema: SchemaV3.self)
-        let container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
         let rule = RecurringRule(name: "Base", amount: Decimal(string: "0.2")!, type: "Uscita",
                                  frequency: frequency, startDate: date(start))
         container.mainContext.insert(rule)

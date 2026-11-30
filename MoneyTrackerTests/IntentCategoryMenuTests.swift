@@ -157,7 +157,7 @@ struct IntentCategoryMenuTests {
     }
 
     @Test func swiftDataLoadersSuggestHistoryAndLatestExpense() throws {
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let config = ModelConfiguration.isolatedInMemory()
         let container = try ModelContainer(for: Account.self, Transaction.self, Budget.self, Goal.self, Category.self, RecurringRule.self, configurations: config)
         let ctx = container.mainContext
         ctx.insert(Category(name: "Cibo", icon: "fork.knife", isDefault: true, sortOrder: 0))
@@ -226,7 +226,7 @@ struct IntentCategoryMenuTests {
     }
 
     @Test func swiftDataIncomeCollectionUsesLatestIncomeOnly() throws {
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let config = ModelConfiguration.isolatedInMemory()
         let container = try ModelContainer(for: Account.self, Transaction.self, Budget.self, Goal.self, Category.self, RecurringRule.self, configurations: config)
         let ctx = container.mainContext
         ctx.insert(Category(name: "Cibo", icon: "fork.knife", isDefault: true, sortOrder: 0))
@@ -261,7 +261,7 @@ struct IntentCategoryMenuTests {
     }
 
     @Test func swiftDataCollectionHandlesSuggestedOnlyEmptyHistoryAndLongCustomName() throws {
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let config = ModelConfiguration.isolatedInMemory()
         let container = try ModelContainer(for: Account.self, Transaction.self, Budget.self, Goal.self, Category.self, RecurringRule.self, configurations: config)
         let ctx = container.mainContext
         let longCustom = "Spese condominiali straordinarie 2026"

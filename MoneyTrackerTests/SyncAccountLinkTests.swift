@@ -4,6 +4,7 @@ import SwiftData
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct SyncAccountLinkTests {
     @Test func pullRepairsOnlyTheLostLinkAcrossTwoDevices() async throws {
@@ -111,7 +112,7 @@ struct SyncAccountLinkTests {
 
         init(user: UUID, remote: InMemoryRemote) throws {
             let schema = Schema(versionedSchema: SchemaV3.self)
-            container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+            container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
             defaults = try #require(UserDefaults(suiteName: suite))
             defaults.set(user.uuidString, forKey: SyncService.lastUserKey)
             service = SyncService(remote: remote, userId: user, defaults: defaults, e2eLaunchArguments: ["-E2EEnabled", "NO"])
