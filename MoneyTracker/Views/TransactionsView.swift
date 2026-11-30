@@ -321,7 +321,7 @@ struct TransactionsView: View {
                 .fontWeight(.semibold)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             Spacer(minLength: DS.Space.s)
-            Text(items.reduce(Decimal.zero) { $0 + $1.signedAmount }.currencyFormatted)
+            Text(money(items.reduce(Decimal.zero) { $0 + $1.signedAmount }))
                 .font(DS.Typo.rowAmount)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
@@ -330,6 +330,11 @@ struct TransactionsView: View {
         .textCase(nil)
         .padding(.top, DS.Space.s)
         .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 6, trailing: 4))
+    }
+
+    /// «Oscura importi» vale per tutta la lista, come per gli ultimi movimenti in Home (S-86).
+    private func money(_ value: Decimal) -> String {
+        hideBalance ? "•••• \(Double.currencySymbol)" : value.currencyFormatted
     }
 
     private var overduePlanned: [Transaction] {
@@ -412,7 +417,7 @@ struct TransactionsView: View {
     private func overdueRow(_ t: Transaction, isFirst: Bool, isLast: Bool) -> some View {
         OverduePlannedRow(
             transaction: t,
-            formattedAmount: hideBalance ? "••••" : t.amount.currencyFormatted,
+            formattedAmount: money(t.amount),
             compact: true,
             onEdit: { editing = t },
             onConfirm: {
@@ -477,7 +482,7 @@ struct TransactionsView: View {
             name: occ.name,
             metadata: [NSLocalizedString(occ.isFixed ? "Fissa" : occ.category, comment: ""), occ.date.dayMonthFormatted]
                 .filter { !$0.isEmpty }.joined(separator: " · "),
-            amount: occ.amount.currencyFormatted,
+            amount: money(occ.amount),
             categoryName: occ.category,
             categorySymbol: occ.categoryIcon.isEmpty ? DS.categoryIcon(for: occ.category) : occ.categoryIcon,
             kind: TransactionType(rawValue: occ.type) == .entrata ? .income : .expense,
@@ -533,7 +538,7 @@ struct TransactionsView: View {
                 ? [NSLocalizedString(t.category, comment: ""), t.account?.name ?? ""]
                 : [NSLocalizedString(t.isFixed ? "Fissa" : t.category, comment: ""), t.date.dayMonthFormatted])
                 .filter { !$0.isEmpty }.joined(separator: " · "),
-            amount: t.amount.currencyFormatted,
+            amount: money(t.amount),
             categoryName: t.category,
             categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: t),
             kind: t.isTransfer ? .transfer : t.transactionType == .entrata ? .income : .expense,
