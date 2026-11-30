@@ -53,7 +53,6 @@ Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unit
 | Cartella | Ramo | Task | Esecutore | Stato |
 |---|---|---|---|---|
 | `../MoneyTracker-split` | `feature-split` | ramo comune S-80 | — | S-80e/f/f1/f2/o + S-80i1/j1/j2 uniti (c021949, push). Android verde; iOS suite crasha per S-80o2 (noto, parallelo) |
-| `../MoneyTracker-s80o3` | `feature-split-s80o3` (feature-split + S-80o1) | S-80o3 correzione crash upload iOS (NON da unire senza ok Matteo) | Claude Code (operaio) | in corso |
 Modo di lavoro deciso da Matteo (2026-11-30): solo 2 sessioni (capocantiere + 1 agy). Finite le mie, controllo agy ogni tanto (file `../MoneyTracker-s71e2/.cantiere/tmp/AGY-FATTO.md`), poi riunione e lancio il task successivo.
 Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).
 Notte 2026-11-30 (Matteo): dopo la pulizia il capocantiere continua IN AUTONOMIA finché Matteo non torna (circa alle 09:00 del 2026-11-30): tutti i rami e le cose aperte, poi i task del PIANO in ordine. A ogni cosa finita: commit + DIARIO/STATO + push del ramo di lavoro (mai main, mai App Store/TestFlight). Decisioni: opzione consigliata, annotate. Ciclo per task: esecutore (operaio/agy) → collaudatore → riunione → salva.
