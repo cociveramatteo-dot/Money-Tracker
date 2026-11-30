@@ -360,3 +360,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-30 10:54 | collaudatore (Claude Code · Sonnet) | collaudo S-71s2b/S-71s3 (solo diff) | OK con note minori, [x] | S-80n ad Antigravity |
 | 2026-11-30 11:18 | collaudatore (Claude Code · Sonnet) | S-71s Commissione giro 2 | 10/10 ×6 dopo 5 correzioni (81be54d, db3ddc9), iOS 359/359, Android 449 | S-71r prova reale di Matteo |
 | 2026-11-30 12:00 | capocantiere + collaudatore (Claude Code · Sonnet) | S-80n collaudo + riunione | collaudo OK con note (437/437 rifatti, fix boot receiver bf57274), feature-split fast-forward a bf57274, worktree rimossa | S-80n1 igiene stringhe, S-80p traduzioni, S-71r Matteo |
+| 2026-11-30 13:35 | capocantiere + collaudatore (Claude Code · Sonnet) | S-80p + S-80n1 collaudo + riunione | OK, test rifatti iOS 351/351 Android 437/437, merge ae97dbf feature-split pushato, worktree e ramo rimossi | S-80p1 rifiniture, S-80t de AX-XL, S-80s stress test |
