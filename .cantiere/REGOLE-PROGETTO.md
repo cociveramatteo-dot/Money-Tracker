@@ -105,3 +105,12 @@ Si lavora come un'azienda con più reparti: **3, 4, 5 IA anche contemporaneament
    nel ramo comune uno alla volta (cherry-pick o merge), risolve i conflitti, rifà build e test dell'insieme, registra
    tutto in PIANO/DIARIO e cancella la cartella clonata (`git worktree remove`). Se un lavoro non funziona resta nel suo ramo.
 5. **Il capocantiere tiene la mappa** di chi lavora dove (cartella, ramo, task) e la mostra a Matteo nel riepilogo.
+
+## Test di interfaccia iOS su simulatore pulito (2026-11-30, S-86e)
+
+I rami (`main`, `feature-import`, `feature-split`, …) hanno schemi dati diversi: un archivio lasciato sul simulatore da un altro
+ramo fa fallire i test UI («unknown model version») senza che l'app sia rotta. Quindi, per TUTTI gli strumenti:
+- i test UI iOS si lanciano con `.cantiere/strumenti/test-ui-ios.sh [MoneyTrackerUITests/Classe …]`, che toglie l'app dal
+  simulatore di prova «iPhone 18 Pro B» e poi esegue i test;
+- se si usa `xcodebuild` a mano: prima `xcrun simctl uninstall 0C1336D0-EDF4-4F7B-90F4-DE4EBE60A654 com.matteo.moneytracker.MoneyTracker`;
+- il simulatore «iPhone 18 Pro» (senza B) è di Matteo: non si tocca.
