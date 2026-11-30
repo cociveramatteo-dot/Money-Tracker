@@ -174,9 +174,9 @@ object ImportPlanner {
         }
 
         val accountsToDelete = if (mode == ImportMode.REPLACE) {
-            app.accounts.filter { it.id !in targetedAppAccountIds }.map { it.id }
+            app.accounts.filter { it.id !in targetedAppAccountIds }.map { it.id }.toMutableList()
         } else {
-            emptyList()
+            mutableListOf()
         }
 
         val deletedAccountIds = accountsToDelete.toSet()
@@ -193,6 +193,13 @@ object ImportPlanner {
             resultingAccounts.firstOrNull { !it.isArchived }?.let { return it.id }
             resultingAccounts.firstOrNull()?.let { return it.id }
             synthesizedFallbackAccount?.let { return it.id }
+            // S-71s4: «Sostituisci» con un file senza conti, quando l'app ha già il conto di ripiego di un import
+            // precedente: si tiene quello invece di eliminarlo e ricrearlo con lo stesso id nello stesso piano.
+            appAccountsById[fallbackAccountId]?.let { existing ->
+                accountsToDelete.remove(fallbackAccountId)
+                synthesizedFallbackAccount = existing
+                return existing.id
+            }
             val customName = options.fallbackAccountName?.trimSwift()
             val fallback = ImportAccountSnapshot(
                 id = fallbackAccountId,

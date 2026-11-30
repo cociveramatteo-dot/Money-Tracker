@@ -202,7 +202,7 @@ nonisolated enum ImportPlanner {
             }
         }
 
-        let accountsToDelete: [UUID]
+        var accountsToDelete: [UUID]
         if mode == .replace {
             accountsToDelete = app.accounts
                 .filter { !targetedAppAccountIds.contains($0.id) }
@@ -238,6 +238,13 @@ nonisolated enum ImportPlanner {
                 return existingFallback.id
             }
             let fallbackId = Self.fallbackAccountId
+            // S-71s4: «Sostituisci» con un file senza conti, quando l'app ha già il conto di ripiego di un import
+            // precedente: si tiene quello invece di eliminarlo e ricrearlo con lo stesso id nello stesso piano.
+            if let existingFallback = appAccountsById[fallbackId] {
+                accountsToDelete.removeAll { $0 == fallbackId }
+                synthesizedFallbackAccount = existingFallback
+                return existingFallback.id
+            }
             let resolvedFallbackName: String
             if let custom = options.fallbackAccountName?.trimmingCharacters(in: .whitespacesAndNewlines),
                !custom.isEmpty {
