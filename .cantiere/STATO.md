@@ -52,10 +52,9 @@ Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unit
 **Mappa reparti (2026-11-30 01:45, ripresa dopo chiusura improvvisa; WIP salvati):**
 | Cartella | Ramo | Task | Esecutore | Stato |
 |---|---|---|---|---|
-| `../MoneyTracker-split` | `feature-split` | ramo comune S-80 | — | S-80e + S-80f uniti (e1739e7, push fatto) |
+| `../MoneyTracker-split` | `feature-split` | ramo comune S-80 | — | S-80e, S-80f, S-80f1/f2 uniti (fcfb8e0, push fatto) |
 | `../MoneyTracker-s80i1` | `feature-split-s80i1` | S-80i1 ✔ ff09420^, S-80j1 ✔ ff09420, S-80j2 (WIP 2282b72) | Antigravity (lavoro 1) | in corso |
 | `../MoneyTracker-s71e2` | `feature-import-s71e2` | S-71e2 ✔ 35022e1, S-71f (WIP fa7a8b7) | Antigravity (lavoro 2) | in coda |
-| `../MoneyTracker-s80f12` | `feature-split-s80f12` (da feature-split e1739e7) | S-80f1 + S-80f2 | Claude Code (operaio) | in corso |
 Modo di lavoro deciso da Matteo (2026-11-30): solo 2 sessioni (capocantiere + 1 agy). Finite le mie, controllo agy ogni tanto (file `../MoneyTracker-s71e2/.cantiere/tmp/AGY-FATTO.md`), poi riunione e lancio il task successivo.
 Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).
 Notte 2026-11-30 (Matteo): dopo la pulizia il capocantiere continua IN AUTONOMIA finché Matteo non torna (circa alle 09:00 del 2026-11-30): tutti i rami e le cose aperte, poi i task del PIANO in ordine. A ogni cosa finita: commit + DIARIO/STATO + push del ramo di lavoro (mai main, mai App Store/TestFlight). Decisioni: opzione consigliata, annotate. Ciclo per task: esecutore (operaio/agy) → collaudatore → riunione → salva.
