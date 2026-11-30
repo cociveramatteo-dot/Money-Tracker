@@ -179,5 +179,6 @@ Note per Matteo: il volume («qualche centinaio di conti nel primo anno») è un
 - Variabile «Notifica» espone: Titolo, Sottotitolo, Corpo, App, È urgente, Data, Mittente, Destinatari, Contenuto associato, Nome.
 - Promemoria con orario: il trigger NON parte (notifiche di sistema escluse).
 - WhatsApp, telefono sbloccato: **parte da solo, senza conferma**; Titolo = mittente, Corpo = testo («pagato 12,00 EUR BAR»).
-- Da verificare: telefono bloccato; notifica reale UniCredit (testo esatto per il parser).
+- WhatsApp, telefono BLOCCATO (14:01): parte da solo anche così. Scatta per ogni messaggio dell app (serve filtro testo + parser che scarta il resto).
+- Da verificare: notifica reale UniCredit (testo esatto per il parser).
 - Idea tenuta in sospeso da Matteo («tienila lì»): non ancora in PIANO.
