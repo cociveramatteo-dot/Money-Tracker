@@ -1,6 +1,6 @@
 # STATO DEL CANTIERE
 
-In turno: nessuno
+In turno: capocantiere (Claude Code · Sonnet) dal 2026-11-30 01:45
 Ultimo checkpoint: 2026-11-29 18:35 (checkpoint-2026-11-29-1835, veloce)
 Fase: progetto SOCIAL, post 1 pubblicato il 19/11 su Instagram e TikTok, primo rilevamento registrato; post 2 F13 pubblicato su Instagram e TikTok, formato faceless. Ramo redesign-sentiero (da portare su main con l'ok di Matteo). Fix curva Home S-36 da chiudere.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
@@ -49,13 +49,14 @@ S-71c2 2026-11-29 16:32: rollback dirty implementato [~] su feature-import per a
 S-71d1 2026-11-29 16:55: implementato [~] su feature-import. MoneyTrackerTests 331 passati e 1 skip live previsto, ImportFlowUITests 5/5, ImportBannerExpiryUITests 1/1. Prossimo: collaudo diff S-71d1.
 
 Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unito e collaudato [x]; S-80i collaudato con test rifatti, 5 bug corretti (`754512f`), resto in S-80i1 → Copilot. Aggiornamento 2.6.0 completo in tutti i cantieri.
-**Mappa reparti (2026-11-30 00:15):**
+**Mappa reparti (2026-11-30 01:45, ripresa dopo chiusura improvvisa; WIP salvati):**
 | Cartella | Ramo | Task | Esecutore | Stato |
 |---|---|---|---|---|
-| `../MoneyTracker-split` | `feature-split` | ramo comune S-80 (libero) | — | S-80c1+c2 uniti `9c8ad0c`; Copilot fermato, WIP salvato in `wip-s80i1-copilot` |
-| `../MoneyTracker-s80i1` | `feature-split-s80i1` (da s80j + WIP Copilot) | S-80i1 + S-80j1 | Antigravity scheda A | da avviare |
-| `../MoneyTracker-s71e2` | `feature-import-s71e2` | S-71e2 Android applicatore | Antigravity scheda B (tolto a Copilot) | da avviare |
-| `../MoneyTracker-s80j` | `feature-split-s80j` | S-80j | Antigravity | finito `3196ae0`, collaudo diff in corso (senza test, decisione Matteo) |
-| `../MoneyTracker-s80f` | `feature-split-s80f` (da S-80e + feature-split) | S-80f sync Android spese divise | Claude Code (operaio, notte) | in corso |
-| `../MoneyTracker-s80e` | `feature-split-s80e` | S-80e sync iOS | operaio | finito `845fa1b`, collaudo con test rifatti + golden opzione (a) in corso |
-Dopo S-80i1: S-80j1 (fascia «Rimborso collegato»/Scollega in AddTransactionView casi 14–16, SplitFormUITests:37 tap → dettaglio) → Antigravity.
+| `../MoneyTracker-split` | `feature-split` | ramo comune S-80 | — | S-80e + S-80f uniti (e1739e7, push fatto) |
+| `../MoneyTracker-s80i1` | `feature-split-s80i1` | S-80i1 ✔ ff09420^, S-80j1 ✔ ff09420, S-80j2 (WIP 2282b72) | Antigravity (lavoro 1) | in corso |
+| `../MoneyTracker-s71e2` | `feature-import-s71e2` | S-71e2 ✔ 35022e1, S-71f (WIP fa7a8b7) | Antigravity (lavoro 2) | in coda |
+| `../MoneyTracker-s80f12` | `feature-split-s80f12` (da feature-split e1739e7) | S-80f1 + S-80f2 | Claude Code (operaio) | in corso |
+Modo di lavoro deciso da Matteo (2026-11-30): solo 2 sessioni (capocantiere + 1 agy). Finite le mie, controllo agy ogni tanto (file `../MoneyTracker-s71e2/.cantiere/tmp/AGY-FATTO.md`), poi riunione e lancio il task successivo.
+Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).
+Notte 2026-11-30 (Matteo): dopo la pulizia il capocantiere continua IN AUTONOMIA finché Matteo non torna (circa alle 09:00 del 2026-11-30): tutti i rami e le cose aperte, poi i task del PIANO in ordine. A ogni cosa finita: commit + DIARIO/STATO + push del ramo di lavoro (mai main, mai App Store/TestFlight). Decisioni: opzione consigliata, annotate. Ciclo per task: esecutore (operaio/agy) → collaudatore → riunione → salva.
+- 2026-11-30: ripartenza notturna programmata (launchd `com.cantiere.moneytracker.ripartenza`, 05:00 e 07:00) → DA RIMUOVERE al ritorno di Matteo: `launchctl bootout gui/$(id -u)/com.cantiere.moneytracker.ripartenza && rm ~/Library/LaunchAgents/com.cantiere.moneytracker.ripartenza.plist`
