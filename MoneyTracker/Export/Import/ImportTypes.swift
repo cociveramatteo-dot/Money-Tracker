@@ -5,6 +5,8 @@ import Foundation
 nonisolated enum ImportLimits {
     static let maxFileBytes: Int = 50 * 1024 * 1024 // 50 MB
     static let maxTotalRows: Int = 50_000
+    /// S-88c: tetto separato per le righe delle spese divise (divisioni + incassi insieme).
+    static let maxSplitRows: Int = 50_000
     static let maxAmount: Decimal = 1_000_000_000
     static let maxNameLength: Int = 200
     static let maxNotesLength: Int = 2_000

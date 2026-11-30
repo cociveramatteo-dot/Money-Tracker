@@ -480,3 +480,4 @@
 "Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso.";
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "Spese divise che verranno rimosse: %lld. Non sono nel file.";
 "Spese divise che verranno rimosse: %lld." = "Spese divise che verranno rimosse: %lld.";
+"Incassi delle spese divise che verranno rimossi: %lld." = "Incassi delle spese divise che verranno rimossi: %lld.";

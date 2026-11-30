@@ -14,6 +14,8 @@ import java.util.UUID
 object ImportLimits {
     const val MAX_FILE_BYTES: Int = 50 * 1024 * 1024
     const val MAX_TOTAL_ROWS: Int = 50_000
+    /** S-88c: tetto separato per le righe delle spese divise (divisioni + incassi insieme). */
+    const val MAX_SPLIT_ROWS: Int = 50_000
     val MAX_AMOUNT: BigDecimal = BigDecimal("1000000000")
     const val MAX_NAME_LENGTH: Int = 200
     const val MAX_NOTES_LENGTH: Int = 2_000

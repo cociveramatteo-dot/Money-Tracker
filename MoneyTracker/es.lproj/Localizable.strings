@@ -898,3 +898,4 @@
 "Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "Cobros no importados: %lld. Falta el gasto dividido o el movimiento del reembolso.";
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "Gastos divididos que se eliminarán: %lld. No están en el archivo.";
 "Spese divise che verranno rimosse: %lld." = "Gastos divididos que se eliminarán: %lld.";
+"Incassi delle spese divise che verranno rimossi: %lld." = "Cobros de gastos divididos que se eliminarán: %lld.";

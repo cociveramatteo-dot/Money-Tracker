@@ -54,6 +54,8 @@ nonisolated struct ImportUndoPreview: Equatable, Sendable {
     let modifiedImportedTransactionsCount: Int
     /// S-88: spese divise che l'Annulla di un «Aggiungi» rimuove (importate o fatte dopo su movimenti importati).
     var removedSplitsCount: Int = 0
+    /// S-88c: incassi delle spese divise che lo stesso Annulla rimuove (anche quelli registrati dopo l'import).
+    var removedSplitPaymentsCount: Int = 0
 }
 
 nonisolated struct ImportUndoResult: Equatable, Sendable {
@@ -373,14 +375,28 @@ actor ImportStoreActor {
     }
 
     /// S-88: spese divise che l'Annulla di un «Aggiungi» toglierebbe (create dall'import o poste su movimenti importati).
-    func countSplitsRemovedByUndo(_ journal: ImportJournal) throws -> Int {
-        guard Self.supportsSplitModels(modelContext) else { return 0 }
+    /// S-88c: anche gli incassi tolti (importati o registrati dopo e tolti dalla cascata I-S1).
+    func countSplitsRemovedByUndo(_ journal: ImportJournal) throws -> (splits: Int, payments: Int) {
+        guard Self.supportsSplitModels(modelContext) else { return (0, 0) }
         let createdSplitIds = Set(journal.createdSplitIds ?? [])
+        let createdPaymentIds = Set(journal.createdSplitPaymentIds ?? [])
         let createdTxIds = Set(journal.createdTransactionIds)
-        guard !createdSplitIds.isEmpty || !createdTxIds.isEmpty else { return 0 }
-        return try modelContext.fetch(FetchDescriptor<Split>()).filter {
+        guard !createdSplitIds.isEmpty || !createdPaymentIds.isEmpty || !createdTxIds.isEmpty else { return (0, 0) }
+        let splits = try modelContext.fetch(FetchDescriptor<Split>()).map(Self.splitSnapshot)
+        let payments = try modelContext.fetch(FetchDescriptor<SplitPayment>()).map(Self.splitPaymentSnapshot)
+        let removedSplits = splits.filter {
             createdSplitIds.contains($0.id) || createdTxIds.contains($0.expenseTransactionId)
         }.count
+        let cascade = ImportPlanner.cascadeDeletions(
+            splits: splits,
+            payments: payments,
+            deletedTransactionIds: createdTxIds,
+            deletedSplitIds: createdSplitIds
+        )
+        let removedPayments = payments.filter {
+            createdPaymentIds.contains($0.id) || cascade.paymentIds.contains($0.id)
+        }.count
+        return (removedSplits, removedPayments)
     }
 
     func countModifiedTransactions(comparedTo records: [ImportJournal.TransactionRecord]) throws -> Int {
@@ -1564,11 +1580,12 @@ final class ImportApplier {
         let modifiedCount = try await storeActor.countModifiedTransactions(
             comparedTo: journal.importedTransactions
         )
-        let removedSplits = journal.mode == .add ? try await storeActor.countSplitsRemovedByUndo(journal) : 0
+        let removed = journal.mode == .add ? try await storeActor.countSplitsRemovedByUndo(journal) : (splits: 0, payments: 0)
         return ImportUndoPreview(
             journal: journal,
             modifiedImportedTransactionsCount: modifiedCount,
-            removedSplitsCount: removedSplits
+            removedSplitsCount: removed.splits,
+            removedSplitPaymentsCount: removed.payments
         )
     }
 

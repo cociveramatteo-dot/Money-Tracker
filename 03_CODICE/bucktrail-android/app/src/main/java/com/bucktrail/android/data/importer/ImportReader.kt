@@ -160,8 +160,12 @@ object ImportReader {
             if (v != null && !v.isNull && v.arrayValue == null) throw ImportReadError.MalformedJson
         }
         val raw = collectionKeys.associateWith { root[it]?.arrayValue ?: emptyList() }
-        val totalRows = raw.values.sumOf { it.size }
+        // S-88c: le spese divise hanno un tetto loro, così non tolgono posto ai movimenti.
+        val splitKeys = setOf("splits", "splitPayments")
+        val totalRows = raw.filterKeys { it !in splitKeys }.values.sumOf { it.size }
         if (totalRows > ImportLimits.MAX_TOTAL_ROWS) throw ImportReadError.TooManyRows(totalRows, ImportLimits.MAX_TOTAL_ROWS)
+        val splitRows = raw.filterKeys { it in splitKeys }.values.sumOf { it.size }
+        if (splitRows > ImportLimits.MAX_SPLIT_ROWS) throw ImportReadError.TooManyRows(splitRows, ImportLimits.MAX_SPLIT_ROWS)
 
         val warnings = mutableListOf<ImportWarning>()
         if (format == ImportFormat.LEGACY_V1) warnings += ImportWarning.LegacyFormatIncomplete

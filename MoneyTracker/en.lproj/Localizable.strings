@@ -899,3 +899,4 @@
 "Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "Payments not imported: %lld. The split expense or the reimbursement transaction is missing.";
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "Split expenses that will be removed: %lld. They aren't in the file.";
 "Spese divise che verranno rimosse: %lld." = "Split expenses that will be removed: %lld.";
+"Incassi delle spese divise che verranno rimossi: %lld." = "Split expense payments that will be removed: %lld.";

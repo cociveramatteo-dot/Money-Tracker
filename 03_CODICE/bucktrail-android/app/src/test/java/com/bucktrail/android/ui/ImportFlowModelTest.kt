@@ -501,5 +501,6 @@ class ImportFlowModelTest {
         override fun warnSplitPaymentsSkipped(count: Int) = "Incassi non importati: $count. Manca la spesa divisa o il movimento del rimborso."
         override fun warnSplitsRemoved(count: Int) = "Spese divise che verranno rimosse: $count. Non sono nel file."
         override fun undoSplitsRemoved(count: Int) = "Spese divise che verranno rimosse: $count."
+        override fun undoSplitPaymentsRemoved(count: Int) = "Incassi delle spese divise che verranno rimossi: $count."
     }
 }

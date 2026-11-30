@@ -890,4 +890,5 @@
     <string name="import_warning_split_payments_skipped">Payments not imported: %1$d. The split expense or the reimbursement transaction is missing.</string>
     <string name="import_warning_splits_removed">Split expenses that will be removed: %1$d. They aren\'t in the file.</string>
     <string name="import_undo_splits_removed">Split expenses that will be removed: %1$d.</string>
+    <string name="import_undo_split_payments_removed">Split expense payments that will be removed: %1$d.</string>
 </resources>

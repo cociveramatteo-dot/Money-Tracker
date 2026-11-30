@@ -416,3 +416,9 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Prima del lancio:** S-88 (spese divise nel backup), S-89 login Apple/Google, S-92 prova 7 giorni + 4,99 € una tantum, S-83 lettura notifiche banca, S-91 tour nuovo della demo, S-90 stress test totale (per ultimo).
 - **Dopo il lancio:** S-82 scontrini (Archivio), S-81 cambio valuta.
 - **Chi:** Matteo. Il tour torna (era stato tolto in S-0) come tour nuovo.
+
+## 2026-11-30 · S-88c: incassi con importo ≤ 0 accettati all'import
+- **Decisione:** l'import (iOS e Android) accetta gli incassi delle spese divise con importo zero o negativo, come fa la sincronizzazione; i calcoli delle spese divise li contano zero. Nessuna modifica al codice.
+- **Perché:** dati arrivati dalla sync con importi così devono poter tornare uguali da un backup, senza righe perse.
+- **Alternativa scartata:** rifiutarli all'import: farebbe perdere righe al ripristino di dati sincronizzati.
+- **Chi ha deciso:** Matteo

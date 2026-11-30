@@ -188,9 +188,13 @@ nonisolated enum ImportReader {
 
         let totalRows = rawAccounts.count + rawCategories.count + rawTransactions.count
             + rawRules.count + rawBudgets.count + rawGoals.count
-            + rawSplits.count + rawSplitPayments.count
         if totalRows > ImportLimits.maxTotalRows {
             throw ImportReadError.tooManyRows(rows: totalRows, limit: ImportLimits.maxTotalRows)
+        }
+        // S-88c: le spese divise hanno un tetto loro, così non tolgono posto ai movimenti.
+        let splitRows = rawSplits.count + rawSplitPayments.count
+        if splitRows > ImportLimits.maxSplitRows {
+            throw ImportReadError.tooManyRows(rows: splitRows, limit: ImportLimits.maxSplitRows)
         }
 
         var warnings: [ImportWarning] = []

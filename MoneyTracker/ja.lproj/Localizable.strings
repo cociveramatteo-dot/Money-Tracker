@@ -898,3 +898,4 @@
 "Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "インポートされなかった受取：%lld。割り勘の支出または返金の取引がありません。";
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "削除される割り勘の支出：%lld。ファイルに含まれていません。";
 "Spese divise che verranno rimosse: %lld." = "削除される割り勘の支出：%lld。";
+"Incassi delle spese divise che verranno rimossi: %lld." = "削除される割り勘の受取：%lld。";

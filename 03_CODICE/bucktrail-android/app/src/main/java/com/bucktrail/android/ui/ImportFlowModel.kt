@@ -102,6 +102,7 @@ interface ImportStrings {
     fun warnSplitPaymentsSkipped(count: Int): String
     fun warnSplitsRemoved(count: Int): String
     fun undoSplitsRemoved(count: Int): String
+    fun undoSplitPaymentsRemoved(count: Int): String
 }
 
 class ResourcesImportStrings(private val res: Resources) : ImportStrings {
@@ -149,6 +150,8 @@ class ResourcesImportStrings(private val res: Resources) : ImportStrings {
     override fun warnSplitPaymentsSkipped(count: Int): String = res.getString(R.string.import_warning_split_payments_skipped, count)
     override fun warnSplitsRemoved(count: Int): String = res.getString(R.string.import_warning_splits_removed, count)
     override fun undoSplitsRemoved(count: Int): String = res.getString(R.string.import_undo_splits_removed, count)
+    override fun undoSplitPaymentsRemoved(count: Int): String =
+        res.getString(R.string.import_undo_split_payments_removed, count)
 }
 
 // MARK: - Messaggio d'errore per l'utente (§6.3: messaggio umano + dettagli senza dati personali)
@@ -666,6 +669,9 @@ class ImportFlowModel(
                     }
                     if (preview.removedSplitsCount > 0) {
                         parts += strings.undoSplitsRemoved(preview.removedSplitsCount)
+                    }
+                    if (preview.removedSplitPaymentsCount > 0) {
+                        parts += strings.undoSplitPaymentsRemoved(preview.removedSplitPaymentsCount)
                     }
                     parts += strings.undoAddUnlinkedNote
                 }

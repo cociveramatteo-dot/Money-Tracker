@@ -900,3 +900,4 @@
 "Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "Remboursements non importés : %lld. La dépense partagée ou le mouvement de remboursement est absent.";
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "Dépenses partagées qui seront supprimées : %lld. Elles ne sont pas dans le fichier.";
 "Spese divise che verranno rimosse: %lld." = "Dépenses partagées qui seront supprimées : %lld.";
+"Incassi delle spese divise che verranno rimossi: %lld." = "Remboursements de dépenses partagées qui seront supprimés : %lld.";

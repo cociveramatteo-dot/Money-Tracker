@@ -495,6 +495,12 @@ final class ImportFlowModel {
             if preview.removedSplitsCount > 0 {
                 parts.append(String(format: L("Spese divise che verranno rimosse: %lld."), preview.removedSplitsCount))
             }
+            if preview.removedSplitPaymentsCount > 0 {
+                parts.append(String(
+                    format: L("Incassi delle spese divise che verranno rimossi: %lld."),
+                    preview.removedSplitPaymentsCount
+                ))
+            }
             parts.append(L("I movimenti creati dopo su un conto importato resteranno senza conto."))
         case .replace:
             parts.append(String(format: L("I dati torneranno com'erano prima dell'importazione del %@."), date))

@@ -657,6 +657,8 @@ object ImportPlanner {
             if (add) appSplits.mapTo(HashSet()) { it.expenseTransactionId } else HashSet()
         val acceptedFileSplitIds = HashSet<UUID>()
         val skippedFileSplitIds = HashSet<UUID>()
+        // S-88c: divisioni in conflitto tenute nella versione dell'app: i loro incassi del file si scartano.
+        val keptAppSplitIds = HashSet<UUID>()
         val toCreate = mutableListOf<SplitSnapshot>()
         val toUpdate = mutableListOf<SplitSnapshot>()
         var alreadyPresentSplits = 0
@@ -680,7 +682,10 @@ object ImportPlanner {
                     splitsEqual(split, existing, includingIdentity = !add) -> alreadyPresentSplits++
                     !add -> toUpdate += split
                     conflictResolution == ImportConflictResolution.USE_FILE -> toUpdate += withMutableFields(split, existing)
-                    else -> conflictsKept++
+                    else -> {
+                        keptAppSplitIds += split.id
+                        conflictsKept++
+                    }
                 }
             } else {
                 if (split.expenseTransactionId !in resultingTransactionIds ||
@@ -712,7 +717,8 @@ object ImportPlanner {
                 alreadyPresentPayments++ // immutabile: mai aggiornato, anche con «usa il file»
                 continue
             }
-            val hasSplit = payment.splitId in resultingSplitIds && payment.splitId !in skippedFileSplitIds
+            val hasSplit = payment.splitId in resultingSplitIds && payment.splitId !in skippedFileSplitIds &&
+                payment.splitId !in keptAppSplitIds
             val hasRefund = payment.kind != SplitLimits.PAYMENT_KIND_MONEY ||
                 (payment.transactionId != null && payment.transactionId in resultingTransactionIds)
             if (!hasSplit || !hasRefund) {

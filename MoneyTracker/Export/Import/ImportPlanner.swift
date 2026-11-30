@@ -822,6 +822,8 @@ nonisolated enum ImportPlanner {
         var claimedExpenseIds: Set<UUID> = mode == .add ? Set(appSplits.map(\.expenseTransactionId)) : []
         var acceptedFileSplitIds: Set<UUID> = []
         var skippedFileSplitIds: Set<UUID> = []
+        // S-88c: divisioni in conflitto tenute nella versione dell'app: i loro incassi del file si scartano.
+        var keptAppSplitIds: Set<UUID> = []
 
         for split in fileSplits {
             if let existing = appSplitById[split.id] {
@@ -845,6 +847,7 @@ nonisolated enum ImportPlanner {
                 } else if conflictResolution == .useFile {
                     out.splitsToUpdate.append(withMutableFields(of: split, on: existing))
                 } else {
+                    keptAppSplitIds.insert(split.id)
                     out.conflictsKeptSplits += 1
                 }
             } else {
@@ -875,6 +878,7 @@ nonisolated enum ImportPlanner {
                 continue
             }
             let hasSplit = resultingSplitIds.contains(payment.splitId) && !skippedFileSplitIds.contains(payment.splitId)
+                && !keptAppSplitIds.contains(payment.splitId)
             let hasRefund = payment.kind != SplitLimits.paymentKindMoney
                 || payment.transactionId.map { resultingTransactionIds.contains($0) } == true
             guard hasSplit, hasRefund else {

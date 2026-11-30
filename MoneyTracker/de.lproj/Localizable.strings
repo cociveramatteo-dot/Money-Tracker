@@ -898,3 +898,4 @@
 "Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "Nicht importierte Zahlungen: %lld. Die geteilte Ausgabe oder die Rückzahlungsbewegung fehlt.";
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "Geteilte Ausgaben, die entfernt werden: %lld. Sie sind nicht in der Datei.";
 "Spese divise che verranno rimosse: %lld." = "Geteilte Ausgaben, die entfernt werden: %lld.";
+"Incassi delle spese divise che verranno rimossi: %lld." = "Zahlungen zu geteilten Ausgaben, die entfernt werden: %lld.";

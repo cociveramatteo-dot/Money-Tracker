@@ -902,4 +902,5 @@
     <string name="import_warning_split_payments_skipped">Incassi non importati: %1$d. Manca la spesa divisa o il movimento del rimborso.</string>
     <string name="import_warning_splits_removed">Spese divise che verranno rimosse: %1$d. Non sono nel file.</string>
     <string name="import_undo_splits_removed">Spese divise che verranno rimosse: %1$d.</string>
+    <string name="import_undo_split_payments_removed">Incassi delle spese divise che verranno rimossi: %1$d.</string>
 </resources>

@@ -88,6 +88,8 @@ data class ImportUndoPreview(
     val modifiedImportedTransactionsCount: Int,
     /** S-88: spese divise che l'Annulla di un «Aggiungi» rimuove (importate o fatte dopo su movimenti importati). */
     val removedSplitsCount: Int = 0,
+    /** S-88c: incassi delle spese divise che lo stesso Annulla rimuove (anche quelli registrati dopo l'import). */
+    val removedSplitPaymentsCount: Int = 0,
 )
 
 data class ImportUndoResult(
@@ -510,10 +512,12 @@ class ImportApplier(
     suspend fun inspectUndo(now: Instant = Instant.now()): ImportUndoPreview? {
         val journal = withContext(ioDispatcher) { storage.loadActiveJournal(now) } ?: return null
         val modifiedCount = countModifiedTransactions(journal)
+        val removed = if (journal.mode == ImportMode.ADD) countSplitsRemovedByUndo(journal) else 0 to 0
         return ImportUndoPreview(
             journal = journal,
             modifiedImportedTransactionsCount = modifiedCount,
-            removedSplitsCount = if (journal.mode == ImportMode.ADD) countSplitsRemovedByUndo(journal) else 0,
+            removedSplitsCount = removed.first,
+            removedSplitPaymentsCount = removed.second,
         )
     }
 
@@ -1684,13 +1688,27 @@ class ImportApplier(
         return w
     }
 
-    /** S-88: spese divise che l'Annulla di un «Aggiungi» toglierebbe (create dall'import o poste su movimenti importati). */
-    private suspend fun countSplitsRemovedByUndo(journal: ImportJournal): Int {
+    /**
+     * S-88: spese divise che l'Annulla di un «Aggiungi» toglierebbe (create dall'import o poste su movimenti importati).
+     * S-88c: anche gli incassi tolti (importati o registrati dopo e tolti dalla cascata I-S1).
+     */
+    private suspend fun countSplitsRemovedByUndo(journal: ImportJournal): Pair<Int, Int> {
         val createdSplitIds = journal.createdSplitIds.toSet()
+        val createdPaymentIds = journal.createdSplitPaymentIds.toSet()
         val createdTxIds = journal.createdTransactionIds.toSet()
-        if (createdSplitIds.isEmpty() && createdTxIds.isEmpty()) return 0
-        return store.readSplits().mapNotNull { it.toSnapshot() }
-            .count { it.id in createdSplitIds || it.expenseTransactionId in createdTxIds }
+        if (createdSplitIds.isEmpty() && createdPaymentIds.isEmpty() && createdTxIds.isEmpty()) return 0 to 0
+        val raw = store.readSnapshot()
+        val splits = raw.splits.mapNotNull { it.toSnapshot() }
+        val payments = raw.splitPayments.mapNotNull { it.toSnapshot() }
+        val removedSplits = splits.count { it.id in createdSplitIds || it.expenseTransactionId in createdTxIds }
+        val cascade = ImportPlanner.cascadeDeletions(
+            splits = splits,
+            payments = payments,
+            deletedTransactionIds = createdTxIds,
+            deletedSplitIds = createdSplitIds,
+        )
+        val removedPayments = payments.count { it.id in createdPaymentIds || it.id in cascade.paymentIds }
+        return removedSplits to removedPayments
     }
 
     // MARK: Private Helpers

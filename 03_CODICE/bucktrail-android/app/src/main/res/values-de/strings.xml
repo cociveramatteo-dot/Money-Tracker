@@ -890,4 +890,5 @@
     <string name="import_warning_split_payments_skipped">Nicht importierte Zahlungen: %1$d. Die geteilte Ausgabe oder die Rückzahlungsbewegung fehlt.</string>
     <string name="import_warning_splits_removed">Geteilte Ausgaben, die entfernt werden: %1$d. Sie sind nicht in der Datei.</string>
     <string name="import_undo_splits_removed">Geteilte Ausgaben, die entfernt werden: %1$d.</string>
+    <string name="import_undo_split_payments_removed">Zahlungen zu geteilten Ausgaben, die entfernt werden: %1$d.</string>
 </resources>

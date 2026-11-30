@@ -901,3 +901,4 @@
 "Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "未导入的收款：%lld。缺少分摊支出或还款交易。";
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "将被移除的分摊支出：%lld。文件中没有这些内容。";
 "Spese divise che verranno rimosse: %lld." = "将被移除的分摊支出：%lld。";
+"Incassi delle spese divise che verranno rimossi: %lld." = "将被移除的分摊收款：%lld。";

@@ -1,14 +1,24 @@
 # CONSEGNA — MoneyTracker
 
-- **Ultimo turno:** capocantiere (Claude Code · Sonnet) · **2026-11-30 23:40** · worktree `../MoneyTracker-s88`, ramo `s88-split-v2` @0e3e7cc
-- **Task:** S-88b correzioni + collaudo + Commissione 2° giro
+- **Ultimo turno:** operaio (Claude Code · Sonnet) · **2026-11-30 23:35** · cartella principale, ramo `main` (base @1827679)
+- **Task:** S-88c rifiniture import spese divise (decisioni di Matteo del 2026-11-30), iOS + Android in parità
 
 ## Fatto
-- Operaio: 7 correzioni iOS+Android in `ae30827` (M1, M2, limite 64 KiB + nomi 40, decimali estremi, divisione illeggibile Android, readSplits, schema iOS una volta + uscita anticipata). 5 test iOS + 6 Android + fixture condivisa. iOS 492/0, Android 551/0 (3 saltati).
-- Collaudo diff 917c84d..ae30827: OK. Commissione su S-88 intero: 10/10/10/10/10/10 dopo lo spostamento di un commento (`0e3e7cc`, solo commento, suite non rieseguita).
+1. **Annulla conta anche gli incassi.** `countSplitsRemovedByUndo` (iOS `ImportApplier.swift`, Android `ImportApplier.kt`) restituisce divisioni e incassi; gli incassi = creati dall'import + quelli tolti dalla cascata I-S1 (stessa `cascadeDeletions` dell'Annulla, quindi anche quelli registrati dopo). Nuovo campo `removedSplitPaymentsCount` in `ImportUndoPreview`. Riga «Incassi delle spese divise che verranno rimossi: N.» nelle 7 lingue (iOS Localizable.strings, Android `import_undo_split_payments_removed` ×7), mostrata solo se N > 0.
+2. **Incassi del file su divisione tenuta in versione app: scartati.** `planSplits` (iOS e Android) li conta in `skippedPayments` → avviso esistente «Incassi non importati: N…». Nessuna stringa nuova.
+3. **Incassi ≤ 0:** accettati, nessun codice; voce in DECISIONI.md.
+4. **Tetto righe separato:** 50.000 per le righe di sempre, 50.000 a parte per divisioni + incassi (`ImportLimits.maxSplitRows` / `MAX_SPLIT_ROWS`), stesso errore «troppe righe». Vale anche per il backup automatico dell'Annulla di «Sostituisci» (stesso lettore).
+
+## Verifiche
+- iOS MoneyTrackerTests su iPhone 18 Pro (simulatore): **496 test, 0 falliti** (+4 nuovi in `MoneyTrackerTests/ImportSplitsS88cTests.swift`).
+- Android `./gradlew testDebugUnitTest`: **555 test, 0 falliti, 3 saltati** (+4 nuovi in `ImportSplitsS88cTest.kt`).
+- `git diff --check` pulito. Fixture condivisa: `backup-v2-splits.json` (già uguale sulle due piattaforme); i file da 50.000 righe sono generati nei test.
+
+## Scelte prese da solo
+- Frase con i due punti («…: N.») come le chiavi S-88, così niente plurali/stringsdict.
+- Test esistente toccato: `ImportFlowModelTest.kt` (Android), solo una riga aggiunta al finto `ImportStrings` perché l'interfaccia ha un metodo nuovo (`undoSplitPaymentsRemoved`); nessuna asserzione cambiata.
+- Android: il conteggio dell'Annulla legge lo snapshot intero (`readSnapshot`) per avere anche gli incassi, come già fa `countModifiedTransactions`.
+- Nel test Android del messaggio uso un `ImportStrings` finto via `java.lang.reflect.Proxy` (il finto di ImportFlowModelTest è privato).
 
 ## Aperto / Prossimo
-- Riunione `s88-split-v2` → `main`: serve l'ok di Matteo.
-- S-88c: decisioni di Matteo (messaggio Annulla con incassi, incassi su divisioni tenute in versione app, incassi ≤ 0, limite 50.000 righe).
-- Test facoltativi suggeriti: M1 Android su applying, ramo «divisione già presa» in Sostituisci, owed 1e-200.
-- Grafo non aggiornato nel worktree: `graphify update .` dopo il merge. Sync reale Supabase dopo Sostituisci non provata.
+- Collaudo del diff (S-88c in PIANO a [~]). Push non fatto. `graphify update .` da fare.
