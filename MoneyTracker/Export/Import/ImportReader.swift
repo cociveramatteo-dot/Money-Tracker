@@ -736,7 +736,8 @@ nonisolated enum ImportReader {
         ))
     }
 
-    // MARK: - Spese divise (S-88): stesse regole con cui la sync accetta una riga
+    // MARK: - Spese divise (S-88): controlli di forma e limiti di SplitLimits (partecipanti ≤ 64 KiB,
+    // nomi ≤ 40 caratteri, importi entro maxAmount, almeno 0,000001, al massimo 38 cifre significative)
 
     private static func parseUUID(_ value: ExactJSONValue?) -> UUID? {
         guard let raw = value?.stringValue else { return nil }
@@ -783,6 +784,7 @@ nonisolated enum ImportReader {
         } else {
             return .failure(.invalidFields)
         }
+        guard participantsJSON.utf8.count <= SplitLimits.maxParticipantsJSONBytes else { return .failure(.invalidFields) }
 
         let archivedAt: Date?
         switch parseOptionalDate(obj["archivedAt"]) {
@@ -829,13 +831,13 @@ nonisolated enum ImportReader {
             let name: String
             if let raw = obj["name"], !raw.isNull {
                 guard let text = raw.stringValue else { return nil }
-                name = text
+                name = String(text.prefix(SplitLimits.maxParticipantNameLength)) // come l'editor
             } else {
                 name = ""
             }
             let owed: Decimal?
             if let raw = obj["owed"], !raw.isNull {
-                guard let parsed = parseDecimal(raw) else { return nil }
+                guard let parsed = parseSplitAmount(raw) else { return nil }
                 owed = parsed
             } else {
                 owed = nil
@@ -879,7 +881,7 @@ nonisolated enum ImportReader {
         }
         // «money» richiede il movimento di rimborso, «offset» non deve averlo.
         guard (kind == SplitLimits.paymentKindMoney) == (transactionId != nil) else { return .failure(.invalidFields) }
-        guard let amount = parseDecimal(obj["amount"]), abs(amount) <= SplitLimits.maxAmount else {
+        guard let amount = parseSplitAmount(obj["amount"]), abs(amount) <= SplitLimits.maxAmount else {
             return .failure(.invalidAmount)
         }
         guard let dateValue = obj["date"], let date = parseISO8601Date(dateValue) else { return .failure(.invalidDate) }
@@ -919,6 +921,28 @@ nonisolated enum ImportReader {
         guard let dec = Decimal(string: raw, locale: posixLocale), !dec.isNaN else {
             return nil
         }
+        return dec
+    }
+
+    private static let minSplitAmount = Decimal(string: "0.000001", locale: posixLocale) ?? 0
+    private static let maxSplitSignificantDigits = 38
+
+    /// Importo di una spesa divisa con le stesse regole di Android (parità dei backup): rifiuta i valori diversi da
+    /// zero sotto 0,000001 (anche quelli che `Decimal` arrotonda a zero) e quelli con più di 38 cifre significative.
+    static func parseSplitAmount(_ value: ExactJSONValue?) -> Decimal? {
+        guard let dec = parseDecimal(value), let value else { return nil }
+        let raw: String
+        switch value {
+        case .number(let lexeme): raw = lexeme
+        case .string(let s): raw = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        default: return nil
+        }
+        let mantissa = raw.prefix { $0 != "e" && $0 != "E" }
+        let digits = mantissa.filter { $0.isASCII && $0.isNumber }
+        let significant = digits.drop { $0 == "0" }.reversed().drop { $0 == "0" }
+        guard significant.count <= maxSplitSignificantDigits else { return nil }
+        if significant.isEmpty { return dec }
+        guard !dec.isZero, abs(dec) >= minSplitAmount else { return nil }
         return dec
     }
 

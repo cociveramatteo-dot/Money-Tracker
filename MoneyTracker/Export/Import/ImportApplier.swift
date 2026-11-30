@@ -772,6 +772,11 @@ actor ImportStoreActor {
 
     private func applySplitDeletions(_ plan: ImportPlan, counts: inout ImportAppliedCounts) throws -> SplitMutationResult {
         var result = SplitMutationResult()
+        // Piano senza divisioni né incassi: niente letture (come `planSplitWrites` su Android).
+        guard !plan.splitsToCreate.isEmpty || !plan.splitsToUpdate.isEmpty || !plan.splitsToDelete.isEmpty
+            || !plan.splitPaymentsToCreate.isEmpty || !plan.splitPaymentsToDelete.isEmpty else {
+            return result
+        }
         result.splitsById = Dictionary(
             try modelContext.fetch(FetchDescriptor<Split>()).map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first }
@@ -1124,10 +1129,11 @@ actor ImportStoreActor {
     }
 
     /// Come `ModelContext.supportsSplits` (Sync/), ma utilizzabile fuori dal main actor.
+    private static let splitEntityNames = Set(Schema([Split.self, SplitPayment.self]).entities.map(\.name))
+
     private static func supportsSplitModels(_ context: ModelContext) -> Bool {
         let names = Set(context.container.schema.entities.map(\.name))
-        let splitNames = Set(Schema([Split.self, SplitPayment.self]).entities.map(\.name))
-        return splitNames.isSubset(of: names)
+        return splitEntityNames.isSubset(of: names)
     }
 
     /// Stessi campi di `SplitSnapshotAdapter.snapshot(of:)` (isolato sul main actor), letti dentro l'attore.

@@ -817,7 +817,9 @@ nonisolated enum ImportPlanner {
         var out = SplitPlan()
         let appSplitById = Dictionary(appSplits.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let appPaymentIds = Set(appPayments.map(\.id))
-        var appSplitExpenseIds = Set(appSplits.map(\.expenseTransactionId))
+        // Spese già occupate da una divisione: in «Aggiungi» quelle dell'app, in «Sostituisci» solo quelle del file
+        // già accettate (mai due divisioni sulla stessa spesa).
+        var claimedExpenseIds: Set<UUID> = mode == .add ? Set(appSplits.map(\.expenseTransactionId)) : []
         var acceptedFileSplitIds: Set<UUID> = []
         var skippedFileSplitIds: Set<UUID> = []
 
@@ -828,11 +830,13 @@ nonisolated enum ImportPlanner {
                     out.skippedSplits += 1
                     continue
                 }
-                if mode == .replace && !resultingTransactionIds.contains(split.expenseTransactionId) {
+                if mode == .replace && (!resultingTransactionIds.contains(split.expenseTransactionId)
+                    || claimedExpenseIds.contains(split.expenseTransactionId)) {
                     skippedFileSplitIds.insert(split.id)
                     out.skippedSplits += 1
                     continue
                 }
+                claimedExpenseIds.insert(split.expenseTransactionId)
                 acceptedFileSplitIds.insert(split.id)
                 if splitsEqual(split, existing, includingIdentity: mode == .replace) {
                     out.alreadyPresentSplits += 1
@@ -845,12 +849,12 @@ nonisolated enum ImportPlanner {
                 }
             } else {
                 guard resultingTransactionIds.contains(split.expenseTransactionId),
-                      mode == .replace || !appSplitExpenseIds.contains(split.expenseTransactionId) else {
+                      !claimedExpenseIds.contains(split.expenseTransactionId) else {
                     skippedFileSplitIds.insert(split.id)
                     out.skippedSplits += 1
                     continue
                 }
-                if mode == .add { appSplitExpenseIds.insert(split.expenseTransactionId) }
+                claimedExpenseIds.insert(split.expenseTransactionId)
                 acceptedFileSplitIds.insert(split.id)
                 out.splitsToCreate.append(split)
             }
@@ -890,9 +894,12 @@ nonisolated enum ImportPlanner {
 
         // Cascata I-S1: solo ciò che questa operazione lascia senza spesa o rimborso. Gli orfani già presenti
         // nell'app (riga arrivata dalla sync prima della sua spesa, caso 37) non si toccano.
+        // Le divisioni aggiornate entrano con la spesa nuova: altrimenti la spesa vecchia cancellata le trascinerebbe via.
         let deletedPaymentIdSet = Set(out.paymentsToDelete)
+        let updatedSplitById = Dictionary(out.splitsToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let cascade = cascadeDeletions(
-            splits: appSplits.filter { !deletedSplitIdSet.contains($0.id) } + out.splitsToCreate,
+            splits: appSplits.filter { !deletedSplitIdSet.contains($0.id) }.map { updatedSplitById[$0.id] ?? $0 }
+                + out.splitsToCreate,
             payments: appPayments.filter { !deletedPaymentIdSet.contains($0.id) } + out.paymentsToCreate,
             deletedTransactionIds: deletedTransactionIds,
             deletedSplitIds: deletedSplitIdSet

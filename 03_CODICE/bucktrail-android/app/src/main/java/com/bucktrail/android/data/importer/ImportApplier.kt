@@ -311,6 +311,9 @@ interface ImportStoreSession {
 
 interface ImportDatabaseStore {
     suspend fun readSnapshot(): ImportRawStoreSnapshot
+
+    /** S-88b: solo le spese divise, senza leggere tutto il database (il default serve agli store dei test). */
+    suspend fun readSplits(): List<SplitEntity> = readSnapshot().splits
     suspend fun <T> runInTransaction(block: suspend (ImportStoreSession) -> T): T
 }
 
@@ -321,6 +324,8 @@ class RoomImportDatabaseStore(
     override suspend fun readSnapshot(): ImportRawStoreSnapshot = withContext(ioDispatcher) {
         readDaoSnapshot(database.dao())
     }
+
+    override suspend fun readSplits(): List<SplitEntity> = withContext(ioDispatcher) { database.dao().splits() }
 
     override suspend fun <T> runInTransaction(block: suspend (ImportStoreSession) -> T): T =
         withContext(ioDispatcher) {
@@ -1608,7 +1613,9 @@ class ImportApplier(
         for (snap in plan.splitsToCreate + plan.splitsToUpdate) {
             val existing = splitsById[snap.id]
             if (existing != null) {
-                existing.toSnapshot()?.let { w.previousSplits += ImportJournal.SplitRecord(it) }
+                // Divisione illeggibile: nel diario come creata, così l'Annulla la toglie invece di perderla.
+                val prev = existing.toSnapshot()
+                if (prev != null) w.previousSplits += ImportJournal.SplitRecord(prev) else w.createdSplitIds += snap.id
                 val updated = makeSplitEntity(snap, roomId = existing.id)
                 splitsById[snap.id] = updated
                 w.splitsToUpsert[updated.id] = updated
@@ -1682,7 +1689,7 @@ class ImportApplier(
         val createdSplitIds = journal.createdSplitIds.toSet()
         val createdTxIds = journal.createdTransactionIds.toSet()
         if (createdSplitIds.isEmpty() && createdTxIds.isEmpty()) return 0
-        return store.readSnapshot().splits.mapNotNull { it.toSnapshot() }
+        return store.readSplits().mapNotNull { it.toSnapshot() }
             .count { it.id in createdSplitIds || it.expenseTransactionId in createdTxIds }
     }
 

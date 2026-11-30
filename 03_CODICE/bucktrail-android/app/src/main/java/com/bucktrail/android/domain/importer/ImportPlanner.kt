@@ -651,7 +651,10 @@ object ImportPlanner {
         val add = mode == ImportMode.ADD
         val appSplitById = appSplits.firstBy { it.id }
         val appPaymentIds = appPayments.mapTo(HashSet()) { it.id }
-        val appSplitExpenseIds = appSplits.mapTo(HashSet()) { it.expenseTransactionId }
+        // Spese già occupate da una divisione: in «Aggiungi» quelle dell'app, in «Sostituisci» solo quelle del file
+        // già accettate (mai due divisioni sulla stessa spesa).
+        val claimedExpenseIds: MutableSet<UUID> =
+            if (add) appSplits.mapTo(HashSet()) { it.expenseTransactionId } else HashSet()
         val acceptedFileSplitIds = HashSet<UUID>()
         val skippedFileSplitIds = HashSet<UUID>()
         val toCreate = mutableListOf<SplitSnapshot>()
@@ -665,11 +668,13 @@ object ImportPlanner {
             if (existing != null) {
                 val moved = add && existing.expenseTransactionId != split.expenseTransactionId
                 val orphan = !add && split.expenseTransactionId !in resultingTransactionIds
-                if (moved || orphan) {
+                val taken = !add && split.expenseTransactionId in claimedExpenseIds
+                if (moved || orphan || taken) {
                     skippedFileSplitIds += split.id
                     skippedSplits++
                     continue
                 }
+                claimedExpenseIds += split.expenseTransactionId
                 acceptedFileSplitIds += split.id
                 when {
                     splitsEqual(split, existing, includingIdentity = !add) -> alreadyPresentSplits++
@@ -679,13 +684,13 @@ object ImportPlanner {
                 }
             } else {
                 if (split.expenseTransactionId !in resultingTransactionIds ||
-                    (add && split.expenseTransactionId in appSplitExpenseIds)
+                    split.expenseTransactionId in claimedExpenseIds
                 ) {
                     skippedFileSplitIds += split.id
                     skippedSplits++
                     continue
                 }
-                if (add) appSplitExpenseIds += split.expenseTransactionId
+                claimedExpenseIds += split.expenseTransactionId
                 acceptedFileSplitIds += split.id
                 toCreate += split
             }
@@ -722,8 +727,10 @@ object ImportPlanner {
 
         // Cascata I-S1: solo ciò che questa operazione lascia senza spesa o rimborso. Gli orfani già presenti
         // nell'app (riga arrivata dalla sync prima della sua spesa, caso 37) non si toccano.
+        // Le divisioni aggiornate entrano con la spesa nuova: altrimenti la spesa vecchia cancellata le trascinerebbe via.
+        val updatedSplitById = toUpdate.firstBy { it.id }
         val cascade = cascadeDeletions(
-            splits = appSplits.filter { it.id !in deletedSplitIdSet } + toCreate,
+            splits = appSplits.filter { it.id !in deletedSplitIdSet }.map { updatedSplitById[it.id] ?: it } + toCreate,
             payments = appPayments.filter { it.id !in deletedPaymentIdSet } + paymentsToCreate,
             deletedTransactionIds = deletedTransactionIds,
             deletedSplitIds = deletedSplitIdSet,

@@ -452,7 +452,8 @@ object ImportReader {
         )
     }
 
-    // region Spese divise (S-88): stesse regole con cui la sync accetta una riga
+    // region Spese divise (S-88): controlli di forma e limiti di SplitLimits (partecipanti <= 64 KiB,
+    // nomi <= 40 caratteri, importi entro MAX_AMOUNT, almeno 0,000001, al massimo 38 cifre significative)
 
     private fun uuidField(value: ExactJsonValue?): UUID? = value?.stringValue?.let { parseUuidOrNull(it.trimSpacesOnly()) }
 
@@ -484,6 +485,9 @@ object ImportReader {
         } else {
             obj["participantsJSON"]?.stringValue ?: fail(Reason.INVALID_FIELDS)
         }
+        if (participantsJson.toByteArray(Charsets.UTF_8).size > SplitLimits.MAX_PARTICIPANTS_JSON_BYTES) {
+            fail(Reason.INVALID_FIELDS)
+        }
         return SplitSnapshot(
             id = id,
             expenseTransactionId = expenseId,
@@ -507,9 +511,13 @@ object ImportReader {
             val id = uuidField(obj["id"]) ?: return null
             val order = obj["order"]?.intValue?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt() ?: return null
             val nameValue = obj["name"]
-            val name = if (nameValue == null || nameValue.isNull) "" else nameValue.stringValue ?: return null
+            val name = if (nameValue == null || nameValue.isNull) {
+                ""
+            } else {
+                (nameValue.stringValue ?: return null).take(SplitLimits.MAX_PARTICIPANT_NAME_LENGTH) // come l'editor
+            }
             val owedValue = obj["owed"]
-            val owed = if (owedValue == null || owedValue.isNull) null else parseDecimal(owedValue) ?: return null
+            val owed = if (owedValue == null || owedValue.isNull) null else parseSplitAmount(owedValue) ?: return null
             val settledValue = obj["settledAt"]
             val settledAt = if (settledValue == null || settledValue.isNull) null else parseIsoDate(settledValue) ?: return null
             result += SplitParticipantSnapshot(id = id, name = name, owed = owed, settledAt = settledAt, order = order)
@@ -527,7 +535,7 @@ object ImportReader {
         val transactionId = optionalUuid(obj, "transactionId")
         // «money» richiede il movimento di rimborso, «offset» non deve averlo.
         if ((kind == SplitLimits.PAYMENT_KIND_MONEY) != (transactionId != null)) fail(Reason.INVALID_FIELDS)
-        val amount = parseDecimal(obj["amount"]) ?: fail(Reason.INVALID_AMOUNT)
+        val amount = parseSplitAmount(obj["amount"]) ?: fail(Reason.INVALID_AMOUNT)
         if (amount.abs() > SplitLimits.MAX_AMOUNT) fail(Reason.INVALID_AMOUNT)
         return SplitPaymentSnapshot(
             id = id,
@@ -556,6 +564,21 @@ object ImportReader {
         }
         if (raw.isEmpty()) return null
         return parseNumericText(raw)
+    }
+
+    private val minSplitAmount = BigDecimal("0.000001")
+    private const val MAX_SPLIT_SIGNIFICANT_DIGITS = 38
+
+    /**
+     * Importo di una spesa divisa con le stesse regole di iOS (parità dei backup): rifiuta i valori diversi da zero
+     * sotto 0,000001 e quelli con più di 38 cifre significative (oltre la precisione di `Decimal`).
+     */
+    fun parseSplitAmount(value: ExactJsonValue?): BigDecimal? {
+        val dec = parseDecimal(value) ?: return null
+        if (dec.signum() == 0) return dec
+        if (dec.stripTrailingZeros().precision() > MAX_SPLIT_SIGNIFICANT_DIGITS) return null
+        if (dec.abs() < minSplitAmount) return null
+        return dec
     }
 
     /** Esponenti fuori scala (es. `1e999999999999`) -> null, come `Decimal(string:)` che li rifiuta. */

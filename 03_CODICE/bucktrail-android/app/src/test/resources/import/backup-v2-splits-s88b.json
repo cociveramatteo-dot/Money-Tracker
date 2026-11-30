@@ -1,0 +1,109 @@
+{
+  "accounts" : [
+    {
+      "colorHex" : "1A2B3C",
+      "createdAt" : "2026-01-02T03:04:05Z",
+      "id" : "A0000000-0000-4000-8000-000000000001",
+      "initialBalance" : 1000,
+      "isArchived" : false,
+      "isExcludedFromTotal" : false,
+      "name" : "Conto",
+      "sortOrder" : 0,
+      "type" : "Conto Bancario"
+    }
+  ],
+  "app" : "Bucktrail",
+  "budgets" : [],
+  "categories" : [],
+  "currencyCode" : "EUR",
+  "exportedAt" : "2026-11-30T10:00:00Z",
+  "formatVersion" : 2,
+  "goals" : [],
+  "platform" : "android",
+  "recurringRules" : [],
+  "splitPayments" : [
+    {
+      "amount" : 0.5,
+      "createdAt" : "2026-11-10T09:00:00Z",
+      "date" : "2026-11-10T09:00:00Z",
+      "id" : "CA000000-0000-4000-8000-000000000001",
+      "kind" : "offset",
+      "participantId" : "BA000000-0000-4000-8000-000000000001",
+      "splitId" : "5A000000-0000-4000-8000-000000000001"
+    },
+    {
+      "amount" : 1e-200,
+      "createdAt" : "2026-11-10T10:00:00Z",
+      "date" : "2026-11-10T10:00:00Z",
+      "id" : "CA000000-0000-4000-8000-000000000002",
+      "kind" : "offset",
+      "participantId" : "BA000000-0000-4000-8000-000000000001",
+      "splitId" : "5A000000-0000-4000-8000-000000000001"
+    },
+    {
+      "amount" : 0.123456789012345678901234567890123456789012345,
+      "createdAt" : "2026-11-10T11:00:00Z",
+      "date" : "2026-11-10T11:00:00Z",
+      "id" : "CA000000-0000-4000-8000-000000000003",
+      "kind" : "offset",
+      "participantId" : "BA000000-0000-4000-8000-000000000001",
+      "splitId" : "5A000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "splits" : [
+    {
+      "createdAt" : "2026-11-09T19:05:00Z",
+      "direction" : "credit",
+      "expenseTransactionId" : "E0000000-0000-4000-8000-000000000001",
+      "id" : "5A000000-0000-4000-8000-000000000001",
+      "includeMe" : true,
+      "mode" : "equal",
+      "participants" : [
+        {
+          "id" : "BA000000-0000-4000-8000-000000000001",
+          "name" : "Bartolomeo Massimiliano Ferdinando Rossi Bianchi",
+          "order" : 0
+        }
+      ],
+      "schemaVersion" : 1
+    },
+    {
+      "createdAt" : "2026-11-09T19:06:00Z",
+      "direction" : "credit",
+      "expenseTransactionId" : "E0000000-0000-4000-8000-000000000001",
+      "id" : "5A000000-0000-4000-8000-000000000002",
+      "includeMe" : true,
+      "mode" : "equal",
+      "participants" : [
+        {
+          "id" : "BA000000-0000-4000-8000-000000000002",
+          "name" : "Anna",
+          "order" : 0
+        }
+      ],
+      "schemaVersion" : 1
+    }
+  ],
+  "transactions" : [
+    {
+      "accountId" : "A0000000-0000-4000-8000-000000000001",
+      "accountName" : "Conto",
+      "amount" : 100,
+      "category" : "Svago",
+      "categoryIcon" : "gamecontroller.fill",
+      "createdAt" : "2026-11-09T19:00:00Z",
+      "date" : "2026-11-09T19:00:00Z",
+      "id" : "E0000000-0000-4000-8000-000000000001",
+      "isDone" : true,
+      "isFixed" : false,
+      "isTransfer" : false,
+      "name" : "Cena",
+      "notes" : "",
+      "recurringFrequency" : "",
+      "templateId" : "",
+      "transferGroupId" : "",
+      "type" : "Uscita"
+    }
+  ],
+  "userEmail" : "backup@example.test"
+}
