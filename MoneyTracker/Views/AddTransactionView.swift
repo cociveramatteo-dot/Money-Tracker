@@ -4,6 +4,7 @@ import SwiftData
 struct AddTransactionView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var recurrenceStatus = RecurrenceOperationStatus()
     @Query private var accounts: [Account]
     @Query private var rules: [RecurringRule]
@@ -472,6 +473,18 @@ struct AddTransactionView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
                         .accessibilityIdentifier("btn_cancelAddTransaction")
+                }
+                if dynamicTypeSize.isAccessibilitySize {
+                    ToolbarItem(placement: .principal) {
+                        Text(LocalizedStringKey(editing == nil ? "Nuovo movimento" : "Modifica movimento"))
+                            .font(.headline)
+                            .foregroundStyle(DS.ink)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.72)
+                            .allowsTightening(true)
+                            .multilineTextAlignment(.center)
+                            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("split_save") { save() }

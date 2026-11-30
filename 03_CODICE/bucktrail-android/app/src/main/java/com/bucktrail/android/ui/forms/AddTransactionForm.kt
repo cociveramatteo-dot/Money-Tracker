@@ -378,23 +378,15 @@ fun AddTransactionForm(
                 .fillMaxSize(),
         ) {
             // Barra superiore: Annulla · Titolo · Salva (parità iOS / mockup 01-03)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.widthIn(min = 76.dp), contentAlignment = Alignment.CenterStart) {
+            val titleText = stringResource(if (existing == null) R.string.nuovo_movimento else R.string.split_edit_transaction)
+            val largeFont = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
+            if (largeFont) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     CancelPill({ if (!saving) onClose() }, Modifier.testTag("btn_cancelAddTransaction"))
-                }
-                Text(
-                    stringResource(if (existing == null) R.string.nuovo_movimento else R.string.split_edit_transaction),
-                    style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold),
-                    color = c.ink,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
-                )
-                Box(Modifier.widthIn(min = 76.dp), contentAlignment = Alignment.CenterEnd) {
                     BarAction(
                         stringResource(R.string.split_save),
                         onClick = { performSave() },
@@ -404,6 +396,42 @@ fun AddTransactionForm(
                         color = if (canSave) c.accent else c.accent.copy(alpha = 0.4f),
                         modifier = Modifier.testTag("btn_saveTransactionTop"),
                     )
+                }
+                Text(
+                    titleText,
+                    style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold),
+                    color = c.ink,
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).semantics { heading() },
+                )
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.widthIn(min = 76.dp), contentAlignment = Alignment.CenterStart) {
+                        CancelPill({ if (!saving) onClose() }, Modifier.testTag("btn_cancelAddTransaction"))
+                    }
+                    Text(
+                        titleText,
+                        style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold),
+                        color = c.ink,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
+                    )
+                    Box(Modifier.widthIn(min = 76.dp), contentAlignment = Alignment.CenterEnd) {
+                        BarAction(
+                            stringResource(R.string.split_save),
+                            onClick = { performSave() },
+                            enabled = canSave,
+                            bold = true,
+                            pill = false,
+                            color = if (canSave) c.accent else c.accent.copy(alpha = 0.4f),
+                            modifier = Modifier.testTag("btn_saveTransactionTop"),
+                        )
+                    }
                 }
             }
 
