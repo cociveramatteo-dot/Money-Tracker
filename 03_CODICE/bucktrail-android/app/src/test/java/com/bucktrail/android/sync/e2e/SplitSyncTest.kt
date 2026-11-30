@@ -251,6 +251,107 @@ class SplitSyncTest {
         assertEquals(1, server.base.records.values.count { it.text("kind") == "split_payment" })
     }
 
+    // ---- S-80f1: 23514 «non disponibile» solo nel vault -----------------------------------------------------------------
+
+    @Test
+    fun plainCheckViolationFailsTheSyncAndKeepsTheBase() = runBlocking {
+        val server = SplitServer()
+        val a = Device(server, start())
+        a.sync()
+        assertEquals(setOf(S1), a.state.baseline?.tables?.get("split"))
+
+        // Riga fuori limite in chiaro (23514): errore normale, la tabella non si salta e la base resta.
+        a.add(split(S2, createdAt = 2_000))
+        server.plainSplitRowRejected = true
+        assertFalse(a.engine.push())
+        assertEquals(setOf(S1), a.state.baseline?.tables?.get("split"))
+        assertEquals(1, server.base.plain.rows("mt_splits").size)
+
+        server.plainSplitRowRejected = false
+        a.sync()
+        assertEquals(setOf(S1, S2), a.state.baseline?.tables?.get("split"))
+        assertEquals(2, server.base.plain.rows("mt_splits").size)
+    }
+
+    @Test
+    fun checkViolationIsUnavailableOnlyWhenTheVaultRejectsTheKind() = runBlocking {
+        val plain = ApiException(ErrorKind.Client, 400, "violates check constraint", "23514")
+        assertFalse(VaultKind.Split.isUnavailable(plain))
+        assertFalse(VaultKind.SplitPayment.isUnavailable(plain))
+
+        val server = SplitServer().apply { noSplits = true }
+        val vault = VaultSupabaseApi(server, server, VaultCrypto.randomBytes(32), USER)
+        val error = runCatching { vault.upsert("mt_splits", listOf(SyncMapper.splitRow(split(S1), USER)), "token") }.exceptionOrNull()
+        assertTrue("$error", error != null && VaultKind.Split.isUnavailable(error))
+        assertFalse(VaultKind.Transaction.isUnavailable(error!!))
+    }
+
+    // ---- casi 33 e 35, caso 42 (gemelli di SplitSyncTests iOS) -----------------------------------------------------------
+
+    @Test
+    fun parallelSplitEditsLastWinsAndPaymentsSurvive() = runBlocking {
+        for (encrypted in listOf(false, true)) {
+            val server = SplitServer()
+            val dek = VaultCrypto.randomBytes(32)
+            fun api(): SupabaseApi = if (encrypted) VaultSupabaseApi(server, server, dek, USER) else server
+            val a = Device(api(), start(payments = listOf(payment(P1, S1, "10.00"))))
+            a.sync()
+            val b = Device(api())
+            b.sync()
+
+            // Due telefoni cambiano le persone in parallelo: vince l'ultimo che sincronizza (riga intera).
+            fun Device.setParticipants(json: String) {
+                store.snap = store.snap.copy(splits = store.snap.splits.map { it.copy(participantsJson = json) })
+            }
+            a.setParticipants("""[{"id":"$PARTICIPANT","name":"Anna","order":0}]""")
+            val winner = """[{"id":"$PARTICIPANT","name":"Luca","order":0},""" +
+                """{"id":"0b7e5b0c-1a2b-4c3d-8e9f-001122334466","name":"Sara","order":1}]"""
+            b.setParticipants(winner)
+            assertTrue(a.engine.push())
+            assertTrue(b.engine.push())
+            assertEquals(PullOutcome.Done, a.engine.pull())
+            assertEquals(PullOutcome.Done, b.engine.pull())
+
+            val rows = api().selectAll("mt_splits", USER, "token", "*")
+            assertEquals("$encrypted", listOf(winner), rows.map { it.text("participants") })
+            for (device in listOf(a, b)) {
+                assertEquals("$encrypted", listOf(winner), device.store.snap.splits.map { it.participantsJson })
+                assertEquals("$encrypted", listOf(P1), device.store.snap.splitPayments.map { it.id })
+            }
+        }
+    }
+
+    @Test
+    fun futureSchemaSplitTravelsUntouched() = runBlocking {
+        for (encrypted in listOf(false, true)) {
+            val server = SplitServer()
+            val dek = VaultCrypto.randomBytes(32)
+            fun api(): SupabaseApi = if (encrypted) VaultSupabaseApi(server, server, dek, USER) else server
+            val json = """{"v":2,"people":[{"who":"Marco","debt":"12.00"}]}"""
+            val future = SplitEntity(
+                id = S1, expenseTransactionId = UUID.randomUUID().toString(), direction = "debt", schemaVersion = 2,
+                mode = "future-mode", participantsJson = json, createdAt = 1_790_000_000_000,
+            )
+            api().upsert("mt_splits", listOf(SyncMapper.splitRow(future, USER)), "token")
+
+            val a = Device(api())
+            assertEquals(PullOutcome.Done, a.engine.pull())
+            val local = a.store.snap.splits.single()
+            assertEquals("$encrypted", 2, local.schemaVersion)
+            assertEquals("$encrypted", "debt", local.direction)
+            assertEquals("$encrypted", json, local.participantsJson)
+
+            a.sync()
+            val rows = api().selectAll("mt_splits", USER, "token", "*")
+            assertEquals("$encrypted", 1, rows.size)
+            val row = rows.single()
+            assertEquals("$encrypted", 2, row["schema_version"]?.let { (it as JsonPrimitive).content.toInt() })
+            assertEquals("$encrypted", "debt", row.text("direction"))
+            assertEquals("$encrypted", "future-mode", row.text("mode"))
+            assertEquals("$encrypted", json, row.text("participants"))
+        }
+    }
+
     // ---- Protezione avanzata: migratore ---------------------------------------------------------------------------------
 
     @Test
@@ -465,6 +566,8 @@ class SplitSyncTest {
  */
 internal class SplitServer(val base: FakeVaultSupabase = FakeVaultSupabase()) : SupabaseApi by base, VaultApi by base {
     var noSplits = false
+    /** S-80f1: le tabelle in chiaro rifiutano la riga con un vincolo violato (23514). */
+    var plainSplitRowRejected = false
     var lastCounts: Map<String, Int>? = null
 
     private fun requireTable(table: String) {
@@ -480,6 +583,9 @@ internal class SplitServer(val base: FakeVaultSupabase = FakeVaultSupabase()) : 
 
     override suspend fun upsert(table: String, rows: List<JsonObject>, token: String) {
         requireTable(table)
+        if (plainSplitRowRejected && table in TABLES) {
+            throw ApiException(ErrorKind.Client, 400, "new row for relation \"$table\" violates check constraint", "23514")
+        }
         base.upsert(table, rows, token)
     }
 

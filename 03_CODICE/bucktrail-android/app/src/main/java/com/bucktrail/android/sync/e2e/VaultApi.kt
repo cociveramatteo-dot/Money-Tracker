@@ -66,14 +66,19 @@ enum class VaultKind(val table: String, val wire: String) {
     val isSplit: Boolean get() = this == Split || this == SplitPayment
 
     /**
-     * A15: tabella assente (PostgREST 404 `PGRST205`, Postgres `42P01`) o `kind` rifiutato dal check del vault (`23514`).
+     * A15: tabella assente (PostgREST 404 `PGRST205`, Postgres `42P01`) o `kind` rifiutato dal check del vault
+     * (`23514` solo sulle scritture nel vault: `VaultSupabaseApi` lo rinomina in [SPLIT_KIND_REJECTED]).
+     * Un `23514` sulle tabelle in chiaro è una riga fuori limite: errore normale della sync (S-80f1).
      * Vale solo per le tabelle delle spese divise (come `SyncTable.isUnavailableSplitTable` iOS).
      */
     fun isUnavailable(error: Throwable): Boolean =
         isSplit && error is ApiException && (error.code in UNAVAILABLE_CODES || error.status == 404)
 
     companion object {
-        private val UNAVAILABLE_CODES = setOf("PGRST205", "42P01", "23514")
+        /** Codice interno: il check `kind` del vault (`23514`) ha rifiutato un kind delle spese divise. */
+        const val SPLIT_KIND_REJECTED = "bt_vault_split_kind"
+
+        private val UNAVAILABLE_CODES = setOf("PGRST205", "42P01", SPLIT_KIND_REJECTED)
 
         private val byTable = entries.associateBy { it.table }
 

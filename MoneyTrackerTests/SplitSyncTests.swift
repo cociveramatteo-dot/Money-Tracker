@@ -226,10 +226,52 @@ struct SplitSyncTests {
         #expect(try await server.ids(.splits) == [split.id])
     }
 
+    /// S-80f1: a plain row out of bounds (23514) is a normal sync error: the table is not skipped
+    /// and its base survives, so the next sync does not take local rows for new ones.
+    @Test func plainCheckViolationFailsTheSyncAndKeepsTheBase() async throws {
+        let server = try Server(encrypted: false)
+        defer { server.cleanup() }
+        let a = try server.device()
+        let (_, split) = try a.insertSplit()
+        try await a.push()
+        #expect(a.baseline.tables[SyncTable.splits.kind] == [split.id])
+
+        let (_, second) = try a.insertSplit(name: "Anna")
+        server.plainSplitRowRejected = true
+        await #expect(throws: PostgrestError.self) { try await a.push() }
+        #expect(a.baseline.tables[SyncTable.splits.kind] == [split.id])
+        #expect(try await server.ids(.splits) == [split.id])
+
+        server.plainSplitRowRejected = false
+        try await a.push()
+        #expect(try await server.ids(.splits) == [split.id, second.id])
+        #expect(a.baseline.tables[SyncTable.splits.kind] == [split.id, second.id])
+    }
+
+    /// S-80f1: the vault check rejecting the split kind (23514) still skips the table (A15).
+    @Test func vaultKindRejectionIsReportedAsUnavailable() async throws {
+        let server = try Server(encrypted: true)
+        defer { server.cleanup() }
+        let a = try server.device()
+        let (_, split) = try a.insertSplit()
+        server.splitsMissing = true
+        do {
+            try await server.transport.upsert([SBSplit(split, userId: server.user)], table: .splits, userId: server.user)
+            Issue.record("The vault without script S-80d must reject the split kind")
+        } catch {
+            #expect(SyncTable.isUnavailableSplitTable(error, table: .splits), "\(type(of: error)): \(error)")
+        }
+        try await a.push()
+        #expect(try await server.ids(.splits).isEmpty)
+    }
+
     @Test func unavailableSplitTableErrorsAreRecognised() {
         #expect(SyncTable.isUnavailableSplitTable(PostgrestError(code: "PGRST205", message: "x"), table: .splits))
         #expect(SyncTable.isUnavailableSplitTable(PostgrestError(code: "42P01", message: "x"), table: .splitPayments))
-        #expect(SyncTable.isUnavailableSplitTable(PostgrestError(code: "23514", message: "x"), table: .splits))
+        // S-80f1: 23514 means "unavailable" only when the vault rejects the kind, never on the plain tables.
+        #expect(SyncTable.isUnavailableSplitTable(VaultRemote.Failure.splitKindRejected, table: .splits))
+        #expect(!SyncTable.isUnavailableSplitTable(PostgrestError(code: "23514", message: "x"), table: .splits))
+        #expect(!SyncTable.isUnavailableSplitTable(VaultRemote.Failure.splitKindRejected, table: .transactions))
         #expect(!SyncTable.isUnavailableSplitTable(PostgrestError(code: "PGRST205", message: "x"), table: .transactions))
         #expect(!SyncTable.isUnavailableSplitTable(PostgrestError(code: "P0001", message: "bt_e2e_active"), table: .splits))
         #expect(E2EServer.operationStateChanged(PostgrestError(code: "P0001", message: "bt_e2e_split_pending")))
@@ -432,6 +474,8 @@ struct SplitSyncTests {
         let encrypted: Bool
         let dek = SymmetricKey(size: .bits256)
         var splitsMissing = false
+        /// S-80f1: plain split tables reject the row with a check violation (23514).
+        var plainSplitRowRejected = false
         var activationCounts: [String: Int]?
         private var devices: [Device] = []
 
@@ -492,6 +536,9 @@ struct SplitSyncTests {
 
         func upsert<Row: SyncRow>(_ rows: [Row], table: SyncTable, userId: UUID) async throws {
             try check(table)
+            if plainSplitRowRejected, table.isSplitTable {
+                throw PostgrestError(code: "23514", message: "new row for relation \"\(table.rawValue)\" violates check constraint")
+            }
             try await memory.upsert(rows, table: table, userId: userId)
         }
 

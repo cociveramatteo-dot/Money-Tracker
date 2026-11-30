@@ -53,7 +53,13 @@ class VaultSupabaseApi(
                     put("payload", JsonPrimitive(payload))
                 }
             }
-            vault.upsertVault(records, token)
+            try {
+                vault.upsertVault(records, token)
+            } catch (e: ApiException) {
+                // A15: only here 23514 means "server without script S-80d" (vault kind check).
+                if (!kind.isSplit || e.code != CHECK_VIOLATION) throw e
+                throw ApiException(e.kind, e.status, e.message.orEmpty(), VaultKind.SPLIT_KIND_REJECTED).apply { initCause(e) }
+            }
         }
     }
 
@@ -69,5 +75,6 @@ class VaultSupabaseApi(
 
     private companion object {
         const val BATCH_SIZE = 200
+        const val CHECK_VIOLATION = "23514"
     }
 }

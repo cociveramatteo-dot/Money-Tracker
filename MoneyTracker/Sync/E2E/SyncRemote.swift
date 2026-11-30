@@ -28,11 +28,14 @@ enum SyncTable: String, CaseIterable {
     var isSplitTable: Bool { self == .splits || self == .splitPayments }
 
     /// A15: tabella assente (PostgREST 404 `PGRST205`, Postgres `42P01`) o `kind` rifiutato dal
-    /// check del vault (`23514`). Vale solo per le tabelle delle spese divise.
+    /// check del vault (`23514`, solo scritture nel vault: `VaultRemote.Failure.splitKindRejected`).
+    /// Un `23514` sulle tabelle in chiaro è una riga fuori limite: errore normale della sync (S-80f1).
+    /// Vale solo per le tabelle delle spese divise.
     static func isUnavailableSplitTable(_ error: any Error, table: SyncTable) -> Bool {
         guard table.isSplitTable else { return false }
+        if case .splitKindRejected? = error as? VaultRemote.Failure { return true }
         if let code = (error as? PostgrestError)?.code {
-            return code == "PGRST205" || code == "42P01" || code == "23514"
+            return code == "PGRST205" || code == "42P01"
         }
         return (error as? HTTPError)?.response.statusCode == 404
     }
