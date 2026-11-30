@@ -223,6 +223,20 @@ struct ImportJournalHeaderTests {
         }
     }
 
+    @Test("Collaudo S-71s4: file vuoto letto come vuoto, BOM UTF-8 conservato byte per byte")
+    func emptyFileAndBOMArePreserved() async throws {
+        let empty = try tempFile(bytes: 0)
+        defer { try? FileManager.default.removeItem(at: empty) }
+        let emptyData = try await ImportFlowModel.readFileData(at: empty, fileSize: { _ in nil })
+        #expect(emptyData.isEmpty)
+
+        let bom = Data([0xEF, 0xBB, 0xBF]) + Data("a;b\n".utf8)
+        let url = try tempFile(bytes: 0)
+        defer { try? FileManager.default.removeItem(at: url) }
+        try bom.write(to: url)
+        #expect(try ImportFlowModel.readLimited(at: url, maxBytes: 4_096, chunkSize: 2) == bom)
+    }
+
     @Test("Dimensione nota oltre il limite: rifiuto senza leggere")
     func knownSizeOverLimitIsRejected() async throws {
         let url = try tempFile(bytes: 10)

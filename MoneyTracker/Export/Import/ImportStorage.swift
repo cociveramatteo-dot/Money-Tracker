@@ -565,15 +565,17 @@ nonisolated struct ImportBackupStorage: Sendable {
     func writeJournal(_ journal: ImportJournal) throws {
         try ensureProtectedDirectory(baseDirectory)
         let data = try Self.journalEncoder().encode(journal)
-        removeJournalHeader()
-        do {
-            try data.write(to: journalURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            try excludeFromSystemBackup(journalURL)
-        } catch {
-            throw mapWriteError(error)
+        try Self.journalLock.withLock {
+            removeJournalHeader()
+            do {
+                try data.write(to: journalURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                try excludeFromSystemBackup(journalURL)
+            } catch {
+                throw mapWriteError(error)
+            }
+            // L'intestazione è solo una scorciatoia: se non si scrive, la lettura ripiega sul diario completo.
+            writeJournalHeader(ImportJournalHeader(journal))
         }
-        // L'intestazione è solo una scorciatoia: se non si scrive, la lettura ripiega sul diario completo.
-        writeJournalHeader(ImportJournalHeader(journal))
     }
 
     /// Pesante con molti movimenti: chiamarla fuori dal main thread.
@@ -586,6 +588,8 @@ nonisolated struct ImportBackupStorage: Sendable {
     }
 
     func loadActiveJournal(now: Date) -> ImportJournal? {
+        Self.journalLock.lock()
+        defer { Self.journalLock.unlock() }
         guard let journal = loadJournal() else { return nil }
         if journal.isExpired(at: now) {
             clearJournal()
@@ -597,6 +601,8 @@ nonisolated struct ImportBackupStorage: Sendable {
     /// Solo data e modalità dell'ultimo import, senza decodificare i movimenti.
     /// Diari senza intestazione (scritti prima di S-71s4): una decodifica completa, poi l'intestazione viene salvata.
     func loadJournalHeader() -> ImportJournalHeader? {
+        Self.journalLock.lock()
+        defer { Self.journalLock.unlock() }
         guard FileManager.default.fileExists(atPath: journalURL.path) else {
             removeJournalHeader()
             return nil
@@ -612,6 +618,8 @@ nonisolated struct ImportBackupStorage: Sendable {
     }
 
     func loadActiveJournalHeader(now: Date) -> ImportJournalHeader? {
+        Self.journalLock.lock()
+        defer { Self.journalLock.unlock() }
         guard let header = loadJournalHeader() else { return nil }
         if header.isExpired(at: now) {
             clearJournal()
@@ -621,9 +629,16 @@ nonisolated struct ImportBackupStorage: Sendable {
     }
 
     func clearJournal() {
-        try? FileManager.default.removeItem(at: journalURL)
+        Self.journalLock.lock()
+        defer { Self.journalLock.unlock() }
         removeJournalHeader()
+        try? FileManager.default.removeItem(at: journalURL)
     }
+
+    /// Collaudo S-71s4: una lettura in background che ricrea l'intestazione da un diario vecchio non deve
+    /// sovrascrivere quella di un diario appena scritto (né una scadenza vecchia cancellare il diario nuovo).
+    /// Ricorsivo perché le letture «Active» chiamano `clearJournal()`.
+    private static let journalLock = NSRecursiveLock()
 
     private func writeJournalHeader(_ header: ImportJournalHeader) {
         do {
