@@ -1,6 +1,6 @@
 # CONSEGNA — MoneyTracker
 
-> **Aggiornamento capocantiere 2026-11-30 23:39:** S-88 unito su `main` (6e74744 + 1827679, codice identico al ramo collaudato). S-88c collaudato: Commissione 10/10 dopo la correzione della regressione Android (`countSplitsRemovedByUndo` ora usa `readSplits()` + `readSplitPayments()` via dao, non tutto l'archivio); Android 555/0 (3 saltati), iOS 496/0 dell'operaio. Main pushato, grafo aggiornato. Ramo `feature-split` e worktree `../MoneyTracker-s88` ormai superati (eliminabili con ok di Matteo).
+> **Aggiornamento capocantiere 2026-11-30 23:39:** S-88 unito su `main` (6e74744 + 1827679, codice identico al ramo collaudato). S-88c collaudato: Commissione 10/10 dopo la correzione della regressione Android (`countSplitsRemovedByUndo` ora usa `readSplits()` + `readSplitPayments()` via dao, non tutto l'archivio); Android 555/0 (3 saltati), iOS 496/0 dell'operaio. Grafo aggiornato. **Push di main NON fatto** (bloccato dai permessi): lo fa Matteo con `git push origin main`. Ramo `feature-split` e worktree `../MoneyTracker-s88` ormai superati (eliminabili con ok di Matteo).
 
 - **Ultimo turno:** operaio (Claude Code · Sonnet) · **2026-11-30 23:35** · cartella principale, ramo `main` (base @1827679)
 - **Task:** S-88c rifiniture import spese divise (decisioni di Matteo del 2026-11-30), iOS + Android in parità
