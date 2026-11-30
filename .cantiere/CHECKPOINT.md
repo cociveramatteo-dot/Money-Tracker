@@ -1,12 +1,13 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-11-30 21:10 (veloce) · **Tag:** `checkpoint-2026-11-30-2110` · **Ramo:** `feature-import` · **Fatto da:** capocantiere (Claude Code · Sonnet 5.5)
+**Data:** 2026-11-30 21:39 (veloce) · **Tag:** `checkpoint-2026-11-30-2139` · **Ramo:** `feature-import` · **Fatto da:** capocantiere (Claude Code · Sonnet 5.5)
 
 ## Siamo qui
 
-- **main = 1c305ec** (collaudo-main3g, ok di Matteo S-86m). feature-import (`a92eb83`) e feature-split (`119e1e4`) contengono main, pushati: test iOS 375/375 e 369/369, Android split 443/443.
-- **Sito (S-84 + SC-11):** ramo `sito-s84` nella cartella clonata `../MoneyTracker-sito` (`9452c3b`), collaudato ok, NON pubblicato. Lighthouse mobile index/en 99–100, lingue/velocità 100 sul ramo. Sezione «Novità» IT/EN pronta: aspetta l'ok testi di Matteo e 2 schermate iPhone.
-- Restano: prove reali S-71r e S-80r (Matteo), S-86f crash intermittente della suite iOS, S-83 in attesa dei testi notifiche.
+- **main = 6757bab**: nome «Bucktrail» in tutti i testi visibili iOS (S-87) + sito S-84/SC-11. feature-import `9d4db96+` e feature-split `2df9491` contengono main, pushati, MoneyTrackerTests verdi su entrambi.
+- **Sito bucktrailapp.com pubblicato** da Matteo (30/11 sera) con sezione «Novità» e schermate reali; verificato online IT/EN (200, niente segnaposto).
+- S-85 chiuso. Nessuna cartella clonata aperta.
+- Restano: prove reali S-71r e S-80r (Matteo), S-86f crash intermittente (Matteo: non ora), S-87t traduzioni Face ID/notifica, S-83 in attesa dei testi notifiche.
 
 ## Fatto dall'ultimo checkpoint (07:18 → 14:29)
 
@@ -25,12 +26,12 @@
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟢 | iOS import 375/375 (2° giro), split 369/369; Android split 443/443. |
-| Crash intermittente | 🟡 | S-86f: 1° giro suite iOS feature-import crashato (signal trap), 2° giro verde. |
-| Guardiano notturno | 🟡 | Giro 30/11: avvisi risolti sul ramo sito-s84 (non ancora pubblicato); YouTube «Header overflow» falso positivo. |
-| Pagella (misurata) | 🟡 | Ramo principale 91/100 (sito vecchio: lingue 48, velocità 60). Sul ramo sito-s84: lingue 100, velocità 100, totale 99. |
-| Ordine e spazio | 🔴 | 15 GB liberi su 228 GB (soglia 35). Magazzino: avvisi noti (cartelle Xcode e nomi Xcode, ammessi da REGOLE-PROGETTO). |
-| Grafo aggiornato | 🟢 | `graphify update .` 2026-11-30 21:10. |
+| Build / test / lint | 🟢 | MoneyTrackerTests verdi su feature-import e feature-split dopo S-87; controlli.py: 0 errori JSON (S-85). |
+| Crash intermittente | 🟡 | S-86f aperto, rimandato da Matteo. |
+| Guardiano notturno | 🟡 | Ultimo giro 30/11 sul sito vecchio; il sito nuovo è online da stasera, il prossimo giro lo misura. |
+| Pagella (misurata) | 🟡 | 94/100 (velocità 60 e prestazioni 91 misurate sul sito vecchio; sul ramo nuovo erano 99–100). |
+| Ordine e spazio | 🔴 | 13 GB liberi su 228 GB (soglia 35). Magazzino: avvisi noti (cartelle Xcode/SOCIAL/docs ammesse da REGOLE-PROGETTO). |
+| Grafo aggiornato | 🟢 | `graphify update .` 2026-11-30 21:39. |
 | Bibliotecario | 🟢 | Notebook allineato. |
 
 ## Bug
@@ -53,10 +54,9 @@
 ## Domani si riparte così
 
 1. Sessione nuova nella cartella del cantiere → «riprendiamo».
-2. Matteo: ok testi «Novità» + 2 schermate iPhone (PER-MATTEO). Poi capocantiere: schermate al posto dei 4 [DA COMPLETARE] in `../MoneyTracker-sito`, riunione sito-s84 → feature-import, pubblicazione Cloudflare solo dopo ✅ in APPROVAZIONI.
-3. S-86f crash intermittente suite iOS → architetto per la diagnosi (ripetere la suite senza parallelo).
-4. Matteo: prove reali S-71r (import) e S-80r (spese divise); poi merge feature-import/feature-split → main con il suo ok.
-5. Da segnalare in «Azienda»: bilingue.py (abbinamento via hreflang) ed esegui.sh del guardiano (bash 3.2). Spazio disco: 15 GB, proporre `spazio`.
+2. Matteo: prove reali S-71r (import) e S-80r (spese divise) → poi merge feature-import / feature-split su main con il suo ok (attenzione: schemi dati diversi).
+3. S-87t traduzioni Face ID / «Sblocca Bucktrail…» / notifica resoconto → redattore o impresa (piccolo).
+4. Spazio disco 13 GB: proporre «come siamo messi a spazio?».
 
 ## Cose che deve fare Matteo
 

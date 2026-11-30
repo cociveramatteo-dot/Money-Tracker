@@ -5,12 +5,6 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
-### ▶️ SC-11 · Pubblicare il sito aggiornato su Cloudflare (5 minuti)
-Ok dato il 30/11 21:45. Il sito nuovo (Novità con schermate + S-84 velocità/accessibilità) è in `SOCIAL/landing` (uguale su main e feature-import).
-📍 Browser → dash.cloudflare.com → Workers & Pages → progetto `bucktrailapp` → «Create deployment» (Carica risorse).
-▶️ Trascina la cartella `Desktop/APP/MoneyTracker/SOCIAL/landing` (tutta) → Distribuisci in Production.
-↩️ Scrivi al capocantiere «sito caricato»: controllo bucktrailapp.com e bucktrailapp.com/en.html.
-
 ### ▶️ S-71r · Prova reale dell'import (20 minuti, quando vuoi)
 L'import è pronto: Commissione 10/10, tutti i test verdi. Serve una prova tua sui telefoni veri.
 📍 Xcode (ramo `feature-import`, già attivo nella cartella principale) + Android Studio.
@@ -35,6 +29,8 @@ Quando ci sono abbastanza testi, l'architetto prepara il progetto S-83p.
 
 
 ## Fatte
+
+- 2026-11-30 21:39 · SC-11: Matteo ha caricato il sito su Cloudflare Pages (Novità con schermate + S-84), verificato online IT/EN.
 
 - 2026-11-29 11:56 · Android: Matteo ha aggiornato da solo l'app sul telefono.
 
