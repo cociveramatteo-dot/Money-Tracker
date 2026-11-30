@@ -7,7 +7,7 @@
 - **2026-11-30 23:44 (veloce).** Cartella principale sul ramo `main` = 66f56b1+, **pushato**.
 - **S-88 chiuso**: spese divise nel backup v2 + import (iOS+Android), riunito con feature-split su main. Collaudo, stress test (~40 casi, 0 bug gravi), S-88b (7 correzioni) e Commissione 10/10.
 - **S-88c chiuso**: decisioni di Matteo (Annulla conta incassi, incassi scartati con «tieni l'app», incassi ≤ 0 accettati → DECISIONI, tetto 50.000 separato per spese divise). iOS 496/0, Android 555/0 (3 saltati). Commissione 10/10.
-- Rami `feature-split` e `s88-split-v2` eliminati (locale + GitHub), worktree `MoneyTracker-s88` rimosso. Resta `../MoneyTracker-prova` (prova-tutto @7122bf1, vecchio: eliminabile con ok Matteo).
+- Rami `feature-split` e `s88-split-v2` eliminati (locale + GitHub), worktree `MoneyTracker-s88` rimosso. `../MoneyTracker-prova` e ramo prova-tutto eliminati (ok Matteo).
 - Roadmap di lancio: ~~S-88~~ → **S-89 login Apple/Google** → S-92 prova 7 gg + 4,99 € → S-83 notifiche banca → S-91 tour demo → S-90 stress test totale.
 
 ## Fatto dall'ultimo checkpoint (00:59)
