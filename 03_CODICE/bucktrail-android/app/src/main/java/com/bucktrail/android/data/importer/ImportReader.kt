@@ -52,13 +52,17 @@ object ImportReader {
     val defaultCategoryIcons: Map<String, String> get() = ImportDefaultCategories.icons
 
     /** Legge e valida fuori dal main thread (§5). */
-    suspend fun readAsync(data: ByteArray, zone: ZoneId = ZoneId.systemDefault()): ImportFile =
-        withContext(Dispatchers.Default) { read(data, zone) }
+    suspend fun readAsync(
+        data: ByteArray,
+        zone: ZoneId = ZoneId.systemDefault(),
+        maxBytes: Int = ImportLimits.MAX_FILE_BYTES,
+    ): ImportFile = withContext(Dispatchers.Default) { read(data, zone, maxBytes) }
 
     /** Lettore sincrono: riconosce il formato e valida riga per riga. */
-    fun read(data: ByteArray, zone: ZoneId = ZoneId.systemDefault()): ImportFile {
-        if (data.size > ImportLimits.MAX_FILE_BYTES) {
-            throw ImportReadError.FileTooLarge(data.size, ImportLimits.MAX_FILE_BYTES)
+    /** [maxBytes]: limite dei file scelti dall'utente; l'Annulla lo alza per il backup automatico (S-71s). */
+    fun read(data: ByteArray, zone: ZoneId = ZoneId.systemDefault(), maxBytes: Int = ImportLimits.MAX_FILE_BYTES): ImportFile {
+        if (data.size > maxBytes) {
+            throw ImportReadError.FileTooLarge(data.size, maxBytes)
         }
         if (data.isEmpty()) throw ImportReadError.EmptyFile
 
