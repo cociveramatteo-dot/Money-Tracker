@@ -10,7 +10,7 @@ struct JSONExportFile: Transferable {
         DataRepresentation(exportedContentType: .json) { file in
             Data(file.jsonString.utf8)
         }
-        .suggestedFileName { _ in "i-miei-dati-moneytracker.json" }
+        .suggestedFileName { _ in "i-miei-dati-bucktrail.json" }
     }
 }
 

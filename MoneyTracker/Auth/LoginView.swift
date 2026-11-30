@@ -58,7 +58,7 @@ struct LoginView: View {
                 .scaledFont(size: 52, weight: .ultraLight)
                 .foregroundStyle(DS.ink)
 
-            Text("MoneyTracker")
+            Text("Bucktrail")
                 .scaledFont(size: 28, weight: .semibold)
                 .foregroundStyle(DS.ink)
 

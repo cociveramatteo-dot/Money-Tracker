@@ -186,7 +186,7 @@ private struct ImportDataSectionContent: View {
                 from: container,
                 droppingTransactions: dropping
             )) ?? Data()
-            model.load(data: data, fileName: "i-miei-dati-moneytracker.json")
+            model.load(data: data, fileName: "i-miei-dati-bucktrail.json")
         }
     }
     #endif

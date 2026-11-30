@@ -351,7 +351,7 @@ struct SettingsView: View {
                         if let file = jsonExportData {
                             ShareLink(
                                 item: file,
-                                preview: SharePreview("i-miei-dati-moneytracker.json", icon: Image(systemName: "doc.text"))
+                                preview: SharePreview("i-miei-dati-bucktrail.json", icon: Image(systemName: "doc.text"))
                             ) {
                                 HStack {
                                     Image(systemName: "square.and.arrow.up")
@@ -416,7 +416,7 @@ struct SettingsView: View {
 
                     VStack(alignment: .leading, spacing: DS.Space.l) {
                         SectionLabel(text: "Modalità Demo")
-                        Text("Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare MoneyTracker ad amici o colleghi.")
+                        Text("Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi.")
                             .scaledFont(size: 13)
                             .foregroundStyle(DS.smoke)
 

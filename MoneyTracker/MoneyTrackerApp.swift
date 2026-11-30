@@ -507,7 +507,7 @@ private struct RootView: View {
                 Image(systemName: "chart.pie.fill")
                     .scaledFont(size: 52, weight: .ultraLight)
                     .foregroundStyle(DS.ink)
-                Text("MoneyTracker")
+                Text("Bucktrail")
                     .scaledFont(size: 22, weight: .semibold)
                     .foregroundStyle(DS.ink)
             }

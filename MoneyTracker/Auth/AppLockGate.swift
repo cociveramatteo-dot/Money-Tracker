@@ -76,7 +76,7 @@ private struct LockOverlay: View {
                 Image(systemName: "lock.fill")
                     .scaledFont(size: 44, weight: .light)
                     .foregroundStyle(DS.ink)
-                Text("MoneyTracker è bloccato")
+                Text("Bucktrail è bloccato")
                     .scaledFont(size: 17, weight: .medium)
                     .foregroundStyle(DS.ink)
                 Button(action: onUnlock) {

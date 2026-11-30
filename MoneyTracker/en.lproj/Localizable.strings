@@ -264,7 +264,7 @@
 "Promemoria il 1° di ogni mese per generare il report PDF" = "Reminder on the 1st of every month to generate the PDF report";
 "Generazione in corso…" = "Generating…";
 "Modalità Demo" = "Demo Mode";
-"Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare MoneyTracker ad amici o colleghi." = "Show the app with sample data without exposing your real data. Useful for showing MoneyTracker to friends or colleagues.";
+"Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "Show the app with sample data without exposing your real data. Useful for showing Bucktrail to friends or colleagues.";
 "Attiva modalità demo" = "Enable demo mode";
 "I tuoi dati reali restano intatti e privati" = "Your real data remains intact and private";
 "L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "The app will restart with demo data. To return to your data, simply toggle this off.";
@@ -524,7 +524,7 @@
 "Icona budget" = "Budget icon";
 "Invia link" = "Send link";
 "Le password non coincidono" = "Passwords don't match";
-"MoneyTracker è bloccato" = "MoneyTracker is locked";
+"Bucktrail è bloccato" = "Bucktrail is locked";
 "Nessuna modifica registrata" = "No changes recorded";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "Every change to your financial data will appear here.";
 "Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "Or export your entire profile (accounts, budgets and goals included) as a single JSON file.";
