@@ -162,10 +162,27 @@ struct ImportAccountLinkS71s1Tests {
         #expect(sync.dirty.last == Set([1, 2, 3, 4, 5].map(Self.tx)))
         // Conti non nil ripristinati esattamente.
         for (id, acc) in before.txAccount where acc != nil { #expect(undone.txAccount[id] == acc) }
-        // Difetto preesistente (anche prima di S-71s1): il backup riletto assegna i movimenti senza conto
-        // al conto di ripiego, quindi 4 e 5 tornano su A invece che nil.
-        withKnownIssue("Annulla Sostituisci: movimenti senza conto tornano sul conto di ripiego") {
-            #expect(undone == before)
-        }
+        // S-71s6: i movimenti senza conto (4 e 5) tornano senza conto, non sul conto di ripiego.
+        #expect(undone.txAccount[Self.tx(4)] == .some(nil))
+        #expect(undone.txAccount[Self.tx(5)] == .some(nil))
+        #expect(undone == before)
+    }
+    /// S-71s6: solo il ripristino conserva i movimenti senza conto; l'import normale usa ancora il ripiego.
+    @Test func plannerKeepsMissingAccountsOnlyForRestore() throws {
+        let f = try file(
+            accounts: [accJSON(Self.accA, "A")],
+            txs: [txJSON(1, account: Self.accA, name: "t1"), txJSON(2, account: nil, name: "t2")]
+        )
+        let empty = ImportAppSnapshot()
+        let restore = try ImportPlanner.plan(
+            file: f, app: empty, options: ImportOptions(mode: .replace, preservesMissingTransactionAccounts: true)
+        )
+        let restored = Dictionary(uniqueKeysWithValues: restore.transactionsToCreate.map { ($0.id, $0.accountId) })
+        #expect(restored[Self.tx(1)] == .some(Self.accA))
+        #expect(restored[Self.tx(2)] == .some(nil))
+
+        let normal = try ImportPlanner.plan(file: f, app: empty, options: ImportOptions(mode: .replace))
+        let imported = Dictionary(uniqueKeysWithValues: normal.transactionsToCreate.map { ($0.id, $0.accountId) })
+        #expect(imported[Self.tx(2)] == .some(Self.accA))
     }
 }
