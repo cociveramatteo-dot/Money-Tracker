@@ -1,14 +1,14 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-11-29 12:47 · **Tag:** `checkpoint-2026-11-29-1247` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (ultimo completo: 2026-11-28 12:06)
+**Data:** 2026-11-30 23:44 · **Tag:** `checkpoint-2026-11-30-2344` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE
 
 ## Siamo qui
 
-- **2026-11-30 23:07 (veloce).** Cartella principale sul ramo `feature-split`.
-- **main = 87ca784**: Sentiero + Bucktrail (S-87, collaudato) + traduzioni S-87t + **Import/Export S-71** (riunito, iOS 372/0, Android 456/0), pushato.
-- **S-88** (spese divise nel backup v2 + riunione di feature-split): FATTO in `../MoneyTracker-s88`, ramo `s88-split-v2` (93f1af4, 7122bf1, ed72c30, 917c84d), iOS 487/0, Android 545/0. Da collaudare.
-- Versione di prova per Matteo: `../MoneyTracker-prova` (ramo `prova-tutto` @7122bf1) + APK `Il mio Drive/Bucktrail-APK/bucktrail-tutto-2026-11-30.apk`. Niente Sostituisci/Annulla sui dati veri.
-- Matteo ha provato import (S-71r) e spese divise (S-80r): ok. Roadmap di lancio decisa (DECISIONI 2026-11-30): S-88 → S-89 login Apple/Google → S-92 prova 7 gg + 4,99 € → S-83 notifiche banca → S-91 tour demo → S-90 stress test totale. Dopo il lancio: S-82 scontrini, S-81 valute.
+- **2026-11-30 23:44 (veloce).** Cartella principale sul ramo `main` = 66f56b1+, **pushato**.
+- **S-88 chiuso**: spese divise nel backup v2 + import (iOS+Android), riunito con feature-split su main. Collaudo, stress test (~40 casi, 0 bug gravi), S-88b (7 correzioni) e Commissione 10/10.
+- **S-88c chiuso**: decisioni di Matteo (Annulla conta incassi, incassi scartati con «tieni l'app», incassi ≤ 0 accettati → DECISIONI, tetto 50.000 separato per spese divise). iOS 496/0, Android 555/0 (3 saltati). Commissione 10/10.
+- Rami `feature-split` e `s88-split-v2` eliminati (locale + GitHub), worktree `MoneyTracker-s88` rimosso. Resta `../MoneyTracker-prova` (prova-tutto @7122bf1, vecchio: eliminabile con ok Matteo).
+- Roadmap di lancio: ~~S-88~~ → **S-89 login Apple/Google** → S-92 prova 7 gg + 4,99 € → S-83 notifiche banca → S-91 tour demo → S-90 stress test totale.
 
 ## Fatto dall'ultimo checkpoint (00:59)
 
@@ -29,11 +29,12 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test | 🟢 | main 87ca784: iOS 372/0, Android 456/0 · s88-split-v2: iOS 487/0, Android 545/0 |
+| Build / test | 🟢 | main: iOS 496/0 (operaio S-88c), Android 555/0 (3 saltati, rieseguito dal capocantiere dopo l'ultima correzione) |
+| Sync reale dopo import | 🟡 | «Sostituisci» che cancella spese divise sincronizzate + sync Supabase: mai provato |
 | Guardiano notturno | 🟡 | 30/11: 0 errori, 7 avvisi (sito) |
-| Pagella (misurata) | 🟡 | robustezza 98, codice/sicurezza/lingue 100; bassa velocità sito 60 (LCP 4,0 s) |
-| Ordine e spazio | 🔴 | **11 GB liberi** (soglia 35): pesano le build nelle cartelle clonate (DerivedData, Android build) |
-| Grafo | 🟢 | `graphify update .` eseguito |
+| Pagella (misurata) | 🟡 | 94/100; bassa velocità sito 60 (LCP 4,0 s) |
+| Ordine e spazio | 🔴 | **11 GB liberi** (soglia 35); magazzino 🟡 avvisi noti |
+| Grafo | 🟢 | `graphify update .` 23:43 |
 | Notebook | 🟢 | allineato |
 
 ## Bug
@@ -55,10 +56,10 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 ## Domani si riparte così
 
-1. Sessione nuova → «riprendiamo: lancia collaudo + stress test + Commissione su S-88 (ramo s88-split-v2, diff 93f1af4..917c84d)».
-2. Decisione Matteo: il collaudatore NON riesegue la suite (legge il diff, con attenzione ad Android `toSyncSnapshot` con gli split); la suite la rilanciano stress-test e riunione.
-3. Poi, con ok Matteo: riunione `s88-split-v2` → `main`, build+test, push; rimuovere worktree `MoneyTracker-s88` e `MoneyTracker-prova`, chiudere `feature-split`.
-4. Poi S-89 → architetto (dopo S-88). Spazio: proporre «come siamo messi a spazio?».
+1. Sessione nuova → «riprendiamo».
+2. S-89 login con Apple e Google (iOS + Android) → prima architetto (Opus) per il piano, poi impresa, poi collaudo di sicurezza. Zona Auth/ autorizzata da Matteo.
+3. «come siamo messi a spazio?» (11 GB liberi): decidere se eliminare `../MoneyTracker-prova` e le build rigenerabili.
+4. Facoltativi S-88: test M1 Android su applying, ramo «divisione già presa», owed 1e-200; prova sync reale dopo Sostituisci.
 
 ## Cose che deve fare Matteo
 
