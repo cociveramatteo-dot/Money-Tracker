@@ -30,9 +30,7 @@ struct WhatIfView: View {
         WhatIfScenario.result(baseline: activeBaseline, items: items)
     }
 
-    private func money(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Double.currencySymbol)" : value.currencyFormatted
-    }
+    private func money(_ value: Decimal) -> String { value.currencyFormatted(hidden: hideBalance) }
 
     private func formattedDelta(_ value: Decimal) -> String {
         if value > 0 { return "+\(value.currencyFormatted)" }

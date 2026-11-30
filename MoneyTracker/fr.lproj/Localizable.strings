@@ -378,6 +378,7 @@
 "Su quale conto?" = "Sur quel compte ?";
 "Inserisci una descrizione per l'entrata" = "Entrez une description pour le revenu";
 "+%.2f %@ — salvato!" = "+%.2f %@ — enregistré !";
+" su %@" = " sur %@";
 "Controlla saldo" = "Vérifier le solde";
 "Mostra il saldo attuale di tutti i conti" = "Affiche le solde actuel de tous les comptes";
 "Saldo conti" = "Solde des comptes";
@@ -790,3 +791,8 @@
 "split_filter_empty_subtitle" = "Les dépenses partagées apparaîtront ici.";
 "split_mark_error_title" = "Impossible de partager la dépense";
 "split_mark_error_message" = "La dépense est déjà partagée ou n’a pas pu être enregistrée. Réessayez.";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "Ajouter ${amount} pour ${name} sur ${accountName} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Ajouter un revenu de ${amount} : ${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Ajouter ${movementType} de ${amount} : ${name} sur ${accountName} — ${category}";

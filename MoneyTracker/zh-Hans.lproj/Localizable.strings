@@ -379,6 +379,7 @@
 "Su quale conto?" = "哪个账户？";
 "Inserisci una descrizione per l'entrata" = "请输入收入描述";
 "+%.2f %@ — salvato!" = "+%.2f %@ — 已保存！";
+" su %@" = " 在 %@";
 "Controlla saldo" = "查看余额";
 "Mostra il saldo attuale di tutti i conti" = "显示所有账户的当前余额";
 "Saldo conti" = "账户余额";
@@ -791,3 +792,8 @@
 "split_filter_empty_subtitle" = "与他人分摊的支出将显示在这里。";
 "split_mark_error_title" = "无法分摊此支出";
 "split_mark_error_message" = "该支出已分摊或无法保存，请重试。";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "在${accountName}添加${amount}：${name} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "添加${amount}收入：${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "在${accountName}添加${amount}的${movementType}：${name} — ${category}";

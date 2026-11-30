@@ -61,7 +61,7 @@ struct RecurringSeriesDetailView: View {
                                     name: t.name,
                                     metadata: [NSLocalizedString(t.category, comment: ""), t.account?.name ?? "", t.date.dayMonthFormatted]
                                         .filter { !$0.isEmpty }.joined(separator: " · "),
-                                    amount: t.amount.currencyFormatted,
+                                    amount: t.amount.currencyFormatted(hidden: hideBalance),
                                     categoryName: t.category,
                                     categorySymbol: t.categoryIcon.isEmpty ? DS.categoryIcon(for: t.category) : t.categoryIcon,
                                     kind: t.isTransfer ? .transfer : t.transactionType == .entrata ? .income : .expense,

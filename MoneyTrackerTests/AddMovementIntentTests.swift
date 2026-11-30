@@ -23,6 +23,42 @@ struct AddMovementIntentTests {
         )
     }
 
+    // S-86: the quick-add intents reject amounts that would be saved as 0,00.
+    @Test func intentAmountRejectsValuesRoundingToZero() {
+        #expect(!IntentAmount.isValid(0))
+        #expect(!IntentAmount.isValid(-3))
+        #expect(!IntentAmount.isValid(.nan))
+        #expect(!IntentAmount.isValid(.infinity))
+        #expect(!IntentAmount.isValid(1_000_000_000.01))
+        #expect(!IntentAmount.isValid(0.004))
+        #expect(IntentAmount.isValid(0.005))
+        #expect(IntentAmount.isValid(0.01))
+        #expect(IntentAmount.isValid(1_000_000_000))
+    }
+
+    // S-86: Siri confirmation uses the locale decimal separator and a translated account suffix.
+    @Test func savedMessageIsLocalized() throws {
+        func bundle(_ language: String) throws -> Bundle {
+            let url = try #require(Bundle.main.url(forResource: language, withExtension: "lproj"))
+            return try #require(Bundle(url: url))
+        }
+        let it = IntentAmount.savedMessage("%.2f per %@ — salvato!", amount: 12.5, name: "Caffè",
+                                           accountName: "Revolut", locale: Locale(identifier: "it_IT"),
+                                           bundle: try bundle("it"))
+        #expect(it == "12,50 per Caffè su Revolut — salvato!")
+        let en = IntentAmount.savedMessage("+%.2f %@ — salvato!", amount: 1500, name: "Salary",
+                                           accountName: "Revolut", locale: Locale(identifier: "en_US"),
+                                           bundle: try bundle("en"))
+        #expect(en == "+1,500.00 Salary on Revolut — saved!")
+        let noAccount = IntentAmount.savedMessage("%.2f per %@ — salvato!", amount: 3, name: "Pane",
+                                                  accountName: nil, locale: Locale(identifier: "de_DE"),
+                                                  bundle: try bundle("de"))
+        #expect(noAccount == "3,00 für Pane — gespeichert!")
+        for language in ["en", "de", "es", "fr", "ja", "zh-Hans"] {
+            #expect(try bundle(language).localizedString(forKey: " su %@", value: "MISSING", table: nil) != "MISSING")
+        }
+    }
+
     @Test func suggestLikeAppDistinguishesHistoryFromKeyword() {
         let available: Set<String> = ["Cibo", "Svago", "Altro"]
         let history = [

@@ -379,6 +379,7 @@
 "Su quale conto?" = "Which account?";
 "Inserisci una descrizione per l'entrata" = "Enter a description for the income";
 "+%.2f %@ — salvato!" = "+%.2f %@ — saved!";
+" su %@" = " on %@";
 "Controlla saldo" = "Check Balance";
 "Mostra il saldo attuale di tutti i conti" = "Shows the current balance of all accounts";
 "Saldo conti" = "Account Balance";
@@ -789,3 +790,8 @@
 "split_filter_empty_subtitle" = "Expenses split with others will appear here.";
 "split_mark_error_title" = "Couldn’t split the expense";
 "split_mark_error_message" = "The expense is already split or couldn’t be saved. Try again.";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "Add ${amount} for ${name} on ${accountName} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Add income of ${amount}: ${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Add ${movementType} of ${amount}: ${name} on ${accountName} — ${category}";

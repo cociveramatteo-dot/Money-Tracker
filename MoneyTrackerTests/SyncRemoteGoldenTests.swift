@@ -135,6 +135,35 @@ struct SyncRemoteGoldenTests {
         }
     }
 
+    // S-86: a single DELETE with thousands of ids in the URL is rejected by proxies (414).
+    @Test func plainRemoteDeletesLargeSetsInBatches() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [GoldenURLProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let client = SupabaseClient(
+            supabaseURL: try #require(URL(string: "https://sync-golden.invalid")),
+            supabaseKey: "fake-anon-key",
+            options: .init(global: .init(session: session))
+        )
+        let remote = PlainRemote(client: client)
+        GoldenURLProtocol.requests.withLock { $0.removeAll() }
+        let user = UUID()
+        let ids = (0..<250).map { _ in UUID() }
+
+        try await remote.delete(ids: ids, table: .transactions, userId: user)
+
+        let requests = GoldenURLProtocol.requests.withLock { $0 }
+        #expect(requests.map(\.method) == ["DELETE", "DELETE", "DELETE"])
+        let sent = requests.flatMap { request -> [String] in
+            let list = request.query.first { $0.name == "id" }?.value ?? ""
+            return list.dropFirst("in.(".count).dropLast().split(separator: ",").map(String.init)
+        }
+        #expect(requests.map { $0.query.first { $0.name == "id" }?.value?.split(separator: ",").count } == [100, 100, 50])
+        #expect(Set(sent) == Set(ids.map(\.uuidString)))
+        #expect(requests.allSatisfy { $0.query.contains(URLQueryItem(name: "user_id", value: "eq.\(user.uuidString)")) })
+    }
+
     private func canonicalJSON(_ data: Data) throws -> String {
         let canonical = try JSONSerialization.data(
             withJSONObject: JSONSerialization.jsonObject(with: data), options: .sortedKeys

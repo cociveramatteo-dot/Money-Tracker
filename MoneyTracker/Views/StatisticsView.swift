@@ -9,6 +9,7 @@ struct StatisticsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
+    @AppStorage("hideBalance") private var hideBalance: Bool = false
     @State private var selectedMonth = Date()
     @State private var trendMonths: Int = 6   // toggle 6 / 12
     @State private var splitIndexCache = SplitIndexCache()
@@ -298,7 +299,7 @@ struct StatisticsView: View {
     private func summaryTile(_ title: LocalizedStringKey, amount: Decimal, color: Color, hero: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(DS.Typo.caption).foregroundStyle(hero ? DS.heroSecondary : DS.smoke)
-            Text(amount.currencyFormatted).font(DS.Typo.rowAmount).foregroundStyle(color)
+            Text(money(amount)).font(DS.Typo.rowAmount).foregroundStyle(color)
                 .lineLimit(1).minimumScaleFactor(0.65).monospacedDigit()
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -312,9 +313,15 @@ struct StatisticsView: View {
     @MainActor
     private func trendAccessibilitySummary(_ trend: [MonthStat]) -> String {
         trend.map { stat in
-            "\(stat.label): \(String(localized: "entrate")) \(stat.income.currencyFormatted), \(String(localized: "uscite")) \(stat.expenses.currencyFormatted)"
+            // MonthStat è in Double (Swift Charts): oscurato con lo stesso segno delle altre cifre (S-86).
+            let income = hideBalance ? money(0) : stat.income.currencyFormatted
+            let expenses = hideBalance ? money(0) : stat.expenses.currencyFormatted
+            return "\(stat.label): \(String(localized: "entrate")) \(income), \(String(localized: "uscite")) \(expenses)"
         }.joined(separator: ". ")
     }
+
+    /// «Oscura importi» vale anche per le statistiche, come in Home e Movimenti (S-86).
+    private func money(_ value: Decimal) -> String { value.currencyFormatted(hidden: hideBalance) }
 
     private func legendItem(color: Color, label: String) -> some View {
         HStack(spacing: DS.Space.xs) {
@@ -338,7 +345,7 @@ struct StatisticsView: View {
                     .foregroundStyle(DS.smoke)
                     .lineLimit(1)
                 Spacer(minLength: 4)
-                Text(cat.amount.currencyFormatted)
+                Text(money(cat.amount))
                     .font(DS.Typo.rowAmount)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -359,7 +366,7 @@ struct StatisticsView: View {
                         .foregroundStyle(DS.smoke)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
-                    Text(cat.amount.currencyFormatted)
+                    Text(money(cat.amount))
                         .font(DS.Typo.rowAmount)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)

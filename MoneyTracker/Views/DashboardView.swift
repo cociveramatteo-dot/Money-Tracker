@@ -86,9 +86,7 @@ struct DashboardView: View {
         )
     }
 
-    private func money(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Double.currencySymbol)" : value.currencyFormatted
-    }
+    private func money(_ value: Decimal) -> String { value.currencyFormatted(hidden: hideBalance) }
 
     // MARK: - Serie TrailView
 

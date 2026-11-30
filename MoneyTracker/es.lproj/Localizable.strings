@@ -378,6 +378,7 @@
 "Su quale conto?" = "¿En qué cuenta?";
 "Inserisci una descrizione per l'entrata" = "Introduce una descripción para el ingreso";
 "+%.2f %@ — salvato!" = "+%.2f %@ — guardado!";
+" su %@" = " en %@";
 "Controlla saldo" = "Consultar saldo";
 "Mostra il saldo attuale di tutti i conti" = "Muestra el saldo actual de todas las cuentas";
 "Saldo conti" = "Saldo de cuentas";
@@ -788,3 +789,8 @@
 "split_filter_empty_subtitle" = "Los gastos divididos con otros aparecerán aquí.";
 "split_mark_error_title" = "No se pudo dividir el gasto";
 "split_mark_error_message" = "El gasto ya está dividido o no se pudo guardar. Inténtalo de nuevo.";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "Añadir ${amount} por ${name} en ${accountName} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Añadir ingreso de ${amount}: ${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Añadir ${movementType} de ${amount}: ${name} en ${accountName} — ${category}";
