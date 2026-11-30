@@ -10,6 +10,8 @@ struct ContentView: View {
     @State private var showAddAccount       = false
     @State private var isSearchingTransactions = false
     @State private var isSplitDetailPresented  = false
+    /// Filtro da aprire in Movimenti quando si arriva da Home (S-80 §6.3 «Vedi tutti» → «Da rimborsare»).
+    @State private var transactionsFilterRequest: TxFilter? = nil
     /// Segmento attivo dentro PianificaView (0 = Budget, 1 = Obiettivi).
     @State private var planningSegment      = 0
 
@@ -29,14 +31,19 @@ struct ContentView: View {
                 DashboardView(
                     showAdd: $showAdd,
                     goToTab: { selectedTab = $0 },
-                    isSplitDetailPresented: $isSplitDetailPresented
+                    isSplitDetailPresented: $isSplitDetailPresented,
+                    openReimbursements: {
+                        transactionsFilterRequest = .daRimborsare
+                        selectedTab = 1
+                    }
                 )
                     .hidingNativeTabBar()
                     .tag(0)
 
                 TransactionsView(
                     isSearchActive: $isSearchingTransactions,
-                    isSplitDetailPresented: $isSplitDetailPresented
+                    isSplitDetailPresented: $isSplitDetailPresented,
+                    requestedFilter: $transactionsFilterRequest
                 )
                     .hidingNativeTabBar()
                     .tag(1)

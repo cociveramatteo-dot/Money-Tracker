@@ -14,10 +14,15 @@ struct DashboardView: View {
     /// Cambia tab dalla Home («Gestisci» → Conti, «Vedi tutti» → Movimenti).
     var goToTab: (Int) -> Void = { _ in }
     var isSplitDetailPresented: Binding<Bool>? = nil
+    /// «Vedi tutti» della card «Da recuperare»: apre Movimenti col filtro «Da rimborsare» attivo (S-80 §6.3).
+    var openReimbursements: () -> Void = {}
 
     @AppStorage("hideBalance")              private var hideBalance: Bool   = false
     @AppStorage("currencyCode")             private var currencyCode: String = "EUR"
     @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
+    @AppStorage(SplitPreferences.reminderDaysKey) private var splitReminderDays: Int = 0
+    @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
+    @AppStorage("demoModeEnabled") private var demoModeEnabled: Bool = false
     @AppStorage("homeAccountOrderedShown") private var homeAccountOrderedShown: String = ""
     @AppStorage("showFixedExpensesTotal")  private var showFixedExpensesTotal: Bool = true
     @AppStorage("showFixedIncomeTotal")    private var showFixedIncomeTotal:   Bool = true
@@ -28,6 +33,8 @@ struct DashboardView: View {
     @State private var showAccountOrder      = false
     @State private var editingTransaction: Transaction? = nil
     @State private var selectedSplitId: UUID? = nil
+    @State private var showSplitPeople = false
+    @State private var markingTransaction: Transaction? = nil
     @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
     @State private var projectionDay = Calendar.current.startOfDay(for: Date())
     @State private var trail: BalanceTrail? = nil
@@ -172,6 +179,7 @@ struct DashboardView: View {
             projectionDay: projectionDay,
             includeInForecast: includeSplitsInForecast
         )
+        let reminderPlan = splitReminderPlan(splitIndex: splitIndex)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -194,9 +202,19 @@ struct DashboardView: View {
             .navigationDestination(item: $selectedSplitId) { splitId in
                 SplitDetailView(splitId: splitId)
             }
-            .onChange(of: selectedSplitId != nil) { _, active in
+            .navigationDestination(isPresented: $showSplitPeople) {
+                SplitPeopleView(onSelectSplit: { selectedSplitId = $0 })
+            }
+            .onChange(of: selectedSplitId != nil || showSplitPeople) { _, active in
                 isSplitDetailPresented?.wrappedValue = active
             }
+            // Promemoria crediti (§6.7): riprogrammati all'avvio e a ogni cambio di crediti/impostazioni;
+            // i crediti chiusi, archiviati o eliminati escono dal piano e il loro promemoria viene annullato.
+            .task(id: reminderPlan) {
+                guard let reminderPlan else { return }
+                await SplitReminderScheduler.shared.apply(reminderPlan)
+            }
+            .sheet(item: $markingTransaction) { MarkForReimbursementSheet(transaction: $0) }
             .splitDeletionDialogs(
                 pending: $pendingSplitDeletion,
                 splits: splits,
@@ -544,6 +562,14 @@ struct DashboardView: View {
                                     } label: {
                                         Label("Modifica", systemImage: "pencil")
                                     }
+                                    if splitIndex.canMarkForReimbursement(t) {
+                                        Button {
+                                            haptic(.soft)
+                                            markingTransaction = t
+                                        } label: {
+                                            Label("Segna come da rimborsare", systemImage: "person.2.fill")
+                                        }
+                                    }
                                     Button(role: .destructive) {
                                         haptic(.medium)
                                         SplitDeletion.requestOrDeleteTransaction(
@@ -623,10 +649,35 @@ struct DashboardView: View {
                     totalRemaining: totalRemaining,
                     hideBalance: hideBalance,
                     onSelectSplit: { selectedSplitId = $0 },
-                    onSeeAll: { goToTab(1) }
+                    onSeeAll: openReimbursements,
+                    onShowPeople: { showSplitPeople = true }
                 )
             }
         }
+    }
+
+    /// Piano dei promemoria crediti (§6.7). `nil` in modalità demo: i dati demo non devono toccare
+    /// i promemoria reali. Vuoto (annulla tutto) se le notifiche o i promemoria sono spenti.
+    private func splitReminderPlan(splitIndex: SplitIndex) -> [SplitReminderRequest]? {
+        guard !demoModeEnabled else { return nil }
+        guard notificationsEnabled,
+              SplitReminderPlanner.isValidReminderDays(splitReminderDays),
+              !splitIndex.primarySplitIdByExpenseId.isEmpty else { return [] }
+        let expenseIds = Set(splitIndex.primarySplitIdByExpenseId.keys)
+        var expenses: [UUID: SplitReminderExpenseInfo] = [:]
+        for t in transactions where expenseIds.contains(t.id) {
+            expenses[t.id] = SplitReminderExpenseInfo(id: t.id, name: t.name, date: t.date)
+        }
+        let createdAt = Dictionary(splits.map { ($0.id, $0.createdAt) }, uniquingKeysWith: { first, _ in first })
+        return SplitReminderPlanner.plan(
+            index: splitIndex,
+            splitCreatedAt: createdAt,
+            expenses: expenses,
+            reminderDays: splitReminderDays,
+            hideAmounts: hideBalance,
+            now: Date(),
+            money: { $0.currencyFormatted }
+        )
     }
 
     private func pendingPeopleLabel(for result: SplitResult) -> String {

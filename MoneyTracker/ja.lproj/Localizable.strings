@@ -764,3 +764,32 @@
 "split_account_delete_impact" = "%d件の割り勘支出と%d件の返金が含まれています。";
 "split_reimbursement_linked_to" = "「%@」に紐づく返金";
 "split_unlink_reimbursement" = "連携解除";
+
+/* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
+"Da rimborsare" = "立替中";
+"Segna come da rimborsare" = "立替として記録";
+"Per persona" = "人別";
+"Aperti" = "未回収";
+"Saldati" = "回収済み";
+"Promemoria crediti aperti" = "未回収の通知";
+"Spento" = "オフ";
+"OK" = "OK";
+"split_reminder_setting_subtitle" = "選んだ期間を過ぎても未回収の立替ごとに通知します";
+"split_reminder_title" = "未回収の立替";
+"split_reminder_body" = "「%1$@」：まだ%2$@が未回収です。リマインドを送りますか？";
+"split_reminder_body_hidden" = "「%@」：まだ未回収の立替があります。";
+"split_share_multi_reminder" = "%1$@さん、立替の残りが%2$@あります：\n%3$@\nよろしくお願いします！";
+"split_share_multi_line" = "・%1$@（%2$@）：%3$@";
+"split_people_empty_title" = "未回収の立替はありません";
+"split_people_empty_subtitle" = "支出を割り勘にすると、ここに誰がいくら未払いか表示されます。";
+"split_people_grouped_header" = "名前ごと";
+"split_people_unnamed_header" = "名前なし（支出ごと）";
+"split_people_total_title" = "未回収の合計";
+"split_people_preview_label" = "リマインドのプレビュー：";
+"split_people_item_subtitle" = "%1$@ · 支出 %2$@";
+"split_filter_empty_open" = "未回収の立替はありません";
+"split_filter_empty_settled" = "回収済みの立替はありません";
+"split_filter_empty_archived" = "アーカイブ済みの立替はありません";
+"split_filter_empty_subtitle" = "他の人と割り勘にした支出がここに表示されます。";
+"split_mark_error_title" = "支出を割り勘にできません";
+"split_mark_error_message" = "この支出はすでに割り勘済みか、保存できませんでした。もう一度お試しください。";

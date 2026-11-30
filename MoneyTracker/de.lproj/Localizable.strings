@@ -764,3 +764,32 @@
 "split_account_delete_impact" = "Enthält %d geteilte Ausgaben und %d Rückzahlungen.";
 "split_reimbursement_linked_to" = "Rückzahlung verknüpft mit „%@“";
 "split_unlink_reimbursement" = "Trennen";
+
+/* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
+"Da rimborsare" = "Zu erstatten";
+"Segna come da rimborsare" = "Als zu erstatten markieren";
+"Per persona" = "Nach Person";
+"Aperti" = "Offen";
+"Saldati" = "Beglichen";
+"Promemoria crediti aperti" = "Erinnerung an offene Beträge";
+"Spento" = "Aus";
+"OK" = "OK";
+"split_reminder_setting_subtitle" = "Eine Mitteilung pro offenem Betrag nach dem gewählten Zeitraum";
+"split_reminder_title" = "Offener Betrag";
+"split_reminder_body" = "„%1$@“: Dir stehen noch %2$@ zu. Erinnerung senden?";
+"split_reminder_body_hidden" = "„%@“: Es ist noch ein Betrag offen.";
+"split_share_multi_reminder" = "Hallo %1$@! Du schuldest mir noch %2$@:\n%3$@\nDanke!";
+"split_share_multi_line" = "• %1$@ (%2$@): %3$@";
+"split_people_empty_title" = "Keine offenen Beträge";
+"split_people_empty_subtitle" = "Wenn du eine Ausgabe teilst, siehst du hier, wer dir was schuldet.";
+"split_people_grouped_header" = "Nach Name gruppiert";
+"split_people_unnamed_header" = "Ohne Namen (pro Ausgabe)";
+"split_people_total_title" = "Offen insgesamt";
+"split_people_preview_label" = "Vorschau der Erinnerung:";
+"split_people_item_subtitle" = "%1$@ · Ausgabe %2$@";
+"split_filter_empty_open" = "Keine offenen Beträge";
+"split_filter_empty_settled" = "Keine beglichenen Beträge";
+"split_filter_empty_archived" = "Keine archivierten Beträge";
+"split_filter_empty_subtitle" = "Mit anderen geteilte Ausgaben erscheinen hier.";
+"split_mark_error_title" = "Ausgabe konnte nicht geteilt werden";
+"split_mark_error_message" = "Die Ausgabe ist bereits geteilt oder konnte nicht gespeichert werden. Versuche es erneut.";

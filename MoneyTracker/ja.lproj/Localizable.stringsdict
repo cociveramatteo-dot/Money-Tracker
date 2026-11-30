@@ -30,5 +30,69 @@
 			<string>%d件の未回収</string>
 		</dict>
 	</dict>
+	<key>split_reminder_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d日</string>
+			<key>other</key>
+			<string>%d日</string>
+		</dict>
+	</dict>
+	<key>split_people_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@people@</string>
+		<key>people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d人</string>
+			<key>other</key>
+			<string>%d人</string>
+		</dict>
+	</dict>
+	<key>split_open_expenses_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@expenses@</string>
+		<key>expenses</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>未回収の支出 %d件</string>
+			<key>other</key>
+			<string>未回収の支出 %d件</string>
+		</dict>
+	</dict>
+	<key>split_person_owes_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$@さんの未払い %2$@（%3$#@expenses@）</string>
+		<key>expenses</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%3$d件の支出</string>
+			<key>other</key>
+			<string>%3$d件の支出</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

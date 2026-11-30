@@ -29,6 +29,8 @@ struct HomeOpenCreditsCard: View {
     let hideBalance: Bool
     let onSelectSplit: (UUID) -> Void
     let onSeeAll: () -> Void
+    /// «Per persona» (§6.6): apre il riepilogo raggruppato per nome.
+    var onShowPeople: () -> Void = {}
 
     @AppStorage("homeOpenCreditsExpanded") private var isExpanded: Bool = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -80,8 +82,25 @@ struct HomeOpenCreditsCard: View {
                     .frame(height: 1)
                     .padding(.horizontal, 14)
 
-                HStack {
-                    Spacer()
+                HStack(spacing: DS.Space.s) {
+                    Button {
+                        haptic(.soft)
+                        onShowPeople()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "person.2.fill")
+                                .scaledFont(size: 12, weight: .semibold)
+                            Text("Per persona")
+                        }
+                        .font(DS.Typo.secondary.weight(.semibold))
+                        .foregroundStyle(DS.accent)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 40)
+                        .background(DS.accentSoft, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("home_openCredits_perPerson")
+                    Spacer(minLength: DS.Space.s)
                     Button {
                         haptic(.soft)
                         onSeeAll()
@@ -99,7 +118,7 @@ struct HomeOpenCreditsCard: View {
                     .accessibilityIdentifier("home_openCredits_seeAll")
                 }
                 .padding(.horizontal, 14)
-                .padding(.vertical, 4)
+                .padding(.vertical, 8)
             }
         }
         .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))

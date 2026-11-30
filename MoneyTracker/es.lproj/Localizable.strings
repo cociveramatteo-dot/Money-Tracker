@@ -764,3 +764,32 @@
 "split_account_delete_impact" = "Contiene %d gastos divididos y %d reembolsos.";
 "split_reimbursement_linked_to" = "Reembolso vinculado a «%@»";
 "split_unlink_reimbursement" = "Desvincular";
+
+/* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
+"Da rimborsare" = "Por reembolsar";
+"Segna come da rimborsare" = "Marcar por reembolsar";
+"Per persona" = "Por persona";
+"Aperti" = "Abiertos";
+"Saldati" = "Saldados";
+"Promemoria crediti aperti" = "Recordatorio de cobros pendientes";
+"Spento" = "Desactivado";
+"OK" = "OK";
+"split_reminder_setting_subtitle" = "Una notificación por cada cobro aún pendiente tras el periodo elegido";
+"split_reminder_title" = "Cobro pendiente";
+"split_reminder_body" = "«%1$@»: aún te deben %2$@. ¿Enviar un recordatorio?";
+"split_reminder_body_hidden" = "«%@»: aún hay un cobro pendiente.";
+"split_share_multi_reminder" = "¡Hola %1$@! Todavía me debes %2$@:\n%3$@\n¡Gracias!";
+"split_share_multi_line" = "• %1$@ (%2$@): %3$@";
+"split_people_empty_title" = "Ningún cobro pendiente";
+"split_people_empty_subtitle" = "Cuando dividas un gasto, aquí verás quién te debe qué.";
+"split_people_grouped_header" = "Agrupados por nombre";
+"split_people_unnamed_header" = "Sin nombre (por gasto)";
+"split_people_total_title" = "Total por cobrar";
+"split_people_preview_label" = "Vista previa del recordatorio:";
+"split_people_item_subtitle" = "%1$@ · gasto %2$@";
+"split_filter_empty_open" = "Ningún cobro pendiente";
+"split_filter_empty_settled" = "Ningún cobro saldado";
+"split_filter_empty_archived" = "Ningún cobro archivado";
+"split_filter_empty_subtitle" = "Los gastos divididos con otros aparecerán aquí.";
+"split_mark_error_title" = "No se pudo dividir el gasto";
+"split_mark_error_message" = "El gasto ya está dividido o no se pudo guardar. Inténtalo de nuevo.";

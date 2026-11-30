@@ -92,6 +92,7 @@ struct SettingsView: View {
     @AppStorage("showFixedExpensesTotal") private var showFixedExpensesTotal: Bool = true
     @AppStorage("showFixedIncomeTotal")   private var showFixedIncomeTotal:   Bool = true
     @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
+    @AppStorage(SplitPreferences.reminderDaysKey) private var splitReminderDays: Int = 0
 
     // Letto una volta: cambia solo se l'utente aggiunge/rimuove Face ID o il codice
     // dispositivo mentre l'app è aperta, caso limite non ricontrollato ad ogni render.
@@ -118,6 +119,38 @@ struct SettingsView: View {
     }
 
     // MARK: - Body
+
+    /// Promemoria crediti aperti (S-80 §6.7–6.8, Q3): Spento · 7 · 14 · 30 giorni. Locale, non sincronizzato.
+    private var splitReminderRow: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Promemoria crediti aperti")
+                    .scaledFont(size: 15)
+                    .foregroundStyle(DS.ink)
+                Text("split_reminder_setting_subtitle")
+                    .scaledFont(size: 11)
+                    .foregroundStyle(DS.smoke)
+            }
+            Spacer()
+            Picker("Promemoria crediti aperti", selection: $splitReminderDays) {
+                Text("Spento").tag(0)
+                ForEach(SplitReminderPlanner.allowedDays, id: \.self) { days in
+                    Text(String.localizedStringWithFormat(
+                        NSLocalizedString("split_reminder_days", comment: "N days"), days
+                    ))
+                    .tag(days)
+                }
+            }
+            .pickerStyle(.menu)
+            .tint(DS.ink)
+            .disabled(!notificationsEnabled)
+            .accessibilityIdentifier("picker_splitReminderDays")
+            .onChange(of: splitReminderDays) { _, days in
+                if days > 0 { SystemNotificationManager.shared.requestPermission() }
+            }
+        }
+        .opacity(notificationsEnabled ? 1 : 0.4)
+    }
 
     var body: some View {
         NavigationStack {
@@ -354,6 +387,8 @@ struct SettingsView: View {
                                 .labelsHidden()
                                 .accessibilityIdentifier("toggle_splitsIncludeInForecast")
                         }
+                        ThinDivider()
+                        splitReminderRow
                     }
 
                     ThinDivider()

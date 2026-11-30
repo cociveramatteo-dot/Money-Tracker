@@ -767,3 +767,32 @@
 "split_account_delete_impact" = "包含 %d 笔分摊支出和 %d 笔还款。";
 "split_reimbursement_linked_to" = "关联到“%@”的还款";
 "split_unlink_reimbursement" = "取消关联";
+
+/* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
+"Da rimborsare" = "待还款";
+"Segna come da rimborsare" = "标记为待还款";
+"Per persona" = "按人员";
+"Aperti" = "未结清";
+"Saldati" = "已结清";
+"Promemoria crediti aperti" = "未收回款项提醒";
+"Spento" = "关闭";
+"OK" = "好";
+"split_reminder_setting_subtitle" = "所选时间过后，每笔未收回款项发送一条通知";
+"split_reminder_title" = "待收回款项";
+"split_reminder_body" = "「%1$@」：还有 %2$@ 未收回。要发送提醒吗？";
+"split_reminder_body_hidden" = "「%@」：仍有待收回款项。";
+"split_share_multi_reminder" = "%1$@ 你好！你还欠我 %2$@：\n%3$@\n谢谢！";
+"split_share_multi_line" = "• %1$@（%2$@）：%3$@";
+"split_people_empty_title" = "没有未收回款项";
+"split_people_empty_subtitle" = "分摊支出后，你可以在这里看到谁欠你多少。";
+"split_people_grouped_header" = "按姓名分组";
+"split_people_unnamed_header" = "未命名（按支出）";
+"split_people_total_title" = "待收回总额";
+"split_people_preview_label" = "提醒预览：";
+"split_people_item_subtitle" = "%1$@ · 支出 %2$@";
+"split_filter_empty_open" = "没有未结清款项";
+"split_filter_empty_settled" = "没有已结清款项";
+"split_filter_empty_archived" = "没有已归档款项";
+"split_filter_empty_subtitle" = "与他人分摊的支出将显示在这里。";
+"split_mark_error_title" = "无法分摊此支出";
+"split_mark_error_message" = "该支出已分摊或无法保存，请重试。";

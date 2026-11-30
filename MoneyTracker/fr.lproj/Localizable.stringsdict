@@ -38,5 +38,69 @@
 			<string>%d crédits ouverts</string>
 		</dict>
 	</dict>
+	<key>split_reminder_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d jour</string>
+			<key>other</key>
+			<string>%d jours</string>
+		</dict>
+	</dict>
+	<key>split_people_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@people@</string>
+		<key>people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d personne</string>
+			<key>other</key>
+			<string>%d personnes</string>
+		</dict>
+	</dict>
+	<key>split_open_expenses_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@expenses@</string>
+		<key>expenses</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d dépense ouverte</string>
+			<key>other</key>
+			<string>%d dépenses ouvertes</string>
+		</dict>
+	</dict>
+	<key>split_person_owes_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$@ te doit %2$@ sur %3$#@expenses@</string>
+		<key>expenses</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%3$d dépense</string>
+			<key>other</key>
+			<string>%3$d dépenses</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

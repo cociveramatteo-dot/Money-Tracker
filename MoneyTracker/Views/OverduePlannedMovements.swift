@@ -20,6 +20,7 @@ enum OverduePlannedMovements {
         case .fisse:      return items.filter { $0.isFixed }
         case .ricorrenti: return items.filter { ruleIDs.contains($0.templateId) }
         case .trasf:      return []
+        case .daRimborsare: return []
         case .uscite:     return items.filter { $0.transactionType == .uscita }
         case .entrate:    return items.filter { $0.transactionType == .entrata }
         }

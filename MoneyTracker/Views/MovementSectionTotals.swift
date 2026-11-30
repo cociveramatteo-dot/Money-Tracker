@@ -80,6 +80,9 @@ struct MovementTotalsBlock: View {
                     FixedTotalTile(title: "Uscite programmate", amount: totals.expenses, color: DS.negative, hidden: hidden)
                     FixedTotalTile(title: "Entrate programmate", amount: totals.income, color: DS.positive, hidden: hidden)
                 }
+            case .daRimborsare:
+                // Il filtro «Da rimborsare» ha la sua barra «Da recuperare» (SplitCreditsFilterView).
+                EmptyView()
             }
         }
         .accessibilityIdentifier("tx_sectionTotals")

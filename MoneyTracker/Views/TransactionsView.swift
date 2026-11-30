@@ -8,6 +8,8 @@ enum TxFilter: String, CaseIterable {
     case trasf      = "Trasf."
     case uscite     = "Uscite"
     case entrate    = "Entrate"
+    /// Spese divise (progetto S-80 §6.2): segmento Aperti · Saldati · Archiviati, senza filtro per mese.
+    case daRimborsare = "Da rimborsare"
 }
 
 struct TransactionsView: View {
@@ -67,6 +69,8 @@ struct TransactionsView: View {
 
     var isSearchActive: Binding<Bool>? = nil
     var isSplitDetailPresented: Binding<Bool>? = nil
+    /// Filtro richiesto da un'altra schermata (Home «Vedi tutti» → «Da rimborsare», S-80 §6.3); consumato e azzerato.
+    var requestedFilter: Binding<TxFilter?>? = nil
 
     @State private var selectedType:   TxFilter = .tutti
     @State private var selectedMonth            = Date()
@@ -83,6 +87,9 @@ struct TransactionsView: View {
     @State private var transferEditing: Transaction? = nil
     @State private var selectedSplitId: UUID? = nil
     @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
+    @State private var creditSegment: SplitCreditSegment = .open
+    @State private var showSplitPeople = false
+    @State private var markingTransaction: Transaction? = nil
 
     // Filtri avanzati — le stringhe importo e il flag date sono persistiti via AppStorage
     @AppStorage("txFilterMin")      private var filterMinAmount:      String = ""
@@ -153,6 +160,8 @@ struct TransactionsView: View {
             // quadrare i due conti), ma non è una spesa/entrata reale — va in Trasf., non qui.
             case .uscite:     if t.transactionType != .uscita  || t.isTransfer { return false }
             case .entrate:    if t.transactionType != .entrata || t.isTransfer { return false }
+            // Mostrato da SplitCreditsFilterView (lista dedicata, senza filtro per mese).
+            case .daRimborsare: return false
             }
             if !selectedCat.isEmpty && t.category != selectedCat { return false }
             if let min = minAmt, t.amount < min { return false }
@@ -228,25 +237,30 @@ struct TransactionsView: View {
                     .focused($searchFocused)
 
                 typeChips
-                secondaryChips
 
-                let currentList = filtered(for: selectedType)
-                let virtual = virtualOccurrences
-                let overdue = overduePlanned
-                if currentList.isEmpty && virtual.isEmpty && overdue.isEmpty {
-                    let queryEmpty = hubSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    EmptyStateView(
-                        icon: queryEmpty ? "tray" : "magnifyingglass",
-                        title: queryEmpty ? "Nessun movimento" : "Nessun risultato",
-                        subtitle: !queryEmpty
-                            ? "Nessun movimento corrisponde alla ricerca."
-                            : selectedType == .ricorrenti
-                                ? "Nessuna serie programmata in questo mese."
-                                : "I movimenti di questo periodo appariranno qui."
-                    )
-                    Spacer()
+                if selectedType == .daRimborsare {
+                    reimbursementsFilter
                 } else {
-                    movementList(currentList, virtual: virtual, overdue: overdue)
+                    secondaryChips
+
+                    let currentList = filtered(for: selectedType)
+                    let virtual = virtualOccurrences
+                    let overdue = overduePlanned
+                    if currentList.isEmpty && virtual.isEmpty && overdue.isEmpty {
+                        let queryEmpty = hubSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        EmptyStateView(
+                            icon: queryEmpty ? "tray" : "magnifyingglass",
+                            title: queryEmpty ? "Nessun movimento" : "Nessun risultato",
+                            subtitle: !queryEmpty
+                                ? "Nessun movimento corrisponde alla ricerca."
+                                : selectedType == .ricorrenti
+                                    ? "Nessuna serie programmata in questo mese."
+                                    : "I movimenti di questo periodo appariranno qui."
+                        )
+                        Spacer()
+                    } else {
+                        movementList(currentList, virtual: virtual, overdue: overdue)
+                    }
                 }
             }
             .background(DS.paper)
@@ -267,9 +281,20 @@ struct TransactionsView: View {
             .navigationDestination(item: $selectedSplitId) { splitId in
                 SplitDetailView(splitId: splitId)
             }
-            .onChange(of: selectedSplitId != nil) { _, active in
+            .navigationDestination(isPresented: $showSplitPeople) {
+                SplitPeopleView(onSelectSplit: { selectedSplitId = $0 })
+            }
+            .onChange(of: selectedSplitId != nil || showSplitPeople) { _, active in
                 isSplitDetailPresented?.wrappedValue = active
             }
+            .onChange(of: requestedFilter?.wrappedValue, initial: true) { _, requested in
+                guard let requested else { return }
+                hubSearchQuery = ""
+                creditSegment = .open
+                selectedType = requested
+                requestedFilter?.wrappedValue = nil
+            }
+            .sheet(item: $markingTransaction) { MarkForReimbursementSheet(transaction: $0) }
             .transferDeleteConfirmation(pending: $transferToDelete, onConfirm: deleteTransactionOrPair)
             .splitDeletionDialogs(
                 pending: $pendingSplitDeletion,
@@ -299,7 +324,11 @@ struct TransactionsView: View {
     // MARK: - Presentation
 
     private var typeChips: some View {
-        TransactionsTypeChips(typeChipHeight: typeChipHeight, selectedType: $selectedType)
+        TransactionsTypeChips(
+            typeChipHeight: typeChipHeight,
+            selectedType: $selectedType,
+            showsReimbursements: !splits.isEmpty
+        )
     }
 
     private var secondaryChips: some View {
@@ -311,6 +340,30 @@ struct TransactionsView: View {
             recentMonths: recentMonths, secondaryChipHeight: secondaryChipHeight,
             activeAdvancedFilterCount: activeAdvancedFilterCount,
             activeFilterSummaryLabel: activeFilterSummaryLabel
+        )
+    }
+
+    /// Filtro «Da rimborsare» (S-80 §6.2, mockup 10): stessi dati dell'indice usato dalle righe.
+    private var reimbursementsFilter: some View {
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: all,
+            currencyCode: currencyCode
+        )
+        let expenseIds = Set(splitIndex.primarySplitIdByExpenseId.keys)
+        let expensesById = Dictionary(
+            all.lazy.filter { expenseIds.contains($0.id) }.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return SplitCreditsFilterView(
+            splitIndex: splitIndex,
+            expensesById: expensesById,
+            query: hubSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines),
+            hideBalance: hideBalance,
+            segment: $creditSegment,
+            onSelectSplit: { selectedSplitId = $0 },
+            onShowPeople: { showSplitPeople = true }
         )
     }
 
@@ -652,6 +705,15 @@ struct TransactionsView: View {
                     Label("Modifica", systemImage: "pencil")
                 }
             }
+            if splitIndex.canMarkForReimbursement(t) {
+                Button {
+                    haptic(.soft)
+                    markingTransaction = t
+                } label: {
+                    Label("Segna come da rimborsare", systemImage: "person.2.fill")
+                }
+                .accessibilityIdentifier("btn_markForReimbursement")
+            }
             RecurrenceContextMenu(transaction: t, rules: rules, onSelect: { recurrenceSelection = $0 }) {
                 haptic(.medium)
                 if t.isTransfer && !t.transferGroupId.isEmpty {
@@ -696,6 +758,16 @@ struct TransactionsView: View {
                         )
                     }
                     .tint(t.isDone ? DS.smoke : DS.accent)
+                }
+                if splitIndex.canMarkForReimbursement(t) {
+                    Button {
+                        haptic(.soft)
+                        markingTransaction = t
+                    } label: {
+                        Label("Segna come da rimborsare", systemImage: "person.2.fill")
+                    }
+                    .tint(DS.planned)
+                    .accessibilityIdentifier("btn_swipeMarkForReimbursement")
                 }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {

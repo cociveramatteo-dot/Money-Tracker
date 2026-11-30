@@ -350,3 +350,33 @@
 "split_account_delete_impact" = "Contiene %d spese divise e %d rimborsi.";
 "split_reimbursement_linked_to" = "Rimborso collegato a «%@»";
 "split_unlink_reimbursement" = "Scollega";
+
+/* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
+"Da rimborsare" = "Da rimborsare";
+"Segna come da rimborsare" = "Segna come da rimborsare";
+"Per persona" = "Per persona";
+"Aperti" = "Aperti";
+"Saldati" = "Saldati";
+"Archiviati" = "Archiviati";
+"Promemoria crediti aperti" = "Promemoria crediti aperti";
+"Spento" = "Spento";
+"OK" = "OK";
+"split_reminder_setting_subtitle" = "Una notifica per ogni credito ancora aperto dopo il periodo scelto";
+"split_reminder_title" = "Credito da recuperare";
+"split_reminder_body" = "«%1$@»: ti devono ancora %2$@. Vuoi mandare un promemoria?";
+"split_reminder_body_hidden" = "«%@»: c'è ancora un credito da recuperare.";
+"split_share_multi_reminder" = "Ciao %1$@! Mi devi ancora %2$@:\n%3$@\nGrazie!";
+"split_share_multi_line" = "• %1$@ (%2$@): %3$@";
+"split_people_empty_title" = "Nessun credito aperto";
+"split_people_empty_subtitle" = "Quando dividi una spesa, qui vedrai chi ti deve cosa.";
+"split_people_grouped_header" = "Raggruppati per nome";
+"split_people_unnamed_header" = "Senza nome (per spesa)";
+"split_people_total_title" = "Totale da recuperare";
+"split_people_preview_label" = "Anteprima promemoria:";
+"split_people_item_subtitle" = "%1$@ · spesa %2$@";
+"split_filter_empty_open" = "Nessun credito aperto";
+"split_filter_empty_settled" = "Nessun credito saldato";
+"split_filter_empty_archived" = "Nessun credito archiviato";
+"split_filter_empty_subtitle" = "Le spese divise con altri appariranno qui.";
+"split_mark_error_title" = "Impossibile dividere la spesa";
+"split_mark_error_message" = "La spesa è già divisa o non può essere salvata. Riprova.";

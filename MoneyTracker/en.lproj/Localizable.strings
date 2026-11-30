@@ -765,3 +765,32 @@
 "split_account_delete_impact" = "Contains %d split expenses and %d reimbursements.";
 "split_reimbursement_linked_to" = "Reimbursement linked to “%@”";
 "split_unlink_reimbursement" = "Unlink";
+
+/* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
+"Da rimborsare" = "To be repaid";
+"Segna come da rimborsare" = "Mark as to be repaid";
+"Per persona" = "By person";
+"Aperti" = "Open";
+"Saldati" = "Settled";
+"Promemoria crediti aperti" = "Open amounts reminder";
+"Spento" = "Off";
+"OK" = "OK";
+"split_reminder_setting_subtitle" = "One notification for each amount still open after the chosen period";
+"split_reminder_title" = "Amount to collect";
+"split_reminder_body" = "“%1$@”: you’re still owed %2$@. Send a reminder?";
+"split_reminder_body_hidden" = "“%@”: there’s still an amount to collect.";
+"split_share_multi_reminder" = "Hi %1$@! You still owe me %2$@:\n%3$@\nThanks!";
+"split_share_multi_line" = "• %1$@ (%2$@): %3$@";
+"split_people_empty_title" = "No open amounts";
+"split_people_empty_subtitle" = "When you split an expense, you’ll see who owes you what here.";
+"split_people_grouped_header" = "Grouped by name";
+"split_people_unnamed_header" = "Unnamed (by expense)";
+"split_people_total_title" = "Total to collect";
+"split_people_preview_label" = "Reminder preview:";
+"split_people_item_subtitle" = "%1$@ · expense %2$@";
+"split_filter_empty_open" = "No open amounts";
+"split_filter_empty_settled" = "No settled amounts";
+"split_filter_empty_archived" = "No archived amounts";
+"split_filter_empty_subtitle" = "Expenses split with others will appear here.";
+"split_mark_error_title" = "Couldn’t split the expense";
+"split_mark_error_message" = "The expense is already split or couldn’t be saved. Try again.";

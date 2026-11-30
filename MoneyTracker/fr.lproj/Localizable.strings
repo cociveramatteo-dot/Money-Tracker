@@ -766,3 +766,32 @@
 "split_account_delete_impact" = "Contient %d dépenses partagées et %d remboursements.";
 "split_reimbursement_linked_to" = "Remboursement lié à « %@ »";
 "split_unlink_reimbursement" = "Dissocier";
+
+/* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
+"Da rimborsare" = "À rembourser";
+"Segna come da rimborsare" = "Marquer à rembourser";
+"Per persona" = "Par personne";
+"Aperti" = "Ouverts";
+"Saldati" = "Soldés";
+"Promemoria crediti aperti" = "Rappel des montants à récupérer";
+"Spento" = "Désactivé";
+"OK" = "OK";
+"split_reminder_setting_subtitle" = "Une notification par montant encore ouvert après la période choisie";
+"split_reminder_title" = "Montant à récupérer";
+"split_reminder_body" = "« %1$@ » : on te doit encore %2$@. Envoyer un rappel ?";
+"split_reminder_body_hidden" = "« %@ » : il reste un montant à récupérer.";
+"split_share_multi_reminder" = "Salut %1$@ ! Tu me dois encore %2$@ :\n%3$@\nMerci !";
+"split_share_multi_line" = "• %1$@ (%2$@) : %3$@";
+"split_people_empty_title" = "Aucun montant ouvert";
+"split_people_empty_subtitle" = "Quand tu partages une dépense, tu verras ici qui te doit quoi.";
+"split_people_grouped_header" = "Regroupés par nom";
+"split_people_unnamed_header" = "Sans nom (par dépense)";
+"split_people_total_title" = "Total à récupérer";
+"split_people_preview_label" = "Aperçu du rappel :";
+"split_people_item_subtitle" = "%1$@ · dépense %2$@";
+"split_filter_empty_open" = "Aucun montant ouvert";
+"split_filter_empty_settled" = "Aucun montant soldé";
+"split_filter_empty_archived" = "Aucun montant archivé";
+"split_filter_empty_subtitle" = "Les dépenses partagées apparaîtront ici.";
+"split_mark_error_title" = "Impossible de partager la dépense";
+"split_mark_error_message" = "La dépense est déjà partagée ou n’a pas pu être enregistrée. Réessaie.";

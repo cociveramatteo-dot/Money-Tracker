@@ -9,6 +9,12 @@ enum SplitPreferences {
     static func includeInForecast(defaults: UserDefaults = .standard) -> Bool {
         defaults.object(forKey: includeInForecastKey) as? Bool ?? true
     }
+
+    /// Giorni del promemoria crediti aperti (§6.7, Q3): 0 = Spento (predefinito); valori non ammessi → 0.
+    static func reminderDays(defaults: UserDefaults = .standard) -> Int {
+        let value = defaults.integer(forKey: reminderDaysKey)
+        return SplitReminderPlanner.isValidReminderDays(value) ? value : 0
+    }
 }
 
 /// Adattatore puro dai modelli SwiftData (`Transaction`, `Split`, `SplitPayment`) alle istantanee
@@ -105,6 +111,10 @@ extension SplitIndex {
 
     func isReimbursement(_ transaction: Transaction) -> Bool {
         isReimbursement(transaction.id)
+    }
+
+    func canMarkForReimbursement(_ transaction: Transaction) -> Bool {
+        canMarkForReimbursement(SplitSnapshotAdapter.snapshot(of: transaction))
     }
 }
 
