@@ -645,7 +645,7 @@
 "di cui %@ da recuperare" = "其中 %@ 待收回";
 "Crediti da recuperare" = "待收回金额";
 "Includi nelle previsioni" = "计入预测";
-"Somma i crediti aperti al saldo atteso e a «A conti fatti»" = "将待收回金额计入预计余额和最终合计";
+"Somma i crediti aperti al saldo atteso e a «A conti fatti»" = "将待收回金额计入预期余额和“净余额”";
 "split_form_type" = "类型";
 "split_type_normal" = "普通";
 "split_type_recurring" = "周期";
@@ -658,12 +658,10 @@
 "split_summary_expense_total" = "支出总额";
 "split_already_received" = "已收取 %@";
 "split_include_me" = "包括我";
-"split_user_remainder" = "你的份额还剩 %@";
+"split_user_remainder" = "余数 %@ 计入你的份额";
 "split_user_not_included" = "你的份额为零";
 "split_user_share_auto" = "你的份额会自动更新";
 "split_people" = "人数";
-"split_people_with_me" = "你 + %d 人";
-"split_people_without_me" = "%d 位参与者";
 "split_per_person" = "每人份额";
 "split_custom_shares" = "自定义份额";
 "split_customized_for_person" = "已按参与者调整";
@@ -686,12 +684,12 @@
 "split_error_sum_exceeds" = "份额总和超过支出金额";
 "split_excess_warning" = "超额 %@ 将计为收入";
 "split_remove_division" = "移除分摊";
-"split_remove_participant_received" = "%@ 已支付 %@。请先删除其退款记录。";
+"split_remove_participant_received" = "%@ 已支付 %@，请先删除其还款记录。";
 "split_save_blocked" = "无法保存：%@";
 "split_remove_confirmation" = "移除此分摊？";
-"split_remove_confirmation_message" = "可将退款保留为普通收入，或与分摊一起删除。";
-"split_keep_reimbursements" = "将退款保留为普通收入";
-"split_delete_reimbursements" = "同时删除退款";
+"split_remove_confirmation_message" = "可将还款保留为普通收入，或与分摊一起删除。";
+"split_keep_reimbursements" = "将还款保留为普通收入";
+"split_delete_reimbursements" = "同时删除还款";
 
 /* S-80o: export e demo delle spese divise */
 "csv.split_role" = "分摊";
@@ -720,7 +718,7 @@
 "Compensato" = "已抵消";
 "Crea conto Contanti" = "创建现金账户";
 "Elimina duplicato" = "删除重复项";
-"Aperto" = "未结清";
+"Aperto" = "已展开";
 "Chiuso" = "已收起";
 "split_row_your_share" = "你的份额 %@";
 "split_received_of" = "已收 %@ / %@";
@@ -730,21 +728,19 @@
 "split_status_open" = "未结清";
 "split_detail_total_expense" = "总支出";
 "split_detail_your_share" = "你的份额";
-"split_detail_people_header" = "参与人 (%d)";
-"split_detail_equal_parts" = "均分 · %d 份";
-"split_detail_custom_parts" = "自定义分摊 · %d 份";
+"split_detail_people_header" = "参与者 (%d)";
 "split_detail_payments_header" = "已记录收款 (%d)";
 "split_detail_swipe_delete" = "滑动删除";
 "split_detail_no_payments" = "暂无收款记录。";
 "split_person_owed_received" = "应收 %@ · 已收 %@";
-"split_payment_income_row" = "收入记录";
-"split_payment_ignored_note" = "关联记录无效或缺失：未计入。";
+"split_payment_income_row" = "收入交易";
+"split_payment_ignored_note" = "关联交易无效或缺失：未计入。";
 "split_payment_excess_badge" = "多收 +%@（计作收入）";
 "split_future_readonly_title" = "只读分摊";
 "split_future_readonly_message" = "此分摊使用较新格式，无法在当前版本中编辑。";
 "split_duplicate_message" = "此支出存在重复的分摊记录（同步冲突）。";
 "split_invalid_message" = "此分摊无效，目前未计入统计。请编辑修复。";
-"split_share_single_reminder" = "你好 %1$@！%3$@ 的「%2$@」还差 %4$@，谢谢！";
+"split_share_single_reminder" = "你好 %1$@！%3$@ 的“%2$@”还差 %4$@，谢谢！";
 "split_payment_context_subtitle" = "%@ · %@（%d 人分摊）";
 "split_payment_remaining_badge" = "剩余 %@";
 "split_payment_amount_label" = "实收金额";
@@ -758,19 +754,18 @@
 "split_payment_cta_with_amount" = "记录收款 · +%@";
 "split_reimbursement_title_format" = "还款 · %@ · %@";
 "split_delete_expense_title" = "删除分摊支出？";
-"split_delete_expense_message" = "该支出已有收款记录，请选择如何处理关联的收入记录。";
+"split_delete_expense_message" = "该支出已有收款记录，请选择如何处理关联的收入交易。";
 "split_delete_reimbursement_title" = "删除还款记录？";
-"split_delete_reimbursement_message" = "这是 %@ 为「%@」支付的还款：待收回金额将恢复为 %@。";
+"split_delete_reimbursement_message" = "这是 %@ 为“%@”支付的还款：待收回金额将恢复为 %@。";
 "split_delete_payment_title" = "删除此笔收款？";
 "split_delete_offset_message" = "将移除该抵消记录，待收回金额将自动更新。";
-"split_delete_money_payment_message" = "将同时删除此笔收款及账户中关联的收入记录。";
-"split_account_delete_impact" = "包含 %d 笔分摊支出和 %d 笔还款。";
+"split_delete_money_payment_message" = "将同时删除此笔收款及账户中关联的收入交易。";
 "split_reimbursement_linked_to" = "关联到“%@”的还款";
 "split_unlink_reimbursement" = "取消关联";
 
 /* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
-"Da rimborsare" = "待还款";
-"Segna come da rimborsare" = "标记为待还款";
+"Da rimborsare" = "待收回";
+"Segna come da rimborsare" = "标记为待收回";
 "Per persona" = "按人员";
 "Aperti" = "未结清";
 "Saldati" = "已结清";
@@ -779,11 +774,11 @@
 "OK" = "好";
 "split_reminder_setting_subtitle" = "所选时间过后，每笔未收回款项发送一条通知";
 "split_reminder_title" = "待收回款项";
-"split_reminder_body" = "「%1$@」：还有 %2$@ 未收回。要发送提醒吗？";
-"split_reminder_body_hidden" = "「%@」：仍有待收回款项。";
+"split_reminder_body" = "“%1$@”：还有 %2$@ 未收回。要发送提醒吗？";
+"split_reminder_body_hidden" = "“%@”：仍有待收回款项。";
 "split_share_multi_reminder" = "%1$@ 你好！你还欠我 %2$@：\n%3$@\n谢谢！";
 "split_share_multi_line" = "• %1$@（%2$@）：%3$@";
-"split_people_empty_title" = "没有未收回款项";
+"split_people_empty_title" = "没有未结清款项";
 "split_people_empty_subtitle" = "分摊支出后，你可以在这里看到谁欠你多少。";
 "split_people_grouped_header" = "按姓名分组";
 "split_people_unnamed_header" = "未命名（按支出）";

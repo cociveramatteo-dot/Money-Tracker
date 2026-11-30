@@ -593,7 +593,7 @@
     <string name="di_cui_da_recuperare">de los cuales %s por cobrar</string>
     <string name="crediti_da_recuperare" formatted="false">Créditos por cobrar</string>
     <string name="includi_nelle_previsioni" formatted="false">Incluir en las previsiones</string>
-    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">Suma los créditos abiertos al saldo previsto y al total neto</string>
+    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">Suma los créditos abiertos al saldo previsto y al «Saldo neto»</string>
     <!-- S-80o: export e demo delle spese divise -->
     <string name="csv_split_role" formatted="false">División</string>
     <string name="csv_personal_share" formatted="false">Tu parte</string>
@@ -608,21 +608,19 @@
     <string name="split_form_type" formatted="false">TIPO</string>
     <string name="split_type_normal" formatted="false">Normal</string>
     <string name="split_type_recurring" formatted="false">Recurrente</string>
-    <string name="split_type_split" formatted="false">Compartido</string>
-    <string name="split_locked_type_explanation" formatted="false">Con reembolsos registrados, el gasto sigue compartido. Elige abajo cómo quitarlo.</string>
-    <string name="split_recurring_not_supported" formatted="false">Los gastos recurrentes no se pueden compartir.</string>
+    <string name="split_type_split" formatted="false">Dividido</string>
+    <string name="split_locked_type_explanation" formatted="false">Con reembolsos registrados, el gasto sigue dividido. Elige abajo cómo quitarlo.</string>
+    <string name="split_recurring_not_supported" formatted="false">Los gastos recurrentes no se pueden dividir.</string>
     <string name="split_summary_receivable" formatted="false">POR COBRAR</string>
-    <string name="split_summary_exceeds" formatted="false">LAS CUOTAS SUPERAN EL GASTO</string>
+    <string name="split_summary_exceeds" formatted="false">LAS PARTES SUPERAN EL GASTO</string>
     <string name="split_summary_effective" formatted="false">Tu parte real</string>
     <string name="split_summary_expense_total" formatted="false">Gasto total</string>
     <string name="split_already_received">Ya recibido %s</string>
     <string name="split_include_me" formatted="false">Incluirme</string>
-    <string name="split_user_remainder">Quedan %s de tu parte</string>
+    <string name="split_user_remainder">Resto de %s en tu parte</string>
     <string name="split_user_not_included" formatted="false">Tu parte es cero</string>
     <string name="split_user_share_auto" formatted="false">Tu parte se actualiza automáticamente</string>
     <string name="split_people" formatted="false">Personas</string>
-    <string name="split_people_with_me">Tú + %d más</string>
-    <string name="split_people_without_me">%d participantes</string>
     <string name="split_per_person" formatted="false">Parte por persona</string>
     <string name="split_custom_shares" formatted="false">Partes personalizadas</string>
     <string name="split_customized_for_person" formatted="false">Modificada para cada persona</string>
@@ -659,14 +657,12 @@
     <string name="split_detail_total_expense" formatted="false">Gasto total</string>
     <string name="split_detail_your_share" formatted="false">Tu parte</string>
     <string name="split_detail_people_header">Personas (%d)</string>
-    <string name="split_detail_equal_parts">Partes iguales · %d cuotas</string>
-    <string name="split_detail_custom_parts">Cuotas personalizadas · %d cuotas</string>
     <string name="split_detail_payments_header">Cobros registrados (%d)</string>
     <string name="split_detail_swipe_delete" formatted="false">Desliza para eliminar</string>
     <string name="split_detail_no_payments" formatted="false">Ningún cobro registrado.</string>
-    <string name="split_person_owed_received">Debido %1$s · Recibido %2$s</string>
+    <string name="split_person_owed_received">Adeudado %1$s · Recibido %2$s</string>
     <string name="split_payment_income_row" formatted="false">Movimiento de ingreso</string>
-    <string name="split_payment_ignored_note" formatted="false">Movimiento no válido o ausente: no contabilizado.</string>
+    <string name="split_payment_ignored_note" formatted="false">Movimiento no válido o no encontrado: no contabilizado.</string>
     <string name="split_payment_excess_badge">Excedente +%s (ingreso)</string>
     <string name="split_future_readonly_title" formatted="false">División en solo lectura</string>
     <string name="split_future_readonly_message" formatted="false">Esta división usa un formato más reciente y no se puede editar en esta versión.</string>
@@ -676,7 +672,7 @@
     <string name="split_payment_context_subtitle">%1$s · %2$s entre %3$d</string>
     <string name="split_payment_remaining_badge">Restante %s</string>
     <string name="split_payment_amount_label" formatted="false">Importe recibido</string>
-    <string name="split_payment_owed_hint">debido %s</string>
+    <string name="split_payment_owed_hint">adeudado %s</string>
     <string name="split_offset_exceeds_remaining">Un cobro compensado no puede superar el restante (%s).</string>
     <string name="split_payment_excess_warning">%1$s aún debe %2$s: los %3$s adicionales contarán como ingreso en estadísticas.</string>
     <string name="split_payment_account_label" formatted="false">Cuenta de abono</string>
@@ -692,7 +688,7 @@
     <string name="split_delete_payment_title" formatted="false">¿Eliminar este cobro?</string>
     <string name="split_delete_offset_message" formatted="false">Se eliminará la compensación y el crédito se actualizará automáticamente.</string>
     <string name="split_delete_money_payment_message" formatted="false">Se eliminarán tanto el cobro como el movimiento de ingreso vinculado en la cuenta.</string>
-    <string name="split_account_delete_impact">Contiene %1$d gastos divididos y %2$d reembolsos.</string>
+    <string name="split_account_delete_impact">Contiene %1$s y %2$s.</string>
     <string name="split_reimbursement_linked_to">Reembolso vinculado a «%s»</string>
     <string name="split_unlink_reimbursement" formatted="false">Desvincular</string>
     <string name="split_reminder_setting_subtitle" formatted="false">Una notificación por cada cobro aún pendiente tras el periodo elegido</string>
@@ -714,7 +710,7 @@
     <string name="split_filter_empty_subtitle" formatted="false">Los gastos divididos con otros aparecerán aquí.</string>
     <string name="split_mark_error_title" formatted="false">No se pudo dividir el gasto</string>
     <string name="split_mark_error_message" formatted="false">El gasto ya está dividido o no se pudo guardar. Inténtalo de nuevo.</string>
-    <string name="split_to_recover" formatted="false">Por recuperar</string>
+    <string name="split_to_recover" formatted="false">Por cobrar</string>
     <string name="split_detail_title" formatted="false">Detalle del crédito</string>
     <string name="split_needs_fixing" formatted="false">Por corregir</string>
     <string name="split_settled" formatted="false">Saldado</string>
@@ -734,7 +730,7 @@
     <string name="split_state_open" formatted="false">Abierto</string>
     <string name="split_state_closed" formatted="false">Cerrado</string>
     <string name="split_to_reimburse" formatted="false">Por reembolsar</string>
-    <string name="split_mark_for_reimbursement" formatted="false">Marcar por reembolsar</string>
+    <string name="split_mark_for_reimbursement" formatted="false">Marcar para reembolso</string>
     <string name="split_per_person_summary" formatted="false">Por persona</string>
     <string name="split_segment_open" formatted="false">Abiertos</string>
     <string name="split_segment_settled" formatted="false">Saldados</string>
@@ -744,23 +740,58 @@
     <string name="split_ok" formatted="false">OK</string>
     <plurals name="split_open_credits_count">
         <item quantity="one">%d crédito abierto</item>
+        <item quantity="many">%d créditos abiertos</item>
         <item quantity="other">%d créditos abiertos</item>
     </plurals>
     <plurals name="split_reminder_days">
         <item quantity="one">%d día</item>
+        <item quantity="many">%d días</item>
         <item quantity="other">%d días</item>
     </plurals>
     <plurals name="split_people_count">
         <item quantity="one">%d persona</item>
+        <item quantity="many">%d personas</item>
         <item quantity="other">%d personas</item>
     </plurals>
     <plurals name="split_open_expenses_count">
         <item quantity="one">%d gasto abierto</item>
+        <item quantity="many">%d gastos abiertos</item>
         <item quantity="other">%d gastos abiertos</item>
+    </plurals>
+    <plurals name="split_people_with_me">
+        <item quantity="one">Tú + %d persona más</item>
+        <item quantity="many">Tú + %d personas más</item>
+        <item quantity="other">Tú + %d personas más</item>
+    </plurals>
+    <plurals name="split_people_without_me">
+        <item quantity="one">%d participante</item>
+        <item quantity="many">%d participantes</item>
+        <item quantity="other">%d participantes</item>
+    </plurals>
+    <plurals name="split_detail_equal_parts">
+        <item quantity="one">Partes iguales · %d parte</item>
+        <item quantity="many">Partes iguales · %d partes</item>
+        <item quantity="other">Partes iguales · %d partes</item>
+    </plurals>
+    <plurals name="split_detail_custom_parts">
+        <item quantity="one">Partes personalizadas · %d parte</item>
+        <item quantity="many">Partes personalizadas · %d partes</item>
+        <item quantity="other">Partes personalizadas · %d partes</item>
     </plurals>
     <plurals name="split_person_owes_count">
         <item quantity="one">%1$s te debe %2$s en %3$d gasto</item>
+        <item quantity="many">%1$s te debe %2$s en %3$d gastos</item>
         <item quantity="other">%1$s te debe %2$s en %3$d gastos</item>
+    </plurals>
+    <plurals name="split_account_delete_splits_count">
+        <item quantity="one">%d gasto dividido</item>
+        <item quantity="many">%d gastos divididos</item>
+        <item quantity="other">%d gastos divididos</item>
+    </plurals>
+    <plurals name="split_account_delete_reimbursements_count">
+        <item quantity="one">%d reembolso</item>
+        <item quantity="many">%d reembolsos</item>
+        <item quantity="other">%d reembolsos</item>
     </plurals>
     <string name="split_edit_transaction" formatted="false">Editar movimiento</string>
 </resources>

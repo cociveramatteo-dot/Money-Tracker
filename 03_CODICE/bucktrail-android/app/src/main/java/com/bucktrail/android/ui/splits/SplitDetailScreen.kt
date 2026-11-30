@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -249,9 +250,9 @@ fun SplitDetailScreen(
             if (result.isValid && result.participants.isNotEmpty()) {
                 val totalParts = result.participants.count() + if (split.includeMe) 1 else 0
                 val modeLabel = if (split.mode == SplitLimits.MODE_EQUAL) {
-                    stringResource(R.string.split_detail_equal_parts, totalParts)
+                    pluralStringResource(R.plurals.split_detail_equal_parts, totalParts, totalParts)
                 } else {
-                    stringResource(R.string.split_detail_custom_parts, totalParts)
+                    pluralStringResource(R.plurals.split_detail_custom_parts, totalParts, totalParts)
                 }
                 val peopleHeader = stringResource(R.string.split_detail_people_header, result.participants.size)
                 Spacer(Modifier.height(4.dp))

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -189,7 +190,17 @@ fun AccountsScreen(
             )
         }
         val impactMessage = if (impact.hasSplitImpact) {
-            stringResource(R.string.split_account_delete_impact, impact.splitExpenseCount, impact.reimbursementCount)
+            val splitsText = pluralStringResource(
+                R.plurals.split_account_delete_splits_count,
+                impact.splitExpenseCount,
+                impact.splitExpenseCount,
+            )
+            val reimbText = pluralStringResource(
+                R.plurals.split_account_delete_reimbursements_count,
+                impact.reimbursementCount,
+                impact.reimbursementCount,
+            )
+            stringResource(R.string.split_account_delete_impact, splitsText, reimbText)
         } else null
         BtAlert(
             title = stringResource(R.string.eliminare, acc.name),

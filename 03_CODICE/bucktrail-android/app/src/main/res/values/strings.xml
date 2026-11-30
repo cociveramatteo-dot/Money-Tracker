@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- GENERATO da scripts/ios-strings-to-android.py: non modificare a mano -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
     <string name="app_name" translatable="false">Bucktrail</string>
     <string name="s_2f_per_salvato">%1$.2f per %2$s — salvato!</string>
     <string name="lld_movimenti_pianificati">%d movimenti pianificati</string>
@@ -622,8 +622,6 @@
     <string name="split_user_not_included" formatted="false">La tua quota è zero</string>
     <string name="split_user_share_auto" formatted="false">La tua parte si aggiorna in automatico</string>
     <string name="split_people" formatted="false">Persone</string>
-    <string name="split_people_with_me">Tu + %d altri partecipanti</string>
-    <string name="split_people_without_me">%d partecipanti</string>
     <string name="split_per_person" formatted="false">Quota a testa</string>
     <string name="split_custom_shares" formatted="false">Quote personalizzate</string>
     <string name="split_customized_for_person" formatted="false">Modificata per singolo partecipante</string>
@@ -660,8 +658,6 @@
     <string name="split_detail_total_expense" formatted="false">Totale spesa</string>
     <string name="split_detail_your_share" formatted="false">Tua quota</string>
     <string name="split_detail_people_header">Persone (%d)</string>
-    <string name="split_detail_equal_parts">Parti uguali · %d quote</string>
-    <string name="split_detail_custom_parts">Quote personalizzate · %d quote</string>
     <string name="split_detail_payments_header">Incassi registrati (%d)</string>
     <string name="split_detail_swipe_delete" formatted="false">Scorri per eliminare</string>
     <string name="split_detail_no_payments" formatted="false">Nessun incasso registrato.</string>
@@ -693,7 +689,7 @@
     <string name="split_delete_payment_title" formatted="false">Eliminare questo incasso?</string>
     <string name="split_delete_offset_message" formatted="false">La compensazione verrà rimossa e il credito si aggiornerà automaticamente.</string>
     <string name="split_delete_money_payment_message" formatted="false">Verranno eliminati sia l\'incasso sia il movimento di entrata collegato sul conto.</string>
-    <string name="split_account_delete_impact">Contiene %1$d spese divise e %2$d rimborsi.</string>
+    <string name="split_account_delete_impact">Contiene %1$s e %2$s.</string>
     <string name="split_reimbursement_linked_to">Rimborso collegato a «%s»</string>
     <string name="split_unlink_reimbursement" formatted="false">Scollega</string>
     <string name="split_reminder_setting_subtitle" formatted="false">Una notifica per ogni credito ancora aperto dopo il periodo scelto</string>
@@ -745,23 +741,58 @@
     <string name="split_ok" formatted="false">OK</string>
     <plurals name="split_open_credits_count">
         <item quantity="one">%d credito aperto</item>
+        <item quantity="many">%d crediti aperti</item>
         <item quantity="other">%d crediti aperti</item>
     </plurals>
     <plurals name="split_reminder_days">
         <item quantity="one">%d giorno</item>
+        <item quantity="many">%d giorni</item>
         <item quantity="other">%d giorni</item>
     </plurals>
     <plurals name="split_people_count">
         <item quantity="one">%d persona</item>
+        <item quantity="many">%d persone</item>
         <item quantity="other">%d persone</item>
     </plurals>
     <plurals name="split_open_expenses_count">
         <item quantity="one">%d spesa aperta</item>
+        <item quantity="many">%d spese aperte</item>
         <item quantity="other">%d spese aperte</item>
+    </plurals>
+    <plurals name="split_people_with_me">
+        <item quantity="one">Tu + %d altro partecipante</item>
+        <item quantity="many">Tu + %d altri partecipanti</item>
+        <item quantity="other">Tu + %d altri partecipanti</item>
+    </plurals>
+    <plurals name="split_people_without_me">
+        <item quantity="one">%d partecipante</item>
+        <item quantity="many">%d partecipanti</item>
+        <item quantity="other">%d partecipanti</item>
+    </plurals>
+    <plurals name="split_detail_equal_parts">
+        <item quantity="one">Parti uguali · %d quota</item>
+        <item quantity="many">Parti uguali · %d quote</item>
+        <item quantity="other">Parti uguali · %d quote</item>
+    </plurals>
+    <plurals name="split_detail_custom_parts">
+        <item quantity="one">Quote personalizzate · %d quota</item>
+        <item quantity="many">Quote personalizzate · %d quote</item>
+        <item quantity="other">Quote personalizzate · %d quote</item>
     </plurals>
     <plurals name="split_person_owes_count">
         <item quantity="one">%1$s ti deve %2$s su %3$d spesa</item>
+        <item quantity="many">%1$s ti deve %2$s su %3$d spese</item>
         <item quantity="other">%1$s ti deve %2$s su %3$d spese</item>
+    </plurals>
+    <plurals name="split_account_delete_splits_count">
+        <item quantity="one">%d spesa divisa</item>
+        <item quantity="many">%d spese divise</item>
+        <item quantity="other">%d spese divise</item>
+    </plurals>
+    <plurals name="split_account_delete_reimbursements_count">
+        <item quantity="one">%d rimborso</item>
+        <item quantity="many">%d rimborsi</item>
+        <item quantity="other">%d rimborsi</item>
     </plurals>
     <string name="split_edit_transaction" formatted="false">Modifica movimento</string>
 </resources>
