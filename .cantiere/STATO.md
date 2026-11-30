@@ -52,7 +52,6 @@ Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unit
 **Mappa reparti (2026-11-30 03:40, dopo il checkpoint notturno):**
 | Cartella | Ramo | Task | Esecutore | Stato |
 |---|---|---|---|---|
-| `../MoneyTracker-s80k` | `feature-split-s80k` | S-80k (48d1345) | Claude Code (operaio → collaudatore) | collaudo + 3 UI test rossi in corso |
 | `../MoneyTracker-s71s1` | `feature-import-s71s1` (da feature-import ff9db99) | S-71s1 import iOS lineare | Claude Code (operaio) | in corso |
 Modo di lavoro deciso da Matteo (2026-11-30): solo 2 sessioni (capocantiere + 1 agy). Finite le mie, controllo agy ogni tanto (file `../MoneyTracker-s71e2/.cantiere/tmp/AGY-FATTO.md`), poi riunione e lancio il task successivo.
 Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).

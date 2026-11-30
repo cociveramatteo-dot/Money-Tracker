@@ -348,3 +348,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-30 03:31 | == CHECKPOINT (veloce) | | notte: riunione completa, pulizia, pagella 91, grafo aggiornato | |
 | 2026-11-30 04:21 | capocantiere (Claude Code · Sonnet) | S-71s | stress test collaudatore 16cba73 unito su feature-import (2 bug corretti, test stress); Commissione 7/7/8/4/7/9: aperti S-71s1..s5 (s2b, s3 per Matteo) | S-71s2 all'operaio |
 | 2026-11-30 05:11 | capocantiere (Claude Code · Sonnet) | S-71s2, S-80k | S-71s2 collaudato e unito (ff9db99); S-80k fatto (48d1345, unit 339, 3 UI split rossi preesistenti) → collaudo; limite crediti raggiunto e ripreso alle 05:11; launchd 05:00 fallito (TCC Scrivania), script spostato | S-71s1 all'operaio |
+| 2026-11-30 05:47 | capocantiere (Claude Code · Sonnet) | S-80k | collaudo OK con note (46fa17d): 3 UI split rossi risolti (1 bug app accessibilità), UI split 17/17; unito su feature-split e push; nuovo S-80k1 | S-71s1 in collaudo |
