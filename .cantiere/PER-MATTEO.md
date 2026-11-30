@@ -16,7 +16,7 @@ L'import è pronto: Commissione 10/10, tutti i test verdi. Serve una prova tua s
 ### ▶️ Lancia Antigravity per S-80p + S-80n1 (traduzioni spese divise + pulizia stringhe Android, ~2–3 h)
 📍 Terminale, nuova scheda (o la stessa di prima, dopo aver chiuso agy). ▶️ Incolla:
 ```
-cd /Users/matteo/Desktop/APP/MoneyTracker-s80p && agy --dangerously-skip-permissions -i "$(cat .cantiere/tmp/prompt-s80p.md)"
+cd /Users/matteo/Desktop/APP/MoneyTracker-s80p1 && agy --dangerously-skip-permissions -i "$(cat .cantiere/tmp/prompt-s80p1.md)"
 ```
 ↩️ Quando finisce, incolla il suo cartellino al capocantiere.
 
