@@ -5,6 +5,17 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### 🌙 Decisioni dalla notte 2026-11-30 (rispondi al capocantiere, anche tutte insieme)
+📍 Chat con Claude Code nel cantiere. ▶️ Scrivi le risposte, per esempio: «o1 sì, o3 sì, limite 50k, s3 sì, ripiego sì, Riapri no, f3 no». ↩️ Niente altro: unisco e preparo i task.
+1. **S-80o1** unire i container di test isolati? Tocca 27 test esistenti solo nella creazione dei dati. Consiglio: **sì** (test iOS stabili).
+2. **S-80o3** unire la correzione preventiva della sync iOS (crash non riprodotto nell'app)? Consiglio: **sì**, rischio basso.
+3. **S-71s2b** limite righe dell'import: oggi 200.000, irraggiungibile. Consiglio: **~50.000** con messaggio chiaro.
+4. **S-71s3** ok a toccare la sync Android per non perdere modifiche se l'app viene chiusa subito dopo un import? Consiglio: **sì** (30 min).
+5. **S-71s7** un movimento senza conto nel file va sul conto di ripiego anche con «Aggiungi»: va bene così? Consiglio: **sì**.
+6. **«Riapri»** su persona saldata con incassi veri (S-80j): oggi nascosto (si riapre togliendo l'incasso). Consiglio: **lasciare così**.
+7. **S-80f3** guardie extra sulla sync delle spese divise (facoltativo). Consiglio: **dopo il lancio**.
+8. **Screenshot social:** la demo ora ha due spese divise → novembre −53,32 €, ottobre −120 €, 2 righe di rimborso. Rifai gli screenshot che mostrano quelle cifre.
+
 ### ⏸️ Scheda 1 (MoneyTracker-split): quando finisce S-80g
 📍 Scheda 1 del Terminale. ▶️ Incolla il cartellino di S-80g al capocantiere, poi nella scheda 1 il prompt S-80c1 (lo trovi in `.cantiere/CHECKPOINT.md` → «Siamo qui», te lo ridà il capocantiere). ↩️ Il cartellino di S-80c1.
 

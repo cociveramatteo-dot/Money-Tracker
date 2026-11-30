@@ -1,14 +1,14 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-11-30 03:31 · **Tag:** `checkpoint-2026-11-30-0331` · **Ramo:** `feature-import` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE notturno (ultimo completo: 2026-11-28 12:06)
+**Data:** 2026-11-30 07:18 · **Tag:** `checkpoint-2026-11-30-0718` · **Ramo:** `feature-import` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE di fine notte (ultimo completo: 2026-11-28 12:06 — il prossimo va fatto completo)
 
 ## Siamo qui
 
-- **Notte 2026-11-30, in autonomia (Matteo torna ~09:00).** Dopo la chiusura improvvisa delle 01:16 i lavori a metà sono stati salvati come WIP e chiusi: nulla perso.
-- **Reparti:** nessuna cartella clonata aperta (solo la principale). Ripartenza automatica launchd 05:00/07:00 attiva (da rimuovere al ritorno di Matteo, comando in STATO).
-- **Ramo `feature-split` (S-80 spese divise, su GitHub):** uniti S-80e sync iOS, S-80f sync Android, S-80f1/f2 (23514 solo vault + test parità), S-80o export/demo, S-80i1/j1/j2 (Antigravity). Android verde; iOS: la suite d'insieme crasha solo per test in parallelo su container condivisi (vedi S-80o1).
-- **Rami in attesa di Matteo (su GitHub, NON uniti):** `feature-split-s80o1` (container di test isolati, tocca 27 test esistenti solo nella costruzione) e `feature-split-s80o3` (copia a valori in SyncService prima degli await, preventiva: crash non riproducibile in app). Con entrambi: iOS 329/329 verde 2 volte.
-- **Ramo `feature-import` (S-71 import, questa cartella):** uniti S-71e2 applicatore Android + S-71f UI Android (collaudo con 2 correzioni, 431/431, UI test 4/4). Prossimo S-71s stress test.
+- **Fine notte 2026-11-30 (autonomia, Matteo torna ~09:00).** Tutto unito, verificato e su GitHub. Nessuna cartella clonata, nessun turno aperto.
+- **`feature-split` (S-80 spese divise):** fatti S-80a…k, S-80o, S-80e/f (sync) + rifiniture (f1, f2, k1, j3). Verifica d'insieme: iOS 346/346 (test in serie), Android verde. Restano S-80n (Android UI, 12 h → Antigravity), S-80p (traduzioni), S-80s (stress + Commissione), S-80r (prova reale Matteo).
+- **`feature-import` (S-71 import):** fatti S-71a…f, S-71s (stress) con s1, s1b, s2, s4, s5, s6. Verifica: iOS 355/355, Android verde. Restano S-71s2c (solo se il limite righe resta 200k), S-71r (prova reale Matteo), poi Commissione 10/10 e merge su main con l'ok di Matteo.
+- **In attesa di Matteo:** rami `feature-split-s80o1` e `feature-split-s80o3`; decisioni S-71s2b (limite righe), S-71s3 (sync Android durevole), S-71s7 (conto di ripiego), «Riapri» persona saldata (S-80j), S-80f3 (guardie sync).
+- **Nota test iOS:** la suite completa in parallelo può crashare (container in memoria condivisi): finché S-80o1 non è unito, usare `-parallel-testing-enabled NO`.
 
 ## Fatto dall'ultimo checkpoint (00:59)
 
@@ -29,10 +29,10 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟡 | Android verde (feature-split e import). iOS feature-split: verde 329/329 ×2 solo con S-80o1; senza, crash noto dei test in parallelo |
+| Build / test / lint | 🟢 | feature-split iOS 346/346 + Android verde; feature-import iOS 355/355 + Android verde (07:17, test in serie) |
 | Guardiano notturno | 🟡 | non riletto stanotte |
-| Pagella (misurata) | 🟡 | 91/100, invariata (sito: velocità 56, lingue 48) |
-| Ordine e spazio | 🟡 | magazzino.py invariato; puliti build Android (175 MB), cache, 6 simulatori, rami uniti; screenshot vecchi (s73f/g, s80i-collaudo) spostati in magazzino `02_RISORSE/lavorate/screenshot-collaudi/` |
+| Pagella (misurata) | 🟡 | 91/100 invariata (sito: velocità 56, lingue 48) |
+| Ordine e spazio | 🟡 | nessuna cartella clonata, simulatori di lavoro e build Android rimossi; magazzino.py invariato |
 | Grafo | 🟢 | `graphify update .` eseguito |
 | Notebook | 🟢 | allineato |
 
@@ -55,10 +55,10 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 ## Domani si riparte così
 
-1. «riprendiamo». Togliere la ripartenza automatica (comando in STATO) e leggere il cartellino finale in CONSEGNA.
-2. Decisioni di Matteo: unire S-80o1 (consigliato) e S-80o3 (preventivo); «Riapri» su persona saldata con incassi veri (S-80j); S-80f3 guardie sync (facoltativo).
-3. Dopo le decisioni: suite d'insieme iOS verde su feature-split, poi S-80k (iOS filtro, per persona, notifiche) → Antigravity; S-71s stress test import → collaudatore.
-4. Demo v7 cambia le cifre di novembre/ottobre: rifare gli screenshot social che le mostrano.
+1. «riprendiamo» → leggere CONSEGNA e le decisioni in PER-MATTEO.
+2. Dopo le decisioni: unire S-80o1 (se sì) e S-80o3 (se sì) su feature-split.
+3. S-80n Android UI spese divise → Antigravity (prompt dal capocantiere, worktree da feature-split).
+4. S-71r prova reale import (Matteo), poi Commissione S-71 e merge su main con il suo ok. Prossimo checkpoint: COMPLETO.
 
 ## Cose che deve fare Matteo
 

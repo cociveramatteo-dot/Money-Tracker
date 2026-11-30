@@ -354,3 +354,5 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-30 06:19 | capocantiere (Claude Code · Sonnet) | S-80k1 | rifiniture filtro e promemoria (610f625), unito su feature-split e push; UI test instabile annotato S-80k2 | |
 | 2026-11-30 06:22 | capocantiere (Claude Code · Sonnet) | S-71s4/s5 | collaudo OK (race corretta, 4baf111), unito su feature-import; nuovo S-71s4b | S-71s1b + S-71s4b all'operaio |
 | 2026-11-30 06:39 | capocantiere (Claude Code · Sonnet) | S-71s1b/s4b | collaudo OK, unito su feature-import (Annulla Sostituisci 20k 4,07 s) | S-80j3 all'operaio |
+| 2026-11-30 07:18 | capocantiere (Claude Code · Sonnet) | notte in autonomia | S-80j3 unito; verifica finale: split iOS 346/346 + Android ok, import iOS 355/355 + Android ok; ripartenza launchd rimossa; 8 decisioni in PER-MATTEO | S-80n → Antigravity dopo le decisioni |
+| 2026-11-30 07:18 | == CHECKPOINT (veloce) | | fine notte: tutto unito e verificato, pagella 91, grafo aggiornato | |
