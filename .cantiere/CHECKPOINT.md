@@ -4,9 +4,11 @@
 
 ## Siamo qui
 
-- Sentiero completo, collaudato e **unito su `main`** (S-73h/j chiusi). Si lavora da `main`, un ramo nuovo per ogni funzione.
-- L'architetto ha scritto i progetti di 3 funzioni nuove (commit d2746d0), **in attesa delle risposte di Matteo**: S-71 Import (`.cantiere/progetto-s71-import.md`, ~40 h), S-81 Valute estere (`progetto-s81-valute.md`, ~45 h), S-82 Archivio con allegati sincronizzati (`progetto-s82-archivio.md`, ~105 h + fase C ~19 h). Ordine consigliato in DECISIONI 2026-11-29: S-71 → S-80 → S-81 → S-82 → S-60 (banca rinviata da Matteo); una versione di schema per funzione, solo additiva.
-- Pulizia fatta: build Android cancellate (~350 MB). Voci PER-MATTEO chiuse: NotebookLM, TikTok, Android aggiornata; SC-2 tolto su richiesta.
+- **2026-11-30 23:07 (veloce).** Cartella principale sul ramo `feature-split`.
+- **main = 87ca784**: Sentiero + Bucktrail (S-87, collaudato) + traduzioni S-87t + **Import/Export S-71** (riunito, iOS 372/0, Android 456/0), pushato.
+- **S-88** (spese divise nel backup v2 + riunione di feature-split): FATTO in `../MoneyTracker-s88`, ramo `s88-split-v2` (93f1af4, 7122bf1, ed72c30, 917c84d), iOS 487/0, Android 545/0. Da collaudare.
+- Versione di prova per Matteo: `../MoneyTracker-prova` (ramo `prova-tutto` @7122bf1) + APK `Il mio Drive/Bucktrail-APK/bucktrail-tutto-2026-11-30.apk`. Niente Sostituisci/Annulla sui dati veri.
+- Matteo ha provato import (S-71r) e spese divise (S-80r): ok. Roadmap di lancio decisa (DECISIONI 2026-11-30): S-88 → S-89 login Apple/Google → S-92 prova 7 gg + 4,99 € → S-83 notifiche banca → S-91 tour demo → S-90 stress test totale. Dopo il lancio: S-82 scontrini, S-81 valute.
 
 ## Fatto dall'ultimo checkpoint (00:59)
 
@@ -27,13 +29,12 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟢 | Nessun codice cambiato dopo l'ultima prova (iOS 267/267, Android 370/370 al 28/11) |
-| Guardiano notturno | 🟡 | 29/11 09:51: 0 errori, 7 avvisi; verde su main dopo il merge della fix S-50g2 |
-| Pagella (misurata) | 🟡 | 94/100 (robustezza 98). Basso solo velocità sito 56 (LCP 4,2 s) |
-| Lingue | 🟢 | invariato |
-| Ordine e spazio | 🟡 | 25 GB liberi (soglia 35). Avvisi di magazzino.py sulla radice Xcode attesi (struttura permessa da REGOLE-PROGETTO) |
+| Build / test | 🟢 | main 87ca784: iOS 372/0, Android 456/0 · s88-split-v2: iOS 487/0, Android 545/0 |
+| Guardiano notturno | 🟡 | 30/11: 0 errori, 7 avvisi (sito) |
+| Pagella (misurata) | 🟡 | robustezza 98, codice/sicurezza/lingue 100; bassa velocità sito 60 (LCP 4,0 s) |
+| Ordine e spazio | 🔴 | **11 GB liberi** (soglia 35): pesano le build nelle cartelle clonate (DerivedData, Android build) |
 | Grafo | 🟢 | `graphify update .` eseguito |
-| Notebook | 🟢 | 6 fonti registrate, allineato |
+| Notebook | 🟢 | allineato |
 
 ## Bug
 
@@ -54,10 +55,10 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 ## Domani si riparte così
 
-1. Sessione nuova → «riprendiamo».
-2. Matteo risponde alle domande dei 3 progetti (riassunto nella chat del 29/11; dettagli nella sezione «Domande per Matteo» di ogni file). Basta «tutto come consigliato» o le eccezioni.
-3. Dopo l'ok: S-71 (prima S-71a export v2 → Copilot, poi il resto → Antigravity) su ramo da `main`. Il capocantiere prepara i prompt.
-4. Poi S-80m (mockup spese divise) → Antigravity.
+1. Sessione nuova → «riprendiamo: lancia collaudo + stress test + Commissione su S-88 (ramo s88-split-v2, diff 93f1af4..917c84d)».
+2. Decisione Matteo: il collaudatore NON riesegue la suite (legge il diff, con attenzione ad Android `toSyncSnapshot` con gli split); la suite la rilanciano stress-test e riunione.
+3. Poi, con ok Matteo: riunione `s88-split-v2` → `main`, build+test, push; rimuovere worktree `MoneyTracker-s88` e `MoneyTracker-prova`, chiudere `feature-split`.
+4. Poi S-89 → architetto (dopo S-88). Spazio: proporre «come siamo messi a spazio?».
 
 ## Cose che deve fare Matteo
 

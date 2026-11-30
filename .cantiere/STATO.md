@@ -1,7 +1,7 @@
 # STATO DEL CANTIERE
 
 In turno: nessuno
-Ultimo checkpoint: 2026-11-29 12:47 (checkpoint-2026-11-29-1247, veloce)
+Ultimo checkpoint: 2026-11-30 23:07 (checkpoint-2026-11-30-2307, veloce)
 Fase: progetto SOCIAL, post 1 pubblicato il 19/11 su Instagram e TikTok, primo rilevamento registrato; post 2 F13 pubblicato su Instagram e TikTok, formato faceless. Ramo redesign-sentiero (da portare su main con l'ok di Matteo). Fix curva Home S-36 da chiudere.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
 S-41: competenza mensile delle spese fisse singole in Home, implementata e verificata con la suite BalanceTrailTests e una prova mirata; da collaudare in UI.
@@ -50,3 +50,5 @@ S-80c 2026-11-29 15:02: Android logica pura `SplitMath.kt`/`SplitIndex.kt` + Roo
 S-80g 2026-11-29 15:19: consumatori iOS (`SplitIndexCache` a impronta caso 52, `SplitPreferences`, `SplitConsumers`, Statistiche, Budget + `NotificationManager.checkBudgets`, Totali Movimenti + intestazioni giornaliere, Fisse del mese, Abitudini, Previsioni Home hero «+X da recuperare» / Conti / E se, impostazione `splits.includeInForecast` in `SettingsView`, 5 chiavi × 7 lingue, `SplitConsumersTests` golden demo I5 + I6 + cache + tutti i consumatori) completati da impresa (Antigravity · Gemini) [~] su `feature-split` con push. Intero target `MoneyTrackerTests` senza `-only-testing` su iPhone 18 Pro verde (287/287 in 64 suite, 1 skip live), 0 file protetti o test esistenti toccati. Prossimo: collaudo S-80g, poi S-80c1 / S-80h.
 
 S-80c1 2026-11-29 15:32: Android indice `splits(expenseTransactionId)` reso NON unico per caso 51 (`Entities.kt`, `Migrations.kt`, `4.json` rigenerato, `Migration3To4Test.kt` con due righe sulla stessa spesa accettate, `.cantiere/progetto-split-rimborsi.md` §3.2 corretto) + validazione UUID canonico in `SplitMath.kt` (lasciate annotate le 2 minori non banali `Currency.defaultFractionDigits` e case-folding); completato da impresa (Antigravity · Gemini) [~] su `feature-split` con push. `./gradlew assembleDebug lintDebug testDebugUnitTest` verde (380 test in 67 suite, 0 errori), 0 file iOS/UI/sync toccati. Prossimo: collaudo diff S-80c1, poi S-80h / S-80d.
+
+**Mappa reparti (2026-11-30 23:07):** `../MoneyTracker-s88` · `s88-split-v2` · S-88 · subagenti Claude · fatto, da collaudare · `../MoneyTracker-prova` · `prova-tutto` @7122bf1 · versione di prova · Matteo.
