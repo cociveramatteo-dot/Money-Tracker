@@ -9,7 +9,11 @@ struct ContentView: View {
     @State private var showAddGoal          = false
     @State private var showAddAccount       = false
     @State private var isSearchingTransactions = false
-    @State private var isSplitDetailPresented  = false
+    /// Dettaglio credito / «Per persona» aperto nello stack di Home e di Movimenti (S-80j3).
+    /// Un flag per scheda: lo scrive solo la vista che possiede lo stack, così cambiando scheda
+    /// il dettaglio rimasto aperto e la tab bar restano coerenti.
+    @State private var homeSplitDetailPresented      = false
+    @State private var movementsSplitDetailPresented = false
     /// Filtro da aprire in Movimenti quando si arriva da Home (S-80 §6.3 «Vedi tutti» → «Da rimborsare»).
     @State private var transactionsFilterRequest: TxFilter? = nil
     /// Segmento attivo dentro PianificaView (0 = Budget, 1 = Obiettivi).
@@ -24,6 +28,15 @@ struct ContentView: View {
         }
     }
 
+    /// La tab bar si nasconde solo se il dettaglio è aperto nella scheda visibile.
+    private var isSplitDetailPresented: Bool {
+        switch selectedTab {
+        case 0:  return homeSplitDetailPresented
+        case 1:  return movementsSplitDetailPresented
+        default: return false
+        }
+    }
+
     private var content: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 0) {
@@ -31,7 +44,7 @@ struct ContentView: View {
                 DashboardView(
                     showAdd: $showAdd,
                     goToTab: { selectedTab = $0 },
-                    isSplitDetailPresented: $isSplitDetailPresented,
+                    isSplitDetailPresented: $homeSplitDetailPresented,
                     openReimbursements: {
                         transactionsFilterRequest = .daRimborsare
                         selectedTab = 1
@@ -42,7 +55,7 @@ struct ContentView: View {
 
                 TransactionsView(
                     isSearchActive: $isSearchingTransactions,
-                    isSplitDetailPresented: $isSplitDetailPresented,
+                    isSplitDetailPresented: $movementsSplitDetailPresented,
                     requestedFilter: $transactionsFilterRequest
                 )
                     .hidingNativeTabBar()
@@ -84,9 +97,6 @@ struct ContentView: View {
                 .scaleEffect(fabHidden ? 0.7 : 1)
                 .animation(.spring(response: 0.25, dampingFraction: 0.8), value: fabHidden)
                 .allowsHitTesting(!fabHidden)
-        }
-        .onChange(of: selectedTab) { _, _ in
-            isSplitDetailPresented = false
         }
         .sheet(isPresented: $showAdd)      { AddTransactionView() }
         .sheet(isPresented: $showTransfer) { AddTransferView() }

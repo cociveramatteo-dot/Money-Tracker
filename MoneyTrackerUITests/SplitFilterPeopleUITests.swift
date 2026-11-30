@@ -104,9 +104,8 @@ final class SplitFilterPeopleUITests: MoneyTrackerUITestCase {
 
         let row = transactionRow(named: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Spesa appena creata non trovata")
-        row.press(forDuration: 1.2)
-        let mark = app.buttons["Segna come da rimborsare"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 5), "Voce «Segna come da rimborsare» assente nel menu")
+        let mark = openContextMenuItem("Segna come da rimborsare", on: row)
+        XCTAssertTrue(mark.exists && mark.isHittable, "Voce «Segna come da rimborsare» assente nel menu")
         mark.tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["markReimbursement_sheet"].waitForExistence(timeout: 5))
@@ -296,6 +295,27 @@ final class SplitFilterPeopleUITests: MoneyTrackerUITestCase {
             if element.exists && element.isHittable { return }
             app.swipeUp()
         }
+    }
+
+    /// Apre il menu a pressione lunga di `row` e attende la voce `title` (S-80j3: il menu a volte
+    /// non si apre al primo colpo se la riga è ancora in animazione dopo la chiusura del foglio).
+    /// Se la voce non compare chiude il menu eventualmente aperto e riprova; la verifica resta al chiamante.
+    private func openContextMenuItem(_ title: String, on row: XCUIElement, attempts: Int = 3) -> XCUIElement {
+        let item = app.buttons[title]
+        for attempt in 1...attempts {
+            let hittable = NSPredicate(format: "exists == true AND hittable == true")
+            _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hittable, object: row)], timeout: 5)
+            row.press(forDuration: 1.2)
+            if item.waitForExistence(timeout: 5) {
+                _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hittable, object: item)], timeout: 3)
+                return item
+            }
+            if attempt < attempts {
+                // Menu aperto senza la voce o pressione non riconosciuta: tocco fuori e riprovo.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+            }
+        }
+        return item
     }
 
     private func waitForDisappearance(of element: XCUIElement, timeout: TimeInterval) -> Bool {
