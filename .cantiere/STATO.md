@@ -55,7 +55,9 @@ Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unit
 | (chiuso) | feature-split 0412943 | S-80s: 5 bug corretti, 10/10 ×5 + perf 9 accettato | collaudatore | unito e pushato 15:34 |
 | (chiuso) | feature-import 2e2bfd5 | S-71s4: 5 bug corretti, 10/10 ×6 | collaudatore | unito e pushato |
 | (chiuso) | collaudo-main3g 1c305ec (pushato) | S-86 + S-86a/b/c collaudati | collaudatore | in attesa ok Matteo per main (S-86m) |
-| ../MoneyTracker-sito | sito-s84 | S-84 sito tecnico + SC-11 contenuti Import/Spese divise | capocantiere (Claude Code) dopo /clear | in coda, prompt in .cantiere/tmp/prompt-sito-s84.md |
+| ../MoneyTracker-sito | sito-s84 9452c3b | S-84 sito tecnico + SC-11 Novità | operaio → collaudatore ok (2026-11-30 20:12) | NON pubblicato, aspetta ok testi + 2 schermate di Matteo |
 Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).
 Notte 2026-11-30 (Matteo): dopo la pulizia il capocantiere continua IN AUTONOMIA finché Matteo non torna (circa alle 09:00 del 2026-11-30): tutti i rami e le cose aperte, poi i task del PIANO in ordine. A ogni cosa finita: commit + DIARIO/STATO + push del ramo di lavoro (mai main, mai App Store/TestFlight). Decisioni: opzione consigliata, annotate. Ciclo per task: esecutore (operaio/agy) → collaudatore → riunione → salva.
 - 2026-11-30: ripartenza notturna launchd RIMOSSA alle 07:10 (non serve più).
+
+2026-11-30 20:12: S-86m fatto (main=1c305ec; feature-import 48fe40a e feature-split 119e1e4 contengono main, pushati). S-84 collaudato ok, SC-11 aspetta Matteo. Nuovo S-86f crash intermittente suite iOS.
