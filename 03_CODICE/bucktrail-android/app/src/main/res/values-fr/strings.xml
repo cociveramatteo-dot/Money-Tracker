@@ -604,4 +604,163 @@
     <string name="demo_person_luca" formatted="false">Luc</string>
     <string name="demo_tx_rimborso_cena" formatted="false">Remboursement dîner</string>
     <string name="demo_tx_rimborso_regalo" formatted="false">Remboursement cadeau</string>
+    <!-- S-80n: UI spese divise e crediti da recuperare -->
+    <string name="split_form_type" formatted="false">TYPE</string>
+    <string name="split_type_normal" formatted="false">Normal</string>
+    <string name="split_type_recurring" formatted="false">Récurrent</string>
+    <string name="split_type_split" formatted="false">Partagé</string>
+    <string name="split_locked_type_explanation" formatted="false">Avec des remboursements enregistrés, la dépense reste partagée. Choisissez ci-dessous pour la retirer.</string>
+    <string name="split_recurring_not_supported" formatted="false">Les dépenses récurrentes ne peuvent pas être partagées.</string>
+    <string name="split_summary_receivable" formatted="false">À RECEVOIR</string>
+    <string name="split_summary_exceeds" formatted="false">LES PARTS DÉPASSENT LA DÉPENSE</string>
+    <string name="split_summary_effective" formatted="false">Votre part réelle</string>
+    <string name="split_summary_expense_total" formatted="false">Dépense totale</string>
+    <string name="split_already_received">Déjà reçu %s</string>
+    <string name="split_include_me" formatted="false">M’inclure</string>
+    <string name="split_user_remainder">Il reste %s sur votre part</string>
+    <string name="split_user_not_included" formatted="false">Votre part est nulle</string>
+    <string name="split_user_share_auto" formatted="false">Votre part s’ajuste automatiquement</string>
+    <string name="split_people" formatted="false">Personnes</string>
+    <string name="split_people_with_me">Vous + %d autres</string>
+    <string name="split_people_without_me">%d participants</string>
+    <string name="split_per_person" formatted="false">Part par personne</string>
+    <string name="split_custom_shares" formatted="false">Parts personnalisées</string>
+    <string name="split_customized_for_person" formatted="false">Modifiée par personne</string>
+    <string name="split_customized_badge" formatted="false">Personnalisée</string>
+    <string name="split_custom_summary">Total des autres %1$s · votre part %2$s</string>
+    <string name="split_equal_parts" formatted="false">Parts égales</string>
+    <string name="split_recent_names" formatted="false">Récemment utilisés :</string>
+    <string name="split_person_placeholder">Personne %d</string>
+    <string name="split_person_avatar">P%d</string>
+    <string name="split_error_invalid_quote_detail">Part non valide pour %s (saisissez un montant valide ≥ 0).</string>
+    <string name="split_error_sum_exceeds_detail">La somme des parts dépasse la dépense de %1$s (%2$s sur %3$s).</string>
+    <string name="split_save" formatted="false">Enregistrer</string>
+    <string name="split_save_transaction" formatted="false">Enregistrer l’opération</string>
+    <string name="split_update_transaction" formatted="false">Mettre à jour</string>
+    <string name="split_duplicate_names" formatted="false">Deux personnes ont le même nom. Leurs montants seront regroupés dans le récapitulatif par personne.</string>
+    <string name="split_error_invalid_quote" formatted="false">Part non valide</string>
+    <string name="split_error_missing_expense" formatted="false">Montant de la dépense manquant</string>
+    <string name="split_error_min_people" formatted="false">Au moins 2 personnes sont nécessaires</string>
+    <string name="split_error_sum_exceeds" formatted="false">La somme des parts dépasse la dépense</string>
+    <string name="split_excess_warning">L’excédent de %s comptera comme revenu</string>
+    <string name="split_remove_division" formatted="false">Retirer le partage</string>
+    <string name="split_remove_participant_received">%1$s a déjà versé %2$s. Supprimez d’abord ses remboursements.</string>
+    <string name="split_save_blocked">Enregistrement bloqué : %s</string>
+    <string name="split_remove_confirmation" formatted="false">Retirer le partage ?</string>
+    <string name="split_remove_confirmation_message" formatted="false">Conservez les remboursements comme revenus normaux ou supprimez-les avec le partage.</string>
+    <string name="split_keep_reimbursements" formatted="false">Garder les remboursements comme revenus normaux</string>
+    <string name="split_delete_reimbursements" formatted="false">Supprimer aussi les remboursements</string>
+    <string name="split_row_your_share">ta part %s</string>
+    <string name="split_received_of">Reçu %1$s sur %2$s</string>
+    <string name="split_of_total">sur %s</string>
+    <string name="split_row_excess">excédent %s</string>
+    <string name="split_person_to_settle">%s à solder</string>
+    <string name="split_status_open" formatted="false">Ouvert</string>
+    <string name="split_detail_total_expense" formatted="false">Dépense totale</string>
+    <string name="split_detail_your_share" formatted="false">Ta part</string>
+    <string name="split_detail_people_header">Personnes (%d)</string>
+    <string name="split_detail_equal_parts">Parts égales · %d parts</string>
+    <string name="split_detail_custom_parts">Parts personnalisées · %d parts</string>
+    <string name="split_detail_payments_header">Remboursements enregistrés (%d)</string>
+    <string name="split_detail_swipe_delete" formatted="false">Glisser pour supprimer</string>
+    <string name="split_detail_no_payments" formatted="false">Aucun remboursement enregistré.</string>
+    <string name="split_person_owed_received">Dû %1$s · Reçu %2$s</string>
+    <string name="split_payment_income_row" formatted="false">Mouvement d\'entrée</string>
+    <string name="split_payment_ignored_note" formatted="false">Mouvement invalide ou manquant : non compté.</string>
+    <string name="split_payment_excess_badge">Excédent +%s (entrée)</string>
+    <string name="split_future_readonly_title" formatted="false">Partage en lecture seule</string>
+    <string name="split_future_readonly_message" formatted="false">Ce partage utilise un format plus récent et ne peut pas être modifié dans cette version.</string>
+    <string name="split_duplicate_message" formatted="false">Un partage en doublon existe pour cette dépense (conflit de synchronisation).</string>
+    <string name="split_invalid_message" formatted="false">Ce partage n\'est pas valide et est exclu des totaux. Modifiez-le pour corriger.</string>
+    <string name="split_share_single_reminder">Salut %1$s ! Pour « %2$s » du %3$s, tu me dois encore %4$s. Merci !</string>
+    <string name="split_payment_context_subtitle">%1$s · %2$s à %3$d</string>
+    <string name="split_payment_remaining_badge">Reste %s</string>
+    <string name="split_payment_amount_label" formatted="false">Montant reçu</string>
+    <string name="split_payment_owed_hint">dû %s</string>
+    <string name="split_offset_exceeds_remaining">Un remboursement compensé ne peut pas dépasser le reste (%s).</string>
+    <string name="split_payment_excess_warning">%1$s doit encore %2$s : les %3$s en plus compteront comme entrée dans les statistiques.</string>
+    <string name="split_payment_account_label" formatted="false">Compte de crédit</string>
+    <string name="split_payment_date_title" formatted="false">Date du remboursement</string>
+    <string name="split_payment_date_subtitle" formatted="false">Jusqu\'à aujourd\'hui uniquement</string>
+    <string name="split_payment_offset_subtitle" formatted="false">Réduit le crédit sans créer d\'entrée sur le compte</string>
+    <string name="split_payment_cta_with_amount">Enregistrer · +%s</string>
+    <string name="split_reimbursement_title_format">Remboursement · %1$s · %2$s</string>
+    <string name="split_delete_expense_title" formatted="false">Supprimer la dépense partagée ?</string>
+    <string name="split_delete_expense_message" formatted="false">Cette dépense a déjà des remboursements enregistrés. Choisissez quoi faire des entrées liées.</string>
+    <string name="split_delete_reimbursement_title" formatted="false">Supprimer le remboursement ?</string>
+    <string name="split_delete_reimbursement_message">C\'est le remboursement de %1$s pour « %2$s » : le crédit reviendra à %3$s.</string>
+    <string name="split_delete_payment_title" formatted="false">Supprimer ce remboursement ?</string>
+    <string name="split_delete_offset_message" formatted="false">La compensation sera supprimée et le crédit sera mis à jour automatiquement.</string>
+    <string name="split_delete_money_payment_message" formatted="false">Le remboursement ainsi que le mouvement d\'entrée lié sur le compte seront supprimés.</string>
+    <string name="split_account_delete_impact">Contient %1$d dépenses partagées et %2$d remboursements.</string>
+    <string name="split_reimbursement_linked_to">Remboursement lié à « %s »</string>
+    <string name="split_unlink_reimbursement" formatted="false">Dissocier</string>
+    <string name="split_reminder_setting_subtitle" formatted="false">Une notification par montant encore ouvert après la période choisie</string>
+    <string name="split_reminder_title" formatted="false">Montant à récupérer</string>
+    <string name="split_reminder_body">« %1$s » : on te doit encore %2$s. Envoyer un rappel ?</string>
+    <string name="split_reminder_body_hidden">« %s » : il reste un montant à récupérer.</string>
+    <string name="split_share_multi_reminder">Salut %1$s ! Tu me dois encore %2$s :\n%3$s\nMerci !</string>
+    <string name="split_share_multi_line">• %1$s (%2$s) : %3$s</string>
+    <string name="split_people_empty_title" formatted="false">Aucun montant ouvert</string>
+    <string name="split_people_empty_subtitle" formatted="false">Quand tu partages une dépense, tu verras ici qui te doit quoi.</string>
+    <string name="split_people_grouped_header" formatted="false">Regroupés par nom</string>
+    <string name="split_people_unnamed_header" formatted="false">Sans nom (par dépense)</string>
+    <string name="split_people_total_title" formatted="false">Total à récupérer</string>
+    <string name="split_people_preview_label" formatted="false">Aperçu du rappel :</string>
+    <string name="split_people_item_subtitle">%1$s · dépense %2$s</string>
+    <string name="split_filter_empty_open" formatted="false">Aucun montant ouvert</string>
+    <string name="split_filter_empty_settled" formatted="false">Aucun montant soldé</string>
+    <string name="split_filter_empty_archived" formatted="false">Aucun montant archivé</string>
+    <string name="split_filter_empty_subtitle" formatted="false">Les dépenses partagées apparaîtront ici.</string>
+    <string name="split_mark_error_title" formatted="false">Impossible de partager la dépense</string>
+    <string name="split_mark_error_message" formatted="false">La dépense est déjà partagée ou n’a pas pu être enregistrée. Réessaie.</string>
+    <string name="split_to_recover" formatted="false">À récupérer</string>
+    <string name="split_detail_title" formatted="false">Détail du crédit</string>
+    <string name="split_needs_fixing" formatted="false">À corriger</string>
+    <string name="split_settled" formatted="false">Soldé</string>
+    <string name="split_archived" formatted="false">Archivé</string>
+    <string name="split_record_payment" formatted="false">Enregistrer un remboursement</string>
+    <string name="split_reminder" formatted="false">Rappel</string>
+    <string name="split_mark_settled" formatted="false">Marquer soldé</string>
+    <string name="split_reopen" formatted="false">Rouvrir</string>
+    <string name="split_fix" formatted="false">Corriger</string>
+    <string name="split_other_payments" formatted="false">Autres remboursements</string>
+    <string name="split_received_more_than_owed" formatted="false">Reçu plus que prévu</string>
+    <string name="split_from_whom" formatted="false">De qui</string>
+    <string name="split_without_money_offset" formatted="false">Sans mouvement d\'argent (compensé)</string>
+    <string name="split_offset" formatted="false">Compensé</string>
+    <string name="split_create_cash_account" formatted="false">Créer un compte Espèces</string>
+    <string name="split_delete_duplicate" formatted="false">Supprimer le doublon</string>
+    <string name="split_state_open" formatted="false">Ouvert</string>
+    <string name="split_state_closed" formatted="false">Fermé</string>
+    <string name="split_to_reimburse" formatted="false">À rembourser</string>
+    <string name="split_mark_for_reimbursement" formatted="false">Marquer à rembourser</string>
+    <string name="split_per_person_summary" formatted="false">Par personne</string>
+    <string name="split_segment_open" formatted="false">Ouverts</string>
+    <string name="split_segment_settled" formatted="false">Soldés</string>
+    <string name="split_segment_archived" formatted="false">Archivés</string>
+    <string name="split_open_credits_reminder" formatted="false">Rappel des montants à récupérer</string>
+    <string name="split_off" formatted="false">Désactivé</string>
+    <string name="split_ok" formatted="false">OK</string>
+    <plurals name="split_open_credits_count">
+        <item quantity="one">%d crédit ouvert</item>
+        <item quantity="other">%d crédits ouverts</item>
+    </plurals>
+    <plurals name="split_reminder_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <plurals name="split_people_count">
+        <item quantity="one">%d personne</item>
+        <item quantity="other">%d personnes</item>
+    </plurals>
+    <plurals name="split_open_expenses_count">
+        <item quantity="one">%d dépense ouverte</item>
+        <item quantity="other">%d dépenses ouvertes</item>
+    </plurals>
+    <plurals name="split_person_owes_count">
+        <item quantity="one">%1$s te doit %2$s sur %3$d dépense</item>
+        <item quantity="other">%1$s te doit %2$s sur %3$d dépenses</item>
+    </plurals>
+    <string name="split_edit_transaction" formatted="false">Modifier l’opération</string>
 </resources>

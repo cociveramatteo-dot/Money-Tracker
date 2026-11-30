@@ -114,6 +114,56 @@ interface BucktrailDao {
     @Query("DELETE FROM split_payments WHERE id = :id") suspend fun deleteSplitPaymentById(id: String)
     @Query("DELETE FROM split_payments WHERE id IN (:ids)") suspend fun deleteSplitPayments(ids: List<String>)
 
+    /** Salvataggio atomico spesa + split (§6.1): aggiorna/crea la spesa e gestisce creazione/modifica/rimozione divisione. */
+    @Transaction
+    suspend fun saveExpenseWithSplit(
+        transaction: TransactionEntity,
+        upsertSplit: SplitEntity? = null,
+        deletePaymentIds: List<String> = emptyList(),
+        deleteSplitIds: List<String> = emptyList(),
+        deleteTransactionIds: List<String> = emptyList(),
+    ) {
+        if (deletePaymentIds.isNotEmpty()) deletePaymentIds.chunked(500).forEach { deleteSplitPayments(it) }
+        if (deleteSplitIds.isNotEmpty()) deleteSplitIds.chunked(500).forEach { deleteSplits(it) }
+        if (deleteTransactionIds.isNotEmpty()) deleteTransactionIds.chunked(500).forEach { deleteTransactions(it) }
+        upsert(transaction)
+        if (upsertSplit != null) upsert(upsertSplit)
+    }
+
+    /** Salvataggio atomico incasso (§6.5): movimento di entrata (se money) + SplitPayment nella stessa transazione Room. */
+    @Transaction
+    suspend fun saveReimbursementPayment(
+        reimbursementTransaction: TransactionEntity?,
+        payment: SplitPaymentEntity,
+    ) {
+        if (reimbursementTransaction != null) upsert(reimbursementTransaction)
+        upsert(payment)
+    }
+
+    /** Eliminazione atomica di movimenti, split e incassi (A9, casi 12, 13, 16, 51). */
+    @Transaction
+    suspend fun deleteSplitBundle(
+        deletePaymentIds: List<String> = emptyList(),
+        deleteSplitIds: List<String> = emptyList(),
+        deleteTransactionIds: List<String> = emptyList(),
+    ) {
+        if (deletePaymentIds.isNotEmpty()) deletePaymentIds.chunked(500).forEach { deleteSplitPayments(it) }
+        if (deleteSplitIds.isNotEmpty()) deleteSplitIds.chunked(500).forEach { deleteSplits(it) }
+        if (deleteTransactionIds.isNotEmpty()) deleteTransactionIds.chunked(500).forEach { deleteTransactions(it) }
+    }
+
+    /** Eliminazione conto con pulizia atomica di split e incassi collegati (casi 19 & 20). */
+    @Transaction
+    suspend fun deleteAccountWithSplitCleanup(
+        account: AccountEntity,
+        deletePaymentIds: List<String>,
+        deleteSplitIds: List<String>,
+    ) {
+        if (deletePaymentIds.isNotEmpty()) deletePaymentIds.chunked(500).forEach { deleteSplitPayments(it) }
+        if (deleteSplitIds.isNotEmpty()) deleteSplitIds.chunked(500).forEach { deleteSplits(it) }
+        delete(account)
+    }
+
     /** Pulizia al logout (`clearLocalData`): tutto tranne le categorie. */
     @Transaction
     suspend fun clearLocalData() {

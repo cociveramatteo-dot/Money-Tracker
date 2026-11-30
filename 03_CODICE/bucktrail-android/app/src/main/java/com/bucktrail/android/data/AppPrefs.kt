@@ -28,6 +28,8 @@ data class PrefsState(
     val showFixedExpensesTotal: Boolean = true,
     val showFixedIncomeTotal: Boolean = true,
     val splitsIncludeInForecast: Boolean = true,
+    val splitsReminderDays: Int = 0,
+    val homeOpenCreditsExpanded: Boolean = false,
     val txFilterMin: String = "",
     val txFilterMax: String = "",
     val txFilterUseDates: Boolean = false,
@@ -51,6 +53,8 @@ class AppPrefs(private val context: Context) {
         val fixedExp = booleanPreferencesKey("showFixedExpensesTotal")
         val fixedInc = booleanPreferencesKey("showFixedIncomeTotal")
         val splitsIncludeInForecast = booleanPreferencesKey("splits.includeInForecast")
+        val splitsReminderDays = intPreferencesKey("splits.reminderDays")
+        val homeOpenCreditsExpanded = booleanPreferencesKey("homeOpenCreditsExpanded")
         val filterMin = stringPreferencesKey("txFilterMin")
         val filterMax = stringPreferencesKey("txFilterMax")
         val filterDates = booleanPreferencesKey("txFilterUseDates")
@@ -70,6 +74,8 @@ class AppPrefs(private val context: Context) {
             showFixedExpensesTotal = p[K.fixedExp] ?: true,
             showFixedIncomeTotal = p[K.fixedInc] ?: true,
             splitsIncludeInForecast = p[K.splitsIncludeInForecast] ?: true,
+            splitsReminderDays = p[K.splitsReminderDays] ?: 0,
+            homeOpenCreditsExpanded = p[K.homeOpenCreditsExpanded] ?: false,
             txFilterMin = p[K.filterMin] ?: "",
             txFilterMax = p[K.filterMax] ?: "",
             txFilterUseDates = p[K.filterDates] ?: false,
@@ -90,6 +96,8 @@ class AppPrefs(private val context: Context) {
     suspend fun setShowFixedExpenses(value: Boolean) = context.dataStore.edit { it[K.fixedExp] = value }
     suspend fun setShowFixedIncome(value: Boolean) = context.dataStore.edit { it[K.fixedInc] = value }
     suspend fun setSplitsIncludeInForecast(value: Boolean) = context.dataStore.edit { it[K.splitsIncludeInForecast] = value }
+    suspend fun setSplitsReminderDays(days: Int) = context.dataStore.edit { it[K.splitsReminderDays] = days }
+    suspend fun setHomeOpenCreditsExpanded(expanded: Boolean) = context.dataStore.edit { it[K.homeOpenCreditsExpanded] = expanded }
     suspend fun setTxFilters(min: String, max: String, useDates: Boolean) = context.dataStore.edit {
         it[K.filterMin] = min; it[K.filterMax] = max; it[K.filterDates] = useDates
     }

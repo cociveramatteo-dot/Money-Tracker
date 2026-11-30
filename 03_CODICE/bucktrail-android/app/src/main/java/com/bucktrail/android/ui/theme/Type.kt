@@ -42,6 +42,7 @@ object Typo {
     val wordmark = TextStyle(fontFamily = Fonts.grotesk, fontWeight = FontWeight.Bold, fontSize = 26.sp, letterSpacing = (-0.02).em)
     val heroAmount = TextStyle(fontFamily = Fonts.grotesk, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, letterSpacing = (-0.03).em, fontFeatureSettings = TNUM)
     val heroAmountSm = TextStyle(fontFamily = Fonts.grotesk, fontWeight = FontWeight.SemiBold, fontSize = 38.sp, letterSpacing = (-0.03).em, fontFeatureSettings = TNUM)
+    val heroAmountXs = TextStyle(fontFamily = Fonts.grotesk, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, letterSpacing = (-0.03).em, fontFeatureSettings = TNUM)
     val sectionTitle = TextStyle(fontFamily = Fonts.grotesk, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
     val rowName = TextStyle(fontFamily = Fonts.inter, fontWeight = FontWeight.Medium, fontSize = 15.sp)
     val rowAmount = TextStyle(fontFamily = Fonts.inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, fontFeatureSettings = TNUM)
