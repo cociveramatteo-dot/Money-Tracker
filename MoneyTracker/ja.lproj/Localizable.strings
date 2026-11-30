@@ -794,3 +794,8 @@
 "Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "${accountName}に${amount}を追加：${name} — ${categoryName}";
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "${amount}の収入を追加：${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "${accountName}に${amount}の${movementType}を追加：${name} — ${category}";
+
+/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+"Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Bucktrailのロックを解除して財務データを表示";
+"Il tuo report mensile è pronto" = "月次レポートの準備ができました";
+"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Bucktrailを開いて、先月のPDFを作成・共有しましょう。";
