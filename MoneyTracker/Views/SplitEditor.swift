@@ -88,9 +88,10 @@ struct SplitEditorDraft: Equatable {
         let paymentSnapshots = payments.map(SplitSnapshotAdapter.snapshot(of:))
         let paymentTransactionIds = Set(paymentSnapshots.compactMap(\.transactionId))
         var transactionSnapshots = Dictionary(
-            uniqueKeysWithValues: transactions
+            transactions
                 .filter { paymentTransactionIds.contains($0.id) }
-                .map { ($0.id, SplitSnapshotAdapter.snapshot(of: $0)) }
+                .map { ($0.id, SplitSnapshotAdapter.snapshot(of: $0)) },
+            uniquingKeysWith: { first, _ in first }
         )
         transactionSnapshots[expenseId] = expense
         var usedMoneyTransactionIds: Set<UUID> = []
@@ -111,13 +112,17 @@ struct SplitEditorDraft: Equatable {
         }
         let existingResult = existingIndex?.result(for: splitId)
         let participantReceived = Dictionary(
-            uniqueKeysWithValues: (existingResult?.participants ?? []).map { ($0.id, $0.received) }
+            (existingResult?.participants ?? []).map { ($0.id, $0.received) },
+            uniquingKeysWith: { first, _ in first }
         )
-        let invalidCustomQuote = mode == SplitLimits.modeCustom && draftParticipants.contains {
-            guard let owed = Decimal.parseAmount($0.owedText) else { return true }
-            return owed < 0 || owed > SplitLimits.maxAmount
-        }
-        let sumExceeded = requestedOwed > expenseAmount
+        let invalidParticipants: [(Int, SplitEditorParticipant)] = mode == SplitLimits.modeCustom
+            ? draftParticipants.enumerated().filter { _, participant in
+                guard let owed = Decimal.parseAmount(participant.owedText) else { return true }
+                return owed < 0 || owed > SplitLimits.maxAmount
+            }
+            : []
+        let invalidCustomQuote = !invalidParticipants.isEmpty
+        let sumExceeded = expenseAmount > 0 && requestedOwed > expenseAmount
         let validationKey: String?
         let secondaryValidationKey: String?
         if couldNotLoadExistingParticipants {
@@ -142,14 +147,50 @@ struct SplitEditorDraft: Equatable {
             validationKey = nil
             secondaryValidationKey = nil
         }
+        var validationMessages: [String] = []
+        if couldNotLoadExistingParticipants {
+            validationMessages.append(NSLocalizedString("split_error_invalid_quote", comment: ""))
+        } else if amount == nil || expenseAmount <= 0 || expenseAmount > SplitLimits.maxAmount {
+            validationMessages.append(NSLocalizedString("split_error_missing_expense", comment: ""))
+        } else if draftParticipants.count + (includeMe ? 1 : 0) < 2 {
+            validationMessages.append(NSLocalizedString("split_error_min_people", comment: ""))
+        } else {
+            if sumExceeded {
+                let excess = requestedOwed - expenseAmount
+                validationMessages.append(
+                    String(
+                        format: NSLocalizedString("split_error_sum_exceeds_detail", comment: ""),
+                        excess.currencyFormatted,
+                        requestedOwed.currencyFormatted,
+                        expenseAmount.currencyFormatted
+                    )
+                )
+            }
+            for (index, participant) in invalidParticipants {
+                let name = participant.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                let displayName = name.isEmpty
+                    ? String(format: NSLocalizedString("split_person_placeholder", comment: ""), index + 1)
+                    : name
+                validationMessages.append(
+                    String(
+                        format: NSLocalizedString("split_error_invalid_quote_detail", comment: ""),
+                        displayName
+                    )
+                )
+            }
+            if !result.isValid && validationMessages.isEmpty {
+                validationMessages.append(NSLocalizedString("split_error_invalid_quote", comment: ""))
+            }
+        }
         return SplitEditorEvaluation(
             result: result,
             validationKey: validationKey,
             secondaryValidationKey: secondaryValidationKey,
             requestedOwed: requestedOwed,
-            requestedUserShare: expenseAmount - requestedOwed,
+            requestedUserShare: max(0, expenseAmount - requestedOwed),
             received: existingResult?.totalReceived ?? 0,
-            receivedByParticipant: participantReceived
+            receivedByParticipant: participantReceived,
+            validationMessages: validationMessages
         )
     }
 }
@@ -162,6 +203,7 @@ struct SplitEditorEvaluation {
     let requestedUserShare: Decimal
     let received: Decimal
     let receivedByParticipant: [UUID: Decimal]
+    let validationMessages: [String]
 }
 
 struct SplitEditor: View {
@@ -258,34 +300,53 @@ struct SplitEditor: View {
         )
     }
 
+    private var availableRecentNames: [String] {
+        let entered = Set(
+            draft.participants
+                .map { SplitIndex.normalizePersonName($0.name) }
+                .filter { !$0.isEmpty }
+        )
+        return recentNames
+            .filter { !entered.contains(SplitIndex.normalizePersonName($0)) }
+            .prefix(3)
+            .map { $0 }
+    }
+
     var body: some View {
         let result = evaluation.result
         let hasError = evaluation.validationKey != nil
-        let exceedsExpense = hasError && evaluation.requestedOwed > (amount ?? 0)
-        let shareToDisplay = exceedsExpense ? (amount ?? 0) : evaluation.requestedUserShare
+        let expenseAmount = amount ?? 0
+        let exceedsExpense = expenseAmount > 0 && evaluation.requestedOwed > expenseAmount
+        let shareToDisplay = exceedsExpense ? expenseAmount : evaluation.requestedUserShare
 
         VStack(alignment: .leading, spacing: DS.Space.l) {
-            HStack(alignment: .center) {
+            HStack(alignment: .center, spacing: DS.Space.s) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(hasError && evaluation.requestedOwed > (amount ?? 0) ? "split_summary_exceeds" : "split_summary_receivable")
+                    Text(exceedsExpense ? "split_summary_exceeds" : "split_summary_receivable")
                         .font(DS.Typo.caption.weight(.semibold))
                         .foregroundStyle(hasError ? DS.danger : DS.plannedText)
                         .textCase(.uppercase)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Text((hasError ? evaluation.requestedOwed : result.openCredit).currencyFormatted)
                         .font(DS.Typo.heroAmountSm)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.55)
                         .foregroundStyle(hasError ? DS.danger : DS.plannedText)
                         .accessibilityIdentifier("split_receivable_amount")
                 }
-                Spacer(minLength: DS.Space.m)
+                Spacer(minLength: DS.Space.xs)
                 VStack(alignment: .trailing, spacing: 4) {
                     Text(exceedsExpense ? "split_summary_expense_total" : "split_summary_effective")
-                        .font(DS.Typo.secondary)
+                        .font(DS.Typo.caption)
                         .foregroundStyle(DS.smoke)
                         .multilineTextAlignment(.trailing)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .layoutPriority(1)
                     Text(shareToDisplay.currencyFormatted)
                         .font(DS.Typo.rowAmount)
+                        .lineLimit(1)
                         .foregroundStyle(DS.ink)
                         .accessibilityIdentifier("split_user_share")
                 }
@@ -353,17 +414,22 @@ struct SplitEditor: View {
                     Text(peopleSummary).font(DS.Typo.secondary).foregroundStyle(DS.smoke)
                 }
                 Spacer(minLength: 4)
-                stepperButton("minus", id: "split_people_decrement", enabled: totalPeople > minimumPeople) {
-                    removeLastParticipant()
+                HStack(spacing: DS.Space.xs) {
+                    stepperButton("minus", id: "split_people_decrement", enabled: totalPeople > minimumPeople) {
+                        removeLastParticipant()
+                    }
+                    Text("\(totalPeople)")
+                        .font(DS.Typo.rowAmount)
+                        .foregroundStyle(DS.ink)
+                        .frame(minWidth: 28)
+                        .accessibilityIdentifier("split_people_count")
+                    stepperButton("plus", id: "split_people_increment", enabled: totalPeople < SplitLimits.maxParticipants) {
+                        addParticipant()
+                    }
                 }
-                Text("\(totalPeople)")
-                    .font(DS.Typo.rowAmount)
-                    .foregroundStyle(DS.ink)
-                    .frame(minWidth: 24)
-                    .accessibilityIdentifier("split_people_count")
-                stepperButton("plus", id: "split_people_increment", enabled: totalPeople < SplitLimits.maxParticipants) {
-                    addParticipant()
-                }
+                .padding(4)
+                .background(DS.paper, in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(DS.fog))
             }
 
             HStack {
@@ -411,19 +477,18 @@ struct SplitEditor: View {
 
             VStack(spacing: DS.Space.s) {
                 ForEach(Array(draft.participants.enumerated()), id: \.element.id) { index, participant in
-                    participantRow(index: index, participant: participant)
+                    participantRow(index: index, participant: participant, sumExceeded: exceedsExpense)
                 }
             }
 
-            if draft.mode == SplitLimits.modeCustom,
-               !duplicateNames,
+            if !duplicateNames,
                evaluation.validationKey == nil,
                evaluation.secondaryValidationKey == nil,
-               !recentNames.isEmpty {
+               !availableRecentNames.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: DS.Space.s) {
                         Text("split_recent_names").font(DS.Typo.secondary).foregroundStyle(DS.smoke)
-                        ForEach(recentNames, id: \.self) { name in
+                        ForEach(availableRecentNames, id: \.self) { name in
                             Button {
                                 let target = focusedParticipant ?? draft.participants.first(where: { $0.name.isEmpty })?.id
                                 if let target, let index = draft.participants.firstIndex(where: { $0.id == target }) {
@@ -445,7 +510,7 @@ struct SplitEditor: View {
             }
 
             if duplicateNames {
-                notice("split_duplicate_names", color: DS.plannedText, background: DS.plannedSoft, icon: "exclamationmark.triangle.fill")
+                notice("split_duplicate_names", color: DS.plannedText, border: DS.planned, background: DS.plannedSoft, icon: "exclamationmark.triangle.fill")
                     .accessibilityIdentifier("split_duplicate_warning")
             }
 
@@ -456,13 +521,12 @@ struct SplitEditor: View {
                     .accessibilityIdentifier("split_remove_participant_blocked")
             }
 
-            if let validationKey = evaluation.validationKey {
-                notice(validationKey, color: DS.danger, background: DS.dangerSoft, icon: "exclamationmark.triangle.fill")
+            if !evaluation.validationMessages.isEmpty {
+                noticeMessages(evaluation.validationMessages, color: DS.danger, border: DS.danger, background: DS.dangerSoft, icon: "exclamationmark.triangle.fill")
                     .accessibilityIdentifier("split_validation_error")
-            }
-            if let secondaryValidationKey = evaluation.secondaryValidationKey {
-                notice(secondaryValidationKey, color: DS.danger, background: DS.dangerSoft, icon: "exclamationmark.triangle.fill")
-                    .accessibilityIdentifier("split_secondary_validation_error")
+            } else if let validationKey = evaluation.validationKey {
+                notice(validationKey, color: DS.danger, border: DS.danger, background: DS.dangerSoft, icon: "exclamationmark.triangle.fill")
+                    .accessibilityIdentifier("split_validation_error")
             }
 
             if result.totalExcess > 0 {
@@ -525,13 +589,23 @@ struct SplitEditor: View {
         }
     }
 
-    private func participantRow(index: Int, participant: SplitEditorParticipant) -> some View {
-        HStack(spacing: DS.Space.s) {
-            Text(participant.name.trimmingCharacters(in: .whitespacesAndNewlines).first.map(String.init) ?? "P\(index + 1)")
+    private func participantRow(index: Int, participant: SplitEditorParticipant, sumExceeded: Bool) -> some View {
+        let invalidOwed = isInvalidOwed(participant.owedText)
+        let parsedOwed = Decimal.parseAmount(participant.owedText)
+        let exceedsOwed = draft.mode == SplitLimits.modeCustom && sumExceeded && (parsedOwed ?? 0) > 0
+        let hasOwedError = invalidOwed || exceedsOwed
+        let showCurrencySymbol = draft.mode == SplitLimits.modeEqual || !invalidOwed || parsedOwed != nil
+        let duplicateName = isDuplicateName(participant)
+        let trimmedName = participant.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let avatarText = trimmedName.first.map { String($0).uppercased() }
+            ?? String(format: NSLocalizedString("split_person_avatar", comment: ""), index + 1)
+
+        return HStack(spacing: DS.Space.s) {
+            Text(avatarText)
                 .font(DS.Typo.secondary.weight(.semibold))
-                .foregroundStyle(DS.accent)
+                .foregroundStyle(duplicateName ? DS.plannedText : DS.accent)
                 .frame(width: 42, height: 42)
-                .background(DS.accentSoft, in: RoundedRectangle(cornerRadius: 12))
+                .background(duplicateName ? DS.plannedSoft : DS.accentSoft, in: RoundedRectangle(cornerRadius: 12))
             TextField(
                 String(format: NSLocalizedString("split_person_placeholder", comment: ""), index + 1),
                 text: binding(for: participant.id, keyPath: \.name)
@@ -542,7 +616,7 @@ struct SplitEditor: View {
             .padding(.horizontal, DS.Space.m)
             .frame(minHeight: 48)
             .background(DS.paper, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(DS.fog))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(duplicateName ? DS.planned : DS.fog))
             .focused($focusedParticipant, equals: participant.id)
             .submitLabel(.done)
             .onSubmit { focusedParticipant = nil }
@@ -558,6 +632,7 @@ struct SplitEditor: View {
                         : binding(for: participant.id, keyPath: \.owedText)
                 )
                 .font(DS.Typo.rowAmount)
+                .foregroundStyle(hasOwedError ? DS.danger : DS.ink)
                 .multilineTextAlignment(.trailing)
                 .keyboardType(.numbersAndPunctuation)
                 .focused($owedParticipant, equals: participant.id)
@@ -565,15 +640,17 @@ struct SplitEditor: View {
                 .onSubmit { owedParticipant = nil }
                 .disabled(draft.mode == SplitLimits.modeEqual)
                 .accessibilityIdentifier("tf_split_owed_\(index)")
-                Text(Double.currencySymbol)
-                    .font(DS.Typo.secondary)
-                    .foregroundStyle(DS.smoke)
+                if showCurrencySymbol {
+                    Text(Double.currencySymbol)
+                        .font(DS.Typo.secondary)
+                        .foregroundStyle(hasOwedError ? DS.danger : DS.smoke)
+                }
             }
             .padding(.horizontal, DS.Space.s)
             .frame(width: 102, height: 48)
-            .background(DS.paper, in: RoundedRectangle(cornerRadius: 14))
+            .background(hasOwedError ? DS.dangerSoft : DS.paper, in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
-                isInvalidOwed(participant.owedText) ? DS.danger
+                hasOwedError ? DS.danger
                     : draft.mode == SplitLimits.modeCustom ? DS.planned
                     : DS.fog
             ))
@@ -602,15 +679,23 @@ struct SplitEditor: View {
         return value < 0 || value > SplitLimits.maxAmount
     }
 
+    private func isDuplicateName(_ participant: SplitEditorParticipant) -> Bool {
+        let name = SplitIndex.normalizePersonName(participant.name)
+        guard !name.isEmpty else { return false }
+        return draft.participants.filter { SplitIndex.normalizePersonName($0.name) == name }.count > 1
+    }
+
     private func stepperButton(_ symbol: String, id: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(DS.Typo.rowName.weight(.semibold))
-                .foregroundStyle(enabled ? DS.ink : DS.smoke)
-                .frame(width: 44, height: 44)
-                .background(DS.surface, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(DS.fog))
+                .foregroundStyle(enabled ? DS.ink : DS.smoke.opacity(0.5))
+                .frame(width: 36, height: 36)
+                .background(DS.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(DS.fog.opacity(0.7)))
+                .contentShape(Rectangle())
         }
+        .frame(minWidth: 40, minHeight: 40)
         .disabled(!enabled)
         .accessibilityIdentifier(id)
     }
@@ -641,18 +726,27 @@ struct SplitEditor: View {
         participantRemovalError = ""
     }
 
-    private func notice(_ key: String, color: Color, background: Color, icon: String) -> some View {
-        Label {
-            Text(LocalizedStringKey(key))
-                .font(DS.Typo.secondary.weight(.medium))
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
+    private func notice(_ key: String, color: Color, border: Color, background: Color, icon: String) -> some View {
+        noticeMessages([NSLocalizedString(key, comment: "")], color: color, border: border, background: background, icon: icon)
+    }
+
+    private func noticeMessages(_ messages: [String], color: Color, border: Color, background: Color, icon: String) -> some View {
+        HStack(alignment: .top, spacing: DS.Space.s) {
             Image(systemName: icon)
                 .font(DS.Typo.secondary.weight(.semibold))
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(Array(messages.enumerated()), id: \.offset) { _, message in
+                    Text(verbatim: message)
+                        .font(DS.Typo.secondary.weight(.medium))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .foregroundStyle(color)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DS.Space.m)
         .background(background, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(border.opacity(0.45)))
     }
 }

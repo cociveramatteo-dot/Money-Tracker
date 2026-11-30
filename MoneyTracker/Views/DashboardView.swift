@@ -13,6 +13,7 @@ struct DashboardView: View {
     @Binding var showAdd: Bool
     /// Cambia tab dalla Home («Gestisci» → Conti, «Vedi tutti» → Movimenti).
     var goToTab: (Int) -> Void = { _ in }
+    var isSplitDetailPresented: Binding<Bool>? = nil
 
     @AppStorage("hideBalance")              private var hideBalance: Bool   = false
     @AppStorage("currencyCode")             private var currencyCode: String = "EUR"
@@ -26,6 +27,8 @@ struct DashboardView: View {
     @State private var showRecentMovements   = true
     @State private var showAccountOrder      = false
     @State private var editingTransaction: Transaction? = nil
+    @State private var selectedSplitId: UUID? = nil
+    @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
     @State private var projectionDay = Calendar.current.startOfDay(for: Date())
     @State private var trail: BalanceTrail? = nil
     @State private var recentListHeight: CGFloat?
@@ -177,7 +180,8 @@ struct DashboardView: View {
                     contiSection(plannedByAccount: projection.plannedByAccount)
                     fisseDelMeseSection(splitIndex: splitIndex)
                     daConfermareSection(overduePlanned)
-                    ultimiMovimentiSection
+                    ultimiMovimentiSection(splitIndex: splitIndex)
+                    daRecuperareSection(splitIndex: splitIndex)
                     // Lascia scorrere anche l’ultimo importo sopra il pulsante + flottante.
                     Color.clear.frame(height: 72)
                         .accessibilityHidden(true)
@@ -187,6 +191,19 @@ struct DashboardView: View {
             .scrollIndicators(.hidden)
             .refreshable { await SyncService.shared.manualRefresh(context: context) }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $selectedSplitId) { splitId in
+                SplitDetailView(splitId: splitId)
+            }
+            .onChange(of: selectedSplitId != nil) { _, active in
+                isSplitDetailPresented?.wrappedValue = active
+            }
+            .splitDeletionDialogs(
+                pending: $pendingSplitDeletion,
+                splits: splits,
+                payments: splitPayments,
+                transactions: transactions,
+                hideBalance: hideBalance
+            )
             .onChange(of: projection.trailInput, initial: true) { _, input in
                 trail = BalanceTrail.make(currentBalance: input.currentBalance, entries: input.entries, now: input.day)
             }
@@ -454,8 +471,13 @@ struct DashboardView: View {
 
     // MARK: - Ultimi Movimenti
 
-    private var ultimiMovimentiSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func ultimiMovimentiSection(splitIndex: SplitIndex) -> some View {
+        let rowLookup = SplitDeletion.makeRowLookup(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions
+        )
+        return VStack(alignment: .leading, spacing: 0) {
             sectionHeader("Ultimi movimenti", link: "Vedi tutti") { goToTab(1) } trailing: {
                 Button {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
@@ -483,22 +505,37 @@ struct DashboardView: View {
                     // which varies with wrapped metadata and Dynamic Type.
                     List {
                         ForEach(recentNormal) { t in
-                            movementRow(t)
+                            let needsConfirm = rowLookup.requiresConfirmation(for: t.id)
+                            movementRow(t, splitIndex: splitIndex)
                                 .padding(.horizontal, DS.Space.l)
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
                                 .listRowSeparator(t.persistentModelID == recentNormal.last?.persistentModelID ? .hidden : .visible, edges: .bottom)
                                 .contentShape(Rectangle())
-                                .onTapGesture { editingTransaction = t }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) {
+                                .onTapGesture {
+                                    if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
+                                        selectedSplitId = splitId
+                                    } else {
+                                        editingTransaction = t
+                                    }
+                                }
+                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
+                                    Button(role: needsConfirm ? nil : .destructive) {
                                         haptic(.medium)
-                                        context.delete(t)
-                                        context.safeSave()
+                                        SplitDeletion.requestOrDeleteTransaction(
+                                            t,
+                                            splits: splits,
+                                            payments: splitPayments,
+                                            transactions: transactions,
+                                            currencyCode: currencyCode,
+                                            context: context,
+                                            pendingConfirmation: $pendingSplitDeletion
+                                        )
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
+                                    .tint(.red)
                                 }
                                 .contextMenu {
                                     Button {
@@ -509,8 +546,15 @@ struct DashboardView: View {
                                     }
                                     Button(role: .destructive) {
                                         haptic(.medium)
-                                        context.delete(t)
-                                        context.safeSave()
+                                        SplitDeletion.requestOrDeleteTransaction(
+                                            t,
+                                            splits: splits,
+                                            payments: splitPayments,
+                                            transactions: transactions,
+                                            currencyCode: currencyCode,
+                                            context: context,
+                                            pendingConfirmation: $pendingSplitDeletion
+                                        )
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
@@ -535,11 +579,96 @@ struct DashboardView: View {
         }
     }
 
-    private func movementRow(_ t: Transaction) -> some View {
+    // MARK: - Da recuperare (§6.3, mockup 05–06)
+
+    static func openCreditPairs(splitIndex: SplitIndex, transactions: [Transaction]) -> [(SplitResult, Transaction)] {
+        guard !splitIndex.resultsBySplitId.isEmpty else { return [] }
+        let txById = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return splitIndex.resultsBySplitId.values
+            .filter { $0.isValid && $0.status == .open && $0.openCredit > 0 }
+            .compactMap { res in
+                guard let tx = txById[res.expenseTransactionId] else { return nil }
+                return (res, tx)
+            }
+            .sorted { lhs, rhs in
+                if lhs.1.date != rhs.1.date { return lhs.1.date > rhs.1.date }
+                if lhs.1.createdAt != rhs.1.createdAt { return lhs.1.createdAt > rhs.1.createdAt }
+                return lhs.0.splitId.uuidString < rhs.0.splitId.uuidString
+            }
+    }
+
+    @ViewBuilder
+    private func daRecuperareSection(splitIndex: SplitIndex) -> some View {
+        if !splitIndex.resultsBySplitId.isEmpty {
+            let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
+
+            if !openCredits.isEmpty {
+                let totalRemaining = openCredits.reduce(Decimal.zero) { $0 + $1.0.openCredit }
+                let items = openCredits.prefix(5).map { result, expense in
+                    HomeOpenCreditItem(
+                        splitId: result.splitId,
+                        expenseName: expense.name,
+                        expenseDate: expense.date,
+                        categoryName: expense.category,
+                        categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: expense),
+                        remaining: result.openCredit,
+                        totalOwed: result.totalOwed,
+                        totalReceived: result.totalReceived,
+                        pendingPeopleSummary: pendingPeopleLabel(for: result)
+                    )
+                }
+                HomeOpenCreditsCard(
+                    items: items,
+                    totalCount: openCredits.count,
+                    totalRemaining: totalRemaining,
+                    hideBalance: hideBalance,
+                    onSelectSplit: { selectedSplitId = $0 },
+                    onSeeAll: { goToTab(1) }
+                )
+            }
+        }
+    }
+
+    private func pendingPeopleLabel(for result: SplitResult) -> String {
+        let pending = result.participants.filter { $0.remaining > 0 }
+        guard !pending.isEmpty else { return "" }
+        let names = pending.map { SplitDeletion.participantDisplayName(name: $0.name, order: $0.order) }
+        if names.count == 1 {
+            if result.participants.count > 1 {
+                return String(format: NSLocalizedString("split_person_to_settle", comment: "Name to settle"), names[0])
+            }
+            return names[0]
+        }
+        if names.count == 2 {
+            return "\(names[0]), \(names[1])"
+        }
+        return "\(names[0]), \(names[1]) +\(names.count - 2)"
+    }
+
+    private func movementRow(_ t: Transaction, splitIndex: SplitIndex) -> some View {
+        let splitPresentation = MovementRow.SplitPresentation.make(
+            for: t,
+            splitIndex: splitIndex,
+            money: money
+        )
         let category = NSLocalizedString(t.category, comment: "")
         let accountName = t.account?.name ?? ""
-        let metadata = [category, accountName, t.date.dayMonthFormatted]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+        let metadata: String = {
+            if let splitResult = splitIndex.splitResult(forExpenseId: t.id), splitResult.isValid {
+                if splitResult.status == .archived {
+                    return NSLocalizedString("Archiviato", comment: "Archived")
+                }
+                return category
+            }
+            if let outcome = splitIndex.reimbursementOutcome(for: t.id) {
+                let excessPart = outcome.excess > 0
+                    ? String(format: NSLocalizedString("split_row_excess", comment: "excess X"), money(outcome.excess))
+                    : ""
+                return [accountName, excessPart].filter { !$0.isEmpty }.joined(separator: " · ")
+            }
+            return [category, accountName, t.date.dayMonthFormatted]
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+        }()
         return MovementRow(
             name: t.name,
             metadata: metadata,
@@ -547,7 +676,8 @@ struct DashboardView: View {
             categoryName: t.category,
             categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: t),
             kind: t.transactionType == .entrata ? .income : .expense,
-            isPlanned: !t.isDone
+            isPlanned: !t.isDone,
+            splitPresentation: splitPresentation
         )
     }
 }

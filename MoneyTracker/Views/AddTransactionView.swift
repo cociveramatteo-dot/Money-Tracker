@@ -27,7 +27,7 @@ struct AddTransactionView: View {
     @State private var formKind: TransactionFormKind = .normal
     @State private var splitDraft = SplitEditorDraft()
     @State private var showSplitRemovalConfirmation = false
-    @State private var pendingSplitRemoval: SplitRemovalChoice?
+    @State private var pendingSplitRemoval: SplitDeletion.ExpenseDeletionChoice?
     @State private var newTransactionId = UUID()
     @State private var notes:                String      = ""
     @State private var showCatPicker:        Bool        = false
@@ -55,11 +55,6 @@ struct AddTransactionView: View {
             case .split: LocalizedStringKey("split_type_split")
             }
         }
-    }
-
-    private enum SplitRemovalChoice: Equatable {
-        case keepReimbursements
-        case deleteReimbursements
     }
 
     private let frequencies: [(label: String, value: String)] = [
@@ -138,6 +133,29 @@ struct AddTransactionView: View {
         )
     }
 
+    /// Casi 14 & 16: se stiamo modificando un'entrata collegata a un incasso di uno split attivo,
+    /// restituisce il nome della spesa divisa di origine per la fascia «Rimborso collegato a «…»» + «Scollega».
+    private var linkedReimbursementExpenseName: String? {
+        guard let editing, editing.transactionType == .entrata else { return nil }
+        let linkedPayments = splitPayments.filter {
+            $0.kind == SplitLimits.paymentKindMoney && $0.transactionId == editing.id
+        }
+        guard !linkedPayments.isEmpty else { return nil }
+        let splitsById = Dictionary(splits.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let txById = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for payment in linkedPayments {
+            if let split = splitsById[payment.splitId],
+               let expense = txById[split.expenseTransactionId] {
+                return expense.name
+            }
+        }
+        return nil
+    }
+
+    private var isLinkedReimbursement: Bool {
+        linkedReimbursementExpenseName != nil
+    }
+
     private var isExistingRecurringTransaction: Bool {
         guard let editing else { return false }
         return !editing.templateId.isEmpty || !editing.recurringFrequency.isEmpty
@@ -159,16 +177,25 @@ struct AddTransactionView: View {
     }
 
     private var recentSplitNames: [String] {
+        Self.recentParticipantNames(from: splits, limit: 8)
+    }
+
+    static func recentParticipantNames(from splits: [Split], limit: Int = 8) -> [String] {
         var seen = Set<String>()
-        return splits.sorted { $0.createdAt > $1.createdAt }
-            .flatMap { $0.decodedParticipants ?? [] }
-            .sorted { $0.order < $1.order }
+        return splits
+            .sorted { lhs, rhs in
+                if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }
+            .flatMap { split in
+                (split.decodedParticipants ?? []).sorted { $0.order < $1.order }
+            }
             .compactMap { participant -> String? in
                 let name = participant.name.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty, seen.insert(SplitIndex.normalizePersonName(name)).inserted else { return nil }
                 return name
             }
-            .prefix(3)
+            .prefix(limit)
             .map { $0 }
     }
 
@@ -182,7 +209,49 @@ struct AddTransactionView: View {
                 VStack(alignment: .leading, spacing: DS.Space.xxl) {
 
                     UnderlineSegment(options: TransactionType.allCases, selected: $type)
-                        .disabled(splitIsLocked)
+                        .disabled(splitIsLocked || isLinkedReimbursement)
+
+                    if let linkedExpenseName = linkedReimbursementExpenseName, let editing {
+                        HStack(spacing: DS.Space.m) {
+                            Image(systemName: "arrow.uturn.down")
+                                .font(DS.Typo.rowName.weight(.semibold))
+                                .foregroundStyle(DS.accent)
+                                .frame(width: 32, height: 32)
+                                .background(DS.accentSoft, in: RoundedRectangle(cornerRadius: 10))
+                            Text(
+                                String(
+                                    format: NSLocalizedString("split_reimbursement_linked_to", comment: "Reimbursement linked to expense"),
+                                    linkedExpenseName
+                                )
+                            )
+                            .font(DS.Typo.secondary.weight(.medium))
+                            .foregroundStyle(DS.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: DS.Space.s)
+                            Button {
+                                haptic(.soft)
+                                SplitDeletion.unlinkReimbursement(
+                                    editing,
+                                    payments: splitPayments,
+                                    context: context
+                                )
+                            } label: {
+                                Text("split_unlink_reimbursement")
+                                    .font(DS.Typo.secondary.weight(.semibold))
+                                    .foregroundStyle(DS.accent)
+                                    .padding(.horizontal, DS.Space.m)
+                                    .frame(minHeight: 36)
+                                    .background(DS.surface, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(DS.accent.opacity(0.4)))
+                            }
+                            .accessibilityIdentifier("btn_unlink_reimbursement")
+                        }
+                        .padding(DS.Space.m)
+                        .background(DS.accentSoft.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(DS.accent.opacity(0.3)))
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("split_linked_reimbursement_banner")
+                    }
 
                     VStack(alignment: .leading, spacing: DS.Space.m) {
                         SectionLabel(text: "Importo")
@@ -378,7 +447,7 @@ struct AddTransactionView: View {
                         ThinDivider()
                     }
 
-                    PrimaryButton(title: editing == nil ? "Salva" : "Aggiorna") { save() }
+                    PrimaryButton(title: editing == nil ? "split_save_transaction" : "split_update_transaction") { save() }
                         .disabled(isSaveDisabled)
                         .accessibilityIdentifier("btn_saveTransaction")
                     if formKind == .split, isSaveDisabled, let validationKey = splitEvaluation.validationKey {
@@ -397,12 +466,19 @@ struct AddTransactionView: View {
             .scrollIndicators(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("transaction_form_scroll")
-            .navigationTitle("Nuovo movimento")
+            .navigationTitle(LocalizedStringKey(editing == nil ? "Nuovo movimento" : "Modifica movimento"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
                         .accessibilityIdentifier("btn_cancelAddTransaction")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("split_save") { save() }
+                        .font(DS.Typo.rowName.weight(.semibold))
+                        .foregroundStyle(isSaveDisabled ? DS.accent.opacity(0.4) : DS.accent)
+                        .disabled(isSaveDisabled)
+                        .accessibilityIdentifier("btn_saveTransactionTop")
                 }
             }
             .sheet(isPresented: $showCatPicker) {
@@ -513,6 +589,7 @@ struct AddTransactionView: View {
         guard kind != .split || type == .uscita || existingSplit != nil else { return }
         guard kind != .split || !isExistingRecurringTransaction || existingSplit != nil else { return }
         guard editing == nil || kind == .split || (kind == .recurring) == isExistingRecurringTransaction else { return }
+        focus = nil
         formKind = kind
         recurringFrequency = kind == .recurring ? (recurringFrequency.isEmpty ? "mensile" : recurringFrequency) : ""
         if kind == .split {
@@ -534,8 +611,14 @@ struct AddTransactionView: View {
     }
 
     private func requestSplitRemoval() {
-        guard existingSplit != nil else { return }
-        if paymentsForExistingSplit.contains(where: { $0.kind == SplitLimits.paymentKindMoney }) {
+        guard let editing, existingSplit != nil else { return }
+        if case .splitExpenseWithReimbursements = SplitDeletion.inspectTransactionDeletion(
+            transaction: editing,
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            currencyCode: Decimal.activeCurrencyCode
+        ) {
             showSplitRemovalConfirmation = true
         } else {
             formKind = .normal
@@ -770,21 +853,15 @@ struct AddTransactionView: View {
         split.setParticipants(splitParticipantsForSave())
     }
 
-    private func remove(split: Split, choice: SplitRemovalChoice?) {
-        let payments = splitPayments.filter { $0.splitId == split.id }
-        let paymentIds = Set(payments.compactMap(\.transactionId))
-        if choice == .deleteReimbursements {
-            for transactionId in paymentIds {
-                let referencedByAnotherSplit = splitPayments.contains {
-                    $0.splitId != split.id && $0.transactionId == transactionId
-                }
-                if !referencedByAnotherSplit, let reimbursement = transactions.first(where: { $0.id == transactionId }) {
-                    context.delete(reimbursement)
-                }
-            }
-        }
-        payments.forEach(context.delete)
-        context.delete(split)
+    private func remove(split: Split, choice: SplitDeletion.ExpenseDeletionChoice?) {
+        SplitDeletion.stageRemoveSplits(
+            forExpenseId: split.expenseTransactionId,
+            choice: choice ?? .keepReimbursements,
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            context: context
+        )
         pendingSplitRemoval = nil
     }
 }
