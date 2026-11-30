@@ -1,0 +1,11 @@
+/* Siri phrases of the App Shortcuts (S-86a). Every phrase must contain ${applicationName} exactly once. */
+"Aggiungi movimento su ${applicationName}" = "${applicationName}で取引を追加";
+"Nuovo movimento ${applicationName}" = "${applicationName}で新しい取引";
+"Registra movimento su ${applicationName}" = "${applicationName}で取引を記録";
+"Aggiungi spesa su ${applicationName}" = "${applicationName}で支出を追加";
+"Nuova spesa ${applicationName}" = "${applicationName}で新しい支出";
+"Ho speso con ${applicationName}" = "${applicationName}で支払いを記録";
+"Aggiungi entrata su ${applicationName}" = "${applicationName}で収入を追加";
+"Ho ricevuto soldi con ${applicationName}" = "${applicationName}で入金を記録";
+"Controlla saldo ${applicationName}" = "${applicationName}で残高を確認";
+"Quanto ho su ${applicationName}" = "${applicationName}にいくらある";

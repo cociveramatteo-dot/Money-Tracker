@@ -639,3 +639,8 @@
 "In quale categoria?" = "どのカテゴリですか？";
 "Inserisci una descrizione per il movimento" = "取引の説明を入力してください";
 "Da confermare" = "確認待ち";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "${accountName}に${amount}を追加：${name} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "${amount}の収入を追加：${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "${accountName}に${amount}の${movementType}を追加：${name} — ${category}";

@@ -639,3 +639,8 @@
 "In quale categoria?" = "¿En qué categoría?";
 "Inserisci una descrizione per il movimento" = "Introduce una descripción para el movimiento";
 "Da confermare" = "Por confirmar";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "Añadir ${amount} por ${name} en ${accountName} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Añadir ingreso de ${amount}: ${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Añadir ${movementType} de ${amount}: ${name} en ${accountName} — ${category}";

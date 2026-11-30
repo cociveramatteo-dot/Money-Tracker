@@ -69,7 +69,7 @@ struct AddExpenseIntent: AppIntent {
     var categoryName: String?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Aggiungi \(\.$amount)€ per \(\.$name) su \(\.$accountName) — \(\.$categoryName)")
+        Summary("Aggiungi \(\.$amount) per \(\.$name) su \(\.$accountName) — \(\.$categoryName)")
     }
 
     @MainActor
@@ -149,7 +149,7 @@ struct AddIncomeIntent: AppIntent {
     var categoryName: String?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Aggiungi entrata di \(\.$amount)€: \(\.$name) — \(\.$categoryName)")
+        Summary("Aggiungi entrata di \(\.$amount): \(\.$name) — \(\.$categoryName)")
     }
 
     @MainActor

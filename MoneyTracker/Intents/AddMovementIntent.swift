@@ -115,7 +115,7 @@ struct AddMovementIntent: AppIntent {
     var category: IntentCategoryChoice?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Aggiungi \(\.$movementType) di \(\.$amount)€: \(\.$name) su \(\.$accountName) — \(\.$category)")
+        Summary("Aggiungi \(\.$movementType) di \(\.$amount): \(\.$name) su \(\.$accountName) — \(\.$category)")
     }
 
     @MainActor

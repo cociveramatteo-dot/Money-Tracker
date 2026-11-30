@@ -1,0 +1,11 @@
+/* Siri phrases of the App Shortcuts (S-86a). Every phrase must contain ${applicationName} exactly once. */
+"Aggiungi movimento su ${applicationName}" = "Aggiungi movimento su ${applicationName}";
+"Nuovo movimento ${applicationName}" = "Nuovo movimento ${applicationName}";
+"Registra movimento su ${applicationName}" = "Registra movimento su ${applicationName}";
+"Aggiungi spesa su ${applicationName}" = "Aggiungi spesa su ${applicationName}";
+"Nuova spesa ${applicationName}" = "Nuova spesa ${applicationName}";
+"Ho speso con ${applicationName}" = "Ho speso con ${applicationName}";
+"Aggiungi entrata su ${applicationName}" = "Aggiungi entrata su ${applicationName}";
+"Ho ricevuto soldi con ${applicationName}" = "Ho ricevuto soldi con ${applicationName}";
+"Controlla saldo ${applicationName}" = "Controlla saldo ${applicationName}";
+"Quanto ho su ${applicationName}" = "Quanto ho su ${applicationName}";
