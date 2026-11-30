@@ -104,6 +104,65 @@ struct SplitSyncTests {
         #expect(rows.first?.archivedAt == nil)
     }
 
+    /// Collaudo S-80e, casi 35 e 33: due telefoni cambiano le persone in parallelo.
+    /// Vince l'ultimo che sincronizza (riga intera); gli incassi restano (tabella propria).
+    @Test(arguments: [false, true])
+    func parallelSplitEditsLastWinsAndPaymentsSurvive(encrypted: Bool) async throws {
+        let server = try Server(encrypted: encrypted)
+        defer { server.cleanup() }
+        let a = try server.device(), b = try server.device()
+        let (_, split) = try a.insertSplit(name: "Marco")
+        let payment = try a.insertPayment(splitId: split.id, amount: 10)
+        try await a.push()
+        try await b.pull()
+
+        try #require(try a.splits().first).setParticipants([SplitParticipant(name: "Anna", order: 0)])
+        try a.context.save()
+        try #require(try b.splits().first).setParticipants([SplitParticipant(name: "Luca", order: 0),
+                                                            SplitParticipant(name: "Sara", order: 1)])
+        try b.context.save()
+        let winner = try #require(try b.splits().first).participantsJSON
+        try await a.push()
+        try await b.push()
+        try await a.pull()
+        try await b.pull()
+
+        let rows: [SBSplit] = try await server.select(.splits)
+        #expect(rows.map(\.participants) == [winner])
+        #expect(try a.splits().map(\.participantsJSON) == [winner])
+        #expect(try b.splits().map(\.participantsJSON) == [winner])
+        #expect(try a.payments().map(\.id) == [payment.id])
+        #expect(try b.payments().map(\.id) == [payment.id])
+    }
+
+    /// Collaudo S-80e, caso 42: uno split di una versione futura passa dalla sync senza essere toccato.
+    @Test(arguments: [false, true])
+    func futureSchemaSplitTravelsUntouched(encrypted: Bool) async throws {
+        let server = try Server(encrypted: encrypted)
+        defer { server.cleanup() }
+        let a = try server.device()
+        let json = #"{"v":2,"people":[{"who":"Marco","debt":"12.00"}]}"#
+        let future = Split(expenseTransactionId: UUID(), direction: "debt", schemaVersion: 2,
+                           mode: "future-mode", rawParticipantsJSON: json,
+                           createdAt: Date(timeIntervalSince1970: 1_790_000_000))
+        try await server.seed([SBSplit(future, userId: server.user)], table: .splits)
+
+        try await a.pull()
+        let local = try #require(try a.splits().first)
+        #expect(local.schemaVersion == 2)
+        #expect(local.direction == "debt")
+        #expect(local.participantsJSON == json)
+
+        try await a.push()
+        try await a.pull()
+        let rows: [SBSplit] = try await server.select(.splits)
+        #expect(rows.count == 1)
+        #expect(rows.first?.schemaVersion == 2)
+        #expect(rows.first?.direction == "debt")
+        #expect(rows.first?.mode == "future-mode")
+        #expect(rows.first?.participants == json)
+    }
+
     // MARK: - I8 idempotenza
 
     @Test(arguments: [false, true])
@@ -239,6 +298,30 @@ struct SplitSyncTests {
         let snapshot = try E2EVerifier.Snapshot(context: a.context, userId: server.user)
         let receipt = try E2EVerifier.verify(local: snapshot, remote: snapshot)
         #expect(receipt.byKind.count == 5)
+    }
+
+    /// Collaudo S-80e, rischio (ii): Protezione attivata con spese divise su un server senza lo script.
+    /// Deve fallire pulita: niente vault attivo, dati in chiaro e locali intatti.
+    @Test func enableWithSplitsOnServerWithoutScriptFailsClean() async throws {
+        let server = try Server(encrypted: false)
+        defer { server.cleanup() }
+        let a = try server.device(e2e: true)
+        let (_, split) = try a.insertSplit()
+        server.splitsMissing = true
+        try await a.service.upload(context: a.context, remote: server, userId: server.user)
+        let accounts = try await server.ids(.accounts)
+        #expect(!accounts.isEmpty)
+
+        let recovery = try E2EMigrator.makeRecoveryKey()
+        let last = try #require(recovery.split(separator: "-").last)
+        await #expect(throws: (any Error).self) {
+            try await a.service.withE2EMigrator(context: a.context, authenticationReason: "", authenticateForTest: {}) {
+                try await $0.enable(passphrase: "sentiero tra le betulle", recoveryKey: recovery, confirmation: String(last))
+            }
+        }
+        #expect(server.memory.e2eRows[server.user]?.state != .active)
+        #expect(try await server.ids(.accounts) == accounts)
+        #expect(try a.splits().map(\.id) == [split.id])
     }
 
     @Test func oldBackupWithoutSplitKeysStillDecodes() throws {
