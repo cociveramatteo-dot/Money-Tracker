@@ -1,27 +1,14 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-11-29 12:47 · **Tag:** `checkpoint-2026-11-29-1247` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (ultimo completo: 2026-11-28 12:06)
+**Data:** 2026-11-30 03:31 · **Tag:** `checkpoint-2026-11-30-0331` · **Ramo:** `feature-import` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE notturno (ultimo completo: 2026-11-28 12:06)
 
 ## Siamo qui
 
-- **⏸️ RIPRESA 2026-11-29 18:35 (checkpoint veloce dopo crash del Mac, poi /clear).** Nessun lavoro perso. Aggiornamento modello 2.6.0 completo in TUTTI i cantieri (MoneyTracker, VAQUERO, TARTUFARM, PRIMITIVE-BEEF, THE-LORD-AND-THE-LION).
-- **Reparti aperti:** solo `../MoneyTracker-split` (ramo `feature-split`, pushato `c09aa05`, pulito). `MoneyTracker-fake` unito e rimosso.
-- **Ramo `feature-split` (S-80 spese divise):** S-80d server finto [x] (11/11). S-80i form iOS [~]: collaudo con test rifatti (290+1 skip, UI 3/3) bocciato per 5 bug, tutti corretti dal collaudatore in `754512f`; il resto (mockup 03, test screenshot, dettagli) è **S-80i1 → Copilot**. PIANO di S-80 aggiornato su quel ramo (`../MoneyTracker-split/.cantiere/PIANO.md`).
-- **Ramo `feature-import` (S-71 import, questa cartella):** S-71a…d1 chiusi, S-71e1 unito. Prossimo **S-71e2** (applicatore Android, ~5 h).
-- **Piano di Matteo dopo il /clear — 4 esecutori in parallelo, lavori anche lunghi (Matteo fa altro):**
-  | Chi | Task | Cartella da creare (capocantiere) |
-  |---|---|---|
-  | Antigravity | S-80j iOS righe/Home «Da recuperare»/dettaglio/incasso (~8 h, mockup 04–08) — parte solo dopo S-80i1, oppure in parallelo se non tocca `SplitEditor.swift`/`AddTransactionView.swift` | worktree da `feature-split` |
-  | Copilot | S-80i1 (1–2 h) poi S-71e2 Android applicatore (~5 h) | S-80i1 in `../MoneyTracker-split`; S-71e2 worktree da `feature-import` |
-  | Claude Code (operaio) | S-80e iOS sync spese divise (~6 h, delicato, collaudo vero) — Matteo può spostarlo su una 2ª scheda Antigravity per risparmiare quota Claude | worktree da `feature-split` |
-  | Codex (7% settimanale) | solo task corto: resti di S-80c1 Android (`Currency.defaultFractionDigits` IQD, case-folding nomi) ~30 min | worktree da `feature-split` |
-  **Prompt (Matteo):** ogni prompt dice di lavorare in autonomia totale, decidere da soli scegliendo l'opzione consigliata (Matteo non risponde), portare il lavoro finito (build/test verdi, commit sul proprio ramo) e chiudere con il cartellino di lavoro finito. Al ritorno Matteo vuole solo i cartellini, poi riunione.
-  Regola test (Matteo): prima di ogni collaudo chiedere se i test li rifà il collaudatore.
-
-- Sentiero completo, collaudato e **unito su `main`** (S-73h/j chiusi). Si lavora da `main`, un ramo nuovo per ogni funzione.
-- **Aggiornamento 2026-11-29 12:48:** Matteo ha approvato S-71/S-81/S-82 «tutto come consigliato». In corso, in parallelo: **S-71a → Copilot** (ramo `feature-import`) e **S-80m → Antigravity** (mockup spese divise, ramo `feature-split`, output `.cantiere/tmp/s80/mockup/`). Prompt dati a Matteo in chat.
-- L'architetto ha scritto i progetti di 3 funzioni nuove (commit d2746d0), approvati: S-71 Import (`.cantiere/progetto-s71-import.md`, ~40 h), S-81 Valute estere (`progetto-s81-valute.md`, ~45 h), S-82 Archivio con allegati sincronizzati (`progetto-s82-archivio.md`, ~105 h + fase C ~19 h). Ordine consigliato in DECISIONI 2026-11-29: S-71 → S-80 → S-81 → S-82 → S-60 (banca rinviata da Matteo); una versione di schema per funzione, solo additiva.
-- Pulizia fatta: build Android cancellate (~350 MB). Voci PER-MATTEO chiuse: NotebookLM, TikTok, Android aggiornata; SC-2 tolto su richiesta.
+- **Notte 2026-11-30, in autonomia (Matteo torna ~09:00).** Dopo la chiusura improvvisa delle 01:16 i lavori a metà sono stati salvati come WIP e chiusi: nulla perso.
+- **Reparti:** nessuna cartella clonata aperta (solo la principale). Ripartenza automatica launchd 05:00/07:00 attiva (da rimuovere al ritorno di Matteo, comando in STATO).
+- **Ramo `feature-split` (S-80 spese divise, su GitHub):** uniti S-80e sync iOS, S-80f sync Android, S-80f1/f2 (23514 solo vault + test parità), S-80o export/demo, S-80i1/j1/j2 (Antigravity). Android verde; iOS: la suite d'insieme crasha solo per test in parallelo su container condivisi (vedi S-80o1).
+- **Rami in attesa di Matteo (su GitHub, NON uniti):** `feature-split-s80o1` (container di test isolati, tocca 27 test esistenti solo nella costruzione) e `feature-split-s80o3` (copia a valori in SyncService prima degli await, preventiva: crash non riproducibile in app). Con entrambi: iOS 329/329 verde 2 volte.
+- **Ramo `feature-import` (S-71 import, questa cartella):** uniti S-71e2 applicatore Android + S-71f UI Android (collaudo con 2 correzioni, 431/431, UI test 4/4). Prossimo S-71s stress test.
 
 ## Fatto dall'ultimo checkpoint (00:59)
 
@@ -42,13 +29,12 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟢 | Nessun codice cambiato dopo l'ultima prova (iOS 267/267, Android 370/370 al 28/11) |
-| Guardiano notturno | 🟡 | 29/11 09:51: 0 errori, 7 avvisi; verde su main dopo il merge della fix S-50g2 |
-| Pagella (misurata) | 🟡 | 94/100 (robustezza 98). Basso solo velocità sito 56 (LCP 4,2 s) |
-| Lingue | 🟢 | invariato |
-| Ordine e spazio | 🟡 | 25 GB liberi (soglia 35). Avvisi di magazzino.py sulla radice Xcode attesi (struttura permessa da REGOLE-PROGETTO) |
+| Build / test / lint | 🟡 | Android verde (feature-split e import). iOS feature-split: verde 329/329 ×2 solo con S-80o1; senza, crash noto dei test in parallelo |
+| Guardiano notturno | 🟡 | non riletto stanotte |
+| Pagella (misurata) | 🟡 | 91/100, invariata (sito: velocità 56, lingue 48) |
+| Ordine e spazio | 🟡 | magazzino.py invariato; puliti build Android (175 MB), cache, 6 simulatori, rami uniti; screenshot vecchi (s73f/g, s80i-collaudo) spostati in magazzino `02_RISORSE/lavorate/screenshot-collaudi/` |
 | Grafo | 🟢 | `graphify update .` eseguito |
-| Notebook | 🟢 | 6 fonti registrate, allineato |
+| Notebook | 🟢 | allineato |
 
 ## Bug
 
@@ -69,10 +55,10 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 ## Domani si riparte così
 
-1. Sessione nuova → «riprendiamo».
-2. Progetti già approvati (12:48). Controllare a che punto sono S-71a (Copilot, `feature-import`) e S-80m (Antigravity, `feature-split`): leggere CONSEGNA/DIARIO e `git log` dei due rami.
-3. S-71a finito → collaudo diff, poi prompt S-71b → Antigravity.
-4. S-80m finito → mostrare a Matteo i mockup in `.cantiere/tmp/s80/mockup/` per l'approvazione (APPROVAZIONI.md).
+1. «riprendiamo». Togliere la ripartenza automatica (comando in STATO) e leggere il cartellino finale in CONSEGNA.
+2. Decisioni di Matteo: unire S-80o1 (consigliato) e S-80o3 (preventivo); «Riapri» su persona saldata con incassi veri (S-80j); S-80f3 guardie sync (facoltativo).
+3. Dopo le decisioni: suite d'insieme iOS verde su feature-split, poi S-80k (iOS filtro, per persona, notifiche) → Antigravity; S-71s stress test import → collaudatore.
+4. Demo v7 cambia le cifre di novembre/ottobre: rifare gli screenshot social che le mostrano.
 
 ## Cose che deve fare Matteo
 
