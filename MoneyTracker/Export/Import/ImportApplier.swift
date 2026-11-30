@@ -1285,6 +1285,9 @@ final class ImportApplier {
         try syncCoordinator.checkEligibility()
     }
 
+    /// Solo per i test: legge e decodifica il diario completo sul main thread.
+    /// Nell'app usare `activeJournalHeader(now:)` o `inspectUndo(now:)`, che lavorano fuori dal main thread (S-71s4b).
+    @available(*, deprecated, message: "Solo per i test: nell'app usare activeJournalHeader(now:) o inspectUndo(now:)")
     func activeJournal(now: Date = Date()) -> ImportJournal? {
         storage.loadActiveJournal(now: now)
     }
@@ -1461,7 +1464,7 @@ final class ImportApplier {
             throw ImportApplyError.noUndoAvailable
         }
         if journal.isExpired(at: now) {
-            storage.clearJournal()
+            await clearJournalOffMainActor()
             throw ImportApplyError.undoExpired
         }
 
@@ -1486,13 +1489,11 @@ final class ImportApplier {
 
         case .replace:
             // Caso 26 & I8: reimporta il backup automatico in modalità Sostituisci con lo stesso motore.
-            let backupData = try storage.readBackupData(named: journal.backupFileName)
-            let backupFile: ImportFile
-            do {
-                backupFile = try await ImportReader.readAsync(data: backupData, maxBytes: .max)
-            } catch {
-                throw ImportApplyError.backupMissing
-            }
+            // S-71s4b: lettura del file e decodifica fuori dal main thread.
+            let backupFile = try await Self.readBackupOffMainActor(
+                named: journal.backupFileName,
+                storage: storage
+            )
             let currentSnapshot = try await storeActor.makeAppSnapshot(
                 userEmail: userEmail,
                 currencyCode: currencyCode
@@ -1544,7 +1545,7 @@ final class ImportApplier {
         // Invalida la cache saldi anche sul main actor dopo l'await dell'Annulla.
         AccountBalanceCache.shared.invalidateAll()
 
-        storage.clearJournal()
+        await clearJournalOffMainActor()
         if let preUndoBackupFileName {
             storage.pruneBackups(now: now, keeping: preUndoBackupFileName)
         }
@@ -1616,6 +1617,30 @@ final class ImportApplier {
         let storage = storage
         return await Task.detached(priority: .userInitiated) {
             storage.loadActiveJournal(now: now)
+        }.value
+    }
+
+    /// S-71s4b: `clearJournal()` prende `journalLock`, che una lettura in background può tenere a lungo.
+    private func clearJournalOffMainActor() async {
+        let storage = storage
+        await Task.detached(priority: .userInitiated) {
+            storage.clearJournal()
+        }.value
+    }
+
+    /// S-71s4b: legge e decodifica il backup automatico fuori dal main thread.
+    /// Qualunque errore di lettura o di formato diventa `backupMissing`, come prima.
+    private static func readBackupOffMainActor(
+        named fileName: String,
+        storage: ImportBackupStorage
+    ) async throws -> ImportFile {
+        try await Task.detached(priority: .userInitiated) {
+            let data = try storage.readBackupData(named: fileName)
+            do {
+                return try ImportReader.read(data: data, maxBytes: .max)
+            } catch {
+                throw ImportApplyError.backupMissing
+            }
         }.value
     }
 
