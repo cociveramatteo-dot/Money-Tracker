@@ -69,6 +69,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (application.syncConfigured) viewModelScope.launch {
             application.syncService.pulled.collect { kotlinx.coroutines.delay(500); materializeDue() }
         }
+        viewModelScope.launch {
+            application.importRecurrencesReplay.collect { materializeDue() }
+        }
     }
 
     // ---- Account e sync (B9) ----
@@ -199,10 +202,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Copie mancanti delle serie (avvio, ritorno in foreground, cambio giorno). */
     fun materializeDue() {
+        if (!application.importRecurrenceGate.tryRunOrDefer()) return
         val state = data.value
         if (!state.loaded || state.ledger.rules.isEmpty()) return
         viewModelScope.launch {
             runCatching {
+                if (!application.importRecurrenceGate.tryRunOrDefer()) return@runCatching
                 val l = data.value.ledger
                 val c = RecurringOps.materialize(l.rules, l.transactions, accountIds(), Instant.now(), zone)
                 if (!c.isEmpty) repository.dao.applyRecurring(c)

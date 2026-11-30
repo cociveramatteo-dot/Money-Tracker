@@ -588,4 +588,5 @@
     <string name="abitudini_vuoto" formatted="false">在 3 个不同月份中重复至少 3 次的交易将显示在这里。</string>
     <string name="nessuna_serie_programmata_mese" formatted="false">本月没有计划的系列。</string>
     <string name="da_confermare" formatted="false">待确认</string>
+    <string name="importato" formatted="false">已导入</string>
 </resources>
