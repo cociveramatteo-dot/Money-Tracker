@@ -153,6 +153,22 @@ nonisolated struct SplitPaymentSnapshot: Equatable, Hashable, Identifiable, Send
 nonisolated enum SplitParticipantCodec {
     private static let posixLocale = Locale(identifier: "en_US_POSIX")
 
+    // S-80s: creati una volta sola. Prima la decodifica ne creava due per split a ogni ricostruzione
+    // dell'indice (500 split → 1000 formattatori). `ISO8601DateFormatter` è thread-safe.
+    private nonisolated(unsafe) static let isoPlain: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+    private nonisolated(unsafe) static let isoFractional: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    private static let decimalPattern = try! NSRegularExpression(
+        pattern: #"^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$"#
+    )
+
     private struct RawParticipant: Codable {
         let id: String
         let name: String
@@ -191,10 +207,8 @@ nonisolated enum SplitParticipantCodec {
         guard let rawItems = parseJSONArrayOfObjects(data) else { return nil }
         guard rawItems.count <= SplitLimits.maxParticipants else { return nil }
 
-        let iso1 = ISO8601DateFormatter()
-        iso1.formatOptions = [.withInternetDateTime]
-        let iso2 = ISO8601DateFormatter()
-        iso2.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let iso1 = isoPlain
+        let iso2 = isoFractional
 
         var result: [SplitParticipantSnapshot] = []
         result.reserveCapacity(rawItems.count)
@@ -269,11 +283,8 @@ nonisolated enum SplitParticipantCodec {
         default: return nil
         }
         guard !raw.isEmpty else { return nil }
-        let range = raw.range(
-            of: #"^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$"#,
-            options: .regularExpression
-        )
-        guard range == raw.startIndex..<raw.endIndex,
+        let whole = NSRange(raw.startIndex..<raw.endIndex, in: raw)
+        guard decimalPattern.firstMatch(in: raw, options: [], range: whole)?.range == whole,
               let dec = Decimal(string: raw, locale: posixLocale),
               !dec.isNaN else {
             return nil
