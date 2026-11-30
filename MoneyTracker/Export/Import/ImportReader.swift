@@ -920,12 +920,8 @@ nonisolated enum ImportReader {
             throw ImportReadError.tooManyRows(rows: dataRows.count, limit: ImportLimits.maxTotalRows)
         }
 
-        let csvDateFormatter = DateFormatter()
-        csvDateFormatter.calendar = Calendar(identifier: .gregorian)
-        csvDateFormatter.locale = posixLocale
-        csvDateFormatter.timeZone = timeZone
-        csvDateFormatter.dateFormat = "dd/MM/yyyy"
-        csvDateFormatter.isLenient = false
+        var csvCalendar = Calendar(identifier: .gregorian)
+        csvCalendar.timeZone = timeZone
 
         var transactions: [ImportTransactionSnapshot] = []
         var invalidRows: [ImportInvalidRow] = []
@@ -948,7 +944,7 @@ nonisolated enum ImportReader {
             let doneStr = unescapeCSVFormula(rawRow[6]).trimmingCharacters(in: .whitespacesAndNewlines)
             let recStr = unescapeCSVFormula(rawRow[7]).trimmingCharacters(in: .whitespacesAndNewlines)
 
-            guard let date = csvDateFormatter.date(from: dateStr),
+            guard let date = parseCSVDate(dateStr, calendar: csvCalendar),
                   date >= ImportLimits.minDate,
                   date <= ImportLimits.maxDate else {
                 invalidRows.append(ImportInvalidRow(entity: .transaction, index: rowNumber, reason: .invalidDate))
@@ -1086,6 +1082,25 @@ nonisolated enum ImportReader {
             invalidRows: invalidRows,
             warnings: [.legacyFormatIncomplete]
         )
+    }
+
+    /// Data CSV `dd/MM/yyyy` (cifre ASCII, anno di 1–4 cifre come su Android) all'inizio del giorno nel fuso di `calendar`.
+    /// S-71s4: `DateFormatter` rifiutava i giorni in cui la mezzanotte non esiste per il cambio d'ora
+    /// (es. Brasile 04/11/2018, Cile, Cuba, Libano); qui vale il primo istante del giorno, come `atStartOfDay` su Android.
+    static func parseCSVDate(_ raw: String, calendar: Calendar) -> Date? {
+        func number(_ part: Substring, maxDigits: Int) -> Int? {
+            guard (1...maxDigits).contains(part.utf8.count),
+                  part.utf8.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }) else { return nil }
+            return Int(part)
+        }
+        let parts = raw.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 3,
+              let day = number(parts[0], maxDigits: 2),
+              let month = number(parts[1], maxDigits: 2),
+              let year = number(parts[2], maxDigits: 4) else { return nil }
+        let noon = DateComponents(year: year, month: month, day: day, hour: 12)
+        guard noon.isValidDate(in: calendar), let date = calendar.date(from: noon) else { return nil }
+        return calendar.startOfDay(for: date)
     }
 
     /// F4: toglie l'apostrofo iniziale aggiunto da `csvEscape` davanti a `= + - @ \t \r \n`.
