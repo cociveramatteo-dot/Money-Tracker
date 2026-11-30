@@ -49,7 +49,7 @@ S-71c2 2026-11-29 16:32: rollback dirty implementato [~] su feature-import per a
 S-71d1 2026-11-29 16:55: implementato [~] su feature-import. MoneyTrackerTests 331 passati e 1 skip live previsto, ImportFlowUITests 5/5, ImportBannerExpiryUITests 1/1. Prossimo: collaudo diff S-71d1.
 
 Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unito e collaudato [x]; S-80i collaudato con test rifatti, 5 bug corretti (`754512f`), resto in S-80i1 → Copilot. Aggiornamento 2.6.0 completo in tutti i cantieri.
-**Mappa reparti (2026-11-30 07:18):** `../MoneyTracker-s80n` · feature-split-s80n · S-80n Android UI spese divise · Antigravity · da lanciare (Matteo).
+**Mappa reparti (2026-11-30 07:18):** nessuna cartella clonata aperta (S-80n unito 11:50).
 | Cartella | Ramo | Task | Esecutore | Stato |
 |---|---|---|---|---|
 Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).
