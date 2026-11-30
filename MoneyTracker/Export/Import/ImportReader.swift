@@ -744,10 +744,15 @@ nonisolated enum ImportReader {
         guard let raw = value.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return nil
         }
-        iso8601FormatterLock.lock()
-        let parsedDate = iso8601DateFormatter.date(from: raw)
-            ?? iso8601FractionalDateFormatter.date(from: raw)
-        iso8601FormatterLock.unlock()
+        let parsedDate: Date?
+        if let fast = parseStrictInternetDate(raw) {
+            parsedDate = fast
+        } else {
+            iso8601FormatterLock.lock()
+            parsedDate = iso8601DateFormatter.date(from: raw)
+                ?? iso8601FractionalDateFormatter.date(from: raw)
+            iso8601FormatterLock.unlock()
+        }
 
         guard let date = parsedDate else {
             return nil
@@ -756,6 +761,59 @@ nonisolated enum ImportReader {
             return nil
         }
         return date
+    }
+
+    /// S-71s1b: percorso veloce per la forma scritta dagli export (`2016-01-01T00:00:00Z` o `…+01:00`),
+    /// molto più rapido di `ISO8601DateFormatter` (~90 µs a data). Accetta solo campi validi, anni 1900–2199,
+    /// secondi 0–59 e niente frazioni: tutto il resto ripiega sui formatter, così il risultato non cambia.
+    static func parseStrictInternetDate(_ raw: String) -> Date? {
+        let b = Array(raw.utf8)
+        guard b.count == 20 || b.count == 25 else { return nil }
+
+        func number(_ start: Int, _ length: Int) -> Int? {
+            var value = 0
+            for i in start..<(start + length) {
+                let digit = Int(b[i]) - 0x30
+                guard digit >= 0, digit <= 9 else { return nil }
+                value = value * 10 + digit
+            }
+            return value
+        }
+
+        guard b[4] == 0x2D, b[7] == 0x2D, b[10] == 0x54, b[13] == 0x3A, b[16] == 0x3A, // - - T : :
+              let year = number(0, 4), let month = number(5, 2), let day = number(8, 2),
+              let hour = number(11, 2), let minute = number(14, 2), let second = number(17, 2),
+              (1900...2199).contains(year), (1...12).contains(month),
+              hour <= 23, minute <= 59, second <= 59 else {
+            return nil
+        }
+        let isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+        let monthDays = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        guard day >= 1, day <= monthDays[month - 1] else { return nil }
+
+        var offsetSeconds = 0
+        if b.count == 20 {
+            guard b[19] == 0x5A else { return nil } // Z
+        } else {
+            guard b[19] == 0x2B || b[19] == 0x2D, b[22] == 0x3A, // + - :
+                  let offsetHour = number(20, 2), let offsetMinute = number(23, 2),
+                  offsetHour <= 14, offsetMinute <= 59 else {
+                return nil
+            }
+            offsetSeconds = (offsetHour * 3_600 + offsetMinute * 60) * (b[19] == 0x2B ? 1 : -1)
+        }
+
+        // Giorni dal 1970-01-01 nel calendario gregoriano (algoritmo «days from civil»).
+        let y = month <= 2 ? year - 1 : year
+        let era = y / 400
+        let yearOfEra = y - era * 400
+        let monthIndex = month > 2 ? month - 3 : month + 9
+        let dayOfYear = (153 * monthIndex + 2) / 5 + day - 1
+        let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+        let days = era * 146_097 + dayOfEra - 719_468
+
+        let seconds = days * 86_400 + hour * 3_600 + minute * 60 + second - offsetSeconds
+        return Date(timeIntervalSince1970: TimeInterval(seconds))
     }
 
     // MARK: - CSV Bucktrail (7 Languages, F4, Cases 7 & 8)
