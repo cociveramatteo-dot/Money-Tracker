@@ -12,6 +12,7 @@ struct FloatingTabBar: View {
 
     let items: [Item]
     @Binding var selection: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(spacing: 0) {
@@ -26,18 +27,26 @@ struct FloatingTabBar: View {
                         Text(item.title)
                             .font(active ? DS.Typo.tabLabelActive : DS.Typo.tabLabel)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .padding(.horizontal, DS.Space.xs)
+                            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.5 : 0.6)
+                            .allowsTightening(true)
+                            .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 2 : DS.Space.xs)
                     }
                     .foregroundStyle(active ? DS.ink : DS.smoke)
                     .frame(minWidth: 0, maxWidth: .infinity, minHeight: 66)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityShowsLargeContentViewer {
+                    Label(item.title, systemImage: item.symbol)
+                }
                 .accessibilityIdentifier(item.identifier)
                 .accessibilityAddTraits(active ? [.isSelected] : [])
             }
         }
+        // La barra ha altezza fissa (66 pt): come la tab bar di sistema iOS e la controparte
+        // Android (max 1.2x), limita la scala tipografica e delega l'ingrandimento estremo
+        // al Large Content Viewer di sistema.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(.horizontal, DS.Space.xs)
         .frame(minHeight: 66)
         .background(DS.surface, in: RoundedRectangle(cornerRadius: 24))

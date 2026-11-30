@@ -545,13 +545,18 @@ fun HorizontalScrollRow(modifier: Modifier = Modifier, spacing: Dp = 8.dp, conte
 /** Testo a una riga che riduce il corpo (fino a `minScale`) se non entra, come `minimumScaleFactor` iOS. */
 @Composable
 fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, minScale: Float = 0.6f, textAlign: TextAlign? = null) {
-    var scale = androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val scale = androidx.compose.runtime.remember(text, style.fontSize, fontScale) { androidx.compose.runtime.mutableFloatStateOf(1f) }
     Text(
         text, color = color, maxLines = 1, softWrap = false, textAlign = textAlign, modifier = modifier,
         // al limite del ridimensionamento meglio «…» di un importo tagliato in silenzio (sembrerebbe un altro numero)
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         style = style.copy(fontSize = style.fontSize * scale.floatValue, letterSpacing = style.letterSpacing),
-        onTextLayout = { if (it.didOverflowWidth && scale.floatValue > minScale) scale.floatValue = (scale.floatValue * 0.92f).coerceAtLeast(minScale) },
+        onTextLayout = {
+            if ((it.hasVisualOverflow || it.didOverflowWidth) && scale.floatValue > minScale) {
+                scale.floatValue = (scale.floatValue * 0.92f).coerceAtLeast(minScale)
+            }
+        },
     )
 }
 

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GENERATO da scripts/ios-strings-to-android.py: non modificare a mano -->
 <resources>
     <string name="s_2f_per_salvato">%1$.2f für %2$s — gespeichert!</string>
     <string name="lld_movimenti_pianificati">%d geplante Bewegungen</string>
@@ -669,7 +668,7 @@
     <string name="split_duplicate_message" formatted="false">Für diese Ausgabe existiert eine doppelte Aufteilung (Sync-Konflikt).</string>
     <string name="split_invalid_message" formatted="false">Diese Aufteilung ist ungültig und wird nicht mitgezählt. Zum Beheben bearbeiten.</string>
     <string name="split_share_single_reminder">Hallo %1$s! Für „%2$s“ vom %3$s schuldest du mir noch %4$s. Danke!</string>
-    <string name="split_payment_context_subtitle">%1$s · %2$s durch %3$d</string>
+    <string name="split_payment_context_subtitle">%1$s · %2$s · geteilt durch %3$d</string>
     <string name="split_payment_remaining_badge">Rest %s</string>
     <string name="split_payment_amount_label" formatted="false">Erhaltener Betrag</string>
     <string name="split_payment_owed_hint">offen %s</string>
