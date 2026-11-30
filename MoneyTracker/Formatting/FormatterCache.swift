@@ -69,10 +69,16 @@ enum FormatterCache {
         _shortMonth = f; return f
     }
 
-    /// Shared CSV date formatter (dd/MM/yyyy) — cached and locale-aware.
+    /// Shared CSV date formatter (dd/MM/yyyy) — cached.
+    /// S-71s4: calendario gregoriano e cifre ASCII fissi. Con `Locale.current` un iPhone con calendario
+    /// buddista o giapponese (o cifre arabe/devanagari) scriveva «30/11/2569» o «30/11/0008»,
+    /// date che né l'import né i fogli di calcolo leggono come quelle vere.
     static var csvDate: DateFormatter {
         if let f = _csvDate { return f }
-        let f = DateFormatter(); f.dateFormat = "dd/MM/yyyy"; f.locale = Locale.current
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "dd/MM/yyyy"
         _csvDate = f; return f
     }
 }

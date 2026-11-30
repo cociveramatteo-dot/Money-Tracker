@@ -109,6 +109,10 @@ extension Decimal {
     /// locale, non quello di visualizzazione (`currencyFormatted`).
     var fixedFractionString: String {
         let f = NumberFormatter()
+        // S-71s4: cifre ASCII anche con lingua/regione che usa altre cifre (es. arabo, hindi), e
+        // arrotondamento a metà lontano da zero come `parseAmount` e l'export Android (HALF_UP).
+        f.locale                = Locale(identifier: "en_US_POSIX")
+        f.roundingMode          = .halfUp
         f.numberStyle           = .decimal
         f.minimumFractionDigits = 2
         f.maximumFractionDigits = 2
