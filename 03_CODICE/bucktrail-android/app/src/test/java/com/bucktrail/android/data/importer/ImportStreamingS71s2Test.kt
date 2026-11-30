@@ -220,6 +220,46 @@ class ImportStreamingS71s2Test {
         assertTrue("file temporanei rimasti: $leftovers", leftovers.isEmpty())
     }
 
+    @Test
+    fun backupFailingMidWriteLeavesNoBackupNorTemporaryFile() {
+        val storage = ImportBackupStorage(File(tempDir, "mid-fail"))
+        var failed = false
+        try {
+            storage.writeAutomaticBackup(now = Instant.parse("2026-11-30T05:00:00Z"), estimatedBytes = 10L) { out ->
+                out.write("{\n  \"accounts\" : [")
+                out.flush()
+                throw java.io.IOException("disco pieno a metà")
+            }
+        } catch (_: ImportApplyError) {
+            failed = true
+        }
+        assertTrue(failed)
+        val files = storage.backupsDirectory.listFiles().orEmpty().toList() + storage.baseDirectory.listFiles().orEmpty().filter { it.isFile }
+        assertTrue("nessun backup né file temporaneo dopo un errore a metà: $files", files.isEmpty())
+    }
+
+    @Test
+    fun transactionDigestIsDeterministicAcrossLocales() {
+        val snap = com.bucktrail.android.domain.importer.ImportTransactionSnapshot(
+            id = java.util.UUID.randomUUID(), name = "Caffè ☕", amount = java.math.BigDecimal("1234.50"), type = "Uscita",
+            date = Instant.ofEpochMilli(1_700_000_000_123L), accountId = java.util.UUID.randomUUID(), createdAt = Instant.EPOCH,
+        )
+        val default = java.util.Locale.getDefault()
+        try {
+            val reference = ImportJournal.transactionDigest(snap)
+            for (tag in listOf("ar-EG", "tr-TR", "hi-IN", "fa-IR")) {
+                java.util.Locale.setDefault(java.util.Locale.forLanguageTag(tag))
+                assertEquals(tag, reference, ImportJournal.transactionDigest(snap))
+            }
+            assertEquals(16, reference.length)
+            assertEquals(reference, ImportJournal.transactionDigest(snap.copy(amount = java.math.BigDecimal("1234.5000"))))
+            assertFalse(reference == ImportJournal.transactionDigest(snap.copy(notes = "x")))
+            assertFalse(reference == ImportJournal.transactionDigest(snap.copy(date = Instant.ofEpochMilli(1_700_000_001_123L))))
+        } finally {
+            java.util.Locale.setDefault(default)
+        }
+    }
+
     // ---- Stress (si accende con S71S_STRESS=1; S71S_COUNT movimenti, predefinito 190 000; misure con prefisso S71S2) ----
 
     /**
