@@ -96,6 +96,7 @@ fun SettingsSheet(
     data: AppData, actions: SettingsActions, account: AccountSettings,
     protection: com.bucktrail.android.sync.e2e.E2EController.Status? = null,
     onProtection: () -> Unit = {},
+    importFlow: com.bucktrail.android.ui.ImportFlowModel? = null,
 ) {
     val c = Bt.colors
     val context = LocalContext.current
@@ -247,6 +248,13 @@ fun SettingsSheet(
                     onShare = { json?.let { ShareFiles.share(context, it, "application/json") } },
                 )
                 if (exportFailed) Text(stringResource(R.string.esporta_errore), style = Typo.formOptionSub, color = c.danger)
+            }
+            if (importFlow != null) {
+                ThinDivider(color = c.fog)
+                ImportDataSection(
+                    model = importFlow,
+                    refreshKey = Triple(prefs.demoModeEnabled, protection, data.ledger.generation),
+                )
             }
             ThinDivider(color = c.fog)
             // Modalità demo

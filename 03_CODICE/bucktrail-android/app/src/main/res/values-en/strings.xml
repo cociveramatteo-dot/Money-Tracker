@@ -589,4 +589,90 @@
     <string name="abitudini_vuoto" formatted="false">Transactions repeated at least 3 times in 3 different months will appear here.</string>
     <string name="nessuna_serie_programmata_mese" formatted="false">No scheduled series this month.</string>
     <string name="da_confermare" formatted="false">To confirm</string>
+    <string name="importato" formatted="false">Imported</string>
+
+    <!-- Import dati · S-71f -->
+    <string name="import_err_csv_only_add" formatted="false">With a CSV file you can only add to your existing data.</string>
+    <string name="import_err_file_unreadable" formatted="false">The file couldn\'t be opened.</string>
+    <string name="import_err_generic" formatted="false">Something went wrong. Nothing has changed.</string>
+    <string name="import_err_file_too_large" formatted="false">The file is too large (maximum 50 MB).</string>
+    <string name="import_err_too_many_rows" formatted="false">The file has too many rows (maximum 200,000).</string>
+    <string name="import_err_future_version" formatted="false">This file comes from a newer version of the app: update the app and try again.</string>
+    <string name="import_err_unreadable_format" formatted="false">Unreadable file: you need a JSON backup or a CSV exported from this app. Nothing has changed.</string>
+    <string name="import_err_demo_mode" formatted="false">Import isn\'t available in demo mode.</string>
+    <string name="import_err_volatile_store" formatted="false">Import isn\'t available: the data store didn\'t open correctly. Restart the app.</string>
+    <string name="import_err_e2e_locked" formatted="false">Import isn\'t available: unlock Advanced Protection first.</string>
+    <string name="import_err_e2e_transition" formatted="false">Import isn\'t available while Advanced Protection is being turned on or off. Try again when it\'s done.</string>
+    <string name="import_err_account_closing" formatted="false">Import isn\'t available while the account is being closed.</string>
+    <string name="import_err_sync_timeout" formatted="false">Sync in progress. Try again shortly.</string>
+    <string name="import_err_already_in_progress" formatted="false">An import is already in progress.</string>
+    <string name="import_err_insufficient_disk" formatted="false">Space is needed for the safety backup: free up space on your phone and try again.</string>
+    <string name="import_err_backup_write" formatted="false">The safety backup couldn\'t be created. Nothing has changed.</string>
+    <string name="import_err_backup_missing" formatted="false">The safety backup is no longer available: the import can\'t be undone.</string>
+    <string name="import_err_persistence" formatted="false">Saving failed. Nothing has changed.</string>
+    <string name="import_err_no_undo" formatted="false">No recent import to undo.</string>
+    <string name="import_err_undo_expired" formatted="false">More than 7 days have passed: the import can no longer be undone.</string>
+    <string name="import_undo_done" formatted="false">Import undone.</string>
+    <string name="import_undo_add_msg">The data added by the import of %1$s will be deleted.</string>
+    <string name="import_undo_add_unlinked_note" formatted="false">Transactions you created later on an imported account will be left without an account.</string>
+    <string name="import_undo_replace_msg">Your data will go back to how it was before the import of %1$s.</string>
+    <string name="import_undo_replace_loss_note" formatted="false">Everything you created or changed after the import will be lost. We\'ll make an automatic safety backup first.</string>
+    <string name="import_replace_confirm_count">Items that will be deleted: %1$d. We\'ll make a safety backup first.</string>
+    <string name="import_replace_confirm_cloud" formatted="false">The replacement also applies to the cloud and your other devices.</string>
+    <string name="import_banner_nothing" formatted="false">Nothing to import: everything was already there.</string>
+    <string name="import_warn_legacy" formatted="false">File from an earlier version: recurrences, account colors and transfer links may be incomplete.</string>
+    <string name="import_warn_future_features" formatted="false">Some data from newer features won\'t be imported.</string>
+    <string name="import_warn_attachments" formatted="false">Attachments aren\'t included in the file.</string>
+    <string name="import_warn_different_account">The file comes from another account (%1$s).</string>
+    <string name="import_warn_different_currency">File in %1$s, the app uses %2$s: no conversion.</string>
+    <string name="import_warn_ambiguous_account">Several accounts are named “%1$s”: transactions go to the first one.</string>
+    <string name="import_warn_orphan_transfer">Transfer “%1$s” is incomplete: imported as a single transaction.</string>
+    <string name="import_section_desc" formatted="false">Import a JSON backup or a CSV exported from this app. You\'ll see a preview before anything changes.</string>
+    <string name="import_btn_pick" formatted="false">Import data…</string>
+    <string name="import_undo_last_row">Undo last import (%1$s)</string>
+    <string name="import_undoing" formatted="false">Undoing…</string>
+    <string name="import_undo_dialog_title" formatted="false">Undo the import?</string>
+    <string name="import_undo_dialog_confirm" formatted="false">Undo import</string>
+    <string name="import_back" formatted="false">Back</string>
+    <string name="import_section_title" formatted="false">Data import</string>
+    <string name="import_sheet_title" formatted="false">Import data</string>
+    <string name="import_replace_dialog_title" formatted="false">Replace all data?</string>
+    <string name="import_mode_replace" formatted="false">Replace everything</string>
+    <string name="import_reading" formatted="false">Reading the file…</string>
+    <string name="import_applying" formatted="false">Importing…</string>
+    <string name="import_dont_close" formatted="false">Don\'t close the app.</string>
+    <string name="import_format_v2" formatted="false">Full backup</string>
+    <string name="import_format_v1" formatted="false">Backup from an earlier version</string>
+    <string name="import_format_csv" formatted="false">CSV file</string>
+    <string name="import_what_to_do" formatted="false">What would you like to do?</string>
+    <string name="import_mode_add" formatted="false">Add to existing data</string>
+    <string name="import_mode_replace_sub" formatted="false">Also in the cloud and on your other devices</string>
+    <string name="import_incoming" formatted="false">Will be imported</string>
+    <string name="import_skipped" formatted="false">Skipped</string>
+    <string name="import_already_present" formatted="false">Already present</string>
+    <string name="import_possible_duplicates" formatted="false">Possible duplicates</string>
+    <string name="import_toggle_duplicates" formatted="false">Import possible duplicates anyway</string>
+    <string name="import_invalid_rows" formatted="false">Invalid</string>
+    <string name="import_details" formatted="false">Details</string>
+    <string name="import_nothing_to_import" formatted="false">Nothing to import</string>
+    <string name="import_cta_generic" formatted="false">Import</string>
+    <string name="import_create_new_account" formatted="false">Create new</string>
+    <string name="import_no_account_tx" formatted="false">Transactions without an account</string>
+    <string name="import_will_delete" formatted="false">Will be deleted</string>
+    <string name="import_view_deletions" formatted="false">Show</string>
+    <string name="import_no_new_data" formatted="false">No new data to import.</string>
+    <string name="import_copied" formatted="false">Copied</string>
+    <string name="import_copy_details" formatted="false">Copy details</string>
+    <plurals name="import_cta_transactions">
+        <item quantity="one">Import %1$d transaction</item>
+        <item quantity="other">Import %1$d transactions</item>
+    </plurals>
+    <plurals name="import_banner_imported">
+        <item quantity="one">Imported %1$d transaction</item>
+        <item quantity="other">Imported %1$d transactions</item>
+    </plurals>
+    <plurals name="import_undo_modified_tx">
+        <item quantity="one">%1$d imported transaction has been edited: it will be deleted anyway.</item>
+        <item quantity="other">%1$d imported transactions have been edited: they will be deleted anyway.</item>
+    </plurals>
 </resources>

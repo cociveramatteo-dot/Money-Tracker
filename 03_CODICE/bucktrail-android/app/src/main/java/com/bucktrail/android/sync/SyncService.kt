@@ -75,10 +75,142 @@ class SyncService(
     private var debounceJob: Job? = null
     private var sessionJob: Job? = null
     @Volatile private var online = true
+    @Volatile private var pausedForImport = false
+    @Volatile private var closingAccount = false
+    @Volatile private var deferredForegroundSync = false
+    @Volatile private var deferredBackgroundPush = false
+    @Volatile private var deferredNetworkPush = false
+    @Volatile private var deferredManualRefresh = false
+    private val _importResumed = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+    /** Emette al termine della pausa import (per riprendere eventuali ricorrenze rinviate). */
+    val importResumed: SharedFlow<Unit> = _importResumed.asSharedFlow()
     private val watcher = ChangeWatcher()
     private var e2eSelection: E2EController.Selection? = null
 
     private val active: Boolean get() = auth.isLoggedIn && syncEnabled()
+    val isPausedForImport: Boolean get() = pausedForImport
+    val isSyncBusy: Boolean get() = ops.isLocked || _status.value == SyncStatus.Syncing
+    val isClosingAccount: Boolean get() = closingAccount
+    val isOnline: Boolean get() = online
+    val currentUserId: String? get() = auth.userId
+
+    fun isSyncDisabled(): Boolean = !syncEnabled()
+
+    fun hasActiveOrPendingE2EMigration(): Boolean {
+        val controller = e2e?.takeIf { it.enabled } ?: return false
+        val st = controller.status.value
+        if (st.busy || st.resume != null) return true
+        if (st.protection is E2EController.Protection.Activating || st.protection is E2EController.Protection.Disabling) return true
+        val uid = auth.userId
+        return uid != null && controller.hasPendingMigration(uid)
+    }
+
+    fun isE2ELocked(): Boolean {
+        val controller = e2e?.takeIf { it.enabled } ?: return false
+        val st = controller.status.value
+        return st.lockReason != null || st.protection is E2EController.Protection.Locked
+    }
+
+    /** Mette in pausa push, pull e osservazione locale durante l'applicazione atomica dell'import (S-71e2). */
+    fun pauseForImport() {
+        pausedForImport = true
+        debounceJob?.cancel(); debounceJob = null
+        retryJob?.cancel(); retryJob = null
+        watcher.silent = true
+        deferredForegroundSync = false
+        deferredBackgroundPush = false
+        deferredNetworkPush = false
+        deferredManualRefresh = false
+    }
+
+    /** Stato precedente per ripristinare `SyncStateStore` se la transazione Room di import fallisce (S-71c2/S-71e2). */
+    data class ImportSyncStateRollback(
+        val dirtyIds: Set<String>,
+        val stamp: Long,
+        val previousDirty: Map<String, Long>,
+        val accountDeletionsOwner: String?,
+        val previousAccountDeletions: Set<String>?,
+        val previousHasPending: Boolean,
+    )
+
+    /** Segna movimenti dirty, conti eliminati e pending dentro la stessa transazione Room dell'import. */
+    fun recordImportChangesInTransaction(
+        dirtyTransactionIds: Set<String>,
+        deletedAccountIds: Set<String>,
+        createdAccountIds: Set<String>,
+        hasChanges: Boolean,
+        stamp: Long = nowMillis(),
+    ): ImportSyncStateRollback? {
+        if (!hasChanges || !syncEnabled()) return null
+        val previousDirty = state.dirty()
+        val previousHasPending = state.hasPendingChanges
+        val owner = auth.userId?.takeIf { it == state.lastUserId || it == state.syncedUserId }
+        val previousAccountDeletions = owner?.let { state.accountDeletions(it) }
+
+        if (dirtyTransactionIds.isNotEmpty()) {
+            state.markDirty(dirtyTransactionIds, stamp)
+        }
+        if (owner != null && (deletedAccountIds.isNotEmpty() || createdAccountIds.isNotEmpty())) {
+            val updated = (previousAccountDeletions.orEmpty() + deletedAccountIds) - createdAccountIds
+            state.setAccountDeletions(owner, updated)
+        }
+        state.hasPendingChanges = true
+
+        return ImportSyncStateRollback(
+            dirtyIds = dirtyTransactionIds,
+            stamp = stamp,
+            previousDirty = previousDirty,
+            accountDeletionsOwner = owner,
+            previousAccountDeletions = previousAccountDeletions,
+            previousHasPending = previousHasPending,
+        )
+    }
+
+    /** Ripristina esattamente lo stato sync precedente se la transazione Room dell'import va in rollback. */
+    fun rollbackImportChanges(rollback: ImportSyncStateRollback?) {
+        if (rollback == null) return
+        val addedOnly = rollback.dirtyIds - rollback.previousDirty.keys
+        if (addedOnly.isNotEmpty()) {
+            state.clearDirty(addedOnly.associateWith { rollback.stamp })
+        }
+        for (id in rollback.dirtyIds) {
+            rollback.previousDirty[id]?.let { oldStamp ->
+                state.markDirty(listOf(id), oldStamp)
+            }
+        }
+        if (rollback.accountDeletionsOwner != null && rollback.previousAccountDeletions != null) {
+            state.setAccountDeletions(rollback.accountDeletionsOwner, rollback.previousAccountDeletions)
+        }
+        state.hasPendingChanges = rollback.previousHasPending
+    }
+
+    /** Riprende il sync al termine dell'import e rilancia eventuali operazioni rinviate durante la pausa. */
+    fun resumeAfterImport(hasLocalChanges: Boolean, postApplySnapshot: Snapshot?) {
+        if (!pausedForImport) return
+        if (postApplySnapshot != null) {
+            watcher.rebase(postApplySnapshot)
+        }
+        watcher.silent = false
+        val replayManual = deferredManualRefresh
+        val replayForeground = deferredForegroundSync
+        val replayBackground = deferredBackgroundPush
+        val replayNetwork = deferredNetworkPush
+        deferredManualRefresh = false
+        deferredForegroundSync = false
+        deferredBackgroundPush = false
+        deferredNetworkPush = false
+        pausedForImport = false
+        _importResumed.tryEmit(Unit)
+        if (!active) return
+        when {
+            replayManual -> scope.launch { manualRefresh() }
+            replayForeground -> scope.launch { syncOnForeground() }
+            replayBackground -> scope.launch { pushOnBackground() }
+            replayNetwork && online && state.hasPendingChanges ->
+                scope.launch { ops.withLock { if (!pausedForImport && active) withGate { pushResilient(it) } } }
+            hasLocalChanges && online -> schedulePush()
+        }
+    }
 
     /** Avvia l'ascolto della sessione: accesso o sessione ripristinata -> primo scambio; uscita -> tutto fermo. */
     fun start() {
@@ -86,7 +218,8 @@ class SyncService(
         sessionJob = scope.launch {
             auth.session.map { it?.userId }.distinctUntilChanged().collect { userId ->
                 if (userId == null) { retryJob?.cancel(); debounceJob?.cancel(); failures = 0; _status.value = SyncStatus.Idle; _needsDecision.value = false; _deleteConfirmation.value = null }
-                else if (syncEnabled()) ops.withLock { withGate { initialSync(it) } }
+                else if (pausedForImport) { if (syncEnabled()) deferredForegroundSync = true }
+                else if (syncEnabled()) ops.withLock { if (!pausedForImport) withGate { initialSync(it) } }
             }
         }
     }
@@ -95,7 +228,7 @@ class SyncService(
     fun observe(states: Flow<LedgerState>) = scope.launch {
         states.collect { s ->
             val changed = watcher.onState(s) ?: return@collect
-            if (!auth.isLoggedIn || !syncEnabled()) return@collect
+            if (pausedForImport || !auth.isLoggedIn || !syncEnabled()) return@collect
             if (changed.isNotEmpty()) state.markDirty(changed, nowMillis())
             schedulePush()
         }
@@ -189,9 +322,10 @@ class SyncService(
 
     private fun scheduleRetry() {
         retryJob?.cancel()
+        if (pausedForImport) return
         _status.value = SyncStatus.WaitingForRetry(failures)
         val wait = (Backoff.seconds(failures) * 1000).toLong()
-        retryJob = scope.launch { sleep(wait); ops.withLock { withGate { pushResilient(it) } } }
+        retryJob = scope.launch { sleep(wait); if (pausedForImport) return@launch; ops.withLock { if (!pausedForImport) withGate { pushResilient(it) } } }
     }
 
     val shouldPull: Boolean get() = nowMillis() - state.lastPull > PULL_COOLDOWN_MS
@@ -199,30 +333,45 @@ class SyncService(
     // ---- ingressi pubblici ------------------------------------------------------------------------------------
 
     /** Ritorno in primo piano: push, poi pull solo se il push è riuscito e il cooldown è scaduto. */
-    suspend fun syncOnForeground() = ops.withLock {
-        if (!active) return@withLock
-        withGate { selected -> if (pushResilient(selected) && shouldPull) pull(selected) }
+    suspend fun syncOnForeground() {
+        if (pausedForImport) { deferredForegroundSync = true; return }
+        ops.withLock {
+            if (pausedForImport) { deferredForegroundSync = true; return@withLock }
+            if (!active) return@withLock
+            withGate { selected -> if (pushResilient(selected) && shouldPull) pull(selected) }
+        }
     }
 
     /** L'app va in background: carica quanto prima (resiliente). */
-    suspend fun pushOnBackground() = ops.withLock { if (active) withGate { pushResilient(it) } }
+    suspend fun pushOnBackground() {
+        if (pausedForImport) { deferredBackgroundPush = true; return }
+        ops.withLock {
+            if (pausedForImport) { deferredBackgroundPush = true; return@withLock }
+            if (active) withGate { pushResilient(it) }
+        }
+    }
 
     /** Pull-to-refresh: push e, se riuscito, pull senza cooldown. */
-    suspend fun manualRefresh() = ops.withLock {
-        if (!active) return@withLock
-        withGate { selected -> if (pushResilient(selected)) pull(selected) }
+    suspend fun manualRefresh() {
+        if (pausedForImport) { deferredManualRefresh = true; return }
+        ops.withLock {
+            if (pausedForImport) { deferredManualRefresh = true; return@withLock }
+            if (!active) return@withLock
+            withGate { selected -> if (pushResilient(selected)) pull(selected) }
+        }
     }
 
     /** Push con debounce 1,5 s a ogni salvataggio. */
     fun schedulePush() {
-        if (!active) return
+        if (!active || pausedForImport) return
         state.hasPendingChanges = true
         debounceJob?.cancel()
         debounceJob = scope.launch {
             delay(DEBOUNCE_MS)
+            if (pausedForImport) return@launch
             // una modifica appena fatta è un buon motivo per riprovare subito
             failures = 0; retryJob?.cancel()
-            ops.withLock { withGate { pushResilient(it) } }
+            ops.withLock { if (!pausedForImport) withGate { pushResilient(it) } }
         }
     }
 
@@ -252,7 +401,11 @@ class SyncService(
         if (!auth.isLoggedIn) return
         if (!available) { _status.value = SyncStatus.Offline; return }
         if (_status.value == SyncStatus.Offline) _status.value = SyncStatus.Idle
-        if (state.hasPendingChanges && syncEnabled()) { retryJob?.cancel(); scope.launch { ops.withLock { withGate { pushResilient(it) } } } }
+        if (pausedForImport) {
+            if (syncEnabled()) deferredNetworkPush = true
+            return
+        }
+        if (state.hasPendingChanges && syncEnabled()) { retryJob?.cancel(); scope.launch { ops.withLock { if (!pausedForImport) withGate { pushResilient(it) } } } }
     }
 
     internal suspend fun deleteLedgerAccount(id: String, delete: suspend () -> Unit) = ops.withLock {
@@ -298,19 +451,24 @@ class SyncService(
 
     /** La RPC deve riuscire prima di qualsiasi cancellazione E2E o locale. */
     suspend fun deleteAccountAndClear() {
-        ops.withLock {
-            val owner = auth.userId ?: throw NotSignedInException()
-            val controller = e2e?.takeIf { it.enabled }
-            // The account RPC cascades to mt_e2e and mt_vault.
-            if (controller != null) auth.deleteAccountToken(owner) else auth.deleteAccount()
-            withContext(NonCancellable) {
-                retryJob?.cancel(); debounceJob?.cancel()
-                try {
-                    clearAccountData(owner)
-                } finally {
-                    auth.signOut(expectedUser = owner)
+        closingAccount = true
+        try {
+            ops.withLock {
+                val owner = auth.userId ?: throw NotSignedInException()
+                val controller = e2e?.takeIf { it.enabled }
+                // The account RPC cascades to mt_e2e and mt_vault.
+                if (controller != null) auth.deleteAccountToken(owner) else auth.deleteAccount()
+                withContext(NonCancellable) {
+                    retryJob?.cancel(); debounceJob?.cancel()
+                    try {
+                        clearAccountData(owner)
+                    } finally {
+                        auth.signOut(expectedUser = owner)
+                    }
                 }
             }
+        } finally {
+            closingAccount = false
         }
     }
 
