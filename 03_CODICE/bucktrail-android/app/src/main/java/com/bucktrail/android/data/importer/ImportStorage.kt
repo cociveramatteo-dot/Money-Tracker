@@ -17,7 +17,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -27,10 +26,13 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.OutputStreamWriter
+import java.io.Writer
 import java.math.BigDecimal
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
 import java.util.logging.Logger
@@ -136,8 +138,16 @@ data class ImportJournal(
     val previousRecurringRules: List<RecurringRuleRecord>,
     val previousBudgets: List<BudgetRecord>,
     val previousGoals: List<GoalRecord>,
-    /** Movimenti creati o aggiornati dall'import nello stato esatto appena scritto (per caso 25). */
+    /**
+     * Movimenti aggiornati dall'import nello stato esatto appena scritto (per caso 25).
+     * Nel diario versione 1 contiene anche i movimenti creati; dalla versione 2 i creati hanno solo un'impronta.
+     */
     val importedTransactions: List<TransactionRecord>,
+    /**
+     * S-71s2: impronta ([transactionDigest]) di ogni movimento creato, nello stesso ordine di [createdTransactionIds].
+     * Basta per il caso 25 (movimento modificato dopo l'import) senza salvare il movimento intero: diario leggero.
+     */
+    val createdTransactionDigests: List<String> = emptyList(),
 ) {
     data class AccountRecord(
         val id: UUID,
@@ -402,6 +412,38 @@ data class ImportJournal(
     }
 
     fun isExpired(now: Instant): Boolean = now.isAfter(expiresAt)
+
+    companion object {
+        /** Versione del formato scritto oggi: 2 = movimenti creati salvati solo come id + impronta. */
+        const val CURRENT_VERSION: Int = 2
+
+        /**
+         * Impronta dei campi confrontati da [TransactionRecord.matchesCurrent] (data al secondo, importo senza zeri finali).
+         * Ogni campo è preceduto dalla sua lunghezza, così campi diversi non possono dare lo stesso testo.
+         */
+        fun transactionDigest(snapshot: ImportTransactionSnapshot): String {
+            val amount = if (snapshot.amount.signum() == 0) "0" else snapshot.amount.stripTrailingZeros().toPlainString()
+            val fields = listOf(
+                snapshot.name, amount, snapshot.type, snapshot.category, snapshot.categoryIcon,
+                Math.floorDiv(snapshot.date.toEpochMilli(), 1_000L).toString(),
+                snapshot.isDone.toString(), snapshot.isFixed.toString(), snapshot.isTransfer.toString(),
+                snapshot.transferGroupId, snapshot.notes, snapshot.recurringFrequency, snapshot.templateId,
+                snapshot.accountId?.uuidString.orEmpty(),
+            )
+            val canonical = StringBuilder()
+            for (field in fields) canonical.append(field.length).append(':').append(field)
+            val hash = MessageDigest.getInstance("SHA-256").digest(canonical.toString().toByteArray(Charsets.UTF_8))
+            val hex = StringBuilder(DIGEST_HEX_LENGTH)
+            for (i in 0 until DIGEST_HEX_LENGTH / 2) {
+                val b = hash[i].toInt() and 0xFF
+                hex.append(HEX[b ushr 4]).append(HEX[b and 0x0F])
+            }
+            return hex.toString()
+        }
+
+        private const val DIGEST_HEX_LENGTH = 16
+        private const val HEX = "0123456789abcdef"
+    }
 }
 
 // MARK: - Journal JSON Codec (BigDecimal sempre serializzato come stringa decimale POSIX, mai Double)
@@ -438,10 +480,6 @@ internal object ImportJournalCodec {
         budgets = obj.reqInt("budgets"),
         goals = obj.reqInt("goals"),
     )
-
-    private fun encodeUuids(ids: List<UUID>): JsonArray = buildJsonArray {
-        ids.forEach { add(JsonPrimitive(it.uuidString)) }
-    }
 
     private fun decodeUuids(arr: JsonArray): List<UUID> = arr.map { elem ->
         parseUuidOrNull(elem.jsonPrimitive.content) ?: throw IllegalArgumentException("Invalid UUID")
@@ -607,34 +645,60 @@ internal object ImportJournalCodec {
         createdAt = obj.reqInstant("createdAt"),
     )
 
-    fun encode(journal: ImportJournal): String {
-        val obj = buildJsonObject {
-            put("appliedAt", JsonPrimitive(journal.appliedAt.toString()))
-            put("backupFileName", JsonPrimitive(journal.backupFileName))
-            put("counts", buildJsonObject {
+    fun encode(journal: ImportJournal): String = buildString { encodeTo(journal, this) }
+
+    /**
+     * S-71s2: scrive il diario un elemento alla volta (JSON compatto, chiavi in ordine alfabetico come prima),
+     * senza costruire in memoria l'albero JSON di tutto il diario.
+     */
+    fun encodeTo(journal: ImportJournal, out: Appendable) {
+        var first = true
+        fun key(name: String) {
+            if (!first) out.append(',')
+            first = false
+            out.append(JsonPrimitive(name).toString()).append(':')
+        }
+        fun <T> array(items: List<T>, element: (T) -> String) {
+            out.append('[')
+            items.forEachIndexed { index, item ->
+                if (index > 0) out.append(',')
+                out.append(element(item))
+            }
+            out.append(']')
+        }
+        fun string(value: String) = JsonPrimitive(value).toString()
+        fun uuid(value: UUID) = string(value.uuidString)
+
+        out.append('{')
+        key("appliedAt"); out.append(string(journal.appliedAt.toString()))
+        key("backupFileName"); out.append(string(journal.backupFileName))
+        key("counts")
+        out.append(
+            buildJsonObject {
                 put("created", encodeCounts(journal.counts.created))
                 put("deleted", encodeCounts(journal.counts.deleted))
                 put("updated", encodeCounts(journal.counts.updated))
-            })
-            put("createdAccountIds", encodeUuids(journal.createdAccountIds))
-            put("createdBudgetIds", encodeUuids(journal.createdBudgetIds))
-            put("createdCategoryIds", encodeUuids(journal.createdCategoryIds))
-            put("createdGoalIds", encodeUuids(journal.createdGoalIds))
-            put("createdRecurringRuleIds", encodeUuids(journal.createdRecurringRuleIds))
-            put("createdTransactionIds", encodeUuids(journal.createdTransactionIds))
-            put("expiresAt", JsonPrimitive(journal.expiresAt.toString()))
-            put("id", JsonPrimitive(journal.id.uuidString))
-            put("importedTransactions", buildJsonArray { journal.importedTransactions.forEach { add(encodeTransaction(it)) } })
-            put("mode", JsonPrimitive(modeWire(journal.mode)))
-            put("previousAccounts", buildJsonArray { journal.previousAccounts.forEach { add(encodeAccount(it)) } })
-            put("previousBudgets", buildJsonArray { journal.previousBudgets.forEach { add(encodeBudget(it)) } })
-            put("previousCategories", buildJsonArray { journal.previousCategories.forEach { add(encodeCategory(it)) } })
-            put("previousGoals", buildJsonArray { journal.previousGoals.forEach { add(encodeGoal(it)) } })
-            put("previousRecurringRules", buildJsonArray { journal.previousRecurringRules.forEach { add(encodeRule(it)) } })
-            put("previousTransactions", buildJsonArray { journal.previousTransactions.forEach { add(encodeTransaction(it)) } })
-            put("version", JsonPrimitive(journal.version))
-        }
-        return obj.toString()
+            }.toString(),
+        )
+        key("createdAccountIds"); array(journal.createdAccountIds, ::uuid)
+        key("createdBudgetIds"); array(journal.createdBudgetIds, ::uuid)
+        key("createdCategoryIds"); array(journal.createdCategoryIds, ::uuid)
+        key("createdGoalIds"); array(journal.createdGoalIds, ::uuid)
+        key("createdRecurringRuleIds"); array(journal.createdRecurringRuleIds, ::uuid)
+        key("createdTransactionDigests"); array(journal.createdTransactionDigests, ::string)
+        key("createdTransactionIds"); array(journal.createdTransactionIds, ::uuid)
+        key("expiresAt"); out.append(string(journal.expiresAt.toString()))
+        key("id"); out.append(uuid(journal.id))
+        key("importedTransactions"); array(journal.importedTransactions) { encodeTransaction(it).toString() }
+        key("mode"); out.append(string(modeWire(journal.mode)))
+        key("previousAccounts"); array(journal.previousAccounts) { encodeAccount(it).toString() }
+        key("previousBudgets"); array(journal.previousBudgets) { encodeBudget(it).toString() }
+        key("previousCategories"); array(journal.previousCategories) { encodeCategory(it).toString() }
+        key("previousGoals"); array(journal.previousGoals) { encodeGoal(it).toString() }
+        key("previousRecurringRules"); array(journal.previousRecurringRules) { encodeRule(it).toString() }
+        key("previousTransactions"); array(journal.previousTransactions) { encodeTransaction(it).toString() }
+        key("version"); out.append(journal.version.toString())
+        out.append('}')
     }
 
     fun decode(text: String): ImportJournal {
@@ -666,6 +730,12 @@ internal object ImportJournalCodec {
             previousBudgets = root.getValue("previousBudgets").jsonArray.map { decodeBudget(it.jsonObject) },
             previousGoals = root.getValue("previousGoals").jsonArray.map { decodeGoal(it.jsonObject) },
             importedTransactions = root.getValue("importedTransactions").jsonArray.map { decodeTransaction(it.jsonObject) },
+            // Diario versione 1 (prima di S-71s2): campo assente, i creati stanno in importedTransactions.
+            createdTransactionDigests = root["createdTransactionDigests"]?.jsonArray?.map { element ->
+                val primitive = element.jsonPrimitive
+                require(primitive.isString) { "Expected string digest" }
+                primitive.content
+            } ?: emptyList(),
         )
     }
 
@@ -733,9 +803,16 @@ class ImportBackupStorage(
 
     // MARK: Automatic Backup (I7, Q4, caso 27)
 
-    fun writeAutomaticBackup(data: ByteArray, now: Instant): String {
+    fun writeAutomaticBackup(data: ByteArray, now: Instant): String =
+        writeAutomaticBackup(now = now, estimatedBytes = data.size.toLong()) { out -> out.write(String(data, Charsets.UTF_8)) }
+
+    /**
+     * S-71s2: il backup viene scritto da [write] direttamente nel file temporaneo (poi rinominato in modo atomico),
+     * senza tenere in memoria l'intero testo. [estimatedBytes] serve solo per il controllo dello spazio libero.
+     */
+    fun writeAutomaticBackup(now: Instant, estimatedBytes: Long, write: (Writer) -> Unit): String {
         val requiredBytes = maxOf(
-            data.size.toLong() * 2L + ImportStorageConstants.MINIMUM_BACKUP_HEADROOM_BYTES,
+            estimatedBytes * 2L + ImportStorageConstants.MINIMUM_BACKUP_HEADROOM_BYTES,
             ImportStorageConstants.MINIMUM_REQUIRED_FREE_BYTES,
         )
         val available = runCatching { diskSpaceProvider(baseDirectory) }.getOrNull()
@@ -752,8 +829,8 @@ class ImportBackupStorage(
         val fileName = "backup-$millis-$suffix.json"
         val destination = File(backupsDirectory, fileName)
 
-        writeAtomically(destination, data)
-        logger.info("ImportStorage: automatic backup written (bytes=${data.size})")
+        writeAtomically(destination, write)
+        logger.info("ImportStorage: automatic backup written (bytes=${destination.length()})")
         return fileName
     }
 
@@ -807,8 +884,7 @@ class ImportBackupStorage(
 
     fun writeJournal(journal: ImportJournal) {
         ensurePrivateDirectory(baseDirectory)
-        val bytes = ImportJournalCodec.encode(journal).toByteArray(Charsets.UTF_8)
-        writeAtomically(journalFile, bytes)
+        writeAtomically(journalFile) { out -> ImportJournalCodec.encodeTo(journal, out) }
     }
 
     fun loadJournal(): ImportJournal? {
@@ -861,12 +937,20 @@ class ImportBackupStorage(
         }
     }
 
-    private fun writeAtomically(destination: File, data: ByteArray) {
+    /**
+     * Scrive su un file temporaneo nella stessa cartella e poi lo rinomina sopra [destination] (atomico).
+     * Il file temporaneo viene tolto in ogni caso di fallimento, anche per un errore grave (es. memoria esaurita),
+     * che però non viene catturato né trasformato: arriva intatto a chi ha chiamato.
+     */
+    private fun writeAtomically(destination: File, write: (Writer) -> Unit) {
         val parent = destination.parentFile ?: throw ImportApplyError.BackupWriteFailed
         val temp = File(parent, ".tmp-${UUID.randomUUID()}.part")
+        var moved = false
         try {
             FileOutputStream(temp).use { fos ->
-                fos.write(data)
+                val writer = OutputStreamWriter(fos, Charsets.UTF_8).buffered(WRITE_BUFFER_CHARS)
+                write(writer)
+                writer.flush()
                 fos.fd.sync()
             }
             try {
@@ -883,12 +967,21 @@ class ImportBackupStorage(
                     StandardCopyOption.REPLACE_EXISTING,
                 )
             }
+            moved = true
+        } catch (e: ImportApplyError) {
+            throw e
         } catch (e: IOException) {
-            runCatching { temp.delete() }
             throw mapWriteError(e)
-        } catch (e: SecurityException) {
-            runCatching { temp.delete() }
+        } catch (_: Exception) {
             throw ImportApplyError.BackupWriteFailed
+        } finally {
+            if (!moved) {
+                try {
+                    temp.delete()
+                } catch (_: SecurityException) {
+                    // Il file temporaneo resta nascosto (`.tmp-…`): non è un backup e non viene mai letto.
+                }
+            }
         }
     }
 
@@ -901,6 +994,8 @@ class ImportBackupStorage(
     }
 
     companion object {
+        private const val WRITE_BUFFER_CHARS = 64 * 1024
+
         internal fun parseBackupTimestampMillis(fileName: String): Long? {
             if (!fileName.startsWith("backup-") || !fileName.endsWith(".json")) return null
             val body = fileName.removePrefix("backup-").removeSuffix(".json")

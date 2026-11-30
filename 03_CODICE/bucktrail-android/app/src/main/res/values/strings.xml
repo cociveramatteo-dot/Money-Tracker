@@ -621,6 +621,7 @@
     <string name="import_replace_confirm_count">Elementi che verranno eliminati: %1$d. Prima facciamo una copia di sicurezza.</string>
     <string name="import_replace_confirm_cloud" formatted="false">La sostituzione vale anche sul cloud e sugli altri dispositivi.</string>
     <string name="import_banner_nothing" formatted="false">Niente da importare: era già tutto presente.</string>
+    <string name="import_banner_no_undo" formatted="false">Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare.</string>
     <string name="import_warn_legacy" formatted="false">File di una versione precedente: ricorrenze, colori dei conti e collegamenti dei trasferimenti potrebbero non essere completi.</string>
     <string name="import_warn_future_features" formatted="false">Alcuni dati di funzioni più nuove non verranno importati.</string>
     <string name="import_warn_attachments" formatted="false">Gli allegati non sono nel file.</string>

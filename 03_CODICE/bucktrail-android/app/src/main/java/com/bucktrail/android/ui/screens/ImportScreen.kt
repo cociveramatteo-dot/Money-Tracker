@@ -384,14 +384,23 @@ private fun ImportResultBanner(
             tint = c.positive,
             modifier = Modifier.size(20.dp),
         )
-        Text(
-            text = ImportFlowModel.bannerText(result, strings),
-            style = Typo.rowName,
-            color = c.ink,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("import_bannerText"),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = ImportFlowModel.bannerText(result, strings),
+                style = Typo.rowName,
+                color = c.ink,
+                modifier = Modifier.testTag("import_bannerText"),
+            )
+            // S-71s2: dati salvati ma diario non scritto → l'utente deve sapere che non potrà annullare.
+            if (result.journal == null && result.counts.hasAnyChanges) {
+                Text(
+                    text = stringResource(R.string.import_banner_no_undo),
+                    style = Typo.caption,
+                    color = c.ink,
+                    modifier = Modifier.testTag("import_bannerNoUndo"),
+                )
+            }
+        }
         if (result.journal != null) {
             Box(
                 modifier = Modifier

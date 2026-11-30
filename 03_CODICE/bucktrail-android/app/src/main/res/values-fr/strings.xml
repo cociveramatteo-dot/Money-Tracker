@@ -620,6 +620,7 @@
     <string name="import_replace_confirm_count">Éléments qui seront supprimés : %1$d. Nous faisons d\'abord une copie de sécurité.</string>
     <string name="import_replace_confirm_cloud" formatted="false">Le remplacement s\'applique aussi au cloud et à tes autres appareils.</string>
     <string name="import_banner_nothing" formatted="false">Rien à importer : tout était déjà présent.</string>
+    <string name="import_banner_no_undo" formatted="false">Importation effectuée, mais les données d\'annulation n\'ont pas pu être enregistrées : cette importation ne peut pas être annulée.</string>
     <string name="import_warn_legacy" formatted="false">Fichier d\'une version précédente : les récurrences, les couleurs des comptes et les liens des virements pourraient être incomplets.</string>
     <string name="import_warn_future_features" formatted="false">Certaines données de fonctions plus récentes ne seront pas importées.</string>
     <string name="import_warn_attachments" formatted="false">Les pièces jointes ne sont pas dans le fichier.</string>

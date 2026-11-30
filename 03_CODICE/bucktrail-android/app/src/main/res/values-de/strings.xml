@@ -620,6 +620,7 @@
     <string name="import_replace_confirm_count">Elemente, die gelöscht werden: %1$d. Vorher erstellen wir eine Sicherheitskopie.</string>
     <string name="import_replace_confirm_cloud" formatted="false">Das Ersetzen gilt auch für die Cloud und deine anderen Geräte.</string>
     <string name="import_banner_nothing" formatted="false">Nichts zu importieren: Alles war bereits vorhanden.</string>
+    <string name="import_banner_no_undo" formatted="false">Import abgeschlossen, aber die Daten zum Rückgängigmachen konnten nicht gespeichert werden: Dieser Import kann nicht rückgängig gemacht werden.</string>
     <string name="import_warn_legacy" formatted="false">Datei aus einer früheren Version: Wiederholungen, Kontofarben und Verknüpfungen von Überweisungen sind möglicherweise unvollständig.</string>
     <string name="import_warn_future_features" formatted="false">Einige Daten aus neueren Funktionen werden nicht importiert.</string>
     <string name="import_warn_attachments" formatted="false">Anhänge sind nicht in der Datei enthalten.</string>
