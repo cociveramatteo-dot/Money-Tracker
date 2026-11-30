@@ -32,6 +32,12 @@ object SplitReminderPlanner {
     val ALLOWED_DAYS: List<Int> = listOf(7, 14, 30)
     const val FIRE_HOUR: Int = 10
 
+    /**
+     * Tetto dei promemoria programmati (S-80s, parità iOS): AlarmManager accetta al massimo 500 allarmi per app
+     * e iOS 64 notifiche in attesa. Si programmano solo i più vicini; gli altri entrano nel piano man mano.
+     */
+    const val MAX_SCHEDULED: Int = 20
+
     fun identifier(splitId: UUID): String = IDENTIFIER_PREFIX + splitId.toString().lowercase()
 
     fun isValidReminderDays(days: Int): Boolean = days in ALLOWED_DAYS
@@ -92,6 +98,6 @@ object SplitReminderPlanner {
         }
         return requests.sortedWith(
             compareBy<SplitReminderRequest> { it.fireDate }.thenBy { it.identifier },
-        )
+        ).take(MAX_SCHEDULED)
     }
 }

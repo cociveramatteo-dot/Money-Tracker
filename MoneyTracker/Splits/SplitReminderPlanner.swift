@@ -25,6 +25,10 @@ nonisolated enum SplitReminderPlanner {
     /// Scelte ammesse in Impostazioni (Q3): 0 = Spento.
     static let allowedDays: [Int] = [7, 14, 30]
     static let fireHour = 10
+    /// Tetto dei promemoria programmati (S-80s): iOS conserva solo 64 notifiche locali in attesa per app;
+    /// con centinaia di crediti aperti le altre notifiche dell'app (budget, fisse, obiettivi) verrebbero scartate.
+    /// Si programmano solo i più vicini; gli altri entrano nel piano man mano che questi scattano.
+    static let maxScheduled = 20
 
     static func identifier(for splitId: UUID) -> String {
         identifierPrefix + splitId.uuidString.lowercased()
@@ -87,9 +91,10 @@ nonisolated enum SplitReminderPlanner {
                 body: body
             ))
         }
-        return requests.sorted { lhs, rhs in
+        let sorted = requests.sorted { lhs, rhs in
             if lhs.fireDate != rhs.fireDate { return lhs.fireDate < rhs.fireDate }
             return lhs.identifier < rhs.identifier
         }
+        return Array(sorted.prefix(maxScheduled))
     }
 }
