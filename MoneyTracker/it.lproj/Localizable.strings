@@ -232,7 +232,7 @@
 "Non è stato possibile aprire il file." = "Non è stato possibile aprire il file.";
 "Qualcosa è andato storto. Nulla è cambiato." = "Qualcosa è andato storto. Nulla è cambiato.";
 "Il file è troppo grande (massimo 50 MB)." = "Il file è troppo grande (massimo 50 MB).";
-"Il file ha troppe righe (massimo 200.000)." = "Il file ha troppe righe (massimo 200.000).";
+"Il file ha troppe righe (massimo 50.000)." = "Il file ha troppe righe (massimo 50.000).";
 "Il file viene da una versione più recente dell'app: aggiorna l'app e riprova." = "Il file viene da una versione più recente dell'app: aggiorna l'app e riprova.";
 "File non leggibile: serve un backup JSON o un CSV esportato da quest'app. Nulla è cambiato." = "File non leggibile: serve un backup JSON o un CSV esportato da quest'app. Nulla è cambiato.";
 "File non leggibile: la codifica del testo non è supportata. Salvalo in UTF-8 e riprova. Nulla è cambiato." = "File non leggibile: la codifica del testo non è supportata. Salvalo in UTF-8 e riprova. Nulla è cambiato.";

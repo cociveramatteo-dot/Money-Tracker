@@ -595,7 +595,7 @@
     <string name="import_err_file_unreadable" formatted="false">ファイルを開けませんでした。</string>
     <string name="import_err_generic" formatted="false">問題が発生しました。何も変更されていません。</string>
     <string name="import_err_file_too_large" formatted="false">ファイルが大きすぎます（最大50 MB）。</string>
-    <string name="import_err_too_many_rows" formatted="false">ファイルの行数が多すぎます（最大200,000行）。</string>
+    <string name="import_err_too_many_rows" formatted="false">ファイルの行数が多すぎます（最大50,000行）。</string>
     <string name="import_err_future_version" formatted="false">このファイルは新しいバージョンのアプリで作成されています。アプリをアップデートしてもう一度お試しください。</string>
     <string name="import_err_unreadable_format" formatted="false">ファイルを読み取れません。このアプリから書き出したJSONバックアップまたはCSVが必要です。何も変更されていません。</string>
     <string name="import_err_unreadable_encoding" formatted="false">ファイルを読み取れません。テキストのエンコーディングに対応していません。UTF-8で保存してもう一度お試しください。何も変更されていません。</string>

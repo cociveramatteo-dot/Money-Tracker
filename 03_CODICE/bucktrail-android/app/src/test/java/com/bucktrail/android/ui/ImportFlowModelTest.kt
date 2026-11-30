@@ -289,7 +289,7 @@ class ImportFlowModelTest {
     fun allErrorMappingsAndWarningsAndMaskedEmail() {
         val errors: List<Throwable> = listOf(
             ImportReadError.FileTooLarge(60_000_000, 50_000_000),
-            ImportReadError.TooManyRows(250_000, 200_000),
+            ImportReadError.TooManyRows(60_000, 50_000),
             ImportReadError.UnsupportedFutureVersion(3),
             ImportReadError.EmptyFile,
             ImportReadError.UnreadableEncoding,
@@ -461,7 +461,7 @@ class ImportFlowModelTest {
         override val errFileUnreadable = "Non è stato possibile aprire il file."
         override val errGeneric = "Qualcosa è andato storto. Nulla è cambiato."
         override val errFileTooLarge = "Il file è troppo grande (massimo 50 MB)."
-        override val errTooManyRows = "Il file ha troppe righe (massimo 200.000)."
+        override val errTooManyRows = "Il file ha troppe righe (massimo 50.000)."
         override val errFutureVersion = "Il file viene da una versione più recente dell'app: aggiorna l'app e riprova."
         override val errUnreadableFormat = "File non leggibile: serve un backup JSON o un CSV esportato da quest'app. Nulla è cambiato."
         override val errDemoMode = "Importazione non disponibile in modalità demo."

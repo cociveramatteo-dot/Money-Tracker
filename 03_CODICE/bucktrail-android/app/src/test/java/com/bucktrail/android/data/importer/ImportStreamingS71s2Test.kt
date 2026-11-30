@@ -260,7 +260,7 @@ class ImportStreamingS71s2Test {
         }
     }
 
-    // ---- Stress (si accende con S71S_STRESS=1; S71S_COUNT movimenti, predefinito 190 000; misure con prefisso S71S2) ----
+    // ---- Stress (si accende con S71S_STRESS=1; S71S_COUNT movimenti, predefinito il limite di righe meno i 3 conti; misure con prefisso S71S2) ----
 
     /**
      * Solo il percorso dell'app (niente export in memoria fatto dal test): Aggiungi → Annulla, poi Sostituisci con
@@ -269,7 +269,7 @@ class ImportStreamingS71s2Test {
     @Test
     fun stressAppPathAddUndoReplaceUndoS71s2() = runBlocking {
         org.junit.Assume.assumeTrue(System.getenv("S71S_STRESS") == "1")
-        val count = System.getenv("S71S_COUNT")?.toIntOrNull() ?: 190_000
+        val count = System.getenv("S71S_COUNT")?.toIntOrNull() ?: (com.bucktrail.android.domain.importer.ImportLimits.MAX_TOTAL_ROWS - 3)
         val rt = Runtime.getRuntime()
         val peak = java.util.concurrent.atomic.AtomicLong(0L)
         val sampler = Thread {

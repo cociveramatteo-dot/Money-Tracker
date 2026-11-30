@@ -98,6 +98,32 @@ class ImportApplierTest {
         tempDir.deleteRecursively()
     }
 
+    // ---- S-71s3: segni sync scritti su disco dopo import e Annulla riusciti ----
+
+    @Test
+    fun applyAndUndoFlushSyncStateBeforeResumingSync() = runBlocking {
+        val parsed = ImportReader.read(readFixture("backup-v2-full.json"), ZoneOffset.UTC)
+        val storage = ImportBackupStorage(File(tempDir, "import"))
+        val coordinator = RecordingSyncCoordinator()
+        val applier = ImportApplier(sqliteStore, storage, coordinator)
+        val plan = ImportPlanner.plan(
+            parsed,
+            applier.snapshotApp(userEmail = null, currencyCode = "EUR"),
+            ImportOptions(mode = ImportMode.ADD),
+            ZoneOffset.UTC,
+        )
+        val t0 = Instant.parse("2026-11-29T10:00:00Z")
+
+        applier.apply(plan, userEmail = null, currencyCode = "EUR", now = t0)
+        assertTrue(coordinator.recordedInTransaction)
+        assertEquals(1, coordinator.flushCalls)
+
+        applier.undoLastImport(now = t0.plusSeconds(60), zone = ZoneOffset.UTC)
+        assertEquals(2, coordinator.flushCalls)
+        assertEquals(2, coordinator.resumeCalls)
+        assertTrue(coordinator.flushedBeforeResume)
+    }
+
     // ---- Test 1: Backup v2 in store vuoto + andata e ritorno con JsonExport.buildV2 + no-op reimport ----
 
     @Test
@@ -1283,6 +1309,8 @@ class ImportApplierTest {
         var pauseCalls = 0
         var resumeCalls = 0
         var recordedInTransaction = false
+        var flushCalls = 0
+        var flushedBeforeResume = true
 
         override fun checkEligibility() {}
         override val isSyncInProgress: Boolean get() = syncBusy
@@ -1297,7 +1325,11 @@ class ImportApplierTest {
             recordedInTransaction = true
             return Unit
         }
-        override fun resumeSync(hasLocalChanges: Boolean, postApplySnapshot: Snapshot?) { resumeCalls += 1 }
+        override fun flushSyncState() { flushCalls += 1 }
+        override fun resumeSync(hasLocalChanges: Boolean, postApplySnapshot: Snapshot?) {
+            if (flushCalls <= resumeCalls) flushedBeforeResume = false
+            resumeCalls += 1
+        }
     }
 
     private class PauseOrderSyncCoordinator : ImportSyncCoordinator {

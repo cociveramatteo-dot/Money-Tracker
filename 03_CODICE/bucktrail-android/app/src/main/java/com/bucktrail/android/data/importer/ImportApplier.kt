@@ -146,6 +146,9 @@ interface ImportSyncCoordinator {
     /** Ripristina esattamente lo stato sync precedente se la transazione Room va in rollback. */
     fun rollbackSyncChanges(token: Any?) {}
 
+    /** Scrive su disco i segni sync dopo un import o un Annulla riusciti (S-71s3). Chiamato fuori dal main thread. */
+    fun flushSyncState() {}
+
     /** Riprende sync e ricorrenze dopo la chiusura della transazione (riallineando il watcher). */
     fun resumeSync(hasLocalChanges: Boolean, postApplySnapshot: Snapshot?)
 }
@@ -200,6 +203,10 @@ class LiveImportSyncCoordinator(
 
     override fun rollbackSyncChanges(token: Any?) {
         syncService.rollbackImportChanges(token as? SyncService.ImportSyncStateRollback)
+    }
+
+    override fun flushSyncState() {
+        syncService.flushImportSyncState()
     }
 
     override fun resumeSync(hasLocalChanges: Boolean, postApplySnapshot: Snapshot?) {
@@ -503,6 +510,8 @@ class ImportApplier(
                     if (error is ImportApplyError) throw error
                     throw ImportApplyError.PersistenceFailed
                 }
+                // S-71s3: segni sync durevoli prima di tutto il resto (l'app può essere chiusa subito dopo).
+                withContext(ioDispatcher) { syncCoordinator.flushSyncState() }
 
                 // Caso 28: diario scritto SOLO dopo che la transazione Room è riuscita.
                 val journal = ImportJournal(
@@ -688,6 +697,9 @@ class ImportApplier(
                         }
                     }
                 }
+
+                // S-71s3: segni sync dell'Annulla durevoli prima di tutto il resto.
+                withContext(ioDispatcher) { syncCoordinator.flushSyncState() }
 
                 withContext(ioDispatcher) {
                     storage.clearJournal()

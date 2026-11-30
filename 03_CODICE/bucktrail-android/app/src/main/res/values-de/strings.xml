@@ -596,7 +596,7 @@
     <string name="import_err_file_unreadable" formatted="false">Die Datei konnte nicht geöffnet werden.</string>
     <string name="import_err_generic" formatted="false">Etwas ist schiefgelaufen. Es wurde nichts geändert.</string>
     <string name="import_err_file_too_large" formatted="false">Die Datei ist zu groß (maximal 50 MB).</string>
-    <string name="import_err_too_many_rows" formatted="false">Die Datei hat zu viele Zeilen (maximal 200.000).</string>
+    <string name="import_err_too_many_rows" formatted="false">Die Datei hat zu viele Zeilen (maximal 50.000).</string>
     <string name="import_err_future_version" formatted="false">Diese Datei stammt aus einer neueren Version der App: Aktualisiere die App und versuche es erneut.</string>
     <string name="import_err_unreadable_format" formatted="false">Datei nicht lesbar: Du brauchst ein JSON-Backup oder eine CSV-Datei, die aus dieser App exportiert wurde. Es wurde nichts geändert.</string>
     <string name="import_err_unreadable_encoding" formatted="false">Datei nicht lesbar: Die Textkodierung wird nicht unterstützt. Speichere sie als UTF-8 und versuche es erneut. Es wurde nichts geändert.</string>

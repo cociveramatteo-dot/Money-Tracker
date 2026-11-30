@@ -106,8 +106,8 @@ struct ImportStressS71sTests {
         return try Data(contentsOf: url)
     }
 
-    @Test func volumes190kApplyReplaceUndoAndExpiredUndo() async throws {
-        let count = Int(ProcessInfo.processInfo.environment["S71S_COUNT"] ?? "") ?? 190_000
+    @Test func volumesAtRowLimitApplyReplaceUndoAndExpiredUndo() async throws {
+        let count = Int(ProcessInfo.processInfo.environment["S71S_COUNT"] ?? "") ?? (ImportLimits.maxTotalRows - 3)
         let dir = FileManager.default.temporaryDirectory.appending(path: "s71s-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }

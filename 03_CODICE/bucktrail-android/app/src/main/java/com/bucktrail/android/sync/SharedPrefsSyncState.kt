@@ -1,5 +1,6 @@
 package com.bucktrail.android.sync
 
+import android.annotation.SuppressLint
 import android.content.Context
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -87,4 +88,13 @@ class SharedPrefsSyncState(context: Context) : SyncStateStore {
     }
 
     override fun reset() { prefs.edit().clear().apply() }
+
+    /**
+     * S-71s3: `commit()` sincrono anche senza modifiche scrive su disco lo stato in memoria e attende le `apply()`
+     * ancora in coda, così i segni dell'import/Annulla sopravvivono a una chiusura immediata dell'app.
+     */
+    @SuppressLint("ApplySharedPref") // voluto: la scrittura deve essere sincrona e durevole
+    override fun flush() {
+        prefs.edit().commit()
+    }
 }

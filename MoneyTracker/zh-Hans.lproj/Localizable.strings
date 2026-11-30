@@ -648,7 +648,7 @@
 "Non è stato possibile aprire il file." = "无法打开该文件。";
 "Qualcosa è andato storto. Nulla è cambiato." = "出了点问题。未做任何更改。";
 "Il file è troppo grande (massimo 50 MB)." = "文件过大（最大 50 MB）。";
-"Il file ha troppe righe (massimo 200.000)." = "文件行数过多（最多 200,000 行）。";
+"Il file ha troppe righe (massimo 50.000)." = "文件行数过多（最多 50,000 行）。";
 "Il file viene da una versione più recente dell'app: aggiorna l'app e riprova." = "该文件来自更新版本的应用：请更新应用后重试。";
 "File non leggibile: serve un backup JSON o un CSV esportato da quest'app. Nulla è cambiato." = "无法读取文件：需要从本应用导出的 JSON 备份或 CSV 文件。未做任何更改。";
 "File non leggibile: la codifica del testo non è supportata. Salvalo in UTF-8 e riprova. Nulla è cambiato." = "无法读取文件：不支持该文本编码。请将其另存为 UTF-8 后重试。未做任何更改。";
