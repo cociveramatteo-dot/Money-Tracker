@@ -9,7 +9,11 @@ In Claude Code ogni fase va al subagente indicato (contesto separato: a te torna
 Con altre IA esegui tu le fasi, nello stesso ordine. Ordine: si ripara → si pulisce → si rileva → si verbalizza.
 
 ## Completo
-0. **Fermo lavori** (capocantiere): chiudi turni aperti; STATO = `CHECKPOINT dalle HH:MM`; individua il lavoro
+0. **Fermo lavori** (capocantiere): chiudi turni aperti. **Reparti**: `git worktree list` confrontato con la mappa in STATO.md;
+   per ogni cartella clonata: lavoro finito → «riunione» (AGENTS.md §4: cherry-pick/merge nel ramo comune, conflitti, build e test
+   dell'insieme, PIANO/DIARIO, `git worktree remove`); lavoro non funzionante → resta nel suo ramo, scritto in CONSEGNA; ancora in corso →
+   resta aperta e va nel verbale. Mai rimuovere una cartella con modifiche non committate senza chiedere a Matteo.
+   STATO = `CHECKPOINT dalle HH:MM`; individua il lavoro
    dall'ultimo tag: `git log --oneline <tag>..HEAD`, `git diff --stat <tag>..HEAD`.
 1. **Collaudo** → `collaudatore`: `bash .cantiere/strumenti/collaudo.sh` + rilettura del diff + rapporto del
    guardiano (`.cantiere/guardiano/ULTIMO.md`, solo riassunto: se è più vecchio dell'ultimo push o manca, prima
@@ -32,6 +36,6 @@ Con altre IA esegui tu le fasi, nello stesso ordine. Ordine: si ripara → si pu
    Chiudi con: "Puoi chiudere. Domani apri una sessione nuova e scrivi: riprendiamo."
 
 ## Veloce ("checkpoint veloce")
-Niente subagenti, pochissimi crediti: fase 0 → controlli dello stack già disponibili + `magazzino.py` + `spazio.sh` (solo esiti) →
+Niente subagenti, pochissimi crediti: fase 0 (riunione dei reparti inclusa) → controlli dello stack già disponibili + `magazzino.py` + `spazio.sh` (solo esiti) →
 `graphify update .` → `pagella.py --misurata` → `biblioteca.py` → aggiorna SOLO "Siamo qui", "Stato di salute", "Domani si riparte così"
 → riga `== CHECKPOINT (veloce)` → fase 7. Ogni 3 veloci, e sempre prima di una consegna, si fa il completo.

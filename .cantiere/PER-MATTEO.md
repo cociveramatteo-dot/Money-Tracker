@@ -5,16 +5,21 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
-### BANCA · modello economico — cosa resta a te (tutto spiegato in `.cantiere/banca-modello-economico.md`, copia su Drive `02_RISORSE/lavorate/banca-modello-economico-2026-11-25.md`)
-1. ✅ Fatto 2026-11-25: nessun account Apple Developer ancora (si sceglie «Individual» all'iscrizione, dopo il gate del 6/12; la banca resta in coda e si chiede ad Apple prima di costruirla). Dettagli nel §10 del documento.
-2. 📍 La tua casella email. ▶️ Invia a info@enablebanking.com la mail del §9 del documento (oggetto e corpo già pronti; cambia la stima del volume se vuoi). ↩️ Incollami la risposta: con costo per conto e fattura minima rifaccio le tabelle e fissiamo i prezzi.
-3. 📍 Un avvocato o commercialista. ▶️ Le 4 domande del §8 (Banca d'Italia, GDPR, P.IVA per vendere via store, P.IVA per essere cliente di Enable Banking). ↩️ La risposta in poche righe.
+### ▶️ S-71r · Prova reale dell'import (20 minuti, quando vuoi)
+L'import è pronto: Commissione 10/10, tutti i test verdi. Serve una prova tua sui telefoni veri.
+📍 Xcode (ramo `feature-import`, già attivo nella cartella principale) + Android Studio.
+▶️ 1. Installa l'app su iPhone e Android da questo ramo. 2. iPhone: Impostazioni → Esporta backup (JSON) e mandalo al telefono Android. 3. Android: Impostazioni → Importa → «Aggiungi»: controlla che movimenti e conti tornino. 4. Ripeti al contrario (Android → iPhone). 5. Prova «Sostituisci» e poi «Annulla ultima importazione»: tutto deve tornare com'era.
+↩️ Scrivi al capocantiere «import ok» oppure cosa non va (con screenshot). Con il tuo ok si porta l'import su `main`.
 
-### BANCA · S-60t — tre verifiche prima del collegamento bancario (si può fare quando vuoi, non blocca il lavoro dell'IA)
-1. 📍 Browser → developer.apple.com/account → «Membership details». ▶️ Guarda il tipo di account. ↩️ «Individual» o «Organization» (le app finanziarie di account individuali rischiano il rifiuto: linea guida 5.1.1(ix)).
-2. 📍 Email a info@enablebanking.com. ▶️ Incolla il messaggio in inglese del §11.4 S-60t di `.cantiere/progetto-banca.md` (te lo copio io se vuoi). ↩️ Incollami la risposta.
-3. 📍 Un avvocato o consulente fintech/privacy. ▶️ La domanda della riga L2 del §9 dello stesso file (registrazione presso Banca d'Italia) e il registro dei trattamenti. ↩️ La risposta in 3 righe.
+### ✅ Decisioni dalla notte 2026-11-30 — risposte il 30/11 10:50 («tutto come consigliato»), registrate in DECISIONI.md
 
+### ▶️ S-83t · Testi veri delle notifiche della banca (man mano, quando capitano)
+L'automazione di Comandi è già pronta sul tuo iPhone (app UniCredit, azione «Mostra avviso»).
+1. 📍 Il tuo iPhone. ▶️ Alla prossima **spesa con carta** e al prossimo **prelievo** UniCredit fai uno screenshot dell'avviso di Comandi (copri le cifre della carta). ↩️ Mandalo al capocantiere.
+2. 📍 Amici/parenti con altre banche (Intesa, Poste, Fineco, BPER, Hype, Satispay, PayPal, Trade Republic, BNL, ING…). ▶️ Chiedi uno screenshot della notifica push di un pagamento con carta e di un bonifico (cifre coperte). ↩️ Mandali al capocantiere.
+Quando ci sono abbastanza testi, l'architetto prepara il progetto S-83p.
+
+### ~~BANCA · Enable Banking / S-60t~~ — superato il 30/11: PSD2 troppo caro (Enable Banking 900–1500 €/mese, Salt Edge solo aziende). Strada scelta: S-83 notifiche. Le verifiche Enable Banking non servono più.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.
@@ -24,6 +29,8 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 
 ## Fatte
+
+- 2026-11-30 21:39 · SC-11: Matteo ha caricato il sito su Cloudflare Pages (Novità con schermate + S-84), verificato online IT/EN.
 
 - 2026-11-29 11:56 · Android: Matteo ha aggiornato da solo l'app sul telefono.
 
@@ -88,3 +95,5 @@ Se sì: app si chiude / resta ferma / Xcode evidenzia una riga (quale: …).
 - [x] (non più necessario: prova reale già fatta, 2026-11-28) 📍 **(Facoltativo, più sicuro) Progetto Supabase di prova** — se vuoi non toccare mai il progetto vero: su supabase.com crea un progetto gratuito nuovo, poi Dashboard → SQL Editor → incolla lo schema delle 5 tabelle `mt_*` (ti preparo io lo script se lo chiedi: nel repository non c'è il codice SQL) con le regole RLS `user_id = auth.uid()` e la funzione `delete_own_account`. Poi dammi URL e chiave «anon/public» del progetto di prova (la chiave anon è pubblica per design, la «service_role» NON darmela mai): le userò con `./gradlew installDebug -PsupabaseUrl=… -PsupabaseKey=…` senza modificare il codice iOS. ↩️ Riportami URL e chiave anon del progetto di prova.
 - [x] (fatta da Matteo, confermato 2026-11-28) 📍 **Prova delle scorciatoie su un telefono Android** — emulatore verificato; sul telefono vero: tieni premuta l'icona di Bucktrail (compaiono «Aggiungi spesa», «Aggiungi entrata», «Saldo conti»); Impostazioni → «Scorciatoie» → «Aggiungi il widget Saldo» e «Aggiungi il riquadro «Aggiungi spesa»». ↩️ Riportami se widget e riquadro compaiono e se con «oscura importi» acceso il widget nasconde le cifre.
 
+
+- [x] (fatto 2026-11-30 21:45: testi e schermate approvati) 📍 **SC-11 sito: approva i testi «Novità» e dammi 2 schermate iPhone** — ▶️ (1) leggi i testi IT/EN nel cartellino del capocantiere del 2026-11-30 20:12 e rispondi «ok testi sito» o le correzioni; (2) dall'app su iPhone (versione di prova con spese divise e import) fai uno screenshot della schermata «Dettaglio credito» e uno di «Importa dati», con dati finti e senza scritta «modalità demo», e mettili in Drive in `MAGAZZINO/CANTIERI/moneytracker/02_RISORSE/lavorate/screenshot-app-iphone/`. ↩️ Riportami «ok testi» + «schermate caricate».

@@ -1,0 +1,5 @@
+Data;Descrizione;Importo;Tipo;Categoria;Conto;Fatto;Ricorrenza
+28/11/2026;Cena amici;80,50;Uscita;Cibo;Conto Principale;Sì;
+27/11/2026;Stipendio;1.234,56;Entrata;Lavoro;Conto Principale;Sì;
+31/02/2026;Data impossibile;10,00;Uscita;Cibo;Conto Principale;Sì;
+26/11/2026;Importo rotto;abc;Uscita;Cibo;Conto Principale;Sì;

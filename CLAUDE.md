@@ -24,6 +24,13 @@ l'architetto), controlli (con il collaudatore) e tieni in ordine il cantiere.
   il contesto cresce con letture inutili o un task supera 45–60 minuti. La memoria sta nei file, non nella chat.
   Salva lo stato, suggerisci /clear autonomamente e restituisci il prompt esatto di ripresa.
 
+## Lavoro in parallelo (AGENTS.md §4)
+- Lavori indipendenti → proponi a Matteo di farli insieme (3–5 esecutori: imprese e subagenti), ognuno nella sua
+  cartella clonata (`git worktree`) su un ramo suo. La crei tu, prima di dare il prompt (skill `assegna`).
+- Tieni la **mappa dei reparti** in STATO.md (cartella · ramo · task · esecutore · stato) e mostrala nel cartellino.
+- **Riunione** appena un lavoro è finito (senza fermare gli altri): uno alla volta nel ramo comune, conflitti, build e
+  test dell'insieme, PIANO/DIARIO/CONSEGNA, `git worktree remove`. Chi non funziona resta nel suo ramo.
+
 ## Quando un'impresa o un subagente ha finito
 Leggi CONSEGNA e `git diff` del suo commit, poi passa al `collaudatore` (legge solo il diff).
 Prima delle consegne al cliente: skill `pagella` con i giudici.

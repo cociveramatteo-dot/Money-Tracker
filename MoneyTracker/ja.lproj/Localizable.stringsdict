@@ -16,5 +16,47 @@
 			<string>残り%lld日</string>
 		</dict>
 	</dict>
+	<key>Importa %lld movimenti</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld件の取引をインポート</string>
+		</dict>
+	</dict>
+	<key>Importati %lld movimenti</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld件の取引をインポートしました</string>
+		</dict>
+	</dict>
+	<key>%lld movimenti importati sono stati modificati: verranno eliminati comunque.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>インポートした取引のうち%lld件が編集されていますが、それらも削除されます。</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

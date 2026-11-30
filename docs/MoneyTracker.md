@@ -1,6 +1,6 @@
 # MoneyTracker — Documento Completo
 
-*App iOS finanza personale per il mercato italiano · Aggiornato: novembre 2026 · Versione 3.31*
+*App iOS finanza personale per il mercato italiano · Aggiornato: novembre 2026 · Versione 3.32*
 
 > **Nome visualizzato:** l'app compare sotto l'icona come **"Bucktrail"** (`INFOPLIST_KEY_CFBundleDisplayName`). Il nome tecnico del progetto — cartella, target Xcode, bundle identifier (`com.matteo.moneytracker.MoneyTracker`) — resta `MoneyTracker` e non cambia: questo documento e il codice continuano a riferirsi al progetto con quel nome.
 
@@ -393,6 +393,11 @@ Il tab Pianifica ha un selettore a pillola Budget / Obiettivi, con hero ad anell
 - Toggle "Report mensile PDF" — notifica locale il 1° di ogni mese alle 10:00
 - Avviso saldo basso per conto (persistito in UserDefaults)
 - Sezione "Home": toggle indipendenti per mostrare/nascondere le mini-card "Spese fisse mensili"/"Entrate fisse mensili"
+- Sezione "Dati": «Importa dati…» (backup JSON o CSV esportato dall'app, con anteprima) e «Annulla ultima importazione» per 7 giorni. Limiti noti di import/export:
+  - **File oltre 50 MB:** l'import rifiuta i file sopra 50 MB, anche quando il sistema non ne dichiara la dimensione (lettura a blocchi). Il backup JSON esportato supera i 50 MB oltre circa 90.000 movimenti: sopra questa soglia l'export non si può reimportare.
+  - **Importi con più di 2 decimali:** Android salva gli importi in centesimi, mentre l'export iOS passa da `Double`. Con più di 2 decimali i due export possono differire nelle ultime cifre (Android arrotonda al centesimo). Con importi reali a 2 decimali coincidono.
+  - **CSV non in UTF-8** (Latin-1, UTF-16): non si legge. Il messaggio suggerisce di salvarlo in UTF-8.
+  - Il diario per l'Annulla si scrive e si legge fuori dal main thread. La riga «Annulla ultima importazione» legge solo una piccola intestazione (`journal-header.json`, accanto a `journal.json`), che per i diari più vecchi viene ricreata alla prima lettura.
 
 ### Biometria (Auth/)
 
@@ -597,6 +602,15 @@ Investimenti automatici (Directa/Fineco API), Crypto wallet tracker, FIRE Calcul
 ## 10. Changelog
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
+
+### v3.32 (30 novembre 2026) — Import dei dati, spese divise su ramo in collaudo, spese automatiche dalle notifiche della banca (S-71, S-80, S-83)
+
+> Stato: nessuna di queste funzioni è ancora su `main`. Import sul ramo `feature-import`, in attesa della prova reale di Matteo. Spese divise sul ramo `feature-split`, in attesa dello stress test e della prova reale.
+
+- **S-71 import (iOS e Android, ramo `feature-import`):** importazione del file esportato, con limite di 50.000 righe. Dopo import e Annulla, il sync Android si aggiorna subito (flush). Correzioni della Commissione Suprema giro 2 (6×10/10). iOS 359/359 test, Android 449.
+- **S-80 spese divise (ramo `feature-split`):** Android UI completa (S-80n), traduzioni nelle 7 lingue con plurali veri (S-80p), pulizia delle stringhe Android (S-80n1), rifiniture del tedesco a dimensione XL (S-80p1, S-80t). Collaudate e unite su `feature-split` (`de5f5ca`, pushato). Restano lo stress test (S-80s) e la prova reale.
+- **S-83 spese automatiche dalle notifiche della banca (in progetto):** collegamento bancario PSD2 abbandonato per i costi (Enable Banking 900–1500 €/mese; Salt Edge solo per aziende). Nuova strada: su iPhone l'automazione Comandi di iOS 27 passa la notifica a Bucktrail; su Android un lettore delle notifiche. Prova reale su iPhone riuscita. In attesa dei testi veri delle notifiche prima del progetto completo.
+- **Decisioni:** valute (S-81) e archivio (S-82) dopo il lancio.
 
 ### v3.31 (28 novembre 2026) — Conti allineati alla Home, data futura = pianificato, «Da confermare» (S-73a…i, S-70h)
 

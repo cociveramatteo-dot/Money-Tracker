@@ -83,3 +83,34 @@ Rules:
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+## Chi riesegue i test nel collaudo (decisione di Matteo, 2026-11-29)
+
+Quando un'impresa ha già passato la suite sullo stesso commit, **nessuno decide da solo** se il collaudatore la riesegue:
+il capocantiere chiede ogni volta a Matteo «i test li rifà il collaudatore o bastano quelli dell'impresa?».
+Matteo sceglie in base a chi ha più crediti in quel momento. La lettura del diff il collaudatore la fa sempre.
+Nessuna regola fissa: si chiede caso per caso.
+
+## Lavoro in parallelo: reparti separati e «riunione» (decisione di Matteo, 2026-11-29)
+
+Si lavora come un'azienda con più reparti: **3, 4, 5 IA anche contemporaneamente**, se i lavori sono indipendenti.
+
+1. **Ognuno la sua cartella clonata.** Ogni esecutore (impresa o subagente) lavora in un `git worktree` suo, su un ramo suo:
+   `git worktree add ../MoneyTracker-<lavoro> -b <ramo> <ramo-di-partenza>`. Mai due esecutori nella stessa cartella.
+2. **Mai interferire.** Ognuno tocca solo la sua cartella e i file del suo lavoro; le altre cartelle si leggono soltanto.
+   Nelle cartelle clonate NON si aggiornano PIANO/STATO/DIARIO/CONSEGNA: li registra il capocantiere (evita conflitti al merge).
+   Commit sul proprio ramo, push solo se il capocantiere lo dice.
+3. **Ognuno verifica il suo lavoro** (build e test del proprio pezzo) prima di consegnare.
+4. **«Riunione» (merge).** Appena possibile, e senza fermare chi sta ancora lavorando, il capocantiere porta i lavori finiti
+   nel ramo comune uno alla volta (cherry-pick o merge), risolve i conflitti, rifà build e test dell'insieme, registra
+   tutto in PIANO/DIARIO e cancella la cartella clonata (`git worktree remove`). Se un lavoro non funziona resta nel suo ramo.
+5. **Il capocantiere tiene la mappa** di chi lavora dove (cartella, ramo, task) e la mostra a Matteo nel riepilogo.
+
+## Test di interfaccia iOS su simulatore pulito (2026-11-30, S-86e)
+
+I rami (`main`, `feature-import`, `feature-split`, …) hanno schemi dati diversi: un archivio lasciato sul simulatore da un altro
+ramo fa fallire i test UI («unknown model version») senza che l'app sia rotta. Quindi, per TUTTI gli strumenti:
+- i test UI iOS si lanciano con `.cantiere/strumenti/test-ui-ios.sh [MoneyTrackerUITests/Classe …]`, che toglie l'app dal
+  simulatore di prova «iPhone 18 Pro B» e poi esegue i test;
+- se si usa `xcodebuild` a mano: prima `xcrun simctl uninstall 0C1336D0-EDF4-4F7B-90F4-DE4EBE60A654 com.matteo.moneytracker.MoneyTracker`;
+- il simulatore «iPhone 18 Pro» (senza B) è di Matteo: non si tocca.

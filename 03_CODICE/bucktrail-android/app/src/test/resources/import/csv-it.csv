@@ -1,0 +1,5 @@
+"Data","Descrizione","Importo","Tipo","Categoria","Conto","Fatto","Ricorrenza"
+"28/11/2026","'=Bonus, trimestrale","150.00","Entrata","Lavoro","Conto Principale","Sì",""
+"27/11/2026","'+Rimborso","25.50","Entrata","Altro","Conto Principale","Sì",""
+"26/11/2026","'-Storno","12.00","Uscita","Cibo","Conto Principale","No","mensile"
+"25/11/2026","'@Bar ""Centrale""","4.20","Uscita","Cibo","Contanti","Sì",""

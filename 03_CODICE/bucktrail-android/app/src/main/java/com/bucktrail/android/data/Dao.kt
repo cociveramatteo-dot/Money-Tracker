@@ -21,7 +21,7 @@ interface BucktrailDao {
     @Upsert suspend fun upsertAccounts(accounts: List<AccountEntity>)
     @Delete suspend fun delete(account: AccountEntity)
 
-    @Query("SELECT * FROM accounts") suspend fun accounts(): List<AccountEntity>
+    @Query("SELECT * FROM accounts ORDER BY createdAt, id") suspend fun accounts(): List<AccountEntity>
 
     // Movimenti
     @Query("SELECT * FROM transactions ORDER BY date(date / 1000, 'unixepoch', 'localtime') DESC, createdAt DESC, id")
@@ -117,10 +117,14 @@ interface BucktrailDao {
     @Upsert suspend fun upsertBudgets(budgets: List<BudgetEntity>)
     @Upsert suspend fun upsertGoals(goals: List<GoalEntity>)
     @Upsert suspend fun upsertRules(rules: List<RecurringRuleEntity>)
+    @Upsert suspend fun upsertCategories(categories: List<CategoryEntity>)
     @Query("DELETE FROM accounts WHERE id IN (:ids)") suspend fun deleteAccounts(ids: List<String>)
     @Query("DELETE FROM budgets WHERE id IN (:ids)") suspend fun deleteBudgets(ids: List<String>)
     @Query("DELETE FROM goals WHERE id IN (:ids)") suspend fun deleteGoals(ids: List<String>)
     @Query("DELETE FROM recurring_rules WHERE id IN (:ids)") suspend fun deleteRules(ids: List<String>)
+    @Query("DELETE FROM categories WHERE id IN (:ids)") suspend fun deleteCategories(ids: List<String>)
+    @Query("UPDATE transactions SET accountId = NULL WHERE accountId IN (:accountIds)") suspend fun unlinkTransactionsFromAccounts(accountIds: List<String>)
+    @Query("UPDATE budgets SET accountId = NULL WHERE accountId IN (:accountIds)") suspend fun unlinkBudgetsFromAccounts(accountIds: List<String>)
 
     /** Pull Supabase: tutte le modifiche remote in un'unica transazione (o niente). Prima i conti, poi i figli; le cancellazioni dei conti fanno cascade. */
     @Transaction

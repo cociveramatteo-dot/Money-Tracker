@@ -1,0 +1,82 @@
+{
+  "accounts": [
+    {
+      "colorHex": "1F7A4D",
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "A7000000-0000-4000-8000-000000000001",
+      "initialBalance": 1000,
+      "isArchived": false,
+      "isExcludedFromTotal": false,
+      "name": "Conto",
+      "sortOrder": 0,
+      "type": "Conto Bancario"
+    }
+  ],
+  "app": "Bucktrail",
+  "budgets": [],
+  "categories": [],
+  "currencyCode": "EUR",
+  "exportedAt": "2026-11-29T10:00:00Z",
+  "formatVersion": 2,
+  "goals": [],
+  "platform": "ios",
+  "recurringRules": [
+    {
+      "accountId": "A7000000-0000-4000-8000-000000000001",
+      "amount": "49.9",
+      "category": "Salute",
+      "categoryIcon": "heart.fill",
+      "createdAt": "2026-10-01T08:00:00Z",
+      "endDate": null,
+      "exceptionsJSON": "{}",
+      "frequency": "mensile",
+      "id": "E7000000-0000-4000-8000-000000000001",
+      "isFixed": true,
+      "materializedThrough": "2026-11-01T12:00:00Z",
+      "name": "Palestra",
+      "notes": "",
+      "startDate": "2026-10-01T12:00:00Z",
+      "type": "Uscita"
+    }
+  ],
+  "transactions": [
+    {
+      "accountId": "A7000000-0000-4000-8000-000000000001",
+      "accountName": "Conto",
+      "amount": 49.9,
+      "category": "Salute",
+      "categoryIcon": "heart.fill",
+      "createdAt": "2026-10-01T12:00:00Z",
+      "date": "2026-10-01T12:00:00Z",
+      "id": "D7000000-0000-4000-8000-000000000001",
+      "isDone": true,
+      "isFixed": true,
+      "isTransfer": false,
+      "name": "Palestra",
+      "notes": "",
+      "recurringFrequency": "mensile",
+      "templateId": "E7000000-0000-4000-8000-000000000001",
+      "transferGroupId": "",
+      "type": "Uscita"
+    },
+    {
+      "accountId": "A7000000-0000-4000-8000-000000000001",
+      "accountName": "Conto",
+      "amount": 49.9,
+      "category": "Salute",
+      "categoryIcon": "heart.fill",
+      "createdAt": "2026-11-01T12:00:00Z",
+      "date": "2026-11-01T12:00:00Z",
+      "id": "D7000000-0000-4000-8000-000000000002",
+      "isDone": true,
+      "isFixed": true,
+      "isTransfer": false,
+      "name": "Palestra",
+      "notes": "",
+      "recurringFrequency": "mensile",
+      "templateId": "E7000000-0000-4000-8000-000000000001",
+      "transferGroupId": "",
+      "type": "Uscita"
+    }
+  ]
+}
