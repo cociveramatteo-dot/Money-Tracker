@@ -126,6 +126,11 @@ final class FutureTransactionPlannedUITests: MoneyTrackerUITestCase {
         }
         XCTAssertTrue(confirmBtn.exists, "Swipe Conferma non apparso")
         confirmBtn.tap()
+        // Nei mesi futuri (il 30/11 «domani» è a dicembre) la riga confermata lascia il gruppo
+        // «In arrivo · pianificati» in cima e scende nel suo giorno, sotto le ricorrenze del mese.
+        for _ in 0..<8 where !tomorrowRow.waitForExistence(timeout: 1) {
+            app.swipeUp()
+        }
         XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", "Fatto"), object: tomorrowRow)], timeout: 5) == .completed,
             "Dopo swipe Conferma la spesa deve diventare Fatto")

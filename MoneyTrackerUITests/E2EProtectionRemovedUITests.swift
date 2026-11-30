@@ -50,10 +50,26 @@ final class E2EProtectionRemovedUITests: XCTestCase {
             XCTAssertTrue(dialog.buttons["Esci"].exists)
             sleep(1) // let the popover finish its appearance animation
             capture("protezione-rimossa-esci-\(suffix)")
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
-            XCTAssertTrue(dialog.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(dismissPopover(dialog), "Il popover «Esci dall'account?» non si chiude")
             XCTAssertTrue(signOut.waitForExistence(timeout: 5))
         }
+    }
+
+    /// Closes the popover by tapping outside it. Right after a fresh install the first tap
+    /// is sometimes swallowed while the popover settles (S-86c): retry, preferring the
+    /// system dismiss region when it is exposed, and alternating the tap point otherwise.
+    private func dismissPopover(_ dialog: XCUIElement) -> Bool {
+        for attempt in 0..<4 {
+            let region = app.otherElements["PopoverDismissRegion"]
+            if region.exists, region.isHittable {
+                region.tap()
+            } else {
+                let dy: CGFloat = attempt.isMultiple(of: 2) ? 0.85 : 0.12
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap()
+            }
+            if dialog.waitForNonExistence(timeout: 3) { return true }
+        }
+        return false
     }
 
     private func capture(_ name: String) {

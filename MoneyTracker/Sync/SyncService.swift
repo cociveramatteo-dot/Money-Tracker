@@ -551,6 +551,8 @@ final class SyncService: ObservableObject {
     /// `deleteOrphans` (confronto dei soli ID, non dei dati completi).
     // Checked at notification delivery, before Combine defers processing to the main run loop.
     private var isApplyingRemoteSave = false
+    // Plain pushes are not queued behind pulls: one that runs while a pull reads makes its snapshot stale.
+    private var uploadGeneration = 0
 
     func shouldObserveSave(_ notification: Notification, context: ModelContext) -> Bool {
         (notification.object as? ModelContext) === context && !isApplyingRemoteSave
@@ -868,6 +870,8 @@ final class SyncService: ObservableObject {
 
     func upload(context: ModelContext, remote: any SyncRemote, userId: UUID,
                 validateSession: () throws -> Void = {}, mode: UploadMode = .incremental) async throws {
+        uploadGeneration &+= 1
+        defer { uploadGeneration &+= 1 }
         var deferredAccounts = Set<UUID>()
         var protectedTransactions = Set<UUID>()
 
@@ -1005,6 +1009,7 @@ final class SyncService: ObservableObject {
         // forMigration: E2E migration pull. Keeps local transactions missing from
         // the snapshot and fails (with rollback) instead of a best-effort save.
         let usesBaseline = !forMigration || reconcileMigration
+        let generation = uploadGeneration
         Logger.persistence.info("SyncService: pull started")
         do {
             // ── 1. ACCOUNTS ────────────────────────────────────────────────
@@ -1045,6 +1050,11 @@ final class SyncService: ObservableObject {
                 try await remote.select(table: .recurringRules, userId: userId)
             }
             guard self.userId == userId, !Task.isCancelled else { return false }
+            // Rows uploaded meanwhile are no longer dirty but missing from this snapshot: never delete them here.
+            guard uploadGeneration == generation else {
+                Logger.persistence.info("SyncService: pull skipped — a push ran during the read")
+                return false
+            }
             // Commit pending user edits before tagging the pull's own save.
             if context.hasChanges, !context.safeSave() { return false }
             let localAccounts = try context.fetch(FetchDescriptor<Account>())

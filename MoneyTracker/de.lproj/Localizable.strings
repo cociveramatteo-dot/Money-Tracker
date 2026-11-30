@@ -378,6 +378,7 @@
 "Su quale conto?" = "Auf welches Konto?";
 "Inserisci una descrizione per l'entrata" = "Gib eine Beschreibung für die Einnahme ein";
 "+%.2f %@ — salvato!" = "+%.2f %@ — gespeichert!";
+" su %@" = " auf %@";
 "Controlla saldo" = "Kontostand prüfen";
 "Mostra il saldo attuale di tutti i conti" = "Zeigt den aktuellen Kontostand aller Konten";
 "Saldo conti" = "Kontostand";
@@ -727,3 +728,8 @@
 "mese o anno non validi" = "ungültiger Monat oder ungültiges Jahr";
 "campi non validi" = "ungültige Felder";
 "Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "Import abgeschlossen, aber die Daten zum Rückgängigmachen konnten nicht gespeichert werden: Dieser Import kann nicht rückgängig gemacht werden.";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "${amount} für ${name} auf ${accountName} hinzufügen — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Einnahme von ${amount} hinzufügen: ${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "${movementType} von ${amount} hinzufügen: ${name} auf ${accountName} — ${category}";

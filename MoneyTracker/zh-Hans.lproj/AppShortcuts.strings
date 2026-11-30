@@ -1,0 +1,11 @@
+/* Siri phrases of the App Shortcuts (S-86a). Every phrase must contain ${applicationName} exactly once. */
+"Aggiungi movimento su ${applicationName}" = "在${applicationName}中添加交易";
+"Nuovo movimento ${applicationName}" = "${applicationName}新建交易";
+"Registra movimento su ${applicationName}" = "在${applicationName}中记录交易";
+"Aggiungi spesa su ${applicationName}" = "在${applicationName}中添加支出";
+"Nuova spesa ${applicationName}" = "${applicationName}新建支出";
+"Ho speso con ${applicationName}" = "用${applicationName}记一笔支出";
+"Aggiungi entrata su ${applicationName}" = "在${applicationName}中添加收入";
+"Ho ricevuto soldi con ${applicationName}" = "用${applicationName}记一笔收款";
+"Controlla saldo ${applicationName}" = "查看${applicationName}余额";
+"Quanto ho su ${applicationName}" = "我在${applicationName}里有多少钱";

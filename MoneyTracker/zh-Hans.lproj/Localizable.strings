@@ -379,6 +379,7 @@
 "Su quale conto?" = "哪个账户？";
 "Inserisci una descrizione per l'entrata" = "请输入收入描述";
 "+%.2f %@ — salvato!" = "+%.2f %@ — 已保存！";
+" su %@" = " 在 %@";
 "Controlla saldo" = "查看余额";
 "Mostra il saldo attuale di tutti i conti" = "显示所有账户的当前余额";
 "Saldo conti" = "账户余额";
@@ -730,3 +731,8 @@
 "mese o anno non validi" = "无效的月份或年份";
 "campi non validi" = "无效的字段";
 "Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "导入已完成，但无法保存撤销所需的数据：此次导入无法撤销。";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "在${accountName}添加${amount}：${name} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "添加${amount}收入：${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "在${accountName}添加${amount}的${movementType}：${name} — ${category}";

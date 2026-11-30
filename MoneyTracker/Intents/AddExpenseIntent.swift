@@ -10,6 +10,23 @@ import Foundation
 // SEC-01: replaced try! with try? so a corrupted/migrating store surfaces as a
 // user-visible error dialog instead of a hard crash in the Shortcuts extension.
 
+/// Shared amount rule of the quick-add intents: a value that rounds to 0,00 is not a movement (S-86).
+enum IntentAmount {
+    static func isValid(_ amount: Double) -> Bool {
+        amount.isFinite && amount <= 1_000_000_000 && Decimal(roundedFromDouble: amount) > 0
+    }
+
+    /// Siri confirmation with the user's decimal separator and a localized account suffix (S-86).
+    static func savedMessage(_ formatKey: String, amount: Double, name: String, accountName: String?,
+                             locale: Locale = .current, bundle: Bundle = .main) -> String {
+        let account = accountName.map {
+            String(format: bundle.localizedString(forKey: " su %@", value: nil, table: nil), locale: locale, $0)
+        } ?? ""
+        return String(format: bundle.localizedString(forKey: formatKey, value: nil, table: nil),
+                      locale: locale, amount, name + account)
+    }
+}
+
 enum IntentContainer {
     static let shared: ModelContainer? = {
         // Stesso schema versionato dell'app principale (Persistence/SchemaMigration.swift):
@@ -52,12 +69,12 @@ struct AddExpenseIntent: AppIntent {
     var categoryName: String?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Aggiungi \(\.$amount)€ per \(\.$name) su \(\.$accountName) — \(\.$categoryName)")
+        Summary("Aggiungi \(\.$amount) per \(\.$name) su \(\.$accountName) — \(\.$categoryName)")
     }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard amount > 0, !amount.isNaN, !amount.isInfinite, amount <= 1_000_000_000 else {
+        guard IntentAmount.isValid(amount) else {
             throw $amount.needsValueError(IntentDialog(stringLiteral:
                 String(localized: "L'importo deve essere un numero positivo (max 1 miliardo)")))
         }
@@ -106,8 +123,8 @@ struct AddExpenseIntent: AppIntent {
         // altrimenti il prossimo pull la considera orfana e la cancella (vedi SyncService).
         SyncService.shared.markTransactionDirty(tx.id)
 
-        let accStr  = account.map { " su \($0.name)" } ?? ""
-        let msgBody = String(format: NSLocalizedString("%.2f per %@ — salvato!", comment: ""), amount, name + accStr)
+        let msgBody = IntentAmount.savedMessage("%.2f per %@ — salvato!", amount: amount, name: name,
+                                                accountName: account?.name)
         return .result(dialog: "💸 \(msgBody)")
     }
 }
@@ -132,12 +149,12 @@ struct AddIncomeIntent: AppIntent {
     var categoryName: String?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Aggiungi entrata di \(\.$amount)€: \(\.$name) — \(\.$categoryName)")
+        Summary("Aggiungi entrata di \(\.$amount): \(\.$name) — \(\.$categoryName)")
     }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard amount > 0, !amount.isNaN, !amount.isInfinite, amount <= 1_000_000_000 else {
+        guard IntentAmount.isValid(amount) else {
             throw $amount.needsValueError(IntentDialog(stringLiteral:
                 String(localized: "L'importo deve essere un numero positivo (max 1 miliardo)")))
         }
@@ -180,8 +197,8 @@ struct AddIncomeIntent: AppIntent {
         // prossimo pull tratterebbe questa transazione come cancellata altrove.
         SyncService.shared.markTransactionDirty(tx.id)
 
-        let accStr  = account.map { " su \($0.name)" } ?? ""
-        let incBody = String(format: NSLocalizedString("+%.2f %@ — salvato!", comment: ""), amount, name + accStr)
+        let incBody = IntentAmount.savedMessage("+%.2f %@ — salvato!", amount: amount, name: name,
+                                                accountName: account?.name)
         return .result(dialog: "💰 \(incBody)")
     }
 }

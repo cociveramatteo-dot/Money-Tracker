@@ -13,6 +13,7 @@ struct RecurringSeriesDetailView: View {
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var all: [Transaction]
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("hideBalance") private var hideBalance: Bool = false
 
     @State private var editing: Transaction? = nil
 
@@ -43,7 +44,7 @@ struct RecurringSeriesDetailView: View {
                                     name: t.name,
                                     metadata: [NSLocalizedString(t.category, comment: ""), t.account?.name ?? "", t.date.dayMonthFormatted]
                                         .filter { !$0.isEmpty }.joined(separator: " · "),
-                                    amount: t.amount.currencyFormatted,
+                                    amount: t.amount.currencyFormatted(hidden: hideBalance),
                                     categoryName: t.category,
                                     categorySymbol: t.categoryIcon.isEmpty ? DS.categoryIcon(for: t.category) : t.categoryIcon,
                                     kind: t.isTransfer ? .transfer : t.transactionType == .entrata ? .income : .expense,

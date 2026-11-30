@@ -12,9 +12,10 @@ object QuickAdd {
 
     data class Draft(val name: String, val amount: BigDecimal, val type: String, val accountId: String?, val accountName: String?, val category: String, val icon: String)
 
-    /** Importo > 0, finito, ≤ 1 miliardo; nome non vuoto (dopo il trim). */
+    /** Importo > 0 anche arrotondato ai centesimi, finito, ≤ 1 miliardo; nome non vuoto (dopo il trim). */
     fun validate(name: String, amount: Double): Problem? = when {
-        !amount.isFinite() || amount <= 0.0 || amount > 1e9 -> Problem.InvalidAmount
+        !amount.isFinite() || amount <= 0.0 || amount > 1e9 || Amounts.roundedFromDouble(amount).signum() <= 0 ->
+            Problem.InvalidAmount
         name.trim().isEmpty() -> Problem.EmptyName
         else -> null
     }

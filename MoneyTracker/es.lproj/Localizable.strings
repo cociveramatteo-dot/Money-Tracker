@@ -378,6 +378,7 @@
 "Su quale conto?" = "¿En qué cuenta?";
 "Inserisci una descrizione per l'entrata" = "Introduce una descripción para el ingreso";
 "+%.2f %@ — salvato!" = "+%.2f %@ — guardado!";
+" su %@" = " en %@";
 "Controlla saldo" = "Consultar saldo";
 "Mostra il saldo attuale di tutti i conti" = "Muestra el saldo actual de todas las cuentas";
 "Saldo conti" = "Saldo de cuentas";
@@ -727,3 +728,8 @@
 "mese o anno non validi" = "mes o año no válidos";
 "campi non validi" = "campos no válidos";
 "Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "Importación hecha, pero no se pudieron guardar los datos para deshacerla: esta importación no se puede deshacer.";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "Añadir ${amount} por ${name} en ${accountName} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Añadir ingreso de ${amount}: ${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Añadir ${movementType} de ${amount}: ${name} en ${accountName} — ${category}";

@@ -379,6 +379,7 @@
 "Su quale conto?" = "Which account?";
 "Inserisci una descrizione per l'entrata" = "Enter a description for the income";
 "+%.2f %@ — salvato!" = "+%.2f %@ — saved!";
+" su %@" = " on %@";
 "Controlla saldo" = "Check Balance";
 "Mostra il saldo attuale di tutti i conti" = "Shows the current balance of all accounts";
 "Saldo conti" = "Account Balance";
@@ -728,3 +729,8 @@
 "mese o anno non validi" = "invalid month or year";
 "campi non validi" = "invalid fields";
 "Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "Import done, but the undo data couldn't be saved: this import can't be undone.";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "Add ${amount} for ${name} on ${accountName} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Add income of ${amount}: ${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Add ${movementType} of ${amount}: ${name} on ${accountName} — ${category}";

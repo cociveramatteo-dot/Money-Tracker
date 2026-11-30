@@ -115,12 +115,12 @@ struct AddMovementIntent: AppIntent {
     var category: IntentCategoryChoice?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Aggiungi \(\.$movementType) di \(\.$amount)€: \(\.$name) su \(\.$accountName) — \(\.$category)")
+        Summary("Aggiungi \(\.$movementType) di \(\.$amount): \(\.$name) su \(\.$accountName) — \(\.$category)")
     }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard amount > 0, !amount.isNaN, !amount.isInfinite, amount <= 1_000_000_000 else {
+        guard IntentAmount.isValid(amount) else {
             throw $amount.needsValueError(IntentDialog(stringLiteral:
                 String(localized: "L'importo deve essere un numero positivo (max 1 miliardo)")))
         }
@@ -166,9 +166,8 @@ struct AddMovementIntent: AppIntent {
         AccountBalanceCache.shared.invalidateAll()
         SyncService.shared.markTransactionDirty(saved.transaction.id)
 
-        let accStr = saved.accountName.map { " su \($0)" } ?? ""
         let formatKey = movementType == .entrata ? "+%.2f %@ — salvato!" : "%.2f per %@ — salvato!"
-        let msgBody = String(format: NSLocalizedString(formatKey, comment: ""), amount, name + accStr)
+        let msgBody = IntentAmount.savedMessage(formatKey, amount: amount, name: name, accountName: saved.accountName)
         let prefix = movementType == .entrata ? "💰" : "💸"
         return .result(dialog: "\(prefix) \(msgBody)")
     }

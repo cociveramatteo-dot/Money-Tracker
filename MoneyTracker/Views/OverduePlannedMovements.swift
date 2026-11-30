@@ -172,7 +172,6 @@ struct OverduePlannedHeader: View {
                 .padding(.horizontal, DS.Space.s)
                 .padding(.vertical, 2)
                 .background(DS.plannedSoft, in: Capsule())
-                .accessibilityHidden(true)
             Spacer(minLength: DS.Space.s)
             if let onSeeAll {
                 Button(action: onSeeAll) {

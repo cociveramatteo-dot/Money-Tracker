@@ -378,6 +378,7 @@
 "Su quale conto?" = "どのアカウントに？";
 "Inserisci una descrizione per l'entrata" = "収入の説明を入力してください";
 "+%.2f %@ — salvato!" = "+%.2f %@ — 保存されました！";
+" su %@" = " %@ に";
 "Controlla saldo" = "残高を確認";
 "Mostra il saldo attuale di tutti i conti" = "すべてのアカウントの現在の残高を表示します";
 "Saldo conti" = "口座残高";
@@ -727,3 +728,8 @@
 "mese o anno non validi" = "無効な月または年";
 "campi non validi" = "無効な項目";
 "Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "インポートは完了しましたが、取り消し用のデータを保存できませんでした。このインポートは取り消せません。";
+
+/* ── App Intents: Shortcuts parameter summaries (S-86a) ── */
+"Aggiungi ${amount} per ${name} su ${accountName} — ${categoryName}" = "${accountName}に${amount}を追加：${name} — ${categoryName}";
+"Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "${amount}の収入を追加：${name} — ${categoryName}";
+"Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "${accountName}に${amount}の${movementType}を追加：${name} — ${category}";
