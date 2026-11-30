@@ -1,29 +1,14 @@
-# CONSEGNA — 2026-11-30 14:29
+# CONSEGNA — 2026-11-30 18:25 · capocantiere (Claude Code · Sonnet)
 
-**Da:** segretario (Claude Code · Haiku 5.5), checkpoint COMPLETO. Stato dopo le riunioni delle 13:35 e delle 14:27.
+## Fatto
+Prova ai limiti + Commissione Suprema su tutto il lavoro degli ultimi 3 giorni, test rieseguiti, correzioni in autonomia (DECISIONI 2026-11-30 14:40):
+- **S-80s spese divise** → feature-split 0412943 (pushato): 5 bug, iOS 363 + UI 19, Android 443. Perf 9/10 accettato.
+- **S-71s4 import** → feature-import 2e2bfd5 (pushato): 5 bug, iOS 369 + UI import 6/6, Android 456. 10/10 ×6.
+- **S-86 main 27–29/11** → ramo collaudo-main3g b2fc639 (pushato, NON su main): 8 correzioni + S-86a (Siri 7 lingue) + S-86b (Oscura importi Statistiche/Abitudini). iOS 273 + UI 61, Android 370 + lint.
 
-## Fatto oggi (dal 07:18)
-
-- **feature-import (S-71, import):** pronto per la prova. Limite 50.000 righe su iOS e Android. Flush sync Android dopo import e Annulla. Correzioni della Commissione giro 2 (`81be54d`, `db3ddc9`). iOS 359/359, Android 449, Commissione 10/10 ×6. Su GitHub, NON su `main`.
-- **feature-split (S-80, spese divise):** uniti S-80o1 e S-80o3 (`d9375fd`), S-80n Android UI (`bf57274`), S-80p + S-80n1 (`ae97dbf`), S-80p1 + S-80t (`de5f5ca`). Pushato. Test: iOS 351 + UI, Android 437.
-- **S-83 (spese automatiche dalle notifiche banca):** prova trigger iOS 27 riuscita. Ricerca notifiche banche fatta. In attesa dei testi veri (S-83t).
-- **Decisioni di Matteo (30/11, «tutto come consigliato»):** S-71s2b limite 50k, S-71s3 flush sync, S-80 ad Antigravity. S-81 valute e S-82 archivio dopo il lancio. Collegamento PSD2 abbandonato.
-
-## Cosa resta
-
-- **Matteo:** S-71r prova reale import (poi merge su `main` con il suo ok). S-80r prova reale spese divise (dopo S-80s). S-83t testi notifiche UniCredit. S-80q screenshot social. Decisioni su doppioni screenshot e ramo `fix/nightly-20260727-0411`.
-- **Collaudatore:** S-80s stress test + Commissione su feature-split. Chiedere prima a Matteo se i test li rifà il collaudatore.
-- **Impresa piccola:** S-84 (heading-order sito, facoltativo) e S-85 (`collaudo.sh` ignori `broken-*`). S-80t1 rifiniture non bloccanti.
-- **Riunione futura:** feature-split ↔ feature-import, attesi conflitti in `.cantiere/`.
-
-## Cose non verificate
-
-- Sicurezza: nessun controllo in questo turno.
-- Guardiano: l'ultimo giro è del 30/11 10:57 (🟡). Non riletto dopo le riunioni.
-- `collaudo.sh`: 🔴 falso, finché S-85 non è fatto.
-- Tag `checkpoint-2026-11-30-1429` e commit del checkpoint: al capocantiere.
-
-## Note
-
-- Rami non nel `main`: `feature-import`, `feature-split`. Nessuna cartella clonata aperta.
-- Spazio Mac: 22 GB liberi su 228 (sotto soglia 35 GB).
+## Aperto
+- S-86m: ok di Matteo per unire collaudo-main3g su main, poi merge di main in feature-import e feature-split (conflitti attesi in .cantiere/ e forse Localizable.strings / SyncService.swift).
+- S-86a/b [~]: collaudo del solo diff.
+- S-86c test UI instabile (E2EProtectionRemoved); S-86d suggerimenti; S-80s1 facoltativo.
+- Simulatore «iPhone 18 Pro B»: prima dei test UI disinstallare l'app (archivi di rami con schema diverso).
+- Fuori dai commit: modifica di Matteo a MoneyTracker.xcscheme. Grafo da aggiornare (graphify update .) al prossimo checkpoint.

@@ -49,9 +49,12 @@ S-71c2 2026-11-29 16:32: rollback dirty implementato [~] su feature-import per a
 S-71d1 2026-11-29 16:55: implementato [~] su feature-import. MoneyTrackerTests 331 passati e 1 skip live previsto, ImportFlowUITests 5/5, ImportBannerExpiryUITests 1/1. Prossimo: collaudo diff S-71d1.
 
 Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unito e collaudato [x]; S-80i collaudato con test rifatti, 5 bug corretti (`754512f`), resto in S-80i1 → Copilot. Aggiornamento 2.6.0 completo in tutti i cantieri.
-**Mappa reparti (2026-11-30 14:27):** nessuna cartella clonata aperta (S-80p1 + S-80t uniti in feature-split de5f5ca).
+**Mappa reparti (2026-11-30 18:25):** nessuna cartella clonata aperta. Collaudi ultimi 3 giorni chiusi: S-80s (feature-split 0412943), S-71s4 (feature-import 2e2bfd5), S-86 + S-86a/b (collaudo-main3g b2fc639).
 | Cartella | Ramo | Task | Esecutore | Stato |
 |---|---|---|---|---|
+| (chiuso) | feature-split 0412943 | S-80s: 5 bug corretti, 10/10 ×5 + perf 9 accettato | collaudatore | unito e pushato 15:34 |
+| (chiuso) | feature-import 2e2bfd5 | S-71s4: 5 bug corretti, 10/10 ×6 | collaudatore | unito e pushato |
+| (chiuso) | collaudo-main3g b2fc639 (pushato) | S-86 + S-86a/b | collaudatore + operaio | in attesa ok Matteo per main |
 Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).
 Notte 2026-11-30 (Matteo): dopo la pulizia il capocantiere continua IN AUTONOMIA finché Matteo non torna (circa alle 09:00 del 2026-11-30): tutti i rami e le cose aperte, poi i task del PIANO in ordine. A ogni cosa finita: commit + DIARIO/STATO + push del ramo di lavoro (mai main, mai App Store/TestFlight). Decisioni: opzione consigliata, annotate. Ciclo per task: esecutore (operaio/agy) → collaudatore → riunione → salva.
 - 2026-11-30: ripartenza notturna launchd RIMOSSA alle 07:10 (non serve più).

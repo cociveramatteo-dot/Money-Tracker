@@ -5,6 +5,10 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### ▶️ S-86m · Ok per portare le correzioni su `main` (2 minuti)
+Il collaudo degli ultimi 3 giorni ha trovato e corretto 10 problemi nel lavoro già su `main` (sync, «Oscura importi», Siri in 7 lingue). Sono sul ramo `collaudo-main3g`, tutti i test verdi.
+📍 Questa chat. ▶️ Scrivi «ok main» (oppure «aspetta»). ↩️ Il capocantiere unisce su `main` e riallinea i rami import e spese divise.
+
 ### ▶️ S-71r · Prova reale dell'import (20 minuti, quando vuoi)
 L'import è pronto: Commissione 10/10, tutti i test verdi. Serve una prova tua sui telefoni veri.
 📍 Xcode (ramo `feature-import`, già attivo nella cartella principale) + Android Studio.
