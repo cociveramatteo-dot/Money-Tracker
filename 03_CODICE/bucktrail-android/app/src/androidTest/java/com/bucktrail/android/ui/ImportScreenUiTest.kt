@@ -169,8 +169,8 @@ class ImportScreenUiTest {
                 }
             }
         }
-        val labelBounds = rule.onNodeWithText("Bewegungen").getUnclippedBoundsInRoot()
-        val valueBounds = rule.onNodeWithText("12", substring = true).getUnclippedBoundsInRoot()
+        val labelBounds = rule.onNodeWithText("Bewegungen", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val valueBounds = rule.onNodeWithText("12", substring = true, useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue("Con font 2,0× l'etichetta deve stare sopra il numero", labelBounds.bottom <= valueBounds.top)
     }
 
