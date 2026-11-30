@@ -40,8 +40,15 @@ final class HideAmountsStatisticsUITests: MoneyTrackerUITestCase {
         XCTAssertEqual(visibleAmounts.count, 0, "Importo visibile in Abitudini con Oscura importi attivo")
         let card = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "habitCard_")).firstMatch
-        if card.waitForExistence(timeout: 3) {
-            XCTAssertTrue(card.label.contains("••••"), "Abitudine senza importo oscurato: \(card.label)")
-        }
+        // Demo data always seeds recurring series, so a habit card must be there.
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "Nessuna abitudine nei dati demo")
+        XCTAssertTrue(card.label.contains("••••"), "Abitudine senza importo oscurato: \(card.label)")
+
+        // Series detail: card and history rows stay masked too.
+        card.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Storico")).firstMatch
+            .waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(maskedAmounts.count, 0, "Nessun importo oscurato nel dettaglio abitudine")
+        XCTAssertEqual(visibleAmounts.count, 0, "Importo visibile nel dettaglio abitudine con Oscura importi attivo")
     }
 }
