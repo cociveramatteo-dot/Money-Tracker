@@ -165,17 +165,21 @@ fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
     }
 }
 
-/** Chip tipo di Movimenti: raggio 12, h 34, attivo `ink`/testo `surface` SemiBold. */
+/** Chip tipo di Movimenti: raggio 12, h 34, attivo `ink`/testo `surface` SemiBold; icona opzionale (es. Da rimborsare). */
 @Composable
-fun TypeChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun TypeChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, leadingIcon: ImageVector? = null) {
     val c = Bt.colors
     val shape = RoundedCornerShape(12.dp)
-    Box(
+    Row(
         modifier.heightIn(min = 34.dp).clip(shape)
             .then(if (selected) Modifier.background(c.ink) else Modifier.background(c.surface).border(1.dp, c.fog, shape))
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (leadingIcon != null) {
+            Icon(leadingIcon, null, tint = if (selected) c.surface else c.ink, modifier = Modifier.size(14.dp))
+        }
         Text(label, style = Typo.secondary.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
             color = if (selected) c.surface else c.ink, maxLines = 1)
     }
@@ -240,13 +244,16 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 
 /** Segmento Uscita/Entrata dei form: testo 15 semibold ink / regular smoke + riga 1.5 sotto. */
 @Composable
-fun UnderlineSegment(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun UnderlineSegment(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val c = Bt.colors
     Row(modifier.fillMaxWidth()) {
         options.forEachIndexed { i, label ->
             val active = i == selected
-            Column(Modifier.weight(1f).heightIn(min = 44.dp).clickable(role = Role.Tab) { onSelect(i) }.semantics { this.selected = active }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(label, style = Typo.formOption.copy(fontSize = 15.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal), color = if (active) c.ink else c.smoke)
+            Column(
+                Modifier.weight(1f).heightIn(min = 44.dp).clickable(enabled = enabled, role = Role.Tab) { onSelect(i) }.semantics { this.selected = active },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                Text(label, style = Typo.formOption.copy(fontSize = 15.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal), color = if (active) c.ink else c.smoke.copy(alpha = if (enabled) 1f else 0.45f))
                 Spacer(Modifier.height(6.dp))
                 Box(Modifier.fillMaxWidth().height(1.5.dp).background(if (active) c.ink else Color.Transparent))
             }
@@ -302,8 +309,8 @@ fun CategoryIconBox(sfName: String, category: String, modifier: Modifier = Modif
 enum class MovementKind { Expense, Income, Transfer }
 
 /**
- * Riga movimento (§1.4): icona 38, titolo `rowName` (+ `repeat` se serie), metadati caption, importo a destra.
- * Colore importo: pianificato = plannedText; uscita = ink; entrata = accent; trasferimento = transfer.
+ * Riga movimento (§1.4 + S-80 §6.2): icona 38, titolo `rowName` (+ `repeat` se serie / badge split), metadati caption, importo a destra.
+ * Colore importo: archiviato = smoke; pianificato = plannedText; uscita = ink; entrata = accent; trasferimento = transfer.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -311,53 +318,218 @@ fun MovementRow(
     title: String, meta: String, amount: String, kind: MovementKind, categoryName: String, categoryIcon: String,
     modifier: Modifier = Modifier, planned: Boolean = false, recurring: Boolean = false, compact: Boolean = false,
     metaTail: String? = null, horizontalPadding: Dp = 14.dp,
+    splitPresentation: com.bucktrail.android.ui.splits.SplitRowPresentation? = null,
     onClick: (() -> Unit)? = null, onLongClick: (() -> Unit)? = null,
 ) {
     val c = Bt.colors
-    val color = when { planned -> c.plannedText; kind == MovementKind.Income -> c.accent; kind == MovementKind.Transfer -> c.transfer; else -> c.ink }
-    val sign = when (kind) { MovementKind.Expense -> "\u2212"; MovementKind.Income -> "+"; MovementKind.Transfer -> "" }
-    // Come iOS (`isAccessibilitySize`): con testo molto grande titolo, dettaglio e importo vanno in colonna
-    if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.6f) {
-        Row(
-            modifier.fillMaxWidth()
-                .then(if (onClick != null || onLongClick != null) Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick) else Modifier)
-                .padding(horizontal = horizontalPadding, vertical = if (compact) 10.dp else Dim.rowVPad.dp),
-            verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            CategoryIconBox(categoryIcon, categoryName, planned = planned, transfer = kind == MovementKind.Transfer)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(title, style = Typo.rowName, color = c.ink)
-                    if (recurring) Icon(SfIcons.forName("repeat"), null, tint = c.smoke, modifier = Modifier.size(12.dp))
-                }
-                Text(meta + (metaTail ?: ""), style = Typo.caption, color = c.smoke)
-                FitText(sign + amount, Typo.rowAmount, color, Modifier.fillMaxWidth(), minScale = 0.6f, textAlign = TextAlign.End)
-            }
-        }
-        return
+    val role = splitPresentation?.role
+    val isArchivedSplit = role is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Archived
+    val isInvalidSplit = role is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Invalid
+    val isReimbursement = role is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Reimbursement
+    val color = when {
+        isArchivedSplit -> c.smoke
+        planned -> c.plannedText
+        kind == MovementKind.Income -> c.accent
+        kind == MovementKind.Transfer -> c.transfer
+        else -> c.ink
     }
-    Row(
-        modifier.fillMaxWidth()
-            .then(if (onClick != null || onLongClick != null) Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick) else Modifier)
-            .padding(horizontal = horizontalPadding, vertical = if (compact) 10.dp else Dim.rowVPad.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        CategoryIconBox(categoryIcon, categoryName, planned = planned, transfer = kind == MovementKind.Transfer)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = Typo.rowName, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (recurring) Icon(SfIcons.forName("repeat"), null, tint = c.smoke, modifier = Modifier.size(12.dp))
+    val sign = when (kind) { MovementKind.Expense -> "\u2212"; MovementKind.Income -> "+"; MovementKind.Transfer -> "" }
+    val largeFont = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.6f
+
+    val splitBadge: Pair<String, Color>? = when (role) {
+        is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Open -> "person.2.fill" to c.planned
+        is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Settled -> "person.2.fill" to c.accent
+        is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Archived -> "person.2.fill" to c.smoke
+        com.bucktrail.android.ui.splits.SplitRowPresentation.Role.ReadOnlyFuture -> "lock.fill" to c.smoke
+        com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Invalid -> "person.2.fill" to c.danger
+        com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Reimbursement, null -> null
+    }
+
+    val iconBox: @Composable () -> Unit = {
+        when {
+            isReimbursement -> Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(c.accentSoft),
+                contentAlignment = Alignment.Center,
+            ) { Icon(SfIcons.forName("arrow.uturn.down"), null, tint = c.accent, modifier = Modifier.size(19.dp)) }
+            isInvalidSplit && !planned -> Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(c.dangerSoft),
+                contentAlignment = Alignment.Center,
+            ) { Icon(SfIcons.forName(categoryIcon), null, tint = c.danger, modifier = Modifier.size(19.dp)) }
+            isArchivedSplit && !planned -> Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(c.divider),
+                contentAlignment = Alignment.Center,
+            ) { Icon(SfIcons.forName(categoryIcon), null, tint = c.smoke, modifier = Modifier.size(19.dp)) }
+            else -> CategoryIconBox(categoryIcon, categoryName, planned = planned, transfer = kind == MovementKind.Transfer)
+        }
+    }
+
+    val metadataContent: @Composable () -> Unit = {
+        val highlighted = splitPresentation?.highlightedMetadata
+        when {
+            !highlighted.isNullOrEmpty() -> {
+                if (largeFont) {
+                    val prefix = if (meta.isEmpty()) "" else "$meta · "
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            if (prefix.isNotEmpty()) {
+                                pushStyle(androidx.compose.ui.text.SpanStyle(color = c.smoke))
+                                append(prefix)
+                                pop()
+                            }
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = c.ink, fontWeight = FontWeight.Medium))
+                            append(highlighted)
+                            pop()
+                        },
+                        style = Typo.caption.copy(fontFeatureSettings = "tnum"),
+                        maxLines = 2,
+                    )
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (meta.isNotEmpty()) {
+                            Text(meta, style = Typo.caption, color = c.smoke, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            Text(" · ", style = Typo.caption, color = c.smoke, maxLines = 1, softWrap = false)
+                        }
+                        Text(highlighted, style = Typo.caption.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"), color = c.ink, maxLines = 1, softWrap = false)
+                    }
+                }
             }
-            if (!metaTail.isNullOrEmpty()) {
+            !metaTail.isNullOrEmpty() -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(meta, style = Typo.caption, color = c.smoke, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     Text(metaTail, style = Typo.caption, color = c.smoke, maxLines = 1, softWrap = false)
                 }
-            } else {
-                Text(meta, style = Typo.caption, color = c.smoke, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            else -> Text(meta, style = Typo.caption, color = c.smoke, maxLines = if (largeFont) 2 else 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+
+    Column(
+        modifier.fillMaxWidth()
+            .then(if (onClick != null || onLongClick != null) Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick) else Modifier)
+            .padding(horizontal = horizontalPadding, vertical = if (compact) 10.dp else Dim.rowVPad.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (largeFont) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                iconBox()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(title, style = Typo.rowName, color = c.ink, modifier = Modifier.weight(1f, fill = false))
+                        if (recurring) Icon(SfIcons.forName("repeat"), null, tint = c.smoke, modifier = Modifier.size(12.dp))
+                        splitBadge?.let { (sym, col) -> Icon(SfIcons.forName(sym), null, tint = col, modifier = Modifier.size(13.dp)) }
+                    }
+                    metadataContent()
+                    FitText(sign + amount, Typo.rowAmount, color, Modifier.fillMaxWidth(), minScale = 0.6f, textAlign = TextAlign.End)
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                iconBox()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(title, style = Typo.rowName, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (recurring) Icon(SfIcons.forName("repeat"), null, tint = c.smoke, modifier = Modifier.size(12.dp))
+                        splitBadge?.let { (sym, col) -> Icon(SfIcons.forName(sym), null, tint = col, modifier = Modifier.size(13.dp)) }
+                    }
+                    metadataContent()
+                }
+                Text(sign + amount, style = Typo.rowAmount, color = color, maxLines = 1, softWrap = false)
             }
         }
-        Text(sign + amount, style = Typo.rowAmount, color = color, maxLines = 1, softWrap = false)
+
+        if (splitPresentation != null && role !is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Reimbursement) {
+            SplitRowFooter(
+                presentation = splitPresentation,
+                largeFont = largeFont,
+                modifier = Modifier.padding(start = if (largeFont) 0.dp else 50.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SplitRowFooter(
+    presentation: com.bucktrail.android.ui.splits.SplitRowPresentation,
+    largeFont: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val c = Bt.colors
+    when (val role = presentation.role) {
+        is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Open -> {
+            Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                com.bucktrail.android.ui.splits.SplitProgressBar(
+                    style = com.bucktrail.android.ui.splits.SplitProgressBarStyle.Open(role.receivedFraction),
+                    height = 5.dp,
+                    accessibilityText = presentation.barAccessibilityLabel,
+                )
+                if (largeFont) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(role.receivedLabel, style = Typo.caption.copy(fontFeatureSettings = "tnum"), color = c.smoke)
+                        Text(role.remainingLabel, style = Typo.caption.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = c.plannedText)
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(role.receivedLabel, style = Typo.caption.copy(fontFeatureSettings = "tnum"), color = c.smoke, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp))
+                        Text(role.remainingLabel, style = Typo.caption.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = c.plannedText, maxLines = 1, softWrap = false)
+                    }
+                }
+                if (role.hasDuplicate) NeedsAttentionPill()
+            }
+        }
+        is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Settled -> {
+            Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                com.bucktrail.android.ui.splits.SplitProgressBar(
+                    style = com.bucktrail.android.ui.splits.SplitProgressBarStyle.Settled,
+                    height = 5.dp,
+                    accessibilityText = presentation.barAccessibilityLabel,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(SfIcons.forName("checkmark.circle.fill"), null, tint = c.accent, modifier = Modifier.size(12.dp))
+                        Text(role.summaryLabel, style = Typo.caption.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = c.accent, maxLines = 1)
+                    }
+                    Text("100%", style = Typo.caption.copy(fontFeatureSettings = "tnum"), color = c.smoke, maxLines = 1)
+                }
+                if (role.hasDuplicate) NeedsAttentionPill()
+            }
+        }
+        is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Archived -> {
+            Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                com.bucktrail.android.ui.splits.SplitProgressBar(
+                    style = com.bucktrail.android.ui.splits.SplitProgressBarStyle.Archived,
+                    height = 5.dp,
+                    accessibilityText = presentation.barAccessibilityLabel,
+                )
+                if (role.hasDuplicate) NeedsAttentionPill()
+            }
+        }
+        com.bucktrail.android.ui.splits.SplitRowPresentation.Role.ReadOnlyFuture -> {
+            Row(
+                modifier.clip(CircleShape).background(c.divider).padding(horizontal = 9.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(SfIcons.forName("lock.fill"), null, tint = c.smoke, modifier = Modifier.size(11.dp))
+                Text(stringResource(com.bucktrail.android.R.string.split_future_readonly_title), style = Typo.caption.copy(fontWeight = FontWeight.Medium), color = c.smoke, maxLines = 1)
+            }
+        }
+        com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Invalid -> {
+            Box(modifier) { NeedsAttentionPill() }
+        }
+        com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Reimbursement -> Unit
+    }
+}
+
+@Composable
+private fun NeedsAttentionPill() {
+    val c = Bt.colors
+    Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).background(c.dangerSoft).padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(SfIcons.forName("exclamationmark.triangle.fill"), null, tint = c.danger, modifier = Modifier.size(11.dp))
+        Text(stringResource(com.bucktrail.android.R.string.split_needs_fixing), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.danger, maxLines = 1)
     }
 }
 
