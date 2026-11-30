@@ -9,7 +9,7 @@ import Testing
 struct DecimalPersistenceTests {
     private func roundTrip(_ text: String) throws -> Decimal {
         let schema = Schema(versionedSchema: SchemaV3.self)
-        let container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
         let context = container.mainContext
         let rule = RecurringRule(name: "Prova", amount: Decimal(string: text)!, type: "Uscita", frequency: "mensile", startDate: Date())
         context.insert(rule)

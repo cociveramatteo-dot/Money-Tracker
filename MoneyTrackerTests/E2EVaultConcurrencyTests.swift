@@ -3,6 +3,7 @@ import Foundation
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2EVaultConcurrencyTests {
     @Test func encodesAndDecodesEveryBatchOffMainThread() async throws {

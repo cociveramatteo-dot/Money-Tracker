@@ -20,7 +20,7 @@ struct MonthlyPlannedBalanceTests {
         let schema = Schema(versionedSchema: SchemaV3.self)
         return try ModelContainer(
             for: schema,
-            configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration.isolatedInMemory(schema: schema)
         )
     }
 

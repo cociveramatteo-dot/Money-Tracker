@@ -3,6 +3,7 @@ import Foundation
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2ERowInteropTests {
     private static let owner = UUID(uuidString: "abcdefab-cdef-4abc-8def-abcdefabcdef")!

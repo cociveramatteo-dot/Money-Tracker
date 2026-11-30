@@ -134,7 +134,7 @@ struct AddMovementIntentTests {
     }
 
     @Test func movementChoicesAndQueryMatchAddTransactionViewRules() throws {
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let config = ModelConfiguration.isolatedInMemory()
         let container = try ModelContainer(
             for: Account.self, Transaction.self, Budget.self, Goal.self, Category.self, RecurringRule.self,
             configurations: config
@@ -226,7 +226,7 @@ struct AddMovementIntentTests {
     }
 
     @Test func movementChoicesTruncatesOnlyLongCustomNameAndPreservesRawId() throws {
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let config = ModelConfiguration.isolatedInMemory()
         let container = try ModelContainer(
             for: Account.self, Transaction.self, Budget.self, Goal.self, Category.self, RecurringRule.self,
             configurations: config
@@ -263,7 +263,7 @@ struct AddMovementIntentTests {
     }
 
     @Test func saveMovementPersistsExpenseAndIncomeWithChosenCategoryAndAccount() throws {
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let config = ModelConfiguration.isolatedInMemory()
         let container = try ModelContainer(
             for: Account.self, Transaction.self, Budget.self, Goal.self, Category.self, RecurringRule.self,
             configurations: config

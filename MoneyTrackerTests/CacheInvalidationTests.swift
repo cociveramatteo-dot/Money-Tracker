@@ -20,7 +20,7 @@ struct CacheInvalidationTests {
 
     private func makeContainer() throws -> ModelContainer {
         let schema = Schema(versionedSchema: SchemaV3.self)
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let config = ModelConfiguration.isolatedInMemory(schema: schema)
         return try ModelContainer(for: schema, configurations: config)
     }
 
