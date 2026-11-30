@@ -39,6 +39,8 @@ interface VaultApi {
 internal fun ApiException.e2eStateChanged(): Boolean = code == "P0001" && message in setOf(
     "bt_e2e_state_changed", "bt_e2e_counts", "bt_e2e_key_mismatch", "bt_e2e_vault_locked", "bt_e2e_use_activate",
     "bt_e2e_use_rollback",
+    // S-80d Q7: un'app vecchia sta disattivando la protezione; si ricalcola la modalità, mai un passo distruttivo.
+    "bt_e2e_split_pending",
 )
 
 internal fun JsonObject.generation(): String? = text("updated_at")?.let {
@@ -55,9 +57,24 @@ enum class VaultKind(val table: String, val wire: String) {
     Transaction("mt_transactions", "transaction"),
     Budget("mt_budgets", "budget"),
     Goal("mt_goals", "goal"),
-    Rule("mt_recurring_rules", "rule");
+    Rule("mt_recurring_rules", "rule"),
+    // S-80f: spese divise, sempre dopo i movimenti (stesso ordine di `SyncTable` iOS). Tabelle facoltative (A15).
+    Split("mt_splits", "split"),
+    SplitPayment("mt_split_payments", "split_payment");
+
+    /** Tabelle delle spese divise: un server senza lo script S-80d le salta senza fermare la sync (A15). */
+    val isSplit: Boolean get() = this == Split || this == SplitPayment
+
+    /**
+     * A15: tabella assente (PostgREST 404 `PGRST205`, Postgres `42P01`) o `kind` rifiutato dal check del vault (`23514`).
+     * Vale solo per le tabelle delle spese divise (come `SyncTable.isUnavailableSplitTable` iOS).
+     */
+    fun isUnavailable(error: Throwable): Boolean =
+        isSplit && error is ApiException && (error.code in UNAVAILABLE_CODES || error.status == 404)
 
     companion object {
+        private val UNAVAILABLE_CODES = setOf("PGRST205", "42P01", "23514")
+
         private val byTable = entries.associateBy { it.table }
 
         fun forTable(table: String): VaultKind = requireNotNull(byTable[table]) { "Unsupported vault table" }

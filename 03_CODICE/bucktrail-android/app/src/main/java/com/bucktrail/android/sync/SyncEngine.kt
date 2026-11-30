@@ -4,6 +4,8 @@ import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.BudgetEntity
 import com.bucktrail.android.data.GoalEntity
 import com.bucktrail.android.data.RecurringRuleEntity
+import com.bucktrail.android.data.SplitEntity
+import com.bucktrail.android.data.SplitPaymentEntity
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.sync.e2e.VaultKind
 import com.bucktrail.android.sync.e2e.VaultSupabaseApi
@@ -156,8 +158,18 @@ class SyncEngine(
         val localIds = snap.idsByKind()
         return auth.authed<PushResult> { token ->
             // Valuta tutte le cancellazioni prima di qualsiasi scrittura, per la conferma.
-            val remoteIds = VaultKind.entries.associateWith { fetchIds(it.table, userId, token) }
+            // A15: una tabella delle spese divise assente sul server si salta (e perde la base), il resto prosegue.
+            val unavailable = HashSet<VaultKind>()
+            val remoteIds = VaultKind.entries.associateWith { kind ->
+                fetchIdsOrNull(kind, userId, token) ?: emptySet<String>().also { unavailable += kind }
+            }
             var baseline = state.baseline?.takeIf { it.user == userId.lowercase() } ?: SyncBaseline(userId.lowercase())
+            fun forget(kind: VaultKind) {
+                Logger.getLogger(SyncEngine::class.java.name).warning("${kind.table} unavailable, skipped")
+                baseline = baseline.forget(kind)
+                if (state.baseline?.user == userId.lowercase()) state.baseline = baseline
+            }
+            if (frozen == null || reconcile) unavailable.forEach(::forget)
             val plans = if (frozen == null || reconcile) VaultKind.entries.associateWith { kind ->
                 val local = localIds.getValue(kind)
                 val remote = remoteIds.getValue(kind)
@@ -178,7 +190,7 @@ class SyncEngine(
                 accountLinks(userId, token).filterValues { it in protectedAccounts }.keys
             var deferredAccounts = emptySet<String>()
 
-            suspend fun <T> syncTable(kind: VaultKind, rows: List<T>, id: (T) -> String, row: (T, String) -> JsonObject) {
+            suspend fun <T> syncTableOnce(kind: VaultKind, rows: List<T>, id: (T) -> String, row: (T, String) -> JsonObject) {
                 val remote = remoteIds.getValue(kind)
                 val plan = plans?.getValue(kind)
                 val selected = rows.filter {
@@ -208,11 +220,26 @@ class SyncEngine(
                 }
             }
 
+            suspend fun <T> syncTable(kind: VaultKind, rows: List<T>, id: (T) -> String, row: (T, String) -> JsonObject) {
+                if (kind in unavailable) return
+                try {
+                    syncTableOnce(kind, rows, id, row)
+                } catch (e: ApiException) {
+                    // Vault senza i kind nuovi (23514) o tabella sparita durante il push: come iOS `skippingMissing`.
+                    if (!kind.isUnavailable(e)) throw e
+                    if (auth.userId != userId) throw NotSignedInException()
+                    if (plans != null) forget(kind)
+                }
+            }
+
             syncTable(VaultKind.Account, snap.accounts, AccountEntity::id, SyncMapper::accountRow)
             syncTable(VaultKind.Transaction, snap.transactions, TransactionEntity::id, SyncMapper::transactionRow)
             syncTable(VaultKind.Budget, snap.budgets, BudgetEntity::id, SyncMapper::budgetRow)
             syncTable(VaultKind.Goal, snap.goals, GoalEntity::id, SyncMapper::goalRow)
             syncTable(VaultKind.Rule, snap.rules, RecurringRuleEntity::id, SyncMapper::ruleRow)
+            // S-80f: spese divise dopo i movimenti. La push non deduplica mai cancellando (caso 51).
+            syncTable(VaultKind.Split, snap.splits, SplitEntity::id, SyncMapper::splitRow)
+            syncTable(VaultKind.SplitPayment, snap.splitPayments, SplitPaymentEntity::id, SyncMapper::splitPaymentRow)
             if (deferredAccounts.isNotEmpty()) {
                 // A concurrent or unseen child blocks deletion. A later pull can restore the account.
                 val referenced = accountLinks(userId, token).values.filterNotNull().toSet()
@@ -253,19 +280,42 @@ class SyncEngine(
             (o["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.lowercase() ?: throw SyncFormatException("id mancante")
         }.toSet()
 
+    /** Id di una tabella; `null` se è una tabella delle spese divise assente sul server (A15). */
+    private suspend fun fetchIdsOrNull(kind: VaultKind, userId: String, token: String): Set<String>? = try {
+        fetchIds(kind.table, userId, token)
+    } catch (e: ApiException) {
+        if (!kind.isUnavailable(e)) throw e
+        null
+    }
+
+    /** Righe di una tabella; `null` se è una tabella delle spese divise assente sul server (A15). */
+    private suspend fun selectOrNull(kind: VaultKind, userId: String, token: String): List<JsonObject>? = try {
+        api.selectAll(kind.table, userId, token)
+    } catch (e: ApiException) {
+        if (!kind.isUnavailable(e)) throw e
+        Logger.getLogger(SyncEngine::class.java.name).warning("${kind.table} unavailable, skipped")
+        null
+    }
+
     private fun Snapshot.idsByKind() = mapOf(
         VaultKind.Account to accounts.map { it.id }.toSet(),
         VaultKind.Transaction to transactions.map { it.id }.toSet(),
         VaultKind.Budget to budgets.map { it.id }.toSet(),
         VaultKind.Goal to goals.map { it.id }.toSet(),
         VaultKind.Rule to rules.map { it.id }.toSet(),
+        VaultKind.Split to splits.map { it.id }.toSet(),
+        VaultKind.SplitPayment to splitPayments.map { it.id }.toSet(),
+    )
+
+    private class PulledData(
+        val remote: Snapshot, val ignored: IgnoredIds, val links: Map<String, Boolean>, val unavailable: Set<VaultKind>,
     )
 
     /** Scarica tutto, calcola le modifiche e le applica in un'unica transazione. */
     suspend fun pull(forMigration: Boolean = false, reconcileMigration: Boolean = false): PullOutcome {
         val userId = auth.userId ?: return PullOutcome.Failed
         return try {
-            val (remote, ignored, linkStates) = auth.authed { token ->
+            val pulled = auth.authed { token ->
                 val accounts = decode(api.selectAll("mt_accounts", userId, token), SyncMapper::account)
                 val transactionRows = api.selectAll("mt_transactions", userId, token)
                 val tx = decode(transactionRows, SyncMapper::transaction)
@@ -277,11 +327,23 @@ class SyncEngine(
                 val budgets = decode(api.selectAll("mt_budgets", userId, token), SyncMapper::budget)
                 val goals = decode(api.selectAll("mt_goals", userId, token), SyncMapper::goal)
                 val rules = decode(api.selectAll("mt_recurring_rules", userId, token), SyncMapper::rule)
+                // S-80f: null = tabella assente sul server (A15): locale intatto e nessuna base.
+                val splits = selectOrNull(VaultKind.Split, userId, token)?.let { decode(it, SyncMapper::split) }
+                val payments = selectOrNull(VaultKind.SplitPayment, userId, token)?.let { decode(it, SyncMapper::splitPayment) }
                 // Verify the live key before a partially read snapshot can delete local rows.
                 validatePull(token)
-                Triple(Snapshot(accounts.items, tx.items, budgets.items, goals.items, rules.items),
-                    IgnoredIds(accounts.ignored, tx.ignored, budgets.ignored, goals.ignored, rules.ignored), links)
+                PulledData(
+                    Snapshot(accounts.items, tx.items, budgets.items, goals.items, rules.items,
+                        splits?.items.orEmpty(), payments?.items.orEmpty()),
+                    IgnoredIds(accounts.ignored, tx.ignored, budgets.ignored, goals.ignored, rules.ignored,
+                        splits?.ignored.orEmpty(), payments?.ignored.orEmpty()),
+                    links,
+                    setOfNotNull(VaultKind.Split.takeIf { splits == null }, VaultKind.SplitPayment.takeIf { payments == null }),
+                )
             }
+            val remote = pulled.remote
+            val ignored = pulled.ignored
+            val linkStates = pulled.links
             // il locale si legge DOPO le richieste: nessuna finestra in cui una modifica nuova sembri «assente sul remoto»
             val local = store.snapshot()
             val localIds = local.idsByKind()
@@ -289,6 +351,7 @@ class SyncEngine(
             val ignoredIds = mapOf(
                 VaultKind.Account to ignored.accounts, VaultKind.Transaction to ignored.transactions,
                 VaultKind.Budget to ignored.budgets, VaultKind.Goal to ignored.goals, VaultKind.Rule to ignored.rules,
+                VaultKind.Split to ignored.splits, VaultKind.SplitPayment to ignored.splitPayments,
             ).mapValues { (_, ids) -> ids.filterNot { it.startsWith("?") }.toSet() }
             val usesBaseline = !forMigration || reconcileMigration
             val previous = if (usesBaseline) migrationBaseline(userId) else null
@@ -300,13 +363,16 @@ class SyncEngine(
                 knownRuleIds = previous?.base(VaultKind.Rule).orEmpty(),
                 knownAccountIds = previous?.base(VaultKind.Account).orEmpty(),
                 clearedLinks = linkStates.filterValues { it }.keys,
-                encrypted = api is VaultSupabaseApi && !forMigration, preserveDirtyChanges = !forMigration) ?: return PullOutcome.Skipped
+                encrypted = api is VaultSupabaseApi && !forMigration, preserveDirtyChanges = !forMigration)
+                ?.withSplits(local, remote, ignoredIds, pulled.unavailable, previous) ?: return PullOutcome.Skipped
             if (auth.userId != userId) return PullOutcome.Failed
             if (!plan.isEmpty) store.apply(plan)
             if (auth.userId != userId) return PullOutcome.Failed
             if (usesBaseline) {
-                val known = remoteIds.map { (kind, ids) -> kind.wire to (ids + ignoredIds.getValue(kind)) }.toMap()
-                val unseenIgnored = ignoredIds.map { (kind, ids) -> kind.wire to (ids - localIds.getValue(kind)) }
+                // Una tabella saltata (A15) non riceve base (A.5 punto 3).
+                val known = remoteIds.filterKeys { it !in pulled.unavailable }
+                    .map { (kind, ids) -> kind.wire to (ids + ignoredIds.getValue(kind)) }.toMap()
+                val unseenIgnored = ignoredIds.filterKeys { it !in pulled.unavailable }.map { (kind, ids) -> kind.wire to (ids - localIds.getValue(kind)) }
                     .filter { (_, ids) -> ids.isNotEmpty() }.toMap()
                 state.setAccountDeletions(userId, emptySet())
                 val retained = (localIds.getValue(VaultKind.Account) - plan.deleteAccountIds.toSet()) intersect
@@ -344,6 +410,18 @@ class SyncEngine(
         } catch (e: Exception) {
             PullOutcome.Failed
         }
+    }
+
+    /** Aggiunge al piano il merge delle spese divise (`SplitSyncMerge`): cancella solo ciò che la base conosceva. */
+    private fun SyncPlan.withSplits(
+        local: Snapshot, remote: Snapshot, ignored: Map<VaultKind, Set<String>>, unavailable: Set<VaultKind>, previous: SyncBaseline?,
+    ): SyncPlan {
+        val splits = SplitSyncMerge.splits(local.splits, remote.splits.takeIf { VaultKind.Split !in unavailable },
+            ignored.getValue(VaultKind.Split), previous?.base(VaultKind.Split).orEmpty())
+        val payments = SplitSyncMerge.payments(local.splitPayments, remote.splitPayments.takeIf { VaultKind.SplitPayment !in unavailable },
+            ignored.getValue(VaultKind.SplitPayment), previous?.base(VaultKind.SplitPayment).orEmpty())
+        return copy(splits = splits.upserts, deleteSplitIds = splits.deleteIds,
+            splitPayments = payments.upserts, deleteSplitPaymentIds = payments.deleteIds)
     }
 
     private class Decoded<T>(val items: List<T>, val ignored: Set<String>)
@@ -396,7 +474,7 @@ class SyncEngine(
         val remoteEmpty = try {
             auth.authed { token ->
                 val empty = if (!completeSnapshot) fetchIds("mt_accounts", userId, token).isEmpty()
-                else VaultKind.entries.none { fetchIds(it.table, userId, token).isNotEmpty() }
+                else VaultKind.entries.none { fetchIdsOrNull(it, userId, token).orEmpty().isNotEmpty() }
                 validatePull(token)
                 empty
             }

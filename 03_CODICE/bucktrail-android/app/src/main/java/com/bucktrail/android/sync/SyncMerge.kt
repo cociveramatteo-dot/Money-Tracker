@@ -4,6 +4,8 @@ import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.BudgetEntity
 import com.bucktrail.android.data.GoalEntity
 import com.bucktrail.android.data.RecurringRuleEntity
+import com.bucktrail.android.data.SplitEntity
+import com.bucktrail.android.data.SplitPaymentEntity
 import com.bucktrail.android.data.TransactionEntity
 
 /** Istantanea dei dati sincronizzati (locale o remota). Le categorie non si sincronizzano (come iOS). */
@@ -13,10 +15,14 @@ data class Snapshot(
     val budgets: List<BudgetEntity> = emptyList(),
     val goals: List<GoalEntity> = emptyList(),
     val rules: List<RecurringRuleEntity> = emptyList(),
+    // S-80f: spese divise (in coda, così i costruttori esistenti restano validi).
+    val splits: List<SplitEntity> = emptyList(),
+    val splitPayments: List<SplitPaymentEntity> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = accounts.isEmpty() && transactions.isEmpty() && budgets.isEmpty() && goals.isEmpty() && rules.isEmpty()
+    val isEmpty: Boolean get() = accounts.isEmpty() && transactions.isEmpty() && budgets.isEmpty() && goals.isEmpty() && rules.isEmpty() &&
+        splits.isEmpty() && splitPayments.isEmpty()
     /** Numero totale di record sincronizzati (base della guardia «calo anomalo»). */
-    val count: Int get() = accounts.size + transactions.size + budgets.size + goals.size + rules.size
+    val count: Int get() = accounts.size + transactions.size + budgets.size + goals.size + rules.size + splits.size + splitPayments.size
 }
 
 /**
@@ -26,8 +32,9 @@ data class Snapshot(
 data class IgnoredIds(
     val accounts: Set<String> = emptySet(), val transactions: Set<String> = emptySet(), val budgets: Set<String> = emptySet(),
     val goals: Set<String> = emptySet(), val rules: Set<String> = emptySet(),
+    val splits: Set<String> = emptySet(), val splitPayments: Set<String> = emptySet(),
 ) {
-    val count: Int get() = accounts.size + transactions.size + budgets.size + goals.size + rules.size
+    val count: Int get() = accounts.size + transactions.size + budgets.size + goals.size + rules.size + splits.size + splitPayments.size
 }
 
 /** Modifiche da applicare in locale con un'unica transazione Room (§5.3: «un'unica transazione Room»). */
@@ -37,9 +44,12 @@ data class SyncPlan(
     val budgets: List<BudgetEntity> = emptyList(), val deleteBudgetIds: List<String> = emptyList(),
     val goals: List<GoalEntity> = emptyList(), val deleteGoalIds: List<String> = emptyList(),
     val rules: List<RecurringRuleEntity> = emptyList(), val deleteRuleIds: List<String> = emptyList(),
+    val splits: List<SplitEntity> = emptyList(), val deleteSplitIds: List<String> = emptyList(),
+    val splitPayments: List<SplitPaymentEntity> = emptyList(), val deleteSplitPaymentIds: List<String> = emptyList(),
 ) {
     val isEmpty: Boolean get() = accounts.isEmpty() && deleteAccountIds.isEmpty() && transactions.isEmpty() && deleteTransactionIds.isEmpty() &&
-        budgets.isEmpty() && deleteBudgetIds.isEmpty() && goals.isEmpty() && deleteGoalIds.isEmpty() && rules.isEmpty() && deleteRuleIds.isEmpty()
+        budgets.isEmpty() && deleteBudgetIds.isEmpty() && goals.isEmpty() && deleteGoalIds.isEmpty() && rules.isEmpty() && deleteRuleIds.isEmpty() &&
+        splits.isEmpty() && deleteSplitIds.isEmpty() && splitPayments.isEmpty() && deleteSplitPaymentIds.isEmpty()
 }
 
 /**
@@ -145,5 +155,48 @@ object SyncMerge {
         }.map { it.copy(accountId = null) }
         return SyncPlan(accounts, deleteAccounts, transactions + dirtyOrIgnoredChildren, deleteTx,
             budgets, deleteBudgets, goals, deleteGoals, rules, deleteRules)
+    }
+}
+
+/**
+ * Pull delle spese divise (S-80f, `SplitSyncMerge` iOS). La riga remota vince intera (caso 35); una riga locale assente sul
+ * server si cancella solo se era già stata vista sul server (`knownIds`, base S-51d): una riga in attesa del primo push
+ * resta, una riga cancellata altrove sparisce. Nessun controllo di integrità: orfani e più split sulla stessa spesa sono
+ * ammessi (casi 36, 37, 51; vince `SplitIndex`). Funzione pura.
+ */
+object SplitSyncMerge {
+    data class Result<T>(val upserts: List<T>, val deleteIds: List<String>)
+
+    /** `remote == null`: tabella assente sul server (A15) → locale intatto. */
+    fun splits(local: List<SplitEntity>, remote: List<SplitEntity>?, ignored: Set<String>, knownIds: Set<String>): Result<SplitEntity> {
+        if (remote == null) return Result(emptyList(), emptyList())
+        val byId = local.associateBy { it.id }
+        val upserts = remote.mapNotNull { r ->
+            val existing = byId[r.id]
+            // Il testo dei partecipanti è copiato così com'è: nessuna ricodifica (nota S-80f).
+            r.takeIf { it != existing }
+        }
+        return Result(upserts, deletions(local.map { it.id }, remote.map { it.id }.toSet() + ignored, knownIds))
+    }
+
+    fun payments(local: List<SplitPaymentEntity>, remote: List<SplitPaymentEntity>?, ignored: Set<String>, knownIds: Set<String>): Result<SplitPaymentEntity> {
+        if (remote == null) return Result(emptyList(), emptyList())
+        val byId = local.associateBy { it.id }
+        val upserts = remote.mapNotNull { r ->
+            val existing = byId[r.id]
+            // 26.6 dal server e "26.60" in locale sono lo stesso importo: si tiene il testo locale (nessuna scrittura inutile, I8).
+            val merged = if (existing != null && sameAmount(existing.amount, r.amount)) r.copy(amount = existing.amount) else r
+            merged.takeIf { it != existing }
+        }
+        return Result(upserts, deletions(local.map { it.id }, remote.map { it.id }.toSet() + ignored, knownIds))
+    }
+
+    private fun deletions(local: List<String>, remote: Set<String>, knownIds: Set<String>) =
+        local.filter { it !in remote && it in knownIds }
+
+    private fun sameAmount(a: String, b: String): Boolean {
+        val x = a.trim().toBigDecimalOrNull() ?: return false
+        val y = b.trim().toBigDecimalOrNull() ?: return false
+        return x.compareTo(y) == 0
     }
 }

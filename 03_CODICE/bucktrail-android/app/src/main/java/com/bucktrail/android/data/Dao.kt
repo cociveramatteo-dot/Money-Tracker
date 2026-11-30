@@ -153,6 +153,11 @@ interface BucktrailDao {
         p.transactions.chunked(500).forEach { upsertTransactions(it) }
         p.budgets.chunked(500).forEach { upsertBudgets(it) }
         p.goals.chunked(500).forEach { upsertGoals(it) }
+        // S-80f: spese divise dopo i movimenti. Nessuna FK: orfani ammessi (A10).
+        p.deleteSplitPaymentIds.chunked(500).forEach { deleteSplitPayments(it) }
+        p.deleteSplitIds.chunked(500).forEach { deleteSplits(it) }
+        p.splits.chunked(500).forEach { upsertSplits(it) }
+        p.splitPayments.chunked(500).forEach { upsertSplitPayments(it) }
     }
 
     @Query("DELETE FROM split_payments") suspend fun deleteAllSplitPayments()

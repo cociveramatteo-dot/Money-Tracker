@@ -238,5 +238,64 @@
     "wrong_user_aad": "bucktrail/e2e/v1/row/transaction/12345678-abcd-4ef0-8123-abcdef012345/abcdefac-cdef-4abc-8def-abcdefabcdef",
     "wrong_passphrase": "another test passphrase",
     "wrong_recovery_key": "100G-40R4-0M30-E209-185G-R38E-1W81-24GK"
+  },
+  "split_rows": {
+    "note": "S-80f: spese divise (kind split, split_payment), additivo: il blocco rows storico resta a 5 tabelle. Il plaintext ios e' ricostruito dal formato di SBSplit/SBSplitPayment + VaultJSON (chiavi ordinate, UUID maiuscoli, date ISO con millisecondi, Decimal numerico, null espliciti): da confermare con un test iOS. participants e' lo stesso testo (scritto da iOS) per i due client: Android lo inoltra senza ricodificarlo.",
+    "key_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "user_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+    "cases": [
+      {
+        "kind": "split",
+        "id": "76543210-abcd-4ef0-8123-abcdef000006",
+        "expected": {
+          "id": "76543210-abcd-4ef0-8123-abcdef000006",
+          "user_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "expense_transaction_id": "76543210-abcd-4ef0-8123-abcdef000002",
+          "direction": "credit",
+          "schema_version": 1,
+          "mode": "custom",
+          "include_me": false,
+          "participants": "[{\"id\":\"0B7E5B0C-1A2B-4C3D-8E9F-001122334455\",\"name\":\"Marco 🍕\",\"order\":0,\"owed\":\"26.6\"},{\"id\":\"0B7E5B0C-1A2B-4C3D-8E9F-001122334466\",\"name\":\"\",\"order\":1,\"owed\":\"53.4\",\"settledAt\":\"2023-11-20T10:00:00Z\"}]",
+          "archived_at": 1700200000500,
+          "rule_id": null,
+          "created_at": 1700000000125
+        },
+        "ios": {
+          "nonce_hex": "00000000000000000000000b",
+          "plaintext": "{\"archived_at\":\"2023-11-17T05:46:40.500Z\",\"created_at\":\"2023-11-14T22:13:20.125Z\",\"direction\":\"credit\",\"expense_transaction_id\":\"76543210-ABCD-4EF0-8123-ABCDEF000002\",\"id\":\"76543210-ABCD-4EF0-8123-ABCDEF000006\",\"include_me\":false,\"mode\":\"custom\",\"participants\":\"[{\\\"id\\\":\\\"0B7E5B0C-1A2B-4C3D-8E9F-001122334455\\\",\\\"name\\\":\\\"Marco 🍕\\\",\\\"order\\\":0,\\\"owed\\\":\\\"26.6\\\"},{\\\"id\\\":\\\"0B7E5B0C-1A2B-4C3D-8E9F-001122334466\\\",\\\"name\\\":\\\"\\\",\\\"order\\\":1,\\\"owed\\\":\\\"53.4\\\",\\\"settledAt\\\":\\\"2023-11-20T10:00:00Z\\\"}]\",\"rule_id\":null,\"schema_version\":1,\"user_id\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\"}",
+          "sealed": "bt1.AAAAAAAAAAAAAAALvGGDRxcihkPNIxjjuqD8VSXf2PaVxUgyHwa2EaH_u3BAxJuPKr5wUWlYwUGVEWYyQohfTkyFKB-JrGU6VntBUeggies3xpIj3tUTBP7WE6lGIwS9UGCkUanAVbTo33RZtIiuf1n-08IODRO5YpqXVgcANPz4m3oDkS1g91fG2BHD2tvHkQXQsGNTTRvQWPFGsVjeQnlDxoaO1QgixI0UyZd2be754VveyP4BKXmXoPWmO_Yt7dDi1yWzrTbjMuoNwVt5Yc1M94t_UtYl7pwlHj6ULeaigF-pyHxAKGFU889kgLnziUyVWDj4EPeN3_A0rfkDc1AjnxdLXl0mhK-5qNkuFNF1_oVDH9bdvSnwxSN0vhZRXAH9oYzPKNFZ_xUn_rGjfizAigbI7w4huqNEam0mj9EbVW-Prz-AclHVdy-ysFNugHxacOLEMqCnDOP2NHL0LI0n6Ii_f2oNQEqvoLGBlbZhS4WGSyhdEd4QyvXZpu9ywZ7c_Y_3wiabmc3ldshgDBqgBJlPCbXR_Pjz6FGWzI9Yqq1YymCDnhgJc4B4gR7VVWBnMhARCHdFw8Lm0tZyl_RAZ-2ms2abfcdiF2ySDOBE6Jl4aV94-uW0hpzjcrkK_sS3PIwOO-96t0RuVcYr_mYEmY_T2vv_PuB7flwoO-LC8YjJqxuCCGN2l5fRokFkVanFKbQGmvtb_CMTzYdZjbzEAIAX3o9iKkQsA2A43JtlAY0FMAqTr5_dlpPvA1oizjuW9wix52tQ5E_kyAi4QIQbM5yt-E0zJjRWu3CU7WYnhwgTkg"
+        },
+        "android": {
+          "nonce_hex": "00000000000000000000000d",
+          "plaintext": "{\"id\":\"76543210-ABCD-4EF0-8123-ABCDEF000006\",\"user_id\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"expense_transaction_id\":\"76543210-ABCD-4EF0-8123-ABCDEF000002\",\"direction\":\"credit\",\"schema_version\":1,\"mode\":\"custom\",\"include_me\":false,\"participants\":\"[{\\\"id\\\":\\\"0B7E5B0C-1A2B-4C3D-8E9F-001122334455\\\",\\\"name\\\":\\\"Marco 🍕\\\",\\\"order\\\":0,\\\"owed\\\":\\\"26.6\\\"},{\\\"id\\\":\\\"0B7E5B0C-1A2B-4C3D-8E9F-001122334466\\\",\\\"name\\\":\\\"\\\",\\\"order\\\":1,\\\"owed\\\":\\\"53.4\\\",\\\"settledAt\\\":\\\"2023-11-20T10:00:00Z\\\"}]\",\"archived_at\":\"2023-11-17T05:46:40.500Z\",\"rule_id\":null,\"created_at\":\"2023-11-14T22:13:20.125Z\"}",
+          "sealed": "bt1.AAAAAAAAAAAAAAANq_OM02QsIdjbq2CO7XdsQEow1WAh3wNEGA4Pdd3R0BQAMSmZYyzQo_qI9I2pE1rEePu6G4mfWrGYIr2ETpN6Jm4OfPDO1QhzRLwNNnjYx93x7D6mYovRfjKxBchv9KjjLuq33PApto_qMAmfc1AUX_bROqhpB1YHp5iIpV8h1AF4AGSUnGzPRUAJBLBSyPGnFl9xEgxKHGJt-ofECpL_hZievnDjxDz32T8dnmCGDXBU7cZzv4TyXUEUMNFqshPkHU6SV3VOQxucGhgfdkUwd7kmUGM-DFzJMlVBR17-NF2MOIk2FbK7enm2d4_9ZNm3CsJ0b0OSSG38fEH-bmxnXNpU3s6VxuBNd_fEzYYad0AKZ1ZVW4uycwKprYIAZ1_YBSOfj2j-NEhJ6apFqzcYclRquP5030SWjWky3UOxcrdiwr6aNm9t4k7Td-qSQOXN5AwzOw3wwlJ8Y9ukjHff15u7UN407NCkxOkSaCyB9rL4enIF5qyROCnfiWSTNpnEGIByROFCE1tMgB-gtohsrMnyF-Szo0UEnFAHAHX6ZYwm9pT6hMVI3sexqqhblO4jIxjTB-LXBfmH3-YnssLE7gSz_HrFd3qPAO54oITJddKDRSwZm9aqbnjLJ0OJYPGXz4qkaZFyZMt00zL3AQeyDReiX5TnWM7OCFxhm0I38ihckOrekGOpDnjADnEL5aOwGFgvz5SRnqNnTlWOFud8ChOEBcgi_73LhywA0cqj5U71YFldcD57VfiHoexOF4CBQ9xCYNcSPvPSG0FVooGq2vVMcnTTxViDNA"
+        }
+      },
+      {
+        "kind": "split_payment",
+        "id": "76543210-abcd-4ef0-8123-abcdef000007",
+        "expected": {
+          "id": "76543210-abcd-4ef0-8123-abcdef000007",
+          "user_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "split_id": "76543210-abcd-4ef0-8123-abcdef000006",
+          "participant_id": "0b7e5b0c-1a2b-4c3d-8e9f-001122334455",
+          "kind": "money",
+          "amount": "26.6",
+          "transaction_id": "76543210-abcd-4ef0-8123-abcdef000008",
+          "date": 1700123456789,
+          "created_at": 1700000000125
+        },
+        "ios": {
+          "nonce_hex": "00000000000000000000000c",
+          "plaintext": "{\"amount\":26.6,\"created_at\":\"2023-11-14T22:13:20.125Z\",\"date\":\"2023-11-16T08:30:56.789Z\",\"id\":\"76543210-ABCD-4EF0-8123-ABCDEF000007\",\"kind\":\"money\",\"participant_id\":\"0B7E5B0C-1A2B-4C3D-8E9F-001122334455\",\"split_id\":\"76543210-ABCD-4EF0-8123-ABCDEF000006\",\"transaction_id\":\"76543210-ABCD-4EF0-8123-ABCDEF000008\",\"user_id\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\"}",
+          "sealed": "bt1.AAAAAAAAAAAAAAAM3xp40-GUKHSwNB3tluaGfECR8NYejTzYXfhvlb85iZHP6m1lbQ0JtpWKeUgU7lJBx9EQayuNqd2NnEm1YCo9KM1rxRs1cRz-mY1OKZQtS2092rjmm5ksup3b0ZPUnQG8zdyoUTzFgJ3Rui1DgHaq9rryTO-UOpJ2HoXPlsDTTwbvwYVBFQIYPZCRNUxSsL5KI_sSXhBqqA1DDTWBegRvW5fOGL4KBo8vFTbp8aZQCy8PvQbQqGX2fR2ItqhOVJBH2fmvPXMV25N00ZMEgLzxyHaspia6Ix4TmU0k9ieY7seVUZrbSdy7bKFnBFOiJKV6T6ZIOZ6Gv6_RVV_HjmTTNqclhBQiYj942wWjzlY5JWMII3LJzluRKmfpvkb7xbkk53i9CCL65wloqJCPk67FNrHVcBkj6hvt59E8a8c0zT7F9D1BnaNzvrykIVGdvnhqjIpLVVuUVRnIWTHsWeDKsraSn63FiRE6_lCjdq7LHfKcgkb3ziEb"
+        },
+        "android": {
+          "nonce_hex": "00000000000000000000000e",
+          "plaintext": "{\"id\":\"76543210-ABCD-4EF0-8123-ABCDEF000007\",\"user_id\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"split_id\":\"76543210-ABCD-4EF0-8123-ABCDEF000006\",\"participant_id\":\"0B7E5B0C-1A2B-4C3D-8E9F-001122334455\",\"kind\":\"money\",\"amount\":26.60,\"transaction_id\":\"76543210-ABCD-4EF0-8123-ABCDEF000008\",\"date\":\"2023-11-16T08:30:56.789Z\",\"created_at\":\"2023-11-14T22:13:20.125Z\"}",
+          "sealed": "bt1.AAAAAAAAAAAAAAAOAuH03V3zkyaZ98zoEsVC8opj0RDkR3Xf3NN9WN6GJMtKrH7v3WnqcfRt-XM4MYoAaZKNRE9dJTCXdYK4loqAgLNwFXIGvI_TaGipzB1FuUDGAIUwWw9_NXZ2gTjsgl1U5FN2rIMO3eP86_swxxNpAtE04FLB7VUvoVVyIOQh_dkMUiZvRQh7lbtaKsk8XbbRxG1sIqBbwn4b76YYtzt0kIZpJf-5J0N5fIdzwRwBUY7aF-VIbMnCr8XQBCki8hiiQ12ypu70KDg2RyT41vYL8U46fy8MPXWJT7WZ7bxjcmJyituTWEqg2zih79yapVhYKFc0rDgrxh_tSACn31AjxLlqZtyZjSmSDTbkYgLI0Yb7EkmVenVQTQqF1kHeEI47odPPodIXTNjSBHqLtqnqyCJ7J2QmS5G9FyJlt6CSvMm_BIf5yEBZ8kpPvVx3t_vmaH968lCapoeCX4o5gh6_mZE7qdkmVt1mby2gTpR8dl4hsW5k3h8teQ"
+        }
+      }
+    ]
   }
 }
