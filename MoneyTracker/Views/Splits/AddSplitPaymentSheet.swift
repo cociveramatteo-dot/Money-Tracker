@@ -25,6 +25,8 @@ struct AddSplitPaymentSheet: View {
     @State private var paymentDate: Date = Date()
     @State private var isOffset: Bool = false
     @State private var didInitialize = false
+    /// S-80s: un secondo tocco su «Salva» durante la chiusura del foglio non registra un secondo incasso.
+    @State private var didSave = false
     @FocusState private var amountFocused: Bool
 
     private var currentResult: SplitResult? {
@@ -93,7 +95,7 @@ struct AddSplitPaymentSheet: View {
     }
 
     private var isSaveDisabled: Bool {
-        guard parsedAmount != nil, selectedParticipant != nil else { return true }
+        guard !didSave, parsedAmount != nil, selectedParticipant != nil else { return true }
         if offsetExceedsRemaining { return true }
         if !isOffset && selectedAccount == nil { return true }
         return false
@@ -548,7 +550,7 @@ struct AddSplitPaymentSheet: View {
     }
 
     private func save() {
-        guard let amount = parsedAmount, let participant = selectedParticipant, !isSaveDisabled else { return }
+        guard !didSave, let amount = parsedAmount, let participant = selectedParticipant, !isSaveDisabled else { return }
         // A12: mai data futura.
         let safeDate = min(paymentDate, Date())
 
@@ -563,6 +565,7 @@ struct AddSplitPaymentSheet: View {
             )
             context.insert(payment)
             guard context.safeSave() else { return }
+            didSave = true
             dismiss()
         } else {
             guard let account = selectedAccount else { return }
@@ -596,6 +599,7 @@ struct AddSplitPaymentSheet: View {
             context.insert(payment)
             // Salvataggio atomico (§6.5): movimento + incasso nella stessa transazione SwiftData.
             guard context.safeSave() else { return }
+            didSave = true
             dismiss()
         }
     }

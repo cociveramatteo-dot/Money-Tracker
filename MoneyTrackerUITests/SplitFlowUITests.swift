@@ -161,6 +161,36 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
 
     // MARK: - §14.3 Eliminazioni: Caso 13 (rimborso) + A9 / Caso 12 (entrambe le scelte)
 
+    /// S-80s: doppio tocco su «Salva» nel foglio incasso → un solo incasso e un solo movimento di rimborso.
+    func testDoubleTapOnSavePaymentRecordsOnePayment() throws {
+        let expenseName = "Doppio tocco S80s"
+        createEqualSplitExpense(name: expenseName, amount: "40", people: ["Luca"])
+        let row = transactionRow(named: expenseName)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+
+        let recordBtn = app.buttons["btn_splitDetail_recordPayment_0"]
+        XCTAssertTrue(recordBtn.waitForExistence(timeout: 5))
+        recordBtn.tap()
+        let amountField = app.textFields["tf_splitPayment_amount"]
+        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
+        replaceText(in: amountField, with: "5")
+        dismissKeyboardIfPresent()
+        let save = app.buttons["btn_saveSplitPayment"]
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        scrollSheetDownTo(save)
+        save.doubleTap()
+
+        let kpiRemaining = app.descendants(matching: .any)["splitDetail_kpi_remaining"]
+        XCTAssertTrue(
+            waitForPredicate(NSPredicate(format: "label CONTAINS '15,00'"), on: kpiRemaining, timeout: 5),
+            "Credito atteso 15,00 (un solo incasso da 5): \(kpiRemaining.label)"
+        )
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'splitDetail_payment_'"))
+        _ = scrollDetailTo(rows.firstMatch)
+        XCTAssertEqual(rows.count, 1, "Doppio tocco: atteso un solo incasso")
+    }
+
     func testDeletionFlowsReimbursementAndBothExpenseChoices() throws {
         // --- A. Caso 13: elimina rimborso da Movimenti -> credito si riapre ---
         let expA = uniqueName("CenaReimb")
