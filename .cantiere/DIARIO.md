@@ -353,3 +353,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-11-30 06:01 | capocantiere (Claude Code · Sonnet) | S-71s6 | bug Annulla Sostituisci corretto su iOS e Android (9c5e2ff), diff verificato, unito su feature-import | |
 | 2026-11-30 06:19 | capocantiere (Claude Code · Sonnet) | S-80k1 | rifiniture filtro e promemoria (610f625), unito su feature-split e push; UI test instabile annotato S-80k2 | |
 | 2026-11-30 06:22 | capocantiere (Claude Code · Sonnet) | S-71s4/s5 | collaudo OK (race corretta, 4baf111), unito su feature-import; nuovo S-71s4b | S-71s1b + S-71s4b all'operaio |
+| 2026-11-30 06:39 | capocantiere (Claude Code · Sonnet) | S-71s1b/s4b | collaudo OK, unito su feature-import (Annulla Sostituisci 20k 4,07 s) | S-80j3 all'operaio |
