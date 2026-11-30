@@ -155,6 +155,10 @@ final class OverduePlannedUITests: MoneyTrackerUITestCase {
         let confirmMov = app.buttons["btn_confirmOverdue_\(overdueName)"]
         XCTAssertTrue(confirmMov.waitForExistence(timeout: 5), "Segnalazione Da confermare non visibile in Movimenti")
         XCTAssertEqual(confirmMov.label, "Conferma")
+        // S-86: VoiceOver legge anche quanti movimenti sono da confermare, come su Android
+        let header = app.descendants(matching: .any).matching(identifier: "overdue_header").firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "Intestazione Da confermare non trovata")
+        XCTAssertNotNil(header.label.rangeOfCharacter(from: .decimalDigits), "Conteggio assente: \(header.label)")
         saveShot("ios-movimenti-overdue")
 
         // 3) Conferma rapida: l'avviso sparisce e il saldo attuale in Home scala
