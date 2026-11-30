@@ -3,11 +3,17 @@ import Foundation
 
 /// Fictional showcase data, exclusively for the separate demo container.
 struct DemoDataSeeder {
-    private static let seedVersion = 6
+    private static let seedVersion = 7
     private static let seedVersionKey = "demoSeedVersion"
 
+    /// `includeSplits`: also seeds the shared-expense showcase (S-80 case 49). Only the app's demo container
+    /// passes `true`; it needs the V4 schema (`Split`, `SplitPayment`).
     @MainActor
-    static func forceReset(context: ModelContext) {
+    static func forceReset(context: ModelContext, includeSplits: Bool = false) {
+        if includeSplits {
+            if let rows = try? context.fetch(FetchDescriptor<SplitPayment>()) { rows.forEach { context.delete($0) } }
+            if let rows = try? context.fetch(FetchDescriptor<Split>()) { rows.forEach { context.delete($0) } }
+        }
         // Remove rules too: otherwise a later materialization recreates old demo copies.
         if let rows = try? context.fetch(FetchDescriptor<RecurringRule>()) { rows.forEach { context.delete($0) } }
         if let rows = try? context.fetch(FetchDescriptor<Transaction>()) { rows.forEach { context.delete($0) } }
@@ -16,20 +22,20 @@ struct DemoDataSeeder {
         if let rows = try? context.fetch(FetchDescriptor<Goal>()) { rows.forEach { context.delete($0) } }
         context.safeSave()
         Category.seedIfNeeded(context: context)
-        seed(context: context)
+        seed(context: context, includeSplits: includeSplits)
         UserDefaults.standard.set(seedVersion, forKey: seedVersionKey)
     }
 
     @MainActor
-    static func seedIfNeeded(context: ModelContext) {
+    static func seedIfNeeded(context: ModelContext, includeSplits: Bool = false) {
         let count = (try? context.fetchCount(FetchDescriptor<Account>())) ?? 0
         if count == 0 || UserDefaults.standard.integer(forKey: seedVersionKey) < seedVersion {
-            forceReset(context: context)
+            forceReset(context: context, includeSplits: includeSplits)
         }
     }
 
     @MainActor
-    private static func seed(context: ModelContext) {
+    private static func seed(context: ModelContext, includeSplits: Bool) {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = .current
         let now = Date()
@@ -106,25 +112,31 @@ struct DemoDataSeeder {
         // Eight distinct monthly profiles. Current-month purchases are distributed over
         // elapsed days so every launch, including the first of a month, has useful budgets.
         let variation = [0, 18, -12, 35, 8, -5, 24, 12]
+        var dinner: Transaction?   // current-month restaurant (80.00): open shared expense
+        var gift: Transaction?     // last month's gift (240.00): settled shared expense
         for offset in -7...0 {
             let v = Decimal(variation[offset + 7])
             let elapsed = offset == 0 ? cal.component(.day, from: today) : 28
-            func spent(_ key: String, _ amount: Decimal, _ category: String, _ day: Int, _ account: Account) {
+            @discardableResult
+            func spent(_ key: String, _ amount: Decimal, _ category: String, _ day: Int, _ account: Account) -> Transaction {
                 let purchaseDay = offset == 0 ? max(1, day * elapsed / 28) : day
                 let when = date(offset, purchaseDay)
                 let tx = movement(key, amount, category, when, account)
                 tx.isDone = true
+                return tx
             }
             for day in [2, 8, 15, 28] {
                 spent("tx.supermercato", 62 + v / 4, "Cibo", day, conto)
             }
             spent("tx.carburante", 58 + v, "Trasporti", 6, conto)
-            spent("tx.ristorante", 68 + v, "Svago", 11, carta)
+            let restaurant = spent("tx.ristorante", 68 + v, "Svago", 11, carta)
+            if offset == 0 { dinner = restaurant }
             spent("tx.cinema", 32, "Svago", 19, contanti)
             spent("tx.farmacia", 22 + v / 2, "Salute", 14, carta)
             spent("tx.shopping", 75 + v, "Shopping", 18, carta)
             spent("tx.course", 35, "Istruzione", 10, carta)
-            spent("tx.regalo", offset == -1 ? 240 : 40 + v, "Regali", 24, carta)
+            let present = spent("tx.regalo", offset == -1 ? 240 : 40 + v, "Regali", 24, carta)
+            if offset == -1 { gift = present }
             spent("tx.other", 12, "Altro", 7, contanti)
             if offset == -3 || offset == -6 {
                 spent("tx.volo", offset == -3 ? 320 : 145, "Viaggi", 13, carta)
@@ -150,6 +162,31 @@ struct DemoDataSeeder {
         // A non-series plan remains visible even on the final day of the month.
         movement("tx.hotel", 195, "Viaggi", date(0, 31), carta)
         movement("tx.course", 90, "Istruzione", cal.date(byAdding: .day, value: 3, to: today) ?? today, conto)
+
+        // MARK: Spese divise (S-80 case 49, same numbers as Android `DemoData.kt`)
+        // Dinner 80.00 with two friends, equal parts: 26.66 each, one already paid back → open, 26.66 to collect.
+        // Gift 240.00 shared with one friend: 120.00, paid back in full two days later → settled.
+        if includeSplits, let dinner, let gift {
+            func refund(_ key: String, _ amount: Decimal, _ when: Date) -> Transaction {
+                let tx = movement(key, amount, "Altro", when, conto, type: .entrata)
+                tx.isDone = true
+                return tx
+            }
+            let marco = SplitParticipant(name: name("person.marco"), order: 0)
+            let anna = SplitParticipant(name: name("person.anna"), order: 1)
+            let dinnerSplit = Split(expenseTransactionId: dinner.id, participants: [marco, anna], createdAt: dinner.date)
+            let dinnerRefund = refund("tx.rimborso_cena", Decimal(string: "26.66") ?? 0, dinner.date)
+            context.insert(dinnerSplit)
+            context.insert(SplitPayment(splitId: dinnerSplit.id, participantId: marco.id, amount: dinnerRefund.amount,
+                                        transactionId: dinnerRefund.id, date: dinnerRefund.date, createdAt: dinnerRefund.date))
+
+            let luca = SplitParticipant(name: name("person.luca"), order: 0)
+            let giftSplit = Split(expenseTransactionId: gift.id, participants: [luca], createdAt: gift.date)
+            let giftRefund = refund("tx.rimborso_regalo", 120, date(-1, 26))
+            context.insert(giftSplit)
+            context.insert(SplitPayment(splitId: giftSplit.id, participantId: luca.id, amount: giftRefund.amount,
+                                        transactionId: giftRefund.id, date: giftRefund.date, createdAt: giftRefund.date))
+        }
 
         for offset in -7...0 {
             let anchor = date(offset, 1)

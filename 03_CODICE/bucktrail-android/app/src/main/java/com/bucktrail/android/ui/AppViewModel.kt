@@ -331,14 +331,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val labels = CsvExport.Labels(
             listOf(R.string.data, R.string.descrizione, R.string.importo, R.string.tipo, R.string.categoria, R.string.conto, R.string.fatto, R.string.ricorrenza).map(res::getString),
             res.getString(R.string.uscita), res.getString(R.string.entrata), res.getString(R.string.si), res.getString(R.string.no),
+            splitHeaders = listOf(res.getString(R.string.csv_split_role), res.getString(R.string.csv_personal_share)),
+            splitExpense = res.getString(R.string.csv_split_role_expense), reimbursement = res.getString(R.string.csv_split_role_reimbursement),
         ) { categoryLabel(it, res) }
-        val text = CsvExport.build(ledger.transactionData, ledger.accounts.associate { it.id to it.name }, zone, labels)
+        val splitIndex = ledger.splitIndex(data.value.prefs.currencyCode)
+        val text = CsvExport.build(ledger.transactionData, ledger.accounts.associate { it.id to it.name }, zone, labels, splitIndex)
         ShareFiles.write(application, CsvExport.FILE_NAME, text.toByteArray(Charsets.UTF_8))
     }
 
     suspend fun exportJson(): java.io.File = withContext(Dispatchers.Default) {
         val l = repository.snapshot()
-        val json = JsonExport.build(l.accounts, l.transactions, l.budgets, l.goals, Instant.now())
+        val json = JsonExport.build(l.accounts, l.transactions, l.budgets, l.goals, Instant.now(), splits = l.splits, splitPayments = l.splitPayments)
         ShareFiles.write(application, JsonExport.FILE_NAME, json.toByteArray(Charsets.UTF_8))
     }
 
@@ -348,15 +351,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val ledger = repository.snapshot()
             val currency = data.value.prefs.currencyCode
             val all = ledger.transactions.sortedForDisplay(zone).map { it.toData() }
-            val byMonth = Statistics.byMonth(all, zone)
+            val splitIndex = ledger.splitIndex(currency)
+            val byMonth = Statistics.byMonth(all, zone, splitIndex)
             val dayMonth = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.getDefault())
             val labels = PdfReport.Labels(
                 res.getString(R.string.app_name), res.getString(R.string.uscite), res.getString(R.string.entrate), res.getString(R.string.netto),
                 res.getString(R.string.rispetto_al_mese_precedente), res.getString(R.string.uscite_per_categoria), res.getString(R.string.movimenti),
+                openCredits = res.getString(R.string.crediti_da_recuperare),
             ) { categoryLabel(it, res) }
             val pages = PdfReport.layout(
-                month, Fmt.monthYear(month), PdfReport.transactionsOf(all, month, zone), Statistics.prevMonthSpent(byMonth, month), labels,
-                { Fmt.currency(it, currency) }, { dayMonth.format(it) },
+                month, Fmt.monthYear(month), PdfReport.transactionsOf(all, month, zone, splitIndex), Statistics.prevMonthSpent(byMonth, month), labels,
+                { Fmt.currency(it, currency) }, { dayMonth.format(it) }, PdfReport.openCreditOf(all, month, zone, splitIndex),
             )
             val file = ShareFiles.target(application, PdfReport.fileName(month))
             PdfRenderer.write(pages, file)

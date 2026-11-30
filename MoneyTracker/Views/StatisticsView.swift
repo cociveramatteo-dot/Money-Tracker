@@ -70,24 +70,31 @@ struct StatisticsView: View {
 
         // Estrae i dati necessari come Sendable value types sul main thread,
         // così il Task.detached non tocca mai tipi @MainActor (Transaction/@Model).
-        let snapshots = transactions
-            .filter { $0.isDone && $0.date.isSameMonth(as: selectedMonth) }
-            .sortedForDisplay()
-            .map { PDFTxSnapshot(
-                name:       $0.name,
-                amount:     $0.amount,
-                date:       $0.date,
-                isIncome:   $0.transactionType == .entrata,
-                isDone:     $0.isDone,
-                isTransfer: $0.isTransfer,
-                category:   $0.category
-            ) }
         let splitIndex = splitIndexCache.index(
             splits: splits,
             payments: splitPayments,
             transactions: transactions,
             currencyCode: currencyCode
         )
+        let monthDone = transactions
+            .filter { $0.isDone && $0.date.isSameMonth(as: selectedMonth) }
+            .sortedForDisplay()
+        // S-80o: con zero split `countedAmount` resta nil e il report è identico a prima.
+        let hasSplits = splitIndex != .empty
+        let snapshots = monthDone.map { PDFTxSnapshot(
+                name:       $0.name,
+                amount:     $0.amount,
+                date:       $0.date,
+                isIncome:   $0.transactionType == .entrata,
+                isDone:     $0.isDone,
+                isTransfer: $0.isTransfer,
+                category:   $0.category,
+                countedAmount: hasSplits && (splitIndex.isSplitExpense($0) || splitIndex.isReimbursement($0))
+                    ? splitIndex.statsAmount(of: $0) : nil
+            ) }
+        let openCredit = hasSplits
+            ? SplitExport.openCredit(expenseIds: monthDone.map(\.id), index: splitIndex)
+            : 0
         let prevSpent = prevMonthSpent(byMonth: cachedByMonth, splitIndex: splitIndex)
         let month     = selectedMonth
 
@@ -95,7 +102,8 @@ struct StatisticsView: View {
             let url = await PDFReportGenerator.generate(
                 month: month,
                 transactions: snapshots,
-                prevMonthSpent: prevSpent
+                prevMonthSpent: prevSpent,
+                openCredit: openCredit
             )
             await MainActor.run {
                 pdfURL = url

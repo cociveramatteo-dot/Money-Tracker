@@ -682,3 +682,14 @@
 "split_remove_confirmation_message" = "返金を通常の収入として残すか、割り勘と一緒に削除できます。";
 "split_keep_reimbursements" = "返金を通常の収入として残す";
 "split_delete_reimbursements" = "返金も削除";
+
+/* S-80o: export e demo delle spese divise */
+"csv.split_role" = "割り勘";
+"csv.personal_share" = "自分の負担額";
+"csv.split_role.expense" = "割り勘の支出";
+"csv.split_role.reimbursement" = "返金";
+"demo.person.marco" = "健太";
+"demo.person.anna" = "美咲";
+"demo.person.luca" = "翔太";
+"demo.tx.rimborso_cena" = "食事代の返金";
+"demo.tx.rimborso_regalo" = "プレゼント代の返金";

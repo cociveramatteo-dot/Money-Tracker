@@ -119,11 +119,11 @@ struct MoneyTrackerApp: App {
             // Semina tutti i dati demo subito in init() — in modo sincrono, prima che
             // qualsiasi @Query si abboni al container. Così quando l'utente attiva la
             // modalità demo i dati sono già presenti e non serve nessun .task asincrono.
-            DemoDataSeeder.seedIfNeeded(context: demoCtx)
+            DemoDataSeeder.seedIfNeeded(context: demoCtx, includeSplits: true)
             // Stato demo sempre pulito e deterministico a ogni lancio dei test UI —
             // altrimenti transazioni/conti aggiunti dal test precedente si accumulerebbero.
             if Self.isUITesting {
-                DemoDataSeeder.forceReset(context: demoCtx)
+                DemoDataSeeder.forceReset(context: demoCtx, includeSplits: true)
             }
         } catch {
             // Fallback sicuro: in-memory (la demo funziona ma non persiste tra i lanci)

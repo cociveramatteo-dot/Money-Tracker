@@ -130,6 +130,10 @@ interface BucktrailDao {
         upsertTransactions(d.transactions)
         d.budgets.forEach { upsert(it) }
         d.goals.forEach { upsert(it) }
+        // S-80o: vetrina spese divise (rimborsi, split, incassi), dopo i movimenti come nel pull.
+        upsertTransactions(d.splitTransactions)
+        upsertSplits(d.splits)
+        upsertSplitPayments(d.splitPayments)
     }
 
     @Upsert suspend fun upsertBudgets(budgets: List<BudgetEntity>)

@@ -684,3 +684,14 @@
 "split_remove_confirmation_message" = "Conservez les remboursements comme revenus normaux ou supprimez-les avec le partage.";
 "split_keep_reimbursements" = "Garder les remboursements comme revenus normaux";
 "split_delete_reimbursements" = "Supprimer aussi les remboursements";
+
+/* S-80o: export e demo delle spese divise */
+"csv.split_role" = "Partage";
+"csv.personal_share" = "Votre part";
+"csv.split_role.expense" = "Dépense partagée";
+"csv.split_role.reimbursement" = "Remboursement";
+"demo.person.marco" = "Marc";
+"demo.person.anna" = "Anne";
+"demo.person.luca" = "Luc";
+"demo.tx.rimborso_cena" = "Remboursement dîner";
+"demo.tx.rimborso_regalo" = "Remboursement cadeau";

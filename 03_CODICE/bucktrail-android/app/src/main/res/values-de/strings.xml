@@ -594,4 +594,14 @@
     <string name="crediti_da_recuperare" formatted="false">Offene Beträge</string>
     <string name="includi_nelle_previsioni" formatted="false">In Prognosen einbeziehen</string>
     <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">Addiert offene Beträge zum erwarteten Saldo und Gesamtergebnis</string>
+    <!-- S-80o: export e demo delle spese divise -->
+    <string name="csv_split_role" formatted="false">Aufteilung</string>
+    <string name="csv_personal_share" formatted="false">Dein Anteil</string>
+    <string name="csv_split_role_expense" formatted="false">Geteilte Ausgabe</string>
+    <string name="csv_split_role_reimbursement" formatted="false">Rückzahlung</string>
+    <string name="demo_person_marco" formatted="false">Markus</string>
+    <string name="demo_person_anna" formatted="false">Anna</string>
+    <string name="demo_person_luca" formatted="false">Lukas</string>
+    <string name="demo_tx_rimborso_cena" formatted="false">Rückzahlung Abendessen</string>
+    <string name="demo_tx_rimborso_regalo" formatted="false">Rückzahlung Geschenk</string>
 </resources>

@@ -683,3 +683,14 @@
 "split_remove_confirmation_message" = "Keep reimbursements as regular income, or delete them with the split.";
 "split_keep_reimbursements" = "Keep reimbursements as regular income";
 "split_delete_reimbursements" = "Delete reimbursements too";
+
+/* S-80o: export e demo delle spese divise */
+"csv.split_role" = "Split";
+"csv.personal_share" = "Your share";
+"csv.split_role.expense" = "Split expense";
+"csv.split_role.reimbursement" = "Repayment";
+"demo.person.marco" = "Mark";
+"demo.person.anna" = "Emma";
+"demo.person.luca" = "Luke";
+"demo.tx.rimborso_cena" = "Dinner payback";
+"demo.tx.rimborso_regalo" = "Gift payback";

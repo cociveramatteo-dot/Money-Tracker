@@ -268,3 +268,14 @@
 "split_remove_confirmation_message" = "Puoi mantenere i rimborsi come entrate normali oppure eliminarli insieme alla divisione.";
 "split_keep_reimbursements" = "Tieni i rimborsi come entrate normali";
 "split_delete_reimbursements" = "Elimina anche i rimborsi";
+
+/* S-80o: export e demo delle spese divise */
+"csv.split_role" = "Divisione";
+"csv.personal_share" = "Tua quota";
+"csv.split_role.expense" = "Spesa divisa";
+"csv.split_role.reimbursement" = "Rimborso";
+"demo.person.marco" = "Marco";
+"demo.person.anna" = "Anna";
+"demo.person.luca" = "Luca";
+"demo.tx.rimborso_cena" = "Rimborso cena";
+"demo.tx.rimborso_regalo" = "Rimborso regalo";

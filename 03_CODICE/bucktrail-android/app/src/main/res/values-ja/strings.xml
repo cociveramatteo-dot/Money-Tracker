@@ -593,4 +593,14 @@
     <string name="crediti_da_recuperare" formatted="false">回収予定の金額</string>
     <string name="includi_nelle_previsioni" formatted="false">見込みに含める</string>
     <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">未回収の金額を見込み残高と最終見込みに加えます</string>
+    <!-- S-80o: export e demo delle spese divise -->
+    <string name="csv_split_role" formatted="false">割り勘</string>
+    <string name="csv_personal_share" formatted="false">自分の負担額</string>
+    <string name="csv_split_role_expense" formatted="false">割り勘の支出</string>
+    <string name="csv_split_role_reimbursement" formatted="false">返金</string>
+    <string name="demo_person_marco" formatted="false">健太</string>
+    <string name="demo_person_anna" formatted="false">美咲</string>
+    <string name="demo_person_luca" formatted="false">翔太</string>
+    <string name="demo_tx_rimborso_cena" formatted="false">食事代の返金</string>
+    <string name="demo_tx_rimborso_regalo" formatted="false">プレゼント代の返金</string>
 </resources>

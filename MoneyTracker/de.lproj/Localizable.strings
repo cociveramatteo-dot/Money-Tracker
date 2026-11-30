@@ -682,3 +682,14 @@
 "split_remove_confirmation_message" = "Erstattungen als normale Einnahmen behalten oder zusammen mit der Aufteilung löschen.";
 "split_keep_reimbursements" = "Erstattungen als Einnahmen behalten";
 "split_delete_reimbursements" = "Erstattungen ebenfalls löschen";
+
+/* S-80o: export e demo delle spese divise */
+"csv.split_role" = "Aufteilung";
+"csv.personal_share" = "Dein Anteil";
+"csv.split_role.expense" = "Geteilte Ausgabe";
+"csv.split_role.reimbursement" = "Rückzahlung";
+"demo.person.marco" = "Markus";
+"demo.person.anna" = "Anna";
+"demo.person.luca" = "Lukas";
+"demo.tx.rimborso_cena" = "Rückzahlung Abendessen";
+"demo.tx.rimborso_regalo" = "Rückzahlung Geschenk";

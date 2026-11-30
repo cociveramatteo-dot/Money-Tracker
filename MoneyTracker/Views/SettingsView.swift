@@ -63,6 +63,9 @@ private struct GDPRExport: Codable {
     let transactions: [TransactionExport]
     let budgets: [BudgetExport]
     let goals: [GoalExport]
+    // S-80o: campi opzionali, omessi (nil) per chi non usa le spese divise → file identico a prima.
+    let splits: [SplitExport.SplitRecord]?
+    let splitPayments: [SplitExport.PaymentRecord]?
 }
 
 extension EnvironmentValues {
@@ -779,7 +782,21 @@ struct SettingsView: View {
         let h6 = csvEscape(NSLocalizedString("Conto", comment: ""))
         let h7 = csvEscape(NSLocalizedString("Fatto", comment: ""))
         let h8 = csvEscape(NSLocalizedString("Ricorrenza", comment: ""))
-        var csv = "\(h1),\(h2),\(h3),\(h4),\(h5),\(h6),\(h7),\(h8)\n"
+        var csv = "\(h1),\(h2),\(h3),\(h4),\(h5),\(h6),\(h7),\(h8)"
+
+        // S-80o: colonne «Divisione» e «Tua quota» in coda, solo se esiste almeno uno split.
+        let splitIndex = SplitSnapshotAdapter.buildIndex(
+            splits: (try? context.fetch(FetchDescriptor<Split>())) ?? [],
+            payments: (try? context.fetch(FetchDescriptor<SplitPayment>())) ?? [],
+            transactions: allTransactions,
+            currencyCode: savedCurrency
+        )
+        let splitLabels = SplitExport.CSVLabels.localized
+        let withSplitColumns = SplitExport.hasCSVColumns(splitIndex)
+        if withSplitColumns {
+            csv += "," + SplitExport.csvHeaders(splitLabels).map(csvEscape).joined(separator: ",")
+        }
+        csv += "\n"
 
         for t in allTransactions {
             let date   = csvEscape(FormatterCache.csvDate.string(from: t.date))
@@ -790,7 +807,13 @@ struct SettingsView: View {
             let acc    = csvEscape(t.account?.name ?? "")
             let done   = csvEscape(NSLocalizedString(t.isDone ? "Sì" : "No", comment: ""))
             let rec    = csvEscape(t.recurringFrequency)
-            csv += "\(date),\(name),\(amount),\(tipo),\(cat),\(acc),\(done),\(rec)\n"
+            csv += "\(date),\(name),\(amount),\(tipo),\(cat),\(acc),\(done),\(rec)"
+            if withSplitColumns {
+                csv += "," + SplitExport.csvValues(
+                    transactionId: t.id, index: splitIndex, labels: splitLabels
+                ).map(csvEscape).joined(separator: ",")
+            }
+            csv += "\n"
         }
 
         // SEC-03: share in memory — no temp file written to disk
@@ -804,6 +827,8 @@ struct SettingsView: View {
         let transactions = (try? context.fetch(FetchDescriptor<Transaction>())) ?? []
         let budgets      = (try? context.fetch(FetchDescriptor<Budget>()))      ?? []
         let goals        = (try? context.fetch(FetchDescriptor<Goal>()))        ?? []
+        let splits       = (try? context.fetch(FetchDescriptor<Split>()))       ?? []
+        let payments     = (try? context.fetch(FetchDescriptor<SplitPayment>())) ?? []
 
         let export = GDPRExport(
             exportedAt: Date(),
@@ -826,7 +851,9 @@ struct SettingsView: View {
             goals: goals.map {
                 .init(id: $0.id.uuidString, name: $0.name, targetAmount: $0.targetAmount,
                       currentAmount: $0.currentAmount, deadline: $0.deadline, isCompleted: $0.isCompleted)
-            }
+            },
+            splits: SplitExport.splitRecords(splits.map(SplitSnapshotAdapter.snapshot(of:))),
+            splitPayments: SplitExport.paymentRecords(payments.map(SplitSnapshotAdapter.snapshot(of:)))
         )
 
         let encoder = JSONEncoder()

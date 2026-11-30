@@ -594,4 +594,14 @@
     <string name="crediti_da_recuperare" formatted="false">Amounts to collect</string>
     <string name="includi_nelle_previsioni" formatted="false">Include in forecasts</string>
     <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">Adds open amounts to collect to expected balance and net total</string>
+    <!-- S-80o: export e demo delle spese divise -->
+    <string name="csv_split_role" formatted="false">Split</string>
+    <string name="csv_personal_share" formatted="false">Your share</string>
+    <string name="csv_split_role_expense" formatted="false">Split expense</string>
+    <string name="csv_split_role_reimbursement" formatted="false">Repayment</string>
+    <string name="demo_person_marco" formatted="false">Mark</string>
+    <string name="demo_person_anna" formatted="false">Emma</string>
+    <string name="demo_person_luca" formatted="false">Luke</string>
+    <string name="demo_tx_rimborso_cena" formatted="false">Dinner payback</string>
+    <string name="demo_tx_rimborso_regalo" formatted="false">Gift payback</string>
 </resources>

@@ -593,4 +593,14 @@
     <string name="crediti_da_recuperare" formatted="false">待收回金额</string>
     <string name="includi_nelle_previsioni" formatted="false">计入预测</string>
     <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">将待收回金额计入预计余额和最终合计</string>
+    <!-- S-80o: export e demo delle spese divise -->
+    <string name="csv_split_role" formatted="false">分摊</string>
+    <string name="csv_personal_share" formatted="false">你的份额</string>
+    <string name="csv_split_role_expense" formatted="false">分摊支出</string>
+    <string name="csv_split_role_reimbursement" formatted="false">还款</string>
+    <string name="demo_person_marco" formatted="false">小明</string>
+    <string name="demo_person_anna" formatted="false">小红</string>
+    <string name="demo_person_luca" formatted="false">小李</string>
+    <string name="demo_tx_rimborso_cena" formatted="false">晚餐还款</string>
+    <string name="demo_tx_rimborso_regalo" formatted="false">礼物还款</string>
 </resources>

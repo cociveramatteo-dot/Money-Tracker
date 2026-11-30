@@ -685,3 +685,14 @@
 "split_remove_confirmation_message" = "可将退款保留为普通收入，或与分摊一起删除。";
 "split_keep_reimbursements" = "将退款保留为普通收入";
 "split_delete_reimbursements" = "同时删除退款";
+
+/* S-80o: export e demo delle spese divise */
+"csv.split_role" = "分摊";
+"csv.personal_share" = "你的份额";
+"csv.split_role.expense" = "分摊支出";
+"csv.split_role.reimbursement" = "还款";
+"demo.person.marco" = "小明";
+"demo.person.anna" = "小红";
+"demo.person.luca" = "小李";
+"demo.tx.rimborso_cena" = "晚餐还款";
+"demo.tx.rimborso_regalo" = "礼物还款";
