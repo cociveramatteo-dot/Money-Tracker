@@ -120,7 +120,7 @@ struct AddMovementIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard amount > 0, !amount.isNaN, !amount.isInfinite, amount <= 1_000_000_000 else {
+        guard IntentAmount.isValid(amount) else {
             throw $amount.needsValueError(IntentDialog(stringLiteral:
                 String(localized: "L'importo deve essere un numero positivo (max 1 miliardo)")))
         }

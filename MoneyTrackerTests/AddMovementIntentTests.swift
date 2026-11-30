@@ -23,6 +23,19 @@ struct AddMovementIntentTests {
         )
     }
 
+    // S-86: the quick-add intents reject amounts that would be saved as 0,00.
+    @Test func intentAmountRejectsValuesRoundingToZero() {
+        #expect(!IntentAmount.isValid(0))
+        #expect(!IntentAmount.isValid(-3))
+        #expect(!IntentAmount.isValid(.nan))
+        #expect(!IntentAmount.isValid(.infinity))
+        #expect(!IntentAmount.isValid(1_000_000_000.01))
+        #expect(!IntentAmount.isValid(0.004))
+        #expect(IntentAmount.isValid(0.005))
+        #expect(IntentAmount.isValid(0.01))
+        #expect(IntentAmount.isValid(1_000_000_000))
+    }
+
     @Test func suggestLikeAppDistinguishesHistoryFromKeyword() {
         let available: Set<String> = ["Cibo", "Svago", "Altro"]
         let history = [

@@ -10,6 +10,13 @@ import Foundation
 // SEC-01: replaced try! with try? so a corrupted/migrating store surfaces as a
 // user-visible error dialog instead of a hard crash in the Shortcuts extension.
 
+/// Shared amount rule of the quick-add intents: a value that rounds to 0,00 is not a movement (S-86).
+enum IntentAmount {
+    static func isValid(_ amount: Double) -> Bool {
+        amount.isFinite && amount <= 1_000_000_000 && Decimal(roundedFromDouble: amount) > 0
+    }
+}
+
 enum IntentContainer {
     static let shared: ModelContainer? = {
         // Stesso schema versionato dell'app principale (Persistence/SchemaMigration.swift):
@@ -57,7 +64,7 @@ struct AddExpenseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard amount > 0, !amount.isNaN, !amount.isInfinite, amount <= 1_000_000_000 else {
+        guard IntentAmount.isValid(amount) else {
             throw $amount.needsValueError(IntentDialog(stringLiteral:
                 String(localized: "L'importo deve essere un numero positivo (max 1 miliardo)")))
         }
@@ -137,7 +144,7 @@ struct AddIncomeIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard amount > 0, !amount.isNaN, !amount.isInfinite, amount <= 1_000_000_000 else {
+        guard IntentAmount.isValid(amount) else {
             throw $amount.needsValueError(IntentDialog(stringLiteral:
                 String(localized: "L'importo deve essere un numero positivo (max 1 miliardo)")))
         }

@@ -23,6 +23,9 @@ class QuickAddTest {
         assertEquals(QuickAdd.Problem.InvalidAmount, QuickAdd.validate("Caffè", 1_000_000_000.01))
         assertNull(QuickAdd.validate("Caffè", 1_000_000_000.0))
         assertNull(QuickAdd.validate("Caffè", 0.01))
+        // S-86: an amount that rounds to 0,00 would save a zero movement
+        assertEquals(QuickAdd.Problem.InvalidAmount, QuickAdd.validate("Caffè", 0.004))
+        assertNull(QuickAdd.validate("Caffè", 0.005))
     }
 
     @Test fun nameMustNotBeBlank() {
