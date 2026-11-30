@@ -411,3 +411,8 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Cosa:** regola «il file è la verità»: Sostituisci con un backup v2 privo di `splits` cancella le spese divise presenti; l'anteprima mostra quante. Backup resta formatVersion 2 con chiavi opzionali (piano `.cantiere/tmp/s88-piano.md`).
 - **Perché:** coerenza con Sostituisci per tutti gli altri dati; v3 scartata (le app S-71 rifiuterebbero il file).
 - **Chi:** Matteo «sì va bene». Esecuzione: Claude Code (subagenti) invece di Antigravity, su richiesta di Matteo.
+
+## 2026-11-30 · Roadmap di lancio
+- **Prima del lancio:** S-88 (spese divise nel backup), S-89 login Apple/Google, S-92 prova 7 giorni + 4,99 € una tantum, S-83 lettura notifiche banca, S-91 tour nuovo della demo, S-90 stress test totale (per ultimo).
+- **Dopo il lancio:** S-82 scontrini (Archivio), S-81 cambio valuta.
+- **Chi:** Matteo. Il tour torna (era stato tolto in S-0) come tour nuovo.
