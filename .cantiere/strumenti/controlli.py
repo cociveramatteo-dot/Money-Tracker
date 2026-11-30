@@ -196,7 +196,8 @@ def analizza(radice: Path) -> Rapporto:
         dc = len(DA_COMPLETARE.findall(testo))
         if dc:
             r.conta("da_completare", dc)
-        if ext == ".json":
+        # broken-*.json nelle fixture di test di import sono rotti di proposito (S-71)
+        if ext == ".json" and not rel.match("*/src/test/resources/import/broken-*.json"):
             try:
                 json.loads(testo)
             except json.JSONDecodeError as e:
