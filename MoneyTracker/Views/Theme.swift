@@ -291,6 +291,13 @@ func haptic(_ style: HapticStyle = .light) {
 
 // MARK: - Shared UI components
 
+extension Decimal {
+    /// Importo formattato, oppure il segno di «Oscura importi» usato nelle righe e nei riepiloghi (S-86).
+    @MainActor func currencyFormatted(hidden: Bool) -> String {
+        hidden ? "•••• \(Decimal.currencySymbol)" : currencyFormatted
+    }
+}
+
 struct ThinDivider: View {
     var body: some View {
         Rectangle()
@@ -620,9 +627,7 @@ struct RecurringSeriesCard: View {
     @AppStorage("hideBalance") private var hideBalance: Bool = false
 
     /// «Oscura importi» vale anche per le Abitudini, come in Home e Movimenti (S-86).
-    private func money(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Double.currencySymbol)" : value.currencyFormatted
-    }
+    private func money(_ value: Decimal) -> String { value.currencyFormatted(hidden: hideBalance) }
 
     private var frequencyLabel: String {
         switch series.frequency {

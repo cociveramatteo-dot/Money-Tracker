@@ -333,9 +333,7 @@ struct TransactionsView: View {
     }
 
     /// «Oscura importi» vale per tutta la lista, come per gli ultimi movimenti in Home (S-86).
-    private func money(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Double.currencySymbol)" : value.currencyFormatted
-    }
+    private func money(_ value: Decimal) -> String { value.currencyFormatted(hidden: hideBalance) }
 
     private var overduePlanned: [Transaction] {
         overdueCache.list(

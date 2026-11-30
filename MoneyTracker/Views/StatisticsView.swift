@@ -316,6 +316,7 @@ struct StatisticsView: View {
     @MainActor
     private func trendAccessibilitySummary(_ trend: [MonthStat]) -> String {
         trend.map { stat in
+            // MonthStat è in Double (Swift Charts): oscurato con lo stesso segno delle altre cifre (S-86).
             let income = hideBalance ? money(0) : stat.income.currencyFormatted
             let expenses = hideBalance ? money(0) : stat.expenses.currencyFormatted
             return "\(stat.label): \(String(localized: "entrate")) \(income), \(String(localized: "uscite")) \(expenses)"
@@ -323,9 +324,7 @@ struct StatisticsView: View {
     }
 
     /// «Oscura importi» vale anche per le statistiche, come in Home e Movimenti (S-86).
-    private func money(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Double.currencySymbol)" : value.currencyFormatted
-    }
+    private func money(_ value: Decimal) -> String { value.currencyFormatted(hidden: hideBalance) }
 
     private func legendItem(color: Color, label: String) -> some View {
         HStack(spacing: DS.Space.xs) {
