@@ -14,15 +14,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.TransactionEntity
+import com.bucktrail.android.data.toSplitTxSnapshot
+import com.bucktrail.android.domain.SplitDeletion
+import com.bucktrail.android.domain.SplitIndex
+import com.bucktrail.android.domain.SplitStatus
 import com.bucktrail.android.domain.SwipeRules
+import com.bucktrail.android.domain.canMarkForReimbursement
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.OverduePlannedMovements
 import com.bucktrail.android.ui.categoryLabel
@@ -30,21 +35,41 @@ import com.bucktrail.android.ui.components.MovementRow
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.SwipeAction
 import com.bucktrail.android.ui.components.SwipeableRow
+import com.bucktrail.android.ui.splits.SplitRowPresentation
 import com.bucktrail.android.ui.theme.Bt
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 /**
- * Riga movimento condivisa da Home e Movimenti (§4.2): tap = modifica (o trasferimento), swipe sinistra = elimina,
- * swipe destra = Conferma/Pianificato (solo voci fisse o non fatte, se `onToggleDone` è dato), pressione lunga = menu.
+ * Riga movimento condivisa da Home e Movimenti (§4.2 + S-80 §6.2):
+ * tap = dettaglio credito se spesa divisa/rimborso (altrimenti modifica/trasferimento),
+ * swipe sinistra = elimina (tramite SplitDeletion), swipe destra = Conferma/Pianificato oppure «Segna come da rimborsare»,
+ * pressione lunga = menu contestuale.
  */
 @Composable
 fun TransactionRow(
-    t: TransactionEntity, accounts: List<AccountEntity>, currency: String, hidden: Boolean,
-    today: LocalDate, zone: ZoneId, res: android.content.res.Resources, recurring: Boolean = false, compact: Boolean = false,
-    onEdit: (TransactionEntity) -> Unit, onDelete: (TransactionEntity) -> Unit, onToggleDone: ((TransactionEntity) -> Unit)? = null,
-    onRecurrence: ((TransactionEntity) -> Unit)? = null, deleteOpensEditor: Boolean = false, homeMeta: Boolean = false,
+    t: TransactionEntity,
+    accounts: List<AccountEntity>,
+    currency: String,
+    hidden: Boolean,
+    today: LocalDate,
+    zone: ZoneId,
+    res: android.content.res.Resources,
+    recurring: Boolean = false,
+    compact: Boolean = false,
+    onEdit: (TransactionEntity) -> Unit,
+    onDelete: (TransactionEntity) -> Unit,
+    onToggleDone: ((TransactionEntity) -> Unit)? = null,
+    onRecurrence: ((TransactionEntity) -> Unit)? = null,
+    deleteOpensEditor: Boolean = false,
+    homeMeta: Boolean = false,
     tagOverride: String? = null,
+    splitIndex: SplitIndex = SplitIndex.EMPTY,
+    rowLookup: SplitDeletion.RowLookup = SplitDeletion.RowLookup.EMPTY,
+    onOpenSplit: ((UUID) -> Unit)? = null,
+    onMarkForReimbursement: ((TransactionEntity) -> Unit)? = null,
 ) {
     val c = Bt.colors
     var menu by remember { mutableStateOf(false) }
@@ -52,42 +77,105 @@ fun TransactionRow(
     val planned = !t.isDone
     val account = accountName(accounts, t.accountId)
     val category = categoryLabel(t.category, res)
-    // iOS: la Home mostra sempre «categoria · conto · data»; Movimenti «categoria · conto» (fatti) o «Fissa/categoria · data» (pianificati).
-    val meta = if (homeMeta) listOf(category, account, Fmt.dayMonth(date, today, res)).filter { it.isNotEmpty() }.joinToString(" · ")
-    else if (planned) "${if (t.isFixed) res.getString(R.string.fissa) else category} · ${Fmt.dayMonth(date, today, res)}"
-    else listOf(category, account).filter { it.isNotEmpty() }.joinToString(" · ")
+
+    val fmtMoney: (BigDecimal) -> String = { v ->
+        if (hidden) "•••• ${Fmt.currencySymbol(currency)}" else Fmt.currency(v, currency)
+    }
+    val splitPresentation = remember(t.id, splitIndex, hidden, currency) {
+        SplitRowPresentation.make(t.id, splitIndex, res, fmtMoney)
+    }
+    val txUuid = remember(t.id) { runCatching { UUID.fromString(t.id) }.getOrNull() }
+    val splitTargetId = remember(t.id, splitIndex, rowLookup) {
+        if (onOpenSplit != null) rowLookup.detailTarget(t.id, splitIndex) else null
+    }
+    val canMark = remember(t, splitIndex, onMarkForReimbursement) {
+        onMarkForReimbursement != null && (t.toSplitTxSnapshot()?.let { splitIndex.canMarkForReimbursement(it) } == true)
+    }
+
+    val meta = run {
+        val splitResult = txUuid?.let { splitIndex.splitResultForExpense(it) }
+        val reimbursementOutcome = txUuid?.let { splitIndex.reimbursementOutcome(it) }
+        when {
+            splitResult != null && splitResult.isValid -> when {
+                splitResult.status == SplitStatus.ARCHIVED -> res.getString(R.string.split_archived)
+                homeMeta -> category
+                t.isDone -> category
+                else -> "${if (t.isFixed) res.getString(R.string.fissa) else category} · ${Fmt.dayMonth(date, today, res)}"
+            }
+            reimbursementOutcome != null -> {
+                val excessPart = if (reimbursementOutcome.excess.signum() > 0) {
+                    res.getString(R.string.split_row_excess, fmtMoney(reimbursementOutcome.excess))
+                } else ""
+                listOf(account, excessPart).filter { it.isNotEmpty() }.joinToString(" · ")
+            }
+            homeMeta -> listOf(category, account, Fmt.dayMonth(date, today, res)).filter { it.isNotEmpty() }.joinToString(" · ")
+            planned -> "${if (t.isFixed) res.getString(R.string.fissa) else category} · ${Fmt.dayMonth(date, today, res)}"
+            else -> listOf(category, account).filter { it.isNotEmpty() }.joinToString(" · ")
+        }
+    }
+
     val canToggle = onToggleDone != null && SwipeRules.canToggleDone(t.isFixed, t.isDone, date > today)
-    val needsConfirm = (t.isTransfer && t.transferGroupId.isNotEmpty()) || deleteOpensEditor
+    val needsConfirm = (t.isTransfer && t.transferGroupId.isNotEmpty()) || deleteOpensEditor || rowLookup.requiresConfirmation(t.id)
+    val leadingSwipe = when {
+        canToggle -> if (planned) {
+            SwipeAction(stringResource(R.string.conferma), SfIcons.forName("checkmark.circle.fill"), c.accent, c.onAccent)
+        } else {
+            SwipeAction(stringResource(R.string.pianificato), SfIcons.forName("clock"), c.smoke, c.surface)
+        }
+        canMark -> SwipeAction(stringResource(R.string.split_mark_for_reimbursement), SfIcons.forName("person.2.fill"), c.planned, c.onAccent)
+        else -> null
+    }
+    val onLeadingSwipe: () -> Unit = {
+        when {
+            canToggle -> onToggleDone?.invoke(t)
+            canMark -> onMarkForReimbursement?.invoke(t)
+        }
+    }
+
     SwipeableRow(
         deleteAction = SwipeAction(stringResource(R.string.elimina), SfIcons.forName("trash"), c.danger, c.onAccent),
         onDelete = { onDelete(t); !needsConfirm },
-        toggleAction = if (canToggle) {
-            if (planned) SwipeAction(stringResource(R.string.conferma), SfIcons.forName("checkmark.circle.fill"), c.accent, c.onAccent)
-            else SwipeAction(stringResource(R.string.pianificato), SfIcons.forName("clock"), c.smoke, c.surface)
-        } else null,
-        onToggle = { onToggleDone?.invoke(t) },
+        toggleAction = leadingSwipe,
+        onToggle = onLeadingSwipe,
         modifier = Modifier.testTag(tagOverride ?: "txRow_${t.id}"),
     ) {
         Box {
             MovementRow(
-                title = t.name, meta = meta, amount = money(t.amountValue(), currency, hidden), kind = t.kind(), categoryName = t.category,
-                categoryIcon = OverduePlannedMovements.resolvedCategoryIcon(t), planned = planned, recurring = recurring, compact = compact,
-                onClick = { onEdit(t) }, onLongClick = { menu = true },
+                title = t.name,
+                meta = meta,
+                amount = money(t.amountValue(), currency, hidden),
+                kind = t.kind(),
+                categoryName = t.category,
+                categoryIcon = OverduePlannedMovements.resolvedCategoryIcon(t),
+                planned = planned,
+                recurring = recurring,
+                compact = compact,
+                splitPresentation = splitPresentation,
+                onClick = {
+                    if (splitTargetId != null && onOpenSplit != null) onOpenSplit(splitTargetId) else onEdit(t)
+                },
+                onLongClick = { menu = true },
                 modifier = Modifier.semantics {
                     contentDescription = "${t.name}, " + (if (planned) res.getString(R.string.pianificato) else res.getString(R.string.fatto))
-                    // Il menu a pressione lunga è come iOS (solo Ricorrenza/Elimina): le azioni dello swipe restano per TalkBack
                     customActions = buildList {
+                        if (splitTargetId != null) add(CustomAccessibilityAction(res.getString(R.string.modifica)) { onEdit(t); true })
                         if (canToggle) add(CustomAccessibilityAction(res.getString(if (planned) R.string.conferma else R.string.pianificato)) { onToggleDone?.invoke(t); true })
+                        if (canMark) add(CustomAccessibilityAction(res.getString(R.string.split_mark_for_reimbursement)) { onMarkForReimbursement?.invoke(t); true })
                         add(CustomAccessibilityAction(res.getString(R.string.elimina)) { onDelete(t); true })
                     }
                 },
             )
             DropdownMenu(menu, { menu = false }) {
-                // iOS: nella Home il menu ha «Modifica» e «Elimina»; in Movimenti solo «Ricorrenza»/«Elimina»
-                if (homeMeta) DropdownMenuItem(
+                if (homeMeta || (!t.isTransfer && !recurring)) DropdownMenuItem(
                     text = { Text(stringResource(R.string.modifica)) },
                     leadingIcon = { Icon(SfIcons.forName("pencil"), null, modifier = Modifier.size(18.dp)) },
                     onClick = { menu = false; onEdit(t) },
+                )
+                if (canMark) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.split_mark_for_reimbursement)) },
+                    leadingIcon = { Icon(SfIcons.forName("person.2.fill"), null, modifier = Modifier.size(18.dp)) },
+                    modifier = Modifier.testTag("btn_markForReimbursement"),
+                    onClick = { menu = false; onMarkForReimbursement?.invoke(t) },
                 )
                 if (recurring && onRecurrence != null) DropdownMenuItem(
                     text = { Text(stringResource(R.string.ricorrenza)) },

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.toData
+import com.bucktrail.android.data.toSnapshot
 import com.bucktrail.android.domain.AccountData
 import com.bucktrail.android.domain.AccountType
 import com.bucktrail.android.domain.Balance
@@ -136,13 +137,18 @@ fun AccountsScreen(
                         FitText(money(calc.future, currency, hidden), Typo.rowAmount, c.heroPlanned, Modifier.weight(1f), minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     }
                     if (calc.appliedCredits.compareTo(BigDecimal.ZERO) > 0) {
-                        Text(
-                            stringResource(R.string.di_cui_da_recuperare, money(calc.appliedCredits, currency, hidden)),
-                            style = Typo.caption,
-                            color = c.heroSecondary,
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 2.dp).testTag("accounts_openCredits"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(SfIcons.forName("person.2.fill"), null, tint = c.heroPlanned, modifier = Modifier.size(12.dp))
+                            Text(
+                                stringResource(R.string.di_cui_da_recuperare, money(calc.appliedCredits, currency, hidden)),
+                                style = Typo.caption.copy(fontFeatureSettings = "tnum"),
+                                color = c.heroPlanned,
+                            )
+                        }
                     }
                 }
             }
@@ -171,8 +177,23 @@ fun AccountsScreen(
 
     toDelete?.let { acc ->
         val count = calc.txCount[acc.id] ?: 0
+        val impact = remember(acc.id, ledger.transactions, ledger.splits, ledger.splitPayments) {
+            val accTxIds = ledger.transactions.asSequence()
+                .filter { it.accountId == acc.id }
+                .mapNotNull { runCatching { java.util.UUID.fromString(it.id) }.getOrNull() }
+                .toSet()
+            com.bucktrail.android.domain.SplitDeletion.accountDeletionImpact(
+                accountTransactionIds = accTxIds,
+                splits = ledger.splits.mapNotNull { it.toSnapshot() },
+                payments = ledger.splitPayments.mapNotNull { it.toSnapshot() },
+            )
+        }
+        val impactMessage = if (impact.hasSplitImpact) {
+            stringResource(R.string.split_account_delete_impact, impact.splitExpenseCount, impact.reimbursementCount)
+        } else null
         BtAlert(
-            title = stringResource(R.string.eliminare, acc.name), message = null,
+            title = stringResource(R.string.eliminare, acc.name),
+            message = impactMessage,
             confirm = when { count == 0 -> stringResource(R.string.elimina); count == 1 -> stringResource(R.string.elimina_con_1_movimento); else -> stringResource(R.string.elimina_con_n_movimenti, count) },
             onConfirm = { toDelete = null; actions.onDelete(acc) }, onDismiss = { toDelete = null }, dismissLabel = stringResource(R.string.annulla),
             modifier = Modifier.testTag("alert_deleteAccount"),
@@ -264,7 +285,7 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
             DropdownMenu(menu, { menu = false }) {
                 if (archivedRow) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.ripristina)) }, leadingIcon = { Icon(SfIcons.forName("arrow.uturn.left"), null, modifier = Modifier.size(18.dp)) }, modifier = Modifier.testTag("account_restore"), onClick = { menu = false; ctx.actions.onArchive(account, false) })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.elimina_definitivamente), color = c.danger) }, leadingIcon = { Icon(SfIcons.forName("trash"), null, tint = c.danger, modifier = Modifier.size(18.dp)) }, onClick = { menu = false; ctx.actions.onDelete(account) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.elimina_definitivamente), color = c.danger) }, leadingIcon = { Icon(SfIcons.forName("trash"), null, tint = c.danger, modifier = Modifier.size(18.dp)) }, onClick = { menu = false; ctx.requestDelete(account) })
                 } else {
                     DropdownMenuItem(text = { Text(stringResource(R.string.modifica)) }, leadingIcon = { Icon(SfIcons.forName("pencil"), null, modifier = Modifier.size(18.dp)) }, modifier = Modifier.testTag("account_edit"), onClick = { menu = false; ctx.actions.onEdit(account) })
                     DropdownMenuItem(
