@@ -77,7 +77,7 @@ struct PDFReportGenerator {
                 let fmt = UIGraphicsPDFRendererFormat()
                 fmt.documentInfo = [
                     kCGPDFContextTitle as String:   monthYearFmt.string(from: month).capitalized,
-                    kCGPDFContextCreator as String: "MoneyTracker"
+                    kCGPDFContextCreator as String: "Bucktrail"
                 ]
                 return fmt
             }()

@@ -122,6 +122,28 @@ def chiave(rel: Path) -> tuple[str, str]:
     return "", "/".join(parti)
 
 
+def file_da_url(radice: Path, href: str) -> Path | None:
+    """File locale indicato da un link hreflang (https://dominio/en → en.html o en/index.html)."""
+    percorso = re.sub(r"^[a-z]+://[^/]+", "", href.strip()).split("#")[0].split("?")[0].strip("/")
+    if not percorso:
+        candidati = [radice / "index.html"]
+    elif percorso.endswith(".html"):
+        candidati = [radice / percorso]
+    else:
+        candidati = [radice / f"{percorso}.html", radice / percorso / "index.html"]
+    return next((c for c in candidati if c.is_file()), None)
+
+
+def chiave_hreflang(radice: Path, pag: Pagina) -> str | None:
+    """Pagine con nomi diversi per lingua (chi-siamo.html ↔ about.html): le abbina il link hreflang
+    x-default (o, in mancanza, il primo in ordine alfabetico) che tutte le versioni dichiarano."""
+    if not pag.hreflang:
+        return None
+    href = pag.hreflang.get("x-default") or pag.hreflang[sorted(pag.hreflang)[0]]
+    f = file_da_url(radice, href)
+    return "/".join(f.relative_to(radice).parts) if f else None
+
+
 def main() -> int:
     argomenti = [a for a in sys.argv[1:] if not a.startswith("--")]
     radice = Path(argomenti[0] if argomenti else ".").resolve()
@@ -132,6 +154,7 @@ def main() -> int:
 
     pagine: dict[str, dict[str, Pagina]] = {}
     lingue_radice: Counter[str] = Counter()  # lingua delle pagine fuori dalle cartelle di lingua = principale
+    predefinite: Counter[str] = Counter()  # lingua delle pagine indicate come x-default dagli hreflang
     for f in sorted(radice.rglob("*.html")):
         rel = f.relative_to(radice)
         if any(x in IGNORA for x in rel.parts) or rel.name == "404.html":
@@ -141,6 +164,9 @@ def main() -> int:
         lingua = lingua_cartella or pag.lang or "?"
         if not lingua_cartella:
             lingue_radice[lingua] += 1
+            base = chiave_hreflang(radice, pag) or base
+            if base == "/".join(rel.parts):
+                predefinite[lingua] += 1
         pagine.setdefault(base, {})[lingua] = pag
 
     for tradotta, principale_alias in ALIAS_COPPIE.items():
@@ -161,7 +187,7 @@ def main() -> int:
             print("## Lingue\n\nℹ️ Sito in una sola lingua: controllo non applicabile.")
         return 0
 
-    principale = (lingue_radice or lingue).most_common(1)[0][0]
+    principale = (predefinite or lingue_radice or lingue).most_common(1)[0][0]
     for base, gruppo in sorted(pagine.items()):
         if principale not in gruppo:
             avvisi.append(f"`{base}`: esiste solo in {', '.join(gruppo)} (manca in {principale})")

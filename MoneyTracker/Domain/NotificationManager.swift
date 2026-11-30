@@ -262,7 +262,7 @@ final class SystemNotificationManager: NotificationScheduling {
 
         let content   = UNMutableNotificationContent()
         content.title = NSLocalizedString("Il tuo report mensile è pronto", comment: "Monthly report title")
-        content.body  = NSLocalizedString("Apri MoneyTracker per generare e condividere il PDF del mese scorso.", comment: "Monthly report body")
+        content.body  = NSLocalizedString("Apri Bucktrail per generare e condividere il PDF del mese scorso.", comment: "Monthly report body")
         content.sound = .default
 
         var comps     = DateComponents()

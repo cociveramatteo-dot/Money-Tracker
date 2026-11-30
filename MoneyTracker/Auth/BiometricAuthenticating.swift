@@ -27,7 +27,7 @@ struct LAContextAuthenticator: BiometricAuthenticating {
         // .deviceOwnerAuthentication (non solo biometrics): fa fallback automatico al
         // passcode del dispositivo se Face ID/Touch ID non è disponibile o fallisce
         // troppe volte — evita di bloccare fuori l'utente senza via d'uscita.
-        let reason = String(localized: "Sblocca MoneyTracker per vedere i tuoi dati finanziari")
+        let reason = String(localized: "Sblocca Bucktrail per vedere i tuoi dati finanziari")
         do {
             return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
         } catch {
