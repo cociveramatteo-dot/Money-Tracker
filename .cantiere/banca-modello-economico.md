@@ -1,7 +1,7 @@
 # Collegamento bancario: modello economico e decisioni (S-60 / S-61)
 
 > Scritto il 2026-11-25 dal capocantiere (Claude Code · Sonnet 5.5) dopo la conversazione con Matteo. Integra `.cantiere/progetto-banca.md` (§12.2 Costi) e NON lo sostituisce.
-> **Stato (2026-11-27): arrivata l'offerta di Enable Banking (§4, «Risposta»): canone 900–1.500 €/mese, troppo alto. In attesa di risposta a una controproposta e del preventivo Salt Edge.** Nessun codice scritto per S-60/S-61.
+> **Stato (2026-11-30): Enable Banking 900–1.500 €/mese (troppo alto, controproposta senza risposta). Salt Edge NO: solo aziende registrate, minimo 1.000 €/mese, contratto 3 anni. Possibile programma self-service Salt Edge nel Q1 2027 (canone basso + costo per connessione): chiesto di essere avvisati. Collegamento bancario fermo, dopo il lancio.** Nessun codice scritto per S-60/S-61.
 
 ## 1. Sintesi in dieci righe
 1. L'app resta **4,99 € una volta sola**, senza pubblicità e senza abbonamento. Il collegamento bancario è **facoltativo e separato**.
@@ -51,6 +51,12 @@ Verificato il 2026-11-25 su `enablebanking.com/docs/faq/` e `/knowledge-base`:
 - **Senza risposta:** persona senza P.IVA, Banca d'Italia, ruolo GDPR/DPA, copertura Revolut/PayPal/Trade Republic/Fineco/N26/Hype, elenco sessioni.
 - **Conti (capocantiere):** solo il canone del 1° anno = 10.800 €. Pareggio sul solo canone: ≈ 520 abbonati a 2,49 €/mese (netto 1,73 €) o ≈ 215 a 5,99 € (netto 4,17 €); dal 3° anno ≈ 870 / 360. Con «qualche centinaio di conti» il costo vero è ≈ 3 € per conto al mese. **Così non sta in piedi.**
 - **Prossimi passi (2026-11-27):** risposta a Enable Banking chiedendo un pay-as-you-go senza canone + domande aperte; richiesta preventivo a Salt Edge (modulo saltedge.com/contact_sales o sales@saltedge.com). Collegamento bancario fermo finché un'offerta non regge.
+
+### Risposta di Salt Edge (2026-11-30)
+- **Solo persone giuridiche** (aziende/organizzazioni registrate), non sviluppatori individuali. Per il Partner Program (sotto la loro licenza AISP, solo su invito) chiedono: ragione sociale registrata, sito con privacy policy, URL dell'app.
+- **Prezzo:** niente pay-as-you-go. Canone di licenza mensile + setup una tantum + manutenzione mensile (SLA) + costo per connessione attiva a scaglioni. **Minimo 1.000 €/mese**, cresce con paesi/banche/complessità. **Contratto minimo 3 anni** (≥ 36.000 €).
+- **Novità:** programma **self-service** per chi collega pochi conti (canone fisso più basso + prezzo per connessione), previsto **Q1 2027**; offrono di avvisare con accesso anticipato.
+- **Valutazione capocantiere:** peggio di Enable Banking (soglia più alta, vincolo 3 anni, serve un'azienda). Unica strada interessante: il self-service 2027. Le domande 3–7 (unità di fatturazione, Banca d'Italia, GDPR, copertura, consenso) restano senza risposta.
 
 ### Le quattro banche di Matteo (UniCredit, PayPal, Revolut, Trade Republic)
 | Conto | Cosa risulta (changelog di Enable Banking) | Certezza |
