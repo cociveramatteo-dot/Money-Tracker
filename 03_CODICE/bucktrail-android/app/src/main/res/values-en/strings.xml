@@ -620,6 +620,7 @@
     <string name="import_replace_confirm_count">Items that will be deleted: %1$d. We\'ll make a safety backup first.</string>
     <string name="import_replace_confirm_cloud" formatted="false">The replacement also applies to the cloud and your other devices.</string>
     <string name="import_banner_nothing" formatted="false">Nothing to import: everything was already there.</string>
+    <string name="import_banner_no_undo" formatted="false">Import done, but the undo data couldn\'t be saved: this import can\'t be undone.</string>
     <string name="import_warn_legacy" formatted="false">File from an earlier version: recurrences, account colors and transfer links may be incomplete.</string>
     <string name="import_warn_future_features" formatted="false">Some data from newer features won\'t be imported.</string>
     <string name="import_warn_attachments" formatted="false">Attachments aren\'t included in the file.</string>

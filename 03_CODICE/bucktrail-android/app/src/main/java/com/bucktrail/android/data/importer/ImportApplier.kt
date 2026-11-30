@@ -395,6 +395,7 @@ private data class StoreMutationOutcome(
     val previousBudgets: List<ImportJournal.BudgetRecord>,
     val previousGoals: List<ImportJournal.GoalRecord>,
     val importedTransactions: List<ImportJournal.TransactionRecord>,
+    val createdTransactionDigests: List<String>,
     val dirtyTransactionIds: Set<String>,
     val deletedAccountIds: Set<String>,
     val postSnapshot: Snapshot,
@@ -433,7 +434,7 @@ class ImportApplier(
     /** Caso 25: controlla se l'annullamento è disponibile e quanti movimenti importati sono stati modificati. */
     suspend fun inspectUndo(now: Instant = Instant.now()): ImportUndoPreview? {
         val journal = withContext(ioDispatcher) { storage.loadActiveJournal(now) } ?: return null
-        val modifiedCount = countModifiedTransactions(journal.importedTransactions)
+        val modifiedCount = countModifiedTransactions(journal)
         return ImportUndoPreview(
             journal = journal,
             modifiedImportedTransactionsCount = modifiedCount,
@@ -505,7 +506,7 @@ class ImportApplier(
 
                 // Caso 28: diario scritto SOLO dopo che la transazione Room è riuscita.
                 val journal = ImportJournal(
-                    version = 1,
+                    version = ImportJournal.CURRENT_VERSION,
                     id = UUID.randomUUID(),
                     mode = plan.mode,
                     appliedAt = now,
@@ -525,14 +526,21 @@ class ImportApplier(
                     previousBudgets = outcome.previousBudgets,
                     previousGoals = outcome.previousGoals,
                     importedTransactions = outcome.importedTransactions,
+                    createdTransactionDigests = outcome.createdTransactionDigests,
                 )
 
+                // Il DB è già salvato: un errore sul diario non annulla l'import, ma l'utente deve saperlo
+                // (ImportApplyResult.journal == null → avviso «importazione fatta, ma non si può annullare»).
+                // Solo Exception: un Error (es. memoria esaurita) non si nasconde.
                 val savedJournal: ImportJournal? = try {
                     withContext(ioDispatcher) { storage.writeJournal(journal) }
                     journal
-                } catch (_: Throwable) {
-                    // Il DB è già salvato: non fallire l'import per un errore secondario sul diario.
-                    logger.warning("ImportApplier: journal write failed after commit")
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    logger.warning("ImportApplier: journal write failed after commit, undo unavailable")
+                    // Il diario dell'import precedente non descrive più lo stato attuale: annullarlo ora sarebbe sbagliato.
+                    withContext(ioDispatcher) { storage.clearJournal() }
                     null
                 }
 
@@ -618,7 +626,8 @@ class ImportApplier(
                             ImportReader.readAsync(backupData, zone = zone, maxBytes = Int.MAX_VALUE)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
-                        } catch (_: Throwable) {
+                        } catch (_: Exception) {
+                            // S-71s2: solo Exception; un Error (es. memoria esaurita) non diventa «copia mancante».
                             throw ImportApplyError.BackupMissing
                         }
 
@@ -647,7 +656,8 @@ class ImportApplier(
                             }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
-                        } catch (_: Throwable) {
+                        } catch (_: Exception) {
+                            // S-71s2: solo Exception; un Error (es. memoria esaurita) non diventa «copia mancante».
                             throw ImportApplyError.BackupMissing
                         }
 
@@ -769,6 +779,7 @@ class ImportApplier(
                 val previousGoals = mutableListOf<ImportJournal.GoalRecord>()
 
                 val importedTransactions = mutableListOf<ImportJournal.TransactionRecord>()
+                val createdTransactionDigests = mutableListOf<String>()
                 val dirtyTransactionIds = LinkedHashSet<String>()
                 val deletedAccountIds = LinkedHashSet<String>()
 
@@ -934,7 +945,7 @@ class ImportApplier(
                         transactionsById[key] = created
                         transactionsToUpsert[key] = created
                         createdTransactionIds += snap.id
-                        importedTransactions += ImportJournal.TransactionRecord(transactionSnapshot(created, accountsById))
+                        createdTransactionDigests += ImportJournal.transactionDigest(transactionSnapshot(created, accountsById))
                         dirtyTransactionIds += key
                         createdTransactions += 1
                     }
@@ -956,7 +967,7 @@ class ImportApplier(
                         transactionsById[key] = created
                         transactionsToUpsert[key] = created
                         createdTransactionIds += snap.id
-                        importedTransactions += ImportJournal.TransactionRecord(transactionSnapshot(created, accountsById))
+                        createdTransactionDigests += ImportJournal.transactionDigest(transactionSnapshot(created, accountsById))
                         dirtyTransactionIds += key
                         createdTransactions += 1
                     }
@@ -1179,6 +1190,7 @@ class ImportApplier(
                     previousBudgets = previousBudgets,
                     previousGoals = previousGoals,
                     importedTransactions = importedTransactions,
+                    createdTransactionDigests = createdTransactionDigests,
                     dirtyTransactionIds = dirtyTransactionIds,
                     deletedAccountIds = deletedAccountIds,
                     postSnapshot = postSnapshot,
@@ -1448,6 +1460,7 @@ class ImportApplier(
                     previousBudgets = emptyList(),
                     previousGoals = emptyList(),
                     importedTransactions = emptyList(),
+                    createdTransactionDigests = emptyList(),
                     dirtyTransactionIds = dirtyTransactionIds,
                     deletedAccountIds = deletedAccountIds,
                     postSnapshot = postSnapshot,
@@ -1461,8 +1474,13 @@ class ImportApplier(
 
     // MARK: Private Helpers
 
-    private suspend fun countModifiedTransactions(records: List<ImportJournal.TransactionRecord>): Int {
-        if (records.isEmpty()) return 0
+    private suspend fun countModifiedTransactions(journal: ImportJournal): Int {
+        val records = journal.importedTransactions
+        // Le impronte valgono solo se allineate agli id dei creati (diario versione 2).
+        val digests = journal.createdTransactionDigests
+            .takeIf { it.size == journal.createdTransactionIds.size }
+            .orEmpty()
+        if (records.isEmpty() && digests.isEmpty()) return 0
         val raw = store.readSnapshot()
         val accountsById = raw.accounts.associateBy { it.id.lowercase() }
         val currentById = HashMap<UUID, ImportTransactionSnapshot>()
@@ -1477,18 +1495,30 @@ class ImportApplier(
                 modified += 1
             }
         }
+        digests.forEachIndexed { index, digest ->
+            val current = currentById[journal.createdTransactionIds[index]] ?: return@forEachIndexed
+            if (ImportJournal.transactionDigest(current) != digest) {
+                modified += 1
+            }
+        }
         return modified
     }
 
+    /**
+     * I7 & caso 27 (S-71s2): backup v2 identico a [JsonExport.buildV2], scritto un pezzo alla volta nel file
+     * temporaneo fuori dal main thread, senza costruire in memoria tutto il testo.
+     * Solo Exception diventa [ImportApplyError.BackupWriteFailed]: un Error (es. memoria esaurita) non si nasconde.
+     */
     private suspend fun writeAutomaticBackupOffMain(
         raw: ImportRawStoreSnapshot,
         userEmail: String?,
         currencyCode: String,
         now: Instant,
-    ): String {
-        val backupBytes = withContext(computeDispatcher) {
-            try {
-                JsonExport.buildV2(
+    ): String = withContext(ioDispatcher) {
+        try {
+            storage.writeAutomaticBackup(now = now, estimatedBytes = estimatedBackupBytes(raw)) { out ->
+                JsonExport.writeV2(
+                    out = out,
                     accounts = raw.accounts,
                     transactions = raw.transactions,
                     budgets = raw.budgets,
@@ -1498,16 +1528,28 @@ class ImportApplier(
                     exportedAt = now,
                     userEmail = userEmail,
                     currencyCode = currencyCode,
-                ).toByteArray(Charsets.UTF_8)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                throw ImportApplyError.BackupWriteFailed
+                )
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: ImportApplyError) {
+            throw error
+        } catch (_: Exception) {
+            throw ImportApplyError.BackupWriteFailed
         }
-        return withContext(ioDispatcher) {
-            storage.writeAutomaticBackup(data = backupBytes, now = now)
+    }
+
+    /** Stima per eccesso della dimensione del backup (solo per il controllo dello spazio libero, caso 27). */
+    private fun estimatedBackupBytes(raw: ImportRawStoreSnapshot): Long {
+        var bytes = BACKUP_FIXED_BYTES
+        for (tx in raw.transactions) {
+            bytes += BACKUP_BYTES_PER_ROW + UTF8_MAX_BYTES_PER_CHAR *
+                (tx.name.length + tx.notes.length + tx.category.length + tx.categoryIcon.length).toLong()
         }
+        val otherRows = raw.accounts.size + raw.budgets.size + raw.goals.size + raw.categories.size + raw.recurringRules.size
+        bytes += otherRows.toLong() * BACKUP_BYTES_PER_ROW
+        for (rule in raw.recurringRules) bytes += UTF8_MAX_BYTES_PER_CHAR * (rule.exceptionsJson.length + rule.notes.length).toLong()
+        return bytes
     }
 
     private suspend fun waitForSyncToFinishIfNeeded() {
@@ -1525,6 +1567,11 @@ class ImportApplier(
     }
 
     companion object {
+        /** Parte fissa e byte per riga del backup v2 indentato, testi esclusi (misurati: ~570 byte per movimento con testi brevi). */
+        private const val BACKUP_FIXED_BYTES = 4_096L
+        private const val BACKUP_BYTES_PER_ROW = 640L
+        private const val UTF8_MAX_BYTES_PER_CHAR = 3L
+
         private val defaultCategoryNormalizedNames: Set<String> =
             Categories.defaults.map { ImportTextNormalizer.normalizeKey(it.name) }.toSet()
 

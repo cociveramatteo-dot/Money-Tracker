@@ -619,6 +619,7 @@
     <string name="import_replace_confirm_count">削除される項目：%1$d。先に安全のためのバックアップを作成します。</string>
     <string name="import_replace_confirm_cloud" formatted="false">置き換えはクラウドとほかのデバイスにも反映されます。</string>
     <string name="import_banner_nothing" formatted="false">インポートするものはありません。すべて登録済みでした。</string>
+    <string name="import_banner_no_undo" formatted="false">インポートは完了しましたが、取り消し用のデータを保存できませんでした。このインポートは取り消せません。</string>
     <string name="import_warn_legacy" formatted="false">以前のバージョンのファイルです。繰り返し、口座の色、振替のつながりが不完全な場合があります。</string>
     <string name="import_warn_future_features" formatted="false">新しい機能の一部のデータはインポートされません。</string>
     <string name="import_warn_attachments" formatted="false">添付ファイルはファイルに含まれていません。</string>

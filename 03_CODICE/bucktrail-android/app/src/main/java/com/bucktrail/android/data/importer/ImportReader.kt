@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.nio.ByteBuffer
+import java.nio.CharBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import java.time.DateTimeException
@@ -68,19 +69,49 @@ object ImportReader {
 
         val hasBom = data.size >= 3 && data[0] == 0xEF.toByte() && data[1] == 0xBB.toByte() && data[2] == 0xBF.toByte()
         val clean = if (hasBom) data.copyOfRange(3, data.size) else data
-        val text = decodeUtf8(clean) ?: throw ImportReadError.UnreadableEncoding
-
-        val trimmed = text.trimSwift()
-        if (trimmed.isEmpty()) throw ImportReadError.EmptyFile
-
-        val first = trimmed.first()
+        // S-71s2: UTF-8 controllato a blocchi; il testo intero si crea solo per il CSV (il JSON si legge dai byte),
+        // così un backup grande nell'Annulla non occupa in memoria anche due copie del testo.
+        val first = firstNonWhitespaceUtf8(clean) ?: throw ImportReadError.EmptyFile
         return if (first == '{' || first == '[') {
             val root = ExactJsonParser.parse(clean).objectValue ?: throw ImportReadError.UnrecognizedFormat
             readJson(root)
         } else {
+            val text = decodeUtf8(clean) ?: throw ImportReadError.UnreadableEncoding
             readCsv(text, zone)
         }
     }
+
+    /**
+     * Primo carattere non spazio (stesso criterio di [trimSwift]) o null se il testo è vuoto o solo spazi.
+     * Controlla tutto il file come UTF-8 valido senza tenerlo in memoria come testo.
+     */
+    private fun firstNonWhitespaceUtf8(bytes: ByteArray): Char? {
+        val decoder = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+        val input = ByteBuffer.wrap(bytes)
+        val chunk = CharBuffer.allocate(UTF8_SCAN_CHUNK_CHARS)
+        var first: Char? = null
+        fun takeFirst() {
+            chunk.flip()
+            while (first == null && chunk.hasRemaining()) {
+                val ch = chunk.get()
+                if (!ch.isWhitespace()) first = ch
+            }
+            chunk.clear()
+        }
+        while (true) {
+            val result = decoder.decode(input, chunk, true)
+            if (result.isError) throw ImportReadError.UnreadableEncoding
+            takeFirst()
+            if (result.isUnderflow) break
+        }
+        if (decoder.flush(chunk).isError) throw ImportReadError.UnreadableEncoding
+        takeFirst()
+        return first
+    }
+
+    private const val UTF8_SCAN_CHUNK_CHARS = 64 * 1024
 
     private fun decodeUtf8(bytes: ByteArray): String? = try {
         Charsets.UTF_8.newDecoder()

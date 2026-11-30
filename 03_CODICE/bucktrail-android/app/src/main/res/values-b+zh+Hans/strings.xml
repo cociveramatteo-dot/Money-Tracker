@@ -619,6 +619,7 @@
     <string name="import_replace_confirm_count">将被删除的项目：%1$d。我们会先创建安全备份。</string>
     <string name="import_replace_confirm_cloud" formatted="false">替换也会应用到云端和你的其他设备。</string>
     <string name="import_banner_nothing" formatted="false">没有可导入的内容：所有数据均已存在。</string>
+    <string name="import_banner_no_undo" formatted="false">导入已完成，但无法保存撤销所需的数据：此次导入无法撤销。</string>
     <string name="import_warn_legacy" formatted="false">来自旧版本的文件：重复计划、账户颜色和转账关联可能不完整。</string>
     <string name="import_warn_future_features" formatted="false">部分新功能的数据不会被导入。</string>
     <string name="import_warn_attachments" formatted="false">文件中不包含附件。</string>

@@ -35,6 +35,25 @@ object JsonExport {
         accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2 = true,
     )
 
+    /**
+     * Stesso testo di [buildV2], scritto un pezzo alla volta su [out]: i movimenti vengono convertiti uno per volta,
+     * così un backup di centinaia di migliaia di movimenti non deve stare tutto in memoria (S-71s2).
+     */
+    fun writeV2(
+        out: Appendable,
+        accounts: List<AccountEntity>,
+        transactions: List<TransactionEntity>,
+        budgets: List<BudgetEntity>,
+        goals: List<GoalEntity>,
+        categories: List<CategoryEntity>,
+        recurringRules: List<RecurringRuleEntity>,
+        exportedAt: Instant,
+        userEmail: String?,
+        currencyCode: String,
+    ) = serializeTo(
+        out, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2 = true,
+    )
+
     private fun serialize(
         accounts: List<AccountEntity>,
         transactions: List<TransactionEntity>,
@@ -47,6 +66,44 @@ object JsonExport {
         currencyCode: String?,
         includeV2: Boolean,
     ): String {
+        // Prima si conta la lunghezza, poi si scrive in un buffer della misura esatta: con molti movimenti
+        // evita le copie del buffer che cresce (fino a 2-3 volte la memoria del testo finale).
+        val counter = CharCounter()
+        serializeTo(counter, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2)
+        val out = StringBuilder(counter.count)
+        serializeTo(out, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2)
+        return out.toString()
+    }
+
+    /** Conta i caratteri scritti senza conservarli. */
+    private class CharCounter : Appendable {
+        var count = 0
+            private set
+
+        override fun append(csq: CharSequence?): Appendable = apply { count = Math.addExact(count, (csq ?: "null").length) }
+        override fun append(csq: CharSequence?, start: Int, end: Int): Appendable = apply { count = Math.addExact(count, end - start) }
+        override fun append(c: Char): Appendable = apply { count = Math.addExact(count, 1) }
+    }
+
+    /** Lista di sola lettura che converte ogni elemento solo quando viene letto (nessuna copia di tutta la lista). */
+    private fun <T, R> List<T>.lazyMap(transform: (T) -> R): List<R> = object : AbstractList<R>() {
+        override val size: Int get() = this@lazyMap.size
+        override fun get(index: Int): R = transform(this@lazyMap[index])
+    }
+
+    private fun serializeTo(
+        out: Appendable,
+        accounts: List<AccountEntity>,
+        transactions: List<TransactionEntity>,
+        budgets: List<BudgetEntity>,
+        goals: List<GoalEntity>,
+        categories: List<CategoryEntity>,
+        recurringRules: List<RecurringRuleEntity>,
+        exportedAt: Instant,
+        userEmail: String?,
+        currencyCode: String?,
+        includeV2: Boolean,
+    ) {
         val orderedAccounts = if (includeV2) {
             accounts.sortedWith(compareBy<AccountEntity> { it.createdAt }.thenBy { it.id })
         } else {
@@ -69,7 +126,7 @@ object JsonExport {
                 }
                 fields.dropNull()
             },
-            "transactions" to transactions.map { transaction ->
+            "transactions" to transactions.lazyMap { transaction ->
                 val fields = mutableMapOf<String, Any?>(
                     "id" to id(transaction.id), "name" to transaction.name, "type" to transaction.type,
                     "category" to transaction.category, "notes" to transaction.notes,
@@ -136,6 +193,6 @@ object JsonExport {
                 ).dropNull()
             }
         }
-        return PrettyJson.write(root.dropNull())
+        PrettyJson.writeTo(out, root.dropNull())
     }
 }
