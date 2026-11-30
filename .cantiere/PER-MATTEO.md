@@ -13,23 +13,13 @@ L'import è pronto: Commissione 10/10, tutti i test verdi. Serve una prova tua s
 
 ### ✅ Decisioni dalla notte 2026-11-30 — risposte il 30/11 10:50 («tutto come consigliato»), registrate in DECISIONI.md
 
-### ▶️ Lancia Antigravity per S-80p + S-80n1 (traduzioni spese divise + pulizia stringhe Android, ~2–3 h)
-📍 Terminale, nuova scheda (o la stessa di prima, dopo aver chiuso agy). ▶️ Incolla:
-```
-cd /Users/matteo/Desktop/APP/MoneyTracker-s80p1 && agy --dangerously-skip-permissions -i "$(cat .cantiere/tmp/prompt-s80p1.md)"
-```
-↩️ Quando finisce, incolla il suo cartellino al capocantiere.
+### ▶️ S-83t · Testi veri delle notifiche della banca (man mano, quando capitano)
+L'automazione di Comandi è già pronta sul tuo iPhone (app UniCredit, azione «Mostra avviso»).
+1. 📍 Il tuo iPhone. ▶️ Alla prossima **spesa con carta** e al prossimo **prelievo** UniCredit fai uno screenshot dell'avviso di Comandi (copri le cifre della carta). ↩️ Mandalo al capocantiere.
+2. 📍 Amici/parenti con altre banche (Intesa, Poste, Fineco, BPER, Hype, Satispay, PayPal, Trade Republic, BNL, ING…). ▶️ Chiedi uno screenshot della notifica push di un pagamento con carta e di un bonifico (cifre coperte). ↩️ Mandali al capocantiere.
+Quando ci sono abbastanza testi, l'architetto prepara il progetto S-83p.
 
-### BANCA · modello economico — cosa resta a te (tutto spiegato in `.cantiere/banca-modello-economico.md`, copia su Drive `02_RISORSE/lavorate/banca-modello-economico-2026-11-25.md`)
-1. ✅ Fatto 2026-11-25: nessun account Apple Developer ancora (si sceglie «Individual» all'iscrizione, dopo il gate del 6/12; la banca resta in coda e si chiede ad Apple prima di costruirla). Dettagli nel §10 del documento.
-2. 📍 La tua casella email. ▶️ Invia a info@enablebanking.com la mail del §9 del documento (oggetto e corpo già pronti; cambia la stima del volume se vuoi). ↩️ Incollami la risposta: con costo per conto e fattura minima rifaccio le tabelle e fissiamo i prezzi.
-3. 📍 Un avvocato o commercialista. ▶️ Le 4 domande del §8 (Banca d'Italia, GDPR, P.IVA per vendere via store, P.IVA per essere cliente di Enable Banking). ↩️ La risposta in poche righe.
-
-### BANCA · S-60t — tre verifiche prima del collegamento bancario (si può fare quando vuoi, non blocca il lavoro dell'IA)
-1. 📍 Browser → developer.apple.com/account → «Membership details». ▶️ Guarda il tipo di account. ↩️ «Individual» o «Organization» (le app finanziarie di account individuali rischiano il rifiuto: linea guida 5.1.1(ix)).
-2. 📍 Email a info@enablebanking.com. ▶️ Incolla il messaggio in inglese del §11.4 S-60t di `.cantiere/progetto-banca.md` (te lo copio io se vuoi). ↩️ Incollami la risposta.
-3. 📍 Un avvocato o consulente fintech/privacy. ▶️ La domanda della riga L2 del §9 dello stesso file (registrazione presso Banca d'Italia) e il registro dei trattamenti. ↩️ La risposta in 3 righe.
-
+### ~~BANCA · Enable Banking / S-60t~~ — superato il 30/11: PSD2 troppo caro (Enable Banking 900–1500 €/mese, Salt Edge solo aziende). Strada scelta: S-83 notifiche. Le verifiche Enable Banking non servono più.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.
