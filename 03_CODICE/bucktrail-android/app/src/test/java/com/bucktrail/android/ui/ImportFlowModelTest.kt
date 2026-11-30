@@ -497,5 +497,9 @@ class ImportFlowModelTest {
             "File in $fileCurrency, l'app usa $currentCurrency: nessuna conversione."
         override fun warnAmbiguousAccount(name: String) = "Più conti si chiamano «$name»: i movimenti vanno al primo."
         override fun warnOrphanTransfer(name: String) = "Trasferimento «$name» incompleto: importato come movimento singolo."
+        override fun warnSplitsSkipped(count: Int) = "Spese divise non importate: $count. La spesa non c'è, è già divisa o è collegata a un'altra spesa."
+        override fun warnSplitPaymentsSkipped(count: Int) = "Incassi non importati: $count. Manca la spesa divisa o il movimento del rimborso."
+        override fun warnSplitsRemoved(count: Int) = "Spese divise che verranno rimosse: $count. Non sono nel file."
+        override fun undoSplitsRemoved(count: Int) = "Spese divise che verranno rimosse: $count."
     }
 }

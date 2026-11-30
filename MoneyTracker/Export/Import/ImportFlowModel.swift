@@ -492,6 +492,9 @@ final class ImportFlowModel {
                     preview.modifiedImportedTransactionsCount
                 ))
             }
+            if preview.removedSplitsCount > 0 {
+                parts.append(String(format: L("Spese divise che verranno rimosse: %lld."), preview.removedSplitsCount))
+            }
             parts.append(L("I movimenti creati dopo su un conto importato resteranno senza conto."))
         case .replace:
             parts.append(String(format: L("I dati torneranno com'erano prima dell'importazione del %@."), date))
@@ -531,6 +534,8 @@ final class ImportFlowModel {
         case .recurringRule: entity = L("Ricorrenza")
         case .budget: entity = L("Budget")
         case .goal: entity = L("Obiettivo")
+        case .split: entity = L("Spesa divisa")
+        case .splitPayment: entity = L("Incasso")
         }
         let reason: String
         switch row.reason {
@@ -565,6 +570,12 @@ final class ImportFlowModel {
             return String(format: L("Più conti si chiamano «%@»: i movimenti vanno al primo."), name)
         case let .orphanTransferLeg(_, name):
             return String(format: L("Trasferimento «%@» incompleto: importato come movimento singolo."), name)
+        case let .splitsSkipped(count):
+            return String(format: L("Spese divise non importate: %lld. La spesa non c'è, è già divisa o è collegata a un'altra spesa."), count)
+        case let .splitPaymentsSkipped(count):
+            return String(format: L("Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso."), count)
+        case let .splitsWillBeRemoved(count):
+            return String(format: L("Spese divise che verranno rimosse: %lld. Non sono nel file."), count)
         }
     }
 

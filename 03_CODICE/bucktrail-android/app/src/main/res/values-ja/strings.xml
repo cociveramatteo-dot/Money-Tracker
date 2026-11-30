@@ -866,4 +866,13 @@
     <plurals name="import_undo_modified_tx">
         <item quantity="other">インポートした取引のうち%1$d件が編集されていますが、それらも削除されます。</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">割り勘の支出</string>
+    <string name="import_entity_split_payment">受取</string>
+    <string name="import_count_splits">割り勘の支出</string>
+    <string name="import_count_split_payments">受取</string>
+    <string name="import_warning_splits_skipped">インポートされなかった割り勘の支出：%1$d。支出が存在しないか、すでに割り勘済みか、別の支出に紐づいています。</string>
+    <string name="import_warning_split_payments_skipped">インポートされなかった受取：%1$d。割り勘の支出または返金の取引がありません。</string>
+    <string name="import_warning_splits_removed">削除される割り勘の支出：%1$d。ファイルに含まれていません。</string>
+    <string name="import_undo_splits_removed">削除される割り勘の支出：%1$d。</string>
 </resources>

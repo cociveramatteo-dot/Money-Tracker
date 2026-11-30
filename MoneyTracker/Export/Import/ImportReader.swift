@@ -56,7 +56,8 @@ nonisolated enum ImportReader {
 
     private static let knownRootKeys: Set<String> = [
         "formatVersion", "app", "platform", "exportedAt", "userEmail", "currencyCode",
-        "accounts", "categories", "transactions", "recurringRules", "budgets", "goals"
+        "accounts", "categories", "transactions", "recurringRules", "budgets", "goals",
+        "splits", "splitPayments"
     ]
 
     private static let attachmentFeatureKeys: Set<String> = [
@@ -174,9 +175,12 @@ nonisolated enum ImportReader {
         let rawRules = root["recurringRules"]?.arrayValue ?? []
         let rawBudgets = root["budgets"]?.arrayValue ?? []
         let rawGoals = root["goals"]?.arrayValue ?? []
+        // S-88: spese divise (backup v2, chiavi opzionali). Un v1 non le ha: se ci fossero, si leggono uguale.
+        let rawSplits = root["splits"]?.arrayValue ?? []
+        let rawSplitPayments = root["splitPayments"]?.arrayValue ?? []
 
         // If any known collection key is present and neither null nor array, format is malformed
-        for key in ["accounts", "categories", "transactions", "recurringRules", "budgets", "goals"] {
+        for key in ["accounts", "categories", "transactions", "recurringRules", "budgets", "goals", "splits", "splitPayments"] {
             if let v = root[key], !v.isNull, v.arrayValue == nil {
                 throw ImportReadError.malformedJSON
             }
@@ -184,6 +188,7 @@ nonisolated enum ImportReader {
 
         let totalRows = rawAccounts.count + rawCategories.count + rawTransactions.count
             + rawRules.count + rawBudgets.count + rawGoals.count
+            + rawSplits.count + rawSplitPayments.count
         if totalRows > ImportLimits.maxTotalRows {
             throw ImportReadError.tooManyRows(rows: totalRows, limit: ImportLimits.maxTotalRows)
         }
@@ -272,6 +277,25 @@ nonisolated enum ImportReader {
             }
         }
 
+        // S-88: spese divise e incassi, con le regole che la sync usa per accettare una riga.
+        var splits: [SplitSnapshot] = []
+        var seenSplitIds: Set<UUID> = []
+        for (i, item) in rawSplits.enumerated() {
+            switch parseSplit(item, fallbackDate: fallbackCreatedAt, seenIds: &seenSplitIds) {
+            case .success(let split): splits.append(split)
+            case .failure(let reason): invalidRows.append(ImportInvalidRow(entity: .split, index: i, reason: reason))
+            }
+        }
+
+        var splitPayments: [SplitPaymentSnapshot] = []
+        var seenPaymentIds: Set<UUID> = []
+        for (i, item) in rawSplitPayments.enumerated() {
+            switch parseSplitPayment(item, fallbackDate: fallbackCreatedAt, seenIds: &seenPaymentIds) {
+            case .success(let payment): splitPayments.append(payment)
+            case .failure(let reason): invalidRows.append(ImportInvalidRow(entity: .splitPayment, index: i, reason: reason))
+            }
+        }
+
         return ImportFile(
             format: format,
             formatVersion: formatVersion,
@@ -286,7 +310,9 @@ nonisolated enum ImportReader {
             budgets: budgets,
             goals: goals,
             invalidRows: invalidRows,
-            warnings: warnings
+            warnings: warnings,
+            splits: splits,
+            splitPayments: splitPayments
         )
     }
 
@@ -706,6 +732,170 @@ nonisolated enum ImportReader {
             currentAmount: currentAmount,
             deadline: deadline,
             isCompleted: isCompleted,
+            createdAt: createdAt
+        ))
+    }
+
+    // MARK: - Spese divise (S-88): stesse regole con cui la sync accetta una riga
+
+    private static func parseUUID(_ value: ExactJSONValue?) -> UUID? {
+        guard let raw = value?.stringValue else { return nil }
+        return UUID(uuidString: raw.trimmingCharacters(in: .whitespaces))
+    }
+
+    /// Data facoltativa: assente o null → `nil`; presente ma non valida → errore.
+    private static func parseOptionalDate(_ value: ExactJSONValue?) -> Result<Date?, ImportInvalidRow.Reason> {
+        guard let value, !value.isNull else { return .success(nil) }
+        guard let date = parseISO8601Date(value) else { return .failure(.invalidDate) }
+        return .success(date)
+    }
+
+    private static func parseSplit(
+        _ value: ExactJSONValue,
+        fallbackDate: Date,
+        seenIds: inout Set<UUID>
+    ) -> Result<SplitSnapshot, ImportInvalidRow.Reason> {
+        guard let obj = value.objectValue else { return .failure(.invalidFields) }
+        guard let id = parseUUID(obj["id"]) else { return .failure(.invalidId) }
+        guard seenIds.insert(id).inserted else { return .failure(.duplicateIdInFile) }
+        guard let expenseId = parseUUID(obj["expenseTransactionId"]) else { return .failure(.invalidId) }
+        guard obj["direction"]?.stringValue == SplitLimits.creditDirection,
+              obj["schemaVersion"]?.intValue == SplitLimits.supportedSchemaVersion,
+              let mode = obj["mode"]?.stringValue,
+              mode == SplitLimits.modeEqual || mode == SplitLimits.modeCustom else {
+            return .failure(.invalidFields)
+        }
+        let includeMe: Bool
+        if let raw = obj["includeMe"], !raw.isNull {
+            guard let flag = raw.boolValue else { return .failure(.invalidFields) }
+            includeMe = flag
+        } else {
+            includeMe = true
+        }
+
+        // Partecipanti leggibili → codifica SOLO con `SplitParticipantCodec.encode`; JSON grezzo → copiato così com'è.
+        let participantsJSON: String
+        if let rawParticipants = obj["participants"], !rawParticipants.isNull {
+            guard let participants = parseParticipants(rawParticipants) else { return .failure(.invalidFields) }
+            participantsJSON = SplitParticipantCodec.encode(participants)
+        } else if let raw = obj["participantsJSON"]?.stringValue {
+            participantsJSON = raw
+        } else {
+            return .failure(.invalidFields)
+        }
+
+        let archivedAt: Date?
+        switch parseOptionalDate(obj["archivedAt"]) {
+        case .success(let date): archivedAt = date
+        case .failure(let reason): return .failure(reason)
+        }
+        let ruleId: UUID?
+        if let raw = obj["ruleId"], !raw.isNull {
+            guard let parsed = parseUUID(raw) else { return .failure(.invalidId) }
+            ruleId = parsed
+        } else {
+            ruleId = nil
+        }
+        let createdAt: Date
+        switch parseOptionalDate(obj["createdAt"]) {
+        case .success(let date): createdAt = date ?? fallbackDate
+        case .failure(let reason): return .failure(reason)
+        }
+
+        return .success(SplitSnapshot(
+            id: id,
+            expenseTransactionId: expenseId,
+            direction: SplitLimits.creditDirection,
+            schemaVersion: SplitLimits.supportedSchemaVersion,
+            mode: mode,
+            includeMe: includeMe,
+            participantsJSON: participantsJSON,
+            archivedAt: archivedAt,
+            ruleId: ruleId,
+            createdAt: createdAt
+        ))
+    }
+
+    private static func parseParticipants(_ value: ExactJSONValue) -> [SplitParticipantSnapshot]? {
+        guard let items = value.arrayValue, items.count <= SplitLimits.maxParticipants else { return nil }
+        var result: [SplitParticipantSnapshot] = []
+        result.reserveCapacity(items.count)
+        for item in items {
+            guard let obj = item.objectValue,
+                  let id = parseUUID(obj["id"]),
+                  let order = obj["order"]?.intValue else {
+                return nil
+            }
+            let name: String
+            if let raw = obj["name"], !raw.isNull {
+                guard let text = raw.stringValue else { return nil }
+                name = text
+            } else {
+                name = ""
+            }
+            let owed: Decimal?
+            if let raw = obj["owed"], !raw.isNull {
+                guard let parsed = parseDecimal(raw) else { return nil }
+                owed = parsed
+            } else {
+                owed = nil
+            }
+            let settledAt: Date?
+            switch parseOptionalDate(obj["settledAt"]) {
+            case .success(let date): settledAt = date
+            case .failure: return nil
+            }
+            result.append(SplitParticipantSnapshot(id: id, name: name, owed: owed, settledAt: settledAt, order: order))
+        }
+        return result
+    }
+
+    private static func parseSplitPayment(
+        _ value: ExactJSONValue,
+        fallbackDate: Date,
+        seenIds: inout Set<UUID>
+    ) -> Result<SplitPaymentSnapshot, ImportInvalidRow.Reason> {
+        guard let obj = value.objectValue else { return .failure(.invalidFields) }
+        guard let id = parseUUID(obj["id"]) else { return .failure(.invalidId) }
+        guard seenIds.insert(id).inserted else { return .failure(.duplicateIdInFile) }
+        guard let splitId = parseUUID(obj["splitId"]) else { return .failure(.invalidId) }
+        let participantId: UUID?
+        if let raw = obj["participantId"], !raw.isNull {
+            guard let parsed = parseUUID(raw) else { return .failure(.invalidId) }
+            participantId = parsed
+        } else {
+            participantId = nil
+        }
+        guard let kind = obj["kind"]?.stringValue,
+              kind == SplitLimits.paymentKindMoney || kind == SplitLimits.paymentKindOffset else {
+            return .failure(.invalidFields)
+        }
+        let transactionId: UUID?
+        if let raw = obj["transactionId"], !raw.isNull {
+            guard let parsed = parseUUID(raw) else { return .failure(.invalidId) }
+            transactionId = parsed
+        } else {
+            transactionId = nil
+        }
+        // «money» richiede il movimento di rimborso, «offset» non deve averlo.
+        guard (kind == SplitLimits.paymentKindMoney) == (transactionId != nil) else { return .failure(.invalidFields) }
+        guard let amount = parseDecimal(obj["amount"]), abs(amount) <= SplitLimits.maxAmount else {
+            return .failure(.invalidAmount)
+        }
+        guard let dateValue = obj["date"], let date = parseISO8601Date(dateValue) else { return .failure(.invalidDate) }
+        let createdAt: Date
+        switch parseOptionalDate(obj["createdAt"]) {
+        case .success(let parsed): createdAt = parsed ?? fallbackDate
+        case .failure(let reason): return .failure(reason)
+        }
+        return .success(SplitPaymentSnapshot(
+            id: id,
+            splitId: splitId,
+            participantId: participantId,
+            kind: kind,
+            amount: amount,
+            transactionId: transactionId,
+            date: date,
             createdAt: createdAt
         ))
     }

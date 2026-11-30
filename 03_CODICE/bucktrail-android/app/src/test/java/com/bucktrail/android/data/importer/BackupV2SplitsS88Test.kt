@@ -169,6 +169,12 @@ class BackupV2SplitsS88Test {
                 override suspend fun unlinkBudgetsFromAccounts(accountIds: List<String>) {
                     work = work.copy(budgets = work.budgets.map { if (it.accountId in accountIds) it.copy(accountId = null) else it })
                 }
+                override suspend fun upsertSplits(splits: List<SplitEntity>) { work = work.copy(splits = merge(work.splits, splits) { it.id }) }
+                override suspend fun upsertSplitPayments(payments: List<SplitPaymentEntity>) {
+                    work = work.copy(splitPayments = merge(work.splitPayments, payments) { it.id })
+                }
+                override suspend fun deleteSplits(ids: List<String>) { work = work.copy(splits = work.splits.filter { it.id !in ids }) }
+                override suspend fun deleteSplitPayments(ids: List<String>) { work = work.copy(splitPayments = work.splitPayments.filter { it.id !in ids }) }
             }
             val result = block(session)
             raw = work

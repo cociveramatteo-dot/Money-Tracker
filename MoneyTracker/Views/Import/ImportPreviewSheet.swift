@@ -229,7 +229,9 @@ struct ImportPreviewSheet: View {
             .init(label: "Categorie", value: plan.categoriesToCreate.count + plan.categoriesToUpdate.count),
             .init(label: "Budget", value: plan.budgetsToCreate.count + plan.budgetsToUpdate.count),
             .init(label: "Obiettivi", value: plan.goalsToCreate.count + plan.goalsToUpdate.count),
-            .init(label: "Ricorrenze", value: plan.recurringRulesToCreate.count + plan.recurringRulesToUpdate.count)
+            .init(label: "Ricorrenze", value: plan.recurringRulesToCreate.count + plan.recurringRulesToUpdate.count),
+            .init(label: "Spese divise", value: plan.splitsToCreate.count + plan.splitsToUpdate.count),
+            .init(label: "Incassi", value: plan.splitPaymentsToCreate.count)
         ]
     }
 
@@ -479,6 +481,13 @@ private struct ImportDeletionSection: View {
             }
             if !plan.recurringRulesToDelete.isEmpty {
                 ImportCountRow(label: "Ricorrenze", value: plan.recurringRulesToDelete.count)
+            }
+            if !plan.splitsToDelete.isEmpty {
+                ImportCountRow(label: "Spese divise", value: plan.splitsToDelete.count)
+                    .accessibilityIdentifier("import_deletions_splits")
+            }
+            if !plan.splitPaymentsToDelete.isEmpty {
+                ImportCountRow(label: "Incassi", value: plan.splitPaymentsToDelete.count)
             }
             let names = deletedTransactionLines
             if !names.isEmpty {

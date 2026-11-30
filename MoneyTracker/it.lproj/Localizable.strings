@@ -470,3 +470,13 @@
 "mese o anno non validi" = "mese o anno non validi";
 "campi non validi" = "campi non validi";
 "Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare.";
+
+/* S-88: spese divise nell'import */
+"Spesa divisa" = "Spesa divisa";
+"Incasso" = "Incasso";
+"Spese divise" = "Spese divise";
+"Incassi" = "Incassi";
+"Spese divise non importate: %lld. La spesa non c'è, è già divisa o è collegata a un'altra spesa." = "Spese divise non importate: %lld. La spesa non c'è, è già divisa o è collegata a un'altra spesa.";
+"Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso.";
+"Spese divise che verranno rimosse: %lld. Non sono nel file." = "Spese divise che verranno rimosse: %lld. Non sono nel file.";
+"Spese divise che verranno rimosse: %lld." = "Spese divise che verranno rimosse: %lld.";

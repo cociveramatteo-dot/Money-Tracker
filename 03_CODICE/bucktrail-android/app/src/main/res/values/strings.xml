@@ -893,4 +893,13 @@
         <item quantity="one">%1$d movimento importato è stato modificato: verrà eliminato comunque.</item>
         <item quantity="other">%1$d movimenti importati sono stati modificati: verranno eliminati comunque.</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">Spesa divisa</string>
+    <string name="import_entity_split_payment">Incasso</string>
+    <string name="import_count_splits">Spese divise</string>
+    <string name="import_count_split_payments">Incassi</string>
+    <string name="import_warning_splits_skipped">Spese divise non importate: %1$d. La spesa non c\'è, è già divisa o è collegata a un\'altra spesa.</string>
+    <string name="import_warning_split_payments_skipped">Incassi non importati: %1$d. Manca la spesa divisa o il movimento del rimborso.</string>
+    <string name="import_warning_splits_removed">Spese divise che verranno rimosse: %1$d. Non sono nel file.</string>
+    <string name="import_undo_splits_removed">Spese divise che verranno rimosse: %1$d.</string>
 </resources>

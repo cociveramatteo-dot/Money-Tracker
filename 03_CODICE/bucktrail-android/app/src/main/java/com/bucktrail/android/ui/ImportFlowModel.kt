@@ -98,6 +98,10 @@ interface ImportStrings {
     fun warnDifferentCurrency(fileCurrency: String, currentCurrency: String): String
     fun warnAmbiguousAccount(name: String): String
     fun warnOrphanTransfer(name: String): String
+    fun warnSplitsSkipped(count: Int): String
+    fun warnSplitPaymentsSkipped(count: Int): String
+    fun warnSplitsRemoved(count: Int): String
+    fun undoSplitsRemoved(count: Int): String
 }
 
 class ResourcesImportStrings(private val res: Resources) : ImportStrings {
@@ -141,6 +145,10 @@ class ResourcesImportStrings(private val res: Resources) : ImportStrings {
         res.getString(R.string.import_warn_different_currency, fileCurrency, currentCurrency)
     override fun warnAmbiguousAccount(name: String): String = res.getString(R.string.import_warn_ambiguous_account, name)
     override fun warnOrphanTransfer(name: String): String = res.getString(R.string.import_warn_orphan_transfer, name)
+    override fun warnSplitsSkipped(count: Int): String = res.getString(R.string.import_warning_splits_skipped, count)
+    override fun warnSplitPaymentsSkipped(count: Int): String = res.getString(R.string.import_warning_split_payments_skipped, count)
+    override fun warnSplitsRemoved(count: Int): String = res.getString(R.string.import_warning_splits_removed, count)
+    override fun undoSplitsRemoved(count: Int): String = res.getString(R.string.import_undo_splits_removed, count)
 }
 
 // MARK: - Messaggio d'errore per l'utente (§6.3: messaggio umano + dettagli senza dati personali)
@@ -656,6 +664,9 @@ class ImportFlowModel(
                     if (preview.modifiedImportedTransactionsCount > 0) {
                         parts += strings.undoModifiedTx(preview.modifiedImportedTransactionsCount)
                     }
+                    if (preview.removedSplitsCount > 0) {
+                        parts += strings.undoSplitsRemoved(preview.removedSplitsCount)
+                    }
                     parts += strings.undoAddUnlinkedNote
                 }
                 ImportMode.REPLACE -> {
@@ -686,6 +697,9 @@ class ImportFlowModel(
             is ImportWarning.DifferentCurrency -> strings.warnDifferentCurrency(warning.fileCurrency, warning.currentCurrency)
             is ImportWarning.AmbiguousAccountName -> strings.warnAmbiguousAccount(warning.name)
             is ImportWarning.OrphanTransferLeg -> strings.warnOrphanTransfer(warning.name)
+            is ImportWarning.SplitsSkipped -> strings.warnSplitsSkipped(warning.count)
+            is ImportWarning.SplitPaymentsSkipped -> strings.warnSplitPaymentsSkipped(warning.count)
+            is ImportWarning.SplitsWillBeRemoved -> strings.warnSplitsRemoved(warning.count)
         }
 
         /** «mario@x.it» → «m…@…»: nessun dato personale completo a schermo. */

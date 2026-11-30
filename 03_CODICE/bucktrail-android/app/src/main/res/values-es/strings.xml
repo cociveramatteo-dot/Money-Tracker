@@ -892,4 +892,13 @@
         <item quantity="one">%1$d movimiento importado se ha modificado: se eliminará igualmente.</item>
         <item quantity="other">%1$d movimientos importados se han modificado: se eliminarán igualmente.</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">Gasto dividido</string>
+    <string name="import_entity_split_payment">Cobro</string>
+    <string name="import_count_splits">Gastos divididos</string>
+    <string name="import_count_split_payments">Cobros</string>
+    <string name="import_warning_splits_skipped">Gastos divididos no importados: %1$d. El gasto no existe, ya está dividido o está vinculado a otro gasto.</string>
+    <string name="import_warning_split_payments_skipped">Cobros no importados: %1$d. Falta el gasto dividido o el movimiento del reembolso.</string>
+    <string name="import_warning_splits_removed">Gastos divididos que se eliminarán: %1$d. No están en el archivo.</string>
+    <string name="import_undo_splits_removed">Gastos divididos que se eliminarán: %1$d.</string>
 </resources>

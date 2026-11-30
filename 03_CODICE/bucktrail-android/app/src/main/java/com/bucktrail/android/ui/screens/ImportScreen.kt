@@ -752,6 +752,8 @@ private fun ImportPreviewContent(
         ImportCountItem(stringResource(R.string.budget), plan.budgetsToCreate.size + plan.budgetsToUpdate.size),
         ImportCountItem(stringResource(R.string.obiettivi), plan.goalsToCreate.size + plan.goalsToUpdate.size),
         ImportCountItem(stringResource(R.string.ricorrenze), plan.recurringRulesToCreate.size + plan.recurringRulesToUpdate.size),
+        ImportCountItem(stringResource(R.string.import_count_splits), plan.splitsToCreate.size + plan.splitsToUpdate.size),
+        ImportCountItem(stringResource(R.string.import_count_split_payments), plan.splitPaymentsToCreate.size),
     )
     ImportCountsSection(
         title = stringResource(R.string.import_incoming),
@@ -1271,6 +1273,12 @@ private fun ImportDeletionSection(
         if (plan.recurringRulesToDelete.isNotEmpty()) {
             ImportCountRow(stringResource(R.string.ricorrenze), plan.recurringRulesToDelete.size)
         }
+        if (plan.splitsToDelete.isNotEmpty()) {
+            ImportCountRow(stringResource(R.string.import_count_splits), plan.splitsToDelete.size)
+        }
+        if (plan.splitPaymentsToDelete.isNotEmpty()) {
+            ImportCountRow(stringResource(R.string.import_count_split_payments), plan.splitPaymentsToDelete.size)
+        }
         if (deletedLines.isNotEmpty()) {
             ImportDisclosure(
                 title = stringResource(R.string.import_view_deletions),
@@ -1478,6 +1486,8 @@ internal fun invalidEntityLabelRes(kind: ImportInvalidRow.EntityKind): Int = whe
     ImportInvalidRow.EntityKind.RECURRING_RULE -> R.string.ricorrenza
     ImportInvalidRow.EntityKind.BUDGET -> R.string.budget
     ImportInvalidRow.EntityKind.GOAL -> R.string.obiettivo
+    ImportInvalidRow.EntityKind.SPLIT -> R.string.import_entity_split
+    ImportInvalidRow.EntityKind.SPLIT_PAYMENT -> R.string.import_entity_split_payment
 }
 
 @StringRes

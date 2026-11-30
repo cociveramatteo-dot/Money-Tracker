@@ -109,7 +109,7 @@ class ImportReaderTest {
     @Test fun warnsOnUnknownFutureFeaturesAndAttachments() {
         val file = read("backup-v2-future-features.json")
         assertEquals(ImportFormat.BACKUP_V2, file.format)
-        assertTrue(ImportWarning.UnknownFutureFeaturesPresent(listOf("attachments", "splits", "transactionFx")) in file.warnings)
+        assertTrue(ImportWarning.UnknownFutureFeaturesPresent(listOf("attachments", "loans", "transactionFx")) in file.warnings)
         assertTrue(ImportWarning.AttachmentsNotIncluded in file.warnings)
     }
 

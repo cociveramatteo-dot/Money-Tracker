@@ -1,5 +1,10 @@
 package com.bucktrail.android.data.importer
 
+import com.bucktrail.android.domain.SplitLimits
+import com.bucktrail.android.domain.SplitParticipantCodec
+import com.bucktrail.android.domain.SplitParticipantSnapshot
+import com.bucktrail.android.domain.SplitPaymentSnapshot
+import com.bucktrail.android.domain.SplitSnapshot
 import com.bucktrail.android.domain.importer.ImportAccountSnapshot
 import com.bucktrail.android.domain.importer.ImportBudgetSnapshot
 import com.bucktrail.android.domain.importer.ImportCategorySnapshot
@@ -45,8 +50,13 @@ object ImportReader {
     private val knownRootKeys = setOf(
         "formatVersion", "app", "platform", "exportedAt", "userEmail", "currencyCode",
         "accounts", "categories", "transactions", "recurringRules", "budgets", "goals",
+        "splits", "splitPayments",
     )
-    private val collectionKeys = listOf("accounts", "categories", "transactions", "recurringRules", "budgets", "goals")
+
+    // S-88: spese divise (backup v2, chiavi opzionali `splits`/`splitPayments`).
+    private val collectionKeys = listOf(
+        "accounts", "categories", "transactions", "recurringRules", "budgets", "goals", "splits", "splitPayments",
+    )
     private val attachmentFeatureKeys = setOf("attachments", "archiveItems")
 
     /** Nome canonico italiano della categoria predefinita -> icona. */
@@ -189,6 +199,9 @@ object ImportReader {
         val rules = parseAll("recurringRules", EntityKind.RECURRING_RULE) { v, _, s -> parseRecurringRule(v, fallback, s) }
         val budgets = parseAll("budgets", EntityKind.BUDGET) { v, _, s -> parseBudget(v, fallback, s) }
         val goals = parseAll("goals", EntityKind.GOAL) { v, _, s -> parseGoal(v, fallback, s) }
+        // S-88: spese divise e incassi, con le regole che la sync usa per accettare una riga.
+        val splits = parseAll("splits", EntityKind.SPLIT) { v, _, s -> parseSplit(v, fallback, s) }
+        val splitPayments = parseAll("splitPayments", EntityKind.SPLIT_PAYMENT) { v, _, s -> parseSplitPayment(v, fallback, s) }
 
         return ImportFile(
             format = format,
@@ -205,6 +218,8 @@ object ImportReader {
             goals = goals,
             invalidRows = invalidRows,
             warnings = warnings,
+            splits = splits,
+            splitPayments = splitPayments,
         )
     }
 
@@ -434,6 +449,95 @@ object ImportReader {
             deadline = deadline,
             isCompleted = obj["isCompleted"]?.boolValue ?: false,
             createdAt = createdAt,
+        )
+    }
+
+    // region Spese divise (S-88): stesse regole con cui la sync accetta una riga
+
+    private fun uuidField(value: ExactJsonValue?): UUID? = value?.stringValue?.let { parseUuidOrNull(it.trimSpacesOnly()) }
+
+    /** UUID facoltativo: assente o null -> null; presente ma non valido -> riga non valida. */
+    private fun optionalUuid(obj: Map<String, ExactJsonValue>, key: String): UUID? {
+        val value = obj[key]
+        if (value == null || value.isNull) return null
+        return uuidField(value) ?: fail(Reason.INVALID_ID)
+    }
+
+    private fun parseSplit(value: ExactJsonValue, fallback: Instant, seen: MutableSet<UUID>): SplitSnapshot {
+        val obj = objectOf(value)
+        val id = requiredId(obj, seen)
+        val expenseId = uuidField(obj["expenseTransactionId"]) ?: fail(Reason.INVALID_ID)
+        val mode = obj["mode"]?.stringValue
+        if (obj["direction"]?.stringValue != SplitLimits.CREDIT_DIRECTION ||
+            obj["schemaVersion"]?.intValue != SplitLimits.SUPPORTED_SCHEMA_VERSION.toLong() ||
+            (mode != SplitLimits.MODE_EQUAL && mode != SplitLimits.MODE_CUSTOM)
+        ) {
+            fail(Reason.INVALID_FIELDS)
+        }
+        val includeMeValue = obj["includeMe"]
+        val includeMe = if (includeMeValue == null || includeMeValue.isNull) true else includeMeValue.boolValue ?: fail(Reason.INVALID_FIELDS)
+
+        // Partecipanti leggibili -> codifica SOLO con `SplitParticipantCodec.encode`; JSON grezzo -> copiato così com'è.
+        val participantsValue = obj["participants"]
+        val participantsJson = if (participantsValue != null && !participantsValue.isNull) {
+            SplitParticipantCodec.encode(parseParticipants(participantsValue) ?: fail(Reason.INVALID_FIELDS))
+        } else {
+            obj["participantsJSON"]?.stringValue ?: fail(Reason.INVALID_FIELDS)
+        }
+        return SplitSnapshot(
+            id = id,
+            expenseTransactionId = expenseId,
+            direction = SplitLimits.CREDIT_DIRECTION,
+            schemaVersion = SplitLimits.SUPPORTED_SCHEMA_VERSION,
+            mode = mode!!,
+            includeMe = includeMe,
+            participantsJson = participantsJson,
+            archivedAt = optionalDate(obj, "archivedAt"),
+            ruleId = optionalUuid(obj, "ruleId"),
+            createdAt = optionalDate(obj, "createdAt") ?: fallback,
+        )
+    }
+
+    private fun parseParticipants(value: ExactJsonValue): List<SplitParticipantSnapshot>? {
+        val items = value.arrayValue ?: return null
+        if (items.size > SplitLimits.MAX_PARTICIPANTS) return null
+        val result = ArrayList<SplitParticipantSnapshot>(items.size)
+        for (item in items) {
+            val obj = item.objectValue ?: return null
+            val id = uuidField(obj["id"]) ?: return null
+            val order = obj["order"]?.intValue?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt() ?: return null
+            val nameValue = obj["name"]
+            val name = if (nameValue == null || nameValue.isNull) "" else nameValue.stringValue ?: return null
+            val owedValue = obj["owed"]
+            val owed = if (owedValue == null || owedValue.isNull) null else parseDecimal(owedValue) ?: return null
+            val settledValue = obj["settledAt"]
+            val settledAt = if (settledValue == null || settledValue.isNull) null else parseIsoDate(settledValue) ?: return null
+            result += SplitParticipantSnapshot(id = id, name = name, owed = owed, settledAt = settledAt, order = order)
+        }
+        return result
+    }
+
+    private fun parseSplitPayment(value: ExactJsonValue, fallback: Instant, seen: MutableSet<UUID>): SplitPaymentSnapshot {
+        val obj = objectOf(value)
+        val id = requiredId(obj, seen)
+        val splitId = uuidField(obj["splitId"]) ?: fail(Reason.INVALID_ID)
+        val participantId = optionalUuid(obj, "participantId")
+        val kind = obj["kind"]?.stringValue
+        if (kind != SplitLimits.PAYMENT_KIND_MONEY && kind != SplitLimits.PAYMENT_KIND_OFFSET) fail(Reason.INVALID_FIELDS)
+        val transactionId = optionalUuid(obj, "transactionId")
+        // «money» richiede il movimento di rimborso, «offset» non deve averlo.
+        if ((kind == SplitLimits.PAYMENT_KIND_MONEY) != (transactionId != null)) fail(Reason.INVALID_FIELDS)
+        val amount = parseDecimal(obj["amount"]) ?: fail(Reason.INVALID_AMOUNT)
+        if (amount.abs() > SplitLimits.MAX_AMOUNT) fail(Reason.INVALID_AMOUNT)
+        return SplitPaymentSnapshot(
+            id = id,
+            splitId = splitId,
+            participantId = participantId,
+            kind = kind!!,
+            amount = amount,
+            transactionId = transactionId,
+            date = requiredDate(obj, "date"),
+            createdAt = optionalDate(obj, "createdAt") ?: fallback,
         )
     }
 

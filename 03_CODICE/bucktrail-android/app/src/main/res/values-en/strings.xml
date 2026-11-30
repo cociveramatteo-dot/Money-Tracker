@@ -881,4 +881,13 @@
         <item quantity="one">%1$d imported transaction has been edited: it will be deleted anyway.</item>
         <item quantity="other">%1$d imported transactions have been edited: they will be deleted anyway.</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">Split expense</string>
+    <string name="import_entity_split_payment">Payment received</string>
+    <string name="import_count_splits">Split expenses</string>
+    <string name="import_count_split_payments">Payments received</string>
+    <string name="import_warning_splits_skipped">Split expenses not imported: %1$d. The expense is missing, already split, or linked to another expense.</string>
+    <string name="import_warning_split_payments_skipped">Payments not imported: %1$d. The split expense or the reimbursement transaction is missing.</string>
+    <string name="import_warning_splits_removed">Split expenses that will be removed: %1$d. They aren\'t in the file.</string>
+    <string name="import_undo_splits_removed">Split expenses that will be removed: %1$d.</string>
 </resources>

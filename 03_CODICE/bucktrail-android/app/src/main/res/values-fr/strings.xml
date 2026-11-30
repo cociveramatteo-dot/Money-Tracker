@@ -892,4 +892,13 @@
         <item quantity="one">%1$d mouvement importé a été modifié : il sera quand même supprimé.</item>
         <item quantity="other">%1$d mouvements importés ont été modifiés : ils seront quand même supprimés.</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">Dépense partagée</string>
+    <string name="import_entity_split_payment">Remboursement reçu</string>
+    <string name="import_count_splits">Dépenses partagées</string>
+    <string name="import_count_split_payments">Remboursements reçus</string>
+    <string name="import_warning_splits_skipped">Dépenses partagées non importées : %1$d. La dépense est absente, déjà partagée ou liée à une autre dépense.</string>
+    <string name="import_warning_split_payments_skipped">Remboursements non importés : %1$d. La dépense partagée ou le mouvement de remboursement est absent.</string>
+    <string name="import_warning_splits_removed">Dépenses partagées qui seront supprimées : %1$d. Elles ne sont pas dans le fichier.</string>
+    <string name="import_undo_splits_removed">Dépenses partagées qui seront supprimées : %1$d.</string>
 </resources>

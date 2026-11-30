@@ -890,3 +890,13 @@
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Déverrouillez Bucktrail pour voir vos données financières";
 "Il tuo report mensile è pronto" = "Votre rapport mensuel est prêt";
 "Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Ouvrez Bucktrail pour générer et partager le PDF du mois dernier.";
+
+/* S-88: spese divise nell'import */
+"Spesa divisa" = "Dépense partagée";
+"Incasso" = "Remboursement reçu";
+"Spese divise" = "Dépenses partagées";
+"Incassi" = "Remboursements reçus";
+"Spese divise non importate: %lld. La spesa non c'è, è già divisa o è collegata a un'altra spesa." = "Dépenses partagées non importées : %lld. La dépense est absente, déjà partagée ou liée à une autre dépense.";
+"Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "Remboursements non importés : %lld. La dépense partagée ou le mouvement de remboursement est absent.";
+"Spese divise che verranno rimosse: %lld. Non sono nel file." = "Dépenses partagées qui seront supprimées : %lld. Elles ne sont pas dans le fichier.";
+"Spese divise che verranno rimosse: %lld." = "Dépenses partagées qui seront supprimées : %lld.";

@@ -866,4 +866,13 @@
     <plurals name="import_undo_modified_tx">
         <item quantity="other">有 %1$d 笔导入的交易已被修改：仍会被删除。</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">分摊支出</string>
+    <string name="import_entity_split_payment">收款</string>
+    <string name="import_count_splits">分摊支出</string>
+    <string name="import_count_split_payments">收款</string>
+    <string name="import_warning_splits_skipped">未导入的分摊支出：%1$d。该支出不存在、已分摊或关联到其他支出。</string>
+    <string name="import_warning_split_payments_skipped">未导入的收款：%1$d。缺少分摊支出或还款交易。</string>
+    <string name="import_warning_splits_removed">将被移除的分摊支出：%1$d。文件中没有这些内容。</string>
+    <string name="import_undo_splits_removed">将被移除的分摊支出：%1$d。</string>
 </resources>

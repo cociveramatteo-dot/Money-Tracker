@@ -14,6 +14,9 @@ import com.bucktrail.android.data.RecurringRuleEntity
 import com.bucktrail.android.data.SplitEntity
 import com.bucktrail.android.data.SplitPaymentEntity
 import com.bucktrail.android.data.TransactionEntity
+import com.bucktrail.android.data.toSnapshot
+import com.bucktrail.android.domain.SplitPaymentSnapshot
+import com.bucktrail.android.domain.SplitSnapshot
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Categories
 import com.bucktrail.android.domain.importer.ImportAccountSnapshot
@@ -83,6 +86,8 @@ data class ImportUndoPreview(
     val journal: ImportJournal,
     /** Caso 25: numero di movimenti importati che l'utente ha modificato dopo l'importazione. */
     val modifiedImportedTransactionsCount: Int,
+    /** S-88: spese divise che l'Annulla di un «Aggiungi» rimuove (importate o fatte dopo su movimenti importati). */
+    val removedSplitsCount: Int = 0,
 )
 
 data class ImportUndoResult(
@@ -274,6 +279,9 @@ data class ImportRawStoreSnapshot(
         budgets = budgets,
         goals = goals,
         rules = recurringRules,
+        // S-88: la base del watcher dopo l'import comprende anche le spese divise (niente push «fantasma»).
+        splits = splits,
+        splitPayments = splitPayments,
     )
 }
 
@@ -293,6 +301,12 @@ interface ImportStoreSession {
     suspend fun deleteAccounts(ids: List<String>)
     suspend fun unlinkTransactionsFromAccounts(accountIds: List<String>)
     suspend fun unlinkBudgetsFromAccounts(accountIds: List<String>)
+
+    // S-88: spese divise e incassi. Senza implementazione l'operazione fallisce (rollback), mai ignorata in silenzio.
+    suspend fun upsertSplits(splits: List<SplitEntity>): Unit = throw UnsupportedOperationException("upsertSplits")
+    suspend fun upsertSplitPayments(payments: List<SplitPaymentEntity>): Unit = throw UnsupportedOperationException("upsertSplitPayments")
+    suspend fun deleteSplits(ids: List<String>): Unit = throw UnsupportedOperationException("deleteSplits")
+    suspend fun deleteSplitPayments(ids: List<String>): Unit = throw UnsupportedOperationException("deleteSplitPayments")
 }
 
 interface ImportDatabaseStore {
@@ -385,6 +399,22 @@ class RoomImportDatabaseStore(
         override suspend fun unlinkBudgetsFromAccounts(accountIds: List<String>) {
             accountIds.chunked(SQLITE_CHUNK).forEach { dao.unlinkBudgetsFromAccounts(it) }
         }
+
+        override suspend fun upsertSplits(splits: List<SplitEntity>) {
+            splits.chunked(SQLITE_CHUNK).forEach { dao.upsertSplits(it) }
+        }
+
+        override suspend fun upsertSplitPayments(payments: List<SplitPaymentEntity>) {
+            payments.chunked(SQLITE_CHUNK).forEach { dao.upsertSplitPayments(it) }
+        }
+
+        override suspend fun deleteSplits(ids: List<String>) {
+            ids.chunked(SQLITE_CHUNK).forEach { dao.deleteSplits(it) }
+        }
+
+        override suspend fun deleteSplitPayments(ids: List<String>) {
+            ids.chunked(SQLITE_CHUNK).forEach { dao.deleteSplitPayments(it) }
+        }
     }
 
     private companion object {
@@ -414,7 +444,32 @@ private data class StoreMutationOutcome(
     val dirtyTransactionIds: Set<String>,
     val deletedAccountIds: Set<String>,
     val postSnapshot: Snapshot,
+    // S-88: spese divise per il diario dell'Annulla.
+    val createdSplitIds: List<UUID> = emptyList(),
+    val createdSplitPaymentIds: List<UUID> = emptyList(),
+    val previousSplits: List<ImportJournal.SplitRecord> = emptyList(),
 )
+
+/** S-88: scritture di spese divise e incassi calcolate dentro la transazione Room. */
+private class SplitWrites {
+    val splitsToUpsert = LinkedHashMap<String, SplitEntity>()
+    val paymentsToUpsert = LinkedHashMap<String, SplitPaymentEntity>()
+    val splitDeleteIds = mutableListOf<String>()
+    val paymentDeleteIds = mutableListOf<String>()
+    val createdSplitIds = mutableListOf<UUID>()
+    val createdPaymentIds = mutableListOf<UUID>()
+    val previousSplits = mutableListOf<ImportJournal.SplitRecord>()
+    var createdSplits = 0; var updatedSplits = 0; var deletedSplits = 0
+    var createdPayments = 0; var deletedPayments = 0
+
+    /** Prima le cancellazioni (incassi, poi divisioni), poi creazioni/aggiornamenti (divisioni, poi incassi). */
+    suspend fun write(session: ImportStoreSession) {
+        if (paymentDeleteIds.isNotEmpty()) session.deleteSplitPayments(paymentDeleteIds)
+        if (splitDeleteIds.isNotEmpty()) session.deleteSplits(splitDeleteIds)
+        if (splitsToUpsert.isNotEmpty()) session.upsertSplits(splitsToUpsert.values.toList())
+        if (paymentsToUpsert.isNotEmpty()) session.upsertSplitPayments(paymentsToUpsert.values.toList())
+    }
+}
 
 // MARK: - ImportApplier Orchestrator (I6–I10, I12, §5 «Applica», casi 21–28)
 
@@ -453,6 +508,7 @@ class ImportApplier(
         return ImportUndoPreview(
             journal = journal,
             modifiedImportedTransactionsCount = modifiedCount,
+            removedSplitsCount = if (journal.mode == ImportMode.ADD) countSplitsRemovedByUndo(journal) else 0,
         )
     }
 
@@ -554,6 +610,9 @@ class ImportApplier(
                     previousGoals = outcome.previousGoals,
                     importedTransactions = outcome.importedTransactions,
                     createdTransactionDigests = outcome.createdTransactionDigests,
+                    createdSplitIds = outcome.createdSplitIds,
+                    createdSplitPaymentIds = outcome.createdSplitPaymentIds,
+                    previousSplits = outcome.previousSplits,
                 )
 
                 // Il DB è già salvato: un errore sul diario non annulla l'import, ma l'utente deve saperlo
@@ -1143,6 +1202,9 @@ class ImportApplier(
                     }
                 }
 
+                // 7b. S-88: spese divise e incassi (incassi mai aggiornati: solo creati o cancellati).
+                val splitWrites = planSplitWrites(plan, raw)
+
                 // 8. Scrive in Room dentro l'unica transazione: prima i conti (@Upsert, mai REPLACE), poi i figli, poi delete.
                 if (accountsToUpsert.isNotEmpty()) session.upsertAccounts(accountsToUpsert.values.toList())
                 if (categoriesToUpsert.isNotEmpty()) session.upsertCategories(categoriesToUpsert.values.toList())
@@ -1163,6 +1225,7 @@ class ImportApplier(
                     session.unlinkBudgetsFromAccounts(accountDeleteIds)
                     session.deleteAccounts(accountDeleteIds)
                 }
+                splitWrites.write(session)
 
                 val counts = ImportAppliedCounts(
                     created = ImportEntityCounts(
@@ -1172,6 +1235,8 @@ class ImportApplier(
                         recurringRules = createdRules,
                         budgets = createdBudgets,
                         goals = createdGoals,
+                        splits = splitWrites.createdSplits,
+                        splitPayments = splitWrites.createdPayments,
                     ),
                     updated = ImportEntityCounts(
                         accounts = updatedAccounts,
@@ -1180,6 +1245,7 @@ class ImportApplier(
                         recurringRules = updatedRules,
                         budgets = updatedBudgets,
                         goals = updatedGoals,
+                        splits = splitWrites.updatedSplits,
                     ),
                     deleted = ImportEntityCounts(
                         accounts = deletedAccounts,
@@ -1188,6 +1254,8 @@ class ImportApplier(
                         recurringRules = deletedRules,
                         budgets = deletedBudgets,
                         goals = deletedGoals,
+                        splits = splitWrites.deletedSplits,
+                        splitPayments = splitWrites.deletedPayments,
                     ),
                 )
 
@@ -1225,6 +1293,9 @@ class ImportApplier(
                     dirtyTransactionIds = dirtyTransactionIds,
                     deletedAccountIds = deletedAccountIds,
                     postSnapshot = postSnapshot,
+                    createdSplitIds = splitWrites.createdSplitIds,
+                    createdSplitPaymentIds = splitWrites.createdPaymentIds,
+                    previousSplits = splitWrites.previousSplits,
                 )
             }
         } catch (error: Throwable) {
@@ -1415,6 +1486,10 @@ class ImportApplier(
                     }
                 }
 
+                // 2b. S-88: via incassi e divisioni creati, ripristino di quelle aggiornate, poi cascata I-S1
+                // sui movimenti creati dall'import che l'Annulla cancella (diari vecchi: resta solo la cascata).
+                val splitWrites = undoSplitWrites(journal, raw, deletedTransactionKeys = txDeleteIds.toSet())
+
                 // 3. Esegue le scritture in Room nella stessa transazione
                 if (accountsToUpsert.isNotEmpty()) session.upsertAccounts(accountsToUpsert.values.toList())
                 if (categoriesToUpsert.isNotEmpty()) session.upsertCategories(categoriesToUpsert.values.toList())
@@ -1434,6 +1509,7 @@ class ImportApplier(
                     session.unlinkBudgetsFromAccounts(accountDeleteIds)
                     session.deleteAccounts(accountDeleteIds)
                 }
+                splitWrites.write(session)
 
                 val counts = ImportAppliedCounts(
                     created = ImportEntityCounts(
@@ -1443,6 +1519,8 @@ class ImportApplier(
                         recurringRules = createdRules,
                         budgets = createdBudgets,
                         goals = createdGoals,
+                        splits = splitWrites.createdSplits,
+                        splitPayments = splitWrites.createdPayments,
                     ),
                     updated = ImportEntityCounts(
                         accounts = updatedAccounts,
@@ -1451,6 +1529,7 @@ class ImportApplier(
                         recurringRules = updatedRules,
                         budgets = updatedBudgets,
                         goals = updatedGoals,
+                        splits = splitWrites.updatedSplits,
                     ),
                     deleted = ImportEntityCounts(
                         accounts = deletedAccounts,
@@ -1459,6 +1538,8 @@ class ImportApplier(
                         recurringRules = deletedRules,
                         budgets = deletedBudgets,
                         goals = deletedGoals,
+                        splits = splitWrites.deletedSplits,
+                        splitPayments = splitWrites.deletedPayments,
                     ),
                 )
 
@@ -1501,6 +1582,108 @@ class ImportApplier(
             syncCoordinator.rollbackSyncChanges(syncRollbackToken)
             throw error
         }
+    }
+
+    // MARK: Spese divise (S-88)
+
+    private fun planSplitWrites(plan: ImportPlan, raw: ImportRawStoreSnapshot): SplitWrites {
+        val w = SplitWrites()
+        if (plan.splitsToCreate.isEmpty() && plan.splitsToUpdate.isEmpty() && plan.splitsToDelete.isEmpty() &&
+            plan.splitPaymentsToCreate.isEmpty() && plan.splitPaymentsToDelete.isEmpty()
+        ) {
+            return w
+        }
+        val splitsById = raw.splits.byUuid { it.id }
+        val paymentsById = raw.splitPayments.byUuid { it.id }
+        for (id in plan.splitPaymentsToDelete.toSet()) {
+            val existing = paymentsById.remove(id) ?: continue
+            w.paymentDeleteIds += existing.id
+            w.deletedPayments += 1
+        }
+        for (id in plan.splitsToDelete.toSet()) {
+            val existing = splitsById.remove(id) ?: continue
+            w.splitDeleteIds += existing.id
+            w.deletedSplits += 1
+        }
+        for (snap in plan.splitsToCreate + plan.splitsToUpdate) {
+            val existing = splitsById[snap.id]
+            if (existing != null) {
+                existing.toSnapshot()?.let { w.previousSplits += ImportJournal.SplitRecord(it) }
+                val updated = makeSplitEntity(snap, roomId = existing.id)
+                splitsById[snap.id] = updated
+                w.splitsToUpsert[updated.id] = updated
+                w.updatedSplits += 1
+            } else {
+                val created = makeSplitEntity(snap, roomId = snap.id.roomId())
+                splitsById[snap.id] = created
+                w.splitsToUpsert[created.id] = created
+                w.createdSplitIds += snap.id
+                w.createdSplits += 1
+            }
+        }
+        for (snap in plan.splitPaymentsToCreate) {
+            if (paymentsById.containsKey(snap.id)) continue // incassi immutabili: mai sovrascritti
+            val created = makePaymentEntity(snap)
+            paymentsById[snap.id] = created
+            w.paymentsToUpsert[created.id] = created
+            w.createdPaymentIds += snap.id
+            w.createdPayments += 1
+        }
+        return w
+    }
+
+    private fun undoSplitWrites(journal: ImportJournal, raw: ImportRawStoreSnapshot, deletedTransactionKeys: Set<String>): SplitWrites {
+        val w = SplitWrites()
+        val splitsById = raw.splits.byUuid { it.id }
+        val paymentsById = raw.splitPayments.byUuid { it.id }
+        val deletedSplitIds = HashSet<UUID>()
+        for (id in journal.createdSplitPaymentIds.toSet()) {
+            val existing = paymentsById.remove(id) ?: continue
+            w.paymentDeleteIds += existing.id
+            w.deletedPayments += 1
+        }
+        for (id in journal.createdSplitIds.toSet()) {
+            val existing = splitsById.remove(id) ?: continue
+            w.splitDeleteIds += existing.id
+            deletedSplitIds += id
+            w.deletedSplits += 1
+        }
+        for (record in journal.previousSplits) {
+            val snap = record.toSnapshot()
+            val existing = splitsById[snap.id]
+            val entity = makeSplitEntity(snap, roomId = existing?.id ?: snap.id.roomId())
+            if (existing != null) w.updatedSplits += 1 else w.createdSplits += 1
+            splitsById[snap.id] = entity
+            w.splitsToUpsert[entity.id] = entity
+        }
+        val deletedTxIds = deletedTransactionKeys.mapNotNullTo(HashSet()) { parseUuidOrNull(it.trim()) }
+        val cascade = ImportPlanner.cascadeDeletions(
+            splits = splitsById.values.mapNotNull { it.toSnapshot() },
+            payments = paymentsById.values.mapNotNull { it.toSnapshot() },
+            deletedTransactionIds = deletedTxIds,
+            deletedSplitIds = deletedSplitIds,
+        )
+        for (id in cascade.paymentIds) {
+            val existing = paymentsById.remove(id) ?: continue
+            w.paymentDeleteIds += existing.id
+            w.deletedPayments += 1
+        }
+        for (id in cascade.splitIds) {
+            val existing = splitsById.remove(id) ?: continue
+            w.splitsToUpsert.remove(existing.id)
+            w.splitDeleteIds += existing.id
+            w.deletedSplits += 1
+        }
+        return w
+    }
+
+    /** S-88: spese divise che l'Annulla di un «Aggiungi» toglierebbe (create dall'import o poste su movimenti importati). */
+    private suspend fun countSplitsRemovedByUndo(journal: ImportJournal): Int {
+        val createdSplitIds = journal.createdSplitIds.toSet()
+        val createdTxIds = journal.createdTransactionIds.toSet()
+        if (createdSplitIds.isEmpty() && createdTxIds.isEmpty()) return 0
+        return store.readSnapshot().splits.mapNotNull { it.toSnapshot() }
+            .count { it.id in createdSplitIds || it.expenseTransactionId in createdTxIds }
     }
 
     // MARK: Private Helpers
@@ -1613,6 +1796,38 @@ class ImportApplier(
 
         private fun UUID.roomId(): String = toString().lowercase()
 
+        /** Righe Room per UUID (id non UUID: ignorate, come in `SplitEntity.toSnapshot()`). */
+        private fun <E> List<E>.byUuid(id: (E) -> String): LinkedHashMap<UUID, E> {
+            val out = LinkedHashMap<UUID, E>()
+            for (item in this) parseUuidOrNull(id(item).trim())?.let { out.putIfAbsent(it, item) }
+            return out
+        }
+
+        /** JSON dei partecipanti già codificato dal lettore (`SplitParticipantCodec.encode`) o grezzo. */
+        private fun makeSplitEntity(snap: SplitSnapshot, roomId: String): SplitEntity = SplitEntity(
+            id = roomId,
+            expenseTransactionId = snap.expenseTransactionId.roomId(),
+            direction = snap.direction,
+            schemaVersion = snap.schemaVersion,
+            mode = snap.mode,
+            includeMe = snap.includeMe,
+            participantsJson = snap.participantsJson,
+            archivedAt = snap.archivedAt?.toEpochMilli(),
+            ruleId = snap.ruleId?.roomId(),
+            createdAt = snap.createdAt.toEpochMilli(),
+        )
+
+        private fun makePaymentEntity(snap: SplitPaymentSnapshot): SplitPaymentEntity = SplitPaymentEntity(
+            id = snap.id.roomId(),
+            splitId = snap.splitId.roomId(),
+            participantId = snap.participantId?.roomId(),
+            kind = snap.kind,
+            amount = snap.amount.toPlainString(),
+            transactionId = snap.transactionId?.roomId(),
+            date = snap.date.toEpochMilli(),
+            createdAt = snap.createdAt.toEpochMilli(),
+        )
+
         private fun uuidOf(raw: String, namespace: String): UUID =
             parseUuidOrNull(raw) ?: ImportDeterministicUuid.make(namespace, raw)
 
@@ -1632,6 +1847,8 @@ class ImportApplier(
                 goals = raw.goals.map(::goalSnapshot),
                 userEmail = userEmail,
                 currencyCode = currencyCode,
+                splits = raw.splits.mapNotNull { it.toSnapshot() },
+                splitPayments = raw.splitPayments.mapNotNull { it.toSnapshot() },
             )
         }
 

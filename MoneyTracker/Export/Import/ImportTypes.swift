@@ -68,6 +68,12 @@ nonisolated enum ImportWarning: Equatable, Hashable, Sendable {
     case differentCurrency(fileCurrency: String, currentCurrency: String)
     case ambiguousAccountName(name: String)
     case orphanTransferLeg(transactionId: UUID, name: String)
+    /// S-88: spese divise del file non importate (spesa assente, già divisa nell'app, o collegata a un'altra spesa).
+    case splitsSkipped(count: Int)
+    /// S-88: incassi del file non importati (divisione o movimento di rimborso assenti).
+    case splitPaymentsSkipped(count: Int)
+    /// S-88: «Sostituisci» rimuove le spese divise dell'app che non sono nel file.
+    case splitsWillBeRemoved(count: Int)
 }
 
 nonisolated struct ImportInvalidRow: Equatable, Hashable, Sendable {
@@ -78,6 +84,8 @@ nonisolated struct ImportInvalidRow: Equatable, Hashable, Sendable {
         case recurringRule
         case budget
         case goal
+        case split
+        case splitPayment
     }
 
     nonisolated enum Reason: String, Error, Equatable, Hashable, Sendable {
@@ -284,6 +292,9 @@ nonisolated struct ImportFile: Equatable, Sendable {
     var goals: [ImportGoalSnapshot]
     let invalidRows: [ImportInvalidRow]
     let warnings: [ImportWarning]
+    /// S-88: spese divise e incassi del backup v2 (vuoti se il file non ha le chiavi `splits`/`splitPayments`).
+    var splits: [SplitSnapshot] = []
+    var splitPayments: [SplitPaymentSnapshot] = []
 }
 
 nonisolated struct ImportAppSnapshot: Equatable, Sendable {
@@ -298,6 +309,8 @@ nonisolated struct ImportAppSnapshot: Equatable, Sendable {
     let splitPayments: [SplitPaymentSnapshot]
     let userEmail: String?
     let currencyCode: String
+    /// S-88: false se il contenitore non registra `Split`/`SplitPayment` (le divisioni del file si saltano).
+    let supportsSplits: Bool
 
     init(
         accounts: [ImportAccountSnapshot] = [],
@@ -309,7 +322,8 @@ nonisolated struct ImportAppSnapshot: Equatable, Sendable {
         splits: [SplitSnapshot] = [],
         splitPayments: [SplitPaymentSnapshot] = [],
         userEmail: String? = nil,
-        currencyCode: String = "EUR"
+        currencyCode: String = "EUR",
+        supportsSplits: Bool = true
     ) {
         self.accounts = accounts
         self.categories = categories
@@ -321,6 +335,7 @@ nonisolated struct ImportAppSnapshot: Equatable, Sendable {
         self.splitPayments = splitPayments
         self.userEmail = userEmail
         self.currencyCode = currencyCode
+        self.supportsSplits = supportsSplits
     }
 
     var isEmpty: Bool {
@@ -389,9 +404,48 @@ nonisolated struct ImportEntityCounts: Codable, Equatable, Sendable {
     var recurringRules: Int = 0
     var budgets: Int = 0
     var goals: Int = 0
+    /// S-88: spese divise e incassi (assenti nei diari scritti prima: si leggono come 0).
+    var splits: Int = 0
+    var splitPayments: Int = 0
+
+    init(
+        accounts: Int = 0,
+        categories: Int = 0,
+        transactions: Int = 0,
+        recurringRules: Int = 0,
+        budgets: Int = 0,
+        goals: Int = 0,
+        splits: Int = 0,
+        splitPayments: Int = 0
+    ) {
+        self.accounts = accounts
+        self.categories = categories
+        self.transactions = transactions
+        self.recurringRules = recurringRules
+        self.budgets = budgets
+        self.goals = goals
+        self.splits = splits
+        self.splitPayments = splitPayments
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case accounts, categories, transactions, recurringRules, budgets, goals, splits, splitPayments
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        accounts = try c.decode(Int.self, forKey: .accounts)
+        categories = try c.decode(Int.self, forKey: .categories)
+        transactions = try c.decode(Int.self, forKey: .transactions)
+        recurringRules = try c.decode(Int.self, forKey: .recurringRules)
+        budgets = try c.decode(Int.self, forKey: .budgets)
+        goals = try c.decode(Int.self, forKey: .goals)
+        splits = try c.decodeIfPresent(Int.self, forKey: .splits) ?? 0
+        splitPayments = try c.decodeIfPresent(Int.self, forKey: .splitPayments) ?? 0
+    }
 
     var total: Int {
-        accounts + categories + transactions + recurringRules + budgets + goals
+        accounts + categories + transactions + recurringRules + budgets + goals + splits + splitPayments
     }
 }
 
@@ -434,19 +488,29 @@ nonisolated struct ImportPlan: Equatable, Sendable {
     let invalidRows: [ImportInvalidRow]
     let warnings: [ImportWarning]
 
+    // S-88: spese divise e incassi. Gli incassi non si aggiornano mai (immutabili): solo creati o eliminati.
+    var splitsToCreate: [SplitSnapshot] = []
+    var splitsToUpdate: [SplitSnapshot] = []
+    var splitsToDelete: [UUID] = []
+    var splitPaymentsToCreate: [SplitPaymentSnapshot] = []
+    var splitPaymentsToDelete: [UUID] = []
+
     var totalToCreate: Int {
         accountsToCreate.count + categoriesToCreate.count + transactionsToCreate.count
             + recurringRulesToCreate.count + budgetsToCreate.count + goalsToCreate.count
+            + splitsToCreate.count + splitPaymentsToCreate.count
     }
 
     var totalToUpdate: Int {
         accountsToUpdate.count + categoriesToUpdate.count + transactionsToUpdate.count
             + recurringRulesToUpdate.count + budgetsToUpdate.count + goalsToUpdate.count
+            + splitsToUpdate.count
     }
 
     var totalToDelete: Int {
         accountsToDelete.count + categoriesToDelete.count + transactionsToDelete.count
             + recurringRulesToDelete.count + budgetsToDelete.count + goalsToDelete.count
+            + splitsToDelete.count + splitPaymentsToDelete.count
     }
 
     var hasAnyChanges: Bool {

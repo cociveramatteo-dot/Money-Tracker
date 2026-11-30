@@ -93,7 +93,7 @@ struct ImportReaderTests {
     @Test func warnsOnUnknownFutureFeaturesAndAttachments() throws {
         let file = try ImportReader.read(data: try fixtureData("backup-v2-future-features.json"))
         #expect(file.format == .backupV2)
-        #expect(file.warnings.contains(.unknownFutureFeaturesPresent(keys: ["attachments", "splits", "transactionFx"])))
+        #expect(file.warnings.contains(.unknownFutureFeaturesPresent(keys: ["attachments", "loans", "transactionFx"])))
         #expect(file.warnings.contains(.attachmentsNotIncluded))
     }
 

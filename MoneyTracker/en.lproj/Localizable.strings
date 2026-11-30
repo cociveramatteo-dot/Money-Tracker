@@ -889,3 +889,13 @@
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Unlock Bucktrail to view your financial data";
 "Il tuo report mensile è pronto" = "Your monthly report is ready";
 "Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Open Bucktrail to create and share last month's PDF.";
+
+/* S-88: spese divise nell'import */
+"Spesa divisa" = "Split expense";
+"Incasso" = "Payment received";
+"Spese divise" = "Split expenses";
+"Incassi" = "Payments received";
+"Spese divise non importate: %lld. La spesa non c'è, è già divisa o è collegata a un'altra spesa." = "Split expenses not imported: %lld. The expense is missing, already split, or linked to another expense.";
+"Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "Payments not imported: %lld. The split expense or the reimbursement transaction is missing.";
+"Spese divise che verranno rimosse: %lld. Non sono nel file." = "Split expenses that will be removed: %lld. They aren't in the file.";
+"Spese divise che verranno rimosse: %lld." = "Split expenses that will be removed: %lld.";

@@ -891,3 +891,13 @@
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "解锁 Bucktrail 以查看你的财务数据";
 "Il tuo report mensile è pronto" = "你的月度报告已准备好";
 "Apri Bucktrail per generare e condividere il PDF del mese scorso." = "打开 Bucktrail，生成并分享上个月的 PDF。";
+
+/* S-88: spese divise nell'import */
+"Spesa divisa" = "分摊支出";
+"Incasso" = "收款";
+"Spese divise" = "分摊支出";
+"Incassi" = "收款";
+"Spese divise non importate: %lld. La spesa non c'è, è già divisa o è collegata a un'altra spesa." = "未导入的分摊支出：%lld。该支出不存在、已分摊或关联到其他支出。";
+"Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "未导入的收款：%lld。缺少分摊支出或还款交易。";
+"Spese divise che verranno rimosse: %lld. Non sono nel file." = "将被移除的分摊支出：%lld。文件中没有这些内容。";
+"Spese divise che verranno rimosse: %lld." = "将被移除的分摊支出：%lld。";

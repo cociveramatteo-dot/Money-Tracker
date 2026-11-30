@@ -52,6 +52,8 @@ nonisolated struct ImportUndoPreview: Equatable, Sendable {
     let journal: ImportJournal
     /// Caso 25: numero di movimenti importati che l'utente ha modificato dopo l'importazione.
     let modifiedImportedTransactionsCount: Int
+    /// S-88: spese divise che l'Annulla di un «Aggiungi» rimuove (importate o fatte dopo su movimenti importati).
+    var removedSplitsCount: Int = 0
 }
 
 nonisolated struct ImportUndoResult: Equatable, Sendable {
@@ -321,6 +323,11 @@ fileprivate nonisolated struct StoreMutationOutcome: Sendable {
     let importedTransactions: [ImportJournal.TransactionRecord]
     let dirtyTransactionIds: Set<UUID>
     let deletedAccountIds: Set<UUID>
+
+    // S-88: spese divise per il diario dell'Annulla.
+    var createdSplitIds: [UUID] = []
+    var createdSplitPaymentIds: [UUID] = []
+    var previousSplits: [ImportJournal.SplitRecord] = []
 }
 
 // MARK: - Dedicated @ModelActor for Atomic Persistence (I9, I12)
@@ -360,8 +367,20 @@ actor ImportStoreActor {
             splits: splits.map(Self.splitSnapshot),
             splitPayments: splitPayments.map(Self.splitPaymentSnapshot),
             userEmail: userEmail,
-            currencyCode: currencyCode
+            currencyCode: currencyCode,
+            supportsSplits: hasSplits
         )
+    }
+
+    /// S-88: spese divise che l'Annulla di un «Aggiungi» toglierebbe (create dall'import o poste su movimenti importati).
+    func countSplitsRemovedByUndo(_ journal: ImportJournal) throws -> Int {
+        guard Self.supportsSplitModels(modelContext) else { return 0 }
+        let createdSplitIds = Set(journal.createdSplitIds ?? [])
+        let createdTxIds = Set(journal.createdTransactionIds)
+        guard !createdSplitIds.isEmpty || !createdTxIds.isEmpty else { return 0 }
+        return try modelContext.fetch(FetchDescriptor<Split>()).filter {
+            createdSplitIds.contains($0.id) || createdTxIds.contains($0.expenseTransactionId)
+        }.count
     }
 
     func countModifiedTransactions(comparedTo records: [ImportJournal.TransactionRecord]) throws -> Int {
@@ -427,6 +446,12 @@ actor ImportStoreActor {
             var importedTransactions: [ImportJournal.TransactionRecord] = []
             var dirtyTransactionIds: Set<UUID> = []
             var deletedAccountIds: Set<UUID> = []
+
+            // 0. S-88: prima si cancellano incassi e spese divise (solo UUID, nessuna relazione).
+            var splitMutation = SplitMutationResult()
+            if Self.supportsSplitModels(modelContext) {
+                splitMutation = try applySplitDeletions(plan, counts: &counts)
+            }
 
             // 1. Accounts: create & update
             for rawSnap in plan.accountsToCreate {
@@ -565,6 +590,11 @@ actor ImportStoreActor {
             // Il diario registra lo stato finale (conto compreso), quindi si legge dopo il collegamento.
             importedTransactions = importedTransactionObjects.map {
                 ImportJournal.TransactionRecord(Self.transactionSnapshot($0))
+            }
+
+            // 4b. S-88: spese divise create/aggiornate, poi incassi creati (mai aggiornati).
+            if Self.supportsSplitModels(modelContext) {
+                applySplitWrites(plan, into: &splitMutation, counts: &counts)
             }
 
             // 5. Budgets: create & update
@@ -719,11 +749,137 @@ actor ImportStoreActor {
                 previousGoals: previousGoals,
                 importedTransactions: importedTransactions,
                 dirtyTransactionIds: dirtyTransactionIds,
-                deletedAccountIds: deletedAccountIds
+                deletedAccountIds: deletedAccountIds,
+                createdSplitIds: splitMutation.createdSplitIds,
+                createdSplitPaymentIds: splitMutation.createdPaymentIds,
+                previousSplits: splitMutation.previousSplits
             )
         } catch {
             modelContext.rollback()
             throw ImportApplyError.persistenceFailed
+        }
+    }
+
+    // MARK: Spese divise (S-88)
+
+    private struct SplitMutationResult {
+        var splitsById: [UUID: Split] = [:]
+        var paymentsById: [UUID: SplitPayment] = [:]
+        var createdSplitIds: [UUID] = []
+        var createdPaymentIds: [UUID] = []
+        var previousSplits: [ImportJournal.SplitRecord] = []
+    }
+
+    private func applySplitDeletions(_ plan: ImportPlan, counts: inout ImportAppliedCounts) throws -> SplitMutationResult {
+        var result = SplitMutationResult()
+        result.splitsById = Dictionary(
+            try modelContext.fetch(FetchDescriptor<Split>()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        result.paymentsById = Dictionary(
+            try modelContext.fetch(FetchDescriptor<SplitPayment>()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for id in Set(plan.splitPaymentsToDelete) {
+            if let existing = result.paymentsById.removeValue(forKey: id) {
+                modelContext.delete(existing)
+                counts.deleted.splitPayments += 1
+            }
+        }
+        for id in Set(plan.splitsToDelete) {
+            if let existing = result.splitsById.removeValue(forKey: id) {
+                modelContext.delete(existing)
+                counts.deleted.splits += 1
+            }
+        }
+        return result
+    }
+
+    private func applySplitWrites(
+        _ plan: ImportPlan,
+        into result: inout SplitMutationResult,
+        counts: inout ImportAppliedCounts
+    ) {
+        for snap in plan.splitsToCreate + plan.splitsToUpdate {
+            if let existing = result.splitsById[snap.id] {
+                result.previousSplits.append(ImportJournal.SplitRecord(Self.splitSnapshot(existing)))
+                Self.updateSplit(existing, from: snap)
+                counts.updated.splits += 1
+            } else {
+                let created = Self.makeSplit(from: snap)
+                modelContext.insert(created)
+                result.splitsById[created.id] = created
+                result.createdSplitIds.append(created.id)
+                counts.created.splits += 1
+            }
+        }
+        for snap in plan.splitPaymentsToCreate where result.paymentsById[snap.id] == nil {
+            let created = Self.makePayment(from: snap)
+            modelContext.insert(created)
+            result.paymentsById[created.id] = created
+            result.createdPaymentIds.append(created.id)
+            counts.created.splitPayments += 1
+        }
+    }
+
+    /// Annulla di «Aggiungi»: via incassi e divisioni create, ripristino di quelle aggiornate, poi cascata I-S1
+    /// sui movimenti creati dall'import che l'Annulla cancella.
+    private func undoSplits(
+        _ journal: ImportJournal,
+        deletedTransactionIds: Set<UUID>,
+        counts: inout ImportAppliedCounts
+    ) throws {
+        var splitsById = Dictionary(
+            try modelContext.fetch(FetchDescriptor<Split>()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var paymentsById = Dictionary(
+            try modelContext.fetch(FetchDescriptor<SplitPayment>()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var deletedSplitIds: Set<UUID> = []
+        for id in Set(journal.createdSplitPaymentIds ?? []) {
+            if let existing = paymentsById.removeValue(forKey: id) {
+                modelContext.delete(existing)
+                counts.deleted.splitPayments += 1
+            }
+        }
+        for id in Set(journal.createdSplitIds ?? []) {
+            if let existing = splitsById.removeValue(forKey: id) {
+                modelContext.delete(existing)
+                deletedSplitIds.insert(id)
+                counts.deleted.splits += 1
+            }
+        }
+        for record in journal.previousSplits ?? [] {
+            let snap = record.snapshot
+            if let existing = splitsById[snap.id] {
+                Self.updateSplit(existing, from: snap)
+                counts.updated.splits += 1
+            } else {
+                let recreated = Self.makeSplit(from: snap)
+                modelContext.insert(recreated)
+                splitsById[recreated.id] = recreated
+                counts.created.splits += 1
+            }
+        }
+        let cascade = ImportPlanner.cascadeDeletions(
+            splits: splitsById.values.map(Self.splitSnapshot),
+            payments: paymentsById.values.map(Self.splitPaymentSnapshot),
+            deletedTransactionIds: deletedTransactionIds,
+            deletedSplitIds: deletedSplitIds
+        )
+        for id in cascade.paymentIds {
+            if let existing = paymentsById.removeValue(forKey: id) {
+                modelContext.delete(existing)
+                counts.deleted.splitPayments += 1
+            }
+        }
+        for id in cascade.splitIds {
+            if let existing = splitsById.removeValue(forKey: id) {
+                modelContext.delete(existing)
+                counts.deleted.splits += 1
+            }
         }
     }
 
@@ -843,10 +999,16 @@ actor ImportStoreActor {
 
             // 2. Elimina tutti gli oggetti creati dall'import in ordine foglia → genitore
             let transactionsToDelete = Set(journal.createdTransactionIds).compactMap { transactionsById.removeValue(forKey: $0) }
+            let deletedTransactionIds = Set(transactionsToDelete.map(\.id))
             TransactionAccountLinker.unlink(transactionsToDelete)
             for existing in transactionsToDelete {
                 modelContext.delete(existing)
                 counts.deleted.transactions += 1
+            }
+
+            // S-88: spese divise e incassi (diari vecchi senza questi campi: resta solo la cascata).
+            if Self.supportsSplitModels(modelContext) {
+                try undoSplits(journal, deletedTransactionIds: deletedTransactionIds, counts: &counts)
             }
 
             for id in Set(journal.createdBudgetIds) {
@@ -994,6 +1156,47 @@ actor ImportStoreActor {
             transactionId: payment.transactionId,
             date: payment.date,
             createdAt: payment.createdAt
+        )
+    }
+
+    /// Idratazione import con il JSON già codificato dal lettore (`SplitParticipantCodec.encode`) o grezzo.
+    private static func makeSplit(from snap: SplitSnapshot) -> Split {
+        Split(
+            id: snap.id,
+            expenseTransactionId: snap.expenseTransactionId,
+            direction: snap.direction,
+            schemaVersion: snap.schemaVersion,
+            mode: snap.mode,
+            includeMe: snap.includeMe,
+            rawParticipantsJSON: snap.participantsJSON,
+            archivedAt: snap.archivedAt,
+            ruleId: snap.ruleId,
+            createdAt: snap.createdAt
+        )
+    }
+
+    private static func updateSplit(_ split: Split, from snap: SplitSnapshot) {
+        if split.expenseTransactionId != snap.expenseTransactionId { split.expenseTransactionId = snap.expenseTransactionId }
+        if split.direction != snap.direction { split.direction = snap.direction }
+        if split.schemaVersion != snap.schemaVersion { split.schemaVersion = snap.schemaVersion }
+        if split.mode != snap.mode { split.mode = snap.mode }
+        if split.includeMe != snap.includeMe { split.includeMe = snap.includeMe }
+        if split.participantsJSON != snap.participantsJSON { split.participantsJSON = snap.participantsJSON }
+        if split.archivedAt != snap.archivedAt { split.archivedAt = snap.archivedAt }
+        if split.ruleId != snap.ruleId { split.ruleId = snap.ruleId }
+        if split.createdAt != snap.createdAt { split.createdAt = snap.createdAt }
+    }
+
+    private static func makePayment(from snap: SplitPaymentSnapshot) -> SplitPayment {
+        SplitPayment(
+            id: snap.id,
+            splitId: snap.splitId,
+            participantId: snap.participantId,
+            kind: snap.kind,
+            amount: snap.amount,
+            transactionId: snap.transactionId,
+            date: snap.date,
+            createdAt: snap.createdAt
         )
     }
 
@@ -1355,9 +1558,11 @@ final class ImportApplier {
         let modifiedCount = try await storeActor.countModifiedTransactions(
             comparedTo: journal.importedTransactions
         )
+        let removedSplits = journal.mode == .add ? try await storeActor.countSplitsRemovedByUndo(journal) : 0
         return ImportUndoPreview(
             journal: journal,
-            modifiedImportedTransactionsCount: modifiedCount
+            modifiedImportedTransactionsCount: modifiedCount,
+            removedSplitsCount: removedSplits
         )
     }
 
@@ -1453,7 +1658,10 @@ final class ImportApplier {
             previousRecurringRules: outcome.previousRecurringRules,
             previousBudgets: outcome.previousBudgets,
             previousGoals: outcome.previousGoals,
-            importedTransactions: outcome.importedTransactions
+            importedTransactions: outcome.importedTransactions,
+            createdSplitIds: outcome.createdSplitIds,
+            createdSplitPaymentIds: outcome.createdSplitPaymentIds,
+            previousSplits: outcome.previousSplits
         )
 
         var savedJournal: ImportJournal? = nil

@@ -881,4 +881,13 @@
         <item quantity="one">%1$d importierte Bewegung wurde bearbeitet: Sie wird trotzdem gelöscht.</item>
         <item quantity="other">%1$d importierte Bewegungen wurden bearbeitet: Sie werden trotzdem gelöscht.</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">Geteilte Ausgabe</string>
+    <string name="import_entity_split_payment">Erhaltene Zahlung</string>
+    <string name="import_count_splits">Geteilte Ausgaben</string>
+    <string name="import_count_split_payments">Erhaltene Zahlungen</string>
+    <string name="import_warning_splits_skipped">Nicht importierte geteilte Ausgaben: %1$d. Die Ausgabe fehlt, ist bereits geteilt oder mit einer anderen Ausgabe verknüpft.</string>
+    <string name="import_warning_split_payments_skipped">Nicht importierte Zahlungen: %1$d. Die geteilte Ausgabe oder die Rückzahlungsbewegung fehlt.</string>
+    <string name="import_warning_splits_removed">Geteilte Ausgaben, die entfernt werden: %1$d. Sie sind nicht in der Datei.</string>
+    <string name="import_undo_splits_removed">Geteilte Ausgaben, die entfernt werden: %1$d.</string>
 </resources>

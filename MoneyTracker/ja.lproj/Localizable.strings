@@ -888,3 +888,13 @@
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Bucktrailのロックを解除して財務データを表示";
 "Il tuo report mensile è pronto" = "月次レポートの準備ができました";
 "Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Bucktrailを開いて、先月のPDFを作成・共有しましょう。";
+
+/* S-88: spese divise nell'import */
+"Spesa divisa" = "割り勘の支出";
+"Incasso" = "受取";
+"Spese divise" = "割り勘の支出";
+"Incassi" = "受取";
+"Spese divise non importate: %lld. La spesa non c'è, è già divisa o è collegata a un'altra spesa." = "インポートされなかった割り勘の支出：%lld。支出が存在しないか、すでに割り勘済みか、別の支出に紐づいています。";
+"Incassi non importati: %lld. Manca la spesa divisa o il movimento del rimborso." = "インポートされなかった受取：%lld。割り勘の支出または返金の取引がありません。";
+"Spese divise che verranno rimosse: %lld. Non sono nel file." = "削除される割り勘の支出：%lld。ファイルに含まれていません。";
+"Spese divise che verranno rimosse: %lld." = "削除される割り勘の支出：%lld。";
