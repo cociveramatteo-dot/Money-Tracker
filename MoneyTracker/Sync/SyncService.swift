@@ -883,9 +883,17 @@ final class SyncService: ObservableObject {
         var deferredAccounts = Set<UUID>()
         var protectedTransactions = Set<UUID>()
 
-        func syncTable<Model, Row: SyncRow>(_ models: [Model], id: KeyPath<Model, UUID>, table: SyncTable,
-                                            makeRow: (Model, UUID) -> Row) async throws {
-            let local = Set(models.map { $0[keyPath: id] })
+        // S-80o3: value copies taken before any await. A @Model read after a network wait
+        // may have been deleted meanwhile (user delete, pull, store reset) and crash on access.
+        func snapshot<Model, Row: SyncRow>(_ models: [Model], makeRow: (Model, UUID) -> Row) -> [(id: UUID, row: Row)] {
+            models.map { model in
+                let row = makeRow(model, userId)
+                return (row.id, row)
+            }
+        }
+
+        func syncTable<Row: SyncRow>(_ models: [(id: UUID, row: Row)], table: SyncTable) async throws {
+            let local = Set(models.map(\.id))
             try validateSession()
             if mode.usesBaseline {
                 let remoteIds = try await remote.fetchIds(table: table, userId: userId)
@@ -898,7 +906,7 @@ final class SyncService: ObservableObject {
                 }
                 let plan = SyncBaseline.plan(local: local, remote: remoteIds, base: base,
                                              dirty: dirty, fullUpsert: table != .transactions)
-                let rows = models.filter { plan.upload.contains($0[keyPath: id]) }.map { makeRow($0, userId) }
+                let rows = models.filter { plan.upload.contains($0.id) }.map(\.row)
                 if !rows.isEmpty {
                     try await remote.upsert(rows, table: table, userId: userId)
                     try validateSession()
@@ -937,8 +945,8 @@ final class SyncService: ObservableObject {
             let rows = models.filter {
                 if table != .transactions { return true }
                 if case .migrationCopy = mode { return true }
-                return dirtyTransactionIds.contains($0[keyPath: id])
-            }.map { makeRow($0, userId) }
+                return dirtyTransactionIds.contains($0.id)
+            }.map(\.row)
             if !rows.isEmpty {
                 try await remote.upsert(rows, table: table, userId: userId)
                 if table == .transactions { try validateSession() }
@@ -957,22 +965,23 @@ final class SyncService: ObservableObject {
         }
         Logger.persistence.info("SyncService: push started")
         do {
-            let accounts     = try context.fetch(FetchDescriptor<Account>())
-            let transactions = try context.fetch(FetchDescriptor<Transaction>())
-            let budgets      = try context.fetch(FetchDescriptor<Budget>())
-            let goals        = try context.fetch(FetchDescriptor<Goal>())
+            let accounts     = snapshot(try context.fetch(FetchDescriptor<Account>()), makeRow: SBAccount.init)
+            let transactions = snapshot(try context.fetch(FetchDescriptor<Transaction>()), makeRow: SBTransaction.init)
+            let budgets      = snapshot(try context.fetch(FetchDescriptor<Budget>()), makeRow: SBBudget.init)
+            let goals        = snapshot(try context.fetch(FetchDescriptor<Goal>()), makeRow: SBGoal.init)
 
             // Fetch must succeed before orphan deletion: a failed read is not an empty store.
-            let rules = try context.fetch(FetchDescriptor<RecurringRule>())
+            let rules = snapshot(try context.fetch(FetchDescriptor<RecurringRule>()), makeRow: SBRecurringRule.init)
             let splitsSupported = context.supportsSplits
-            let splits = splitsSupported ? try context.fetch(FetchDescriptor<Split>()) : []
-            let splitPayments = splitsSupported ? try context.fetch(FetchDescriptor<SplitPayment>()) : []
+            let splits = splitsSupported ? snapshot(try context.fetch(FetchDescriptor<Split>()), makeRow: SBSplit.init) : []
+            let splitPayments = splitsSupported
+                ? snapshot(try context.fetch(FetchDescriptor<SplitPayment>()), makeRow: SBSplitPayment.init) : []
 
-            try await syncTable(accounts, id: \.id, table: .accounts, makeRow: SBAccount.init)
-            try await syncTable(transactions, id: \.id, table: .transactions, makeRow: SBTransaction.init)
-            try await syncTable(budgets, id: \.id, table: .budgets, makeRow: SBBudget.init)
-            try await syncTable(goals, id: \.id, table: .goals, makeRow: SBGoal.init)
-            try await syncTable(rules, id: \.id, table: .recurringRules, makeRow: SBRecurringRule.init)
+            try await syncTable(accounts, table: .accounts)
+            try await syncTable(transactions, table: .transactions)
+            try await syncTable(budgets, table: .budgets)
+            try await syncTable(goals, table: .goals)
+            try await syncTable(rules, table: .recurringRules)
 
             // S-80e: spese divise dopo i movimenti. A15: un server senza le tabelle le salta
             // e dimentica la loro base, senza fermare la sync delle altre.
@@ -989,10 +998,10 @@ final class SyncService: ObservableObject {
             }
             if splitsSupported {
                 try await skippingMissing(.splits) {
-                    try await syncTable(splits, id: \.id, table: .splits, makeRow: SBSplit.init)
+                    try await syncTable(splits, table: .splits)
                 }
                 try await skippingMissing(.splitPayments) {
-                    try await syncTable(splitPayments, id: \.id, table: .splitPayments, makeRow: SBSplitPayment.init)
+                    try await syncTable(splitPayments, table: .splitPayments)
                 }
             }
 
