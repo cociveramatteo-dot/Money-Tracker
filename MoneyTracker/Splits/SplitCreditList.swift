@@ -88,6 +88,29 @@ extension SplitIndex {
 }
 
 extension SplitIndex {
+    /// Riepilogo «Per persona» (§6.6) limitato alle spese che esistono ancora (orfani esclusi, A10).
+    func personSummaries(existingExpenseIds: Set<UUID>) -> [SplitPersonSummary] {
+        personSummaries().compactMap { summary in
+            let items = summary.items.filter { existingExpenseIds.contains($0.expenseTransactionId) }
+            guard !items.isEmpty else { return nil }
+            return SplitPersonSummary(
+                id: summary.id,
+                displayName: summary.displayName,
+                isNamed: summary.isNamed,
+                totalRemaining: items.reduce(Decimal.zero) { $0 + $1.remaining },
+                items: items
+            )
+        }
+    }
+}
+
+extension Array where Element == SplitPersonSummary {
+    /// Totale da recuperare e numero di spese distinte del riepilogo (hero di `SplitPeopleView`).
+    var totalRemaining: Decimal { reduce(Decimal.zero) { $0 + $1.totalRemaining } }
+    var distinctSplitCount: Int { Set(flatMap { $0.items.map(\.splitId) }).count }
+}
+
+extension SplitIndex {
     /// «Segna come da rimborsare» (§6.2, A11, casi 43–45): solo uscite singole non già divise.
     /// Escluse: entrate, trasferimenti, movimenti di una serie ricorrente, importi fuori limite,
     /// spese che hanno già uno split (anche duplicato o non valido).

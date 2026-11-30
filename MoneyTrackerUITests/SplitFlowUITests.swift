@@ -19,6 +19,11 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
 
     func testSplitRowHomeDetailPaymentExcessSettleArchiveReopen() throws {
         let expenseName = "Cena pizzeria"
+        // Totale «Da recuperare» prima della spesa: la demo (S-80o) può avere già crediti aperti.
+        goToTab("Home")
+        let baselineHero = app.descendants(matching: .any)["home_openCredits"]
+        let baseline = baselineHero.waitForExistence(timeout: 3) ? (firstItalianAmount(in: baselineHero.label) ?? 0) : 0
+        let expectedTotal = italianAmount(baseline + Decimal(string: "53.32")!)
         createEqualSplitExpense(name: expenseName, amount: "80", people: ["Marco", "Anna"])
 
         // 1. Movimenti: verifica sottoriga "tua quota 26,68 €" e barretta
@@ -31,11 +36,11 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         goToTab("Home")
         let heroCredits = app.descendants(matching: .any)["home_openCredits"]
         XCTAssertTrue(heroCredits.waitForExistence(timeout: 5), "Pill crediti nell'hero non visibile")
-        XCTAssertTrue(heroCredits.label.contains("53,32"), "Hero crediti non mostra 53,32: \(heroCredits.label)")
+        XCTAssertTrue(heroCredits.label.contains(expectedTotal), "Hero crediti non mostra \(expectedTotal): \(heroCredits.label)")
 
         let openCardToggle = scrollToElement(app.buttons["home_openCreditsCard_toggle"])
         XCTAssertTrue(openCardToggle.waitForExistence(timeout: 5), "Card Da recuperare non trovata in Home")
-        XCTAssertTrue(openCardToggle.label.contains("53,32"), "Totale Da recuperare atteso 53,32: \(openCardToggle.label)")
+        XCTAssertTrue(openCardToggle.label.contains(expectedTotal), "Totale Da recuperare atteso \(expectedTotal): \(openCardToggle.label)")
 
         // Espandi card Da recuperare (può essere già aperta da @AppStorage) e apri il dettaglio toccando la card interna
         if (openCardToggle.value as? String) != "Aperto" {
@@ -433,6 +438,22 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         if anyDone.exists && anyDone.isHittable {
             anyDone.tap()
         }
+    }
+
+    /// Primo importo in formato italiano («1.234,56») dentro un'etichetta di accessibilità.
+    private func firstItalianAmount(in label: String) -> Decimal? {
+        guard let range = label.range(of: #"\d{1,3}(\.\d{3})*,\d{2}"#, options: .regularExpression) else { return nil }
+        let normalized = label[range].replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
+        return Decimal(string: normalized)
+    }
+
+    private func italianAmount(_ value: Decimal) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "it_IT")
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: value as NSDecimalNumber) ?? "\(value)"
     }
 
     private func scrollToElement(_ element: XCUIElement, maxSwipes: Int = 6) -> XCUIElement {

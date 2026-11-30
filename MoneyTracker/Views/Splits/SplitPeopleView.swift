@@ -79,17 +79,7 @@ struct SplitPeopleView: View {
             uniquingKeysWith: { first, _ in first }
         )
         // Solo crediti la cui spesa esiste (orfani esclusi, A10).
-        let summaries = index.personSummaries().compactMap { summary -> SplitPersonSummary? in
-            let items = summary.items.filter { expensesById[$0.expenseTransactionId] != nil }
-            guard !items.isEmpty else { return nil }
-            return SplitPersonSummary(
-                id: summary.id,
-                displayName: summary.displayName,
-                isNamed: summary.isNamed,
-                totalRemaining: items.reduce(Decimal.zero) { $0 + $1.remaining },
-                items: items
-            )
-        }
+        let summaries = index.personSummaries(existingExpenseIds: Set(expensesById.keys))
         let named = summaries.filter(\.isNamed)
         let unnamed = summaries.filter { !$0.isNamed }
 
@@ -147,8 +137,8 @@ struct SplitPeopleView: View {
     // MARK: - Hero
 
     private func heroCard(summaries: [SplitPersonSummary]) -> some View {
-        let total = summaries.reduce(Decimal.zero) { $0 + $1.totalRemaining }
-        let splitCount = Set(summaries.flatMap { $0.items.map(\.splitId) }).count
+        let total = summaries.totalRemaining
+        let splitCount = summaries.distinctSplitCount
         let peopleText = String.localizedStringWithFormat(
             NSLocalizedString("split_people_count", comment: "N people"), summaries.count
         )
@@ -347,6 +337,7 @@ struct SplitPeopleView: View {
                             .font(DS.Typo.secondary)
                             .foregroundStyle(DS.smoke)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+                            .fixedSize(horizontal: false, vertical: true)
                         if dynamicTypeSize.isAccessibilitySize {
                             Text(money(item.remaining))
                                 .font(DS.Typo.rowAmount)

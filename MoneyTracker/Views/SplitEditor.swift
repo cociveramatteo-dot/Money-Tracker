@@ -748,5 +748,7 @@ struct SplitEditor: View {
         .padding(DS.Space.m)
         .background(background, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(border.opacity(0.45)))
+        // Un solo elemento: l'identificatore non si ripete su icona e righe (UI test «Multiple matching elements»).
+        .accessibilityElement(children: .combine)
     }
 }
