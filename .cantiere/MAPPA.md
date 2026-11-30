@@ -50,7 +50,7 @@
 - `SOCIAL/landing/`, `SOCIAL/montaggio/` — sito landing e script di montaggio (git)
 - `.cantiere/tmp/` — solo appunti correnti (`collaudo.md`, `giudice-*.md`); i log e gli .xcresult dei collaudi S-50 sono nel magazzino in `02_RISORSE/lavorate/collaudi-s50-2026-11/` (s50l, s50m, s50q-2, s50r, e2e-ios, e2e-android, giro1/giro2 commissione) spostati il 2026-11-26. Il file `s70/` resta in `.cantiere/tmp/` quando esiste
 - `02_RISORSE/lavorate/fuori-git/parita-android-2026-11-23/` — screenshot di parità iOS↔Android del 2026-11-23 (114 MB, fuori da git, magazzino). Già spostata: `99_DA_SMISTARE/` è vuota
-- `02_RISORSE/lavorate/screenshot-app-iphone/` — doppione di `screenshot-app/` (stessi 13 file): da decidere se eliminarlo (non cancellato). Doppioni del manuale in `social-manuale-versioni/` e `non-committati-2026-11-18/`: stesso caso
+- `02_RISORSE/lavorate/screenshot-app-iphone/` — doppione di `screenshot-app/`: eliminato il 2026-11-30 (ok di Matteo, 13 file identici verificati con cmp).
 
 - `01_PROGETTO/research_notes/Collegamento banche senza canone/` — ricerca approvata su collegamento banche senza canone: aggregatori, alternative no PSD2, chiave utente, regole e licenze (git). Rapporto in `01_PROGETTO/reports/Collegamento banche senza canone.md` (git)
 - `01_PROGETTO/research_notes/Notifiche banche italiane/notifiche_banche.md` — ricerca sulle notifiche delle banche italiane, base per le spese automatiche S-83 (git)
