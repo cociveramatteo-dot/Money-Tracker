@@ -743,6 +743,7 @@ Progetto: `.cantiere/progetto-s72-movimenti-abitudini.md` (architetto, 2026-11-2
   - [?] **S-80r · Matteo: prova reale su iPhone e Android** → Matteo · 20 minuti · dopo S-80s · promemoria spese divise dopo il riavvio su Android 13+, cena 80/3, incasso su altro conto, eccedenza, saldato, archivia, sync tra i due telefoni. Poi merge `feature-split` → `main` solo con il suo ok.
 
 ### S-81 · Valute estere con cambio automatico (idea di Matteo, progetto architetto 2026-11-29)
+> **2026-11-30 · Matteo: S-81 è una funzione DOPO IL LANCIO. Non si fa ora** (nessun task S-81 da assegnare prima del lancio).
 > Progetto completo e autosufficiente: `.cantiere/progetto-s81-valute.md`. Decisione: DECISIONI «2026-11-29 · Proposte S-71/S-81/S-82». Ramo `feature-valute` da `main`, **dopo S-80 unito**. Versione di schema: la successiva all'ultima unita (regola in DECISIONI; con l'ordine consigliato SchemaV5 / Room 5).
 > Regole per tutti i task: come S-80 (un commit per task, intero `MoneyTrackerTests` verde, Android `assembleDebug lintDebug testDebugUnitTest`, nessun test esistente modificato, mai `preferredColorScheme`); non toccare `Transaction`, `Account`, `AccountBalanceCache`, `BalanceTrail`, ricorrenze, Auth, Intents, Statistiche, Budget. Zone autorizzate solo con S-81q (progetto §10).
 

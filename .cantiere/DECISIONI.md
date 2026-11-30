@@ -411,3 +411,8 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Cosa:** S-80o1 e S-80o3 uniti; limite import 50.000 righe iOS+Android (S-71s2b) con messaggio chiaro, quindi S-71s2c non serve; ok a toccare la sync Android per S-71s3; S-71s7 resta (conto di ripiego anche con Aggiungi); «Riapri» su persona saldata resta nascosto (si toglie l'incasso); S-80f3 dopo il lancio; screenshot social da rifare con la demo v7 (S-80q).
 - **Perché:** raccomandazioni del capocantiere in PER-MATTEO, approvate in blocco.
 - **Scartate:** sostenere davvero 200k righe (lettore in streaming Android, più lavoro e memoria); bottone «Riapri».
+
+## 2026-11-30 · Valute estere (S-81) dopo il lancio
+- **Cosa:** S-81 rimandato a dopo il lancio; progetto `.cantiere/progetto-s81-valute.md` resta valido.
+- **Perché:** Matteo (chat 30/11): «discorso valute estere è una features dopo il lancio, ora no».
+- **Scartate:** farlo subito dopo S-80.
