@@ -466,11 +466,14 @@ class ImportApplier(
                 )
             }
 
-            waitForSyncToFinishIfNeeded()
+            // Pausa PRIMA di attendere (S-71s): una sync che entra in `ops` tra il controllo e la pausa
+            // vedrebbe `pausedForImport = false` e girerebbe insieme all'import. Con la pausa già attiva
+            // le nuove sync si rinviano e si aspetta solo quella eventualmente già in corso.
             syncCoordinator.pauseSync()
 
             var resumed = false
             try {
+                waitForSyncToFinishIfNeeded()
                 // I7 & caso 27: backup automatico v2 via JsonExport.buildV2 fuori dal main thread prima di toccare Room.
                 val preRaw = store.readSnapshot()
                 val backupFileName = writeAutomaticBackupOffMain(
@@ -584,11 +587,14 @@ class ImportApplier(
                 throw ImportApplyError.UndoExpired
             }
 
-            waitForSyncToFinishIfNeeded()
+            // Pausa PRIMA di attendere (S-71s): una sync che entra in `ops` tra il controllo e la pausa
+            // vedrebbe `pausedForImport = false` e girerebbe insieme all'import. Con la pausa già attiva
+            // le nuove sync si rinviano e si aspetta solo quella eventualmente già in corso.
             syncCoordinator.pauseSync()
 
             var resumed = false
             try {
+                waitForSyncToFinishIfNeeded()
                 var preUndoBackupFileName: String? = null
                 val outcome: StoreMutationOutcome = when (journal.mode) {
                     ImportMode.ADD -> {
@@ -609,7 +615,7 @@ class ImportApplier(
                             storage.readBackupData(journal.backupFileName)
                         }
                         val backupFile: ImportFile = try {
-                            ImportReader.readAsync(backupData, zone = zone)
+                            ImportReader.readAsync(backupData, zone = zone, maxBytes = Int.MAX_VALUE)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Throwable) {

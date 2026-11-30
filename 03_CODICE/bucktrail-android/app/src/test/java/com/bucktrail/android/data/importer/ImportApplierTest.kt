@@ -1127,6 +1127,143 @@ class ImportApplierTest {
         }
     }
 
+    // ---- S-71s: la pausa precede l'attesa (nessuna sync può partire tra il controllo e la pausa) ----
+
+    @Test
+    fun pausesSyncBeforeCheckingActiveSyncInApplyAndUndoS71s() = runBlocking {
+        val parsed = ImportReader.read(readFixture("backup-v2-full.json"), ZoneOffset.UTC)
+        val coordinator = PauseOrderSyncCoordinator()
+        val applier = ImportApplier(
+            store = sqliteStore,
+            storage = ImportBackupStorage(File(tempDir, "pause-order")),
+            syncCoordinator = coordinator,
+        )
+        val plan = ImportPlanner.plan(parsed, applier.snapshotApp(null, "EUR"), ImportOptions(mode = ImportMode.ADD), ZoneOffset.UTC)
+        applier.apply(plan, userEmail = null, currencyCode = "EUR")
+        applier.undoLastImport()
+        assertEquals(2, coordinator.pauseCalls)
+        assertFalse("isSyncInProgress letto prima della pausa", coordinator.queriedWhileNotPaused)
+    }
+
+    // ---- S-71s: l'Annulla di un Sostituisci legge il backup automatico anche oltre i 50 MB dei file utente ----
+
+    @Test
+    fun undoReplaceReadsAutomaticBackupLargerThanUserFileLimitS71s() = runBlocking {
+        val storage = ImportBackupStorage(File(tempDir, "undo-large"))
+        val applier = ImportApplier(store = sqliteStore, storage = storage, syncCoordinator = RecordingSyncCoordinator())
+        val parsed = ImportReader.read(readFixture("backup-v2-full.json"), ZoneOffset.UTC)
+        applier.apply(ImportPlanner.plan(parsed, applier.snapshotApp(null, "EUR"), ImportOptions(mode = ImportMode.ADD), ZoneOffset.UTC), null, "EUR")
+        val small = ImportReader.read(readFixture("backup-v2-demo-roundtrip.json"), ZoneOffset.UTC)
+        val replaced = applier.apply(
+            ImportPlanner.plan(small, applier.snapshotApp(null, "EUR"), ImportOptions(mode = ImportMode.REPLACE), ZoneOffset.UTC), null, "EUR",
+        )
+        // Backup valido ma più grande del limite dei file scelti dall'utente (spazi in coda = JSON valido).
+        val backup = storage.backupFile(replaced.backupFileName!!)!!
+        backup.appendBytes(ByteArray(com.bucktrail.android.domain.importer.ImportLimits.MAX_FILE_BYTES) { ' '.code.toByte() })
+        val undone = applier.undoLastImport(zone = ZoneOffset.UTC)
+        assertEquals(1, undone.counts.created.transactions)
+    }
+
+    // ---- S-71s: stress test volumi (si accende con S71S_STRESS=1, misure nel log con prefisso S71S) ----
+
+    @Test
+    fun stressVolumesApplyReplaceUndoS71s() = runBlocking {
+        org.junit.Assume.assumeTrue(System.getenv("S71S_STRESS") == "1")
+        val count = System.getenv("S71S_COUNT")?.toIntOrNull() ?: 190_000
+        val rt = Runtime.getRuntime()
+        var peakMb = 0L
+        val sampler = Thread {
+            try {
+                while (true) {
+                    peakMb = maxOf(peakMb, (rt.totalMemory() - rt.freeMemory()) / 1_048_576)
+                    Thread.sleep(20)
+                }
+            } catch (_: InterruptedException) {}
+        }.apply { isDaemon = true; start() }
+        fun <T> step(label: String, body: () -> T): T {
+            System.gc(); peakMb = 0
+            val t0 = System.nanoTime()
+            val value = body()
+            println("S71S $label: ${"%.2f".format((System.nanoTime() - t0) / 1e9)} s, picco heap ${peakMb} MB (max ${rt.maxMemory() / 1_048_576} MB)")
+            return value
+        }
+        fun id(prefix: String, i: Int) = "$prefix-0000-4000-8000-" + "%012X".format(i)
+        val sb = StringBuilder(count * 230)
+        sb.append("""{"formatVersion":2,"app":"Bucktrail","platform":"android","exportedAt":"2026-11-29T10:00:00Z","currencyCode":"EUR","categories":[],"budgets":[],"goals":[],"recurringRules":[],"accounts":[""")
+        for (a in 0 until 3) {
+            if (a > 0) sb.append(',')
+            sb.append("""{"id":"${id("A7100000", a)}","name":"Conto $a","type":"Conto Bancario","initialBalance":1000,"sortOrder":$a,"createdAt":"2016-01-01T00:00:00Z"}""")
+        }
+        sb.append("""],"transactions":[""")
+        val base = 1_451_606_400L
+        for (i in 0 until count) {
+            if (i > 0) sb.append(',')
+            val cents = 100 + (i * 37) % 99_900
+            val date = Instant.ofEpochSecond(base + i * 1_650L).toString()
+            val type = if (i % 5 == 0) "Entrata" else "Uscita"
+            sb.append("""{"id":"${id("B7100000", i)}","name":"Movimento $i","amount":${cents / 100}.${"%02d".format(cents % 100)},"type":"$type","date":"$date","category":"Casa","accountId":"${id("A7100000", i % 3)}"}""")
+        }
+        sb.append("]}")
+        val bytes = sb.toString().toByteArray(Charsets.UTF_8)
+        println("S71S file compatto $count movimenti: ${bytes.size} byte")
+
+        val storage = ImportBackupStorage(File(tempDir, "stress"), diskSpaceProvider = { 50_000_000_000L })
+        val applier = ImportApplier(store = sqliteStore, storage = storage, syncCoordinator = RecordingSyncCoordinator())
+        val file = step("lettura") { ImportReader.read(bytes, ZoneOffset.UTC) }
+        assertEquals(count, file.transactions.size)
+        val empty = applier.snapshotApp(null, "EUR")
+        val plan = step("piano Aggiungi") { ImportPlanner.plan(file, empty, ImportOptions(mode = ImportMode.ADD), ZoneOffset.UTC) }
+        val added = step("applica Aggiungi") { runBlocking { applier.apply(plan, userEmail = null, currencyCode = "EUR") } }
+        assertEquals(count, added.counts.created.transactions)
+        println("S71S diario: ${storage.journalFile.length()} byte")
+
+        val raw = sqliteStore.readSnapshot()
+        val exported = step("export v2") {
+            JsonExport.buildV2(raw.accounts, raw.transactions, raw.budgets, raw.goals, raw.categories, raw.recurringRules,
+                Instant.now(), null, "EUR").toByteArray(Charsets.UTF_8)
+        }
+        println("S71S export Android di $count movimenti: ${exported.size} byte; limite ${com.bucktrail.android.domain.importer.ImportLimits.MAX_FILE_BYTES}")
+
+        val small = ImportReader.read(readFixture("backup-v2-full.json"), ZoneOffset.UTC)
+        val snap = applier.snapshotApp(null, "EUR")
+        val replacePlan = step("piano Sostituisci") { ImportPlanner.plan(small, snap, ImportOptions(mode = ImportMode.REPLACE), ZoneOffset.UTC) }
+        val replaced = step("applica Sostituisci") { runBlocking { applier.apply(replacePlan, userEmail = null, currencyCode = "EUR") } }
+        println("S71S backup automatico prima del Sostituisci: ${storage.readBackupData(replaced.backupFileName!!).size} byte")
+        try {
+            val undone = step("Annulla Sostituisci") { runBlocking { applier.undoLastImport(zone = ZoneOffset.UTC) } }
+            println("S71S Annulla Sostituisci: ok, ricreati ${undone.counts.created.transactions}")
+            assertEquals(count, undone.counts.created.transactions)
+        } catch (e: ImportApplyError) {
+            println("S71S Annulla Sostituisci: FALLITO con $e")
+            fail("Annulla Sostituisci fallito con $count movimenti: $e")
+        } finally {
+            sampler.interrupt()
+        }
+    }
+
+    // ---- S-71s: andata e ritorno incrociata (export iOS -> import Android -> export Android, riletto poi da iOS) ----
+
+    @Test
+    fun crossPlatformRoundTripWritesAndroidExportS71s() = runBlocking {
+        val out = System.getenv("S71S_XOUT")
+        org.junit.Assume.assumeTrue(out != null)
+        for (name in listOf("backup-v2-demo-roundtrip.json", "backup-v2-precision-amounts.json", "backup-v2-recurring-with-occurrences.json")) {
+            val store = SqliteRoomV3ImportStore()
+            val applier = ImportApplier(store = store, storage = ImportBackupStorage(File(tempDir, "cross-$name")), syncCoordinator = RecordingSyncCoordinator())
+            val parsed = ImportReader.read(readFixture(name), ZoneOffset.UTC)
+            val plan = ImportPlanner.plan(parsed, applier.snapshotApp(null, "EUR"), ImportOptions(mode = ImportMode.REPLACE, conflictResolution = ImportConflictResolution.USE_FILE), ZoneOffset.UTC)
+            applier.apply(plan, userEmail = parsed.userEmail, currencyCode = parsed.currencyCode ?: "EUR")
+            val raw = store.readSnapshot()
+            val exported = JsonExport.buildV2(raw.accounts, raw.transactions, raw.budgets, raw.goals, raw.categories, raw.recurringRules,
+                Instant.parse("2026-11-29T10:00:00Z"), parsed.userEmail, parsed.currencyCode ?: "EUR")
+            File(out!!).apply { mkdirs() }.resolve("android-$name").writeText(exported, Charsets.UTF_8)
+            // Rilettura Android del proprio export: nessuna modifica.
+            val again = ImportPlanner.plan(ImportReader.read(exported.toByteArray(Charsets.UTF_8), ZoneOffset.UTC), applier.snapshotApp(null, "EUR"), ImportOptions(mode = ImportMode.ADD), ZoneOffset.UTC)
+            assertFalse("$name: il proprio export reimportato cambia qualcosa", again.hasAnyChanges)
+            store.close()
+        }
+    }
+
     // ---- Helpers & Fakes ----
 
     private fun readFixture(name: String): ByteArray =
@@ -1161,6 +1298,18 @@ class ImportApplierTest {
             return Unit
         }
         override fun resumeSync(hasLocalChanges: Boolean, postApplySnapshot: Snapshot?) { resumeCalls += 1 }
+    }
+
+    private class PauseOrderSyncCoordinator : ImportSyncCoordinator {
+        private var paused = false
+        var pauseCalls = 0
+        var queriedWhileNotPaused = false
+
+        override fun checkEligibility() {}
+        override val isSyncInProgress: Boolean
+            get() { if (!paused) queriedWhileNotPaused = true; return false }
+        override fun pauseSync() { paused = true; pauseCalls += 1 }
+        override fun resumeSync(hasLocalChanges: Boolean, postApplySnapshot: Snapshot?) { paused = false }
     }
 
     private class TestSyncStateStore : SyncStateStore {

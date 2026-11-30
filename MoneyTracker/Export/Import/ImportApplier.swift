@@ -1481,7 +1481,7 @@ final class ImportApplier {
             let backupData = try storage.readBackupData(named: journal.backupFileName)
             let backupFile: ImportFile
             do {
-                backupFile = try await ImportReader.readAsync(data: backupData)
+                backupFile = try await ImportReader.readAsync(data: backupData, maxBytes: .max)
             } catch {
                 throw ImportApplyError.backupMissing
             }

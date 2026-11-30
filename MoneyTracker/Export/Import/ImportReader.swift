@@ -85,16 +85,25 @@ nonisolated enum ImportReader {
     // MARK: Public Entry Points
 
     /// Legge e valida un file fuori dal main thread (§5).
-    static func readAsync(data: Data, timeZone: TimeZone = .current) async throws -> ImportFile {
+    static func readAsync(
+        data: Data,
+        timeZone: TimeZone = .current,
+        maxBytes: Int = ImportLimits.maxFileBytes
+    ) async throws -> ImportFile {
         try await Task.detached(priority: .userInitiated) {
-            try read(data: data, timeZone: timeZone)
+            try read(data: data, timeZone: timeZone, maxBytes: maxBytes)
         }.value
     }
 
     /// Lettore puro sincrono: riconosce formato (v2, v1, CSV 7 lingue), valida riga per riga.
-    static func read(data: Data, timeZone: TimeZone = .current) throws -> ImportFile {
-        if data.count > ImportLimits.maxFileBytes {
-            throw ImportReadError.fileTooLarge(bytes: data.count, limit: ImportLimits.maxFileBytes)
+    /// `maxBytes`: limite dei file scelti dall'utente; l'Annulla lo alza per il backup automatico (S-71s).
+    static func read(
+        data: Data,
+        timeZone: TimeZone = .current,
+        maxBytes: Int = ImportLimits.maxFileBytes
+    ) throws -> ImportFile {
+        if data.count > maxBytes {
+            throw ImportReadError.fileTooLarge(bytes: data.count, limit: maxBytes)
         }
         guard !data.isEmpty else {
             throw ImportReadError.emptyFile
