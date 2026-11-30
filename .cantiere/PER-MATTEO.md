@@ -5,9 +5,11 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
-### ▶️ S-86m · Ok per portare le correzioni su `main` (2 minuti)
-Il collaudo degli ultimi 3 giorni ha trovato e corretto 10 problemi nel lavoro già su `main` (sync, «Oscura importi», Siri in 7 lingue). Sono sul ramo `collaudo-main3g`, tutti i test verdi.
-📍 Questa chat. ▶️ Scrivi «ok main» (oppure «aspetta»). ↩️ Il capocantiere unisce su `main` e riallinea i rami import e spese divise.
+### ▶️ SC-11 · Pubblicare il sito aggiornato su Cloudflare (5 minuti)
+Ok dato il 30/11 21:45. Il sito nuovo (Novità con schermate + S-84 velocità/accessibilità) è in `SOCIAL/landing` (uguale su main e feature-import).
+📍 Browser → dash.cloudflare.com → Workers & Pages → progetto `bucktrailapp` → «Create deployment» (Carica risorse).
+▶️ Trascina la cartella `Desktop/APP/MoneyTracker/SOCIAL/landing` (tutta) → Distribuisci in Production.
+↩️ Scrivi al capocantiere «sito caricato»: controllo bucktrailapp.com e bucktrailapp.com/en.html.
 
 ### ▶️ S-71r · Prova reale dell'import (20 minuti, quando vuoi)
 L'import è pronto: Commissione 10/10, tutti i test verdi. Serve una prova tua sui telefoni veri.
@@ -98,4 +100,4 @@ Se sì: app si chiude / resta ferma / Xcode evidenzia una riga (quale: …).
 - [x] (fatta da Matteo, confermato 2026-11-28) 📍 **Prova delle scorciatoie su un telefono Android** — emulatore verificato; sul telefono vero: tieni premuta l'icona di Bucktrail (compaiono «Aggiungi spesa», «Aggiungi entrata», «Saldo conti»); Impostazioni → «Scorciatoie» → «Aggiungi il widget Saldo» e «Aggiungi il riquadro «Aggiungi spesa»». ↩️ Riportami se widget e riquadro compaiono e se con «oscura importi» acceso il widget nasconde le cifre.
 
 
-- [ ] 📍 **SC-11 sito: approva i testi «Novità» e dammi 2 schermate iPhone** — ▶️ (1) leggi i testi IT/EN nel cartellino del capocantiere del 2026-11-30 20:12 e rispondi «ok testi sito» o le correzioni; (2) dall'app su iPhone (versione di prova con spese divise e import) fai uno screenshot della schermata «Dettaglio credito» e uno di «Importa dati», con dati finti e senza scritta «modalità demo», e mettili in Drive in `MAGAZZINO/CANTIERI/moneytracker/02_RISORSE/lavorate/screenshot-app-iphone/`. ↩️ Riportami «ok testi» + «schermate caricate».
+- [x] (fatto 2026-11-30 21:45: testi e schermate approvati) 📍 **SC-11 sito: approva i testi «Novità» e dammi 2 schermate iPhone** — ▶️ (1) leggi i testi IT/EN nel cartellino del capocantiere del 2026-11-30 20:12 e rispondi «ok testi sito» o le correzioni; (2) dall'app su iPhone (versione di prova con spese divise e import) fai uno screenshot della schermata «Dettaglio credito» e uno di «Importa dati», con dati finti e senza scritta «modalità demo», e mettili in Drive in `MAGAZZINO/CANTIERI/moneytracker/02_RISORSE/lavorate/screenshot-app-iphone/`. ↩️ Riportami «ok testi» + «schermate caricate».

@@ -1,6 +1,6 @@
 # STATO DEL CANTIERE
 
-In turno: capocantiere (Claude Code · Sonnet) dal 2026-11-30 21:15
+In turno: nessuno
 Ultimo checkpoint: 2026-11-30 21:10 (checkpoint-2026-11-30-2110, veloce)
 Fase: progetto SOCIAL, post 1 pubblicato il 19/11 su Instagram e TikTok, primo rilevamento registrato; post 2 F13 pubblicato su Instagram e TikTok, formato faceless. Ramo redesign-sentiero (da portare su main con l'ok di Matteo). Fix curva Home S-36 da chiudere.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
@@ -56,9 +56,9 @@ Checkpoint 2026-11-29 18:35 (veloce, dopo crash): S-71d1 già chiuso; S-80d unit
 | (chiuso) | feature-import 2e2bfd5 | S-71s4: 5 bug corretti, 10/10 ×6 | collaudatore | unito e pushato |
 | (chiuso) | collaudo-main3g 1c305ec (pushato) | S-86 + S-86a/b/c collaudati | collaudatore | in attesa ok Matteo per main (S-86m) |
 | (chiuso) | feature-import 5ca5f8a | S-85 controlli.py ignora broken-*.json | operaio | riunito 21:20, cartella rimossa |
-| (chiuso) | screen-import | SC-11 schermate iPhone in Drive (import rifatta con nome Bucktrail) | operaio | fatte 21:45 |
-| ../MoneyTracker-nome | rinomina-bucktrail (da main) | S-87 testi visibili iOS MoneyTracker → Bucktrail | operaio | in corso 21:30 |
-| ../MoneyTracker-sito | sito-s84 9452c3b | S-84 sito tecnico + SC-11 Novità | operaio → collaudatore ok (2026-11-30 20:12) | NON pubblicato, testi ✅ 21:12, aspetta le 2 schermate |
+| (chiuso) | screen-import | SC-11 schermate iPhone in Drive | operaio | approvate da Matteo |
+| (chiuso) | main 6757bab · feature-import 3a6cc51 · feature-split 2df9491 | S-87 nome Bucktrail + sito SC-11/S-84 | operaio + capocantiere | riuniti e pushati 21:36, test iOS verdi su import e split |
+| (chiuso) | sito-s84 260741f → main/feature-import | S-84 + SC-11 Novità con schermate | operaio → collaudatore ok | ok Matteo a pubblicare; caricamento su Cloudflare lo fa Matteo |
 Scaletta completa (Matteo, 2026-11-30 01:50): 1) riunione di TUTTI i lavori finiti nei rami comuni + `git worktree remove` di tutte le cartelle in più; 2) il capocantiere si prende un task successivo del PIANO e lo porta a termine; 3) salva tutto + checkpoint veloce; 4) pulizia generale (cartelle, file inutili, ordine).
 Notte 2026-11-30 (Matteo): dopo la pulizia il capocantiere continua IN AUTONOMIA finché Matteo non torna (circa alle 09:00 del 2026-11-30): tutti i rami e le cose aperte, poi i task del PIANO in ordine. A ogni cosa finita: commit + DIARIO/STATO + push del ramo di lavoro (mai main, mai App Store/TestFlight). Decisioni: opzione consigliata, annotate. Ciclo per task: esecutore (operaio/agy) → collaudatore → riunione → salva.
 - 2026-11-30: ripartenza notturna launchd RIMOSSA alle 07:10 (non serve più).
