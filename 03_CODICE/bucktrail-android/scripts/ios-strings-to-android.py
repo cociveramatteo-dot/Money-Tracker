@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Genera le risorse stringa Android dai cataloghi iOS (deterministico, rieseguibile).
+"""ARCHIVIATO — NON RILANCIARE sui file values*/strings.xml esistenti.
 
-Uso (dalla cartella bucktrail-android):  python3 scripts/ios-strings-to-android.py
-Sorgente: ../../MoneyTracker/<lang>.lproj/Localizable.strings + .stringsdict
-          scripts/android-extra-strings.json (stringhe che esistono solo su Android)
-Uscita:   app/src/main/res/values*/strings.xml, scripts/strings-map.json (chiave iOS -> nome risorsa)
-Esce con codice != 0 se un segnaposto differisce tra lingue.
+Questo script è servito al bootstrap iniziale per generare le risorse stringa
+Android dai cataloghi iOS. Da allora i 7 file `app/src/main/res/values*/strings.xml`
+vengono mantenuti direttamente (includono ~200+ chiavi aggiunte a mano per E2E,
+simulazione, spese divise, 11 `<plurals>` con forme `many` per it/es/fr e
+`tools:locale="it"`), mentre iOS ha chiavi e nomi risorsa parzialmente divergenti.
+Rilanciare lo script distruggerebbe le traduzioni e i plurali attuali.
+
+Mantenere `values*/strings.xml` direttamente e verificare con:
+    ./gradlew lintDebug testDebugUnitTest
 """
 import json, plistlib, re, sys, unicodedata, zlib
 from pathlib import Path
@@ -76,6 +80,11 @@ def xml_escape(s):
 
 
 def main():
+    sys.exit(
+        "ERRORE: questo script di bootstrap non va più rilanciato sui file "
+        "values*/strings.xml (ora mantenuti direttamente; rilanciarlo cancellerebbe "
+        "i <plurals>, tools:locale e le stringhe aggiunte dopo il bootstrap)."
+    )
     cat = {lang: parse_strings(IOS / f"{lang}.lproj/Localizable.strings") for lang in LANGS}
     plist = plistlib.loads((IOS / "en.lproj/Localizable.stringsdict").read_bytes())
     keys = sorted(k for k in cat["en"].keys() if k not in plist)

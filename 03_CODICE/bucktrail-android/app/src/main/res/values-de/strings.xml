@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GENERATO da scripts/ios-strings-to-android.py: non modificare a mano -->
 <resources>
     <string name="s_2f_per_salvato">%1$.2f für %2$s — gespeichert!</string>
     <string name="lld_movimenti_pianificati">%d geplante Bewegungen</string>

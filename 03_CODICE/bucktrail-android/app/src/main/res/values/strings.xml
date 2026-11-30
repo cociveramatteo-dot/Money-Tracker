@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GENERATO da scripts/ios-strings-to-android.py: non modificare a mano -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
     <string name="app_name" translatable="false">Bucktrail</string>
     <string name="s_2f_per_salvato">%1$.2f per %2$s — salvato!</string>
