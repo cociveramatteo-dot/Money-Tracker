@@ -1492,7 +1492,8 @@ final class ImportApplier {
                 mode: .replace,
                 conflictResolution: .useFile,
                 importPossibleDuplicates: true,
-                fallbackAccountName: ImportLocalization.fallbackAccountName(bundle: localizationBundle)
+                fallbackAccountName: ImportLocalization.fallbackAccountName(bundle: localizationBundle),
+                preservesMissingTransactionAccounts: true
             )
             let restorePlan: ImportPlan
             do {

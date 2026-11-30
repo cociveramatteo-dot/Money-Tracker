@@ -389,8 +389,11 @@ nonisolated enum ImportPlanner {
         // MARK: 3. Resolve transaction accounts & Transfer Recomposition (I13, case 19)
 
         var resolvedTransactions: [ImportTransactionSnapshot] = file.transactions.map { tx in
-            let targetAccount = resolveOptionalAccountId(accountId: tx.accountId, accountName: tx.accountName)
-                ?? resolveFallbackAccountId()
+            let resolvedAccount = resolveOptionalAccountId(accountId: tx.accountId, accountName: tx.accountName)
+            let keepsMissingAccount = options.preservesMissingTransactionAccounts
+                && tx.accountId == nil
+                && (tx.accountName?.isEmpty ?? true)
+            let targetAccount = keepsMissingAccount ? resolvedAccount : (resolvedAccount ?? resolveFallbackAccountId())
             return ImportTransactionSnapshot(
                 id: tx.id,
                 hasExplicitId: tx.hasExplicitId,

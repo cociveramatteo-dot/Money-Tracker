@@ -208,6 +208,9 @@ data class ImportOptions(
     val accountMappingOverrides: Map<UUID, ImportAccountMappingTarget> = emptyMap(),
     val fallbackAccountId: UUID? = null,
     val fallbackAccountName: String? = null,
+    /** Solo per l'Annulla di un Sostituisci (I8): i movimenti senza conto nel backup restano senza conto
+     *  invece di finire sul conto di ripiego, così il ripristino è esatto. L'import normale lo lascia `false`. */
+    val preservesMissingTransactionAccounts: Boolean = false,
 )
 
 data class ImportAccountMapping(

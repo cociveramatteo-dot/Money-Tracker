@@ -334,6 +334,9 @@ nonisolated struct ImportOptions: Equatable, Sendable {
     var accountMappingOverrides: [UUID: ImportAccountMappingTarget]
     var fallbackAccountId: UUID?
     var fallbackAccountName: String?
+    /// Solo per l'Annulla di un Sostituisci (I8): i movimenti senza conto nel backup restano senza conto
+    /// invece di finire sul conto di ripiego, così il ripristino è esatto. L'import normale lo lascia `false`.
+    var preservesMissingTransactionAccounts: Bool
 
     init(
         mode: ImportMode = .add,
@@ -341,7 +344,8 @@ nonisolated struct ImportOptions: Equatable, Sendable {
         importPossibleDuplicates: Bool = false,
         accountMappingOverrides: [UUID: ImportAccountMappingTarget] = [:],
         fallbackAccountId: UUID? = nil,
-        fallbackAccountName: String? = nil
+        fallbackAccountName: String? = nil,
+        preservesMissingTransactionAccounts: Bool = false
     ) {
         self.mode = mode
         self.conflictResolution = conflictResolution
@@ -349,6 +353,7 @@ nonisolated struct ImportOptions: Equatable, Sendable {
         self.accountMappingOverrides = accountMappingOverrides
         self.fallbackAccountId = fallbackAccountId
         self.fallbackAccountName = fallbackAccountName
+        self.preservesMissingTransactionAccounts = preservesMissingTransactionAccounts
     }
 }
 

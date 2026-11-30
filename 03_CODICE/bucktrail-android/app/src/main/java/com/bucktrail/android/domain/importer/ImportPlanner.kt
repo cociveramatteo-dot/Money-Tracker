@@ -295,7 +295,10 @@ object ImportPlanner {
 
         val resolvedTransactions = recomposeAndValidateTransfers(
             file.transactions.map { tx ->
-                tx.copy(accountId = resolveOptionalAccountId(tx.accountId, tx.accountName) ?: resolveFallbackAccountId())
+                val resolved = resolveOptionalAccountId(tx.accountId, tx.accountName)
+                val keepsMissingAccount = options.preservesMissingTransactionAccounts &&
+                    tx.accountId == null && tx.accountName.isNullOrEmpty()
+                tx.copy(accountId = if (keepsMissingAccount) resolved else resolved ?: resolveFallbackAccountId())
             },
             file.format,
             mode,

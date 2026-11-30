@@ -644,6 +644,7 @@ class ImportApplier(
                             conflictResolution = ImportConflictResolution.USE_FILE,
                             importPossibleDuplicates = true,
                             fallbackAccountName = localizedFallbackName,
+                            preservesMissingTransactionAccounts = true,
                         )
                         val restorePlan: ImportPlan = try {
                             withContext(computeDispatcher) {
