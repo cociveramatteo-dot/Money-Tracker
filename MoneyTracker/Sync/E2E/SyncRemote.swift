@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import Supabase
 
 enum SyncTable: String, CaseIterable {
@@ -7,6 +8,9 @@ enum SyncTable: String, CaseIterable {
     case budgets = "mt_budgets"
     case goals = "mt_goals"
     case recurringRules = "mt_recurring_rules"
+    // S-80e: spese divise. Sempre dopo `transactions` (ordine di allCases = ordine di sync).
+    case splits = "mt_splits"
+    case splitPayments = "mt_split_payments"
 
     var kind: String {
         switch self {
@@ -15,9 +19,25 @@ enum SyncTable: String, CaseIterable {
         case .budgets: "budget"
         case .goals: "goal"
         case .recurringRules: "rule"
+        case .splits: "split"
+        case .splitPayments: "split_payment"
         }
     }
+
+    /// Tabelle facoltative (A15): un server senza lo script S-80d le salta senza fermare la sync.
+    var isSplitTable: Bool { self == .splits || self == .splitPayments }
+
+    /// A15: tabella assente (PostgREST 404 `PGRST205`, Postgres `42P01`) o `kind` rifiutato dal
+    /// check del vault (`23514`). Vale solo per le tabelle delle spese divise.
+    static func isUnavailableSplitTable(_ error: any Error, table: SyncTable) -> Bool {
+        guard table.isSplitTable else { return false }
+        if let code = (error as? PostgrestError)?.code {
+            return code == "PGRST205" || code == "42P01" || code == "23514"
+        }
+        return (error as? HTTPError)?.response.statusCode == 404
+    }
 }
+
 
 nonisolated protocol SyncRow: Codable, Sendable {
     var id: UUID { get }
@@ -40,6 +60,26 @@ protocol SyncRemote {
 
 extension SyncRemote {
     func repairAccountLinks(_ links: [UUID: UUID], userId: UUID) async throws {}
+
+    /// IDs of a table; a split table missing on the server (A15) counts as empty.
+    func fetchIdsOrEmpty(table: SyncTable, userId: UUID) async throws -> Set<UUID> {
+        do {
+            return try await fetchIds(table: table, userId: userId)
+        } catch where SyncTable.isUnavailableSplitTable(error, table: table) {
+            Logger.persistence.warning("SyncService: \(table.rawValue, privacy: .public) unavailable, skipped")
+            return []
+        }
+    }
+
+    /// Rows of a split table, or nil when the server does not have it yet (A15).
+    func selectIfAvailable<Row: SyncRow>(table: SyncTable, userId: UUID) async throws -> [Row]? {
+        do {
+            return try await select(table: table, userId: userId)
+        } catch where SyncTable.isUnavailableSplitTable(error, table: table) {
+            Logger.persistence.warning("SyncService: \(table.rawValue, privacy: .public) unavailable, skipped")
+            return nil
+        }
+    }
 }
 
 struct PlainRemote: SyncRemote {

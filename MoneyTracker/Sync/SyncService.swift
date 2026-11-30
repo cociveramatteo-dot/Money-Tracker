@@ -964,12 +964,37 @@ final class SyncService: ObservableObject {
 
             // Fetch must succeed before orphan deletion: a failed read is not an empty store.
             let rules = try context.fetch(FetchDescriptor<RecurringRule>())
+            let splitsSupported = context.supportsSplits
+            let splits = splitsSupported ? try context.fetch(FetchDescriptor<Split>()) : []
+            let splitPayments = splitsSupported ? try context.fetch(FetchDescriptor<SplitPayment>()) : []
 
             try await syncTable(accounts, id: \.id, table: .accounts, makeRow: SBAccount.init)
             try await syncTable(transactions, id: \.id, table: .transactions, makeRow: SBTransaction.init)
             try await syncTable(budgets, id: \.id, table: .budgets, makeRow: SBBudget.init)
             try await syncTable(goals, id: \.id, table: .goals, makeRow: SBGoal.init)
             try await syncTable(rules, id: \.id, table: .recurringRules, makeRow: SBRecurringRule.init)
+
+            // S-80e: spese divise dopo i movimenti. A15: un server senza le tabelle le salta
+            // e dimentica la loro base, senza fermare la sync delle altre.
+            func skippingMissing(_ table: SyncTable, _ work: () async throws -> Void) async throws {
+                do {
+                    try await work()
+                } catch where SyncTable.isUnavailableSplitTable(error, table: table) {
+                    try validateSession()
+                    Logger.persistence.warning("SyncService: \(table.rawValue, privacy: .public) unavailable, skipped")
+                    var updated = SyncBaseline.load(from: defaults, user: userId)
+                    updated.forget(table)
+                    try updated.save(to: defaults)
+                }
+            }
+            if splitsSupported {
+                try await skippingMissing(.splits) {
+                    try await syncTable(splits, id: \.id, table: .splits, makeRow: SBSplit.init)
+                }
+                try await skippingMissing(.splitPayments) {
+                    try await syncTable(splitPayments, id: \.id, table: .splitPayments, makeRow: SBSplitPayment.init)
+                }
+            }
 
             if !deferredAccounts.isEmpty {
                 let rows: [SBTransaction] = try await remote.select(table: .transactions, userId: userId)
@@ -1055,6 +1080,22 @@ final class SyncService: ObservableObject {
                 snapshot.rules
             } else {
                 try await remote.select(table: .recurringRules, userId: userId)
+            }
+            // S-80e: nil = table missing on the server (A15) or not in this local schema: untouched.
+            let splitsSupported = context.supportsSplits
+            let sbSplits: [SBSplit]? = if !splitsSupported {
+                nil
+            } else if let snapshot {
+                snapshot.splits
+            } else {
+                try await remote.selectIfAvailable(table: .splits, userId: userId)
+            }
+            let sbSplitPayments: [SBSplitPayment]? = if !splitsSupported {
+                nil
+            } else if let snapshot {
+                snapshot.splitPayments
+            } else {
+                try await remote.selectIfAvailable(table: .splitPayments, userId: userId)
             }
             guard self.userId == userId, !Task.isCancelled else { return false }
             // Commit pending user edits before tagging the pull's own save.
@@ -1248,6 +1289,14 @@ final class SyncService: ObservableObject {
 
             try Self.mergeRecurringRules(sbRules, context: context,
                                          knownIds: usesBaseline ? baseline.base(for: .recurringRules) ?? [] : [])
+            if let sbSplits {
+                try SplitSyncMerge.mergeSplits(sbSplits, context: context,
+                                               knownIds: usesBaseline ? baseline.base(for: .splits) ?? [] : [])
+            }
+            if let sbSplitPayments {
+                try SplitSyncMerge.mergeSplitPayments(sbSplitPayments, context: context,
+                                                      knownIds: usesBaseline ? baseline.base(for: .splitPayments) ?? [] : [])
+            }
 
             let saved: Bool
             do {
@@ -1266,13 +1315,17 @@ final class SyncService: ObservableObject {
                 }
             }
             if saved, usesBaseline, self.userId == userId {
-                let updated = SyncBaseline(user: userId, tables: [
+                var pulledTables: [String: Set<UUID>] = [
                     SyncTable.accounts.kind: pulledAccountIds.union(referencedAccounts.intersection(localAccountById.keys)),
                     SyncTable.transactions.kind: pulledTxIds,
                     SyncTable.budgets.kind: pulledBudgetIds,
                     SyncTable.goals.kind: pulledGoalIds,
                     SyncTable.recurringRules.kind: Set(sbRules.map(\.id))
-                ])
+                ]
+                // A skipped split table gets no base (A15, A.5 punto 3).
+                if let sbSplits { pulledTables[SyncTable.splits.kind] = Set(sbSplits.map(\.id)) }
+                if let sbSplitPayments { pulledTables[SyncTable.splitPayments.kind] = Set(sbSplitPayments.map(\.id)) }
+                let updated = SyncBaseline(user: userId, tables: pulledTables)
                 try updated.save(to: defaults)
                 dirtyTransactionIds.subtract(remotelyDeletedTx)
                 setAccountDeletions([], userId: userId)

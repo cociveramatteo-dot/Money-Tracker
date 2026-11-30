@@ -31,7 +31,7 @@ struct E2ERowInteropTests {
         let fixture = try Self.fixture()
         #expect(fixture.userId == Self.owner)
         #expect(fixture.keyHex == Self.hex(Self.keyBytes))
-        #expect(fixture.cases.map(\.kind).sorted() == SyncTable.allCases.map(\.kind).sorted())
+        #expect(fixture.cases.map(\.kind).sorted() == SyncTable.allCases.filter { !$0.isSplitTable }.map(\.kind).sorted())
 
         let backend = InMemoryRemote()
         let vault = VaultRemote(access: backend, dek: Self.key, owner: Self.owner)
@@ -77,6 +77,8 @@ struct E2ERowInteropTests {
             let rule = try await read(SBRecurringRule.self)
             #expect(RecurrenceExceptionCodec.decode(rule.exceptionsJSON)["2023-11-16"]?.skip == true)
             return try encoder.encode(rule)
+        case .splits: return try await encoder.encode(read(SBSplit.self))
+        case .splitPayments: return try await encoder.encode(read(SBSplitPayment.self))
         }
     }
 
