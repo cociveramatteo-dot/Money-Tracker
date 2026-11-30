@@ -617,6 +617,12 @@ struct FixedExpenseRow: View {
 struct RecurringSeriesCard: View {
     let series: RecurringSeries
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage("hideBalance") private var hideBalance: Bool = false
+
+    /// «Oscura importi» vale anche per le Abitudini, come in Home e Movimenti (S-86).
+    private func money(_ value: Decimal) -> String {
+        hideBalance ? "•••• \(Double.currencySymbol)" : value.currencyFormatted
+    }
 
     private var frequencyLabel: String {
         switch series.frequency {
@@ -632,22 +638,22 @@ struct RecurringSeriesCard: View {
     // "Speso"/"Ricevuto" comunica già la direzione — il prefisso +/- sarebbe ridondante.
     private var totalLine: String {
         let label = isExpense ? String(localized: "Speso finora") : String(localized: "Ricevuto finora")
-        return "\(label): \(series.totalAmount.currencyFormatted)"
+        return "\(label): \(money(series.totalAmount))"
     }
 
     @ViewBuilder
     private var detailLine: some View {
         if series.isVariableAmount {
-            Text("\(String(localized: "Media")): \(series.average.currencyFormatted) · \(String(localized: "Ultimo")): \(series.lastAmount.currencyFormatted)")
+            Text("\(String(localized: "Media")): \(money(series.average)) · \(String(localized: "Ultimo")): \(money(series.lastAmount))")
         } else {
             let amt = series.average
             switch series.frequency {
             case "settimanale":
-                Text("\(String(localized: "Settimana")) \(amt.currencyFormatted) · \(String(localized: "Mese")) ≈\((amt * 4.33).currencyFormatted) · \(String(localized: "Anno")) \((amt * 52).currencyFormatted)")
+                Text("\(String(localized: "Settimana")) \(money(amt)) · \(String(localized: "Mese")) ≈\(money(amt * 4.33)) · \(String(localized: "Anno")) \(money(amt * 52))")
             case "mensile":
-                Text("\(String(localized: "Mese")) \(amt.currencyFormatted) · \(String(localized: "Anno")) \((amt * 12).currencyFormatted)")
+                Text("\(String(localized: "Mese")) \(money(amt)) · \(String(localized: "Anno")) \(money(amt * 12))")
             case "annuale":
-                Text("\(String(localized: "Anno")) \(amt.currencyFormatted)")
+                Text("\(String(localized: "Anno")) \(money(amt))")
             default:
                 EmptyView()
             }

@@ -93,11 +93,12 @@ private fun frequencyLabel(frequency: String): String = stringResource(
 
 /** Serie rilevata (`RecurringSeriesCard`): conteggio, totale, proiezioni. */
 @Composable
-fun RecurringSeriesCard(series: RecurringSeries, currency: String, zone: ZoneId, res: android.content.res.Resources, modifier: Modifier = Modifier) {
+fun RecurringSeriesCard(series: RecurringSeries, currency: String, zone: ZoneId, res: android.content.res.Resources, modifier: Modifier = Modifier, hidden: Boolean = false) {
     val c = Bt.colors
     val tint = CategoryTint.tint(series.category).colors(c.isDark)
     val expense = series.type == Amounts.TYPE_EXPENSE
-    fun m(v: BigDecimal) = Fmt.currency(v, currency)
+    // «Oscura importi» vale anche per le Abitudini, come Home e Movimenti (S-86).
+    fun m(v: BigDecimal) = money(v, currency, hidden)
     val total = stringResource(if (expense) R.string.speso_finora else R.string.ricevuto_finora) + ": " + m(series.totalAmount)
     val avg = series.average
     val detail = when {
@@ -137,14 +138,14 @@ fun RecurringSeriesDetailSheet(
         if (series == null) {
             EmptyState(SfIcons.forName("arrow.triangle.2.circlepath"), stringResource(R.string.serie_eliminata), stringResource(R.string.tutte_le_occorrenze_di_questo_pagamento))
         } else {
-            RecurringSeriesCard(series, data.prefs.currencyCode, zone, res, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+            RecurringSeriesCard(series, data.prefs.currencyCode, zone, res, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), hidden = data.prefs.hideBalance)
             SectionLabel(stringResource(R.string.storico), Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             val rows = series.occurrences.mapNotNull { o -> ledger.transactions.firstOrNull { it.id == o.id } }.sortedForDisplay(zone)
             Column(Modifier.fillMaxWidth().background(c.surface)) {
                 rows.forEachIndexed { i, t ->
                     androidx.compose.runtime.key(t.id) {
                         if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
-                        TransactionRow(t, ledger.accounts, data.prefs.currencyCode, false, today, zone, res, onEdit = onEdit, onDelete = onDelete, homeMeta = true)
+                        TransactionRow(t, ledger.accounts, data.prefs.currencyCode, data.prefs.hideBalance, today, zone, res, onEdit = onEdit, onDelete = onDelete, homeMeta = true)
                     }
                 }
             }
@@ -218,7 +219,7 @@ fun HabitsPage(
         } else Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             series.forEach { s ->
                 androidx.compose.runtime.key(s.id) {
-                    RecurringSeriesCard(s, currency, zone, res, Modifier.clickable { selectedSeries = s.id }.testTag("habitCard_${s.name}"))
+                    RecurringSeriesCard(s, currency, zone, res, Modifier.clickable { selectedSeries = s.id }.testTag("habitCard_${s.name}"), hidden = data.prefs.hideBalance)
                 }
             }
         }
