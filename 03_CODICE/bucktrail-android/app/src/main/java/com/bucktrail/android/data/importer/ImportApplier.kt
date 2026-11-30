@@ -316,6 +316,8 @@ interface ImportDatabaseStore {
 
     /** S-88b: solo le spese divise, senza leggere tutto il database (il default serve agli store dei test). */
     suspend fun readSplits(): List<SplitEntity> = readSnapshot().splits
+    /** S-88c: solo gli incassi delle spese divise (il default serve agli store dei test). */
+    suspend fun readSplitPayments(): List<SplitPaymentEntity> = readSnapshot().splitPayments
     suspend fun <T> runInTransaction(block: suspend (ImportStoreSession) -> T): T
 }
 
@@ -328,6 +330,9 @@ class RoomImportDatabaseStore(
     }
 
     override suspend fun readSplits(): List<SplitEntity> = withContext(ioDispatcher) { database.dao().splits() }
+
+    override suspend fun readSplitPayments(): List<SplitPaymentEntity> =
+        withContext(ioDispatcher) { database.dao().splitPayments() }
 
     override suspend fun <T> runInTransaction(block: suspend (ImportStoreSession) -> T): T =
         withContext(ioDispatcher) {
@@ -1697,9 +1702,8 @@ class ImportApplier(
         val createdPaymentIds = journal.createdSplitPaymentIds.toSet()
         val createdTxIds = journal.createdTransactionIds.toSet()
         if (createdSplitIds.isEmpty() && createdPaymentIds.isEmpty() && createdTxIds.isEmpty()) return 0 to 0
-        val raw = store.readSnapshot()
-        val splits = raw.splits.mapNotNull { it.toSnapshot() }
-        val payments = raw.splitPayments.mapNotNull { it.toSnapshot() }
+        val splits = store.readSplits().mapNotNull { it.toSnapshot() }
+        val payments = store.readSplitPayments().mapNotNull { it.toSnapshot() }
         val removedSplits = splits.count { it.id in createdSplitIds || it.expenseTransactionId in createdTxIds }
         val cascade = ImportPlanner.cascadeDeletions(
             splits = splits,
