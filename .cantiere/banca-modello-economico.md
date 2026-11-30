@@ -180,5 +180,9 @@ Note per Matteo: il volume («qualche centinaio di conti nel primo anno») è un
 - Promemoria con orario: il trigger NON parte (notifiche di sistema escluse).
 - WhatsApp, telefono sbloccato: **parte da solo, senza conferma**; Titolo = mittente, Corpo = testo («pagato 12,00 EUR BAR»).
 - WhatsApp, telefono BLOCCATO (14:01): parte da solo anche così. Scatta per ogni messaggio dell app (serve filtro testo + parser che scarta il resto).
-- Da verificare: notifica reale UniCredit (testo esatto per il parser).
+- **UniCredit reale (14:03): FUNZIONA.** Bonifico istantaneo in entrata, testo catturato:
+  - Titolo: «Bonifico Istantaneo»
+  - Corpo: «Caro Cliente, hai appena ricevuto un bonifico istantaneo di 10 EUR alle ore 14.03. I fondi sono già nella tua disponibilità.»
+  - Note parser: importo senza decimali («10 EUR»), ora «14.03» con punto, entrate riconoscibili da «ricevuto», nessun nome del mittente.
+- Da raccogliere: testo UniCredit del pagamento con carta (uscita), bonifico in uscita, prelievo.
 - Idea tenuta in sospeso da Matteo («tienila lì»): non ancora in PIANO.
