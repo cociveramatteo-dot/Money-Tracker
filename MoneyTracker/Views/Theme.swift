@@ -73,6 +73,7 @@ enum DS {
         static let wordmark      = grotesk("Bold", 26, .title)
         static let heroAmount    = grotesk("SemiBold", 44, .largeTitle).monospacedDigit()
         static let heroAmountSm  = grotesk("SemiBold", 38, .largeTitle).monospacedDigit() // Conti
+        static let heroAmountXs  = grotesk("SemiBold", 26, .title).monospacedDigit()      // barra «Da recuperare»
         static let sectionTitle  = grotesk("SemiBold", 18, .title3)
         static let rowName       = inter("Medium", 15, .body)
         static let rowAmount     = inter("SemiBold", 15, .body).monospacedDigit()
@@ -81,10 +82,11 @@ enum DS {
         static let tabLabel      = inter("Medium", 11, .caption2)
         static let tabLabelActive = inter("SemiBold", 11, .caption2)
 
-        /// Tracking da applicare con `.tracking(_:)` (valori in pt: −2% di 30, −3% di 44 e di 38).
+        /// Tracking da applicare con `.tracking(_:)` (valori in pt: −2% di 30, −3% di 44, di 38 e di 26).
         static let screenTitleTracking: CGFloat = -0.6
         static let heroAmountTracking:  CGFloat = -1.32
         static let heroAmountSmTracking: CGFloat = -1.14
+        static let heroAmountXsTracking: CGFloat = -0.78
     }
 
     // MARK: Theme colors — palette «Sentiero» (adattivi, risolti dal sistema)

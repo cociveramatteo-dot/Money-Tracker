@@ -179,7 +179,8 @@ struct DashboardView: View {
             projectionDay: projectionDay,
             includeInForecast: includeSplitsInForecast
         )
-        let reminderPlan = splitReminderPlan(splitIndex: splitIndex)
+        let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
+        let reminderPlan = splitReminderPlan(splitIndex: splitIndex, openCredits: openCredits)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -189,7 +190,7 @@ struct DashboardView: View {
                     fisseDelMeseSection(splitIndex: splitIndex)
                     daConfermareSection(overduePlanned)
                     ultimiMovimentiSection(splitIndex: splitIndex)
-                    daRecuperareSection(splitIndex: splitIndex)
+                    daRecuperareSection(openCredits)
                     // Lascia scorrere anche l’ultimo importo sopra il pulsante + flottante.
                     Color.clear.frame(height: 72)
                         .accessibilityHidden(true)
@@ -227,6 +228,7 @@ struct DashboardView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { refreshProjectionDay() }
+                if phase == .background { rescheduleSplitRemindersOnBackground() }
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
                 refreshProjectionDay()
@@ -624,50 +626,45 @@ struct DashboardView: View {
     }
 
     @ViewBuilder
-    private func daRecuperareSection(splitIndex: SplitIndex) -> some View {
-        if !splitIndex.resultsBySplitId.isEmpty {
-            let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
-
-            if !openCredits.isEmpty {
-                let totalRemaining = openCredits.reduce(Decimal.zero) { $0 + $1.0.openCredit }
-                let items = openCredits.prefix(5).map { result, expense in
-                    HomeOpenCreditItem(
-                        splitId: result.splitId,
-                        expenseName: expense.name,
-                        expenseDate: expense.date,
-                        categoryName: expense.category,
-                        categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: expense),
-                        remaining: result.openCredit,
-                        totalOwed: result.totalOwed,
-                        totalReceived: result.totalReceived,
-                        pendingPeopleSummary: pendingPeopleLabel(for: result)
-                    )
-                }
-                HomeOpenCreditsCard(
-                    items: items,
-                    totalCount: openCredits.count,
-                    totalRemaining: totalRemaining,
-                    hideBalance: hideBalance,
-                    onSelectSplit: { selectedSplitId = $0 },
-                    onSeeAll: openReimbursements,
-                    onShowPeople: { showSplitPeople = true }
+    private func daRecuperareSection(_ openCredits: [(SplitResult, Transaction)]) -> some View {
+        if !openCredits.isEmpty {
+            let totalRemaining = openCredits.reduce(Decimal.zero) { $0 + $1.0.openCredit }
+            let items = openCredits.prefix(5).map { result, expense in
+                HomeOpenCreditItem(
+                    splitId: result.splitId,
+                    expenseName: expense.name,
+                    expenseDate: expense.date,
+                    categoryName: expense.category,
+                    categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: expense),
+                    remaining: result.openCredit,
+                    totalOwed: result.totalOwed,
+                    totalReceived: result.totalReceived,
+                    pendingPeopleSummary: pendingPeopleLabel(for: result)
                 )
             }
+            HomeOpenCreditsCard(
+                items: items,
+                totalCount: openCredits.count,
+                totalRemaining: totalRemaining,
+                hideBalance: hideBalance,
+                onSelectSplit: { selectedSplitId = $0 },
+                onSeeAll: openReimbursements,
+                onShowPeople: { showSplitPeople = true }
+            )
         }
     }
 
     /// Piano dei promemoria crediti (§6.7). `nil` in modalità demo: i dati demo non devono toccare
     /// i promemoria reali. Vuoto (annulla tutto) se le notifiche o i promemoria sono spenti.
-    private func splitReminderPlan(splitIndex: SplitIndex) -> [SplitReminderRequest]? {
+    private func splitReminderPlan(
+        splitIndex: SplitIndex,
+        openCredits: [(SplitResult, Transaction)]
+    ) -> [SplitReminderRequest]? {
         guard !demoModeEnabled else { return nil }
         guard notificationsEnabled,
               SplitReminderPlanner.isValidReminderDays(splitReminderDays),
               !splitIndex.primarySplitIdByExpenseId.isEmpty else { return [] }
-        let expenseIds = Set(splitIndex.primarySplitIdByExpenseId.keys)
-        var expenses: [UUID: SplitReminderExpenseInfo] = [:]
-        for t in transactions where expenseIds.contains(t.id) {
-            expenses[t.id] = SplitReminderExpenseInfo(id: t.id, name: t.name, date: t.date)
-        }
+        let expenses = Self.splitReminderExpenses(openCredits: openCredits)
         let createdAt = Dictionary(splits.map { ($0.id, $0.createdAt) }, uniquingKeysWith: { first, _ in first })
         return SplitReminderPlanner.plan(
             index: splitIndex,
@@ -678,6 +675,32 @@ struct DashboardView: View {
             now: Date(),
             money: { $0.currencyFormatted }
         )
+    }
+
+    /// Spese dei crediti aperti per il piano promemoria: scorre solo le coppie già risolte da
+    /// `openCreditPairs` (spese con uno split), non tutti i movimenti. Il planner considera soltanto
+    /// crediti validi, aperti e con residuo > 0, cioè esattamente quelli presenti in `openCredits`.
+    static func splitReminderExpenses(openCredits: [(SplitResult, Transaction)]) -> [UUID: SplitReminderExpenseInfo] {
+        var expenses: [UUID: SplitReminderExpenseInfo] = [:]
+        expenses.reserveCapacity(openCredits.count)
+        for (_, t) in openCredits where expenses[t.id] == nil {
+            expenses[t.id] = SplitReminderExpenseInfo(id: t.id, name: t.name, date: t.date)
+        }
+        return expenses
+    }
+
+    /// Ripianifica i promemoria crediti quando l'app va in background (§6.7): le date già passate escono
+    /// dal piano. Lo scheduler è idempotente, quindi a piano invariato non chiama il sistema.
+    private func rescheduleSplitRemindersOnBackground() {
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            currencyCode: currencyCode
+        )
+        let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
+        guard let plan = splitReminderPlan(splitIndex: splitIndex, openCredits: openCredits) else { return }
+        Task { await SplitReminderScheduler.shared.apply(plan) }
     }
 
     private func pendingPeopleLabel(for result: SplitResult) -> String {
