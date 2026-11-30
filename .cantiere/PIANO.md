@@ -764,6 +764,7 @@ Progetto: `.cantiere/progetto-s72-movimenti-abitudini.md` (architetto, 2026-11-2
   - [ ] **S-81z · Elenco valute principali: togliere HRK, simbolo CHF** → consigliata: Copilot · 1 h · indipendente, solo se Q5b = sì · Progetto §13.
 
 ### S-82 · Archivio: «Da conservare», allegati sincronizzati, cartelle, scadenze (idea di Matteo, progetto architetto 2026-11-29)
+> **2026-11-30 · Matteo: S-82 è una funzione DOPO IL LANCIO. Non si fa ora** (nessun task S-82 da assegnare prima del lancio).
 > Progetto completo e autosufficiente: `.cantiere/progetto-s82-archivio.md`. Decisione: DECISIONI «2026-11-29 · Proposte S-71/S-81/S-82». Ramo `feature-archivio` da `main`, **dopo S-81 unito**. Due fasi rilasciabili (A: allegati sul dispositivo; B: sync dei file + E2E) se Q1 = sì. Versione di schema: la successiva all'ultima unita (con l'ordine consigliato SchemaV6 / Room 6).
 > Regole per tutti i task: come S-80; non toccare `Transaction`, `Account`, `AccountBalanceCache`, `BalanceTrail`, ricorrenze, Intents. Zone autorizzate solo con S-82q (progetto §11, inclusi `Auth/SupabaseManager.deleteAccount`, `E2EMigrator`, notifiche, `Info.plist`).
 

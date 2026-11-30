@@ -416,3 +416,8 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Cosa:** S-81 rimandato a dopo il lancio; progetto `.cantiere/progetto-s81-valute.md` resta valido.
 - **Perché:** Matteo (chat 30/11): «discorso valute estere è una features dopo il lancio, ora no».
 - **Scartate:** farlo subito dopo S-80.
+
+## 2026-11-30 · Archivio (S-82) dopo il lancio
+- **Cosa:** S-82 rimandato a dopo il lancio (fase A e B); progetto `.cantiere/progetto-s82-archivio.md` resta valido.
+- **Perché:** Matteo (chat 30/11): «sì, anche archivio dopo il lancio». È la funzione più grande (~80 h), con costi cloud e dati sanitari.
+- **Scartate:** fase A subito dopo S-80.
