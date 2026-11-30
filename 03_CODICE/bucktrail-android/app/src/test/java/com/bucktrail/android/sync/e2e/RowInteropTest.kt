@@ -84,6 +84,8 @@ class RowInteropTest {
         VaultKind.Budget -> SyncMapper.budgetRow(SyncMapper.budget(row), owner)
         VaultKind.Goal -> SyncMapper.goalRow(SyncMapper.goal(row), owner)
         VaultKind.Rule -> SyncMapper.ruleRow(SyncMapper.rule(row), owner)
+        VaultKind.Split -> SyncMapper.splitRow(SyncMapper.split(row), owner)
+        VaultKind.SplitPayment -> SyncMapper.splitPaymentRow(SyncMapper.splitPayment(row), owner)
     }
 
     private fun normalize(row: JsonObject) = JsonObject(row.mapValues { (field, value) ->

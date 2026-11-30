@@ -502,7 +502,8 @@ class ChangeWatcher {
     fun onState(s: LedgerState): Set<String>? {
         if (s.demo) { tx = null; return null }
         val map = s.transactions.associateBy { it.id }
-        val o = others(s.accounts, s.budgets, s.goals, s.rules)
+        // S-80f: anche una modifica a spese divise o incassi fa partire il push.
+        val o = others(s.accounts, s.budgets, s.goals, s.rules) * 31 + splitsHash(s.splits, s.splitPayments)
         val before = tx
         if (before == null || s.generation != generation || silent) { tx = map; other = o; generation = s.generation; return null }
         val changed = map.filter { (id, t) -> before[id] != t }.keys
@@ -516,6 +517,10 @@ class ChangeWatcher {
     @Synchronized
     fun rebase(snapshot: Snapshot) {
         tx = snapshot.transactions.associateBy { it.id }
-        other = others(snapshot.accounts, snapshot.budgets, snapshot.goals, snapshot.rules)
+        other = others(snapshot.accounts, snapshot.budgets, snapshot.goals, snapshot.rules) * 31 +
+            splitsHash(snapshot.splits, snapshot.splitPayments)
     }
+
+    private fun splitsHash(s: List<com.bucktrail.android.data.SplitEntity>, p: List<com.bucktrail.android.data.SplitPaymentEntity>) =
+        listOf(s.toSet(), p.toSet()).hashCode()
 }

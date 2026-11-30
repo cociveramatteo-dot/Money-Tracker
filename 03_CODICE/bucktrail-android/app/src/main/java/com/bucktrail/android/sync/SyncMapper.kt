@@ -4,6 +4,8 @@ import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.BudgetEntity
 import com.bucktrail.android.data.GoalEntity
 import com.bucktrail.android.data.RecurringRuleEntity
+import com.bucktrail.android.data.SplitEntity
+import com.bucktrail.android.data.SplitPaymentEntity
 import com.bucktrail.android.data.TransactionEntity
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.JsonElement
@@ -89,6 +91,25 @@ object SyncMapper {
         put("created_at", JsonPrimitive(iso(r.createdAt)))
     }
 
+    /**
+     * S-80f, progetto §3.3. `participants` è il testo dell'encoder inviato byte per byte: mai ricodificato
+     * (iOS e Android scrivono formati diversi; ricodificarlo farebbe vedere modifiche finte all'altro dispositivo).
+     */
+    fun splitRow(s: SplitEntity, userId: String): JsonObject = buildJsonObject {
+        put("id", uuid(s.id)); put("user_id", uuid(userId)); put("expense_transaction_id", uuid(s.expenseTransactionId))
+        put("direction", JsonPrimitive(s.direction)); put("schema_version", JsonPrimitive(s.schemaVersion)); put("mode", JsonPrimitive(s.mode))
+        put("include_me", JsonPrimitive(s.includeMe)); put("participants", JsonPrimitive(s.participantsJson))
+        put("archived_at", dateOrNull(s.archivedAt)); put("rule_id", uuid(s.ruleId)); put("created_at", JsonPrimitive(iso(s.createdAt)))
+    }
+
+    /** `amount` è salvato come stringa decimale esatta: si invia come numero JSON senza passare da `Double`. */
+    @OptIn(ExperimentalSerializationApi::class)
+    fun splitPaymentRow(p: SplitPaymentEntity, userId: String): JsonObject = buildJsonObject {
+        put("id", uuid(p.id)); put("user_id", uuid(userId)); put("split_id", uuid(p.splitId)); put("participant_id", uuid(p.participantId))
+        put("kind", JsonPrimitive(p.kind)); put("amount", JsonUnquotedLiteral(BigDecimal(p.amount.trim()).toPlainString()))
+        put("transaction_id", uuid(p.transactionId)); put("date", JsonPrimitive(iso(p.date))); put("created_at", JsonPrimitive(iso(p.createdAt)))
+    }
+
     // ---- lettura -------------------------------------------------------------------------------------------
 
     private fun JsonObject.el(key: String): JsonElement? = this[key]?.takeUnless { it is JsonNull }
@@ -127,6 +148,33 @@ object SyncMapper {
         id = o.id(), name = o.str("name"), emoji = o.str("emoji"), targetCents = o.cents("target_amount"), currentCents = o.cents("current_amount"),
         deadline = o.dateOrNull("deadline"), isCompleted = o.bool("is_completed"), createdAt = o.date("created_at"),
     )
+
+    fun split(o: JsonObject): SplitEntity {
+        // Testo restituito così com'è (colonna `text`, Q1). Se un server lo restituisse come JSON si conserva il testo.
+        val participants = when (val e = o.el("participants")) {
+            null -> throw SyncFormatException("campo participants")
+            is JsonPrimitive -> if (e.isString) e.content else throw SyncFormatException("campo participants")
+            else -> e.toString()
+        }
+        return SplitEntity(
+            id = o.id(), expenseTransactionId = o.idOrNull("expense_transaction_id") ?: throw SyncFormatException("campo expense_transaction_id"),
+            direction = o.str("direction"), schemaVersion = o.int("schema_version"), mode = o.str("mode"), includeMe = o.bool("include_me"),
+            participantsJson = participants, archivedAt = o.dateOrNull("archived_at"), ruleId = o.idOrNull("rule_id"),
+            createdAt = o.date("created_at"),
+        )
+    }
+
+    fun splitPayment(o: JsonObject) = SplitPaymentEntity(
+        id = o.id(), splitId = o.idOrNull("split_id") ?: throw SyncFormatException("campo split_id"),
+        participantId = o.idOrNull("participant_id"), kind = o.str("kind"), amount = o.decimal("amount"),
+        transactionId = o.idOrNull("transaction_id"), date = o.date("date"), createdAt = o.date("created_at"),
+    )
+
+    /** Importo esatto come testo decimale (§29: fuori dal limite dei saldi la riga è ignorata dal pull). */
+    private fun JsonObject.decimal(key: String): String = (el(key) as? JsonPrimitive)?.let {
+        runCatching { BigDecimal(it.content.trim()) }.getOrNull()
+            ?.takeIf { d -> d.abs() < BigDecimal.valueOf(MAX_CENTS, 2) }?.toPlainString()
+    } ?: throw SyncFormatException("campo $key")
 
     fun rule(o: JsonObject): RecurringRuleEntity {
         // `exceptions` è una stringa JSON; se la colonna fosse jsonb arriverebbe come oggetto

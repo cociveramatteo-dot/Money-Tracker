@@ -26,6 +26,8 @@ internal object E2EVerifier {
             VaultKind.Budget to budgets.map { SyncMapper.budgetRow(it, owner) },
             VaultKind.Goal to goals.map { SyncMapper.goalRow(it, owner) },
             VaultKind.Rule to rules.map { SyncMapper.ruleRow(it, owner) },
+            VaultKind.Split to splits.map { SyncMapper.splitRow(it, owner) },
+            VaultKind.SplitPayment to splitPayments.map { SyncMapper.splitPaymentRow(it, owner) },
         )
     }
 
@@ -59,6 +61,8 @@ internal object E2EVerifier {
                 if (reference != normalized) throw Mismatch(kind, "fields")
                 normalized
             }
+            // Ricevute identiche a prima per chi non ha spese divise (come iOS).
+            if (kind.isSplit && matched.isEmpty() && aligned.isEmpty()) continue
             before[kind.wire] = lines(kind, matched)
             after[kind.wire] = lines(kind, aligned)
         }
@@ -83,10 +87,16 @@ internal object E2EVerifier {
     fun digest(value: String): String =
         MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray()).joinToString("") { "%02x".format(it) }
 
-    private val dates = setOf("created_at", "date", "deadline", "start_date", "end_date", "materialized_through")
-    private val uuidFields = setOf("id", "user_id", "account_id", "transfer_group_id", "template_id")
+    private val dates = setOf("created_at", "date", "deadline", "start_date", "end_date", "materialized_through", "archived_at")
+    private val uuidFields = setOf(
+        "id", "user_id", "account_id", "transfer_group_id", "template_id",
+        "expense_transaction_id", "rule_id", "split_id", "participant_id", "transaction_id",
+    )
+    private val requiredUuids = setOf("id", "user_id", "account_id", "expense_transaction_id", "rule_id", "split_id", "participant_id", "transaction_id")
     private val amounts = setOf("amount", "initial_balance", "monthly_limit", "target_amount", "current_amount")
-    private val nullable = setOf("account_id", "deadline", "end_date", "materialized_through")
+    private val nullable = setOf(
+        "account_id", "deadline", "end_date", "materialized_through", "archived_at", "rule_id", "participant_id", "transaction_id",
+    )
 
     @OptIn(ExperimentalSerializationApi::class)
     private fun normalize(rows: List<JsonObject>, kind: VaultKind, owner: String): Map<String, Map<String, JsonElement>> {
@@ -102,6 +112,8 @@ internal object E2EVerifier {
                 VaultKind.Budget -> SyncMapper.budgetRow(SyncMapper.budget(row), owner)
                 VaultKind.Goal -> SyncMapper.goalRow(SyncMapper.goal(row), owner)
                 VaultKind.Rule -> SyncMapper.ruleRow(SyncMapper.rule(row), owner)
+                VaultKind.Split -> SyncMapper.splitRow(SyncMapper.split(row), owner)
+                VaultKind.SplitPayment -> SyncMapper.splitPaymentRow(SyncMapper.splitPayment(row), owner)
             }
             id to schema.mapValues { (key, type) ->
                 val value = row[key] ?: if (key in nullable) JsonNull else throw Mismatch(kind, "missing field")
@@ -116,7 +128,7 @@ internal object E2EVerifier {
                     key in uuidFields -> {
                         val text = row.text(key) ?: throw Mismatch(kind, "UUID type")
                         val uuid = canonicalUuid(text)
-                        if (uuid == null && key in setOf("id", "user_id", "account_id")) throw Mismatch(kind, "UUID")
+                        if (uuid == null && key in requiredUuids) throw Mismatch(kind, "UUID")
                         JsonPrimitive(uuid?.toString() ?: text)
                     }
                     type is JsonPrimitive && type.isString != value.isString -> throw Mismatch(kind, "field type")
@@ -130,6 +142,8 @@ internal object E2EVerifier {
         JsonObject(rows.mapKeys { it.key.wire }.mapValues { JsonArray(it.value) })
 
     fun backupRows(json: JsonObject): Map<VaultKind, List<JsonObject>> = VaultKind.entries.associateWith { kind ->
+        // Copie scritte prima di S-80f non hanno le spese divise: per loro valgono vuote.
+        if (kind.isSplit && kind.wire !in json) return@associateWith emptyList()
         val list = json[kind.wire] as? JsonArray ?: throw SyncFormatException("Invalid E2E backup")
         list.map { it as? JsonObject ?: throw SyncFormatException("Invalid E2E backup row") }
     }

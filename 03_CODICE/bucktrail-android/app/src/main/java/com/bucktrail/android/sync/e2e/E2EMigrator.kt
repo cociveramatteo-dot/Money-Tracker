@@ -408,7 +408,10 @@ internal class E2EMigrator(
         // An orphan or a concurrent legacy edit has no verified equivalent.
         // Keep the plaintext and the recovery marker for review.
         verify(source, remaining, allowRemoteSubset = true)
-        val ordered = listOf(VaultKind.Transaction, VaultKind.Budget, VaultKind.Rule, VaultKind.Goal, VaultKind.Account)
+        val ordered = listOf(
+            VaultKind.SplitPayment, VaultKind.Split,
+            VaultKind.Transaction, VaultKind.Budget, VaultKind.Rule, VaultKind.Goal, VaultKind.Account,
+        )
         for (kind in ordered) {
             for (batch in E2EVerifier.ids(remaining.getValue(kind), kind).sorted().chunked(100)) {
                 request { token ->
@@ -424,7 +427,7 @@ internal class E2EMigrator(
         for (kind in VaultKind.entries) {
             request { token ->
                 requireCurrent(active, token)
-                if (plain.selectAll(kind.table, uid, token, "id").isNotEmpty()) throw Failure(Problem.StateChanged)
+                if (plain.selectOrEmpty(kind, token, "id").isNotEmpty()) throw Failure(Problem.StateChanged)
             }
         }
         requireCurrent(active)
@@ -466,6 +469,8 @@ internal class E2EMigrator(
         if (reconcile) {
             val baseline = engine.migrationBaseline(userId) ?: throw Failure(Problem.Verification)
             for (kind in VaultKind.entries) {
+                // A split table skipped by A15 has no base (as on iOS).
+                if (kind.isSplit && kind.wire !in baseline.tables) continue
                 val expected = baseline.tables[kind.wire] ?: throw Failure(Problem.Verification)
                 if (!E2EVerifier.ids(remote.getValue(kind), kind).containsAll(expected)) {
                     throw E2EVerifier.Mismatch(kind, "ids")
@@ -530,9 +535,18 @@ internal class E2EMigrator(
         request { token ->
             VaultKind.entries.associateWith { kind ->
                 validateSession()
-                client.selectAll(kind.table, uid, token)
+                client.selectOrEmpty(kind, token)
             }
         }
+    }
+
+    /** A split table missing on the server (A15) reads as empty; every other error stops the migration. */
+    private suspend fun SupabaseApi.selectOrEmpty(kind: VaultKind, token: String, columns: String = "*"): List<JsonObject> = try {
+        selectAll(kind.table, uid, token, columns)
+    } catch (e: ApiException) {
+        if (!kind.isUnavailable(e)) throw e
+        log("E2E: ${kind.table} unavailable, skipped")
+        emptyList()
     }
 
     private suspend fun verify(local: MigrationRows, remote: MigrationRows, allowRemoteSubset: Boolean = false) =
