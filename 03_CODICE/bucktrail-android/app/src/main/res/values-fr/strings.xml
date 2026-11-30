@@ -656,6 +656,17 @@
     <string name="import_toggle_duplicates" formatted="false">Importer quand même les doublons possibles</string>
     <string name="import_invalid_rows" formatted="false">Non valides</string>
     <string name="import_details" formatted="false">Détails</string>
+    <string name="import_entity_transaction" formatted="false">Mouvement</string>
+    <string name="import_reason_invalid_id" formatted="false">ID non valide</string>
+    <string name="import_reason_duplicate_id_in_file" formatted="false">ID en double dans le fichier</string>
+    <string name="import_reason_missing_name" formatted="false">nom manquant</string>
+    <string name="import_reason_invalid_amount" formatted="false">montant non valide</string>
+    <string name="import_reason_invalid_date" formatted="false">date non valide</string>
+    <string name="import_reason_invalid_type" formatted="false">type non valide</string>
+    <string name="import_reason_invalid_account_type" formatted="false">type de compte non valide</string>
+    <string name="import_reason_invalid_frequency" formatted="false">fréquence non valide</string>
+    <string name="import_reason_invalid_month_or_year" formatted="false">mois ou année non valides</string>
+    <string name="import_reason_invalid_fields" formatted="false">champs non valides</string>
     <string name="import_nothing_to_import" formatted="false">Rien à importer</string>
     <string name="import_cta_generic" formatted="false">Importer</string>
     <string name="import_create_new_account" formatted="false">Créer nouveau</string>

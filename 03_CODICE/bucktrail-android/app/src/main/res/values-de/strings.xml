@@ -656,6 +656,17 @@
     <string name="import_toggle_duplicates" formatted="false">Mögliche Duplikate trotzdem importieren</string>
     <string name="import_invalid_rows" formatted="false">Ungültig</string>
     <string name="import_details" formatted="false">Details</string>
+    <string name="import_entity_transaction" formatted="false">Bewegung</string>
+    <string name="import_reason_invalid_id" formatted="false">ungültige ID</string>
+    <string name="import_reason_duplicate_id_in_file" formatted="false">ID in der Datei doppelt</string>
+    <string name="import_reason_missing_name" formatted="false">Name fehlt</string>
+    <string name="import_reason_invalid_amount" formatted="false">ungültiger Betrag</string>
+    <string name="import_reason_invalid_date" formatted="false">ungültiges Datum</string>
+    <string name="import_reason_invalid_type" formatted="false">ungültiger Typ</string>
+    <string name="import_reason_invalid_account_type" formatted="false">ungültige Kontoart</string>
+    <string name="import_reason_invalid_frequency" formatted="false">ungültige Häufigkeit</string>
+    <string name="import_reason_invalid_month_or_year" formatted="false">ungültiger Monat oder ungültiges Jahr</string>
+    <string name="import_reason_invalid_fields" formatted="false">ungültige Felder</string>
     <string name="import_nothing_to_import" formatted="false">Nichts zu importieren</string>
     <string name="import_cta_generic" formatted="false">Importieren</string>
     <string name="import_create_new_account" formatted="false">Neu erstellen</string>

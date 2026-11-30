@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,6 +71,7 @@ import com.bucktrail.android.domain.importer.ImportAccountMappingTarget
 import com.bucktrail.android.domain.importer.ImportAppSnapshot
 import com.bucktrail.android.domain.importer.ImportFile
 import com.bucktrail.android.domain.importer.ImportFormat
+import com.bucktrail.android.domain.importer.ImportInvalidRow
 import com.bucktrail.android.domain.importer.ImportMode
 import com.bucktrail.android.domain.importer.ImportPlan
 import com.bucktrail.android.ui.ImportFailure
@@ -1031,7 +1033,8 @@ private fun ImportSkippedSection(
                     Column(verticalArrangement = Arrangement.spacedBy(Dim.xs.dp)) {
                         plan.invalidRows.take(100).forEach { row ->
                             Text(
-                                text = "${row.entity.name.lowercase()} #${row.index + 1} · ${row.reason.name.lowercase()}",
+                                text = "${stringResource(invalidEntityLabelRes(row.entity))} #${row.index + 1} · " +
+                                    stringResource(invalidReasonLabelRes(row.reason)),
                                 style = Typo.caption,
                                 color = c.smoke,
                             )
@@ -1463,4 +1466,30 @@ private fun ImportDisclosure(
             content()
         }
     }
+}
+
+// Righe di «Dettagli» dei non validi tradotte (Commissione S-71s giro 2): prima comparivano i codici interni in inglese.
+
+@StringRes
+internal fun invalidEntityLabelRes(kind: ImportInvalidRow.EntityKind): Int = when (kind) {
+    ImportInvalidRow.EntityKind.ACCOUNT -> R.string.conto
+    ImportInvalidRow.EntityKind.CATEGORY -> R.string.categoria
+    ImportInvalidRow.EntityKind.TRANSACTION -> R.string.import_entity_transaction
+    ImportInvalidRow.EntityKind.RECURRING_RULE -> R.string.ricorrenza
+    ImportInvalidRow.EntityKind.BUDGET -> R.string.budget
+    ImportInvalidRow.EntityKind.GOAL -> R.string.obiettivo
+}
+
+@StringRes
+internal fun invalidReasonLabelRes(reason: ImportInvalidRow.Reason): Int = when (reason) {
+    ImportInvalidRow.Reason.INVALID_ID -> R.string.import_reason_invalid_id
+    ImportInvalidRow.Reason.DUPLICATE_ID_IN_FILE -> R.string.import_reason_duplicate_id_in_file
+    ImportInvalidRow.Reason.MISSING_NAME -> R.string.import_reason_missing_name
+    ImportInvalidRow.Reason.INVALID_AMOUNT -> R.string.import_reason_invalid_amount
+    ImportInvalidRow.Reason.INVALID_DATE -> R.string.import_reason_invalid_date
+    ImportInvalidRow.Reason.INVALID_TYPE -> R.string.import_reason_invalid_type
+    ImportInvalidRow.Reason.INVALID_ACCOUNT_TYPE -> R.string.import_reason_invalid_account_type
+    ImportInvalidRow.Reason.INVALID_FREQUENCY -> R.string.import_reason_invalid_frequency
+    ImportInvalidRow.Reason.INVALID_MONTH_OR_YEAR -> R.string.import_reason_invalid_month_or_year
+    ImportInvalidRow.Reason.INVALID_FIELDS -> R.string.import_reason_invalid_fields
 }

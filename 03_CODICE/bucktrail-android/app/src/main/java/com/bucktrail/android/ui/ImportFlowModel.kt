@@ -274,6 +274,7 @@ class ImportFlowModel(
 
     private var loadJob: Job? = null
     private var planJob: Job? = null
+    private var journalJob: Job? = null
     private val planGeneration = AtomicInteger(0)
 
     // MARK: Disponibilità e diario
@@ -286,10 +287,23 @@ class ImportFlowModel(
             ImportFailure.from(t, strings).message
         }
         _state.update { it.copy(unavailableReason = unavailable) }
-        scope.launch {
-            val journal = runCatching { applier.activeJournal(now()) }.getOrNull()
+        // Vince sempre l'ultima lettura: una lettura vecchia non deve sovrascrivere il diario appena scritto
+        // (Commissione S-71s giro 2, parità con iOS).
+        journalJob?.cancel()
+        journalJob = scope.launch {
+            val journal = readActiveJournal()
+            ensureActive()
             _state.update { it.copy(activeJournal = journal) }
         }
+    }
+
+    /** Errori di lettura → nessun diario; l'annullamento della coroutine invece si propaga. */
+    private suspend fun readActiveJournal(): ImportJournal? = try {
+        applier.activeJournal(now())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 
     suspend fun refreshSync() {
@@ -299,7 +313,9 @@ class ImportFlowModel(
         } catch (t: Throwable) {
             ImportFailure.from(t, strings).message
         }
-        val journal = runCatching { applier.activeJournal(now()) }.getOrNull()
+        journalJob?.cancel()
+        journalJob = null
+        val journal = readActiveJournal()
         _state.update { it.copy(unavailableReason = unavailable, activeJournal = journal) }
     }
 

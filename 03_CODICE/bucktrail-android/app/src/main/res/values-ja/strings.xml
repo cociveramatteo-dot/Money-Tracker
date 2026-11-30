@@ -655,6 +655,17 @@
     <string name="import_toggle_duplicates" formatted="false">重複の可能性がある項目もインポート</string>
     <string name="import_invalid_rows" formatted="false">無効</string>
     <string name="import_details" formatted="false">詳細</string>
+    <string name="import_entity_transaction" formatted="false">取引</string>
+    <string name="import_reason_invalid_id" formatted="false">無効なID</string>
+    <string name="import_reason_duplicate_id_in_file" formatted="false">ファイル内で重複したID</string>
+    <string name="import_reason_missing_name" formatted="false">名前がありません</string>
+    <string name="import_reason_invalid_amount" formatted="false">無効な金額</string>
+    <string name="import_reason_invalid_date" formatted="false">無効な日付</string>
+    <string name="import_reason_invalid_type" formatted="false">無効な種類</string>
+    <string name="import_reason_invalid_account_type" formatted="false">無効な口座の種類</string>
+    <string name="import_reason_invalid_frequency" formatted="false">無効な頻度</string>
+    <string name="import_reason_invalid_month_or_year" formatted="false">無効な月または年</string>
+    <string name="import_reason_invalid_fields" formatted="false">無効な項目</string>
     <string name="import_nothing_to_import" formatted="false">インポートするものはありません</string>
     <string name="import_cta_generic" formatted="false">インポート</string>
     <string name="import_create_new_account" formatted="false">新規作成</string>

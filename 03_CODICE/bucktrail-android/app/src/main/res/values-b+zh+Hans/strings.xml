@@ -655,6 +655,17 @@
     <string name="import_toggle_duplicates" formatted="false">仍然导入可能重复的项目</string>
     <string name="import_invalid_rows" formatted="false">无效</string>
     <string name="import_details" formatted="false">详情</string>
+    <string name="import_entity_transaction" formatted="false">交易</string>
+    <string name="import_reason_invalid_id" formatted="false">无效的 ID</string>
+    <string name="import_reason_duplicate_id_in_file" formatted="false">文件中重复的 ID</string>
+    <string name="import_reason_missing_name" formatted="false">缺少名称</string>
+    <string name="import_reason_invalid_amount" formatted="false">无效的金额</string>
+    <string name="import_reason_invalid_date" formatted="false">无效的日期</string>
+    <string name="import_reason_invalid_type" formatted="false">无效的类型</string>
+    <string name="import_reason_invalid_account_type" formatted="false">无效的账户类型</string>
+    <string name="import_reason_invalid_frequency" formatted="false">无效的频率</string>
+    <string name="import_reason_invalid_month_or_year" formatted="false">无效的月份或年份</string>
+    <string name="import_reason_invalid_fields" formatted="false">无效的字段</string>
     <string name="import_nothing_to_import" formatted="false">没有可导入的内容</string>
     <string name="import_cta_generic" formatted="false">导入</string>
     <string name="import_create_new_account" formatted="false">新建</string>

@@ -657,6 +657,17 @@
     <string name="import_toggle_duplicates" formatted="false">Importa comunque i possibili doppioni</string>
     <string name="import_invalid_rows" formatted="false">Non validi</string>
     <string name="import_details" formatted="false">Dettagli</string>
+    <string name="import_entity_transaction" formatted="false">Movimento</string>
+    <string name="import_reason_invalid_id" formatted="false">id non valido</string>
+    <string name="import_reason_duplicate_id_in_file" formatted="false">id ripetuto nel file</string>
+    <string name="import_reason_missing_name" formatted="false">nome mancante</string>
+    <string name="import_reason_invalid_amount" formatted="false">importo non valido</string>
+    <string name="import_reason_invalid_date" formatted="false">data non valida</string>
+    <string name="import_reason_invalid_type" formatted="false">tipo non valido</string>
+    <string name="import_reason_invalid_account_type" formatted="false">tipo di conto non valido</string>
+    <string name="import_reason_invalid_frequency" formatted="false">frequenza non valida</string>
+    <string name="import_reason_invalid_month_or_year" formatted="false">mese o anno non validi</string>
+    <string name="import_reason_invalid_fields" formatted="false">campi non validi</string>
     <string name="import_nothing_to_import" formatted="false">Niente da importare</string>
     <string name="import_cta_generic" formatted="false">Importa</string>
     <string name="import_create_new_account" formatted="false">Crea nuovo</string>
