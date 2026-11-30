@@ -5,6 +5,12 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### ▶️ S-71r · Prova reale dell'import (20 minuti, quando vuoi)
+L'import è pronto: Commissione 10/10, tutti i test verdi. Serve una prova tua sui telefoni veri.
+📍 Xcode (ramo `feature-import`, già attivo nella cartella principale) + Android Studio.
+▶️ 1. Installa l'app su iPhone e Android da questo ramo. 2. iPhone: Impostazioni → Esporta backup (JSON) e mandalo al telefono Android. 3. Android: Impostazioni → Importa → «Aggiungi»: controlla che movimenti e conti tornino. 4. Ripeti al contrario (Android → iPhone). 5. Prova «Sostituisci» e poi «Annulla ultima importazione»: tutto deve tornare com'era.
+↩️ Scrivi al capocantiere «import ok» oppure cosa non va (con screenshot). Con il tuo ok si porta l'import su `main`.
+
 ### ✅ Decisioni dalla notte 2026-11-30 — risposte il 30/11 10:50 («tutto come consigliato»), registrate in DECISIONI.md
 
 ### ▶️ Lancia Antigravity per S-80n (Android UI spese divise, ~12 h)
