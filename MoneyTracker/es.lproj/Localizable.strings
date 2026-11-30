@@ -713,3 +713,17 @@
 "Nessun dato nuovo da importare." = "No hay datos nuevos que importar.";
 "Copiato" = "Copiado";
 "Copia dettagli" = "Copiar detalles";
+
+/* Import: dettagli righe non valide e avviso senza Annulla (Commissione S-71s giro 2) */
+"Movimento" = "Movimiento";
+"id non valido" = "ID no válido";
+"id ripetuto nel file" = "ID repetido en el archivo";
+"nome mancante" = "falta el nombre";
+"importo non valido" = "importe no válido";
+"data non valida" = "fecha no válida";
+"tipo non valido" = "tipo no válido";
+"tipo di conto non valido" = "tipo de cuenta no válido";
+"frequenza non valida" = "frecuencia no válida";
+"mese o anno non validi" = "mes o año no válidos";
+"campi non validi" = "campos no válidos";
+"Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "Importación hecha, pero no se pudieron guardar los datos para deshacerla: esta importación no se puede deshacer.";

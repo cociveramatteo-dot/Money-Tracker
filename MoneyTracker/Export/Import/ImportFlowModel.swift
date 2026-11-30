@@ -515,6 +515,39 @@ final class ImportFlowModel {
         return String.localizedStringWithFormat(L("Importati %lld movimenti"), movements)
     }
 
+    /// Dati salvati ma diario non scritto: l'utente deve sapere che non potrà annullare (parità Android S-71s2).
+    static func noUndoWarning(for result: ImportApplyResult) -> String? {
+        guard result.journal == nil, result.counts.hasAnyChanges else { return nil }
+        return L("Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare.")
+    }
+
+    /// Riga di «Dettagli» dei non validi, tradotta (es. «Movimento #3 · importo non valido»): niente dati personali.
+    static func invalidRowText(_ row: ImportInvalidRow) -> String {
+        let entity: String
+        switch row.entity {
+        case .account: entity = L("Conto")
+        case .category: entity = L("Categoria")
+        case .transaction: entity = L("Movimento")
+        case .recurringRule: entity = L("Ricorrenza")
+        case .budget: entity = L("Budget")
+        case .goal: entity = L("Obiettivo")
+        }
+        let reason: String
+        switch row.reason {
+        case .invalidId: reason = L("id non valido")
+        case .duplicateIdInFile: reason = L("id ripetuto nel file")
+        case .missingName: reason = L("nome mancante")
+        case .invalidAmount: reason = L("importo non valido")
+        case .invalidDate: reason = L("data non valida")
+        case .invalidType: reason = L("tipo non valido")
+        case .invalidAccountType: reason = L("tipo di conto non valido")
+        case .invalidFrequency: reason = L("frequenza non valida")
+        case .invalidMonthOrYear: reason = L("mese o anno non validi")
+        case .invalidFields: reason = L("campi non validi")
+        }
+        return "\(entity) #\((row.index + 1).formatted()) · \(reason)"
+    }
+
     /// Testo di un avviso dell'anteprima.
     static func warningText(_ warning: ImportWarning) -> String {
         switch warning {

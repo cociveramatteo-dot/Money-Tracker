@@ -713,3 +713,17 @@
 "Nessun dato nuovo da importare." = "インポートする新しいデータはありません。";
 "Copiato" = "コピーしました";
 "Copia dettagli" = "詳細をコピー";
+
+/* Import: dettagli righe non valide e avviso senza Annulla (Commissione S-71s giro 2) */
+"Movimento" = "取引";
+"id non valido" = "無効なID";
+"id ripetuto nel file" = "ファイル内で重複したID";
+"nome mancante" = "名前がありません";
+"importo non valido" = "無効な金額";
+"data non valida" = "無効な日付";
+"tipo non valido" = "無効な種類";
+"tipo di conto non valido" = "無効な口座の種類";
+"frequenza non valida" = "無効な頻度";
+"mese o anno non validi" = "無効な月または年";
+"campi non validi" = "無効な項目";
+"Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "インポートは完了しましたが、取り消し用のデータを保存できませんでした。このインポートは取り消せません。";

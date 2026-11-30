@@ -300,3 +300,22 @@
 "Nessun dato nuovo da importare." = "Nessun dato nuovo da importare.";
 "Copiato" = "Copiato";
 "Copia dettagli" = "Copia dettagli";
+
+/* Import: dettagli righe non valide e avviso senza Annulla (Commissione S-71s giro 2) */
+"Conto" = "Conto";
+"Categoria" = "Categoria";
+"Movimento" = "Movimento";
+"Ricorrenza" = "Ricorrenza";
+"Budget" = "Budget";
+"Obiettivo" = "Obiettivo";
+"id non valido" = "id non valido";
+"id ripetuto nel file" = "id ripetuto nel file";
+"nome mancante" = "nome mancante";
+"importo non valido" = "importo non valido";
+"data non valida" = "data non valida";
+"tipo non valido" = "tipo non valido";
+"tipo di conto non valido" = "tipo di conto non valido";
+"frequenza non valida" = "frequenza non valida";
+"mese o anno non validi" = "mese o anno non validi";
+"campi non validi" = "campi non validi";
+"Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare.";

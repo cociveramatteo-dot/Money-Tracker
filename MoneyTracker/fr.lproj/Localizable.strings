@@ -715,3 +715,17 @@
 "Nessun dato nuovo da importare." = "Aucune nouvelle donnée à importer.";
 "Copiato" = "Copié";
 "Copia dettagli" = "Copier les détails";
+
+/* Import: dettagli righe non valide e avviso senza Annulla (Commissione S-71s giro 2) */
+"Movimento" = "Mouvement";
+"id non valido" = "ID non valide";
+"id ripetuto nel file" = "ID en double dans le fichier";
+"nome mancante" = "nom manquant";
+"importo non valido" = "montant non valide";
+"data non valida" = "date non valide";
+"tipo non valido" = "type non valide";
+"tipo di conto non valido" = "type de compte non valide";
+"frequenza non valida" = "fréquence non valide";
+"mese o anno non validi" = "mois ou année non valides";
+"campi non validi" = "champs non valides";
+"Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "Importation effectuée, mais les données d'annulation n'ont pas pu être enregistrées : cette importation ne peut pas être annulée.";

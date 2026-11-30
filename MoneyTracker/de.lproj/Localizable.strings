@@ -713,3 +713,17 @@
 "Nessun dato nuovo da importare." = "Keine neuen Daten zum Importieren.";
 "Copiato" = "Kopiert";
 "Copia dettagli" = "Details kopieren";
+
+/* Import: dettagli righe non valide e avviso senza Annulla (Commissione S-71s giro 2) */
+"Movimento" = "Bewegung";
+"id non valido" = "ungültige ID";
+"id ripetuto nel file" = "ID in der Datei doppelt";
+"nome mancante" = "Name fehlt";
+"importo non valido" = "ungültiger Betrag";
+"data non valida" = "ungültiges Datum";
+"tipo non valido" = "ungültiger Typ";
+"tipo di conto non valido" = "ungültige Kontoart";
+"frequenza non valida" = "ungültige Häufigkeit";
+"mese o anno non validi" = "ungültiger Monat oder ungültiges Jahr";
+"campi non validi" = "ungültige Felder";
+"Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "Import abgeschlossen, aber die Daten zum Rückgängigmachen konnten nicht gespeichert werden: Dieser Import kann nicht rückgängig gemacht werden.";

@@ -204,7 +204,7 @@ struct ImportPreviewSheet: View {
                     DisclosureGroup {
                         VStack(alignment: .leading, spacing: DS.Space.xs) {
                             ForEach(Array(plan.invalidRows.prefix(100).enumerated()), id: \.offset) { _, row in
-                                Text(verbatim: "\(row.entity.rawValue) #\(row.index + 1) · \(row.reason.rawValue)")
+                                Text(verbatim: ImportFlowModel.invalidRowText(row))
                                     .scaledFont(size: 12)
                                     .foregroundStyle(DS.smoke)
                                     .textSelection(.enabled)

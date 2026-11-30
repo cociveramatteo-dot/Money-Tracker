@@ -197,11 +197,19 @@ private struct ImportDataSectionContent: View {
                 .scaledFont(size: 17)
                 .foregroundStyle(DS.positive)
                 .accessibilityHidden(true)
-            Text(ImportFlowModel.bannerText(for: result))
-                .scaledFont(size: 15, weight: .medium)
-                .foregroundStyle(DS.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("import_bannerText")
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
+                Text(ImportFlowModel.bannerText(for: result))
+                    .scaledFont(size: 15, weight: .medium)
+                    .foregroundStyle(DS.ink)
+                    .accessibilityIdentifier("import_bannerText")
+                if let warning = ImportFlowModel.noUndoWarning(for: result) {
+                    Text(warning)
+                        .scaledFont(size: 12)
+                        .foregroundStyle(DS.ink)
+                        .accessibilityIdentifier("import_bannerNoUndo")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if result.journal != nil {
                 Button {
                     Task { await model.prepareUndo() }

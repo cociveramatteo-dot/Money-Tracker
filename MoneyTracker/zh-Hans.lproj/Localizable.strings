@@ -716,3 +716,17 @@
 "Nessun dato nuovo da importare." = "没有可导入的新数据。";
 "Copiato" = "已复制";
 "Copia dettagli" = "复制详情";
+
+/* Import: dettagli righe non valide e avviso senza Annulla (Commissione S-71s giro 2) */
+"Movimento" = "交易";
+"id non valido" = "无效的 ID";
+"id ripetuto nel file" = "文件中重复的 ID";
+"nome mancante" = "缺少名称";
+"importo non valido" = "无效的金额";
+"data non valida" = "无效的日期";
+"tipo non valido" = "无效的类型";
+"tipo di conto non valido" = "无效的账户类型";
+"frequenza non valida" = "无效的频率";
+"mese o anno non validi" = "无效的月份或年份";
+"campi non validi" = "无效的字段";
+"Importazione fatta, ma non è stato possibile salvare i dati per annullarla: questa importazione non si può annullare." = "导入已完成，但无法保存撤销所需的数据：此次导入无法撤销。";

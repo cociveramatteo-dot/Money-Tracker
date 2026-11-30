@@ -1252,6 +1252,8 @@ final class ImportApplier {
     private let syncWaitTimeout: TimeInterval
     private let syncPollInterval: Duration
     private let beforeSaveHook: (@Sendable () throws -> Void)?
+    /// Solo per i test: simula un errore nella scrittura del diario dopo il salvataggio.
+    private let journalWriteHook: (@Sendable () throws -> Void)?
     private var isOperating = false
 
     init(
@@ -1261,7 +1263,8 @@ final class ImportApplier {
         localizationBundle: Bundle = .main,
         syncWaitTimeout: TimeInterval = 30.0,
         syncPollInterval: Duration = .milliseconds(50),
-        beforeSaveHook: (@Sendable () throws -> Void)? = nil
+        beforeSaveHook: (@Sendable () throws -> Void)? = nil,
+        journalWriteHook: (@Sendable () throws -> Void)? = nil
     ) {
         self.storeActor = ImportStoreActor(modelContainer: modelContainer)
         self.storage = storage
@@ -1273,6 +1276,7 @@ final class ImportApplier {
         self.syncWaitTimeout = syncWaitTimeout
         self.syncPollInterval = syncPollInterval
         self.beforeSaveHook = beforeSaveHook
+        self.journalWriteHook = journalWriteHook
     }
 
     // MARK: Snapshot & Eligibility
@@ -1372,7 +1376,7 @@ final class ImportApplier {
         } catch {
             // Caso 28 / rollback: il DB non è cambiato, rimuove la copia inutilizzata e non tocca il diario.
             syncCoordinator.rollbackDirtyTransactions(addedDirtyIds)
-            storage.removeBackup(named: backupFileName)
+            await Self.removeBackupOffMainActor(storage: storage, named: backupFileName)
             Logger.persistence.error("ImportApplier: atomic apply rolled back (mode=\(plan.mode.rawValue, privacy: .public))")
             throw error
         }
@@ -1407,15 +1411,18 @@ final class ImportApplier {
 
         var savedJournal: ImportJournal? = nil
         do {
-            try await Self.writeJournalOffMainActor(journal, storage: storage)
+            try await Self.writeJournalOffMainActor(journal, storage: storage, hook: journalWriteHook)
             savedJournal = journal
         } catch {
             // Il DB è già salvato: non fallire l'import per un errore secondario sul diario,
             // ma segnala solo il codice errore senza dati utente.
-            Logger.persistence.error("ImportApplier: journal write failed after commit")
+            Logger.persistence.error("ImportApplier: journal write failed after commit, undo unavailable")
+            // Il diario dell'import precedente non descrive più lo stato attuale: annullarlo ora sarebbe sbagliato
+            // (come su Android). Il banner avvisa che questa importazione non si può annullare.
+            await clearJournalOffMainActor()
         }
 
-        storage.pruneBackups(now: now, keeping: backupFileName)
+        await Self.pruneBackupsOffMainActor(storage: storage, now: now, keeping: backupFileName)
 
         // Registra stato sync post-commit prima di rilasciare il lucchetto così un eventuale
         // replay di syncOnForeground vede subito dirtyTransactionIds, accountDeletions e hasPendingChanges.
@@ -1537,7 +1544,7 @@ final class ImportApplier {
                 )
             } catch {
                 syncCoordinator.rollbackDirtyTransactions(addedDirtyIds)
-                storage.removeBackup(named: safetyBackupName)
+                await Self.removeBackupOffMainActor(storage: storage, named: safetyBackupName)
                 throw error
             }
         }
@@ -1547,7 +1554,7 @@ final class ImportApplier {
 
         await clearJournalOffMainActor()
         if let preUndoBackupFileName {
-            storage.pruneBackups(now: now, keeping: preUndoBackupFileName)
+            await Self.pruneBackupsOffMainActor(storage: storage, now: now, keeping: preUndoBackupFileName)
         }
 
         let createdAccountIdSet = Set(outcome.createdAccountIds)
@@ -1600,9 +1607,27 @@ final class ImportApplier {
 
     // S-71s4: il diario con molti movimenti pesa decine di MB, quindi codifica e decodifica non stanno sul main thread.
 
-    private static func writeJournalOffMainActor(_ journal: ImportJournal, storage: ImportBackupStorage) async throws {
+    private static func writeJournalOffMainActor(
+        _ journal: ImportJournal,
+        storage: ImportBackupStorage,
+        hook: (@Sendable () throws -> Void)?
+    ) async throws {
         try await Task.detached(priority: .userInitiated) {
+            try hook?()
             try storage.writeJournal(journal)
+        }.value
+    }
+
+    /// Elenco e cancellazione dei backup vecchi: lavoro su file, fuori dal main thread.
+    private static func pruneBackupsOffMainActor(storage: ImportBackupStorage, now: Date, keeping fileName: String) async {
+        await Task.detached(priority: .utility) {
+            storage.pruneBackups(now: now, keeping: fileName)
+        }.value
+    }
+
+    private static func removeBackupOffMainActor(storage: ImportBackupStorage, named fileName: String) async {
+        await Task.detached(priority: .userInitiated) {
+            storage.removeBackup(named: fileName)
         }.value
     }
 
