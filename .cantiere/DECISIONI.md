@@ -406,3 +406,8 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Perché:** Matteo (chat 2026-11-29): «lavorano anche 3-4-5 AI contemporaneamente su cartelle e lavori clonati, che se funzionano poi vengono portati sul lavoro insieme agli altri… ognuno fa il suo lavoro come in una azienda, e poi si fa un meeting». Provato oggi: server finto (MoneyTracker-fake) e import Android (MoneyTracker-import-android) in parallelo a Copilot e Codex.
 - **Scartate:** turni uno alla volta nella stessa cartella (lento); più imprese nella stessa cartella (si rovinano il ramo a vicenda).
 - **Dove:** `.cantiere/REGOLE-PROGETTO.md` (sezione «Lavoro in parallelo»), memoria del capocantiere; per lo stampo dell'azienda: messaggio alla chat «Azienda».
+
+## 2026-11-30 10:50 · Decisioni dalla notte (Matteo: «sisi fai tutto come consigliato»)
+- **Cosa:** S-80o1 e S-80o3 uniti; limite import 50.000 righe iOS+Android (S-71s2b) con messaggio chiaro, quindi S-71s2c non serve; ok a toccare la sync Android per S-71s3; S-71s7 resta (conto di ripiego anche con Aggiungi); «Riapri» su persona saldata resta nascosto (si toglie l'incasso); S-80f3 dopo il lancio; screenshot social da rifare con la demo v7 (S-80q).
+- **Perché:** raccomandazioni del capocantiere in PER-MATTEO, approvate in blocco.
+- **Scartate:** sostenere davvero 200k righe (lettore in streaming Android, più lavoro e memoria); bottone «Riapri».
