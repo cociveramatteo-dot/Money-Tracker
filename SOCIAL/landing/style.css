@@ -1,12 +1,12 @@
 @font-face {
   font-family: "Space Grotesk";
-  src: url("fonts/SpaceGrotesk-Bold.ttf") format("truetype");
+  src: url("fonts/space-grotesk-bold.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: Inter;
-  src: url("fonts/Inter_18pt-Regular.ttf") format("truetype");
+  src: url("fonts/inter-regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
@@ -206,9 +206,9 @@ dd { color: var(--muted); font-size: .9375rem; line-height: 1.55; }
 .tablist button[aria-selected="true"] .n { color: var(--green); }
 .fgrid { display: grid; gap: 1rem; align-items: stretch; }
 .fcard { padding: 1.25rem 1.4rem; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
-.fcard h4 { margin: 0 0 .4rem; font: 700 1.0625rem var(--head); }
+.fcard h3 { margin: 0 0 .4rem; font: 700 1.0625rem var(--head); }
 .fcard p { color: var(--muted); font-size: .9375rem; line-height: 1.55; }
-.ptitle { display: none; margin-bottom: 1rem; }
+.ptitle { display: none; margin-bottom: 1rem; font: 700 1.375rem/1.2 var(--head); }
 .tabs [role="tabpanel"] + [role="tabpanel"] { margin-top: 2rem; }
 .js .tabs [role="tabpanel"] + [role="tabpanel"] { margin-top: 0; }
 .js .ptitle { display: none; }
