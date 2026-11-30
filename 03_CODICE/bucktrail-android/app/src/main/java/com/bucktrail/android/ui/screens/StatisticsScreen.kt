@@ -96,7 +96,7 @@ fun StatisticsScreen(
     val trend = remember(byMonth, month, range) { Statistics.trend(byMonth, month, range) }
     // «Oscura importi» vale anche per le statistiche, come Home e Movimenti (S-86).
     val hidden = data.prefs.hideBalance
-    fun money(v: BigDecimal) = if (hidden) Fmt.HIDDEN else Fmt.currency(v, currency)
+    fun money(v: BigDecimal) = money(v, currency, hidden)
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.statistiche)) {
