@@ -21,19 +21,39 @@ object NotificationRules {
     const val BALANCE_DELAY_MS = 1_000L
 
     /** `pct` = spesa/limite (non limitata a 1): >= 1 «sforato», altrimenti «quasi esaurito» con `percent`. */
-    data class BudgetAlert(val budgetId: String, val categoryRaw: String, val accountId: String?, val pct: Double) {
-        val exceeded get() = pct >= 1.0
-        /** `Int(pct * 100)` come iOS (troncamento sul `Double`). */
-        val percent get() = (pct * 100).toInt()
-    }
+    data class BudgetAlert(
+        val budgetId: String,
+        val categoryRaw: String,
+        val accountId: String?,
+        val pct: Double,
+        val exceeded: Boolean,
+        val percent: Int,
+    )
 
     /** Budget del mese con almeno l'80% utilizzato (limite > 0). Le spese contano `isDone && !isTransfer` come in Pianifica. */
-    fun budgetAlerts(budgets: List<Budgeting.BudgetData>, transactions: List<TransactionData>, month: YearMonth, zone: ZoneId): List<BudgetAlert> =
+    fun budgetAlerts(
+        budgets: List<Budgeting.BudgetData>,
+        transactions: List<TransactionData>,
+        month: YearMonth,
+        zone: ZoneId,
+        splitIndex: SplitIndex = SplitIndex.EMPTY,
+    ): List<BudgetAlert> =
         budgets.filter { it.month == month.monthValue && it.year == month.year }.mapNotNull { b ->
             if (b.monthlyLimit.signum() <= 0) return@mapNotNull null
-            val spent = Budgeting.spent(b, month, transactions, zone)
-            val pct = spent.divide(b.monthlyLimit, MathContext.DECIMAL128).toDouble()
-            if (pct >= 0.8) BudgetAlert(b.id, b.category, b.accountId, pct) else null
+            val spent = Budgeting.spent(b, month, transactions, zone, splitIndex)
+            val pct = spent.divide(b.monthlyLimit, MathContext.DECIMAL128)
+            if (pct.compareTo(BigDecimal("0.8")) >= 0) {
+                BudgetAlert(
+                    budgetId = b.id,
+                    categoryRaw = b.category,
+                    accountId = b.accountId,
+                    pct = pct.toDouble(),
+                    exceeded = pct.compareTo(BigDecimal.ONE) >= 0,
+                    percent = pct.multiply(BigDecimal(100)).toInt(),
+                )
+            } else {
+                null
+            }
         }
 
     /** Spese fisse del mese ancora da segnare come pagate. */
@@ -47,7 +67,8 @@ object NotificationRules {
     }
 
     /** `saldo < soglia` con soglia > 0. */
-    fun balanceBelow(balance: BigDecimal, threshold: BigDecimal?): Boolean = threshold != null && threshold.signum() > 0 && balance < threshold
+    fun balanceBelow(balance: BigDecimal, threshold: BigDecimal?): Boolean =
+        threshold != null && threshold.compareTo(BigDecimal.ZERO) > 0 && balance.compareTo(threshold) < 0
 
     /** Prossimo 1° del mese all'ora indicata, strettamente dopo `now`. */
     fun nextMonthly(now: ZonedDateTime, hour: Int): ZonedDateTime {

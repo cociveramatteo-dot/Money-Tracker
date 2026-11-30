@@ -1,8 +1,8 @@
 package com.bucktrail.android.ui.screens
 
-import com.bucktrail.android.domain.HomeProjection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,8 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,23 +44,27 @@ import androidx.compose.ui.unit.dp
 import com.bucktrail.android.R
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.data.toData
+import com.bucktrail.android.data.toSnapshot
 import com.bucktrail.android.domain.AccountType
-import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Balance
-import com.bucktrail.android.domain.BalanceTrail
+import com.bucktrail.android.domain.HomeProjection
+import com.bucktrail.android.domain.SplitDeletion
+import com.bucktrail.android.domain.SplitResult
+import com.bucktrail.android.domain.SplitStatus
 import com.bucktrail.android.ui.AppData
 import com.bucktrail.android.ui.Fmt
-import com.bucktrail.android.ui.categoryLabel
-import com.bucktrail.android.ui.sortedForDisplay
-import com.bucktrail.android.ui.components.Card
+import com.bucktrail.android.ui.OverduePlannedMovements
 import com.bucktrail.android.ui.components.EmptyState
 import com.bucktrail.android.ui.components.FitText
 import com.bucktrail.android.ui.components.HeroCard
-import com.bucktrail.android.ui.components.MovementRow
 import com.bucktrail.android.ui.components.RoundIconButton
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.components.TrailView
+import com.bucktrail.android.ui.components.dashedBorder
+import com.bucktrail.android.ui.sortedForDisplay
+import com.bucktrail.android.ui.splits.HomeOpenCreditItem
+import com.bucktrail.android.ui.splits.HomeOpenCreditsCard
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -71,17 +73,30 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
+import java.util.UUID
 
 private val EPS = BigDecimal("0.001")
 
-/** Home (§4.1): hero con sentiero, carosello conti, fissi del mese, ultimi movimenti. */
+/** Home (§4.1 + S-80 §6.3): hero con sentiero e crediti, carosello conti, fissi del mese, ultimi movimenti, «Da recuperare». */
 @Composable
 fun HomeScreen(
-    data: AppData, today: LocalDate, zone: ZoneId,
-    onToggleHide: () -> Unit, onEdit: (TransactionEntity) -> Unit, onDelete: (TransactionEntity) -> Unit,
-    onSeeAllMovements: () -> Unit, onManageAccounts: () -> Unit, onOpenSettings: () -> Unit, onOpenAccountOrder: () -> Unit,
+    data: AppData,
+    today: LocalDate,
+    zone: ZoneId,
+    onToggleHide: () -> Unit,
+    onEdit: (TransactionEntity) -> Unit,
+    onDelete: (TransactionEntity) -> Unit,
+    onSeeAllMovements: () -> Unit,
+    onManageAccounts: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenAccountOrder: () -> Unit,
     onOpenWhatIf: () -> Unit = {},
     onToggleDone: (TransactionEntity) -> Unit = {},
+    onToggleOpenCreditsExpanded: (Boolean) -> Unit = {},
+    onOpenSplit: (UUID) -> Unit = {},
+    onOpenReimbursements: () -> Unit = {},
+    onOpenSplitPeople: () -> Unit = {},
+    onMarkForReimbursement: (TransactionEntity) -> Unit = {},
 ) {
     val c = Bt.colors
     val ledger = data.ledger
@@ -89,10 +104,30 @@ fun HomeScreen(
     val currency = data.prefs.currencyCode
     val res = LocalContext.current.resources
     val locale = Locale.getDefault()
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
     val month = YearMonth.from(today)
 
-    val projection = remember(ledger.accounts, ledger.transactions, today, zone) {
-        HomeProjection.make(ledger.accountData, ledger.transactionData, today, zone)
+    val splitIndex = data.splitIndex
+    val rowLookup = remember(ledger.splits, ledger.splitPayments, ledger.transactions) {
+        val txIds = ledger.transactions.mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }.toSet()
+        SplitDeletion.RowLookup(
+            splits = ledger.splits.mapNotNull { it.toSnapshot() },
+            payments = ledger.splitPayments.mapNotNull { it.toSnapshot() },
+            transactionIds = txIds,
+        )
+    }
+
+    val projection = remember(
+        ledger.accounts, ledger.transactions, ledger.splits, ledger.splitPayments, today, zone, splitIndex, data.prefs.splitsIncludeInForecast,
+    ) {
+        HomeProjection.make(
+            ledger.accountData,
+            ledger.transactionData,
+            today,
+            zone,
+            splitIndex,
+            data.prefs.splitsIncludeInForecast,
+        )
     }
     val (total, trail, plannedByAccount) = projection.let { Triple(it.total, it.trail, it.plannedByAccount) }
 
@@ -106,29 +141,72 @@ fun HomeScreen(
         if (saved.isEmpty()) included.sortedByDescending { balances[it.id] }.take(3)
         else saved.mapNotNull { id -> included.firstOrNull { it.id == id } }
     }
-    val fixed = remember(ledger.transactions, today) {
-        fun sum(type: String) = ledger.transactions.filter {
-            it.isFixed && !it.isTransfer && it.type == type && YearMonth.from(it.localDate(zone)) == month
-        }.fold(BigDecimal.ZERO) { a, t -> a + t.amountValue() }
-        sum(Amounts.TYPE_EXPENSE) to sum(Amounts.TYPE_INCOME)
+    val fixed = remember(ledger.transactions, ledger.splits, ledger.splitPayments, today, zone, splitIndex) {
+        val totals = com.bucktrail.android.domain.Statistics.fixedTotals(ledger.transactionData, month, zone, splitIndex)
+        totals.expenses to totals.income
     }
     val latest = remember(ledger.transactions, zone) {
         ledger.transactions.filter { !it.isFixed && !it.isTransfer && it.recurringFrequency.isEmpty() }.sortedForDisplay(zone).take(4)
     }
     val overdue = remember(ledger.transactions, ledger.accounts, today, zone) {
         val archivedIds = ledger.accounts.filter { it.isArchived }.map { it.id }.toSet()
-        com.bucktrail.android.ui.OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds)
+        OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds)
     }
+    val openCreditPairs = remember(splitIndex, ledger.transactions) {
+        if (splitIndex.resultsBySplitId.isEmpty()) emptyList()
+        else {
+            val txById = ledger.transactions.mapNotNull { tx ->
+                runCatching { UUID.fromString(tx.id) }.getOrNull()?.let { it to tx }
+            }.toMap()
+            splitIndex.resultsBySplitId.values
+                .filter { it.isValid && it.status == SplitStatus.OPEN && it.openCredit.signum() > 0 }
+                .mapNotNull { result -> txById[result.expenseTransactionId]?.let { result to it } }
+                .sortedWith(
+                    Comparator { lhs, rhs ->
+                        val cmpDate = rhs.second.date.compareTo(lhs.second.date)
+                        if (cmpDate != 0) return@Comparator cmpDate
+                        val cmpCreated = rhs.second.createdAt.compareTo(lhs.second.createdAt)
+                        if (cmpCreated != 0) return@Comparator cmpCreated
+                        lhs.first.splitId.toString().compareTo(rhs.first.splitId.toString())
+                    },
+                )
+        }
+    }
+    val openCreditItems = remember(openCreditPairs, zone) {
+        openCreditPairs.take(5).map { (result, tx) ->
+            HomeOpenCreditItem(
+                splitId = result.splitId,
+                expenseName = tx.name,
+                expenseDate = tx.localDate(zone),
+                categoryName = tx.category,
+                categorySymbol = OverduePlannedMovements.resolvedCategoryIcon(tx),
+                remaining = result.openCredit,
+                totalOwed = result.totalOwed,
+                totalReceived = result.totalReceived,
+                pendingPeopleSummary = pendingPeopleLabel(result, res),
+            )
+        }
+    }
+    val openCreditsTotal = remember(openCreditPairs) {
+        openCreditPairs.fold(BigDecimal.ZERO) { acc, (resItem, _) -> acc.add(resItem.openCredit) }
+    }
+
     val ruleIds = remember(ledger.rules) { ledger.rules.map { it.id.lowercase() }.toSet() }
     var collapsed by rememberSaveable { mutableStateOf(false) }
     val accountOrderDescription = stringResource(R.string.conti_in_home)
     val hiddenText = Fmt.HIDDEN_HOME
 
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        // Intestazione: data + wordmark, occhio
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        // Intestazione: data + wordmark, what-if, occhio, impostazioni
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Dim.screenMargin.dp).padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(Fmt.headerDate(today, locale).replaceFirstChar { it.titlecase(locale) }, style = Typo.secondary, color = c.smoke, maxLines = 1)
@@ -151,7 +229,7 @@ fun HomeScreen(
         HeroCard(Modifier.padding(horizontal = Dim.cardMargin.dp), radius = 26.dp, padding = 20.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.saldo_attuale), style = Typo.secondary, color = c.heroSecondary)
-                FitText(money(total, currency, hidden, hiddenText), Typo.heroAmount, c.heroText)
+                FitText(money(total, currency, hidden, hiddenText), Typo.heroAmount, c.heroText, Modifier.testTag("home_actualBalance"))
                 Spacer(Modifier.height(10.dp))
                 TrailView(
                     trail,
@@ -159,21 +237,70 @@ fun HomeScreen(
                     todayLabel = stringResource(R.string.oggi),
                     lastLabel = "${trail.daysInMonth} ${Fmt.shortMonth(month, locale).lowercase(locale)}",
                 )
-                if (trail.plannedDelta.abs() > EPS) {
+                val hasPlanned = trail.plannedDelta.abs() > EPS
+                val hasCredits = projection.appliedCredits.compareTo(BigDecimal.ZERO) > 0
+                if (hasPlanned || hasCredits) {
                     Spacer(Modifier.height(10.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(c.heroDivider))
                     Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f)) {
+                    val leadingBlock: @Composable (Modifier) -> Unit = { m ->
+                        Column(m) {
                             Text(stringResource(R.string.saldo_atteso_a_fine_mese), style = Typo.caption, color = c.heroSecondary)
-                            FitText(money(trail.expectedBalance, currency, hidden, hiddenText), Typo.sectionTitle, c.heroPlanned, minScale = 0.6f)
+                            FitText(
+                                money(projection.expectedWithCredits, currency, hidden, hiddenText),
+                                Typo.sectionTitle,
+                                c.heroPlanned,
+                                Modifier.testTag("home_expectedBalance"),
+                                minScale = 0.6f,
+                            )
                         }
+                    }
+                    val plannedText: String? = if (hasPlanned) {
                         val count = trail.plannedCount
                         val delta = (if (trail.plannedDelta.signum() > 0 && !hidden) "+" else "") + money(trail.plannedDelta, currency, hidden, hiddenText)
-                        Text(
-                            (if (count == 1) stringResource(R.string.s_1_movimento_pianificato) else stringResource(R.string.lld_movimenti_pianificati, count)) + "\n" + delta,
-                            style = Typo.caption, color = c.heroSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(1f),
-                        )
+                        (if (count == 1) stringResource(R.string.s_1_movimento_pianificato) else stringResource(R.string.lld_movimenti_pianificati, count)) + "\n" + delta
+                    } else null
+                    val creditsPill: @Composable () -> Unit = {
+                        val creditStr = if (hidden) "•••• ${Fmt.currencySymbol(currency)}" else Fmt.currency(projection.appliedCredits, currency)
+                        Row(
+                            Modifier
+                                .clip(CircleShape)
+                                .background(c.heroPlanned.copy(alpha = 0.12f))
+                                .dashedBorder(c.heroPlanned.copy(alpha = 0.65f), 20.dp, 4.dp, 3.dp)
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .semantics(mergeDescendants = true) {}
+                                .testTag("home_openCredits"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(SfIcons.forName("person.2.fill"), null, tint = c.heroPlanned, modifier = Modifier.size(12.dp))
+                            Text(
+                                stringResource(R.string.da_recuperare, creditStr),
+                                style = Typo.caption.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+                                color = c.heroPlanned,
+                                maxLines = if (largeFont) 2 else 1,
+                            )
+                        }
+                    }
+
+                    if (largeFont) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            leadingBlock(Modifier.fillMaxWidth())
+                            plannedText?.let { Text(it, style = Typo.caption, color = c.heroSecondary) }
+                            if (hasCredits) creditsPill()
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                            leadingBlock(Modifier.weight(1f))
+                            Column(
+                                Modifier.padding(start = 8.dp),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                plannedText?.let { Text(it, style = Typo.caption, color = c.heroSecondary, textAlign = TextAlign.End) }
+                                if (hasCredits) creditsPill()
+                            }
+                        }
                     }
                 }
             }
@@ -198,7 +325,7 @@ fun HomeScreen(
                     val delta = plannedByAccount[account.id] ?: BigDecimal.ZERO
                     val balance = balances.getValue(account.id)
                     Column(
-                        Modifier.width((148 * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.6f)).dp).clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 12.dp),
+                        Modifier.width((148 * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)).dp).clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -260,14 +387,59 @@ fun HomeScreen(
                     latest.forEachIndexed { i, t ->
                         androidx.compose.runtime.key(t.id) {
                             if (i > 0) ThinDivider(Modifier.padding(start = 64.dp), c.fog)
-                            TransactionRow(t, ledger.accounts, currency, hidden, today, zone, res, homeMeta = true,
-                                onEdit = onEdit, onDelete = onDelete)
+                            TransactionRow(
+                                t = t,
+                                accounts = ledger.accounts,
+                                currency = currency,
+                                hidden = hidden,
+                                today = today,
+                                zone = zone,
+                                res = res,
+                                homeMeta = true,
+                                onEdit = onEdit,
+                                onDelete = onDelete,
+                                splitIndex = splitIndex,
+                                rowLookup = rowLookup,
+                                onOpenSplit = onOpenSplit,
+                                onMarkForReimbursement = onMarkForReimbursement,
+                            )
                         }
                     }
                 }
             }
         }
+
+        // Da recuperare (S-80 §6.3, mockup 05–06)
+        if (openCreditItems.isNotEmpty()) {
+            HomeOpenCreditsCard(
+                items = openCreditItems,
+                totalCount = openCreditPairs.size,
+                totalRemaining = openCreditsTotal,
+                currencyCode = currency,
+                hideBalance = hidden,
+                today = today,
+                expanded = data.prefs.homeOpenCreditsExpanded,
+                onToggleExpanded = { onToggleOpenCreditsExpanded(!data.prefs.homeOpenCreditsExpanded) },
+                onSelectSplit = onOpenSplit,
+                onSeeAll = onOpenReimbursements,
+                onShowPeople = onOpenSplitPeople,
+            )
+        }
+
         Spacer(Modifier.height(54.dp))
+    }
+}
+
+private fun pendingPeopleLabel(result: SplitResult, res: android.content.res.Resources): String {
+    val pending = result.participants.filter { it.remaining.signum() > 0 }
+    if (pending.isEmpty()) return ""
+    val names = pending.map { p ->
+        SplitDeletion.participantDisplayName(p.name, p.order) { res.getString(R.string.split_person_placeholder, it) }
+    }
+    return when (names.size) {
+        1 -> if (result.participants.size > 1) res.getString(R.string.split_person_to_settle, names[0]) else names[0]
+        2 -> "${names[0]}, ${names[1]}"
+        else -> "${names[0]}, ${names[1]} +${names.size - 2}"
     }
 }
 
@@ -275,8 +447,11 @@ fun HomeScreen(
 private fun accountDotColor(type: AccountType): Color {
     val c = Bt.colors
     return when (type) {
-        AccountType.Checking -> c.accent; AccountType.Savings -> c.transfer; AccountType.Card -> c.planned
-        AccountType.Cash -> c.smoke; AccountType.Investment -> c.ink
+        AccountType.Checking -> c.accent
+        AccountType.Savings -> c.transfer
+        AccountType.Card -> c.planned
+        AccountType.Cash -> c.smoke
+        AccountType.Investment -> c.ink
     }
 }
 

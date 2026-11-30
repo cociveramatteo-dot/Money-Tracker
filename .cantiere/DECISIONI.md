@@ -395,41 +395,14 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Stime:** S-71 ≈ 40 h · S-81 ≈ 45 h · S-82 ≈ 105 h (A 66 + B 39; fase C share extension ≈ 19 h a parte) · tempo di Matteo ≈ 2,5 h in tutto (approvazioni, SQL, prove reali).
 - **Stato:** ⏳ in attesa di Matteo (S-71q, S-81q, S-82q).
 
-## 2026-11-29 15:32 · Test ripetuti nel collaudo: decide Matteo caso per caso
-- **Cosa:** prima di ogni collaudo il capocantiere chiede a Matteo se il collaudatore riesegue i test o bastano quelli dell'impresa. Il diff si legge sempre.
-- **Perché:** su S-80g la suite iOS girava due volte (Antigravity + collaudatore). Matteo sceglie in base a chi ha più crediti.
-- **Scartate:** regola fissa «il collaudatore non ripete mai la suite» (proposta dal capocantiere, rifiutata da Matteo).
-- **Dove:** `.cantiere/REGOLE-PROGETTO.md` (sezione «Chi riesegue i test»), `.claude/agents/collaudatore.md`.
+## 2026-11-29 14:44 · Autorizzazione Intents per SchemaV4 (S-80b)
+- **Cosa:** Matteo autorizza («ok Intents») a modificare `MoneyTracker/Intents/AddExpenseIntent.swift:18` da `SchemaV3.self` a `SchemaV4.self`, e solo quella riga.
+- **Perché:** dopo la migrazione a V4 l'intent «Aggiungi spesa» apre lo store App Group con lo schema vecchio e fallisce (CoreData 134506).
+- **Alternative scartate:** lasciarlo così (Siri e Comandi rotti dopo l'aggiornamento).
 
-## 2026-11-29 17:09 · Lavoro in parallelo a reparti (worktree) + riunione di merge
-- **Cosa:** più IA insieme (anche 3-5), ognuna in una cartella clonata (git worktree) e ramo suo, senza toccare il lavoro degli altri; il capocantiere poi unisce i lavori riusciti nel ramo comune e rifà i test («riunione»).
-- **Perché:** Matteo (chat 2026-11-29): «lavorano anche 3-4-5 AI contemporaneamente su cartelle e lavori clonati, che se funzionano poi vengono portati sul lavoro insieme agli altri… ognuno fa il suo lavoro come in una azienda, e poi si fa un meeting». Provato oggi: server finto (MoneyTracker-fake) e import Android (MoneyTracker-import-android) in parallelo a Copilot e Codex.
-- **Scartate:** turni uno alla volta nella stessa cartella (lento); più imprese nella stessa cartella (si rovinano il ramo a vicenda).
-- **Dove:** `.cantiere/REGOLE-PROGETTO.md` (sezione «Lavoro in parallelo»), memoria del capocantiere; per lo stampo dell'azienda: messaggio alla chat «Azienda».
-
-## 2026-11-30 10:50 · Decisioni dalla notte (Matteo: «sisi fai tutto come consigliato»)
-- **Cosa:** S-80o1 e S-80o3 uniti; limite import 50.000 righe iOS+Android (S-71s2b) con messaggio chiaro, quindi S-71s2c non serve; ok a toccare la sync Android per S-71s3; S-71s7 resta (conto di ripiego anche con Aggiungi); «Riapri» su persona saldata resta nascosto (si toglie l'incasso); S-80f3 dopo il lancio; screenshot social da rifare con la demo v7 (S-80q).
-- **Perché:** raccomandazioni del capocantiere in PER-MATTEO, approvate in blocco.
-- **Scartate:** sostenere davvero 200k righe (lettore in streaming Android, più lavoro e memoria); bottone «Riapri».
-
-## 2026-11-30 · Valute estere (S-81) dopo il lancio
-- **Cosa:** S-81 rimandato a dopo il lancio; progetto `.cantiere/progetto-s81-valute.md` resta valido.
-- **Perché:** Matteo (chat 30/11): «discorso valute estere è una features dopo il lancio, ora no».
-- **Scartate:** farlo subito dopo S-80.
-
-## 2026-11-30 · Archivio (S-82) dopo il lancio
-- **Cosa:** S-82 rimandato a dopo il lancio (fase A e B); progetto `.cantiere/progetto-s82-archivio.md` resta valido.
-- **Perché:** Matteo (chat 30/11): «sì, anche archivio dopo il lancio». È la funzione più grande (~80 h), con costi cloud e dati sanitari.
-- **Scartate:** fase A subito dopo S-80.
-
-## 2026-11-30 · Spese automatiche dalle notifiche della banca (S-83)
-- **Cosa:** S-83 entra nel PIANO. Bucktrail legge le notifiche dell'app della banca: su iPhone con il trigger di Comandi di iOS 27 + un'azione Bucktrail, su Android con il lettore delle notifiche. Funzione facoltativa, per le banche che scrivono l'importo nella notifica.
-- **Perché:** Matteo vuole collegare le banche ma non può pagare 900–1000 €/mese (Enable Banking, Salt Edge). Il 30/11 la prova reale su iPhone è riuscita: il trigger parte da solo anche a telefono bloccato e ha catturato una notifica UniCredit vera.
-- **Scartate:** aggregatori PSD2 (troppo cari o solo per aziende); licenza AISP propria (solo aziende, assicurazione); chiave dell'aggregatore portata dall'utente (troppo complicato per l'utente medio).
-
-## 2026-11-30 14:40 · Collaudo ultimi 3 giorni in autonomia
-- **Cosa:** Matteo autorizza il capocantiere e i collaudatori a correggere tutto ciò che emerge dallo stress test e dalla Commissione su S-80, S-71 e sul lavoro su main dal 27 al 29/11, decidendo da soli (opzione consigliata) e toccando anche le zone intoccabili se serve.
-- **Condizioni:** modifiche chirurgiche e coperte da test, test esistenti mai indeboliti, nessun cambio di schema senza migrazione testata, nessun merge su `main` e nessun rilascio senza ok.
-- **Perché:** Matteo vuole il lavoro finito senza interruzioni («pensaci tu»).
-- **S-80s, prestazioni a 9/10 (14:40→16:05):** il conteggio di controllo dell'indice spese divise su iOS costa ~125 ms solo con 500 split + 5000 incassi (debug); con volumi reali 1–2 ms. Scelto: lasciarlo così (consiglio del collaudatore). Alternativa scartata ora: contatore di versione aggiornato a ogni salvataggio e dalla sync (cambio di progetto, rischio > beneficio). Da riaprire solo se arrivano segnalazioni di lentezza.
-- **S-86 (2026-11-30 17:13):** «Oscura importi» si estende anche a Statistiche e Abitudini (iOS e Android), come Home e Movimenti: è il criterio «tutte le schermate». Le frasi Siri e i riassunti dei comandi si traducono in 7 lingue. Le correzioni di S-86 restano sul ramo `collaudo-main3g` (pushato) fino all'ok di Matteo per `main`.
+## 2026-11-29 16:40 · S-80d SQL spese divise (architetto)
+- **Cosa:** appendice «S-80d · SQL» in `.cantiere/progetto-split-rimborsi.md` (script idempotente in un'unica transazione, ritorno separato, controllo finale 19 righe).
+- **Scelte (Q1, Q3, Q6, Q7 dell'appendice):** `participants` come `text` e non `jsonb` (il server non riscrive il JSON, niente conflitti finti nel merge); nessuna FK verso le transazioni né tra le due tabelle, solo `user_id → auth.users on delete cascade`; `mt_e2e_activate` conta i due kind nuovi solo se il client li manda (app vecchie → `bt_e2e_counts`, nessuna perdita); disattivazione rifiutata con `bt_e2e_split_pending` se il vault ha spese divise e la tabella in chiaro è vuota.
+- **Rischi:** script non provato su un database vero (lo prova l'impresa su PostgreSQL 16 prima di Matteo); funzioni E2E riscritte per intero; caso raro di disattivazione bloccata (Q7).
+- **Per S-80e/f:** mandare sempre `split`/`split_payment` nei conteggi (anche 0), gestire `bt_e2e_split_pending` come «stato cambiato», azzerare la base del merge della tabella quando risponde 404.
+- **Prova 2026-11-29 16:48 (capocantiere):** PostgreSQL 16.16 locale con base Supabase simulata (ruoli anon/authenticated/service_role, auth.users, auth.uid(), 5 tabelle mt_* minime) + S-50n, S-50q, S-50q.1 (13/4/3 righe come su Supabase). Script A.1 eseguito due volte → 19 righe entrambe; prerequisiti mancanti → si ferma senza cambiare nulla. Prove: 2 split sulla stessa spesa ok, participants identico, kind futuro accettato, importo ≥1e13 rifiutato, RLS tra utenti e anon, bt_e2e_active con protezione attiva, vault kind nuovi ok e sconosciuti rifiutati, Q7 bt_e2e_split_pending, disattivazione con righe in chiaro ok, Q6 bt_e2e_counts per app vecchia con split, activate app nuova e app vecchia senza split ok, cascata alla cancellazione account. A.3 ritorno: tabelle e funzioni ripristinate, idempotente, riapplicazione A.1 ok. Resta all'impresa solo il server finto (A.5).

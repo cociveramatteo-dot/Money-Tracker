@@ -45,6 +45,14 @@ struct SyncBaseline: Codable {
         return tables[table.kind]?.union(pending.intersection(local ?? pending))
     }
 
+    /// A15: a skipped table loses its base, so a table that comes back empty is merged
+    /// as a first exchange (union) instead of deleting the local rows.
+    mutating func forget(_ table: SyncTable) {
+        tables[table.kind] = nil
+        deletedElsewhere?[table.kind] = nil
+        if deletedElsewhere?.isEmpty == true { deletedElsewhere = nil }
+    }
+
     mutating func recordPush(_ plan: Plan, table: SyncTable) {
         tables[table.kind] = plan.newBase
         var pending = deletedElsewhere ?? [:]

@@ -123,8 +123,14 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
     }
 
     /** Dopo una Uscita fatta: avvisa per ogni budget del mese all'80% o oltre. */
-    suspend fun checkBudgets(ledger: LedgerState, month: YearMonth, zone: ZoneId) {
-        val alerts = NotificationRules.budgetAlerts(ledger.budgets.map { it.toData() }, ledger.transactionData, month, zone)
+    suspend fun checkBudgets(ledger: LedgerState, month: YearMonth, zone: ZoneId, currencyCode: String = "EUR") {
+        val alerts = NotificationRules.budgetAlerts(
+            ledger.budgets.map { it.toData() },
+            ledger.transactionData,
+            month,
+            zone,
+            ledger.splitIndex(currencyCode),
+        )
         for (a in alerts) {
             val name = if (a.categoryRaw == "Tutti") ledger.accounts.firstOrNull { it.id == a.accountId }?.name ?: app.getString(R.string.budget)
             else a.categoryRaw.split(",").joinToString(" + ") { categoryLabel(it, app.resources) }

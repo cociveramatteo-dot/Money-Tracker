@@ -62,7 +62,9 @@ struct SyncRemoteGoldenTests {
         try await remote.upsert([SBGoal(goal, userId: user)], table: .goals, userId: user)
         try await remote.upsert([SBRecurringRule(rule, userId: user)], table: .recurringRules, userId: user)
 
-        for table in SyncTable.allCases {
+        // Le 5 tabelle storiche: le spese divise (S-80e) hanno i loro test in SplitSyncTests.
+        let historical = SyncTable.allCases.filter { !$0.isSplitTable }
+        for table in historical {
             let ids = try await remote.fetchIds(table: table, userId: user)
             #expect(ids == [row, orphan])
         }
@@ -79,12 +81,12 @@ struct SyncRemoteGoldenTests {
         #expect(goals.first?.deadline == nil)
         #expect(rules.first?.exceptionsJSON == "{}")
 
-        for table in SyncTable.allCases {
+        for table in historical {
             try await remote.delete(ids: [row, orphan], table: table, userId: user)
         }
 
         let tables = ["mt_accounts", "mt_transactions", "mt_budgets", "mt_goals", "mt_recurring_rules"]
-        #expect(SyncTable.allCases.map(\.kind) == ["account", "transaction", "budget", "goal", "rule"])
+        #expect(historical.map(\.kind) == ["account", "transaction", "budget", "goal", "rule"])
         let requests = GoldenURLProtocol.requests.withLock { $0 }
         try #require(requests.count == 20)
         let scope = URLQueryItem(name: "user_id", value: "eq.ABCDEF00-0000-4000-8000-000000000001")

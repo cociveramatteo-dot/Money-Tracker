@@ -18,6 +18,11 @@ struct PDFTxSnapshot: Sendable {
     let isDone:     Bool
     let isTransfer: Bool
     let category:   String
+    /// S-80o: importo che conta nei totali (`SplitIndex.statsAmount`: spesa divisa → `S`, rimborso → eccedenza).
+    /// Valorizzato solo per spese divise e rimborsi; nil = movimento normale → conta `amount` (report identico a prima).
+    var countedAmount: Decimal? = nil
+
+    var reportAmount: Decimal { countedAmount ?? amount }
 }
 
 // MARK: - PDFReportGenerator
@@ -41,7 +46,8 @@ struct PDFReportGenerator {
     static func generate(
         month: Date,
         transactions: [PDFTxSnapshot],
-        prevMonthSpent: Decimal
+        prevMonthSpent: Decimal,
+        openCredit: Decimal = 0
     ) -> URL? {
 
         // Local formatters — created per-call so they're safe on any thread.
@@ -87,7 +93,7 @@ struct PDFReportGenerator {
             try renderer.writePDF(to: url) { ctx in
                 renderPages(
                     ctx: ctx, month: month, transactions: transactions,
-                    prevSpent: prevMonthSpent,
+                    prevSpent: prevMonthSpent, openCredit: openCredit,
                     currFmt: currFmt, dayMonthFmt: dayMonthFmt, monthYearFmt: monthYearFmt
                 )
             }
@@ -113,6 +119,7 @@ struct PDFReportGenerator {
         month: Date,
         transactions: [PDFTxSnapshot],
         prevSpent: Decimal,
+        openCredit: Decimal,
         currFmt: NumberFormatter,
         dayMonthFmt: DateFormatter,
         monthYearFmt: DateFormatter
@@ -122,12 +129,15 @@ struct PDFReportGenerator {
         // e nella ripartizione per categoria — altrimenti "Giroconto" comparirebbe
         // come voce di spesa e i totali del mese risulterebbero gonfiati.
         let done    = transactions.filter { $0.isDone && !$0.isTransfer }
-        let uscite  = done.filter { !$0.isIncome }.reduce(Decimal(0)) { $0 + $1.amount }
-        let entrate = done.filter {  $0.isIncome }.reduce(Decimal(0)) { $0 + $1.amount }
+        // Spese divise (S-80o): i totali usano la quota che conta (`reportAmount`), l'elenco l'importo reale.
+        let uscite  = done.filter { !$0.isIncome }.reduce(Decimal(0)) { $0 + $1.reportAmount }
+        let entrate = done.filter {  $0.isIncome }.reduce(Decimal(0)) { $0 + $1.reportAmount }
 
         var catMap: [String: Decimal] = [:]
         for t in done where !t.isIncome {
-            catMap[t.category, default: 0] += t.amount
+            // Una spesa divisa interamente recuperata (S = 0) non crea una categoria vuota (come StatisticsView).
+            if t.countedAmount != nil && t.reportAmount <= 0 { continue }
+            catMap[t.category, default: 0] += t.reportAmount
         }
         let cats = catMap.sorted { $0.value > $1.value }
 
@@ -140,7 +150,8 @@ struct PDFReportGenerator {
         y = drawDivider(cg: cg, y: y)
         y += 20
 
-        y = drawSummary(cg: cg, uscite: uscite, entrate: entrate, prevSpent: prevSpent, y: y, currFmt: currFmt)
+        y = drawSummary(cg: cg, uscite: uscite, entrate: entrate, prevSpent: prevSpent,
+                        openCredit: openCredit, y: y, currFmt: currFmt)
         y += 24
         y = drawDivider(cg: cg, y: y)
         y += 20
@@ -182,7 +193,8 @@ struct PDFReportGenerator {
 
     // MARK: - Summary
 
-    private static func drawSummary(cg: CGContext, uscite: Decimal, entrate: Decimal, prevSpent: Decimal, y: CGFloat, currFmt: NumberFormatter) -> CGFloat {
+    private static func drawSummary(cg: CGContext, uscite: Decimal, entrate: Decimal, prevSpent: Decimal,
+                                    openCredit: Decimal, y: CGFloat, currFmt: NumberFormatter) -> CGFloat {
         let colW = contentW / 3
         var curY = y
 
@@ -211,6 +223,14 @@ struct PDFReportGenerator {
             let sign  = delta >= 0 ? "+" : "−"
             let pct   = abs((delta / prevSpent).asDouble * 100)
             let label = "\(sign)\(String(format: "%.0f", pct))% \(String(localized: "rispetto al mese precedente"))"
+            drawText(label, at: CGPoint(x: margin, y: curY),
+                     font: .systemFont(ofSize: 11), color: smokeColor)
+            curY += 16
+        }
+
+        // S-80o: riga «Crediti da recuperare» solo se ci sono crediti aperti sulle spese del mese.
+        if openCredit > 0 {
+            let label = "\(String(localized: "Crediti da recuperare")): \(currFmt.fmt(openCredit))"
             drawText(label, at: CGPoint(x: margin, y: curY),
                      font: .systemFont(ofSize: 11), color: smokeColor)
             curY += 16

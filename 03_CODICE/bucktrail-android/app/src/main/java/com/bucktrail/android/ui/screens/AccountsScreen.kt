@@ -19,15 +19,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.toData
+import com.bucktrail.android.data.toSnapshot
 import com.bucktrail.android.domain.AccountData
 import com.bucktrail.android.domain.AccountType
 import com.bucktrail.android.domain.Balance
+import com.bucktrail.android.domain.HomeProjection
 import com.bucktrail.android.ui.AppData
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.accountTypeCategoryProxy
@@ -87,12 +90,26 @@ fun AccountsScreen(
     val ledger = data.ledger
     val hidden = data.prefs.hideBalance
     val currency = data.prefs.currencyCode
-    val calc = remember(ledger.accounts, ledger.transactions, today, zone) {
+    val splitIndex = data.splitIndex
+    val calc = remember(ledger.accounts, ledger.transactions, ledger.splits, ledger.splitPayments, today, zone, splitIndex, data.prefs.splitsIncludeInForecast) {
         val txs = ledger.transactionData
         val accounts = ledger.accountData
+        val includedIds = accounts.asSequence()
+            .filter { !it.isArchived && !it.isExcludedFromTotal }
+            .mapNotNull { runCatching { java.util.UUID.fromString(it.id) }.getOrNull() }
+            .toSet()
+        val forecast = HomeProjection.forecastWithCredits(
+            Balance.totalExpectedInMonth(accounts, txs, today, zone),
+            splitIndex,
+            includedIds,
+            today,
+            data.prefs.splitsIncludeInForecast,
+            zone,
+        )
         object {
             val total = Balance.total(accounts, txs)
-            val future = Balance.totalExpectedInMonth(accounts, txs, today, zone)
+            val future = forecast.totalExpected
+            val appliedCredits = forecast.appliedCredits
             val current = accounts.associate { it.id to Balance.current(it, txs) }
             val futureBy = accounts.associate { it.id to Balance.expectedInMonth(it, txs, today, zone) }
             val txCount = ledger.transactions.groupingBy { it.accountId }.eachCount()
@@ -119,6 +136,20 @@ fun AccountsScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.a_conti_fatti), style = Typo.secondary, color = c.heroSecondary, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         FitText(money(calc.future, currency, hidden), Typo.rowAmount, c.heroPlanned, Modifier.weight(1f), minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
+                    if (calc.appliedCredits.compareTo(BigDecimal.ZERO) > 0) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 2.dp).testTag("accounts_openCredits"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(SfIcons.forName("person.2.fill"), null, tint = c.heroPlanned, modifier = Modifier.size(12.dp))
+                            Text(
+                                stringResource(R.string.di_cui_da_recuperare, money(calc.appliedCredits, currency, hidden)),
+                                style = Typo.caption.copy(fontFeatureSettings = "tnum"),
+                                color = c.heroPlanned,
+                            )
+                        }
                     }
                 }
             }
@@ -147,8 +178,33 @@ fun AccountsScreen(
 
     toDelete?.let { acc ->
         val count = calc.txCount[acc.id] ?: 0
+        val impact = remember(acc.id, ledger.transactions, ledger.splits, ledger.splitPayments) {
+            val accTxIds = ledger.transactions.asSequence()
+                .filter { it.accountId == acc.id }
+                .mapNotNull { runCatching { java.util.UUID.fromString(it.id) }.getOrNull() }
+                .toSet()
+            com.bucktrail.android.domain.SplitDeletion.accountDeletionImpact(
+                accountTransactionIds = accTxIds,
+                splits = ledger.splits.mapNotNull { it.toSnapshot() },
+                payments = ledger.splitPayments.mapNotNull { it.toSnapshot() },
+            )
+        }
+        val impactMessage = if (impact.hasSplitImpact) {
+            val splitsText = pluralStringResource(
+                R.plurals.split_account_delete_splits_count,
+                impact.splitExpenseCount,
+                impact.splitExpenseCount,
+            )
+            val reimbText = pluralStringResource(
+                R.plurals.split_account_delete_reimbursements_count,
+                impact.reimbursementCount,
+                impact.reimbursementCount,
+            )
+            stringResource(R.string.split_account_delete_impact, splitsText, reimbText)
+        } else null
         BtAlert(
-            title = stringResource(R.string.eliminare, acc.name), message = null,
+            title = stringResource(R.string.eliminare, acc.name),
+            message = impactMessage,
             confirm = when { count == 0 -> stringResource(R.string.elimina); count == 1 -> stringResource(R.string.elimina_con_1_movimento); else -> stringResource(R.string.elimina_con_n_movimenti, count) },
             onConfirm = { toDelete = null; actions.onDelete(acc) }, onDismiss = { toDelete = null }, dismissLabel = stringResource(R.string.annulla),
             modifier = Modifier.testTag("alert_deleteAccount"),
@@ -240,7 +296,7 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
             DropdownMenu(menu, { menu = false }) {
                 if (archivedRow) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.ripristina)) }, leadingIcon = { Icon(SfIcons.forName("arrow.uturn.left"), null, modifier = Modifier.size(18.dp)) }, modifier = Modifier.testTag("account_restore"), onClick = { menu = false; ctx.actions.onArchive(account, false) })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.elimina_definitivamente), color = c.danger) }, leadingIcon = { Icon(SfIcons.forName("trash"), null, tint = c.danger, modifier = Modifier.size(18.dp)) }, onClick = { menu = false; ctx.actions.onDelete(account) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.elimina_definitivamente), color = c.danger) }, leadingIcon = { Icon(SfIcons.forName("trash"), null, tint = c.danger, modifier = Modifier.size(18.dp)) }, onClick = { menu = false; ctx.requestDelete(account) })
                 } else {
                     DropdownMenuItem(text = { Text(stringResource(R.string.modifica)) }, leadingIcon = { Icon(SfIcons.forName("pencil"), null, modifier = Modifier.size(18.dp)) }, modifier = Modifier.testTag("account_edit"), onClick = { menu = false; ctx.actions.onEdit(account) })
                     DropdownMenuItem(

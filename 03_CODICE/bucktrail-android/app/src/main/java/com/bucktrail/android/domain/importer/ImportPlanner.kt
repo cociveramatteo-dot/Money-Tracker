@@ -1,5 +1,10 @@
 package com.bucktrail.android.domain.importer
 
+import com.bucktrail.android.domain.SplitLimits
+import com.bucktrail.android.domain.SplitParticipantCodec
+import com.bucktrail.android.domain.SplitParticipantSnapshot
+import com.bucktrail.android.domain.SplitPaymentSnapshot
+import com.bucktrail.android.domain.SplitSnapshot
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
@@ -540,6 +545,39 @@ object ImportPlanner {
             emptyList()
         }
 
+        // 8. Spese divise e incassi (S-88, D4): sullo stato dei movimenti che risulta dal piano
+
+        var splitPlan = SplitPlan()
+        if (app.supportsSplits) {
+            val deletedTxIds = transactionsToDelete.toHashSet()
+            val resultingTxIds = HashSet<UUID>(app.transactions.size + transactionsToCreate.size)
+            for (tx in app.transactions) if (tx.id !in deletedTxIds) resultingTxIds += tx.id
+            for (tx in transactionsToCreate) resultingTxIds += tx.id
+            splitPlan = planSplits(
+                fileSplits = file.splits,
+                filePayments = file.splitPayments,
+                appSplits = app.splits,
+                appPayments = app.splitPayments,
+                resultingTransactionIds = resultingTxIds,
+                deletedTransactionIds = deletedTxIds,
+                mode = mode,
+                conflictResolution = options.conflictResolution,
+            )
+            alreadyPresent = alreadyPresent.copy(
+                splits = alreadyPresent.splits + splitPlan.alreadyPresentSplits,
+                splitPayments = alreadyPresent.splitPayments + splitPlan.alreadyPresentPayments,
+            )
+            conflictsKeptApp = conflictsKeptApp.copy(splits = conflictsKeptApp.splits + splitPlan.conflictsKeptSplits)
+            if (splitPlan.skippedSplits > 0) appendWarning(ImportWarning.SplitsSkipped(splitPlan.skippedSplits))
+            if (splitPlan.skippedPayments > 0) appendWarning(ImportWarning.SplitPaymentsSkipped(splitPlan.skippedPayments))
+            if (mode == ImportMode.REPLACE && splitPlan.splitsToDelete.isNotEmpty()) {
+                appendWarning(ImportWarning.SplitsWillBeRemoved(splitPlan.splitsToDelete.size))
+            }
+        } else if (file.splits.isNotEmpty() || file.splitPayments.isNotEmpty()) {
+            // D6: archivio senza spese divise -> divisioni del file saltate, nessun crash.
+            appendWarning(ImportWarning.UnknownFutureFeaturesPresent(listOf("splitPayments", "splits")))
+        }
+
         return ImportPlan(
             mode = mode,
             format = file.format,
@@ -569,8 +607,210 @@ object ImportPlanner {
             conflictsKeptApp = conflictsKeptApp,
             invalidRows = file.invalidRows,
             warnings = warnings,
+            splitsToCreate = splitPlan.splitsToCreate,
+            splitsToUpdate = splitPlan.splitsToUpdate,
+            splitsToDelete = splitPlan.splitsToDelete,
+            splitPaymentsToCreate = splitPlan.paymentsToCreate,
+            splitPaymentsToDelete = splitPlan.paymentsToDelete,
         )
     }
+
+    // Spese divise (S-88, D4–D5): pianificazione pura e cascata I-S1
+
+    data class SplitPlan(
+        val splitsToCreate: List<SplitSnapshot> = emptyList(),
+        val splitsToUpdate: List<SplitSnapshot> = emptyList(),
+        val splitsToDelete: List<UUID> = emptyList(),
+        val paymentsToCreate: List<SplitPaymentSnapshot> = emptyList(),
+        val paymentsToDelete: List<UUID> = emptyList(),
+        val alreadyPresentSplits: Int = 0,
+        val alreadyPresentPayments: Int = 0,
+        val conflictsKeptSplits: Int = 0,
+        val skippedSplits: Int = 0,
+        val skippedPayments: Int = 0,
+    )
+
+    data class SplitCascade(val splitIds: Set<UUID>, val paymentIds: Set<UUID>)
+
+    /**
+     * «Aggiungi»: mai spostare una divisione su un'altra spesa, mai una seconda divisione sulla stessa spesa,
+     * niente orfani. «Sostituisci»: il file è la verità. Gli incassi non si modificano mai (solo creati/cancellati).
+     * Alla fine la cascata I-S1 toglie divisioni e incassi rimasti senza la spesa o il rimborso cancellati qui.
+     */
+    @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
+    fun planSplits(
+        fileSplits: List<SplitSnapshot>,
+        filePayments: List<SplitPaymentSnapshot>,
+        appSplits: List<SplitSnapshot>,
+        appPayments: List<SplitPaymentSnapshot>,
+        resultingTransactionIds: Set<UUID>,
+        deletedTransactionIds: Set<UUID>,
+        mode: ImportMode,
+        conflictResolution: ImportConflictResolution,
+    ): SplitPlan {
+        val add = mode == ImportMode.ADD
+        val appSplitById = appSplits.firstBy { it.id }
+        val appPaymentIds = appPayments.mapTo(HashSet()) { it.id }
+        // Spese già occupate da una divisione: in «Aggiungi» quelle dell'app, in «Sostituisci» solo quelle del file
+        // già accettate (mai due divisioni sulla stessa spesa).
+        val claimedExpenseIds: MutableSet<UUID> =
+            if (add) appSplits.mapTo(HashSet()) { it.expenseTransactionId } else HashSet()
+        val acceptedFileSplitIds = HashSet<UUID>()
+        val skippedFileSplitIds = HashSet<UUID>()
+        val toCreate = mutableListOf<SplitSnapshot>()
+        val toUpdate = mutableListOf<SplitSnapshot>()
+        var alreadyPresentSplits = 0
+        var conflictsKept = 0
+        var skippedSplits = 0
+
+        for (split in fileSplits) {
+            val existing = appSplitById[split.id]
+            if (existing != null) {
+                val moved = add && existing.expenseTransactionId != split.expenseTransactionId
+                val orphan = !add && split.expenseTransactionId !in resultingTransactionIds
+                val taken = !add && split.expenseTransactionId in claimedExpenseIds
+                if (moved || orphan || taken) {
+                    skippedFileSplitIds += split.id
+                    skippedSplits++
+                    continue
+                }
+                claimedExpenseIds += split.expenseTransactionId
+                acceptedFileSplitIds += split.id
+                when {
+                    splitsEqual(split, existing, includingIdentity = !add) -> alreadyPresentSplits++
+                    !add -> toUpdate += split
+                    conflictResolution == ImportConflictResolution.USE_FILE -> toUpdate += withMutableFields(split, existing)
+                    else -> conflictsKept++
+                }
+            } else {
+                if (split.expenseTransactionId !in resultingTransactionIds ||
+                    split.expenseTransactionId in claimedExpenseIds
+                ) {
+                    skippedFileSplitIds += split.id
+                    skippedSplits++
+                    continue
+                }
+                claimedExpenseIds += split.expenseTransactionId
+                acceptedFileSplitIds += split.id
+                toCreate += split
+            }
+        }
+
+        val toDelete = if (add) mutableListOf() else appSplits.filter { it.id !in acceptedFileSplitIds }.mapTo(mutableListOf()) { it.id }
+        val deletedSplitIdSet = toDelete.toHashSet()
+        val resultingSplitIds = HashSet<UUID>()
+        for (s in appSplits) if (s.id !in deletedSplitIdSet) resultingSplitIds += s.id
+        for (s in toCreate) resultingSplitIds += s.id
+
+        val paymentsToCreate = mutableListOf<SplitPaymentSnapshot>()
+        val acceptedFilePaymentIds = HashSet<UUID>()
+        var alreadyPresentPayments = 0
+        var skippedPayments = 0
+        for (payment in filePayments) {
+            val exists = payment.id in appPaymentIds
+            if (add && exists) {
+                alreadyPresentPayments++ // immutabile: mai aggiornato, anche con «usa il file»
+                continue
+            }
+            val hasSplit = payment.splitId in resultingSplitIds && payment.splitId !in skippedFileSplitIds
+            val hasRefund = payment.kind != SplitLimits.PAYMENT_KIND_MONEY ||
+                (payment.transactionId != null && payment.transactionId in resultingTransactionIds)
+            if (!hasSplit || !hasRefund) {
+                skippedPayments++
+                continue
+            }
+            acceptedFilePaymentIds += payment.id
+            if (exists) alreadyPresentPayments++ else paymentsToCreate += payment // «Sostituisci»: si tiene il locale
+        }
+        val paymentsToDelete = if (add) mutableListOf() else appPayments.filter { it.id !in acceptedFilePaymentIds }.mapTo(mutableListOf()) { it.id }
+        val deletedPaymentIdSet = paymentsToDelete.toHashSet()
+
+        // Cascata I-S1: solo ciò che questa operazione lascia senza spesa o rimborso. Gli orfani già presenti
+        // nell'app (riga arrivata dalla sync prima della sua spesa, caso 37) non si toccano.
+        // Le divisioni aggiornate entrano con la spesa nuova: altrimenti la spesa vecchia cancellata le trascinerebbe via.
+        val updatedSplitById = toUpdate.firstBy { it.id }
+        val cascade = cascadeDeletions(
+            splits = appSplits.filter { it.id !in deletedSplitIdSet }.map { updatedSplitById[it.id] ?: it } + toCreate,
+            payments = appPayments.filter { it.id !in deletedPaymentIdSet } + paymentsToCreate,
+            deletedTransactionIds = deletedTransactionIds,
+            deletedSplitIds = deletedSplitIdSet,
+        )
+        if (cascade.splitIds.isNotEmpty()) {
+            val createdCascade = toCreate.mapTo(HashSet()) { it.id }.intersect(cascade.splitIds)
+            toCreate.removeAll { it.id in cascade.splitIds }
+            toUpdate.removeAll { it.id in cascade.splitIds }
+            toDelete += (cascade.splitIds - createdCascade).sortedBy { it.uuidString }
+        }
+        if (cascade.paymentIds.isNotEmpty()) {
+            val createdCascade = paymentsToCreate.mapTo(HashSet()) { it.id }.intersect(cascade.paymentIds)
+            paymentsToCreate.removeAll { it.id in cascade.paymentIds }
+            paymentsToDelete += (cascade.paymentIds - createdCascade).sortedBy { it.uuidString }
+        }
+        return SplitPlan(
+            splitsToCreate = toCreate,
+            splitsToUpdate = toUpdate,
+            splitsToDelete = toDelete,
+            paymentsToCreate = paymentsToCreate,
+            paymentsToDelete = paymentsToDelete,
+            alreadyPresentSplits = alreadyPresentSplits,
+            alreadyPresentPayments = alreadyPresentPayments,
+            conflictsKeptSplits = conflictsKept,
+            skippedSplits = skippedSplits,
+            skippedPayments = skippedPayments,
+        )
+    }
+
+    /**
+     * Cascata I-S1 (funzione pura, usata anche dagli Annulla): divisioni la cui spesa è stata cancellata,
+     * con tutti i loro incassi; incassi della divisione cancellata o «money» il cui rimborso è stato cancellato.
+     */
+    fun cascadeDeletions(
+        splits: List<SplitSnapshot>,
+        payments: List<SplitPaymentSnapshot>,
+        deletedTransactionIds: Set<UUID>,
+        deletedSplitIds: Set<UUID>,
+    ): SplitCascade {
+        val splitIds = splits.filter { it.expenseTransactionId in deletedTransactionIds }.mapTo(HashSet()) { it.id }
+        val goneSplits = splitIds + deletedSplitIds
+        val paymentIds = payments.filter { p ->
+            p.splitId in goneSplits ||
+                (p.kind == SplitLimits.PAYMENT_KIND_MONEY && p.transactionId != null && p.transactionId in deletedTransactionIds)
+        }.mapTo(HashSet()) { it.id }
+        return SplitCascade(splitIds, paymentIds)
+    }
+
+    /** Partecipanti confrontati per contenuto (anche se il testo JSON è scritto da un'altra piattaforma). */
+    private fun participantsEqual(a: String, b: String): Boolean {
+        if (a == b) return true
+        val pa = SplitParticipantCodec.decode(a) ?: return false
+        val pb = SplitParticipantCodec.decode(b) ?: return false
+        fun canonical(list: List<SplitParticipantSnapshot>) = list
+            .sortedWith(compareBy<SplitParticipantSnapshot>({ it.order }, { it.id.uuidString }))
+            .map { it.copy(owed = it.owed?.amountKey()) }
+        return canonical(pa) == canonical(pb)
+    }
+
+    private fun splitsEqual(file: SplitSnapshot, app: SplitSnapshot, includingIdentity: Boolean): Boolean {
+        val mutable = file.mode == app.mode &&
+            file.includeMe == app.includeMe &&
+            optionalDateEqual(file.archivedAt, app.archivedAt) &&
+            participantsEqual(file.participantsJson, app.participantsJson)
+        if (!includingIdentity) return mutable
+        return mutable &&
+            file.expenseTransactionId == app.expenseTransactionId &&
+            file.direction == app.direction &&
+            file.schemaVersion == app.schemaVersion &&
+            file.ruleId == app.ruleId &&
+            withinOneSecond(file.createdAt, app.createdAt)
+    }
+
+    /** «Aggiungi» con «usa il file»: cambiano solo modo, «includi me», partecipanti e archiviazione. */
+    private fun withMutableFields(file: SplitSnapshot, app: SplitSnapshot) = app.copy(
+        mode = file.mode,
+        includeMe = file.includeMe,
+        participantsJson = file.participantsJson,
+        archivedAt = file.archivedAt,
+    )
 
     /** Applica un piano in memoria a un'istantanea (funzione pura per test e invarianti). */
     fun applying(plan: ImportPlan, app: ImportAppSnapshot): ImportAppSnapshot {
@@ -588,6 +828,9 @@ object ImportPlanner {
             goals = merge(app.goals, plan.goalsToDelete, plan.goalsToUpdate, plan.goalsToCreate) { it.id },
             userEmail = app.userEmail,
             currencyCode = app.currencyCode,
+            splits = merge(app.splits, plan.splitsToDelete, plan.splitsToUpdate, plan.splitsToCreate) { it.id },
+            splitPayments = merge(app.splitPayments, plan.splitPaymentsToDelete, emptyList(), plan.splitPaymentsToCreate) { it.id },
+            supportsSplits = app.supportsSplits,
         )
     }
 

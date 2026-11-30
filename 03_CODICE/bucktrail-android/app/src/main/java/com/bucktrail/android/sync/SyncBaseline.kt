@@ -33,6 +33,16 @@ data class SyncBaseline(
         )
     }
 
+    /**
+     * A15: una tabella saltata perde la base, così se torna vuota (script rieseguito dopo un ritorno, o eseguito tardi)
+     * il merge la tratta come primo scambio (unione) invece di cancellare le righe locali (A.5 punto 3).
+     */
+    fun forget(kind: VaultKind): SyncBaseline = copy(
+        tables = tables - kind.wire,
+        deletedElsewhere = deletedElsewhere - kind.wire,
+        ignoredWithoutLocal = ignoredWithoutLocal - kind.wire,
+    )
+
     companion object {
         fun plan(local: Set<String>, remote: Set<String>, base: Set<String>?, dirty: Set<String> = emptySet(),
                  fullUpsert: Boolean): Plan {

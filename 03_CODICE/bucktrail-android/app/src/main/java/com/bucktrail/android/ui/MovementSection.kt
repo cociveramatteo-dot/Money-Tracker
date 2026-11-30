@@ -17,6 +17,7 @@ import java.time.ZoneId
 enum class MovementSection(val tag: String) {
     All("Tutti"),
     Fixed("Fisse"),
+    ToReimburse("Da rimborsare"),
     Transfer("Trasf."),
     Expense("Uscite"),
     Income("Entrate"),
@@ -26,6 +27,7 @@ enum class MovementSection(val tag: String) {
     fun toTypeFilter(): TransactionFiltering.TypeFilter? = when (this) {
         All -> TransactionFiltering.TypeFilter.All
         Fixed -> TransactionFiltering.TypeFilter.Fixed
+        ToReimburse -> null
         Transfer -> TransactionFiltering.TypeFilter.Transfer
         Expense -> TransactionFiltering.TypeFilter.Expense
         Income -> TransactionFiltering.TypeFilter.Income
@@ -49,6 +51,7 @@ object MovementSectionFilter {
         zone: ZoneId,
     ): List<TransactionEntity> {
         val typeFilter = section.toTypeFilter()
+        if (section == MovementSection.ToReimburse) return emptyList()
         if (typeFilter != null) {
             val criteria = TransactionFiltering.Criteria(
                 query = query,
@@ -115,7 +118,7 @@ object MovementSectionFilter {
                 MovementSection.Fixed -> o.isFixed
                 MovementSection.Expense -> o.type == Amounts.TYPE_EXPENSE
                 MovementSection.Income -> o.type == Amounts.TYPE_INCOME
-                MovementSection.Transfer -> false
+                MovementSection.Transfer, MovementSection.ToReimburse -> false
             }
             if (!sectionOk) return@filter false
             if (category != null && o.category != category) return@filter false

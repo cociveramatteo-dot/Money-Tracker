@@ -87,6 +87,8 @@ class SettingsActions(
     val onSetCurrency: (String) -> Unit, val onSetFixedExpenses: (Boolean) -> Unit, val onSetFixedIncome: (Boolean) -> Unit,
     val onSetNotifications: (Boolean) -> Unit, val onSetMonthlyReport: (Boolean) -> Unit, val onSetAppLock: (Boolean) -> Unit,
     val onSetDemo: (Boolean) -> Unit, val onExportCsv: suspend () -> File?, val onExportJson: suspend () -> File?,
+    val onSetSplitsIncludeInForecast: (Boolean) -> Unit,
+    val onSetSplitsReminderDays: (Int) -> Unit = {},
     val onOpenAudit: () -> Unit, val onClose: () -> Unit,
 )
 
@@ -228,6 +230,58 @@ fun SettingsSheet(
                 }
                 OptionRow(stringResource(R.string.entrate_fisse_mensili), stringResource(R.string.mostra_il_totale_delle_entrate_fisse_del)) {
                     FormSwitch(prefs.showFixedIncomeTotal, actions.onSetFixedIncome, stringResource(R.string.entrate_fisse_mensili))
+                }
+            }
+            ThinDivider(color = c.fog)
+            // Crediti da recuperare (§6.8)
+            SettingsSection {
+                SectionLabel(stringResource(R.string.crediti_da_recuperare))
+                OptionRow(stringResource(R.string.includi_nelle_previsioni), stringResource(R.string.somma_i_crediti_aperti_al_saldo_atteso_e)) {
+                    FormSwitch(
+                        prefs.splitsIncludeInForecast,
+                        actions.onSetSplitsIncludeInForecast,
+                        stringResource(R.string.includi_nelle_previsioni),
+                        Modifier.testTag("toggle_includeSplitCreditsInForecast"),
+                    )
+                }
+                ThinDivider(color = c.fog)
+                var reminderMenu by remember { mutableStateOf(false) }
+                val selectedDays = prefs.splitsReminderDays
+                val reminderLabel = if (selectedDays in com.bucktrail.android.domain.SplitReminderPlanner.ALLOWED_DAYS) {
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.split_reminder_days, selectedDays, selectedDays)
+                } else {
+                    stringResource(R.string.split_off)
+                }
+                Box {
+                    OptionRow(
+                        stringResource(R.string.split_open_credits_reminder),
+                        stringResource(R.string.split_reminder_setting_subtitle),
+                        Modifier
+                            .graphicsLayer { alpha = if (prefs.notificationsEnabled) 1f else 0.4f }
+                            .clickable(enabled = prefs.notificationsEnabled, role = Role.Button) { reminderMenu = true }
+                            .testTag("picker_splitReminderDays"),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(reminderLabel, style = Typo.formOption, color = c.ink)
+                            Icon(SfIcons.forName("chevron.up.chevron.down"), null, tint = c.ink, modifier = Modifier.size(14.dp))
+                        }
+                    }
+                    DropdownMenu(reminderMenu, { reminderMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.split_off) + if (selectedDays == 0) "  ✓" else "") },
+                            onClick = { reminderMenu = false; actions.onSetSplitsReminderDays(0) },
+                        )
+                        com.bucktrail.android.domain.SplitReminderPlanner.ALLOWED_DAYS.forEach { days ->
+                            val label = androidx.compose.ui.res.pluralStringResource(R.plurals.split_reminder_days, days, days)
+                            DropdownMenuItem(
+                                text = { Text(label + if (selectedDays == days) "  ✓" else "") },
+                                onClick = {
+                                    reminderMenu = false
+                                    actions.onSetSplitsReminderDays(days)
+                                },
+                            )
+                        }
+                    }
                 }
             }
             ThinDivider(color = c.fog)

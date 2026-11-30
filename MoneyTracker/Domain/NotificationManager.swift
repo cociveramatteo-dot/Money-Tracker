@@ -39,10 +39,21 @@ final class SystemNotificationManager: NotificationScheduling {
 
     // MARK: - Budget warning (>80%)
 
-    /// Controlla tutti i budget del mese e schedula una notifica per quelli >80%. Da chiamare dopo aver salvato una transazione.
-    func checkBudgets(context: ModelContext, forMonth date: Date = Date()) {
-        guard isEnabled else { return }
+    struct BudgetAlert: Equatable {
+        let budgetId: UUID
+        let label: String
+        let spent: Decimal
+        let limit: Decimal
+        let pct: Decimal
+    }
 
+    /// Calcola i budget del mese che hanno raggiunto o superato l'80% usando `SplitIndex.statsAmount` (S-80g, caso 53).
+    /// Se non ci sono split, non legge `SplitPayment` né l'intero storico movimenti (`SplitIndex.empty`, zero overhead).
+    static func budgetAlerts(
+        context: ModelContext,
+        forMonth date: Date = Date(),
+        currencyCode: String = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+    ) -> [BudgetAlert] {
         let cal   = Calendar.current
         let month = cal.component(.month, from: date)
         let year  = cal.component(.year, from: date)
@@ -52,7 +63,7 @@ final class SystemNotificationManager: NotificationScheduling {
                 predicate: #Predicate { $0.month == month && $0.year == year }
             )
         )) ?? []
-        guard !budgets.isEmpty else { return }
+        guard !budgets.isEmpty else { return [] }
 
         let startOfMonth = cal.dateInterval(of: .month, for: date)?.start ?? date
         let startOfNext  = cal.date(byAdding: .month, value: 1, to: startOfMonth) ?? date
@@ -63,16 +74,25 @@ final class SystemNotificationManager: NotificationScheduling {
             })
         )) ?? []).filter { $0.transactionType == .uscita }
 
+        let splits = (try? context.fetch(FetchDescriptor<Split>())) ?? []
+        let splitIndex: SplitIndex
+        if splits.isEmpty {
+            splitIndex = .empty
+        } else {
+            // I rimborsi possono cadere in un mese diverso dalla spesa: serve lo storico movimenti per A3.
+            let payments = (try? context.fetch(FetchDescriptor<SplitPayment>())) ?? []
+            let allTransactions = (try? context.fetch(FetchDescriptor<Transaction>())) ?? []
+            splitIndex = SplitSnapshotAdapter.buildIndex(
+                splits: splits,
+                payments: payments,
+                transactions: allTransactions,
+                currencyCode: currencyCode
+            )
+        }
+
+        var alerts: [BudgetAlert] = []
         for budget in budgets {
-            let cats: Set<String> = budget.category == "Tutti"
-                ? []
-                : Set(budget.category.split(separator: ",").map(String.init))
-
-            let spent = outflows.filter {
-                (cats.isEmpty || cats.contains($0.category))
-                && (budget.account == nil || $0.account?.id == budget.account?.id)
-            }.reduce(Decimal(0)) { $0 + $1.amount }
-
+            let spent = SplitConsumers.budgetSpent(for: budget, outflows: outflows, splitIndex: splitIndex)
             let pct: Decimal = budget.monthlyLimit > 0 ? spent / budget.monthlyLimit : 0
             guard pct >= 0.8 else { continue }
 
@@ -83,9 +103,25 @@ final class SystemNotificationManager: NotificationScheduling {
                     .joined(separator: " + ")
             }()
 
+            alerts.append(BudgetAlert(
+                budgetId: budget.id,
+                label: catLabel,
+                spent: spent,
+                limit: budget.monthlyLimit,
+                pct: pct
+            ))
+        }
+        return alerts
+    }
+
+    /// Controlla tutti i budget del mese e schedula una notifica per quelli >=80%. Da chiamare dopo aver salvato una transazione.
+    func checkBudgets(context: ModelContext, forMonth date: Date = Date()) {
+        guard isEnabled else { return }
+
+        for alert in Self.budgetAlerts(context: context, forMonth: date) {
             // pct alimenta solo il testo della notifica → conversione a Double isolata qui,
             // il calcolo finanziario sopra resta in Decimal.
-            scheduleBudgetWarning(name: catLabel, pct: pct.asDouble, id: budget.id.uuidString)
+            scheduleBudgetWarning(name: alert.label, pct: alert.pct.asDouble, id: alert.budgetId.uuidString)
         }
     }
 

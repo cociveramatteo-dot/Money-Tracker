@@ -20,6 +20,193 @@
 			<string>Noch %lld Tage</string>
 		</dict>
 	</dict>
+	<key>split_open_credits_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@credits@</string>
+		<key>credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d offener Betrag</string>
+			<key>other</key>
+			<string>%d offene Beträge</string>
+		</dict>
+	</dict>
+	<key>split_reminder_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Tag</string>
+			<key>other</key>
+			<string>%d Tage</string>
+		</dict>
+	</dict>
+	<key>split_people_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@people@</string>
+		<key>people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Person</string>
+			<key>other</key>
+			<string>%d Personen</string>
+		</dict>
+	</dict>
+	<key>split_open_expenses_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@expenses@</string>
+		<key>expenses</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d offene Ausgabe</string>
+			<key>other</key>
+			<string>%d offene Ausgaben</string>
+		</dict>
+	</dict>
+	<key>split_people_with_me</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@others@</string>
+		<key>others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Du + %d weitere Person</string>
+			<key>other</key>
+			<string>Du + %d weitere Personen</string>
+		</dict>
+	</dict>
+	<key>split_people_without_me</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@participants@</string>
+		<key>participants</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Person</string>
+			<key>other</key>
+			<string>%d Personen</string>
+		</dict>
+	</dict>
+	<key>split_detail_equal_parts</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@shares@</string>
+		<key>shares</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Gleich geteilt · %d Anteil</string>
+			<key>other</key>
+			<string>Gleich geteilt · %d Anteile</string>
+		</dict>
+	</dict>
+	<key>split_detail_custom_parts</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@shares@</string>
+		<key>shares</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Individuell · %d Anteil</string>
+			<key>other</key>
+			<string>Individuell · %d Anteile</string>
+		</dict>
+	</dict>
+	<key>split_person_owes_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$@ schuldet dir %2$@ aus %3$#@expenses@</string>
+		<key>expenses</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%3$d Ausgabe</string>
+			<key>other</key>
+			<string>%3$d Ausgaben</string>
+		</dict>
+	</dict>
+	<key>split_account_delete_impact</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Enthält %1$#@splits@ und %2$#@reimbursements@.</string>
+		<key>splits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d geteilte Ausgabe</string>
+			<key>other</key>
+			<string>%1$d geteilte Ausgaben</string>
+		</dict>
+		<key>reimbursements</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$d Rückzahlung</string>
+			<key>other</key>
+			<string>%2$d Rückzahlungen</string>
+		</dict>
+	</dict>
+	<key>%lld movimenti importati sono stati modificati: verranno eliminati comunque.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld importierte Bewegung wurde bearbeitet: Sie wird trotzdem gelöscht.</string>
+			<key>other</key>
+			<string>%lld importierte Bewegungen wurden bearbeitet: Sie werden trotzdem gelöscht.</string>
+		</dict>
+	</dict>
 	<key>Importa %lld movimenti</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -50,22 +237,6 @@
 			<string>%lld Bewegung importiert</string>
 			<key>other</key>
 			<string>%lld Bewegungen importiert</string>
-		</dict>
-	</dict>
-	<key>%lld movimenti importati sono stati modificati: verranno eliminati comunque.</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>%lld importierte Bewegung wurde bearbeitet: Sie wird trotzdem gelöscht.</string>
-			<key>other</key>
-			<string>%lld importierte Bewegungen wurden bearbeitet: Sie werden trotzdem gelöscht.</string>
 		</dict>
 	</dict>
 </dict>

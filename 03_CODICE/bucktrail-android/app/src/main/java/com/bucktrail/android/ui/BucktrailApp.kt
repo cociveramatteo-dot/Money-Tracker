@@ -78,11 +78,20 @@ import com.bucktrail.android.data.TransactionOps
 import com.bucktrail.android.ui.screens.HomeScreen
 import com.bucktrail.android.ui.screens.MovementsScreen
 import com.bucktrail.android.ui.screens.PlaceholderScreen
+import com.bucktrail.android.domain.SplitDeletion
+import com.bucktrail.android.ui.splits.AddSplitPaymentSheet
+import com.bucktrail.android.ui.splits.MarkForReimbursementSheet
+import com.bucktrail.android.ui.splits.PendingSplitDeletion
+import com.bucktrail.android.ui.splits.SplitDeletionDialogs
+import com.bucktrail.android.ui.splits.SplitDetailActions
+import com.bucktrail.android.ui.splits.SplitDetailScreen
+import com.bucktrail.android.ui.splits.SplitPeopleScreen
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 /** Radice dell'app: 5 tab con tab bar flottante, FAB contestuale e form a pagina intera. */
 @Composable
@@ -105,6 +114,12 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     var whatIfOpen by rememberSaveable { mutableStateOf(false) }
     var categoriesOpen by rememberSaveable { mutableStateOf(false) }
     var pendingTransferDelete by remember { mutableStateOf<TransactionEntity?>(null) }
+    var pendingSplitDeletion by remember { mutableStateOf<PendingSplitDeletion?>(null) }
+    var selectedSplitId by rememberSaveable { mutableStateOf<String?>(null) }
+    var splitPeopleOpen by rememberSaveable { mutableStateOf(false) }
+    var markingTxId by rememberSaveable { mutableStateOf<String?>(null) }
+    var paymentTarget by remember { mutableStateOf<Triple<String, String, UUID?>?>(null) }
+    var requestedMovementsSection by remember { mutableStateOf<MovementSection?>(null) }
     var fabMenu by remember { mutableStateOf(false) }
     var planSegment by rememberSaveable { mutableStateOf(0) }
     var planMonth by rememberSaveable { mutableStateOf(0) }
@@ -155,10 +170,47 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         LaunchedEffect(Unit) { protectionOpen = false; unlockOpen = false }
     }
     val edit: (TransactionEntity) -> Unit = { editor = if (it.isTransfer && it.transferGroupId.isNotEmpty()) "transfer:${it.id}" else "tx:${it.id}" }
-    // Elimina: i trasferimenti collegati chiedono conferma, il resto esce subito con «Annulla».
+    // Elimina: trasferimenti e spese divise/rimborsi passano dal proprio percorso di conferma (A9 / caso 13).
     val requestDelete: (TransactionEntity) -> Unit = { t ->
-        if (t.isTransfer && t.transferGroupId.isNotEmpty()) pendingTransferDelete = t else vm.deleteTransactions(listOf(t))
+        if (t.isTransfer && t.transferGroupId.isNotEmpty()) {
+            pendingTransferDelete = t
+        } else {
+            when (val plan = vm.inspectTransactionDeletion(t)) {
+                SplitDeletion.TransactionDeletionPlan.Standard -> vm.deleteTransactions(listOf(t))
+                is SplitDeletion.TransactionDeletionPlan.SplitExpenseWithReimbursements -> {
+                    pendingSplitDeletion = PendingSplitDeletion.SplitExpenseWithReimbursements(
+                        expenseId = plan.expenseId,
+                        splitIds = plan.splitIds,
+                        paymentIds = plan.paymentIds,
+                        linkedReimbursementTxIds = plan.linkedReimbursementTxIds,
+                    )
+                }
+                is SplitDeletion.TransactionDeletionPlan.SplitExpenseWithoutMoneyReimbursements -> {
+                    vm.deleteSplitExpense(
+                        expenseId = plan.expenseId,
+                        splitIds = plan.splitIds,
+                        paymentIds = plan.paymentIds,
+                        linkedReimbursementTxIds = emptyList(),
+                        choice = SplitDeletion.ExpenseDeletionChoice.KEEP_REIMBURSEMENTS,
+                    )
+                }
+                is SplitDeletion.TransactionDeletionPlan.Reimbursement -> {
+                    pendingSplitDeletion = PendingSplitDeletion.Reimbursement(
+                        transactionId = plan.transactionId,
+                        paymentIds = plan.paymentIds,
+                        payerName = plan.payerName,
+                        expenseName = plan.expenseName,
+                        creditAfterDeletion = plan.creditAfterDeletion,
+                    )
+                }
+                is SplitDeletion.TransactionDeletionPlan.OrphanReimbursement -> {
+                    vm.deleteReimbursementTransaction(plan.transactionId, plan.paymentIds)
+                }
+            }
+        }
     }
+    val openSplit: (UUID) -> Unit = { selectedSplitId = it.toString() }
+    val openMarkForReimbursement: (TransactionEntity) -> Unit = { markingTxId = it.id }
     val toggleDone: (TransactionEntity) -> Unit = { vm.toggleDone(it, ledger.transactions) }
     val openRecurrence: (TransactionEntity) -> Unit = { t -> com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)?.let { recurrence = it } ?: requestDelete(t) }
     // copie mancanti delle serie: all'avvio, a ogni cambio giorno e quando cambiano le regole
@@ -168,6 +220,10 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     val askNotifications = rememberNotificationPermission { vm.setNotifications(it) }
     LaunchedEffect(data.loaded, data.prefs.notificationsDecided) { if (data.loaded && !data.prefs.notificationsDecided) askNotifications() }
     LaunchedEffect(data.loaded, today, data.prefs.notificationsEnabled, data.prefs.monthlyReportEnabled, ledger.demo) { vm.refreshNotifications() }
+    LaunchedEffect(
+        data.loaded, today, ledger.splits, ledger.splitPayments, ledger.transactions,
+        data.prefs.notificationsEnabled, data.prefs.splitsReminderDays, data.prefs.hideBalance, data.prefs.currencyCode, ledger.demo,
+    ) { vm.refreshSplitReminders() }
 
     Column(Modifier.fillMaxSize().background(c.paper).wrapContentWidth(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxSize().then(if (ledger.demo) Modifier.statusBarsPadding() else Modifier)) {
     if (ledger.demo) DemoBanner()
@@ -178,9 +234,29 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 onSeeAllMovements = { tab = Tab.Movements }, onManageAccounts = { tab = Tab.Accounts },
                 onOpenSettings = { settingsOpen = true }, onOpenAccountOrder = { homeOrderOpen = true },
                 onOpenWhatIf = { whatIfOpen = true },
-                onToggleDone = toggleDone)
+                onToggleDone = toggleDone,
+                onToggleOpenCreditsExpanded = vm::setHomeOpenCreditsExpanded,
+                onOpenSplit = openSplit,
+                onOpenReimbursements = { requestedMovementsSection = MovementSection.ToReimburse; tab = Tab.Movements },
+                onOpenSplitPeople = { splitPeopleOpen = true },
+                onMarkForReimbursement = openMarkForReimbursement)
             Tab.Movements -> MovementsScreen(
-                data, today, zone, MovementActions(edit, requestDelete, toggleDone, vm::setTxFilters, { settingsOpen = true }, openRecurrence, { recurrence = it }), { searching = it },
+                data, today, zone,
+                MovementActions(
+                    onEdit = edit,
+                    onDelete = requestDelete,
+                    onToggleDone = toggleDone,
+                    onSetFilters = vm::setTxFilters,
+                    onSettings = { settingsOpen = true },
+                    onRecurrence = openRecurrence,
+                    onSelectRule = { recurrence = it },
+                    onOpenSplit = openSplit,
+                    onOpenSplitPeople = { splitPeopleOpen = true },
+                    onMarkForReimbursement = openMarkForReimbursement,
+                ),
+                onSearchActiveChange = { searching = it },
+                requestedSection = requestedMovementsSection,
+                onConsumeRequestedSection = { requestedMovementsSection = null },
             )
             Tab.Statistics -> StatisticsScreen(
                 data, today, zone, statsMonth, { statsMonth = it }, generatingPdf,
@@ -242,6 +318,83 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     }
     }
 
+    if (splitPeopleOpen) {
+        SplitPeopleScreen(
+            data = data,
+            today = today,
+            zone = zone,
+            onSelectSplit = openSplit,
+            onClose = { splitPeopleOpen = false },
+        )
+    }
+
+    selectedSplitId?.let { idStr ->
+        val splitUuid = runCatching { UUID.fromString(idStr) }.getOrNull()
+        if (splitUuid == null) {
+            LaunchedEffect(idStr) { selectedSplitId = null }
+        } else {
+            SplitDetailScreen(
+                splitId = splitUuid,
+                data = data,
+                today = today,
+                zone = zone,
+                actions = SplitDetailActions(
+                    onEditExpense = edit,
+                    onRecordPayment = { s, exp, _, pid -> paymentTarget = Triple(s.id, exp.id, pid) },
+                    onSetParticipantSettled = vm::setParticipantSettled,
+                    onSettleAllRemaining = vm::settleAllRemaining,
+                    onReopenAllManualSettled = vm::reopenAllManualSettled,
+                    onSetArchived = vm::setSplitArchived,
+                    onDeletePayment = vm::deleteSplitPayment,
+                    onDeleteDuplicates = vm::deleteDuplicateSplits,
+                ),
+                onClose = { selectedSplitId = null },
+            )
+        }
+    }
+
+    paymentTarget?.let { (sId, expId, initialPid) ->
+        val splitEntity = ledger.splits.firstOrNull { it.id.equals(sId, ignoreCase = true) }
+        val expenseEntity = ledger.transactions.firstOrNull { it.id.equals(expId, ignoreCase = true) }
+        val splitUuid = runCatching { UUID.fromString(sId) }.getOrNull()
+        val splitResult = splitUuid?.let { data.splitIndex.result(it) }
+        if (splitEntity == null || expenseEntity == null || splitResult == null) {
+            LaunchedEffect(sId) { paymentTarget = null }
+        } else {
+            AddSplitPaymentSheet(
+                split = splitEntity,
+                expense = expenseEntity,
+                result = splitResult,
+                accounts = ledger.accounts,
+                currencyCode = data.prefs.currencyCode,
+                today = today,
+                zone = zone,
+                initialParticipantId = initialPid,
+                onCreateCashAccount = vm::createCashAccount,
+                onSave = vm::saveReimbursementPayment,
+                onClose = { paymentTarget = null },
+            )
+        }
+    }
+
+    markingTxId?.let { txId ->
+        val tx = ledger.transactions.firstOrNull { it.id == txId }
+        if (tx == null) {
+            LaunchedEffect(txId) { markingTxId = null }
+        } else {
+            MarkForReimbursementSheet(
+                transaction = tx,
+                splits = ledger.splits,
+                currencyCode = data.prefs.currencyCode,
+                hideBalance = data.prefs.hideBalance,
+                today = today,
+                zone = zone,
+                onSaveSplit = vm::saveSplitOnly,
+                onClose = { markingTxId = null },
+            )
+        }
+    }
+
     val noopClose = { editor = null }
     when (val e = editor) {
         null -> Unit
@@ -295,6 +448,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         data, SettingsActions(
             vm::setCurrency, vm::setShowFixedExpenses, vm::setShowFixedIncome, vm::setNotifications, vm::setMonthlyReport, vm::setAppLock,
             vm::setDemoMode, { runCatching { vm.exportCsv() }.getOrNull() }, { runCatching { vm.exportJson() }.getOrNull() },
+            onSetSplitsIncludeInForecast = vm::setSplitsIncludeInForecast,
+            onSetSplitsReminderDays = vm::setSplitsReminderDays,
             onOpenAudit = { auditOpen = true }, onClose = { settingsOpen = false },
         ),
         AccountSettings(session?.email, vm.syncConfigured, onSignIn = { authOpen = true }, onSignOut = { vm.signOut().join() }, onDelete = { vm.deleteAccount() }),
@@ -334,12 +489,30 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         )
     }
     if (whatIfOpen) {
-        val baselines = remember(ledger.accounts, ledger.transactions, today, zone) {
+        val baselines = remember(
+            ledger.accounts,
+            ledger.transactions,
+            ledger.splits,
+            ledger.splitPayments,
+            data.prefs.currencyCode,
+            data.prefs.splitsIncludeInForecast,
+            today,
+            zone,
+        ) {
             val txs = ledger.transactionData
             val accs = ledger.accountData
             val proj = com.bucktrail.android.domain.HomeProjection.make(accs, txs, today, zone)
             val balances = Balance.included(accs).associate { it.id to Balance.current(it, txs) }
-            WhatIfScenario.baselines(ledger.accounts, ledger.transactions, proj, balances, today, zone)
+            WhatIfScenario.baselines(
+                ledger.accounts,
+                ledger.transactions,
+                proj,
+                balances,
+                today,
+                zone,
+                data.splitIndex,
+                data.prefs.splitsIncludeInForecast,
+            )
         }
         com.bucktrail.android.ui.screens.WhatIfSheet(
             baselines = baselines,
@@ -361,6 +534,26 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             modifier = Modifier.testTag("alert_deleteTransfer"),
         )
     }
+    SplitDeletionDialogs(
+        pending = pendingSplitDeletion,
+        currencyCode = data.prefs.currencyCode,
+        hideBalance = data.prefs.hideBalance,
+        onDeleteExpense = { pending, choice ->
+            pendingSplitDeletion = null
+            vm.deleteSplitExpense(
+                expenseId = pending.expenseId,
+                splitIds = pending.splitIds,
+                paymentIds = pending.paymentIds,
+                linkedReimbursementTxIds = pending.linkedReimbursementTxIds,
+                choice = choice,
+            )
+        },
+        onDeleteReimbursement = { pending ->
+            pendingSplitDeletion = null
+            vm.deleteReimbursementTransaction(pending.transactionId, pending.paymentIds)
+        },
+        onDismiss = { pendingSplitDeletion = null },
+    )
 }
 
 @Composable
@@ -369,8 +562,20 @@ private fun TransactionEditor(
 ) {
     val ledger = data.ledger
     AddTransactionForm(
-        existing, ledger.accounts, ledger.categories, ledger.transactions, data.prefs.currencyCode, today, zone, vm::classify, onManageCategories,
-        onSave = { t, frequency -> vm.saveTransaction(t, frequency, isNew = existing == null) }, onClose = onClose,
+        existing = existing,
+        accounts = ledger.accounts,
+        categories = ledger.categories,
+        history = ledger.transactions,
+        splits = ledger.splits,
+        splitPayments = ledger.splitPayments,
+        currency = data.prefs.currencyCode,
+        today = today,
+        zone = zone,
+        classify = vm::classify,
+        onManageCategories = onManageCategories,
+        onUnlinkReimbursement = vm::unlinkReimbursement,
+        onSave = { t, frequency, splitAction -> vm.saveTransactionWithSplit(t, frequency, splitAction, isNew = existing == null) },
+        onClose = onClose,
     )
 }
 

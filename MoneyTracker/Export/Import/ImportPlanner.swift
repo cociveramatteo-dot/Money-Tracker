@@ -719,6 +719,36 @@ nonisolated enum ImportPlanner {
             goalsToDelete = []
         }
 
+        // MARK: 8. Spese divise e incassi (S-88, D4): sullo stato dei movimenti che risulta dal piano
+
+        var splitPlan = SplitPlan()
+        if app.supportsSplits {
+            let deletedTxIds = Set(transactionsToDelete)
+            var resultingTxIds = Set(app.transactions.map(\.id)).subtracting(deletedTxIds)
+            for tx in transactionsToCreate { resultingTxIds.insert(tx.id) }
+            splitPlan = planSplits(
+                fileSplits: file.splits,
+                filePayments: file.splitPayments,
+                appSplits: app.splits,
+                appPayments: app.splitPayments,
+                resultingTransactionIds: resultingTxIds,
+                deletedTransactionIds: deletedTxIds,
+                mode: mode,
+                conflictResolution: options.conflictResolution
+            )
+            alreadyPresent.splits += splitPlan.alreadyPresentSplits
+            alreadyPresent.splitPayments += splitPlan.alreadyPresentPayments
+            conflictsKeptApp.splits += splitPlan.conflictsKeptSplits
+            if splitPlan.skippedSplits > 0 { appendWarning(.splitsSkipped(count: splitPlan.skippedSplits)) }
+            if splitPlan.skippedPayments > 0 { appendWarning(.splitPaymentsSkipped(count: splitPlan.skippedPayments)) }
+            if mode == .replace, !splitPlan.splitsToDelete.isEmpty {
+                appendWarning(.splitsWillBeRemoved(count: splitPlan.splitsToDelete.count))
+            }
+        } else if !file.splits.isEmpty || !file.splitPayments.isEmpty {
+            // D6: contenitore senza spese divise (test, archivio vecchio) → divisioni del file saltate, nessun crash.
+            appendWarning(.unknownFutureFeaturesPresent(keys: ["splitPayments", "splits"]))
+        }
+
         return ImportPlan(
             mode: mode,
             format: file.format,
@@ -747,7 +777,203 @@ nonisolated enum ImportPlanner {
             possibleDuplicates: possibleDuplicates,
             conflictsKeptApp: conflictsKeptApp,
             invalidRows: file.invalidRows,
-            warnings: warnings
+            warnings: warnings,
+            splitsToCreate: splitPlan.splitsToCreate,
+            splitsToUpdate: splitPlan.splitsToUpdate,
+            splitsToDelete: splitPlan.splitsToDelete,
+            splitPaymentsToCreate: splitPlan.paymentsToCreate,
+            splitPaymentsToDelete: splitPlan.paymentsToDelete
+        )
+    }
+
+    // MARK: - Spese divise (S-88, D4–D5): pianificazione pura e cascata I-S1
+
+    struct SplitPlan: Equatable, Sendable {
+        var splitsToCreate: [SplitSnapshot] = []
+        var splitsToUpdate: [SplitSnapshot] = []
+        var splitsToDelete: [UUID] = []
+        var paymentsToCreate: [SplitPaymentSnapshot] = []
+        var paymentsToDelete: [UUID] = []
+        var alreadyPresentSplits = 0
+        var alreadyPresentPayments = 0
+        var conflictsKeptSplits = 0
+        var skippedSplits = 0
+        var skippedPayments = 0
+    }
+
+    /// «Aggiungi»: mai spostare una divisione su un'altra spesa, mai una seconda divisione sulla stessa spesa,
+    /// niente orfani. «Sostituisci»: il file è la verità. Gli incassi non si modificano mai (solo creati/cancellati).
+    /// Alla fine la cascata I-S1 toglie divisioni e incassi rimasti senza la spesa o il rimborso cancellati qui.
+    static func planSplits(
+        fileSplits: [SplitSnapshot],
+        filePayments: [SplitPaymentSnapshot],
+        appSplits: [SplitSnapshot],
+        appPayments: [SplitPaymentSnapshot],
+        resultingTransactionIds: Set<UUID>,
+        deletedTransactionIds: Set<UUID>,
+        mode: ImportMode,
+        conflictResolution: ImportConflictResolution
+    ) -> SplitPlan {
+        var out = SplitPlan()
+        let appSplitById = Dictionary(appSplits.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let appPaymentIds = Set(appPayments.map(\.id))
+        // Spese già occupate da una divisione: in «Aggiungi» quelle dell'app, in «Sostituisci» solo quelle del file
+        // già accettate (mai due divisioni sulla stessa spesa).
+        var claimedExpenseIds: Set<UUID> = mode == .add ? Set(appSplits.map(\.expenseTransactionId)) : []
+        var acceptedFileSplitIds: Set<UUID> = []
+        var skippedFileSplitIds: Set<UUID> = []
+
+        for split in fileSplits {
+            if let existing = appSplitById[split.id] {
+                if mode == .add && existing.expenseTransactionId != split.expenseTransactionId {
+                    skippedFileSplitIds.insert(split.id)
+                    out.skippedSplits += 1
+                    continue
+                }
+                if mode == .replace && (!resultingTransactionIds.contains(split.expenseTransactionId)
+                    || claimedExpenseIds.contains(split.expenseTransactionId)) {
+                    skippedFileSplitIds.insert(split.id)
+                    out.skippedSplits += 1
+                    continue
+                }
+                claimedExpenseIds.insert(split.expenseTransactionId)
+                acceptedFileSplitIds.insert(split.id)
+                if splitsEqual(split, existing, includingIdentity: mode == .replace) {
+                    out.alreadyPresentSplits += 1
+                } else if mode == .replace {
+                    out.splitsToUpdate.append(split)
+                } else if conflictResolution == .useFile {
+                    out.splitsToUpdate.append(withMutableFields(of: split, on: existing))
+                } else {
+                    out.conflictsKeptSplits += 1
+                }
+            } else {
+                guard resultingTransactionIds.contains(split.expenseTransactionId),
+                      !claimedExpenseIds.contains(split.expenseTransactionId) else {
+                    skippedFileSplitIds.insert(split.id)
+                    out.skippedSplits += 1
+                    continue
+                }
+                claimedExpenseIds.insert(split.expenseTransactionId)
+                acceptedFileSplitIds.insert(split.id)
+                out.splitsToCreate.append(split)
+            }
+        }
+
+        if mode == .replace {
+            out.splitsToDelete = appSplits.filter { !acceptedFileSplitIds.contains($0.id) }.map(\.id)
+        }
+        let deletedSplitIdSet = Set(out.splitsToDelete)
+        let resultingSplitIds = Set(appSplits.map(\.id)).subtracting(deletedSplitIdSet)
+            .union(out.splitsToCreate.map(\.id))
+
+        var acceptedFilePaymentIds: Set<UUID> = []
+        for payment in filePayments {
+            let exists = appPaymentIds.contains(payment.id)
+            if mode == .add && exists {
+                out.alreadyPresentPayments += 1 // immutabile: mai aggiornato, anche con «usa il file»
+                continue
+            }
+            let hasSplit = resultingSplitIds.contains(payment.splitId) && !skippedFileSplitIds.contains(payment.splitId)
+            let hasRefund = payment.kind != SplitLimits.paymentKindMoney
+                || payment.transactionId.map { resultingTransactionIds.contains($0) } == true
+            guard hasSplit, hasRefund else {
+                out.skippedPayments += 1
+                continue
+            }
+            acceptedFilePaymentIds.insert(payment.id)
+            if exists {
+                out.alreadyPresentPayments += 1 // «Sostituisci»: si tiene l'incasso locale (immutabile)
+            } else {
+                out.paymentsToCreate.append(payment)
+            }
+        }
+        if mode == .replace {
+            out.paymentsToDelete = appPayments.filter { !acceptedFilePaymentIds.contains($0.id) }.map(\.id)
+        }
+
+        // Cascata I-S1: solo ciò che questa operazione lascia senza spesa o rimborso. Gli orfani già presenti
+        // nell'app (riga arrivata dalla sync prima della sua spesa, caso 37) non si toccano.
+        // Le divisioni aggiornate entrano con la spesa nuova: altrimenti la spesa vecchia cancellata le trascinerebbe via.
+        let deletedPaymentIdSet = Set(out.paymentsToDelete)
+        let updatedSplitById = Dictionary(out.splitsToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let cascade = cascadeDeletions(
+            splits: appSplits.filter { !deletedSplitIdSet.contains($0.id) }.map { updatedSplitById[$0.id] ?? $0 }
+                + out.splitsToCreate,
+            payments: appPayments.filter { !deletedPaymentIdSet.contains($0.id) } + out.paymentsToCreate,
+            deletedTransactionIds: deletedTransactionIds,
+            deletedSplitIds: deletedSplitIdSet
+        )
+        if !cascade.splitIds.isEmpty {
+            let createdCascade = Set(out.splitsToCreate.map(\.id)).intersection(cascade.splitIds)
+            out.splitsToCreate.removeAll { cascade.splitIds.contains($0.id) }
+            out.splitsToUpdate.removeAll { cascade.splitIds.contains($0.id) }
+            out.splitsToDelete += cascade.splitIds.subtracting(createdCascade).sorted { $0.uuidString < $1.uuidString }
+        }
+        if !cascade.paymentIds.isEmpty {
+            let createdCascade = Set(out.paymentsToCreate.map(\.id)).intersection(cascade.paymentIds)
+            out.paymentsToCreate.removeAll { cascade.paymentIds.contains($0.id) }
+            out.paymentsToDelete += cascade.paymentIds.subtracting(createdCascade).sorted { $0.uuidString < $1.uuidString }
+        }
+        return out
+    }
+
+    /// Cascata I-S1 (funzione pura, usata anche dagli Annulla): divisioni la cui spesa è stata cancellata,
+    /// con tutti i loro incassi; incassi della divisione cancellata o «money» il cui rimborso è stato cancellato.
+    static func cascadeDeletions(
+        splits: [SplitSnapshot],
+        payments: [SplitPaymentSnapshot],
+        deletedTransactionIds: Set<UUID>,
+        deletedSplitIds: Set<UUID>
+    ) -> (splitIds: Set<UUID>, paymentIds: Set<UUID>) {
+        let splitIds = Set(splits.filter { deletedTransactionIds.contains($0.expenseTransactionId) }.map(\.id))
+        let goneSplits = splitIds.union(deletedSplitIds)
+        let paymentIds = Set(payments.filter { payment in
+            goneSplits.contains(payment.splitId)
+                || (payment.kind == SplitLimits.paymentKindMoney
+                    && payment.transactionId.map { deletedTransactionIds.contains($0) } == true)
+        }.map(\.id))
+        return (splitIds, paymentIds)
+    }
+
+    /// Partecipanti confrontati per contenuto (stesso significato anche se il testo JSON è scritto da un'altra
+    /// piattaforma); JSON illeggibile confrontato come testo.
+    private static func participantsEqual(_ a: String, _ b: String) -> Bool {
+        if a == b { return true }
+        guard let pa = SplitParticipantCodec.decode(a), let pb = SplitParticipantCodec.decode(b) else { return false }
+        let order: (SplitParticipantSnapshot, SplitParticipantSnapshot) -> Bool = {
+            ($0.order, $0.id.uuidString) < ($1.order, $1.id.uuidString)
+        }
+        return pa.sorted(by: order) == pb.sorted(by: order)
+    }
+
+    private static func splitsEqual(_ file: SplitSnapshot, _ app: SplitSnapshot, includingIdentity: Bool) -> Bool {
+        let mutable = file.mode == app.mode
+            && file.includeMe == app.includeMe
+            && optionalDateEqual(file.archivedAt, app.archivedAt)
+            && participantsEqual(file.participantsJSON, app.participantsJSON)
+        guard includingIdentity else { return mutable }
+        return mutable
+            && file.expenseTransactionId == app.expenseTransactionId
+            && file.direction == app.direction
+            && file.schemaVersion == app.schemaVersion
+            && file.ruleId == app.ruleId
+            && abs(file.createdAt.timeIntervalSince(app.createdAt)) < 1.0
+    }
+
+    /// «Aggiungi» con «usa il file»: cambiano solo modo, «includi me», partecipanti e archiviazione.
+    private static func withMutableFields(of file: SplitSnapshot, on app: SplitSnapshot) -> SplitSnapshot {
+        SplitSnapshot(
+            id: app.id,
+            expenseTransactionId: app.expenseTransactionId,
+            direction: app.direction,
+            schemaVersion: app.schemaVersion,
+            mode: file.mode,
+            includeMe: file.includeMe,
+            participantsJSON: file.participantsJSON,
+            archivedAt: file.archivedAt,
+            ruleId: app.ruleId,
+            createdAt: app.createdAt
         )
     }
 
@@ -777,6 +1003,13 @@ nonisolated enum ImportPlanner {
         let goalUpdate = Dictionary(plan.goalsToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let goals = app.goals.filter { !goalDelete.contains($0.id) }.map { goalUpdate[$0.id] ?? $0 } + plan.goalsToCreate
 
+        let splitDelete = Set(plan.splitsToDelete)
+        let splitUpdate = Dictionary(plan.splitsToUpdate.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let splits = app.splits.filter { !splitDelete.contains($0.id) }.map { splitUpdate[$0.id] ?? $0 } + plan.splitsToCreate
+
+        let paymentDelete = Set(plan.splitPaymentsToDelete)
+        let payments = app.splitPayments.filter { !paymentDelete.contains($0.id) } + plan.splitPaymentsToCreate
+
         return ImportAppSnapshot(
             accounts: accounts,
             categories: categories,
@@ -784,8 +1017,11 @@ nonisolated enum ImportPlanner {
             recurringRules: rules,
             budgets: budgets,
             goals: goals,
+            splits: splits,
+            splitPayments: payments,
             userEmail: app.userEmail,
-            currencyCode: app.currencyCode
+            currencyCode: app.currencyCode,
+            supportsSplits: app.supportsSplits
         )
     }
 

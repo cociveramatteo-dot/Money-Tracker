@@ -413,11 +413,11 @@ struct E2EMigrator {
 
         // Check all plaintext IDs before deleting any. The vault can change
         // after A5, including when cleanup resumes on a later launch.
-        let tables: [SyncTable] = [.transactions, .budgets, .recurringRules, .goals, .accounts]
+        let tables: [SyncTable] = [.splitPayments, .splits, .transactions, .budgets, .recurringRules, .goals, .accounts]
         var idsByTable: [SyncTable: Set<UUID>] = [:]
         for table in tables {
             try await requireCurrent(row)
-            let ids = try await plain.fetchIds(table: table, userId: userId)
+            let ids = try await plain.fetchIdsOrEmpty(table: table, userId: userId)
             guard ids.isSubset(of: Set(encrypted.rows(table).map(\.id))) else {
                 throw Failure.verificationFailed
             }
@@ -441,7 +441,7 @@ struct E2EMigrator {
     private func requirePlainEmpty(whileActive row: E2EServerRow) async throws {
         for table in SyncTable.allCases {
             try await requireCurrent(row)
-            guard try await plain.fetchIds(table: table, userId: userId).isEmpty else {
+            guard try await plain.fetchIdsOrEmpty(table: table, userId: userId).isEmpty else {
                 throw Failure.verificationFailed
             }
         }
@@ -486,6 +486,8 @@ struct E2EMigrator {
             // Each successful push records exactly the IDs that must still be visible.
             let baseline = SyncBaseline.load(from: defaults, user: userId)
             for table in SyncTable.allCases {
+                // A split table skipped by A15 (or absent from the local schema) has no base.
+                if table.isSplitTable, baseline.tables[table.kind] == nil { continue }
                 guard let expected = baseline.tables[table.kind],
                       expected.isSubset(of: Set(remoteRows.rows(table).map(\.id))) else {
                     throw E2EVerifier.Failure.ids(table)

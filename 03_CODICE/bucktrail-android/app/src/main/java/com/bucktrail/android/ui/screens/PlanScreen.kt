@@ -133,9 +133,10 @@ private fun BudgetContent(
     val c = Bt.colors
     val ledger = data.ledger
     val budgets = remember(ledger.budgets, month) { ledger.budgets.filter { it.month == month.monthValue && it.year == month.year } }
-    val spentMap = remember(budgets, ledger.transactions, month, zone) {
+    val splitIndex = data.splitIndex
+    val spentMap = remember(budgets, ledger.transactions, ledger.splits, ledger.splitPayments, month, zone, splitIndex) {
         val txs = ledger.transactionData
-        budgets.associate { it.id to Budgeting.spent(it.toData(), month, txs, zone) }
+        budgets.associate { it.id to Budgeting.spent(it.toData(), month, txs, zone, splitIndex) }
     }
     val total = budgets.fold(BigDecimal.ZERO) { a, b -> a + Amounts.fromCents(b.monthlyLimitCents) }
     val used = spentMap.values.fold(BigDecimal.ZERO) { a, v -> a + v }
@@ -333,7 +334,7 @@ fun BudgetHistorySheet(data: AppData, today: LocalDate, zone: ZoneId, onClose: (
             Text(Fmt.monthYear(m, locale), style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = c.ink, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 12.dp))
             if (list.isEmpty()) Text(stringResource(R.string.nessun_budget), style = Typo.secondary, color = c.smoke, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp))
             list.forEach { b ->
-                val spent = Budgeting.spent(b.toData(), m, txs, zone)
+                val spent = Budgeting.spent(b.toData(), m, txs, zone, data.splitIndex)
                 val limit = Amounts.fromCents(b.monthlyLimitCents)
                 val p = Budgeting.progress(spent, limit)
                 val over = spent > limit

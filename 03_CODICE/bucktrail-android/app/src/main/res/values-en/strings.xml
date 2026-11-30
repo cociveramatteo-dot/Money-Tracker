@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GENERATO da scripts/ios-strings-to-android.py: non modificare a mano -->
 <resources>
     <string name="s_2f_per_salvato">%1$.2f for %2$s — saved!</string>
     <string name="lld_movimenti_pianificati">%d planned transactions</string>
@@ -589,6 +588,200 @@
     <string name="abitudini_vuoto" formatted="false">Transactions repeated at least 3 times in 3 different months will appear here.</string>
     <string name="nessuna_serie_programmata_mese" formatted="false">No scheduled series this month.</string>
     <string name="da_confermare" formatted="false">To confirm</string>
+    <string name="da_recuperare">+%s to collect</string>
+    <string name="di_cui_da_recuperare">incl. %s to collect</string>
+    <string name="crediti_da_recuperare" formatted="false">Amounts to collect</string>
+    <string name="includi_nelle_previsioni" formatted="false">Include in forecasts</string>
+    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">Adds open amounts to collect to the expected balance and “Net balance”</string>
+    <!-- S-80o: export e demo delle spese divise -->
+    <string name="csv_split_role" formatted="false">Split</string>
+    <string name="csv_personal_share" formatted="false">Your share</string>
+    <string name="csv_split_role_expense" formatted="false">Split expense</string>
+    <string name="csv_split_role_reimbursement" formatted="false">Reimbursement</string>
+    <string name="demo_person_marco" formatted="false">Mark</string>
+    <string name="demo_person_anna" formatted="false">Emma</string>
+    <string name="demo_person_luca" formatted="false">Luke</string>
+    <string name="demo_tx_rimborso_cena" formatted="false">Dinner reimbursement</string>
+    <string name="demo_tx_rimborso_regalo" formatted="false">Gift reimbursement</string>
+    <!-- S-80n: UI spese divise e crediti da recuperare -->
+    <string name="split_form_type" formatted="false">TYPE</string>
+    <string name="split_type_normal" formatted="false">Normal</string>
+    <string name="split_type_recurring" formatted="false">Recurring</string>
+    <string name="split_type_split" formatted="false">Split with others</string>
+    <string name="split_locked_type_explanation" formatted="false">With reimbursements already recorded, this stays split. Choose an option below to remove it.</string>
+    <string name="split_recurring_not_supported" formatted="false">Recurring expenses cannot be split.</string>
+    <string name="split_summary_receivable" formatted="false">TO RECEIVE</string>
+    <string name="split_summary_exceeds" formatted="false">SHARES EXCEED EXPENSE</string>
+    <string name="split_summary_effective" formatted="false">Your actual share</string>
+    <string name="split_summary_expense_total" formatted="false">Total expense</string>
+    <string name="split_already_received">Already received %s</string>
+    <string name="split_include_me" formatted="false">Include me</string>
+    <string name="split_user_remainder">%s rounding remainder on your share</string>
+    <string name="split_user_not_included" formatted="false">Your share is zero</string>
+    <string name="split_user_share_auto" formatted="false">Your share updates automatically</string>
+    <string name="split_people" formatted="false">People</string>
+    <string name="split_per_person" formatted="false">Per-person share</string>
+    <string name="split_custom_shares" formatted="false">Custom shares</string>
+    <string name="split_customized_for_person" formatted="false">Modified per participant</string>
+    <string name="split_customized_badge" formatted="false">Custom</string>
+    <string name="split_custom_summary">Others total %1$s · your share %2$s</string>
+    <string name="split_equal_parts" formatted="false">Split equally</string>
+    <string name="split_recent_names" formatted="false">Recently used:</string>
+    <string name="split_person_placeholder">Person %d</string>
+    <string name="split_person_avatar">P%d</string>
+    <string name="split_error_invalid_quote_detail">Invalid share for %s (enter a valid amount ≥ 0).</string>
+    <string name="split_error_sum_exceeds_detail">The sum of shares exceeds the expense by %1$s (%2$s of %3$s).</string>
+    <string name="split_save" formatted="false">Save</string>
+    <string name="split_save_transaction" formatted="false">Save transaction</string>
+    <string name="split_update_transaction" formatted="false">Update</string>
+    <string name="split_duplicate_names" formatted="false">Two people have the same name. Their amounts will be combined in the per-person summary.</string>
+    <string name="split_error_invalid_quote" formatted="false">Invalid share</string>
+    <string name="split_error_missing_expense" formatted="false">Expense amount is missing</string>
+    <string name="split_error_min_people" formatted="false">At least 2 people are required</string>
+    <string name="split_error_sum_exceeds" formatted="false">The shares exceed the expense</string>
+    <string name="split_excess_warning">%s extra will count as income</string>
+    <string name="split_remove_division" formatted="false">Remove split</string>
+    <string name="split_remove_participant_received">%1$s has already paid %2$s. Remove their reimbursements first.</string>
+    <string name="split_save_blocked">Saving blocked: %s</string>
+    <string name="split_remove_confirmation" formatted="false">Remove this split?</string>
+    <string name="split_remove_confirmation_message" formatted="false">Keep reimbursements as regular income, or delete them with the split.</string>
+    <string name="split_keep_reimbursements" formatted="false">Keep reimbursements as regular income</string>
+    <string name="split_delete_reimbursements" formatted="false">Delete reimbursements too</string>
+    <string name="split_row_your_share">your share %s</string>
+    <string name="split_received_of">Received %1$s of %2$s</string>
+    <string name="split_of_total">of %s</string>
+    <string name="split_row_excess">excess %s</string>
+    <string name="split_person_to_settle">%s to settle</string>
+    <string name="split_status_open" formatted="false">Open</string>
+    <string name="split_detail_total_expense" formatted="false">Total expense</string>
+    <string name="split_detail_your_share" formatted="false">Your share</string>
+    <string name="split_detail_people_header">People (%d)</string>
+    <string name="split_detail_payments_header">Recorded payments (%d)</string>
+    <string name="split_detail_swipe_delete" formatted="false">Swipe to delete</string>
+    <string name="split_detail_no_payments" formatted="false">No payments recorded yet.</string>
+    <string name="split_person_owed_received">Owed %1$s · Received %2$s</string>
+    <string name="split_payment_income_row" formatted="false">Income transaction</string>
+    <string name="split_payment_ignored_note" formatted="false">Invalid or missing transaction: not counted.</string>
+    <string name="split_payment_excess_badge">Excess +%s (income)</string>
+    <string name="split_future_readonly_title" formatted="false">Read-only split</string>
+    <string name="split_future_readonly_message" formatted="false">This split uses a newer format and cannot be edited in this version.</string>
+    <string name="split_duplicate_message" formatted="false">A duplicate split exists for this expense (sync conflict).</string>
+    <string name="split_invalid_message" formatted="false">This split is invalid and currently excluded from totals. Edit it to fix.</string>
+    <string name="split_share_single_reminder">Hi %1$s! For “%2$s” on %3$s you still owe me %4$s. Thanks!</string>
+    <string name="split_payment_context_subtitle">%1$s · %2$s among %3$d</string>
+    <string name="split_payment_remaining_badge">Remaining %s</string>
+    <string name="split_payment_amount_label" formatted="false">Amount received</string>
+    <string name="split_payment_owed_hint">owed %s</string>
+    <string name="split_offset_exceeds_remaining">An offset payment cannot exceed the remaining amount (%s).</string>
+    <string name="split_payment_excess_warning">%1$s still owes %2$s: the extra %3$s will count as income in statistics.</string>
+    <string name="split_payment_account_label" formatted="false">Deposit account</string>
+    <string name="split_payment_date_title" formatted="false">Payment date</string>
+    <string name="split_payment_date_subtitle" formatted="false">Up to today only</string>
+    <string name="split_payment_offset_subtitle" formatted="false">Reduces the amount owed without creating an account income</string>
+    <string name="split_payment_cta_with_amount">Record payment · +%s</string>
+    <string name="split_reimbursement_title_format">Reimbursement · %1$s · %2$s</string>
+    <string name="split_delete_expense_title" formatted="false">Delete split expense?</string>
+    <string name="split_delete_expense_message" formatted="false">This expense already has recorded reimbursements. Choose what to do with the linked income transactions.</string>
+    <string name="split_delete_reimbursement_title" formatted="false">Delete reimbursement?</string>
+    <string name="split_delete_reimbursement_message">This is %1$s’s reimbursement for “%2$s”: the amount to collect will return to %3$s.</string>
+    <string name="split_delete_payment_title" formatted="false">Delete this payment?</string>
+    <string name="split_delete_offset_message" formatted="false">The offset will be removed and the amount to collect will update automatically.</string>
+    <string name="split_delete_money_payment_message" formatted="false">Both the payment and the linked income transaction on the account will be deleted.</string>
+    <string name="split_account_delete_impact">Contains %1$s and %2$s.</string>
+    <string name="split_reimbursement_linked_to">Reimbursement linked to “%s”</string>
+    <string name="split_unlink_reimbursement" formatted="false">Unlink</string>
+    <string name="split_reminder_setting_subtitle" formatted="false">One notification for each amount still open after the chosen period</string>
+    <string name="split_reminder_title" formatted="false">Amount to collect</string>
+    <string name="split_reminder_body">“%1$s”: you’re still owed %2$s. Send a reminder?</string>
+    <string name="split_reminder_body_hidden">“%s”: there’s still an amount to collect.</string>
+    <string name="split_share_multi_reminder">Hi %1$s! You still owe me %2$s:\n%3$s\nThanks!</string>
+    <string name="split_share_multi_line">• %1$s (%2$s): %3$s</string>
+    <string name="split_people_empty_title" formatted="false">No open amounts</string>
+    <string name="split_people_empty_subtitle" formatted="false">When you split an expense, you’ll see who owes you what here.</string>
+    <string name="split_people_grouped_header" formatted="false">Grouped by name</string>
+    <string name="split_people_unnamed_header" formatted="false">Unnamed (by expense)</string>
+    <string name="split_people_total_title" formatted="false">Total to collect</string>
+    <string name="split_people_preview_label" formatted="false">Reminder preview:</string>
+    <string name="split_people_item_subtitle">%1$s · expense %2$s</string>
+    <string name="split_filter_empty_open" formatted="false">No open amounts</string>
+    <string name="split_filter_empty_settled" formatted="false">No settled amounts</string>
+    <string name="split_filter_empty_archived" formatted="false">No archived amounts</string>
+    <string name="split_filter_empty_subtitle" formatted="false">Expenses split with others will appear here.</string>
+    <string name="split_mark_error_title" formatted="false">Couldn’t split the expense</string>
+    <string name="split_mark_error_message" formatted="false">The expense is already split or couldn’t be saved. Try again.</string>
+    <string name="split_to_recover" formatted="false">To collect</string>
+    <string name="split_detail_title" formatted="false">Split details</string>
+    <string name="split_needs_fixing" formatted="false">Needs fixing</string>
+    <string name="split_settled" formatted="false">Settled</string>
+    <string name="split_archived" formatted="false">Archived</string>
+    <string name="split_record_payment" formatted="false">Record payment</string>
+    <string name="split_reminder" formatted="false">Reminder</string>
+    <string name="split_mark_settled" formatted="false">Mark settled</string>
+    <string name="split_reopen" formatted="false">Reopen</string>
+    <string name="split_fix" formatted="false">Fix</string>
+    <string name="split_other_payments" formatted="false">Other payments</string>
+    <string name="split_received_more_than_owed" formatted="false">Received more than owed</string>
+    <string name="split_from_whom" formatted="false">From</string>
+    <string name="split_without_money_offset" formatted="false">No money exchanged (offset)</string>
+    <string name="split_offset" formatted="false">Offset</string>
+    <string name="split_create_cash_account" formatted="false">Create Cash account</string>
+    <string name="split_delete_duplicate" formatted="false">Delete duplicate</string>
+    <string name="split_state_open" formatted="false">Open</string>
+    <string name="split_state_closed" formatted="false">Closed</string>
+    <string name="split_to_reimburse" formatted="false">To be repaid</string>
+    <string name="split_mark_for_reimbursement" formatted="false">Mark as to be repaid</string>
+    <string name="split_per_person_summary" formatted="false">By person</string>
+    <string name="split_segment_open" formatted="false">Open</string>
+    <string name="split_segment_settled" formatted="false">Settled</string>
+    <string name="split_segment_archived" formatted="false">Archived</string>
+    <string name="split_open_credits_reminder" formatted="false">Open amounts reminder</string>
+    <string name="split_off" formatted="false">Off</string>
+    <string name="split_ok" formatted="false">OK</string>
+    <plurals name="split_open_credits_count">
+        <item quantity="one">%d open split</item>
+        <item quantity="other">%d open splits</item>
+    </plurals>
+    <plurals name="split_reminder_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="split_people_count">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <plurals name="split_open_expenses_count">
+        <item quantity="one">%d open expense</item>
+        <item quantity="other">%d open expenses</item>
+    </plurals>
+    <plurals name="split_people_with_me">
+        <item quantity="one">You + %d other</item>
+        <item quantity="other">You + %d others</item>
+    </plurals>
+    <plurals name="split_people_without_me">
+        <item quantity="one">%d participant</item>
+        <item quantity="other">%d participants</item>
+    </plurals>
+    <plurals name="split_detail_equal_parts">
+        <item quantity="one">Equal split · %d share</item>
+        <item quantity="other">Equal split · %d shares</item>
+    </plurals>
+    <plurals name="split_detail_custom_parts">
+        <item quantity="one">Custom split · %d share</item>
+        <item quantity="other">Custom split · %d shares</item>
+    </plurals>
+    <plurals name="split_person_owes_count">
+        <item quantity="one">%1$s owes you %2$s across %3$d expense</item>
+        <item quantity="other">%1$s owes you %2$s across %3$d expenses</item>
+    </plurals>
+    <plurals name="split_account_delete_splits_count">
+        <item quantity="one">%d split expense</item>
+        <item quantity="other">%d split expenses</item>
+    </plurals>
+    <plurals name="split_account_delete_reimbursements_count">
+        <item quantity="one">%d reimbursement</item>
+        <item quantity="other">%d reimbursements</item>
+    </plurals>
+    <string name="split_edit_transaction" formatted="false">Edit transaction</string>
     <string name="importato" formatted="false">Imported</string>
 
     <!-- Import dati · S-71f -->
@@ -688,4 +881,13 @@
         <item quantity="one">%1$d imported transaction has been edited: it will be deleted anyway.</item>
         <item quantity="other">%1$d imported transactions have been edited: they will be deleted anyway.</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">Split expense</string>
+    <string name="import_entity_split_payment">Payment received</string>
+    <string name="import_count_splits">Split expenses</string>
+    <string name="import_count_split_payments">Payments received</string>
+    <string name="import_warning_splits_skipped">Split expenses not imported: %1$d. The expense is missing, already split, or linked to another expense.</string>
+    <string name="import_warning_split_payments_skipped">Payments not imported: %1$d. The split expense or the reimbursement transaction is missing.</string>
+    <string name="import_warning_splits_removed">Split expenses that will be removed: %1$d. They aren\'t in the file.</string>
+    <string name="import_undo_splits_removed">Split expenses that will be removed: %1$d.</string>
 </resources>

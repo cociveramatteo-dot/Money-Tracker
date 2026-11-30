@@ -4,6 +4,7 @@ import android.content.Context
 import com.bucktrail.android.domain.importer.ImportAccountSnapshot
 import com.bucktrail.android.domain.importer.ImportBudgetSnapshot
 import com.bucktrail.android.domain.importer.ImportCategorySnapshot
+import com.bucktrail.android.domain.SplitSnapshot
 import com.bucktrail.android.domain.importer.ImportEntityCounts
 import com.bucktrail.android.domain.importer.ImportGoalSnapshot
 import com.bucktrail.android.domain.importer.ImportMode
@@ -148,7 +149,51 @@ data class ImportJournal(
      * Basta per il caso 25 (movimento modificato dopo l'import) senza salvare il movimento intero: diario leggero.
      */
     val createdTransactionDigests: List<String> = emptyList(),
+    // S-88: campi aggiuntivi (assenti nei diari scritti prima: si leggono come vuoti).
+    val createdSplitIds: List<UUID> = emptyList(),
+    val createdSplitPaymentIds: List<UUID> = emptyList(),
+    val previousSplits: List<SplitRecord> = emptyList(),
 ) {
+    /** S-88: valori precedenti di una spesa divisa aggiornata da «Aggiungi» (per l'Annulla). */
+    data class SplitRecord(
+        val id: UUID,
+        val expenseTransactionId: UUID,
+        val direction: String,
+        val schemaVersion: Int,
+        val mode: String,
+        val includeMe: Boolean,
+        val participantsJson: String,
+        val archivedAt: Instant?,
+        val ruleId: UUID?,
+        val createdAt: Instant,
+    ) {
+        constructor(snapshot: SplitSnapshot) : this(
+            id = snapshot.id,
+            expenseTransactionId = snapshot.expenseTransactionId,
+            direction = snapshot.direction,
+            schemaVersion = snapshot.schemaVersion,
+            mode = snapshot.mode,
+            includeMe = snapshot.includeMe,
+            participantsJson = snapshot.participantsJson,
+            archivedAt = snapshot.archivedAt,
+            ruleId = snapshot.ruleId,
+            createdAt = snapshot.createdAt,
+        )
+
+        fun toSnapshot(): SplitSnapshot = SplitSnapshot(
+            id = id,
+            expenseTransactionId = expenseTransactionId,
+            direction = direction,
+            schemaVersion = schemaVersion,
+            mode = mode,
+            includeMe = includeMe,
+            participantsJson = participantsJson,
+            archivedAt = archivedAt,
+            ruleId = ruleId,
+            createdAt = createdAt,
+        )
+    }
+
     data class AccountRecord(
         val id: UUID,
         val name: String,
@@ -470,6 +515,9 @@ internal object ImportJournalCodec {
         put("goals", JsonPrimitive(counts.goals))
         put("recurringRules", JsonPrimitive(counts.recurringRules))
         put("transactions", JsonPrimitive(counts.transactions))
+        // S-88: solo se diversi da zero, così i diari senza spese divise restano identici a prima.
+        if (counts.splits != 0) put("splits", JsonPrimitive(counts.splits))
+        if (counts.splitPayments != 0) put("splitPayments", JsonPrimitive(counts.splitPayments))
     }
 
     private fun decodeCounts(obj: JsonObject): ImportEntityCounts = ImportEntityCounts(
@@ -479,6 +527,34 @@ internal object ImportJournalCodec {
         recurringRules = obj.reqInt("recurringRules"),
         budgets = obj.reqInt("budgets"),
         goals = obj.reqInt("goals"),
+        splits = obj["splits"]?.jsonPrimitive?.intOrNull ?: 0,
+        splitPayments = obj["splitPayments"]?.jsonPrimitive?.intOrNull ?: 0,
+    )
+
+    private fun encodeSplit(r: ImportJournal.SplitRecord): JsonObject = buildJsonObject {
+        put("archivedAt", r.archivedAt?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
+        put("createdAt", JsonPrimitive(r.createdAt.toString()))
+        put("direction", JsonPrimitive(r.direction))
+        put("expenseTransactionId", JsonPrimitive(r.expenseTransactionId.uuidString))
+        put("id", JsonPrimitive(r.id.uuidString))
+        put("includeMe", JsonPrimitive(r.includeMe))
+        put("mode", JsonPrimitive(r.mode))
+        put("participantsJSON", JsonPrimitive(r.participantsJson))
+        put("ruleId", r.ruleId?.let { JsonPrimitive(it.uuidString) } ?: JsonNull)
+        put("schemaVersion", JsonPrimitive(r.schemaVersion))
+    }
+
+    private fun decodeSplit(obj: JsonObject): ImportJournal.SplitRecord = ImportJournal.SplitRecord(
+        id = obj.reqUuid("id"),
+        expenseTransactionId = obj.reqUuid("expenseTransactionId"),
+        direction = obj.reqStr("direction"),
+        schemaVersion = obj.reqInt("schemaVersion"),
+        mode = obj.reqStr("mode"),
+        includeMe = obj.reqBool("includeMe"),
+        participantsJson = obj.reqStr("participantsJSON"),
+        archivedAt = obj.optInstant("archivedAt"),
+        ruleId = obj.optUuid("ruleId"),
+        createdAt = obj.reqInstant("createdAt"),
     )
 
     private fun decodeUuids(arr: JsonArray): List<UUID> = arr.map { elem ->
@@ -685,6 +761,9 @@ internal object ImportJournalCodec {
         key("createdCategoryIds"); array(journal.createdCategoryIds, ::uuid)
         key("createdGoalIds"); array(journal.createdGoalIds, ::uuid)
         key("createdRecurringRuleIds"); array(journal.createdRecurringRuleIds, ::uuid)
+        // S-88: chiavi scritte solo se servono (diari senza spese divise identici a prima).
+        if (journal.createdSplitIds.isNotEmpty()) { key("createdSplitIds"); array(journal.createdSplitIds, ::uuid) }
+        if (journal.createdSplitPaymentIds.isNotEmpty()) { key("createdSplitPaymentIds"); array(journal.createdSplitPaymentIds, ::uuid) }
         key("createdTransactionDigests"); array(journal.createdTransactionDigests, ::string)
         key("createdTransactionIds"); array(journal.createdTransactionIds, ::uuid)
         key("expiresAt"); out.append(string(journal.expiresAt.toString()))
@@ -696,6 +775,7 @@ internal object ImportJournalCodec {
         key("previousCategories"); array(journal.previousCategories) { encodeCategory(it).toString() }
         key("previousGoals"); array(journal.previousGoals) { encodeGoal(it).toString() }
         key("previousRecurringRules"); array(journal.previousRecurringRules) { encodeRule(it).toString() }
+        if (journal.previousSplits.isNotEmpty()) { key("previousSplits"); array(journal.previousSplits) { encodeSplit(it).toString() } }
         key("previousTransactions"); array(journal.previousTransactions) { encodeTransaction(it).toString() }
         key("version"); out.append(journal.version.toString())
         out.append('}')
@@ -736,6 +816,9 @@ internal object ImportJournalCodec {
                 require(primitive.isString) { "Expected string digest" }
                 primitive.content
             } ?: emptyList(),
+            createdSplitIds = root["createdSplitIds"]?.jsonArray?.let(::decodeUuids) ?: emptyList(),
+            createdSplitPaymentIds = root["createdSplitPaymentIds"]?.jsonArray?.let(::decodeUuids) ?: emptyList(),
+            previousSplits = root["previousSplits"]?.jsonArray?.map { decodeSplit(it.jsonObject) } ?: emptyList(),
         )
     }
 

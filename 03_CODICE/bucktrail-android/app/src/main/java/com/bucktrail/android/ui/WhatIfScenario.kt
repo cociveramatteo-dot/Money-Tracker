@@ -6,7 +6,9 @@ import com.bucktrail.android.data.toData
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Balance
 import com.bucktrail.android.domain.HomeProjection
+import com.bucktrail.android.domain.SplitIndex
 import java.math.BigDecimal
+import java.util.UUID
 
 data class WhatIfBaseline(
     val id: String,
@@ -73,12 +75,26 @@ object WhatIfScenario {
         balances: Map<String, BigDecimal>,
         today: java.time.LocalDate = java.time.LocalDate.now(),
         zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+        splitIndex: SplitIndex = SplitIndex.EMPTY,
+        includeInForecast: Boolean = true,
     ): List<WhatIfBaseline> {
+        val includedIds = accounts.asSequence()
+            .filter { !it.isArchived && !it.isExcludedFromTotal }
+            .mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }
+            .toSet()
+        val forecast = HomeProjection.forecastWithCredits(
+            projection.trail.expectedBalance,
+            splitIndex,
+            includedIds,
+            today,
+            includeInForecast,
+            zone,
+        )
         val all = WhatIfBaseline(
             id = "all",
             name = null,
             today = projection.total,
-            endOfMonth = projection.trail.expectedBalance,
+            endOfMonth = forecast.totalExpected,
         )
         val active = accounts.filter { !it.isArchived }
         val included = active.filter { !it.isExcludedFromTotal }

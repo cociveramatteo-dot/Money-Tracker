@@ -1,5 +1,7 @@
 package com.bucktrail.android.domain.importer
 
+import com.bucktrail.android.domain.SplitPaymentSnapshot
+import com.bucktrail.android.domain.SplitSnapshot
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
@@ -67,10 +69,19 @@ sealed class ImportWarning {
     data class DifferentCurrency(val fileCurrency: String, val currentCurrency: String) : ImportWarning()
     data class AmbiguousAccountName(val name: String) : ImportWarning()
     data class OrphanTransferLeg(val transactionId: UUID, val name: String) : ImportWarning()
+
+    /** S-88: spese divise del file non importate (spesa assente, già divisa nell'app, o collegata a un'altra spesa). */
+    data class SplitsSkipped(val count: Int) : ImportWarning()
+
+    /** S-88: incassi del file non importati (divisione o movimento di rimborso assenti). */
+    data class SplitPaymentsSkipped(val count: Int) : ImportWarning()
+
+    /** S-88: «Sostituisci» rimuove le spese divise dell'app che non sono nel file. */
+    data class SplitsWillBeRemoved(val count: Int) : ImportWarning()
 }
 
 data class ImportInvalidRow(val entity: EntityKind, val index: Int, val reason: Reason) {
-    enum class EntityKind { ACCOUNT, CATEGORY, TRANSACTION, RECURRING_RULE, BUDGET, GOAL }
+    enum class EntityKind { ACCOUNT, CATEGORY, TRANSACTION, RECURRING_RULE, BUDGET, GOAL, SPLIT, SPLIT_PAYMENT }
 
     enum class Reason {
         INVALID_ID, DUPLICATE_ID_IN_FILE, MISSING_NAME, INVALID_AMOUNT, INVALID_DATE, INVALID_TYPE,
@@ -181,6 +192,9 @@ data class ImportFile(
     val goals: List<ImportGoalSnapshot>,
     val invalidRows: List<ImportInvalidRow>,
     val warnings: List<ImportWarning>,
+    /** S-88: spese divise e incassi del backup v2 (vuoti se il file non ha le chiavi `splits`/`splitPayments`). */
+    val splits: List<SplitSnapshot> = emptyList(),
+    val splitPayments: List<SplitPaymentSnapshot> = emptyList(),
 )
 
 /** Istantanea dei dati dell'app, costruita da chi chiama (l'applicatore la legge da Room). */
@@ -193,6 +207,11 @@ data class ImportAppSnapshot(
     val goals: List<ImportGoalSnapshot> = emptyList(),
     val userEmail: String? = null,
     val currencyCode: String = "EUR",
+    /** S-88: spese divise e incassi dell'app (stesso significato di iOS `ImportAppSnapshot.splits`). */
+    val splits: List<SplitSnapshot> = emptyList(),
+    val splitPayments: List<SplitPaymentSnapshot> = emptyList(),
+    /** S-88: false se l'archivio non ha le spese divise (le divisioni del file si saltano). */
+    val supportsSplits: Boolean = true,
 ) {
     val isEmpty: Boolean
         get() = accounts.isEmpty() && transactions.isEmpty() && recurringRules.isEmpty() && budgets.isEmpty() && goals.isEmpty()
@@ -233,8 +252,11 @@ data class ImportEntityCounts(
     val recurringRules: Int = 0,
     val budgets: Int = 0,
     val goals: Int = 0,
+    /** S-88: spese divise e incassi (assenti nei diari scritti prima: si leggono come 0). */
+    val splits: Int = 0,
+    val splitPayments: Int = 0,
 ) {
-    val total: Int get() = accounts + categories + transactions + recurringRules + budgets + goals
+    val total: Int get() = accounts + categories + transactions + recurringRules + budgets + goals + splits + splitPayments
 }
 
 data class ImportPlan(
@@ -266,18 +288,26 @@ data class ImportPlan(
     val conflictsKeptApp: ImportEntityCounts,
     val invalidRows: List<ImportInvalidRow>,
     val warnings: List<ImportWarning>,
+    // S-88: spese divise e incassi. Gli incassi non si aggiornano mai (immutabili): solo creati o eliminati.
+    val splitsToCreate: List<SplitSnapshot> = emptyList(),
+    val splitsToUpdate: List<SplitSnapshot> = emptyList(),
+    val splitsToDelete: List<UUID> = emptyList(),
+    val splitPaymentsToCreate: List<SplitPaymentSnapshot> = emptyList(),
+    val splitPaymentsToDelete: List<UUID> = emptyList(),
 ) {
     val totalToCreate: Int
         get() = accountsToCreate.size + categoriesToCreate.size + transactionsToCreate.size +
-            recurringRulesToCreate.size + budgetsToCreate.size + goalsToCreate.size
+            recurringRulesToCreate.size + budgetsToCreate.size + goalsToCreate.size +
+            splitsToCreate.size + splitPaymentsToCreate.size
 
     val totalToUpdate: Int
         get() = accountsToUpdate.size + categoriesToUpdate.size + transactionsToUpdate.size +
-            recurringRulesToUpdate.size + budgetsToUpdate.size + goalsToUpdate.size
+            recurringRulesToUpdate.size + budgetsToUpdate.size + goalsToUpdate.size + splitsToUpdate.size
 
     val totalToDelete: Int
         get() = accountsToDelete.size + categoriesToDelete.size + transactionsToDelete.size +
-            recurringRulesToDelete.size + budgetsToDelete.size + goalsToDelete.size
+            recurringRulesToDelete.size + budgetsToDelete.size + goalsToDelete.size +
+            splitsToDelete.size + splitPaymentsToDelete.size
 
     val hasAnyChanges: Boolean get() = totalToCreate > 0 || totalToUpdate > 0 || totalToDelete > 0
 }

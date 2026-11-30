@@ -157,6 +157,10 @@ object SfIcons {
             "pencil.circle" to Icons.Outlined.Edit, "circle" to Icons.Outlined.RadioButtonUnchecked, "largecircle.fill.circle" to Icons.Outlined.RadioButtonChecked,
             "exclamationmark.triangle.fill" to Icons.Filled.Warning, "exclamationmark.circle.fill" to Icons.Filled.Error,
             "line.3.horizontal" to Icons.Outlined.DragHandle, "creditcard.tab" to Icons.Outlined.CreditCard, "rectangle.portrait.and.arrow.right" to Icons.AutoMirrored.Outlined.Logout,
+            // spese divise (S-80n)
+            "person.2.fill" to Icons.Filled.Group, "person.2" to Icons.Outlined.Group,
+            "arrow.uturn.down" to Icons.Outlined.UTurnLeft, "arrow.counterclockwise" to Icons.Outlined.Replay,
+            "calendar" to Icons.Outlined.CalendarToday,
         )
     }
 

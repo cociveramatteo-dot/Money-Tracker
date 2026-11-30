@@ -2,11 +2,16 @@ package com.bucktrail.android.domain
 
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
-/** Export CSV (§5.6): intestazione localizzata, tutti i campi tra virgolette, difesa dalle formule dei fogli di calcolo. */
+/**
+ * Export CSV (§5.6): intestazione localizzata, tutti i campi tra virgolette, difesa dalle formule dei fogli di calcolo.
+ * S-80o: con almeno uno split due colonne in coda (ruolo, quota personale), come iOS `SplitExport.csvValues`.
+ */
 object CsvExport {
     class Labels(
         val headers: List<String>, val expense: String, val income: String, val yes: String, val no: String,
+        val splitHeaders: List<String> = emptyList(), val splitExpense: String = "", val reimbursement: String = "",
         val category: (String) -> String,
     )
 
@@ -20,18 +25,31 @@ object CsvExport {
     }
 
     /** Tutte le transazioni (anche pianificate e trasferimenti), dalla più recente; importo positivo con punto e 2 decimali. */
-    fun build(transactions: List<TransactionData>, accountNames: Map<String, String>, zone: ZoneId, labels: Labels): String {
-        val sb = StringBuilder(labels.headers.joinToString(",") { escape(it) }).append('\n')
+    fun build(
+        transactions: List<TransactionData>, accountNames: Map<String, String>, zone: ZoneId, labels: Labels,
+        splitIndex: SplitIndex = SplitIndex.EMPTY,
+    ): String {
+        val withSplits = !splitIndex.isEmpty
+        val headers = if (withSplits) labels.headers + labels.splitHeaders else labels.headers
+        val sb = StringBuilder(headers.joinToString(",") { escape(it) }).append('\n')
         for (t in transactions.sortedWith(compareByDescending<TransactionData> { it.date }.thenByDescending { it.createdAt })) {
             sb.append(
                 listOf(
                     dateFormat.format(t.date.atZone(zone)), t.name, Amounts.fixedFractionString(t.amount),
                     if (t.type == Amounts.TYPE_EXPENSE) labels.expense else labels.income, labels.category(t.category),
                     t.accountId?.let { accountNames[it] }.orEmpty(), if (t.isDone) labels.yes else labels.no, t.recurringFrequency,
-                ).joinToString(",") { escape(it) },
+                ).let { if (withSplits) it + splitValues(t.id, splitIndex, labels) else it }.joinToString(",") { escape(it) },
             ).append('\n')
         }
         return sb.toString()
+    }
+
+    /** `[ruolo, quota]`: spesa divisa valida → `S`; rimborso valido → eccedenza (quanto conta come entrata); altro → vuoto. */
+    fun splitValues(transactionId: String, index: SplitIndex, labels: Labels): List<String> {
+        val id = runCatching { UUID.fromString(transactionId) }.getOrNull() ?: return listOf("", "")
+        index.splitResultForExpense(id)?.takeIf { it.isValid }?.let { return listOf(labels.splitExpense, Amounts.fixedFractionString(it.countedExpense)) }
+        index.reimbursementOutcome(id)?.let { return listOf(labels.reimbursement, Amounts.fixedFractionString(it.excess)) }
+        return listOf("", "")
     }
 }
 

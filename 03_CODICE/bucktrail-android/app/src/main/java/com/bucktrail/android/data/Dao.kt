@@ -97,9 +97,77 @@ interface BucktrailDao {
         applyRecurring(c)
     }
 
+    // Spese divise e incassi (§3.2)
+    @Query("SELECT * FROM splits ORDER BY createdAt, id") fun observeSplits(): Flow<List<SplitEntity>>
+    @Query("SELECT * FROM splits ORDER BY createdAt, id") suspend fun splits(): List<SplitEntity>
+    @Upsert suspend fun upsert(split: SplitEntity)
+    @Upsert suspend fun upsertSplits(splits: List<SplitEntity>)
+    @Delete suspend fun delete(split: SplitEntity)
+    @Query("DELETE FROM splits WHERE id = :id") suspend fun deleteSplitById(id: String)
+    @Query("DELETE FROM splits WHERE id IN (:ids)") suspend fun deleteSplits(ids: List<String>)
+
+    @Query("SELECT * FROM split_payments ORDER BY date, createdAt, id") fun observeSplitPayments(): Flow<List<SplitPaymentEntity>>
+    @Query("SELECT * FROM split_payments ORDER BY date, createdAt, id") suspend fun splitPayments(): List<SplitPaymentEntity>
+    @Upsert suspend fun upsert(payment: SplitPaymentEntity)
+    @Upsert suspend fun upsertSplitPayments(payments: List<SplitPaymentEntity>)
+    @Delete suspend fun delete(payment: SplitPaymentEntity)
+    @Query("DELETE FROM split_payments WHERE id = :id") suspend fun deleteSplitPaymentById(id: String)
+    @Query("DELETE FROM split_payments WHERE id IN (:ids)") suspend fun deleteSplitPayments(ids: List<String>)
+
+    /** Salvataggio atomico spesa + split (§6.1): aggiorna/crea la spesa e gestisce creazione/modifica/rimozione divisione. */
+    @Transaction
+    suspend fun saveExpenseWithSplit(
+        transaction: TransactionEntity,
+        upsertSplit: SplitEntity? = null,
+        deletePaymentIds: List<String> = emptyList(),
+        deleteSplitIds: List<String> = emptyList(),
+        deleteTransactionIds: List<String> = emptyList(),
+    ) {
+        if (deletePaymentIds.isNotEmpty()) deletePaymentIds.chunked(500).forEach { deleteSplitPayments(it) }
+        if (deleteSplitIds.isNotEmpty()) deleteSplitIds.chunked(500).forEach { deleteSplits(it) }
+        if (deleteTransactionIds.isNotEmpty()) deleteTransactionIds.chunked(500).forEach { deleteTransactions(it) }
+        upsert(transaction)
+        if (upsertSplit != null) upsert(upsertSplit)
+    }
+
+    /** Salvataggio atomico incasso (§6.5): movimento di entrata (se money) + SplitPayment nella stessa transazione Room. */
+    @Transaction
+    suspend fun saveReimbursementPayment(
+        reimbursementTransaction: TransactionEntity?,
+        payment: SplitPaymentEntity,
+    ) {
+        if (reimbursementTransaction != null) upsert(reimbursementTransaction)
+        upsert(payment)
+    }
+
+    /** Eliminazione atomica di movimenti, split e incassi (A9, casi 12, 13, 16, 51). */
+    @Transaction
+    suspend fun deleteSplitBundle(
+        deletePaymentIds: List<String> = emptyList(),
+        deleteSplitIds: List<String> = emptyList(),
+        deleteTransactionIds: List<String> = emptyList(),
+    ) {
+        if (deletePaymentIds.isNotEmpty()) deletePaymentIds.chunked(500).forEach { deleteSplitPayments(it) }
+        if (deleteSplitIds.isNotEmpty()) deleteSplitIds.chunked(500).forEach { deleteSplits(it) }
+        if (deleteTransactionIds.isNotEmpty()) deleteTransactionIds.chunked(500).forEach { deleteTransactions(it) }
+    }
+
+    /** Eliminazione conto con pulizia atomica di split e incassi collegati (casi 19 & 20). */
+    @Transaction
+    suspend fun deleteAccountWithSplitCleanup(
+        account: AccountEntity,
+        deletePaymentIds: List<String>,
+        deleteSplitIds: List<String>,
+    ) {
+        if (deletePaymentIds.isNotEmpty()) deletePaymentIds.chunked(500).forEach { deleteSplitPayments(it) }
+        if (deleteSplitIds.isNotEmpty()) deleteSplitIds.chunked(500).forEach { deleteSplits(it) }
+        delete(account)
+    }
+
     /** Pulizia al logout (`clearLocalData`): tutto tranne le categorie. */
     @Transaction
     suspend fun clearLocalData() {
+        deleteAllSplitPayments(); deleteAllSplits()
         deleteAllTransactions(); deleteAllRules(); deleteAllBudgets(); deleteAllGoals(); deleteAllAccounts()
     }
 
@@ -112,6 +180,10 @@ interface BucktrailDao {
         upsertTransactions(d.transactions)
         d.budgets.forEach { upsert(it) }
         d.goals.forEach { upsert(it) }
+        // S-80o: vetrina spese divise (rimborsi, split, incassi), dopo i movimenti come nel pull.
+        upsertTransactions(d.splitTransactions)
+        upsertSplits(d.splits)
+        upsertSplitPayments(d.splitPayments)
     }
 
     @Upsert suspend fun upsertBudgets(budgets: List<BudgetEntity>)
@@ -139,8 +211,15 @@ interface BucktrailDao {
         p.transactions.chunked(500).forEach { upsertTransactions(it) }
         p.budgets.chunked(500).forEach { upsertBudgets(it) }
         p.goals.chunked(500).forEach { upsertGoals(it) }
+        // S-80f: spese divise dopo i movimenti. Nessuna FK: orfani ammessi (A10).
+        p.deleteSplitPaymentIds.chunked(500).forEach { deleteSplitPayments(it) }
+        p.deleteSplitIds.chunked(500).forEach { deleteSplits(it) }
+        p.splits.chunked(500).forEach { upsertSplits(it) }
+        p.splitPayments.chunked(500).forEach { upsertSplitPayments(it) }
     }
 
+    @Query("DELETE FROM split_payments") suspend fun deleteAllSplitPayments()
+    @Query("DELETE FROM splits") suspend fun deleteAllSplits()
     @Query("DELETE FROM transactions") suspend fun deleteAllTransactions()
     @Query("DELETE FROM recurring_rules") suspend fun deleteAllRules()
     @Query("DELETE FROM budgets") suspend fun deleteAllBudgets()

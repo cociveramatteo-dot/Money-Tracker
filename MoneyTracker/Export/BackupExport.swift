@@ -80,6 +80,10 @@ nonisolated struct BackupExport: Codable, Equatable, Sendable {
     let recurringRules: [RecurringRuleRecord]
     let budgets: [BudgetRecord]
     let goals: [GoalRecord]
+    /// S-88: spese divise (stesso formato di `SplitExport`, S-80o). Optional → chiavi omesse se non ci sono:
+    /// un backup senza spese divise resta identico byte per byte; `formatVersion` resta 2.
+    let splits: [SplitExport.SplitRecord]?
+    let splitPayments: [SplitExport.PaymentRecord]?
 
     @MainActor
     init(
@@ -89,6 +93,8 @@ nonisolated struct BackupExport: Codable, Equatable, Sendable {
         recurringRules: [RecurringRule],
         budgets: [Budget],
         goals: [Goal],
+        splits: [Split] = [],
+        splitPayments: [SplitPayment] = [],
         exportedAt: Date,
         userEmail: String?,
         currencyCode: String,
@@ -194,6 +200,8 @@ nonisolated struct BackupExport: Codable, Equatable, Sendable {
                 createdAt: $0.createdAt
             )
         }
+        self.splits = SplitExport.splitRecords(splits.map(SplitSnapshotAdapter.snapshot(of:)))
+        self.splitPayments = SplitExport.paymentRecords(splitPayments.map(SplitSnapshotAdapter.snapshot(of:)))
     }
 
     init(
@@ -305,6 +313,8 @@ nonisolated struct BackupExport: Codable, Equatable, Sendable {
                 createdAt: $0.createdAt
             )
         }
+        self.splits = SplitExport.splitRecords(snapshot.splits)
+        self.splitPayments = SplitExport.paymentRecords(snapshot.splitPayments)
     }
 
     static func encodeData(_ backup: BackupExport) throws -> Data {

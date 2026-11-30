@@ -147,6 +147,8 @@ struct SupabaseVaultAccess: VaultAccess {
 struct VaultRemote: SyncRemote {
     nonisolated enum Failure: Error {
         case wrongUser, wrongKind, wrongKey, mismatchedID
+        /// A15: the vault check (`23514`) rejected a split kind because the server lacks script S-80d.
+        case splitKindRejected
     }
 
     let access: any VaultAccess
@@ -198,7 +200,11 @@ struct VaultRemote: SyncRemote {
             let batch = try await Task.detached { [owner, dek] in
                 try Self.encodeRows(slice, owner: owner, kind: kind, keyId: keyId, dek: dek)
             }.value
-            try await access.upsertVault(batch)
+            do {
+                try await access.upsertVault(batch)
+            } catch let error as PostgrestError where error.code == "23514" && table.isSplitTable {
+                throw Failure.splitKindRejected
+            }
         }
     }
 

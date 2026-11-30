@@ -168,19 +168,36 @@ enum SchemaV3: VersionedSchema {
     }
 }
 
+// MARK: - Schema V4 (additive only: Split + SplitPayment)
+
+enum SchemaV4: VersionedSchema {
+    static let versionIdentifier = Schema.Version(4, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [
+            Account.self, Transaction.self, Budget.self, Goal.self, Category.self,
+            RecurringRule.self, Split.self, SplitPayment.self
+        ]
+    }
+}
+
 // MARK: - Migration plan
 
 enum MoneyTrackerMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
     }
 
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4]
     }
 
     private static let migrateV2toV3 = MigrationStage.lightweight(
         fromVersion: SchemaV2.self, toVersion: SchemaV3.self
+    )
+
+    private static let migrateV3toV4 = MigrationStage.lightweight(
+        fromVersion: SchemaV3.self, toVersion: SchemaV4.self
     )
 
     // Buffer temporaneo: `willMigrate` legge i Double dalla SchemaV1 (prima che la

@@ -3,12 +3,18 @@ package com.bucktrail.android.data
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.PrettyJson
 import com.bucktrail.android.domain.PrettyJson.Num
+import com.bucktrail.android.domain.SplitParticipantCodec
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
-/** Export del profilo: build mantiene il formato precedente; buildV2 include tutti i dati esportabili. */
+/**
+ * Export del profilo: build mantiene il formato precedente; buildV2 include tutti i dati esportabili.
+ * S-80o/S-88: `splits` e `splitPayments` (stesso formato di iOS `SplitExport.swift`) solo se non vuoti → file identico
+ * per chi non li usa; nel backup v2 `formatVersion` resta 2.
+ */
 object JsonExport {
-    const val FILE_NAME = "i-miei-dati-moneytracker.json"
+    const val FILE_NAME = "i-miei-dati-bucktrail.json"
 
     private fun iso(millis: Long) = Instant.ofEpochMilli(millis).truncatedTo(ChronoUnit.SECONDS).toString()
     private fun money(cents: Long) = Num(Amounts.fromCents(cents).stripTrailingZeros().toPlainString())
@@ -17,8 +23,10 @@ object JsonExport {
     fun build(
         accounts: List<AccountEntity>, transactions: List<TransactionEntity>, budgets: List<BudgetEntity>, goals: List<GoalEntity>,
         exportedAt: Instant, userEmail: String? = null,
+        splits: List<SplitEntity> = emptyList(), splitPayments: List<SplitPaymentEntity> = emptyList(),
     ): String = serialize(
         accounts, transactions, budgets, goals, emptyList(), emptyList(), exportedAt, userEmail, null, includeV2 = false,
+        splits, splitPayments,
     )
 
     fun buildV2(
@@ -31,8 +39,11 @@ object JsonExport {
         exportedAt: Instant,
         userEmail: String?,
         currencyCode: String,
+        splits: List<SplitEntity> = emptyList(),
+        splitPayments: List<SplitPaymentEntity> = emptyList(),
     ): String = serialize(
         accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2 = true,
+        splits, splitPayments,
     )
 
     /**
@@ -50,8 +61,11 @@ object JsonExport {
         exportedAt: Instant,
         userEmail: String?,
         currencyCode: String,
+        splits: List<SplitEntity> = emptyList(),
+        splitPayments: List<SplitPaymentEntity> = emptyList(),
     ) = serializeTo(
         out, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2 = true,
+        splits, splitPayments,
     )
 
     private fun serialize(
@@ -65,13 +79,15 @@ object JsonExport {
         userEmail: String?,
         currencyCode: String?,
         includeV2: Boolean,
+        splits: List<SplitEntity>,
+        splitPayments: List<SplitPaymentEntity>,
     ): String {
         // Prima si conta la lunghezza, poi si scrive in un buffer della misura esatta: con molti movimenti
         // evita le copie del buffer che cresce (fino a 2-3 volte la memoria del testo finale).
         val counter = CharCounter()
-        serializeTo(counter, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2)
+        serializeTo(counter, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2, splits, splitPayments)
         val out = StringBuilder(counter.count)
-        serializeTo(out, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2)
+        serializeTo(out, accounts, transactions, budgets, goals, categories, recurringRules, exportedAt, userEmail, currencyCode, includeV2, splits, splitPayments)
         return out.toString()
     }
 
@@ -103,6 +119,8 @@ object JsonExport {
         userEmail: String?,
         currencyCode: String?,
         includeV2: Boolean,
+        splits: List<SplitEntity>,
+        splitPayments: List<SplitPaymentEntity>,
     ) {
         val orderedAccounts = if (includeV2) {
             accounts.sortedWith(compareBy<AccountEntity> { it.createdAt }.thenBy { it.id })
@@ -169,6 +187,16 @@ object JsonExport {
                 }
                 fields.dropNull()
             },
+            "splits" to splits.takeIf { it.isNotEmpty() }
+                ?.sortedWith(compareBy<SplitEntity> { it.createdAt }.thenBy { id(it.id) })
+                ?.map { split(it).dropNull() },
+            "splitPayments" to splitPayments.takeIf { it.isNotEmpty() }
+                ?.sortedWith(compareBy<SplitPaymentEntity> { it.date }.thenBy { it.createdAt }.thenBy { id(it.id) })
+                ?.map {
+                    mapOf("id" to id(it.id), "splitId" to id(it.splitId), "participantId" to it.participantId?.let(::id), "kind" to it.kind,
+                        "amount" to decimal(it.amount), "transactionId" to it.transactionId?.let(::id), "date" to iso(it.date),
+                        "createdAt" to iso(it.createdAt)).dropNull()
+                },
         )
         if (includeV2) {
             root["formatVersion"] = Num("2")
@@ -194,5 +222,25 @@ object JsonExport {
             }
         }
         PrettyJson.writeTo(out, root.dropNull())
+    }
+
+    /** Importo decimale esatto come numero JSON (come `Decimal` su iOS); un valore illeggibile resta testo, senza perdita. */
+    private fun decimal(raw: String): Any = raw.trim().toBigDecimalOrNull()?.let { Num(plain(it)) } ?: raw
+    private fun plain(v: BigDecimal) = if (v.signum() == 0) "0" else v.stripTrailingZeros().toPlainString()
+
+    /** Partecipanti leggibili ordinati per `(order, id)`; JSON rotto (split «Da sistemare») → copia esatta in `participantsJSON`. */
+    private fun split(s: SplitEntity): Map<String, Any?> {
+        val decoded = SplitParticipantCodec.decode(s.participantsJson)
+        return mapOf(
+            "id" to id(s.id), "expenseTransactionId" to id(s.expenseTransactionId), "direction" to s.direction,
+            "schemaVersion" to Num("${s.schemaVersion}"), "mode" to s.mode, "includeMe" to s.includeMe,
+            "participants" to decoded?.sortedWith(compareBy({ it.order }, { it.id.toString().uppercase() }))?.map { p ->
+                mapOf("id" to p.id.toString().uppercase(), "name" to p.name, "order" to Num("${p.order}"),
+                    "owed" to p.owed?.let { Num(plain(it)) }, "settledAt" to p.settledAt?.let { iso(it.toEpochMilli()) })
+                    .filterValues { it != null }
+            },
+            "participantsJSON" to if (decoded == null) s.participantsJson else null,
+            "archivedAt" to s.archivedAt?.let(::iso), "ruleId" to s.ruleId?.let(::id), "createdAt" to iso(s.createdAt),
+        )
     }
 }

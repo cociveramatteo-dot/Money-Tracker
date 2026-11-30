@@ -1,13 +1,18 @@
-# CONSEGNA — 2026-11-30 21:36 · capocantiere (Claude Code · Sonnet)
+# CONSEGNA — MoneyTracker
+
+- **Ultimo turno:** impresa (Copilot · Fusion) · **2026-11-29 16:01** · ramo `feature-split`
+- **Task:** S-80h1 · correzioni collaudo consumatori Android
 
 ## Fatto
-- S-85: `.cantiere/strumenti/controlli.py` ignora i `broken-*.json` di test import (5ca5f8a, chiuso da Matteo senza collaudo).
-- S-87: testi visibili iOS «MoneyTracker» → «Bucktrail» (splash, login, blocco, Face ID, impostazioni, PDF, nome backup `i-miei-dati-bucktrail.json`, notifica resoconto mensile). main 6757bab, feature-import 3a6cc51, feature-split 2df9491, MoneyTrackerTests verdi su import e split. Identificativi tecnici invariati.
-- SC-11: schermate `dettaglio-credito.png` e `importa-dati.png` (Drive 02_RISORSE/lavorate/screenshot-app-iphone) approvate; nel sito come WebP (260741f). Sito S-84+SC-11 su main e feature-import. Ok pubblicazione di Matteo.
-- Cartelle clonate: tutte rimosse.
+- Aggiunto `SplitConsumers.habits` in Kotlin, senza modificare `RecurringSeriesDetector`: esclude rimborsi puri e ricalcola importi aggregati con `SplitIndex.statsAmount`.
+- Cablate Abitudini e dettaglio serie in `RecurrenceScreens.kt`; il calcolo Compose si invalida anche al cambiare di `data.splitIndex`.
+- `Statistics.categories` esclude categorie split con importo `<= 0`.
+- Creato `SplitHabitsConsumersTest.kt` (nessun test esistente modificato): copertura senza split, split con rimborso puro, golden I5 sulla demo e `Statistics.fixedTotals`.
 
-## Aperto
-- Matteo carica `SOCIAL/landing` su Cloudflare Pages (PER-MATTEO) → poi verificare bucktrailapp.com IT/EN.
-- S-87t (PIANO): traduzioni mancanti Face ID / «Sblocca Bucktrail…» / notifica resoconto.
-- `.shot--todo` in `SOCIAL/landing/style.css` non più usata (pulizia).
-- Schema Xcode modificato da Xcode (TestPlan default) non committato: innocuo.
+## Verifiche
+- `cd 03_CODICE/bucktrail-android && ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleDebug lintDebug testDebugUnitTest`: **BUILD SUCCESSFUL**.
+- `git diff --check` pulito. KAPT stampa warning preesistenti sugli option non riconosciuti (`room.internal.schemaInput`, `room.internal.schemaOutput`, `kapt.kotlin.generated`).
+
+## Aperto / Prossimo
+- S-80h1 `[~]`, da collaudare.
+- Riprendere S-80i iOS su `feature-split`; i file Android di S-80h1 vanno nel commit separato già previsto.

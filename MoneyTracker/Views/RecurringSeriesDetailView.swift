@@ -11,14 +11,25 @@ struct RecurringSeriesDetailView: View {
     let seriesID: String
 
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var all: [Transaction]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @AppStorage("hideBalance") private var hideBalance: Bool = false
+    @AppStorage("currencyCode") private var currencyCode: String = "EUR"
 
     @State private var editing: Transaction? = nil
+    @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
+    @State private var splitIndexCache = SplitIndexCache()
 
     private var series: RecurringSeries? {
-        RecurringSeriesDetector.detect(from: all).first { $0.id == seriesID }
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: all,
+            currencyCode: currencyCode
+        )
+        return SplitConsumers.habits(from: all, splitIndex: splitIndex).first { $0.id == seriesID }
     }
 
     var body: some View {
@@ -38,8 +49,14 @@ struct RecurringSeriesDetailView: View {
                                 .listRowBackground(DS.paper)
                                 .listRowSeparator(.hidden)
                         }
+                        let rowLookup = SplitDeletion.makeRowLookup(
+                            splits: splits,
+                            payments: splitPayments,
+                            transactions: all
+                        )
                         Section {
                             ForEach(series.occurrences.sortedForDisplay()) { t in
+                                let needsConfirm = rowLookup.requiresConfirmation(for: t.id)
                                 MovementRow(
                                     name: t.name,
                                     metadata: [NSLocalizedString(t.category, comment: ""), t.account?.name ?? "", t.date.dayMonthFormatted]
@@ -56,13 +73,14 @@ struct RecurringSeriesDetailView: View {
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) {
+                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
+                                    Button(role: needsConfirm ? nil : .destructive) {
                                         haptic(.medium)
                                         deleteTransaction(t)
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
+                                    .tint(.red)
                                 }
                             }
                         } header: {
@@ -97,11 +115,25 @@ struct RecurringSeriesDetailView: View {
                 }
             }
             .sheet(item: $editing) { AddTransactionView(editing: $0) }
+            .splitDeletionDialogs(
+                pending: $pendingSplitDeletion,
+                splits: splits,
+                payments: splitPayments,
+                transactions: all,
+                hideBalance: hideBalance
+            )
         }
     }
 
     private func deleteTransaction(_ t: Transaction) {
-        context.delete(t)
-        context.safeSave()
+        SplitDeletion.requestOrDeleteTransaction(
+            t,
+            splits: splits,
+            payments: splitPayments,
+            transactions: all,
+            currencyCode: currencyCode,
+            context: context,
+            pendingConfirmation: $pendingSplitDeletion
+        )
     }
 }

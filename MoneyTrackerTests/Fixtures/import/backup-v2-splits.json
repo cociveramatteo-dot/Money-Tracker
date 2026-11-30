@@ -1,0 +1,250 @@
+{
+  "accounts" : [
+    {
+      "colorHex" : "1A2B3C",
+      "createdAt" : "2026-01-02T03:04:05Z",
+      "id" : "A0000000-0000-4000-8000-000000000001",
+      "initialBalance" : 1000,
+      "isArchived" : false,
+      "isExcludedFromTotal" : false,
+      "name" : "Conto",
+      "sortOrder" : 0,
+      "type" : "Conto Bancario"
+    },
+    {
+      "colorHex" : "1A2B3C",
+      "createdAt" : "2026-01-02T03:04:05Z",
+      "id" : "A0000000-0000-4000-8000-000000000002",
+      "initialBalance" : 1000,
+      "isArchived" : false,
+      "isExcludedFromTotal" : false,
+      "name" : "Contanti",
+      "sortOrder" : 1,
+      "type" : "Contanti"
+    }
+  ],
+  "app" : "Bucktrail",
+  "budgets" : [],
+  "categories" : [],
+  "currencyCode" : "EUR",
+  "exportedAt" : "2026-11-30T10:00:00Z",
+  "formatVersion" : 2,
+  "goals" : [],
+  "platform" : "ios",
+  "recurringRules" : [],
+  "splitPayments" : [
+    {
+      "amount" : 33.33,
+      "createdAt" : "2026-11-13T09:00:00Z",
+      "date" : "2026-11-13T09:00:00Z",
+      "id" : "CA000000-0000-4000-8000-000000000001",
+      "kind" : "money",
+      "participantId" : "BA000000-0000-4000-8000-000000000001",
+      "splitId" : "5A000000-0000-4000-8000-000000000001",
+      "transactionId" : "D0000000-0000-4000-8000-000000000001"
+    },
+    {
+      "amount" : 0.01,
+      "createdAt" : "2026-11-13T10:00:00Z",
+      "date" : "2026-11-13T10:00:00Z",
+      "id" : "CA000000-0000-4000-8000-000000000002",
+      "kind" : "offset",
+      "participantId" : "BA000000-0000-4000-8000-000000000002",
+      "splitId" : "5A000000-0000-4000-8000-000000000001"
+    },
+    {
+      "amount" : 0.01,
+      "createdAt" : "2026-11-14T09:00:00Z",
+      "date" : "2026-11-14T09:00:00Z",
+      "id" : "CA000000-0000-4000-8000-000000000003",
+      "kind" : "money",
+      "splitId" : "5A000000-0000-4000-8000-000000000001",
+      "transactionId" : "D0000000-0000-4000-8000-000000000002"
+    }
+  ],
+  "splits" : [
+    {
+      "createdAt" : "2026-11-09T19:05:00Z",
+      "direction" : "credit",
+      "expenseTransactionId" : "E0000000-0000-4000-8000-000000000001",
+      "id" : "5A000000-0000-4000-8000-000000000001",
+      "includeMe" : true,
+      "mode" : "equal",
+      "participants" : [
+        {
+          "id" : "BA000000-0000-4000-8000-000000000001",
+          "name" : "Marco",
+          "order" : 0
+        },
+        {
+          "id" : "BA000000-0000-4000-8000-000000000002",
+          "name" : "Anna",
+          "order" : 1
+        }
+      ],
+      "schemaVersion" : 1
+    },
+    {
+      "createdAt" : "2026-11-10T08:05:00Z",
+      "direction" : "credit",
+      "expenseTransactionId" : "E0000000-0000-4000-8000-000000000002",
+      "id" : "5A000000-0000-4000-8000-000000000002",
+      "includeMe" : true,
+      "mode" : "custom",
+      "participants" : [
+        {
+          "id" : "BA000000-0000-4000-8000-000000000003",
+          "name" : "Luca",
+          "order" : 0,
+          "owed" : 25,
+          "settledAt" : "2026-11-20T10:00:00Z"
+        }
+      ],
+      "schemaVersion" : 1
+    },
+    {
+      "archivedAt" : "2026-11-25T10:00:00Z",
+      "createdAt" : "2026-11-11T12:05:00Z",
+      "direction" : "credit",
+      "expenseTransactionId" : "E0000000-0000-4000-8000-000000000003",
+      "id" : "5A000000-0000-4000-8000-000000000003",
+      "includeMe" : true,
+      "mode" : "equal",
+      "participants" : [
+        {
+          "id" : "BA000000-0000-4000-8000-000000000004",
+          "name" : "Sara",
+          "order" : 0
+        }
+      ],
+      "schemaVersion" : 1
+    },
+    {
+      "createdAt" : "2026-11-12T20:05:00Z",
+      "direction" : "credit",
+      "expenseTransactionId" : "E0000000-0000-4000-8000-000000000004",
+      "id" : "5A000000-0000-4000-8000-000000000004",
+      "includeMe" : true,
+      "mode" : "equal",
+      "participantsJSON" : "{rotto",
+      "schemaVersion" : 1
+    }
+  ],
+  "transactions" : [
+    {
+      "accountId" : "A0000000-0000-4000-8000-000000000001",
+      "accountName" : "Conto",
+      "amount" : 100,
+      "category" : "Svago",
+      "categoryIcon" : "gamecontroller.fill",
+      "createdAt" : "2026-11-09T19:00:00Z",
+      "date" : "2026-11-09T19:00:00Z",
+      "id" : "E0000000-0000-4000-8000-000000000001",
+      "isDone" : true,
+      "isFixed" : false,
+      "isTransfer" : false,
+      "name" : "Cena",
+      "notes" : "",
+      "recurringFrequency" : "",
+      "templateId" : "",
+      "transferGroupId" : "",
+      "type" : "Uscita"
+    },
+    {
+      "accountId" : "A0000000-0000-4000-8000-000000000002",
+      "accountName" : "Contanti",
+      "amount" : 50,
+      "category" : "Trasporti",
+      "categoryIcon" : "car.fill",
+      "createdAt" : "2026-11-10T08:00:00Z",
+      "date" : "2026-11-10T08:00:00Z",
+      "id" : "E0000000-0000-4000-8000-000000000002",
+      "isDone" : true,
+      "isFixed" : false,
+      "isTransfer" : false,
+      "name" : "Benzina",
+      "notes" : "",
+      "recurringFrequency" : "",
+      "templateId" : "",
+      "transferGroupId" : "",
+      "type" : "Uscita"
+    },
+    {
+      "accountId" : "A0000000-0000-4000-8000-000000000001",
+      "accountName" : "Conto",
+      "amount" : 30,
+      "category" : "Regali",
+      "categoryIcon" : "gift.fill",
+      "createdAt" : "2026-11-11T12:00:00Z",
+      "date" : "2026-11-11T12:00:00Z",
+      "id" : "E0000000-0000-4000-8000-000000000003",
+      "isDone" : true,
+      "isFixed" : false,
+      "isTransfer" : false,
+      "name" : "Regalo",
+      "notes" : "",
+      "recurringFrequency" : "",
+      "templateId" : "",
+      "transferGroupId" : "",
+      "type" : "Uscita"
+    },
+    {
+      "accountId" : "A0000000-0000-4000-8000-000000000001",
+      "accountName" : "Conto",
+      "amount" : 20,
+      "category" : "Svago",
+      "categoryIcon" : "gamecontroller.fill",
+      "createdAt" : "2026-11-12T20:00:00Z",
+      "date" : "2026-11-12T20:00:00Z",
+      "id" : "E0000000-0000-4000-8000-000000000004",
+      "isDone" : true,
+      "isFixed" : false,
+      "isTransfer" : false,
+      "name" : "Pizza",
+      "notes" : "",
+      "recurringFrequency" : "",
+      "templateId" : "",
+      "transferGroupId" : "",
+      "type" : "Uscita"
+    },
+    {
+      "accountId" : "A0000000-0000-4000-8000-000000000001",
+      "accountName" : "Conto",
+      "amount" : 33.33,
+      "category" : "Altro",
+      "categoryIcon" : "tray.fill",
+      "createdAt" : "2026-11-13T09:00:00Z",
+      "date" : "2026-11-13T09:00:00Z",
+      "id" : "D0000000-0000-4000-8000-000000000001",
+      "isDone" : true,
+      "isFixed" : false,
+      "isTransfer" : false,
+      "name" : "Rimborso Marco",
+      "notes" : "",
+      "recurringFrequency" : "",
+      "templateId" : "",
+      "transferGroupId" : "",
+      "type" : "Entrata"
+    },
+    {
+      "accountId" : "A0000000-0000-4000-8000-000000000002",
+      "accountName" : "Contanti",
+      "amount" : 0.01,
+      "category" : "Altro",
+      "categoryIcon" : "tray.fill",
+      "createdAt" : "2026-11-14T09:00:00Z",
+      "date" : "2026-11-14T09:00:00Z",
+      "id" : "D0000000-0000-4000-8000-000000000002",
+      "isDone" : true,
+      "isFixed" : false,
+      "isTransfer" : false,
+      "name" : "Rimborso altri",
+      "notes" : "",
+      "recurringFrequency" : "",
+      "templateId" : "",
+      "transferGroupId" : "",
+      "type" : "Entrata"
+    }
+  ],
+  "userEmail" : "backup@example.test"
+}

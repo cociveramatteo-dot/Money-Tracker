@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GENERATO da scripts/ios-strings-to-android.py: non modificare a mano -->
 <resources>
     <string name="s_2f_per_salvato">%1$.2f（%2$s）— 保存されました！</string>
     <string name="lld_movimenti_pianificati">予定の取引 %d件</string>
@@ -588,6 +587,189 @@
     <string name="abitudini_vuoto" formatted="false">3か月以上にわたり3回以上繰り返された取引がここに表示されます。</string>
     <string name="nessuna_serie_programmata_mese" formatted="false">今月の予定シリーズはありません。</string>
     <string name="da_confermare" formatted="false">確認待ち</string>
+    <string name="da_recuperare">+%s 回収予定</string>
+    <string name="di_cui_da_recuperare">うち %s 回収予定</string>
+    <string name="crediti_da_recuperare" formatted="false">回収予定の金額</string>
+    <string name="includi_nelle_previsioni" formatted="false">見込みに含める</string>
+    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">未回収の金額を予想残高と「純残高」に加えます</string>
+    <!-- S-80o: export e demo delle spese divise -->
+    <string name="csv_split_role" formatted="false">割り勘</string>
+    <string name="csv_personal_share" formatted="false">自分の負担額</string>
+    <string name="csv_split_role_expense" formatted="false">割り勘の支出</string>
+    <string name="csv_split_role_reimbursement" formatted="false">返金</string>
+    <string name="demo_person_marco" formatted="false">健太</string>
+    <string name="demo_person_anna" formatted="false">美咲</string>
+    <string name="demo_person_luca" formatted="false">翔太</string>
+    <string name="demo_tx_rimborso_cena" formatted="false">食事代の返金</string>
+    <string name="demo_tx_rimborso_regalo" formatted="false">プレゼント代の返金</string>
+    <!-- S-80n: UI spese divise e crediti da recuperare -->
+    <string name="split_form_type" formatted="false">種類</string>
+    <string name="split_type_normal" formatted="false">通常</string>
+    <string name="split_type_recurring" formatted="false">定期</string>
+    <string name="split_type_split" formatted="false">割り勘</string>
+    <string name="split_locked_type_explanation" formatted="false">返金を記録済みのため割り勘のままです。解除するには下の項目を選んでください。</string>
+    <string name="split_recurring_not_supported" formatted="false">定期支出は割り勘にできません。</string>
+    <string name="split_summary_receivable" formatted="false">未回収</string>
+    <string name="split_summary_exceeds" formatted="false">負担額が支出を超えています</string>
+    <string name="split_summary_effective" formatted="false">自分の実質負担額</string>
+    <string name="split_summary_expense_total" formatted="false">支出合計</string>
+    <string name="split_already_received">受取済み %s</string>
+    <string name="split_include_me" formatted="false">自分を含める</string>
+    <string name="split_user_remainder">端数%sは自分の負担に含まれます</string>
+    <string name="split_user_not_included" formatted="false">自分の負担分はありません</string>
+    <string name="split_user_share_auto" formatted="false">自分の負担額は自動で更新されます</string>
+    <string name="split_people" formatted="false">人数</string>
+    <string name="split_per_person" formatted="false">一人あたり</string>
+    <string name="split_custom_shares" formatted="false">個別の負担額</string>
+    <string name="split_customized_for_person" formatted="false">参加者ごとに変更済み</string>
+    <string name="split_customized_badge" formatted="false">個別設定</string>
+    <string name="split_custom_summary">他の人の合計 %1$s・自分 %2$s</string>
+    <string name="split_equal_parts" formatted="false">均等に分ける</string>
+    <string name="split_recent_names" formatted="false">最近使った名前：</string>
+    <string name="split_person_placeholder">%d人目</string>
+    <string name="split_person_avatar">P%d</string>
+    <string name="split_error_invalid_quote_detail">%sの負担額が無効です（0以上の有効な金額を入力してください）。</string>
+    <string name="split_error_sum_exceeds_detail">負担額の合計が支出額を%1$s超過しています（%2$s / %3$s）。</string>
+    <string name="split_save" formatted="false">保存</string>
+    <string name="split_save_transaction" formatted="false">取引を保存</string>
+    <string name="split_update_transaction" formatted="false">更新</string>
+    <string name="split_duplicate_names" formatted="false">同じ名前の人がいます。人別の集計では金額を合算します。</string>
+    <string name="split_error_invalid_quote" formatted="false">負担額が無効です</string>
+    <string name="split_error_missing_expense" formatted="false">支出額を入力してください</string>
+    <string name="split_error_min_people" formatted="false">2人以上必要です</string>
+    <string name="split_error_sum_exceeds" formatted="false">負担額の合計が支出額を超えています</string>
+    <string name="split_excess_warning">超過分 %s は収入として扱われます</string>
+    <string name="split_remove_division" formatted="false">割り勘を解除</string>
+    <string name="split_remove_participant_received">%1$sはすでに%2$s支払い済みです。先に返金を削除してください。</string>
+    <string name="split_save_blocked">保存できません：%s</string>
+    <string name="split_remove_confirmation" formatted="false">割り勘を解除しますか？</string>
+    <string name="split_remove_confirmation_message" formatted="false">返金を通常の収入として残すか、割り勘と一緒に削除できます。</string>
+    <string name="split_keep_reimbursements" formatted="false">返金を通常の収入として残す</string>
+    <string name="split_delete_reimbursements" formatted="false">返金も削除</string>
+    <string name="split_row_your_share">自分の負担 %s</string>
+    <string name="split_received_of">%1$s / %2$s 受取済み</string>
+    <string name="split_of_total">/ %s</string>
+    <string name="split_row_excess">超過 %s</string>
+    <string name="split_person_to_settle">%s 未精算</string>
+    <string name="split_status_open" formatted="false">未精算</string>
+    <string name="split_detail_total_expense" formatted="false">合計支出</string>
+    <string name="split_detail_your_share" formatted="false">自分の負担</string>
+    <string name="split_detail_people_header">参加者 (%d)</string>
+    <string name="split_detail_payments_header">受取履歴 (%d)</string>
+    <string name="split_detail_swipe_delete" formatted="false">スワイプして削除</string>
+    <string name="split_detail_no_payments" formatted="false">まだ受取記録はありません。</string>
+    <string name="split_person_owed_received">負担 %1$s・受取 %2$s</string>
+    <string name="split_payment_income_row" formatted="false">収入取引</string>
+    <string name="split_payment_ignored_note" formatted="false">取引が無効または見つからないため集計対象外です。</string>
+    <string name="split_payment_excess_badge">超過 +%s（収入）</string>
+    <string name="split_future_readonly_title" formatted="false">読み取り専用の割り勘</string>
+    <string name="split_future_readonly_message" formatted="false">この割り勘は新しい形式のため、このバージョンでは編集できません。</string>
+    <string name="split_duplicate_message" formatted="false">この支出に重複した割り勘があります（同期競合）。</string>
+    <string name="split_invalid_message" formatted="false">この割り勘は無効のため集計から除外されています。編集して修正してください。</string>
+    <string name="split_share_single_reminder">%1$sさん、%3$sの「%2$s」について残額%4$sのお支払いをお願いします！</string>
+    <string name="split_payment_context_subtitle">%1$s・%2$s（%3$d人で割り勘）</string>
+    <string name="split_payment_remaining_badge">残額 %s</string>
+    <string name="split_payment_amount_label" formatted="false">受取額</string>
+    <string name="split_payment_owed_hint">負担額 %s</string>
+    <string name="split_offset_exceeds_remaining">相殺額は残額（%s）を超えることはできません。</string>
+    <string name="split_payment_excess_warning">%1$sさんの残額は%2$sです。超過分の%3$sは統計上収入として計上されます。</string>
+    <string name="split_payment_account_label" formatted="false">入金先口座</string>
+    <string name="split_payment_date_title" formatted="false">受取日</string>
+    <string name="split_payment_date_subtitle" formatted="false">本日以前のみ指定可能</string>
+    <string name="split_payment_offset_subtitle" formatted="false">口座に入金取引を作らず残高を減らします</string>
+    <string name="split_payment_cta_with_amount">受取を記録・+%s</string>
+    <string name="split_reimbursement_title_format">返金・%1$s・%2$s</string>
+    <string name="split_delete_expense_title" formatted="false">割り勘支出を削除しますか？</string>
+    <string name="split_delete_expense_message" formatted="false">この支出にはすでに返金が記録されています。関連する収入取引の扱いを選んでください。</string>
+    <string name="split_delete_reimbursement_title" formatted="false">返金を削除しますか？</string>
+    <string name="split_delete_reimbursement_message">%1$sさんの「%2$s」に対する返金です。未回収額は%3$sに戻ります。</string>
+    <string name="split_delete_payment_title" formatted="false">この受取を削除しますか？</string>
+    <string name="split_delete_offset_message" formatted="false">相殺が削除され、未回収額が自動的に更新されます。</string>
+    <string name="split_delete_money_payment_message" formatted="false">この受取と口座上の関連収入取引の両方が削除されます。</string>
+    <string name="split_account_delete_impact">%1$sと%2$sが含まれています。</string>
+    <string name="split_reimbursement_linked_to">「%s」に紐づく返金</string>
+    <string name="split_unlink_reimbursement" formatted="false">連携解除</string>
+    <string name="split_reminder_setting_subtitle" formatted="false">選んだ期間を過ぎても未回収の立替ごとに通知します</string>
+    <string name="split_reminder_title" formatted="false">未回収の立替</string>
+    <string name="split_reminder_body">「%1$s」：まだ%2$sが未回収です。リマインドを送りますか？</string>
+    <string name="split_reminder_body_hidden">「%s」：まだ未回収の立替があります。</string>
+    <string name="split_share_multi_reminder">%1$sさん、立替の残りが%2$sあります：\n%3$s\nよろしくお願いします！</string>
+    <string name="split_share_multi_line">・%1$s（%2$s）：%3$s</string>
+    <string name="split_people_empty_title" formatted="false">未回収の立替はありません</string>
+    <string name="split_people_empty_subtitle" formatted="false">支出を割り勘にすると、ここに誰がいくら未払いか表示されます。</string>
+    <string name="split_people_grouped_header" formatted="false">名前ごと</string>
+    <string name="split_people_unnamed_header" formatted="false">名前なし（支出ごと）</string>
+    <string name="split_people_total_title" formatted="false">未回収の合計</string>
+    <string name="split_people_preview_label" formatted="false">リマインダーのプレビュー：</string>
+    <string name="split_people_item_subtitle">%1$s・支出 %2$s</string>
+    <string name="split_filter_empty_open" formatted="false">未回収の立替はありません</string>
+    <string name="split_filter_empty_settled" formatted="false">精算済みの立替はありません</string>
+    <string name="split_filter_empty_archived" formatted="false">アーカイブ済みの立替はありません</string>
+    <string name="split_filter_empty_subtitle" formatted="false">他の人と割り勘にした支出がここに表示されます。</string>
+    <string name="split_mark_error_title" formatted="false">支出を割り勘にできません</string>
+    <string name="split_mark_error_message" formatted="false">この支出はすでに割り勘済みか、保存できませんでした。もう一度お試しください。</string>
+    <string name="split_to_recover" formatted="false">回収予定</string>
+    <string name="split_detail_title" formatted="false">立替の詳細</string>
+    <string name="split_needs_fixing" formatted="false">要確認</string>
+    <string name="split_settled" formatted="false">精算済み</string>
+    <string name="split_archived" formatted="false">アーカイブ済み</string>
+    <string name="split_record_payment" formatted="false">受取を記録</string>
+    <string name="split_reminder" formatted="false">リマインダー</string>
+    <string name="split_mark_settled" formatted="false">精算済みにする</string>
+    <string name="split_reopen" formatted="false">再開</string>
+    <string name="split_fix" formatted="false">修正する</string>
+    <string name="split_other_payments" formatted="false">その他の受取</string>
+    <string name="split_received_more_than_owed" formatted="false">負担額より多く受け取りました</string>
+    <string name="split_from_whom" formatted="false">誰から</string>
+    <string name="split_without_money_offset" formatted="false">資金移動なし（相殺）</string>
+    <string name="split_offset" formatted="false">相殺</string>
+    <string name="split_create_cash_account" formatted="false">現金口座を作成</string>
+    <string name="split_delete_duplicate" formatted="false">重複を削除</string>
+    <string name="split_state_open" formatted="false">開いています</string>
+    <string name="split_state_closed" formatted="false">閉じています</string>
+    <string name="split_to_reimburse" formatted="false">立替中</string>
+    <string name="split_mark_for_reimbursement" formatted="false">立替として記録</string>
+    <string name="split_per_person_summary" formatted="false">人別</string>
+    <string name="split_segment_open" formatted="false">未精算</string>
+    <string name="split_segment_settled" formatted="false">精算済み</string>
+    <string name="split_segment_archived" formatted="false">アーカイブ済み</string>
+    <string name="split_open_credits_reminder" formatted="false">未回収の通知</string>
+    <string name="split_off" formatted="false">オフ</string>
+    <string name="split_ok" formatted="false">OK</string>
+    <plurals name="split_open_credits_count">
+        <item quantity="other">%d件の未回収</item>
+    </plurals>
+    <plurals name="split_reminder_days">
+        <item quantity="other">%d日</item>
+    </plurals>
+    <plurals name="split_people_count">
+        <item quantity="other">%d人</item>
+    </plurals>
+    <plurals name="split_open_expenses_count">
+        <item quantity="other">未回収の支出 %d件</item>
+    </plurals>
+    <plurals name="split_people_with_me">
+        <item quantity="other">自分＋%d人</item>
+    </plurals>
+    <plurals name="split_people_without_me">
+        <item quantity="other">%d人</item>
+    </plurals>
+    <plurals name="split_detail_equal_parts">
+        <item quantity="other">均等割り・%d人分</item>
+    </plurals>
+    <plurals name="split_detail_custom_parts">
+        <item quantity="other">個別割り・%d人分</item>
+    </plurals>
+    <plurals name="split_person_owes_count">
+        <item quantity="other">%1$sさんの未払い %2$s（%3$d件の支出）</item>
+    </plurals>
+    <plurals name="split_account_delete_splits_count">
+        <item quantity="other">割り勘支出%d件</item>
+    </plurals>
+    <plurals name="split_account_delete_reimbursements_count">
+        <item quantity="other">返金%d件</item>
+    </plurals>
+    <string name="split_edit_transaction" formatted="false">取引を編集</string>
     <string name="importato" formatted="false">インポート済み</string>
 
     <!-- Import dati · S-71f -->
@@ -684,4 +866,13 @@
     <plurals name="import_undo_modified_tx">
         <item quantity="other">インポートした取引のうち%1$d件が編集されていますが、それらも削除されます。</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">割り勘の支出</string>
+    <string name="import_entity_split_payment">受取</string>
+    <string name="import_count_splits">割り勘の支出</string>
+    <string name="import_count_split_payments">受取</string>
+    <string name="import_warning_splits_skipped">インポートされなかった割り勘の支出：%1$d。支出が存在しないか、すでに割り勘済みか、別の支出に紐づいています。</string>
+    <string name="import_warning_split_payments_skipped">インポートされなかった受取：%1$d。割り勘の支出または返金の取引がありません。</string>
+    <string name="import_warning_splits_removed">削除される割り勘の支出：%1$d。ファイルに含まれていません。</string>
+    <string name="import_undo_splits_removed">削除される割り勘の支出：%1$d。</string>
 </resources>

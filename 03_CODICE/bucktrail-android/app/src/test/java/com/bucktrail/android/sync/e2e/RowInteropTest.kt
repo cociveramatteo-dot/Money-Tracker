@@ -46,7 +46,8 @@ class RowInteropTest {
         assertEquals(owner, fixture.text("user_id"))
         assertEquals(key.joinToString("") { "%02x".format(it) }, fixture.text("key_hex"))
         val cases = fixture["cases"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(VaultKind.entries.map { it.wire }.sorted(), cases.map { it.text("kind")!! }.sorted())
+        // Blocco storico a 5 tabelle; le spese divise hanno `split_rows` (SplitVectorsTest), come E2ERowInteropTests iOS.
+        assertEquals(VaultKind.entries.filterNot { it.isSplit }.map { it.wire }.sorted(), cases.map { it.text("kind")!! }.sorted())
         val backend = FakeVaultSupabase()
         val vault = VaultSupabaseApi(backend, backend, key, owner)
         val nonces = mutableSetOf<String>()
@@ -84,6 +85,8 @@ class RowInteropTest {
         VaultKind.Budget -> SyncMapper.budgetRow(SyncMapper.budget(row), owner)
         VaultKind.Goal -> SyncMapper.goalRow(SyncMapper.goal(row), owner)
         VaultKind.Rule -> SyncMapper.ruleRow(SyncMapper.rule(row), owner)
+        VaultKind.Split -> SyncMapper.splitRow(SyncMapper.split(row), owner)
+        VaultKind.SplitPayment -> SyncMapper.splitPaymentRow(SyncMapper.splitPayment(row), owner)
     }
 
     private fun normalize(row: JsonObject) = JsonObject(row.mapValues { (field, value) ->

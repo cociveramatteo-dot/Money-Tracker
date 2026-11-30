@@ -377,6 +377,48 @@ nonisolated struct ImportJournal: Codable, Equatable, Sendable {
         }
     }
 
+    /// S-88: valori precedenti di una spesa divisa aggiornata da «Aggiungi» (per l'Annulla).
+    nonisolated struct SplitRecord: Codable, Equatable, Sendable {
+        let id: UUID
+        let expenseTransactionId: UUID
+        let direction: String
+        let schemaVersion: Int
+        let mode: String
+        let includeMe: Bool
+        let participantsJSON: String
+        let archivedAt: Date?
+        let ruleId: UUID?
+        let createdAt: Date
+
+        init(_ snapshot: SplitSnapshot) {
+            id = snapshot.id
+            expenseTransactionId = snapshot.expenseTransactionId
+            direction = snapshot.direction
+            schemaVersion = snapshot.schemaVersion
+            mode = snapshot.mode
+            includeMe = snapshot.includeMe
+            participantsJSON = snapshot.participantsJSON
+            archivedAt = snapshot.archivedAt
+            ruleId = snapshot.ruleId
+            createdAt = snapshot.createdAt
+        }
+
+        var snapshot: SplitSnapshot {
+            SplitSnapshot(
+                id: id,
+                expenseTransactionId: expenseTransactionId,
+                direction: direction,
+                schemaVersion: schemaVersion,
+                mode: mode,
+                includeMe: includeMe,
+                participantsJSON: participantsJSON,
+                archivedAt: archivedAt,
+                ruleId: ruleId,
+                createdAt: createdAt
+            )
+        }
+    }
+
     let version: Int
     let id: UUID
     let mode: ImportMode
@@ -401,6 +443,11 @@ nonisolated struct ImportJournal: Codable, Equatable, Sendable {
 
     /// Movimenti creati o aggiornati dall'import nello stato esatto appena scritto (per caso 25).
     let importedTransactions: [TransactionRecord]
+
+    // S-88: campi aggiuntivi opzionali (assenti nei diari scritti prima: si leggono come vuoti).
+    var createdSplitIds: [UUID]? = nil
+    var createdSplitPaymentIds: [UUID]? = nil
+    var previousSplits: [SplitRecord]? = nil
 
     func isExpired(at now: Date) -> Bool {
         now > expiresAt

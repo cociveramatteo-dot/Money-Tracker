@@ -44,6 +44,8 @@ struct SettingsView: View {
     @AppStorage("appLockEnabled")        private var appLockEnabled:       Bool = false
     @AppStorage("showFixedExpensesTotal") private var showFixedExpensesTotal: Bool = true
     @AppStorage("showFixedIncomeTotal")   private var showFixedIncomeTotal:   Bool = true
+    @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
+    @AppStorage(SplitPreferences.reminderDaysKey) private var splitReminderDays: Int = 0
 
     // Letto una volta: cambia solo se l'utente aggiunge/rimuove Face ID o il codice
     // dispositivo mentre l'app è aperta, caso limite non ricontrollato ad ogni render.
@@ -70,6 +72,38 @@ struct SettingsView: View {
     }
 
     // MARK: - Body
+
+    /// Promemoria crediti aperti (S-80 §6.7–6.8, Q3): Spento · 7 · 14 · 30 giorni. Locale, non sincronizzato.
+    private var splitReminderRow: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Promemoria crediti aperti")
+                    .scaledFont(size: 15)
+                    .foregroundStyle(DS.ink)
+                Text("split_reminder_setting_subtitle")
+                    .scaledFont(size: 11)
+                    .foregroundStyle(DS.smoke)
+            }
+            Spacer()
+            Picker("Promemoria crediti aperti", selection: $splitReminderDays) {
+                Text("Spento").tag(0)
+                ForEach(SplitReminderPlanner.allowedDays, id: \.self) { days in
+                    Text(String.localizedStringWithFormat(
+                        NSLocalizedString("split_reminder_days", comment: "N days"), days
+                    ))
+                    .tag(days)
+                }
+            }
+            .pickerStyle(.menu)
+            .tint(DS.ink)
+            .disabled(!notificationsEnabled)
+            .accessibilityIdentifier("picker_splitReminderDays")
+            .onChange(of: splitReminderDays) { _, days in
+                if days > 0 { SystemNotificationManager.shared.requestPermission() }
+            }
+        }
+        .opacity(notificationsEnabled ? 1 : 0.4)
+    }
 
     var body: some View {
         NavigationStack {
@@ -285,6 +319,29 @@ struct SettingsView: View {
                                 .tint(DS.ink)
                                 .labelsHidden()
                         }
+                    }
+
+                    ThinDivider()
+
+                    VStack(alignment: .leading, spacing: DS.Space.l) {
+                        SectionLabel(text: "Crediti da recuperare")
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Includi nelle previsioni")
+                                    .scaledFont(size: 15)
+                                    .foregroundStyle(DS.ink)
+                                Text("Somma i crediti aperti al saldo atteso e a «A conti fatti»")
+                                    .scaledFont(size: 11)
+                                    .foregroundStyle(DS.smoke)
+                            }
+                            Spacer()
+                            Toggle("", isOn: $includeSplitsInForecast)
+                                .tint(DS.ink)
+                                .labelsHidden()
+                                .accessibilityIdentifier("toggle_splitsIncludeInForecast")
+                        }
+                        ThinDivider()
+                        splitReminderRow
                     }
 
                     ThinDivider()
@@ -725,7 +782,21 @@ struct SettingsView: View {
         let h6 = csvEscape(NSLocalizedString("Conto", comment: ""))
         let h7 = csvEscape(NSLocalizedString("Fatto", comment: ""))
         let h8 = csvEscape(NSLocalizedString("Ricorrenza", comment: ""))
-        var csv = "\(h1),\(h2),\(h3),\(h4),\(h5),\(h6),\(h7),\(h8)\n"
+        var csv = "\(h1),\(h2),\(h3),\(h4),\(h5),\(h6),\(h7),\(h8)"
+
+        // S-80o: colonne «Divisione» e «Tua quota» in coda, solo se esiste almeno uno split.
+        let splitIndex = SplitSnapshotAdapter.buildIndex(
+            splits: (try? context.fetch(FetchDescriptor<Split>())) ?? [],
+            payments: (try? context.fetch(FetchDescriptor<SplitPayment>())) ?? [],
+            transactions: allTransactions,
+            currencyCode: savedCurrency
+        )
+        let splitLabels = SplitExport.CSVLabels.localized
+        let withSplitColumns = SplitExport.hasCSVColumns(splitIndex)
+        if withSplitColumns {
+            csv += "," + SplitExport.csvHeaders(splitLabels).map(csvEscape).joined(separator: ",")
+        }
+        csv += "\n"
 
         for t in allTransactions {
             let date   = csvEscape(FormatterCache.csvDate.string(from: t.date))
@@ -736,7 +807,13 @@ struct SettingsView: View {
             let acc    = csvEscape(t.account?.name ?? "")
             let done   = csvEscape(NSLocalizedString(t.isDone ? "Sì" : "No", comment: ""))
             let rec    = csvEscape(t.recurringFrequency)
-            csv += "\(date),\(name),\(amount),\(tipo),\(cat),\(acc),\(done),\(rec)\n"
+            csv += "\(date),\(name),\(amount),\(tipo),\(cat),\(acc),\(done),\(rec)"
+            if withSplitColumns {
+                csv += "," + SplitExport.csvValues(
+                    transactionId: t.id, index: splitIndex, labels: splitLabels
+                ).map(csvEscape).joined(separator: ",")
+            }
+            csv += "\n"
         }
 
         // SEC-03: share in memory — no temp file written to disk
@@ -754,6 +831,8 @@ struct SettingsView: View {
                 recurringRules: try context.fetch(FetchDescriptor<RecurringRule>()),
                 budgets: try context.fetch(FetchDescriptor<Budget>()),
                 goals: try context.fetch(FetchDescriptor<Goal>()),
+                splits: context.supportsSplits ? try context.fetch(FetchDescriptor<Split>()) : [],
+                splitPayments: context.supportsSplits ? try context.fetch(FetchDescriptor<SplitPayment>()) : [],
                 exportedAt: Date(),
                 userEmail: SupabaseManager.shared.userEmail,
                 currencyCode: savedCurrency

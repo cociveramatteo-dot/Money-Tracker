@@ -80,7 +80,7 @@ object OverduePlannedMovements {
         MovementSection.All -> items
         MovementSection.Fixed -> items.filter { it.isFixed }
         MovementSection.Recurring -> items.filter { it.templateId.lowercase() in ruleIds }
-        MovementSection.Transfer -> emptyList()
+        MovementSection.Transfer, MovementSection.ToReimburse -> emptyList()
         MovementSection.Expense -> items.filter { it.type == Amounts.TYPE_EXPENSE }
         MovementSection.Income -> items.filter { it.type == Amounts.TYPE_INCOME }
     }

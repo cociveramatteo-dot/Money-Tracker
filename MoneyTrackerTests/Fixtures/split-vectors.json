@@ -1,0 +1,2339 @@
+{
+  "version": 1,
+  "vectors": [
+    {
+      "id": "V01-cena-80-in-3-equal-aperto",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "53.32",
+            "countedExpense": "26.68",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "26.66",
+                "received": "0",
+                "remaining": "26.66"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "26.66",
+                "received": "0",
+                "remaining": "26.66"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "26.68"
+        }
+      }
+    },
+    {
+      "id": "V02-cena-80-in-3-marco-eccedenza-30",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "30.00",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111112"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "30.00",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "26.66",
+            "totalExcess": "3.34",
+            "openCredit": "26.66",
+            "countedExpense": "26.68",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "26.66",
+                "received": "26.66",
+                "remaining": "0"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "26.66",
+                "received": "0",
+                "remaining": "26.66"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "26.68",
+          "55555555-5555-4555-8555-555555555501": "3.34"
+        }
+      }
+    },
+    {
+      "id": "V03-cena-80-in-3-anna-saldata-a-mano",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "30.00",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111112"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1,\"settledAt\":\"2026-11-29T10:00:00Z\"}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "30.00",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "settled",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "26.66",
+            "totalForgiven": "26.66",
+            "totalExcess": "3.34",
+            "openCredit": "0",
+            "countedExpense": "53.34"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "53.34",
+          "55555555-5555-4555-8555-555555555501": "3.34"
+        }
+      }
+    },
+    {
+      "id": "V04-utente-non-incluso-80-in-3",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": false,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1},{\"id\":\"22222222-2222-4222-8222-222222222203\",\"name\":\"Luca\",\"order\":2}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "80.00",
+            "userShare": "0",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "80.00",
+            "countedExpense": "0",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "26.67",
+                "received": "0",
+                "remaining": "26.67"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "26.67",
+                "received": "0",
+                "remaining": "26.67"
+              },
+              "22222222-2222-4222-8222-222222222203": {
+                "owed": "26.66",
+                "received": "0",
+                "remaining": "26.66"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "0"
+        }
+      }
+    },
+    {
+      "id": "V05-custom-quote-personalizzate",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "custom",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0,\"owed\":\"30.00\"},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1,\"owed\":\"25.00\"}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "55.00",
+            "userShare": "25.00",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "55.00",
+            "countedExpense": "25.00"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "25.00"
+        }
+      }
+    },
+    {
+      "id": "V06-custom-somma-supera-spesa-invalido",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "custom",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0,\"owed\":\"45.00\"},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1,\"owed\":\"40.00\"}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": false,
+            "invalidReason": "invalidOwedSum"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "80.00"
+        }
+      }
+    },
+    {
+      "id": "V07-invitato-dovuto-zero",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "custom",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0,\"owed\":\"40.00\"},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Ospite\",\"order\":1,\"owed\":\"0\"}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "40.00",
+            "userShare": "40.00",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "40.00",
+            "countedExpense": "40.00",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "40.00",
+                "received": "0",
+                "remaining": "40.00"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "0",
+                "received": "0",
+                "remaining": "0"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "40.00"
+        }
+      }
+    },
+    {
+      "id": "V08-spesa-ridotta-dopo-incassi",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "40.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "26.66",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "26.66",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "settled",
+            "totalOwed": "20.00",
+            "userShare": "20.00",
+            "totalReceived": "20.00",
+            "totalExcess": "6.66",
+            "openCredit": "0",
+            "countedExpense": "20.00"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "20.00",
+          "55555555-5555-4555-8555-555555555501": "6.66"
+        }
+      }
+    },
+    {
+      "id": "V09-spesa-aumentata-equal",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "90.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "26.66",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "26.66",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "60.00",
+            "userShare": "30.00",
+            "totalReceived": "26.66",
+            "totalExcess": "0",
+            "openCredit": "33.34",
+            "countedExpense": "30.00",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "30.00",
+                "received": "26.66",
+                "remaining": "3.34"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "30.00",
+                "received": "0",
+                "remaining": "30.00"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "30.00",
+          "55555555-5555-4555-8555-555555555501": "0"
+        }
+      }
+    },
+    {
+      "id": "V10-spesa-aumentata-custom",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "100.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "custom",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0,\"owed\":\"30.00\"},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1,\"owed\":\"25.00\"}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "55.00",
+            "userShare": "45.00",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "55.00",
+            "countedExpense": "45.00"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "45.00"
+        }
+      }
+    },
+    {
+      "id": "V11-compensazione-offset",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "offset",
+          "amount": "26.66",
+          "transactionId": null,
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "26.66",
+            "totalOffsetApplied": "26.66",
+            "totalMoneyEffective": "0",
+            "totalExcess": "0",
+            "openCredit": "26.66",
+            "countedExpense": "26.68"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "26.68"
+        }
+      }
+    },
+    {
+      "id": "V12-compensazione-offset-oltre-dovuto-scartata",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "offset",
+          "amount": "40.00",
+          "transactionId": null,
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "26.66",
+            "totalOffsetApplied": "26.66",
+            "totalMoneyEffective": "0",
+            "totalExcess": "0",
+            "openCredit": "26.66",
+            "countedExpense": "26.68"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "26.68"
+        }
+      }
+    },
+    {
+      "id": "V13-perdono-1-euro-saldato-a-mano",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "40.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "19.00",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0,\"settledAt\":\"2026-11-29T09:00:00Z\"}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "19.00",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "settled",
+            "totalOwed": "20.00",
+            "userShare": "20.00",
+            "totalReceived": "19.00",
+            "totalForgiven": "1.00",
+            "totalExcess": "0",
+            "openCredit": "0",
+            "countedExpense": "21.00"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "21.00",
+          "55555555-5555-4555-8555-555555555501": "0"
+        }
+      }
+    },
+    {
+      "id": "V14-archiviato-retroattivo",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "26.66",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": "2026-11-29T12:00:00Z",
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "26.66",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "archived",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "26.66",
+            "totalExcess": "0",
+            "openCredit": "0",
+            "countedExpense": "53.34"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "53.34",
+          "55555555-5555-4555-8555-555555555501": "0"
+        }
+      }
+    },
+    {
+      "id": "V15-archiviato-con-incasso-via-sync",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "26.66",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555502",
+          "amount": "26.66",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": "2026-11-29T12:00:00Z",
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "26.66",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666602",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222202",
+          "kind": "money",
+          "amount": "26.66",
+          "transactionId": "55555555-5555-4555-8555-555555555502",
+          "date": "2026-11-29T13:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "archived",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "53.32",
+            "totalExcess": "0",
+            "openCredit": "0",
+            "countedExpense": "26.68"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "26.68",
+          "55555555-5555-4555-8555-555555555501": "0",
+          "55555555-5555-4555-8555-555555555502": "0"
+        }
+      }
+    },
+    {
+      "id": "V16-rimborsi-non-validi-ignorati",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "26.66",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": false,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555502",
+          "amount": "26.66",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555503",
+          "amount": "26.66",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": true,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "26.66",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666602",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "26.66",
+          "transactionId": "55555555-5555-4555-8555-555555555502",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666603",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222202",
+          "kind": "money",
+          "amount": "26.66",
+          "transactionId": "55555555-5555-4555-8555-555555555503",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666604",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222202",
+          "kind": "money",
+          "amount": "26.66",
+          "transactionId": "55555555-5555-4555-8555-555555555504",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "53.32",
+            "countedExpense": "26.68"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "26.68",
+          "55555555-5555-4555-8555-555555555501": "26.66",
+          "55555555-5555-4555-8555-555555555502": "26.66",
+          "55555555-5555-4555-8555-555555555503": "26.66"
+        }
+      }
+    },
+    {
+      "id": "V17-jpy-senza-decimali-includi-me",
+      "currencyCode": "JPY",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "1000",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "666",
+            "userShare": "334",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "666",
+            "countedExpense": "334",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "333",
+                "received": "0",
+                "remaining": "333"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "333",
+                "received": "0",
+                "remaining": "333"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "334"
+        }
+      }
+    },
+    {
+      "id": "V18-jpy-senza-decimali-escludi-me",
+      "currencyCode": "JPY",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "1000",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": false,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1},{\"id\":\"22222222-2222-4222-8222-222222222203\",\"name\":\"Luca\",\"order\":2}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "1000",
+            "userShare": "0",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "1000",
+            "countedExpense": "0",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "334",
+                "received": "0",
+                "remaining": "334"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "333",
+                "received": "0",
+                "remaining": "333"
+              },
+              "22222222-2222-4222-8222-222222222203": {
+                "owed": "333",
+                "received": "0",
+                "remaining": "333"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "0"
+        }
+      }
+    },
+    {
+      "id": "V19-kwd-tre-decimali",
+      "currencyCode": "KWD",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "10.000",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "6.666",
+            "userShare": "3.334",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "6.666",
+            "countedExpense": "3.334"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "3.334"
+        }
+      }
+    },
+    {
+      "id": "V20-importi-zero-o-negativi",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "60.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444402",
+          "amount": "0",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "0",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555502",
+          "amount": "-5.00",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333302",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444402",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "0",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666602",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "-5.00",
+          "transactionId": "55555555-5555-4555-8555-555555555502",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666603",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222202",
+          "kind": "offset",
+          "amount": "-10.00",
+          "transactionId": null,
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666604",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222202",
+          "kind": "offset",
+          "amount": "0",
+          "transactionId": null,
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "40.00",
+            "userShare": "20.00",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "40.00",
+            "countedExpense": "20.00"
+          },
+          "33333333-3333-4333-8333-333333333302": {
+            "isValid": false,
+            "invalidReason": "invalidExpenseAmount"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "20.00",
+          "44444444-4444-4444-8444-444444444402": "0"
+        }
+      }
+    },
+    {
+      "id": "V21-importo-limite-un-miliardo",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "1000000000.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444402",
+          "amount": "1000000000.01",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333302",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444402",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "666666666.66",
+            "userShare": "333333333.34",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "666666666.66",
+            "countedExpense": "333333333.34"
+          },
+          "33333333-3333-4333-8333-333333333302": {
+            "isValid": false,
+            "invalidReason": "invalidExpenseAmount"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "333333333.34",
+          "44444444-4444-4444-8444-444444444402": "1000000000.01"
+        }
+      }
+    },
+    {
+      "id": "V22-altri-incassi-persona-rimossa",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "60.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "30.00",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555502",
+          "amount": "15.00",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222299",
+          "kind": "money",
+          "amount": "30.00",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T10:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666602",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": null,
+          "kind": "money",
+          "amount": "15.00",
+          "transactionId": "55555555-5555-4555-8555-555555555502",
+          "date": "2026-11-28T11:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "settled",
+            "totalOwed": "40.00",
+            "userShare": "20.00",
+            "totalReceived": "40.00",
+            "totalExcess": "5.00",
+            "openCredit": "0",
+            "countedExpense": "20.00",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "20.00",
+                "received": "20.00",
+                "remaining": "0"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "20.00",
+                "received": "20.00",
+                "remaining": "0"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "20.00",
+          "55555555-5555-4555-8555-555555555501": "0",
+          "55555555-5555-4555-8555-555555555502": "5.00"
+        }
+      }
+    },
+    {
+      "id": "V23-altri-incassi-salta-saldati-a-mano",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "60.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "25.00",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0,\"settledAt\":\"2026-11-28T09:00:00Z\"},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": null,
+          "kind": "money",
+          "amount": "25.00",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "settled",
+            "totalOwed": "40.00",
+            "userShare": "20.00",
+            "totalReceived": "20.00",
+            "totalForgiven": "20.00",
+            "totalExcess": "5.00",
+            "openCredit": "0",
+            "countedExpense": "40.00",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "20.00",
+                "received": "0",
+                "remaining": "0"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "20.00",
+                "received": "20.00",
+                "remaining": "0"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "40.00",
+          "55555555-5555-4555-8555-555555555501": "5.00"
+        }
+      }
+    },
+    {
+      "id": "V24-incassi-paralleli-offline",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "20.00",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555502",
+          "amount": "20.00",
+          "type": "Entrata",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666602",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "20.00",
+          "transactionId": "55555555-5555-4555-8555-555555555502",
+          "date": "2026-11-29T10:00:00Z",
+          "createdAt": "2026-11-29T10:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "20.00",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T10:00:00Z",
+          "createdAt": "2026-11-28T10:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "26.66",
+            "totalExcess": "13.34",
+            "openCredit": "26.66",
+            "countedExpense": "26.68"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "26.68",
+          "55555555-5555-4555-8555-555555555501": "0",
+          "55555555-5555-4555-8555-555555555502": "13.34"
+        }
+      }
+    },
+    {
+      "id": "V25-split-futuro-sola-lettura",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444402",
+          "amount": "50.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 2,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333302",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444402",
+          "direction": "debt",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": false,
+            "invalidReason": "unsupportedFutureVersion"
+          },
+          "33333333-3333-4333-8333-333333333302": {
+            "isValid": false,
+            "invalidReason": "unsupportedFutureVersion"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "80.00",
+          "44444444-4444-4444-8444-444444444402": "50.00"
+        }
+      }
+    },
+    {
+      "id": "V26-due-split-stessa-spesa-vince-piu-vecchio",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333302",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-29T10:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T10:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "53.32",
+            "countedExpense": "26.68"
+          },
+          "33333333-3333-4333-8333-333333333302": {
+            "isValid": false,
+            "invalidReason": "duplicateSplitForExpense"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "26.68"
+        }
+      }
+    },
+    {
+      "id": "V27-json-rotto-ricorrente-trasferimento",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444402",
+          "amount": "50.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "mensile",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444403",
+          "amount": "100.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": true,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "{broken json",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333302",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444402",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333303",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444403",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": false,
+            "invalidReason": "malformedParticipants"
+          },
+          "33333333-3333-4333-8333-333333333302": {
+            "isValid": false,
+            "invalidReason": "ineligibleExpense"
+          },
+          "33333333-3333-4333-8333-333333333303": {
+            "isValid": false,
+            "invalidReason": "ineligibleExpense"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "80.00",
+          "44444444-4444-4444-8444-444444444402": "50.00",
+          "44444444-4444-4444-8444-444444444403": "100.00"
+        }
+      }
+    },
+    {
+      "id": "V28-previsione-conti-e-pianificate",
+      "currencyCode": "EUR",
+      "projectionDay": "2026-11-29T00:00:00Z",
+      "includedAccountIds": [
+        "11111111-1111-4111-8111-111111111111",
+        "11111111-1111-4111-8111-111111111112"
+      ],
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "80.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444402",
+          "amount": "40.00",
+          "type": "Uscita",
+          "date": "2026-11-30T12:00:00Z",
+          "isDone": false,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444403",
+          "amount": "60.00",
+          "type": "Uscita",
+          "date": "2026-12-05T12:00:00Z",
+          "isDone": false,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444404",
+          "amount": "100.00",
+          "type": "Uscita",
+          "date": "2026-11-20T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111113"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333302",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444402",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333303",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444403",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222203\",\"name\":\"Luca\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333304",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444404",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "openCredits": "73.32",
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "53.32",
+            "userShare": "26.68",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "53.32",
+            "countedExpense": "26.68"
+          },
+          "33333333-3333-4333-8333-333333333302": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "20.00",
+            "userShare": "20.00",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "20.00",
+            "countedExpense": "20.00"
+          },
+          "33333333-3333-4333-8333-333333333303": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "30.00",
+            "userShare": "30.00",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "30.00",
+            "countedExpense": "30.00"
+          },
+          "33333333-3333-4333-8333-333333333304": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "50.00",
+            "userShare": "50.00",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "50.00",
+            "countedExpense": "50.00"
+          }
+        }
+      }
+    },
+    {
+      "id": "V29-entrata-condivisa-tra-due-split-contata-una-volta",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "40.00",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "44444444-4444-4444-8444-444444444402",
+          "amount": "60.00",
+          "type": "Uscita",
+          "date": "2026-11-28T13:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "id": "55555555-5555-4555-8555-555555555501",
+          "amount": "25.00",
+          "type": "Entrata",
+          "date": "2026-11-28T15:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333302",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444402",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T13:00:00Z"
+        },
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": true,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [
+        {
+          "id": "66666666-6666-4666-8666-666666666602",
+          "splitId": "33333333-3333-4333-8333-333333333302",
+          "participantId": "22222222-2222-4222-8222-222222222202",
+          "kind": "money",
+          "amount": "25.00",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T14:00:00Z",
+          "createdAt": "2026-11-28T14:00:00Z"
+        },
+        {
+          "id": "66666666-6666-4666-8666-666666666601",
+          "splitId": "33333333-3333-4333-8333-333333333301",
+          "participantId": "22222222-2222-4222-8222-222222222201",
+          "kind": "money",
+          "amount": "25.00",
+          "transactionId": "55555555-5555-4555-8555-555555555501",
+          "date": "2026-11-28T15:00:00Z",
+          "createdAt": "2026-11-28T15:00:00Z"
+        }
+      ],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "settled",
+            "totalOwed": "20.00",
+            "userShare": "20.00",
+            "totalReceived": "20.00",
+            "totalMoneyEffective": "25.00",
+            "totalExcess": "5.00",
+            "openCredit": "0",
+            "countedExpense": "20.00"
+          },
+          "33333333-3333-4333-8333-333333333302": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "30.00",
+            "userShare": "30.00",
+            "totalReceived": "0",
+            "totalMoneyEffective": "0",
+            "totalExcess": "0",
+            "openCredit": "30.00",
+            "countedExpense": "30.00"
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "20.00",
+          "44444444-4444-4444-8444-444444444402": "30.00",
+          "55555555-5555-4555-8555-555555555501": "5.00"
+        }
+      }
+    },
+    {
+      "id": "V30-resto-sotto-unita-utente-escluso",
+      "currencyCode": "EUR",
+      "transactions": [
+        {
+          "id": "44444444-4444-4444-8444-444444444401",
+          "amount": "10.015",
+          "type": "Uscita",
+          "date": "2026-11-28T12:00:00Z",
+          "isDone": true,
+          "isTransfer": false,
+          "templateId": "",
+          "recurringFrequency": "",
+          "accountId": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "splits": [
+        {
+          "id": "33333333-3333-4333-8333-333333333301",
+          "expenseTransactionId": "44444444-4444-4444-8444-444444444401",
+          "direction": "credit",
+          "schemaVersion": 1,
+          "mode": "equal",
+          "includeMe": false,
+          "participantsJSON": "[{\"id\":\"22222222-2222-4222-8222-222222222201\",\"name\":\"Marco\",\"order\":0},{\"id\":\"22222222-2222-4222-8222-222222222202\",\"name\":\"Anna\",\"order\":1}]",
+          "archivedAt": null,
+          "createdAt": "2026-11-28T12:00:00Z"
+        }
+      ],
+      "payments": [],
+      "expected": {
+        "splits": {
+          "33333333-3333-4333-8333-333333333301": {
+            "isValid": true,
+            "status": "open",
+            "totalOwed": "10.01",
+            "userShare": "0.005",
+            "totalReceived": "0",
+            "totalExcess": "0",
+            "openCredit": "10.01",
+            "countedExpense": "0.005",
+            "participants": {
+              "22222222-2222-4222-8222-222222222201": {
+                "owed": "5.01",
+                "received": "0",
+                "remaining": "5.01"
+              },
+              "22222222-2222-4222-8222-222222222202": {
+                "owed": "5.00",
+                "received": "0",
+                "remaining": "5.00"
+              }
+            }
+          }
+        },
+        "statsAmounts": {
+          "44444444-4444-4444-8444-444444444401": "0.005"
+        }
+      }
+    }
+  ]
+}

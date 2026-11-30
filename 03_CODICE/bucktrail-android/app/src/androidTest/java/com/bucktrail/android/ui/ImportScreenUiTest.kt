@@ -117,7 +117,7 @@ class ImportScreenUiTest {
         )
         return ImportFlowState(
             phase = ImportFlowPhase.Preview,
-            fileName = "i-miei-dati-moneytracker.json",
+            fileName = "i-miei-dati-bucktrail.json",
             file = file,
             appSnapshot = app,
             plan = plan,

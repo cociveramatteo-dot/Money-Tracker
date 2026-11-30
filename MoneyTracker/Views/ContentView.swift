@@ -9,6 +9,13 @@ struct ContentView: View {
     @State private var showAddGoal          = false
     @State private var showAddAccount       = false
     @State private var isSearchingTransactions = false
+    /// Dettaglio credito / «Per persona» aperto nello stack di Home e di Movimenti (S-80j3).
+    /// Un flag per scheda: lo scrive solo la vista che possiede lo stack, così cambiando scheda
+    /// il dettaglio rimasto aperto e la tab bar restano coerenti.
+    @State private var homeSplitDetailPresented      = false
+    @State private var movementsSplitDetailPresented = false
+    /// Filtro da aprire in Movimenti quando si arriva da Home (S-80 §6.3 «Vedi tutti» → «Da rimborsare»).
+    @State private var transactionsFilterRequest: TxFilter? = nil
     /// Segmento attivo dentro PianificaView (0 = Budget, 1 = Obiettivi).
     @State private var planningSegment      = 0
 
@@ -21,15 +28,36 @@ struct ContentView: View {
         }
     }
 
+    /// La tab bar si nasconde solo se il dettaglio è aperto nella scheda visibile.
+    private var isSplitDetailPresented: Bool {
+        switch selectedTab {
+        case 0:  return homeSplitDetailPresented
+        case 1:  return movementsSplitDetailPresented
+        default: return false
+        }
+    }
+
     private var content: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 0) {
             TabView(selection: $selectedTab) {
-                DashboardView(showAdd: $showAdd, goToTab: { selectedTab = $0 })
+                DashboardView(
+                    showAdd: $showAdd,
+                    goToTab: { selectedTab = $0 },
+                    isSplitDetailPresented: $homeSplitDetailPresented,
+                    openReimbursements: {
+                        transactionsFilterRequest = .daRimborsare
+                        selectedTab = 1
+                    }
+                )
                     .hidingNativeTabBar()
                     .tag(0)
 
-                TransactionsView(isSearchActive: $isSearchingTransactions)
+                TransactionsView(
+                    isSearchActive: $isSearchingTransactions,
+                    isSplitDetailPresented: $movementsSplitDetailPresented,
+                    requestedFilter: $transactionsFilterRequest
+                )
                     .hidingNativeTabBar()
                     .tag(1)
 
@@ -51,14 +79,17 @@ struct ContentView: View {
             }
             // Spazio sotto la TabView: i contenuti (anche le schermate aperte in push)
             // finiscono sopra la barra flottante, quindi righe e swipe restano raggiungibili.
-            Color.clear.frame(height: FloatingTabBar.reservedHeight)
+            // Nel dettaglio credito la tab bar è nascosta (mockup 07) → nessuno spazio riservato.
+            Color.clear.frame(height: isSplitDetailPresented ? 0 : FloatingTabBar.reservedHeight)
             }
             .background(DS.paper)
 
-            FloatingTabBar(items: Self.tabItems, selection: $selectedTab)
-                .frame(maxHeight: .infinity, alignment: .bottom)
+            if !isSplitDetailPresented {
+                FloatingTabBar(items: Self.tabItems, selection: $selectedTab)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
 
-            let fabHidden = selectedTab == 1 && isSearchingTransactions
+            let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented
             fabButton
                 .padding(.trailing, 22)
                 .padding(.bottom, 100)

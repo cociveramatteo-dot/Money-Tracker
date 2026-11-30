@@ -6,13 +6,23 @@ struct DashboardView: View {
     // fetchLimit non è un parametro init di FetchDescriptor (è una var post-init).
     // recentNormal applica .prefix(4) client-side; il dataset dashboard è comunque piccolo.
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var transactions: [Transaction]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Binding var showAdd: Bool
     /// Cambia tab dalla Home («Gestisci» → Conti, «Vedi tutti» → Movimenti).
     var goToTab: (Int) -> Void = { _ in }
+    var isSplitDetailPresented: Binding<Bool>? = nil
+    /// «Vedi tutti» della card «Da recuperare»: apre Movimenti col filtro «Da rimborsare» attivo (S-80 §6.3).
+    var openReimbursements: () -> Void = {}
 
     @AppStorage("hideBalance")              private var hideBalance: Bool   = false
+    @AppStorage("currencyCode")             private var currencyCode: String = "EUR"
+    @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
+    @AppStorage(SplitPreferences.reminderDaysKey) private var splitReminderDays: Int = 0
+    @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
+    @AppStorage("demoModeEnabled") private var demoModeEnabled: Bool = false
     @AppStorage("homeAccountOrderedShown") private var homeAccountOrderedShown: String = ""
     @AppStorage("showFixedExpensesTotal")  private var showFixedExpensesTotal: Bool = true
     @AppStorage("showFixedIncomeTotal")    private var showFixedIncomeTotal:   Bool = true
@@ -22,6 +32,10 @@ struct DashboardView: View {
     @State private var showRecentMovements   = true
     @State private var showAccountOrder      = false
     @State private var editingTransaction: Transaction? = nil
+    @State private var selectedSplitId: UUID? = nil
+    @State private var showSplitPeople = false
+    @State private var markingTransaction: Transaction? = nil
+    @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
     @State private var projectionDay = Calendar.current.startOfDay(for: Date())
     @State private var trail: BalanceTrail? = nil
     @State private var recentListHeight: CGFloat?
@@ -63,17 +77,13 @@ struct DashboardView: View {
 
     // Voci fisse del mese corrente, a prescindere da isDone (l'utente vuole
     // sapere quanto spende/incassa di fisso ogni mese anche se non ancora
-    // pagato/ricevuto).
-    private var monthlyFixedExpensesTotal: Decimal {
-        transactions
-            .filter { $0.isFixed && !$0.isTransfer && $0.transactionType == .uscita && $0.date.isSameMonth(as: Date()) }
-            .reduce(0) { $0 + $1.amount }
-    }
-
-    private var monthlyFixedIncomeTotal: Decimal {
-        transactions
-            .filter { $0.isFixed && !$0.isTransfer && $0.transactionType == .entrata && $0.date.isSameMonth(as: Date()) }
-            .reduce(0) { $0 + $1.amount }
+    // pagato/ricevuto). Usa `SplitIndex.statsAmount` (Q1 / §8).
+    private func monthlyFixedTotals(splitIndex: SplitIndex) -> SplitConsumers.FixedTotals {
+        SplitConsumers.monthlyFixedTotals(
+            transactions: transactions,
+            referenceDate: projectionDay,
+            splitIndex: splitIndex
+        )
     }
 
     private func money(_ value: Decimal) -> String { value.currencyFormatted(hidden: hideBalance) }
@@ -88,6 +98,7 @@ struct DashboardView: View {
     }
     @State private var projectionCache = ProjectionCache()
     @State private var overdueCache = OverduePlannedMovements.ListCache()
+    @State private var splitIndexCache = SplitIndexCache()
 
     /// Impronta di TUTTO ciò che `buildMonthlyProjection` legge: se non cambia, il risultato è identico.
     private func projectionFingerprint() -> Int {
@@ -152,15 +163,32 @@ struct DashboardView: View {
     var body: some View {
         let projection = monthlyProjection()
         let overduePlanned = overdueCache.list(from: transactions, relativeTo: projectionDay)
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            currencyCode: currencyCode
+        )
+        let includedAccountIDs = Set(includedAccounts.map(\.id))
+        let forecast = SplitConsumers.forecastWithCredits(
+            baseExpected: trail?.expectedBalance ?? totalCurrent,
+            splitIndex: splitIndex,
+            includedAccountIds: includedAccountIDs,
+            projectionDay: projectionDay,
+            includeInForecast: includeSplitsInForecast
+        )
+        let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
+        let reminderPlan = splitReminderPlan(splitIndex: splitIndex, openCredits: openCredits)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
-                    saldoHeroSection
+                    saldoHeroSection(appliedCredits: forecast.appliedCredits)
                     contiSection(plannedByAccount: projection.plannedByAccount)
-                    fisseDelMeseSection
+                    fisseDelMeseSection(splitIndex: splitIndex)
                     daConfermareSection(overduePlanned)
-                    ultimiMovimentiSection
+                    ultimiMovimentiSection(splitIndex: splitIndex)
+                    daRecuperareSection(openCredits)
                     // Lascia scorrere anche l’ultimo importo sopra il pulsante + flottante.
                     Color.clear.frame(height: 72)
                         .accessibilityHidden(true)
@@ -170,11 +198,35 @@ struct DashboardView: View {
             .scrollIndicators(.hidden)
             .refreshable { await SyncService.shared.manualRefresh(context: context) }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $selectedSplitId) { splitId in
+                SplitDetailView(splitId: splitId)
+            }
+            .navigationDestination(isPresented: $showSplitPeople) {
+                SplitPeopleView(onSelectSplit: { selectedSplitId = $0 })
+            }
+            .onChange(of: selectedSplitId != nil || showSplitPeople) { _, active in
+                isSplitDetailPresented?.wrappedValue = active
+            }
+            // Promemoria crediti (§6.7): riprogrammati all'avvio e a ogni cambio di crediti/impostazioni;
+            // i crediti chiusi, archiviati o eliminati escono dal piano e il loro promemoria viene annullato.
+            .task(id: reminderPlan) {
+                guard let reminderPlan else { return }
+                await SplitReminderScheduler.shared.apply(reminderPlan)
+            }
+            .sheet(item: $markingTransaction) { MarkForReimbursementSheet(transaction: $0) }
+            .splitDeletionDialogs(
+                pending: $pendingSplitDeletion,
+                splits: splits,
+                payments: splitPayments,
+                transactions: transactions,
+                hideBalance: hideBalance
+            )
             .onChange(of: projection.trailInput, initial: true) { _, input in
                 trail = BalanceTrail.make(currentBalance: input.currentBalance, entries: input.entries, now: input.day)
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { refreshProjectionDay() }
+                if phase == .background { rescheduleSplitRemindersOnBackground() }
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
                 refreshProjectionDay()
@@ -183,7 +235,12 @@ struct DashboardView: View {
                 refreshProjectionDay()
             }
             .sheet(isPresented: $showSettings)     { SettingsView() }
-            .sheet(isPresented: $showWhatIf)       { WhatIfView(baselines: whatIfBaselines(plannedByAccount: projection.plannedByAccount)) }
+            .sheet(isPresented: $showWhatIf)       {
+                WhatIfView(baselines: whatIfBaselines(
+                    plannedByAccount: projection.plannedByAccount,
+                    appliedCredits: forecast.appliedCredits
+                ))
+            }
             .sheet(item: $editingTransaction)       { AddTransactionView(editing: $0) }
             .sheet(isPresented: $showAccountOrder)  {
                 HomeAccountOrderSheet(
@@ -221,10 +278,15 @@ struct DashboardView: View {
         .padding(.bottom, DS.Space.m)
     }
 
-    private func whatIfBaselines(plannedByAccount: [PersistentIdentifier: Decimal]) -> [WhatIfBaseline] {
+    private func whatIfBaselines(
+        plannedByAccount: [PersistentIdentifier: Decimal],
+        appliedCredits: Decimal
+    ) -> [WhatIfBaseline] {
         let allBaseline = WhatIfBaseline(
             id: "all", name: nil,
-            today: totalCurrent, endOfMonth: trail?.expectedBalance ?? totalCurrent
+            today: totalCurrent,
+            endOfMonth: (trail?.expectedBalance ?? totalCurrent) + appliedCredits,
+            openCredits: appliedCredits
         )
         let included = includedAccounts
             .sorted { $0.currentBalance > $1.currentBalance }
@@ -265,19 +327,25 @@ struct DashboardView: View {
     // MARK: - Hero (saldo attuale + TrailView + saldo atteso)
 
     @ViewBuilder
-    private var saldoHeroSection: some View {
+    private func saldoHeroSection(appliedCredits: Decimal) -> some View {
         if let trail {
             let cal = Calendar.current
             let start = cal.dateInterval(of: .month, for: projectionDay)?.start ?? projectionDay
             let end = cal.date(byAdding: .day, value: trail.daysInMonth - 1, to: start) ?? start
+            let hasPlanned = abs(trail.plannedDelta) > 0.001
+            let hasCredits = appliedCredits > 0
+            let showExpected = hasPlanned || hasCredits
             HomeHeroCard(
                 amount: Text(money(totalCurrent)),
                 trail: trail,
                 monthStart: start,
                 monthEnd: end,
-                expectedAmount: abs(trail.plannedDelta) > 0.001 ? Text(money(trail.expectedBalance)) : nil,
-                plannedSummary: abs(trail.plannedDelta) > 0.001
-                    ? plannedSummary(count: trail.plannedCount, delta: trail.plannedDelta) : nil
+                expectedAmount: showExpected ? Text(money(trail.expectedBalance + appliedCredits)) : nil,
+                plannedSummary: hasPlanned
+                    ? plannedSummary(count: trail.plannedCount, delta: trail.plannedDelta) : nil,
+                creditsSummary: hasCredits
+                    ? Text(String(format: NSLocalizedString("+%@ da recuperare", comment: "Home hero open credits"), money(appliedCredits)))
+                    : nil
             )
             .padding(.horizontal, 16)
         }
@@ -372,8 +440,9 @@ struct DashboardView: View {
     // MARK: - Fisse del mese
 
     @ViewBuilder
-    private var fisseDelMeseSection: some View {
+    private func fisseDelMeseSection(splitIndex: SplitIndex) -> some View {
         if showFixedExpensesTotal || showFixedIncomeTotal {
+            let fixedTotals = monthlyFixedTotals(splitIndex: splitIndex)
             VStack(alignment: .leading, spacing: DS.Space.m) {
                 Text("Fissi del mese").font(DS.Typo.sectionTitle).foregroundStyle(DS.ink)
                     .padding(.top, DS.Space.l)
@@ -382,7 +451,7 @@ struct DashboardView: View {
                     if showFixedExpensesTotal {
                         FixedTotalTile(
                             title: "Spese fisse",
-                            amount: monthlyFixedExpensesTotal,
+                            amount: fixedTotals.expenses,
                             color: DS.negative,
                             hidden: hideBalance
                         )
@@ -390,7 +459,7 @@ struct DashboardView: View {
                     if showFixedIncomeTotal {
                         FixedTotalTile(
                             title: "Entrate fisse",
-                            amount: monthlyFixedIncomeTotal,
+                            amount: fixedTotals.income,
                             color: DS.positive,
                             hidden: hideBalance
                         )
@@ -420,8 +489,13 @@ struct DashboardView: View {
 
     // MARK: - Ultimi Movimenti
 
-    private var ultimiMovimentiSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func ultimiMovimentiSection(splitIndex: SplitIndex) -> some View {
+        let rowLookup = SplitDeletion.makeRowLookup(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions
+        )
+        return VStack(alignment: .leading, spacing: 0) {
             sectionHeader("Ultimi movimenti", link: "Vedi tutti") { goToTab(1) } trailing: {
                 Button {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
@@ -449,22 +523,37 @@ struct DashboardView: View {
                     // which varies with wrapped metadata and Dynamic Type.
                     List {
                         ForEach(recentNormal) { t in
-                            movementRow(t)
+                            let needsConfirm = rowLookup.requiresConfirmation(for: t.id)
+                            movementRow(t, splitIndex: splitIndex)
                                 .padding(.horizontal, DS.Space.l)
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
                                 .listRowSeparator(t.persistentModelID == recentNormal.last?.persistentModelID ? .hidden : .visible, edges: .bottom)
                                 .contentShape(Rectangle())
-                                .onTapGesture { editingTransaction = t }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) {
+                                .onTapGesture {
+                                    if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
+                                        selectedSplitId = splitId
+                                    } else {
+                                        editingTransaction = t
+                                    }
+                                }
+                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
+                                    Button(role: needsConfirm ? nil : .destructive) {
                                         haptic(.medium)
-                                        context.delete(t)
-                                        context.safeSave()
+                                        SplitDeletion.requestOrDeleteTransaction(
+                                            t,
+                                            splits: splits,
+                                            payments: splitPayments,
+                                            transactions: transactions,
+                                            currencyCode: currencyCode,
+                                            context: context,
+                                            pendingConfirmation: $pendingSplitDeletion
+                                        )
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
+                                    .tint(.red)
                                 }
                                 .contextMenu {
                                     Button {
@@ -473,10 +562,25 @@ struct DashboardView: View {
                                     } label: {
                                         Label("Modifica", systemImage: "pencil")
                                     }
+                                    if splitIndex.canMarkForReimbursement(t) {
+                                        Button {
+                                            haptic(.soft)
+                                            markingTransaction = t
+                                        } label: {
+                                            Label("Segna come da rimborsare", systemImage: "person.2.fill")
+                                        }
+                                    }
                                     Button(role: .destructive) {
                                         haptic(.medium)
-                                        context.delete(t)
-                                        context.safeSave()
+                                        SplitDeletion.requestOrDeleteTransaction(
+                                            t,
+                                            splits: splits,
+                                            payments: splitPayments,
+                                            transactions: transactions,
+                                            currencyCode: currencyCode,
+                                            context: context,
+                                            pendingConfirmation: $pendingSplitDeletion
+                                        )
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
@@ -501,11 +605,142 @@ struct DashboardView: View {
         }
     }
 
-    private func movementRow(_ t: Transaction) -> some View {
+    // MARK: - Da recuperare (§6.3, mockup 05–06)
+
+    static func openCreditPairs(splitIndex: SplitIndex, transactions: [Transaction]) -> [(SplitResult, Transaction)] {
+        guard !splitIndex.resultsBySplitId.isEmpty else { return [] }
+        let txById = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return splitIndex.resultsBySplitId.values
+            .filter { $0.isValid && $0.status == .open && $0.openCredit > 0 }
+            .compactMap { res in
+                guard let tx = txById[res.expenseTransactionId] else { return nil }
+                return (res, tx)
+            }
+            .sorted { lhs, rhs in
+                if lhs.1.date != rhs.1.date { return lhs.1.date > rhs.1.date }
+                if lhs.1.createdAt != rhs.1.createdAt { return lhs.1.createdAt > rhs.1.createdAt }
+                return lhs.0.splitId.uuidString < rhs.0.splitId.uuidString
+            }
+    }
+
+    @ViewBuilder
+    private func daRecuperareSection(_ openCredits: [(SplitResult, Transaction)]) -> some View {
+        if !openCredits.isEmpty {
+            let totalRemaining = openCredits.reduce(Decimal.zero) { $0 + $1.0.openCredit }
+            let items = openCredits.prefix(5).map { result, expense in
+                HomeOpenCreditItem(
+                    splitId: result.splitId,
+                    expenseName: expense.name,
+                    expenseDate: expense.date,
+                    categoryName: expense.category,
+                    categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: expense),
+                    remaining: result.openCredit,
+                    totalOwed: result.totalOwed,
+                    totalReceived: result.totalReceived,
+                    pendingPeopleSummary: pendingPeopleLabel(for: result)
+                )
+            }
+            HomeOpenCreditsCard(
+                items: items,
+                totalCount: openCredits.count,
+                totalRemaining: totalRemaining,
+                hideBalance: hideBalance,
+                onSelectSplit: { selectedSplitId = $0 },
+                onSeeAll: openReimbursements,
+                onShowPeople: { showSplitPeople = true }
+            )
+        }
+    }
+
+    /// Piano dei promemoria crediti (§6.7). `nil` in modalità demo: i dati demo non devono toccare
+    /// i promemoria reali. Vuoto (annulla tutto) se le notifiche o i promemoria sono spenti.
+    private func splitReminderPlan(
+        splitIndex: SplitIndex,
+        openCredits: [(SplitResult, Transaction)]
+    ) -> [SplitReminderRequest]? {
+        guard !demoModeEnabled else { return nil }
+        guard notificationsEnabled,
+              SplitReminderPlanner.isValidReminderDays(splitReminderDays),
+              !splitIndex.primarySplitIdByExpenseId.isEmpty else { return [] }
+        let expenses = Self.splitReminderExpenses(openCredits: openCredits)
+        let createdAt = Dictionary(splits.map { ($0.id, $0.createdAt) }, uniquingKeysWith: { first, _ in first })
+        return SplitReminderPlanner.plan(
+            index: splitIndex,
+            splitCreatedAt: createdAt,
+            expenses: expenses,
+            reminderDays: splitReminderDays,
+            hideAmounts: hideBalance,
+            now: Date(),
+            money: { $0.currencyFormatted }
+        )
+    }
+
+    /// Spese dei crediti aperti per il piano promemoria: scorre solo le coppie già risolte da
+    /// `openCreditPairs` (spese con uno split), non tutti i movimenti. Il planner considera soltanto
+    /// crediti validi, aperti e con residuo > 0, cioè esattamente quelli presenti in `openCredits`.
+    static func splitReminderExpenses(openCredits: [(SplitResult, Transaction)]) -> [UUID: SplitReminderExpenseInfo] {
+        var expenses: [UUID: SplitReminderExpenseInfo] = [:]
+        expenses.reserveCapacity(openCredits.count)
+        for (_, t) in openCredits where expenses[t.id] == nil {
+            expenses[t.id] = SplitReminderExpenseInfo(id: t.id, name: t.name, date: t.date)
+        }
+        return expenses
+    }
+
+    /// Ripianifica i promemoria crediti quando l'app va in background (§6.7): le date già passate escono
+    /// dal piano. Lo scheduler è idempotente, quindi a piano invariato non chiama il sistema.
+    private func rescheduleSplitRemindersOnBackground() {
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            currencyCode: currencyCode
+        )
+        let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
+        guard let plan = splitReminderPlan(splitIndex: splitIndex, openCredits: openCredits) else { return }
+        Task { await SplitReminderScheduler.shared.apply(plan) }
+    }
+
+    private func pendingPeopleLabel(for result: SplitResult) -> String {
+        let pending = result.participants.filter { $0.remaining > 0 }
+        guard !pending.isEmpty else { return "" }
+        let names = pending.map { SplitDeletion.participantDisplayName(name: $0.name, order: $0.order) }
+        if names.count == 1 {
+            if result.participants.count > 1 {
+                return String(format: NSLocalizedString("split_person_to_settle", comment: "Name to settle"), names[0])
+            }
+            return names[0]
+        }
+        if names.count == 2 {
+            return "\(names[0]), \(names[1])"
+        }
+        return "\(names[0]), \(names[1]) +\(names.count - 2)"
+    }
+
+    private func movementRow(_ t: Transaction, splitIndex: SplitIndex) -> some View {
+        let splitPresentation = MovementRow.SplitPresentation.make(
+            for: t,
+            splitIndex: splitIndex,
+            money: money
+        )
         let category = NSLocalizedString(t.category, comment: "")
         let accountName = t.account?.name ?? ""
-        let metadata = [category, accountName, t.date.dayMonthFormatted]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+        let metadata: String = {
+            if let splitResult = splitIndex.splitResult(forExpenseId: t.id), splitResult.isValid {
+                if splitResult.status == .archived {
+                    return NSLocalizedString("Archiviato", comment: "Archived")
+                }
+                return category
+            }
+            if let outcome = splitIndex.reimbursementOutcome(for: t.id) {
+                let excessPart = outcome.excess > 0
+                    ? String(format: NSLocalizedString("split_row_excess", comment: "excess X"), money(outcome.excess))
+                    : ""
+                return [accountName, excessPart].filter { !$0.isEmpty }.joined(separator: " · ")
+            }
+            return [category, accountName, t.date.dayMonthFormatted]
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+        }()
         return MovementRow(
             name: t.name,
             metadata: metadata,
@@ -513,7 +748,8 @@ struct DashboardView: View {
             categoryName: t.category,
             categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: t),
             kind: t.transactionType == .entrata ? .income : .expense,
-            isPlanned: !t.isDone
+            isPlanned: !t.isDone,
+            splitPresentation: splitPresentation
         )
     }
 }

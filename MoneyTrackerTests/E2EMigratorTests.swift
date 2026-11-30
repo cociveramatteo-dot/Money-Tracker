@@ -6,6 +6,7 @@ import Synchronization
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2EMigratorTests {
     private static let phrase = "sentiero tra le betulle"
@@ -459,7 +460,7 @@ struct E2EMigratorTests {
             defaults = try #require(UserDefaults(suiteName: defaultsName))
             defaults.set(user.uuidString, forKey: "syncService.lastUserId")
             let schema = Schema(versionedSchema: SchemaV3.self)
-            store = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+            store = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
             recovery = try E2EMigrator.makeRecoveryKey()
         }
 

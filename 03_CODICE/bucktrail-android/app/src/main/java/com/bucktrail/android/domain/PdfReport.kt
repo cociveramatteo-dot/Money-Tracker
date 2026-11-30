@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.util.UUID
 
 /**
  * Report PDF mensile (§4.5): impaginazione pura (A4 595,2×841,8 pt, margine 44) con le stesse misure di `PDFReportGenerator`.
@@ -24,25 +25,30 @@ object PdfReport {
     data class Line(val y: Float) : Op
     data class Bar(val x: Float, val y: Float, val w: Float, val h: Float, val tone: Tone) : Op
 
-    class Tx(val name: String, val amount: BigDecimal, val date: LocalDate, val isIncome: Boolean, val isDone: Boolean, val isTransfer: Boolean, val category: String)
+    /** `countedAmount` (S-80o): solo per spese divise e rimborsi, l'importo che conta nei totali; null = `amount` (report invariato). */
+    class Tx(val name: String, val amount: BigDecimal, val date: LocalDate, val isIncome: Boolean, val isDone: Boolean, val isTransfer: Boolean, val category: String, val countedAmount: BigDecimal? = null) {
+        val reportAmount: BigDecimal get() = countedAmount ?: amount
+    }
 
     class Labels(
         val brand: String, val expenses: String, val income: String, val net: String, val vsPrevious: String,
-        val categoriesTitle: String, val movementsTitle: String, val category: (String) -> String,
+        val categoriesTitle: String, val movementsTitle: String, val openCredits: String = "", val category: (String) -> String,
     )
 
     fun fileName(month: YearMonth) = "report_$month.pdf"
 
-    fun layout(month: YearMonth, monthTitle: String, transactions: List<Tx>, prevSpent: BigDecimal, labels: Labels, money: (BigDecimal) -> String, dayMonth: (LocalDate) -> String): List<List<Op>> {
+    fun layout(month: YearMonth, monthTitle: String, transactions: List<Tx>, prevSpent: BigDecimal, labels: Labels, money: (BigDecimal) -> String, dayMonth: (LocalDate) -> String, openCredit: BigDecimal = BigDecimal.ZERO): List<List<Op>> {
         val pages = ArrayList<MutableList<Op>>()
         var ops = ArrayList<Op>().also { pages.add(it) }
         fun newPage() { ops = ArrayList<Op>().also { pages.add(it) } }
 
         // I trasferimenti restano nell'elenco ma non contano nei totali né per categoria.
+        // Spese divise (S-80o): totali con la quota che conta (`reportAmount`), elenco con l'importo reale.
         val done = transactions.filter { it.isDone && !it.isTransfer }
-        val uscite = done.filter { !it.isIncome }.fold(BigDecimal.ZERO) { a, t -> a + t.amount }
-        val entrate = done.filter { it.isIncome }.fold(BigDecimal.ZERO) { a, t -> a + t.amount }
-        val cats = done.filter { !it.isIncome }.groupBy { it.category }.mapValues { (_, l) -> l.fold(BigDecimal.ZERO) { a, t -> a + t.amount } }
+        val uscite = done.filter { !it.isIncome }.fold(BigDecimal.ZERO) { a, t -> a + t.reportAmount }
+        val entrate = done.filter { it.isIncome }.fold(BigDecimal.ZERO) { a, t -> a + t.reportAmount }
+        val cats = done.filter { !it.isIncome && !(it.countedAmount != null && it.reportAmount.signum() <= 0) }
+            .groupBy { it.category }.mapValues { (_, l) -> l.fold(BigDecimal.ZERO) { a, t -> a + t.reportAmount } }
             .entries.sortedWith(compareByDescending<Map.Entry<String, BigDecimal>> { it.value }.thenBy { it.key })
 
         var y = MARGIN
@@ -65,6 +71,11 @@ object PdfReport {
             val delta = uscite - prevSpent
             val pct = Statistics.deltaPercent(uscite, prevSpent)
             ops += Text("${if (delta.signum() >= 0) "+" else "−"}$pct% ${labels.vsPrevious}", MARGIN, y, 11f, Weight.Regular, Tone.Smoke)
+            y += 16
+        }
+        // S-80o: «Crediti da recuperare» solo se ci sono crediti aperti sulle spese del mese.
+        if (openCredit.signum() > 0) {
+            ops += Text("${labels.openCredits}: ${money(openCredit)}", MARGIN, y, 11f, Weight.Regular, Tone.Smoke)
             y += 16
         }
         y += 24; ops += Line(y); y += 20
@@ -99,7 +110,22 @@ object PdfReport {
     }
 
     /** Transazioni fatte del mese (come i `PDFTxSnapshot` iOS), pronte per `layout`. */
-    fun transactionsOf(all: List<TransactionData>, month: YearMonth, zone: ZoneId): List<Tx> =
+    fun transactionsOf(all: List<TransactionData>, month: YearMonth, zone: ZoneId, splitIndex: SplitIndex = SplitIndex.EMPTY): List<Tx> =
         all.filter { it.isDone && YearMonth.from(it.date.atZone(zone)) == month }
-            .map { Tx(it.name, it.amount, it.date.atZone(zone).toLocalDate(), it.type == Amounts.TYPE_INCOME, it.isDone, it.isTransfer, it.category) }
+            .map {
+                val id = if (splitIndex.isEmpty) null else runCatching { UUID.fromString(it.id) }.getOrNull()
+                val counted = id?.takeIf { u -> splitIndex.isSplitExpense(u) || splitIndex.isReimbursement(u) }?.let { u -> splitIndex.statsAmount(u, it.amount) }
+                Tx(it.name, it.amount, it.date.atZone(zone).toLocalDate(), it.type == Amounts.TYPE_INCOME, it.isDone, it.isTransfer, it.category, counted)
+            }
+
+    /** Crediti aperti (`C`) degli split validi le cui spese fatte cadono nel mese (come iOS `SplitExport.openCredit`). */
+    fun openCreditOf(all: List<TransactionData>, month: YearMonth, zone: ZoneId, splitIndex: SplitIndex): BigDecimal {
+        if (splitIndex.isEmpty) return BigDecimal.ZERO
+        var total = BigDecimal.ZERO
+        for (id in all.filter { it.isDone && YearMonth.from(it.date.atZone(zone)) == month }.mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }.toSet()) {
+            val r = splitIndex.splitResultForExpense(id) ?: continue
+            if (r.isValid && r.status == SplitStatus.OPEN && r.openCredit.signum() > 0) total += r.openCredit
+        }
+        return total
+    }
 }

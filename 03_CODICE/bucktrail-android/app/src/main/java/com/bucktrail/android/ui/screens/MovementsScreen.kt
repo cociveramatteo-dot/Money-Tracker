@@ -63,6 +63,7 @@ import com.bucktrail.android.ui.MovementListLayout
 import com.bucktrail.android.ui.MovementSection
 import com.bucktrail.android.ui.MovementSectionFilter
 import com.bucktrail.android.ui.MovementSectionTotals
+import com.bucktrail.android.ui.statsSignedAmount
 import com.bucktrail.android.ui.MovementTotalsBlock
 import com.bucktrail.android.ui.MovementTotalsKind
 import com.bucktrail.android.ui.categoryLabel
@@ -83,6 +84,11 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
+import java.util.UUID
+import com.bucktrail.android.data.toSnapshot
+import com.bucktrail.android.domain.SplitCreditSegment
+import com.bucktrail.android.domain.SplitDeletion
+import com.bucktrail.android.ui.splits.SplitCreditsFilterView
 
 /** Azioni delle schermate lista movimenti. */
 class MovementActions(
@@ -92,11 +98,22 @@ class MovementActions(
     val onRecurrence: (TransactionEntity) -> Unit = {},
     /** Apre l'editor da una serie programmata o da un'occorrenza virtuale. */
     val onSelectRule: (RecurringOps.Selection) -> Unit = {},
+    val onOpenSplit: (UUID) -> Unit = {},
+    val onOpenSplitPeople: () -> Unit = {},
+    val onMarkForReimbursement: (TransactionEntity) -> Unit = {},
 )
 
-/** Movimenti (§4.2): ricerca, chip tipo (incluso «Ricorrenti» inline), mese/categoria, filtri avanzati, «In arrivo» in cima, gruppi per giorno con swipe. */
+/** Movimenti (§4.2 + S-80 §6.2): ricerca, chip tipo (inclusi «Da rimborsare» e «Ricorrenti»), mese/categoria, filtri avanzati, «In arrivo» in cima, gruppi per giorno con swipe. */
 @Composable
-fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: MovementActions, onSearchActiveChange: (Boolean) -> Unit = {}) {
+fun MovementsScreen(
+    data: AppData,
+    today: LocalDate,
+    zone: ZoneId,
+    actions: MovementActions,
+    onSearchActiveChange: (Boolean) -> Unit = {},
+    requestedSection: MovementSection? = null,
+    onConsumeRequestedSection: () -> Unit = {},
+) {
     val c = Bt.colors
     val res = LocalContext.current.resources
     val ledger = data.ledger
@@ -104,6 +121,7 @@ fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: Move
     val currency = data.prefs.currencyCode
     var query by rememberSaveable { mutableStateOf("") }
     var section by rememberSaveable { mutableStateOf(MovementSection.All) }
+    var creditSegment by rememberSaveable { mutableStateOf(SplitCreditSegment.OPEN) }
     var monthOffset by rememberSaveable { mutableIntStateOf(0) }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var fromDay by rememberSaveable { mutableLongStateOf(today.minusMonths(1).toEpochDay()) }
@@ -116,6 +134,25 @@ fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: Move
     val prefs = data.prefs
     val advancedCount = TransactionFiltering.activeCount(prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates)
     val ruleIds = remember(ledger.rules) { ledger.rules.map { it.id.lowercase() }.toSet() }
+
+    androidx.compose.runtime.LaunchedEffect(requestedSection) {
+        if (requestedSection != null) {
+            query = ""
+            onSearchActiveChange(false)
+            creditSegment = SplitCreditSegment.OPEN
+            section = requestedSection
+            onConsumeRequestedSection()
+        }
+    }
+
+    val rowLookup = remember(ledger.splits, ledger.splitPayments, ledger.transactions) {
+        val txIds = ledger.transactions.mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }.toSet()
+        SplitDeletion.RowLookup(
+            splits = ledger.splits.mapNotNull { it.toSnapshot() },
+            payments = ledger.splitPayments.mapNotNull { it.toSnapshot() },
+            transactionIds = txIds,
+        )
+    }
 
     val filtered = remember(ledger.transactions, ruleIds, query, section, month, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, fromDay, toDay, zone) {
         MovementSectionFilter.filterTransactions(
@@ -177,18 +214,19 @@ fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: Move
             }
         }
     }
-    val totals = remember(filtered, virtual) {
-        MovementSectionTotals.compute(filtered, virtual.map { it.second })
+    val splitIndex = data.splitIndex
+    val totals = remember(filtered, virtual, splitIndex) {
+        MovementSectionTotals.compute(filtered, virtual.map { it.second }, splitIndex)
     }
     val totalsKind = when (section) {
-        MovementSection.All -> MovementTotalsKind.All
+        MovementSection.All, MovementSection.ToReimburse -> MovementTotalsKind.All
         MovementSection.Fixed -> MovementTotalsKind.Fixed
         MovementSection.Transfer -> MovementTotalsKind.Transfer
         MovementSection.Expense -> MovementTotalsKind.Expense
         MovementSection.Income -> MovementTotalsKind.Income
         MovementSection.Recurring -> MovementTotalsKind.Recurring
     }
-    fun sumItems(list: List<MovementItem>) = list.fold(BigDecimal.ZERO) { a, item -> a + item.signedAmount }
+    fun sumItems(list: List<MovementItem>) = list.fold(BigDecimal.ZERO) { a, item -> a + item.statsSignedAmount(splitIndex) }
 
     val isRecurringSection = section == MovementSection.Recurring
     val rowTap: (TransactionEntity) -> Unit = { t -> if (isRecurringSection) actions.onRecurrence(t) else actions.onEdit(t) }
@@ -220,26 +258,71 @@ fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: Move
             }
         }
         // Chip tipo
+        val visibleSections = remember(ledger.splits.isNotEmpty(), section) {
+            if (ledger.splits.isNotEmpty() || section == MovementSection.ToReimburse) {
+                listOf(
+                    MovementSection.All,
+                    MovementSection.Fixed,
+                    MovementSection.ToReimburse,
+                    MovementSection.Transfer,
+                    MovementSection.Expense,
+                    MovementSection.Income,
+                    MovementSection.Recurring,
+                )
+            } else {
+                listOf(
+                    MovementSection.All,
+                    MovementSection.Fixed,
+                    MovementSection.Transfer,
+                    MovementSection.Expense,
+                    MovementSection.Income,
+                    MovementSection.Recurring,
+                )
+            }
+        }
         Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = Dim.cardMargin.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                MovementSection.All,
-                MovementSection.Fixed,
-                MovementSection.Transfer,
-                MovementSection.Expense,
-                MovementSection.Income,
-                MovementSection.Recurring,
-            ).forEach { s ->
+            visibleSections.forEach { s ->
                 val label = when (s) {
                     MovementSection.All -> stringResource(R.string.tutti)
                     MovementSection.Fixed -> stringResource(R.string.fisse)
+                    MovementSection.ToReimburse -> stringResource(R.string.split_to_reimburse)
                     MovementSection.Transfer -> stringResource(R.string.trasf)
                     MovementSection.Expense -> stringResource(R.string.uscite)
                     MovementSection.Income -> stringResource(R.string.entrate)
                     MovementSection.Recurring -> stringResource(R.string.ricorrenti)
                 }
-                TypeChip(label, section == s, { section = s }, Modifier.testTag("txFilterBlock_${s.tag}"))
+                TypeChip(
+                    label = label,
+                    selected = section == s,
+                    onClick = { section = s },
+                    modifier = Modifier.testTag("txFilterBlock_${s.tag}"),
+                    leadingIcon = if (s == MovementSection.ToReimburse) SfIcons.forName("person.2.fill") else null,
+                )
             }
         }
+        if (section == MovementSection.ToReimburse) {
+            val expensesById = remember(splitIndex, ledger.transactions) {
+                val ids = splitIndex.primarySplitIdByExpenseId.keys
+                ledger.transactions.mapNotNull { tx ->
+                    val id = runCatching { UUID.fromString(tx.id) }.getOrNull() ?: return@mapNotNull null
+                    if (id in ids) id to tx else null
+                }.toMap()
+            }
+            SplitCreditsFilterView(
+                splitIndex = splitIndex,
+                expensesById = expensesById,
+                query = query.trim(),
+                currencyCode = currency,
+                hideBalance = hidden,
+                today = today,
+                zone = zone,
+                segment = creditSegment,
+                onSegmentChange = { creditSegment = it },
+                onSelectSplit = actions.onOpenSplit,
+                onShowPeople = actions.onOpenSplitPeople,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
         // Chip secondari
         Row(Modifier.padding(vertical = 10.dp).horizontalScroll(rememberScrollState()).padding(horizontal = Dim.cardMargin.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box {
@@ -314,6 +397,10 @@ fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: Move
                                         onToggleDone = actions.onToggleDone, onRecurrence = actions.onRecurrence,
                                         deleteOpensEditor = item.tx.templateId.lowercase() in ruleIds,
                                         tagOverride = if (isRecurringSection) "editRecurrence_${item.tx.name}" else null,
+                                        splitIndex = splitIndex,
+                                        rowLookup = rowLookup,
+                                        onOpenSplit = if (isRecurringSection) null else actions.onOpenSplit,
+                                        onMarkForReimbursement = actions.onMarkForReimbursement,
                                     )
                                     is MovementItem.Virtual -> VirtualMovementRow(
                                         item.occurrence, currency, hidden, today, zone, res,
@@ -344,6 +431,10 @@ fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: Move
                                             onToggleDone = actions.onToggleDone, onRecurrence = actions.onRecurrence,
                                             deleteOpensEditor = item.tx.templateId.lowercase() in ruleIds,
                                             tagOverride = if (isRecurringSection) "editRecurrence_${item.tx.name}" else null,
+                                            splitIndex = splitIndex,
+                                            rowLookup = rowLookup,
+                                            onOpenSplit = if (isRecurringSection) null else actions.onOpenSplit,
+                                            onMarkForReimbursement = actions.onMarkForReimbursement,
                                         )
                                         is MovementItem.Virtual -> VirtualMovementRow(
                                             item.occurrence, currency, hidden, today, zone, res,
@@ -364,6 +455,7 @@ fun MovementsScreen(data: AppData, today: LocalDate, zone: ZoneId, actions: Move
             if (layout.planned.isNotEmpty() || layout.days.isNotEmpty()) item("sectionTotals") {
                 MovementTotalsBlock(totalsKind, totals, currency, hidden)
             }
+        }
         }
     }
 

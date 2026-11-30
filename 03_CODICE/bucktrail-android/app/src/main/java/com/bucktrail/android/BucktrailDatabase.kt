@@ -5,9 +5,11 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [AccountEntity::class, TransactionEntity::class, BudgetEntity::class, GoalEntity::class,
-        CategoryEntity::class, RecurringRuleEntity::class],
-    version = 3,
+    entities = [
+        AccountEntity::class, TransactionEntity::class, BudgetEntity::class, GoalEntity::class,
+        CategoryEntity::class, RecurringRuleEntity::class, SplitEntity::class, SplitPaymentEntity::class,
+    ],
+    version = 4,
 )
 abstract class BucktrailDatabase : RoomDatabase() {
     abstract fun dao(): BucktrailDao

@@ -58,6 +58,8 @@ struct ImportApplierTests {
         var budgets: [UUID: SBBudget] = [:]
         var goals: [UUID: SBGoal] = [:]
         var rules: [UUID: SBRecurringRule] = [:]
+        var splits: [UUID: SBSplit] = [:]
+        var splitPayments: [UUID: SBSplitPayment] = [:]
 
         var upsertedTransactions: [UUID] = []
         var deletedAccounts: [UUID] = []
@@ -70,6 +72,8 @@ struct ImportApplierTests {
             case .budgets: return Set(budgets.keys)
             case .goals: return Set(goals.keys)
             case .recurringRules: return Set(rules.keys)
+            case .splits: return Set(splits.keys)
+            case .splitPayments: return Set(splitPayments.keys)
             }
         }
 
@@ -80,6 +84,8 @@ struct ImportApplierTests {
             case .budgets: return (Array(budgets.values) as? [Row]) ?? []
             case .goals: return (Array(goals.values) as? [Row]) ?? []
             case .recurringRules: return (Array(rules.values) as? [Row]) ?? []
+            case .splits: return (Array(splits.values) as? [Row]) ?? []
+            case .splitPayments: return (Array(splitPayments.values) as? [Row]) ?? []
             }
         }
 
@@ -98,6 +104,10 @@ struct ImportApplierTests {
                 for row in rows as? [SBGoal] ?? [] { goals[row.id] = row }
             case .recurringRules:
                 for row in rows as? [SBRecurringRule] ?? [] { rules[row.id] = row }
+            case .splits:
+                for row in rows as? [SBSplit] ?? [] { splits[row.id] = row }
+            case .splitPayments:
+                for row in rows as? [SBSplitPayment] ?? [] { splitPayments[row.id] = row }
             }
         }
 
@@ -115,6 +125,10 @@ struct ImportApplierTests {
                 for id in ids { goals.removeValue(forKey: id) }
             case .recurringRules:
                 for id in ids { rules.removeValue(forKey: id) }
+            case .splits:
+                for id in ids { splits.removeValue(forKey: id) }
+            case .splitPayments:
+                for id in ids { splitPayments.removeValue(forKey: id) }
             }
         }
 

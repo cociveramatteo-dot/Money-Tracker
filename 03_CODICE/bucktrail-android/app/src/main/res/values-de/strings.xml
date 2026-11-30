@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GENERATO da scripts/ios-strings-to-android.py: non modificare a mano -->
 <resources>
     <string name="s_2f_per_salvato">%1$.2f für %2$s — gespeichert!</string>
     <string name="lld_movimenti_pianificati">%d geplante Bewegungen</string>
@@ -589,6 +588,200 @@
     <string name="abitudini_vuoto" formatted="false">Buchungen, die sich mindestens 3-mal in 3 verschiedenen Monaten wiederholen, erscheinen hier.</string>
     <string name="nessuna_serie_programmata_mese" formatted="false">Keine geplanten Serien in diesem Monat.</string>
     <string name="da_confermare" formatted="false">Zu bestätigen</string>
+    <string name="da_recuperare">+%s offen</string>
+    <string name="di_cui_da_recuperare">davon %s offen</string>
+    <string name="crediti_da_recuperare" formatted="false">Offene Beträge</string>
+    <string name="includi_nelle_previsioni" formatted="false">In Prognosen einbeziehen</string>
+    <string name="somma_i_crediti_aperti_al_saldo_atteso_e" formatted="false">Addiert offene Beträge zum erwarteten Saldo und zum „Nettosaldo“</string>
+    <!-- S-80o: export e demo delle spese divise -->
+    <string name="csv_split_role" formatted="false">Aufteilung</string>
+    <string name="csv_personal_share" formatted="false">Dein Anteil</string>
+    <string name="csv_split_role_expense" formatted="false">Geteilte Ausgabe</string>
+    <string name="csv_split_role_reimbursement" formatted="false">Rückzahlung</string>
+    <string name="demo_person_marco" formatted="false">Markus</string>
+    <string name="demo_person_anna" formatted="false">Anna</string>
+    <string name="demo_person_luca" formatted="false">Lukas</string>
+    <string name="demo_tx_rimborso_cena" formatted="false">Rückzahlung Abendessen</string>
+    <string name="demo_tx_rimborso_regalo" formatted="false">Rückzahlung Geschenk</string>
+    <!-- S-80n: UI spese divise e crediti da recuperare -->
+    <string name="split_form_type" formatted="false">ART</string>
+    <string name="split_type_normal" formatted="false">Normal</string>
+    <string name="split_type_recurring" formatted="false">Serie</string>
+    <string name="split_type_split" formatted="false">Geteilt</string>
+    <string name="split_locked_type_explanation" formatted="false">Bei erfassten Rückzahlungen bleibt die Ausgabe geteilt. Wähle unten eine Option zum Entfernen.</string>
+    <string name="split_recurring_not_supported" formatted="false">Wiederkehrende Ausgaben können nicht geteilt werden.</string>
+    <string name="split_summary_receivable" formatted="false">OFFEN</string>
+    <string name="split_summary_exceeds" formatted="false">ANTEILE ÜBER AUSGABE</string>
+    <string name="split_summary_effective" formatted="false">Dein Anteil</string>
+    <string name="split_summary_expense_total" formatted="false">Gesamtausgabe</string>
+    <string name="split_already_received">Bereits erhalten: %s</string>
+    <string name="split_include_me" formatted="false">Mich einbeziehen</string>
+    <string name="split_user_remainder">%s Rundungsrest bei deinem Anteil</string>
+    <string name="split_user_not_included" formatted="false">Dein Anteil ist null</string>
+    <string name="split_user_share_auto" formatted="false">Dein Anteil wird automatisch angepasst</string>
+    <string name="split_people" formatted="false">Personen</string>
+    <string name="split_per_person" formatted="false">Anteil pro Person</string>
+    <string name="split_custom_shares" formatted="false">Individuelle Anteile</string>
+    <string name="split_customized_for_person" formatted="false">Pro Person angepasst</string>
+    <string name="split_customized_badge" formatted="false">Individuell</string>
+    <string name="split_custom_summary">Andere zusammen %1$s · dein Anteil %2$s</string>
+    <string name="split_equal_parts" formatted="false">Gleich aufteilen</string>
+    <string name="split_recent_names" formatted="false">Zuletzt verwendet:</string>
+    <string name="split_person_placeholder">Person %d</string>
+    <string name="split_person_avatar">P%d</string>
+    <string name="split_error_invalid_quote_detail">Ungültiger Anteil bei %s (gib einen gültigen Betrag ≥ 0 ein).</string>
+    <string name="split_error_sum_exceeds_detail">Die Summe der Anteile übersteigt die Ausgabe um %1$s (%2$s von %3$s).</string>
+    <string name="split_save" formatted="false">Speichern</string>
+    <string name="split_save_transaction" formatted="false">Buchung speichern</string>
+    <string name="split_update_transaction" formatted="false">Aktualisieren</string>
+    <string name="split_duplicate_names" formatted="false">Zwei Personen haben denselben Namen. Ihre Beträge werden in der Personenübersicht addiert.</string>
+    <string name="split_error_invalid_quote" formatted="false">Ungültiger Anteil</string>
+    <string name="split_error_missing_expense" formatted="false">Ausgabenbetrag fehlt</string>
+    <string name="split_error_min_people" formatted="false">Mindestens 2 Personen erforderlich</string>
+    <string name="split_error_sum_exceeds" formatted="false">Die Anteile übersteigen die Ausgabe</string>
+    <string name="split_excess_warning">%s Überschuss zählt als Einnahme</string>
+    <string name="split_remove_division" formatted="false">Aufteilung entfernen</string>
+    <string name="split_remove_participant_received">%1$s hat bereits %2$s gezahlt. Entferne zuerst die Rückzahlungen.</string>
+    <string name="split_save_blocked">Speichern blockiert: %s</string>
+    <string name="split_remove_confirmation" formatted="false">Aufteilung entfernen?</string>
+    <string name="split_remove_confirmation_message" formatted="false">Rückzahlungen als normale Einnahmen behalten oder zusammen mit der Aufteilung löschen.</string>
+    <string name="split_keep_reimbursements" formatted="false">Rückzahlungen als Einnahmen behalten</string>
+    <string name="split_delete_reimbursements" formatted="false">Rückzahlungen ebenfalls löschen</string>
+    <string name="split_row_your_share">dein Anteil %s</string>
+    <string name="split_received_of">Erhalten %1$s von %2$s</string>
+    <string name="split_of_total">von %s</string>
+    <string name="split_row_excess">Überschuss %s</string>
+    <string name="split_person_to_settle">%s noch offen</string>
+    <string name="split_status_open" formatted="false">Offen</string>
+    <string name="split_detail_total_expense" formatted="false">Gesamtausgabe</string>
+    <string name="split_detail_your_share" formatted="false">Dein Anteil</string>
+    <string name="split_detail_people_header">Personen (%d)</string>
+    <string name="split_detail_payments_header">Erfasste Zahlungen (%d)</string>
+    <string name="split_detail_swipe_delete" formatted="false">Zum Löschen wischen</string>
+    <string name="split_detail_no_payments" formatted="false">Noch keine Zahlungen erfasst.</string>
+    <string name="split_person_owed_received">Geschuldet %1$s · Erhalten %2$s</string>
+    <string name="split_payment_income_row" formatted="false">Einnahme-Buchung</string>
+    <string name="split_payment_ignored_note" formatted="false">Ungültige oder fehlende Buchung: nicht gezählt.</string>
+    <string name="split_payment_excess_badge">Überschuss +%s (Einnahme)</string>
+    <string name="split_future_readonly_title" formatted="false">Schreibgeschützte Aufteilung</string>
+    <string name="split_future_readonly_message" formatted="false">Diese Aufteilung nutzt ein neueres Format und kann in dieser Version nicht bearbeitet werden.</string>
+    <string name="split_duplicate_message" formatted="false">Für diese Ausgabe existiert eine doppelte Aufteilung (Sync-Konflikt).</string>
+    <string name="split_invalid_message" formatted="false">Diese Aufteilung ist ungültig und wird nicht mitgezählt. Zum Beheben bearbeiten.</string>
+    <string name="split_share_single_reminder">Hallo %1$s! Für „%2$s“ vom %3$s schuldest du mir noch %4$s. Danke!</string>
+    <string name="split_payment_context_subtitle">%1$s · %2$s · geteilt durch %3$d</string>
+    <string name="split_payment_remaining_badge">Rest %s</string>
+    <string name="split_payment_amount_label" formatted="false">Erhaltener Betrag</string>
+    <string name="split_payment_owed_hint">offen %s</string>
+    <string name="split_offset_exceeds_remaining">Eine Verrechnung darf den Restbetrag (%s) nicht überschreiten.</string>
+    <string name="split_payment_excess_warning">%1$s schuldet noch %2$s: Die %3$s zusätzlich zählen in den Statistiken als Einnahme.</string>
+    <string name="split_payment_account_label" formatted="false">Zielkonto</string>
+    <string name="split_payment_date_title" formatted="false">Zahlungsdatum</string>
+    <string name="split_payment_date_subtitle" formatted="false">Nur bis heute</string>
+    <string name="split_payment_offset_subtitle" formatted="false">Mindert den offenen Betrag ohne Kontobuchung</string>
+    <string name="split_payment_cta_with_amount">Zahlung erfassen · +%s</string>
+    <string name="split_reimbursement_title_format">Rückzahlung · %1$s · %2$s</string>
+    <string name="split_delete_expense_title" formatted="false">Geteilte Ausgabe löschen?</string>
+    <string name="split_delete_expense_message" formatted="false">Für diese Ausgabe gibt es bereits erfasste Rückzahlungen. Wähle, was mit den verknüpften Einnahmen geschehen soll.</string>
+    <string name="split_delete_reimbursement_title" formatted="false">Rückzahlung löschen?</string>
+    <string name="split_delete_reimbursement_message">Dies ist die Rückzahlung von %1$s für „%2$s“: Der offene Betrag steigt wieder auf %3$s.</string>
+    <string name="split_delete_payment_title" formatted="false">Diese Zahlung löschen?</string>
+    <string name="split_delete_offset_message" formatted="false">Die Verrechnung wird entfernt und der offene Betrag automatisch aktualisiert.</string>
+    <string name="split_delete_money_payment_message" formatted="false">Sowohl die Zahlung als auch die verknüpfte Einnahme auf dem Konto werden gelöscht.</string>
+    <string name="split_account_delete_impact">Enthält %1$s und %2$s.</string>
+    <string name="split_reimbursement_linked_to">Rückzahlung verknüpft mit „%s“</string>
+    <string name="split_unlink_reimbursement" formatted="false">Trennen</string>
+    <string name="split_reminder_setting_subtitle" formatted="false">Eine Mitteilung pro offenem Betrag nach dem gewählten Zeitraum</string>
+    <string name="split_reminder_title" formatted="false">Offener Betrag</string>
+    <string name="split_reminder_body">„%1$s“: Dir stehen noch %2$s zu. Erinnerung senden?</string>
+    <string name="split_reminder_body_hidden">„%s“: Es ist noch ein Betrag offen.</string>
+    <string name="split_share_multi_reminder">Hallo %1$s! Du schuldest mir noch %2$s:\n%3$s\nDanke!</string>
+    <string name="split_share_multi_line">• %1$s (%2$s): %3$s</string>
+    <string name="split_people_empty_title" formatted="false">Keine offenen Beträge</string>
+    <string name="split_people_empty_subtitle" formatted="false">Wenn du eine Ausgabe teilst, siehst du hier, wer dir was schuldet.</string>
+    <string name="split_people_grouped_header" formatted="false">Nach Name gruppiert</string>
+    <string name="split_people_unnamed_header" formatted="false">Ohne Namen (pro Ausgabe)</string>
+    <string name="split_people_total_title" formatted="false">Offen insgesamt</string>
+    <string name="split_people_preview_label" formatted="false">Vorschau der Erinnerung:</string>
+    <string name="split_people_item_subtitle">%1$s · Ausgabe %2$s</string>
+    <string name="split_filter_empty_open" formatted="false">Keine offenen Beträge</string>
+    <string name="split_filter_empty_settled" formatted="false">Keine beglichenen Beträge</string>
+    <string name="split_filter_empty_archived" formatted="false">Keine archivierten Beträge</string>
+    <string name="split_filter_empty_subtitle" formatted="false">Mit anderen geteilte Ausgaben erscheinen hier.</string>
+    <string name="split_mark_error_title" formatted="false">Ausgabe konnte nicht geteilt werden</string>
+    <string name="split_mark_error_message" formatted="false">Die Ausgabe ist bereits geteilt oder konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="split_to_recover" formatted="false">Offene Beträge</string>
+    <string name="split_detail_title" formatted="false">Geteilte Ausgabe</string>
+    <string name="split_needs_fixing" formatted="false">Prüfen</string>
+    <string name="split_settled" formatted="false">Beglichen</string>
+    <string name="split_archived" formatted="false">Archiviert</string>
+    <string name="split_record_payment" formatted="false">Zahlung</string>
+    <string name="split_reminder" formatted="false">Erinnerung</string>
+    <string name="split_mark_settled" formatted="false">Begleichen</string>
+    <string name="split_reopen" formatted="false">Wieder öffnen</string>
+    <string name="split_fix" formatted="false">Beheben</string>
+    <string name="split_other_payments" formatted="false">Weitere Zahlungen</string>
+    <string name="split_received_more_than_owed" formatted="false">Mehr als geschuldet erhalten</string>
+    <string name="split_from_whom" formatted="false">Von wem</string>
+    <string name="split_without_money_offset" formatted="false">Ohne Geldbewegung (verrechnet)</string>
+    <string name="split_offset" formatted="false">Verrechnet</string>
+    <string name="split_create_cash_account" formatted="false">Bargeldkonto erstellen</string>
+    <string name="split_delete_duplicate" formatted="false">Duplikat löschen</string>
+    <string name="split_state_open" formatted="false">Offen</string>
+    <string name="split_state_closed" formatted="false">Geschlossen</string>
+    <string name="split_to_reimburse" formatted="false">Geteilt</string>
+    <string name="split_mark_for_reimbursement" formatted="false">Mit anderen teilen</string>
+    <string name="split_per_person_summary" formatted="false">Pro Kopf</string>
+    <string name="split_segment_open" formatted="false">Offen</string>
+    <string name="split_segment_settled" formatted="false">Beglichen</string>
+    <string name="split_segment_archived" formatted="false">Archiviert</string>
+    <string name="split_open_credits_reminder" formatted="false">Erinnerung an offene Beträge</string>
+    <string name="split_off" formatted="false">Aus</string>
+    <string name="split_ok" formatted="false">OK</string>
+    <plurals name="split_open_credits_count">
+        <item quantity="one">%d offener Betrag</item>
+        <item quantity="other">%d offene Beträge</item>
+    </plurals>
+    <plurals name="split_reminder_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="split_people_count">
+        <item quantity="one">%d Person</item>
+        <item quantity="other">%d Personen</item>
+    </plurals>
+    <plurals name="split_open_expenses_count">
+        <item quantity="one">%d offene Ausgabe</item>
+        <item quantity="other">%d offene Ausgaben</item>
+    </plurals>
+    <plurals name="split_people_with_me">
+        <item quantity="one">Du + %d weitere Person</item>
+        <item quantity="other">Du + %d weitere Personen</item>
+    </plurals>
+    <plurals name="split_people_without_me">
+        <item quantity="one">%d Person</item>
+        <item quantity="other">%d Personen</item>
+    </plurals>
+    <plurals name="split_detail_equal_parts">
+        <item quantity="one">Gleich geteilt · %d Anteil</item>
+        <item quantity="other">Gleich geteilt · %d Anteile</item>
+    </plurals>
+    <plurals name="split_detail_custom_parts">
+        <item quantity="one">Individuell · %d Anteil</item>
+        <item quantity="other">Individuell · %d Anteile</item>
+    </plurals>
+    <plurals name="split_person_owes_count">
+        <item quantity="one">%1$s schuldet dir %2$s aus %3$d Ausgabe</item>
+        <item quantity="other">%1$s schuldet dir %2$s aus %3$d Ausgaben</item>
+    </plurals>
+    <plurals name="split_account_delete_splits_count">
+        <item quantity="one">%d geteilte Ausgabe</item>
+        <item quantity="other">%d geteilte Ausgaben</item>
+    </plurals>
+    <plurals name="split_account_delete_reimbursements_count">
+        <item quantity="one">%d Rückzahlung</item>
+        <item quantity="other">%d Rückzahlungen</item>
+    </plurals>
+    <string name="split_edit_transaction" formatted="false">Buchung bearbeiten</string>
     <string name="importato" formatted="false">Importiert</string>
 
     <!-- Import dati · S-71f -->
@@ -688,4 +881,13 @@
         <item quantity="one">%1$d importierte Bewegung wurde bearbeitet: Sie wird trotzdem gelöscht.</item>
         <item quantity="other">%1$d importierte Bewegungen wurden bearbeitet: Sie werden trotzdem gelöscht.</item>
     </plurals>
+    <!-- S-88: spese divise nell'import -->
+    <string name="import_entity_split">Geteilte Ausgabe</string>
+    <string name="import_entity_split_payment">Erhaltene Zahlung</string>
+    <string name="import_count_splits">Geteilte Ausgaben</string>
+    <string name="import_count_split_payments">Erhaltene Zahlungen</string>
+    <string name="import_warning_splits_skipped">Nicht importierte geteilte Ausgaben: %1$d. Die Ausgabe fehlt, ist bereits geteilt oder mit einer anderen Ausgabe verknüpft.</string>
+    <string name="import_warning_split_payments_skipped">Nicht importierte Zahlungen: %1$d. Die geteilte Ausgabe oder die Rückzahlungsbewegung fehlt.</string>
+    <string name="import_warning_splits_removed">Geteilte Ausgaben, die entfernt werden: %1$d. Sie sind nicht in der Datei.</string>
+    <string name="import_undo_splits_removed">Geteilte Ausgaben, die entfernt werden: %1$d.</string>
 </resources>

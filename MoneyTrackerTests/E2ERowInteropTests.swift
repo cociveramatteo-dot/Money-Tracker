@@ -3,6 +3,7 @@ import Foundation
 import Testing
 @testable import MoneyTracker
 
+@Suite(.serialized)
 @MainActor
 struct E2ERowInteropTests {
     private static let owner = UUID(uuidString: "abcdefab-cdef-4abc-8def-abcdefabcdef")!
@@ -31,7 +32,7 @@ struct E2ERowInteropTests {
         let fixture = try Self.fixture()
         #expect(fixture.userId == Self.owner)
         #expect(fixture.keyHex == Self.hex(Self.keyBytes))
-        #expect(fixture.cases.map(\.kind).sorted() == SyncTable.allCases.map(\.kind).sorted())
+        #expect(fixture.cases.map(\.kind).sorted() == SyncTable.allCases.filter { !$0.isSplitTable }.map(\.kind).sorted())
 
         let backend = InMemoryRemote()
         let vault = VaultRemote(access: backend, dek: Self.key, owner: Self.owner)
@@ -60,6 +61,40 @@ struct E2ERowInteropTests {
         #expect(nonces.count == 10)
     }
 
+    /// S-80f2: `split_rows` written by iOS and by Android decode into SBSplit/SBSplitPayment and
+    /// re-encode byte for byte as the iOS plaintext (VaultJSON: sorted keys, uppercase UUIDs, millis).
+    @Test func splitRowsFromBothClientsReencodeAsIOSBytes() throws {
+        let fixture = try Self.fixture(\.splitRows)
+        #expect(fixture.userId == Self.owner)
+        #expect(fixture.keyHex == Self.hex(Self.keyBytes))
+        #expect(fixture.cases.map(\.kind).sorted() == [SyncTable.splits.kind, SyncTable.splitPayments.kind])
+
+        for sample in fixture.cases {
+            let table = try #require(SyncTable.allCases.first { $0.kind == sample.kind })
+            let aad = VaultCrypto.rowAAD(kind: table.kind, id: sample.id, userID: Self.owner)
+            for (client, wire) in [("ios", sample.ios), ("android", sample.android)] {
+                let label = "\(sample.kind)/\(client)"
+                let plaintext = try VaultCrypto.open(wire.sealed, key: Self.key, aad: aad)
+                #expect(plaintext == Data(wire.plaintext.utf8), "\(label)")
+                let reencoded: Data
+                switch table {
+                case .splits:
+                    let row = try VaultJSON.decoder.decode(SBSplit.self, from: plaintext)
+                    #expect(row.id == sample.id, "\(label)")
+                    reencoded = try VaultJSON.encoder.encode(row)
+                case .splitPayments:
+                    let row = try VaultJSON.decoder.decode(SBSplitPayment.self, from: plaintext)
+                    #expect(row.id == sample.id, "\(label)")
+                    reencoded = try VaultJSON.encoder.encode(row)
+                default:
+                    Issue.record("Unexpected kind in split_rows: \(label)")
+                    continue
+                }
+                #expect(String(decoding: reencoded, as: UTF8.self) == sample.ios.plaintext, "\(label)")
+            }
+        }
+    }
+
     private func decode(table: SyncTable, via vault: VaultRemote) async throws -> Data {
         func read<Row: SyncRow>(_: Row.Type) async throws -> Row {
             let rows: [Row] = try await vault.select(table: table, userId: Self.owner)
@@ -77,6 +112,8 @@ struct E2ERowInteropTests {
             let rule = try await read(SBRecurringRule.self)
             #expect(RecurrenceExceptionCodec.decode(rule.exceptionsJSON)["2023-11-16"]?.skip == true)
             return try encoder.encode(rule)
+        case .splits: return try await encoder.encode(read(SBSplit.self))
+        case .splitPayments: return try await encoder.encode(read(SBSplitPayment.self))
         }
     }
 
@@ -102,11 +139,11 @@ struct E2ERowInteropTests {
         })
     }
 
-    private static func fixture() throws -> Rows {
+    private static func fixture(_ block: KeyPath<Fixture, Rows> = \.rows) throws -> Rows {
         let bundle = Bundle(for: FixtureBundle.self)
         let url = try #require(bundle.url(forResource: "e2e-vectors-v1", withExtension: "json", subdirectory: "Fixtures")
             ?? bundle.url(forResource: "e2e-vectors-v1", withExtension: "json"))
-        return try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url)).rows
+        return try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))[keyPath: block]
     }
 
     private static func hex(_ bytes: Data) -> String {
@@ -117,6 +154,12 @@ struct E2ERowInteropTests {
 
     private struct Fixture: Decodable {
         let rows: Rows
+        let splitRows: Rows
+
+        enum CodingKeys: String, CodingKey {
+            case rows
+            case splitRows = "split_rows"
+        }
     }
 
     private struct Rows: Decodable {

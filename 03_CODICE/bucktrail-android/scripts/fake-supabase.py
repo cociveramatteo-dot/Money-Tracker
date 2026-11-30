@@ -7,9 +7,11 @@ Utenti di prova (password «password1»): demo@test.it (normale), unconfirmed@te
 Altri indirizzi: registrazione normale (mail di conferma finta); auto@test.it si registra e accede subito.
 Variabili: FAKE_LATENCY=secondi (ritardo di ogni risposta), FAKE_DOWN=1 (risponde 503 a tutto).
 FAKE_NO_E2E=1 nasconde le tabelle E2E. FAKE_FAIL_AFTER=N risponde 503 dopo N scritture REST riuscite.
+FAKE_NO_SPLITS=1 imita Supabase senza lo script S-80d (niente spese divise: tabelle 404, vault solo 5 kind).
 Stato solo in memoria: riavviando il server si riparte da zero. Non fa nessuna chiamata verso l'esterno.
 """
 import json, os, sys, time, uuid
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime
 from threading import Lock
@@ -21,8 +23,14 @@ TABLES = {}     # tabella -> {chiave primaria: riga}
 TOKENS = {}     # access token -> email
 LOG = []
 E2E_TABLES = {"mt_e2e", "mt_vault"}
-E2E_KINDS = ("account", "transaction", "budget", "goal", "rule")
-PLAIN_TABLES = {"mt_accounts", "mt_transactions", "mt_budgets", "mt_goals", "mt_recurring_rules"}
+E2E_KINDS = ("account", "transaction", "budget", "goal", "rule", "split", "split_payment")
+SPLIT_KINDS = {"split": "mt_splits", "split_payment": "mt_split_payments"}
+SPLIT_TABLES = set(SPLIT_KINDS.values())
+PLAIN_TABLES = {"mt_accounts", "mt_transactions", "mt_budgets", "mt_goals", "mt_recurring_rules"} | SPLIT_TABLES
+UUID_COLUMNS = {"id", "user_id", "account_id", "expense_transaction_id", "split_id", "participant_id",
+                "transaction_id", "rule_id"}
+KIND_CHECK = 400, {"code": "23514",
+                   "message": 'new row for relation "mt_vault" violates check constraint "mt_vault_kind_check"'}
 UNAVAILABLE = 503, {"message": "service unavailable"}
 
 
@@ -49,6 +57,30 @@ def e2e_state(row):
 
 def e2e_error(message):
     return 400, {"code": "P0001", "message": message}
+
+
+def no_splits():
+    return os.environ.get("FAKE_NO_SPLITS") == "1"
+
+
+def known_kinds():
+    return E2E_KINDS[:5] if no_splits() else E2E_KINDS
+
+
+def has_rows(table, uid):
+    return any(row["user_id"].lower() == uid for row in TABLES.get(table, {}).values())
+
+
+def split_pending(uid, key_id):
+    """Q7: il vault ha spese divise ma la tabella in chiaro è vuota (app vecchia che disattiva)."""
+    vault_kinds = {row.get("kind") for row in TABLES.get("mt_vault", {}).values()
+                   if row["user_id"].lower() == uid and row.get("key_id") == key_id}
+    return any(kind in vault_kinds and not has_rows(table, uid) for kind, table in SPLIT_KINDS.items())
+
+
+def money(value):
+    """Come numeric(15,2): arrotondamento half-up a 2 decimali."""
+    return float(Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 
 def timestamp(value):
@@ -102,6 +134,8 @@ class H(BaseHTTPRequestHandler):
             return UNAVAILABLE
         if table in E2E_TABLES and os.environ.get("FAKE_NO_E2E") == "1":
             return 404, {"code": "PGRST205", "message": "Could not find the table"}
+        if table in SPLIT_TABLES and no_splits():
+            return 404, {"code": "PGRST205", "message": "Could not find the table"}
 
         pk = "user_id" if table == "mt_e2e" else "id"
         rows = TABLES.setdefault(table, {})
@@ -143,7 +177,7 @@ class H(BaseHTTPRequestHandler):
             a, b = (int(x) for x in self.headers.get("Range", "0-999").split("-"))
             page = [
                 {
-                    key: value.lower() if key in ("id", "user_id", "account_id") and isinstance(value, str) else value
+                    key: value.lower() if key in UUID_COLUMNS and isinstance(value, str) else value
                     for key, value in row.items()
                 }
                 for row in mine[a:b + 1]
@@ -154,6 +188,9 @@ class H(BaseHTTPRequestHandler):
             return (206 if len(mine) > b + 1 else 200), page
         if method == "POST":
             incoming = body if isinstance(body, list) else [body]
+            if table in PLAIN_TABLES and any(str(row.get("user_id", "")).lower() != uid for row in incoming):
+                return 403, {"code": "42501",
+                             "message": f'new row violates row-level security policy for table "{table}"'}
             if table in PLAIN_TABLES and any(e2e_state(row) in {"migrating", "active"} for row in incoming):
                 return 400, {"code": "P0001", "message": "bt_e2e_active"}
             if table == "mt_vault":
@@ -162,6 +199,17 @@ class H(BaseHTTPRequestHandler):
                        or row["key_id"] != metadata.get("key_id")
                        or metadata.get("state") not in {"migrating", "active"} for row in incoming):
                     return e2e_error("bt_e2e_key_mismatch")
+                if any(row.get("kind") not in known_kinds() for row in incoming):
+                    return KIND_CHECK
+            if table == "mt_split_payments":
+                try:
+                    amounts = [money(row["amount"]) for row in incoming]
+                except (KeyError, TypeError, InvalidOperation):
+                    return 400, {"code": "22P02", "message": "invalid input syntax for type numeric"}
+                if any(abs(amount) >= 1e12 for amount in amounts):
+                    return 400, {"code": "23514", "message":
+                                 'new row for relation "mt_split_payments" violates check constraint'}
+                incoming = [{**row, "amount": amount} for row, amount in zip(incoming, amounts)]
             updates = {row[pk].lower(): row for row in incoming}
             if table == "mt_e2e":
                 duplicate = rows.keys() & updates.keys() or len(updates) != len(incoming)
@@ -210,6 +258,11 @@ class H(BaseHTTPRequestHandler):
                 return 400, {"code": "P0001", "message": "bt_e2e_migrating"}
             if table == "mt_e2e" and any(rows[key].get("state") == "migrating" for key in candidates):
                 return e2e_error("bt_e2e_use_rollback")
+            if table == "mt_e2e" and not no_splits() and any(
+                rows[key].get("state") == "disabling" and split_pending(key, rows[key].get("key_id"))
+                for key in candidates
+            ):
+                return e2e_error("bt_e2e_split_pending")
             if table == "mt_vault":
                 metadata = TABLES.get("mt_e2e", {}).get(uid, {})
                 if metadata.get("state") == "disabling" and any(
@@ -252,12 +305,18 @@ class H(BaseHTTPRequestHandler):
         except (AttributeError, ValueError):
             return 400, {"code": "22007", "message": "invalid generation"}
         counts = body.get("p_counts") or {}
-        actual = dict.fromkeys(E2E_KINDS, 0)
+        actual = dict.fromkeys(known_kinds(), 0)
         for record in TABLES.get("mt_vault", {}).values():
             if record.get("user_id", "").lower() == uid and record.get("key_id") == key_id:
                 actual[record["kind"]] += 1
-        if any(actual[kind] != counts.get(kind, 0) for kind in E2E_KINDS):
-            return e2e_error("bt_e2e_counts")
+        for kind in known_kinds():
+            if kind in SPLIT_KINDS and kind not in counts:
+                # Q6: un'app senza spese divise attiva solo se non lascia spese divise in chiaro.
+                if has_rows(SPLIT_KINDS[kind], uid):
+                    return e2e_error("bt_e2e_counts")
+                continue
+            if actual[kind] != counts.get(kind, 0):
+                return e2e_error("bt_e2e_counts")
         row.update(state="active", updated_at=generation)
         return 204, b""
 

@@ -13,8 +13,11 @@ struct PianificaView: View {
     @Query private var budgets:      [Budget]
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var transactions: [Transaction]
     @Query private var goals:        [Goal]
+    @Query private var splits:       [Split]
+    @Query private var splitPayments: [SplitPayment]
 
     @Environment(\.modelContext) private var context
+    @AppStorage("currencyCode") private var currencyCode: String = "EUR"
 
     @Binding var showAddBudget: Bool
     @Binding var showAddGoal:   Bool
@@ -25,6 +28,7 @@ struct PianificaView: View {
     @State private var showSettings  = false
     @State private var showHistory   = false
     @State private var editingGoal: Goal? = nil
+    @State private var splitIndexCache = SplitIndexCache()
 
     // MARK: - Budget computed
 
@@ -46,21 +50,14 @@ struct PianificaView: View {
         }
     }
 
-    private func spent(for budget: Budget) -> Decimal {
-        let cats: Set<String> = budget.category == "Tutti"
-            ? []
-            : Set(budget.category.split(separator: ",").map(String.init))
-        return monthOutflows.filter {
-            (cats.isEmpty || cats.contains($0.category))
-            && (budget.account == nil || $0.account?.id == budget.account?.id)
-        }.reduce(Decimal(0)) { $0 + $1.amount }
-    }
-
-    /// Calcola la mappa speso-per-budget in un'unica passata O(B×T).
-    /// Non chiamare direttamente in body: usare `let map = spentMap` per evitare
+    /// Calcola la mappa speso-per-budget in un'unica passata O(B×T) usando `SplitIndex.statsAmount`.
+    /// Non chiamare direttamente in body: usare `let map = spentMap(splitIndex:)` per evitare
     /// computazioni ripetute all'interno dello stesso render cycle.
-    private var spentMap: [PersistentIdentifier: Decimal] {
-        Dictionary(uniqueKeysWithValues: currentBudgets.map { ($0.id, spent(for: $0)) })
+    private func spentMap(splitIndex: SplitIndex) -> [PersistentIdentifier: Decimal] {
+        let outflows = monthOutflows
+        return Dictionary(uniqueKeysWithValues: currentBudgets.map { budget in
+            (budget.id, SplitConsumers.budgetSpent(for: budget, outflows: outflows, splitIndex: splitIndex))
+        })
     }
 
     // Ritorna un Double: alimenta solo la barra di progresso complessiva.
@@ -84,6 +81,12 @@ struct PianificaView: View {
     // MARK: - Body
 
     var body: some View {
+        let splitIndex = splitIndexCache.index(
+            splits: splits,
+            payments: splitPayments,
+            transactions: transactions,
+            currencyCode: currencyCode
+        )
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -108,7 +111,7 @@ struct PianificaView: View {
                     .padding(.horizontal, 16).padding(.top, 8)
 
                     if segment == 0 {
-                        budgetContent
+                        budgetContent(splitIndex: splitIndex)
                     } else {
                         goalsContent
                     }
@@ -127,7 +130,7 @@ struct PianificaView: View {
             .sheet(isPresented: $showAddGoal)   { AddGoalView() }
             .sheet(item: $editingGoal)          { AddGoalView(editing: $0) }
             .sheet(isPresented: $showHistory)   {
-                BudgetHistorySheet(budgets: budgets, transactions: transactions)
+                BudgetHistorySheet(budgets: budgets, transactions: transactions, splitIndex: splitIndex)
             }
             .themedNavBar()
             .sheet(isPresented: $showSettings) { SettingsView() }
@@ -154,11 +157,11 @@ struct PianificaView: View {
     // MARK: - Budget content
 
     @ViewBuilder
-    private var budgetContent: some View {
+    private func budgetContent(splitIndex: SplitIndex) -> some View {
         // spentMap viene calcolato UNA SOLA VOLTA per render cycle.
         // Senza questo let, ogni accesso a overallBudgetPct e ogni riga del ForEach
         // ricalcolerebbe indipendentemente la mappa O(B×T), per un totale di N+2 passate.
-        let map = spentMap
+        let map = spentMap(splitIndex: splitIndex)
         let pct = overallBudgetPct(map: map)
         let total = currentBudgets.reduce(Decimal(0)) { $0 + $1.monthlyLimit }
         let used = map.values.reduce(Decimal(0), +)
