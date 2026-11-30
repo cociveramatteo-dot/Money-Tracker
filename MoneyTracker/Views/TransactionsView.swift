@@ -66,6 +66,7 @@ struct TransactionsView: View {
     @ScaledMetric(relativeTo: .footnote) private var typeChipHeight = 34
 
     var isSearchActive: Binding<Bool>? = nil
+    var isSplitDetailPresented: Binding<Bool>? = nil
 
     @State private var selectedType:   TxFilter = .tutti
     @State private var selectedMonth            = Date()
@@ -266,6 +267,9 @@ struct TransactionsView: View {
             .navigationDestination(item: $selectedSplitId) { splitId in
                 SplitDetailView(splitId: splitId)
             }
+            .onChange(of: selectedSplitId != nil) { _, active in
+                isSplitDetailPresented?.wrappedValue = active
+            }
             .transferDeleteConfirmation(pending: $transferToDelete, onConfirm: deleteTransactionOrPair)
             .splitDeletionDialogs(
                 pending: $pendingSplitDeletion,
@@ -375,6 +379,11 @@ struct TransactionsView: View {
             transactions: all,
             currencyCode: currencyCode
         )
+        let rowLookup = SplitDeletion.makeRowLookup(
+            splits: splits,
+            payments: splitPayments,
+            transactions: all
+        )
         let layout = MovementListLayout.make(real: snapshot, virtual: virtual, isFutureMonth: isFutureMonth)
         let totals = MovementSectionTotals.compute(real: snapshot, virtual: virtual, splitIndex: splitIndex)
         let ruleIDs = Set(rules.map { $0.id.uuidString })
@@ -382,7 +391,7 @@ struct TransactionsView: View {
             if !overdue.isEmpty {
                 Section {
                     ForEach(overdue) { t in
-                        overdueRow(t, isFirst: t.id == overdue.first?.id, isLast: t.id == overdue.last?.id)
+                        overdueRow(t, rowLookup: rowLookup, isFirst: t.id == overdue.first?.id, isLast: t.id == overdue.last?.id)
                     }
                 } header: {
                     OverduePlannedHeader(count: overdue.count, isCompactHeader: true)
@@ -395,7 +404,7 @@ struct TransactionsView: View {
             if !layout.planned.isEmpty {
                 Section {
                     ForEach(layout.planned) { item in
-                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, isFirst: item.id == layout.planned.first?.id, isLast: item.id == layout.planned.last?.id)
+                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == layout.planned.first?.id, isLast: item.id == layout.planned.last?.id)
                     }
                 } header: {
                     groupHeader(NSLocalizedString("In arrivo · pianificati", comment: ""), items: layout.planned, splitIndex: splitIndex, planned: true)
@@ -405,7 +414,7 @@ struct TransactionsView: View {
             ForEach(layout.days, id: \.day) { group in
                 Section {
                     ForEach(group.items) { item in
-                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
+                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
                     }
                 } header: {
                     groupHeader(dayTitle(group.day), items: group.items, splitIndex: splitIndex)
@@ -436,7 +445,8 @@ struct TransactionsView: View {
     }
 
     @ViewBuilder
-    private func overdueRow(_ t: Transaction, isFirst: Bool, isLast: Bool) -> some View {
+    private func overdueRow(_ t: Transaction, rowLookup: SplitDeletion.RowLookup, isFirst: Bool, isLast: Bool) -> some View {
+        let needsConfirm = !t.templateId.isEmpty || rowLookup.requiresConfirmation(for: t.id)
         OverduePlannedRow(
             transaction: t,
             formattedAmount: hideBalance ? "••••" : t.amount.currencyFormatted,
@@ -465,14 +475,7 @@ struct TransactionsView: View {
             }
             .tint(DS.accent)
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            let needsConfirm = !t.templateId.isEmpty || SplitDeletion.requiresConfirmation(
-                for: t,
-                splits: splits,
-                payments: splitPayments,
-                transactions: all,
-                currencyCode: currencyCode
-            )
+        .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
             Button(role: needsConfirm ? nil : .destructive) {
                 haptic(.medium)
                 deleteTransactionOrPair(t)
@@ -485,10 +488,10 @@ struct TransactionsView: View {
     }
 
     @ViewBuilder
-    private func listItemRow(_ item: MovementListItem, ruleIDs: Set<String>, splitIndex: SplitIndex, isFirst: Bool, isLast: Bool) -> some View {
+    private func listItemRow(_ item: MovementListItem, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, isFirst: Bool, isLast: Bool) -> some View {
         switch item {
         case .real(let t):
-            swipeableRow(t, ruleIDs: ruleIDs, splitIndex: splitIndex, isFirst: isFirst, isLast: isLast)
+            swipeableRow(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: isFirst, isLast: isLast)
         case .virtual(let occ):
             virtualCell(occ)
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
@@ -563,20 +566,8 @@ struct TransactionsView: View {
         hideBalance ? "•••• \(Decimal.currencySymbol)" : value.currencyFormatted
     }
 
-    private func splitDetailTarget(for t: Transaction, splitIndex: SplitIndex) -> UUID? {
-        if let primaryId = splitIndex.primarySplitIdByExpenseId[t.id] {
-            return primaryId
-        }
-        if let outcome = splitIndex.reimbursementOutcome(for: t.id),
-           let split = splits.first(where: { $0.id == outcome.splitId }),
-           all.contains(where: { $0.id == split.expenseTransactionId }) {
-            return outcome.splitId
-        }
-        return nil
-    }
-
     @ViewBuilder
-    private func transactionCell(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex) -> some View {
+    private func transactionCell(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup) -> some View {
         let splitPresentation = MovementRow.SplitPresentation.make(
             for: t,
             splitIndex: splitIndex,
@@ -643,7 +634,7 @@ struct TransactionsView: View {
                         // entrambe le gambe) invece dell'editor generico.
                         if t.isTransfer {
                             transferEditing = t
-                        } else if let splitId = splitDetailTarget(for: t, splitIndex: splitIndex) {
+                        } else if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                             selectedSplitId = splitId
                         } else {
                             editing = t
@@ -675,17 +666,11 @@ struct TransactionsView: View {
     // MARK: - Riga con swipe actions (riusata da tutte le sezioni)
 
     @ViewBuilder
-    private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, isFirst: Bool, isLast: Bool) -> some View {
+    private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, isFirst: Bool, isLast: Bool) -> some View {
         let needsConfirm = !t.templateId.isEmpty
             || (t.isTransfer && !t.transferGroupId.isEmpty)
-            || SplitDeletion.requiresConfirmation(
-                for: t,
-                splits: splits,
-                payments: splitPayments,
-                transactions: all,
-                currencyCode: currencyCode
-            )
-        transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex)
+            || rowLookup.requiresConfirmation(for: t.id)
+        transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup)
             .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
             .listRowInsets(EdgeInsets())
             .listRowBackground(

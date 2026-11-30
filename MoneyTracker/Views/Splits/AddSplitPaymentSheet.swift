@@ -18,6 +18,7 @@ struct AddSplitPaymentSheet: View {
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
     @AppStorage("homeAccountOrderedShown") private var homeAccountOrderedShown: String = ""
 
+    @State private var splitIndexCache = SplitIndexCache()
     @State private var selectedParticipantId: UUID? = nil
     @State private var amountText: String = ""
     @State private var selectedAccountId: UUID? = nil
@@ -27,13 +28,22 @@ struct AddSplitPaymentSheet: View {
     @FocusState private var amountFocused: Bool
 
     private var currentResult: SplitResult? {
-        let index = SplitSnapshotAdapter.buildIndex(
+        splitIndexCache.index(
             splits: splits,
             payments: splitPayments,
             transactions: transactions,
             currencyCode: currencyCode
-        )
-        return index.result(for: split.id)
+        ).result(for: split.id)
+    }
+
+    private func formattedEditableAmount(_ value: Decimal) -> String {
+        let digits = SplitMath.fractionDigits(forCurrencyCode: currencyCode)
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = digits
+        formatter.maximumFractionDigits = digits
+        return formatter.string(from: value as NSDecimalNumber) ?? value.editableString
     }
 
     private var participants: [SplitParticipantResult] {
@@ -138,8 +148,14 @@ struct AddSplitPaymentSheet: View {
                     initializeDefaults()
                 }
             }
+            .onChange(of: amountFocused) { wasFocused, isFocused in
+                if wasFocused, !isFocused, let parsed = parsedAmount {
+                    amountText = formattedEditableAmount(parsed)
+                }
+            }
         }
         .presentationBackground(DS.paper)
+        .presentationDragIndicator(.visible)
     }
 
     // MARK: - Context Card (Mockup 08)
@@ -223,7 +239,7 @@ struct AddSplitPaymentSheet: View {
                         Button {
                             haptic(.soft)
                             selectedParticipantId = p.id
-                            amountText = p.remaining > 0 ? p.remaining.editableString : ""
+                            amountText = p.remaining > 0 ? formattedEditableAmount(p.remaining) : ""
                         } label: {
                             Text(chipText)
                                 .font(DS.Typo.secondary.weight(isSelected ? .semibold : .medium))
@@ -252,24 +268,46 @@ struct AddSplitPaymentSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(text: "split_payment_amount_label")
 
-            HStack(alignment: .lastTextBaseline, spacing: 6) {
-                Text("+\(Decimal.currencySymbol)")
-                    .font(DS.Typo.sectionTitle)
-                    .foregroundStyle(DS.accent)
-                TextField("0", text: $amountText)
-                    .font(DS.Typo.heroAmountSm)
-                    .foregroundStyle(DS.ink)
-                    .keyboardType(.decimalPad)
-                    .focused($amountFocused)
-                    .accessibilityIdentifier("tf_splitPayment_amount")
-                Spacer(minLength: 8)
-                if let p = selectedParticipant {
-                    Text(String(format: NSLocalizedString("split_payment_owed_hint", comment: "owed X"), p.remaining.currencyFormatted))
-                        .font(DS.Typo.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(DS.smoke)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .lastTextBaseline, spacing: 6) {
+                        Text("+\(Decimal.currencySymbol)")
+                            .font(DS.Typo.sectionTitle)
+                            .foregroundStyle(DS.accent)
+                        TextField("0", text: $amountText)
+                            .font(DS.Typo.heroAmountSm)
+                            .foregroundStyle(DS.ink)
+                            .keyboardType(.decimalPad)
+                            .focused($amountFocused)
+                            .accessibilityIdentifier("tf_splitPayment_amount")
+                    }
+                    if let p = selectedParticipant {
+                        Text(String(format: NSLocalizedString("split_payment_owed_hint", comment: "owed X"), p.remaining.currencyFormatted))
+                            .font(DS.Typo.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(DS.smoke)
+                    }
+                }
+            } else {
+                HStack(alignment: .lastTextBaseline, spacing: 6) {
+                    Text("+\(Decimal.currencySymbol)")
+                        .font(DS.Typo.sectionTitle)
+                        .foregroundStyle(DS.accent)
+                    TextField("0", text: $amountText)
+                        .font(DS.Typo.heroAmountSm)
+                        .foregroundStyle(DS.ink)
+                        .keyboardType(.decimalPad)
+                        .focused($amountFocused)
+                        .accessibilityIdentifier("tf_splitPayment_amount")
+                    Spacer(minLength: 8)
+                    if let p = selectedParticipant {
+                        Text(String(format: NSLocalizedString("split_payment_owed_hint", comment: "owed X"), p.remaining.currencyFormatted))
+                            .font(DS.Typo.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(DS.smoke)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
                 }
             }
             ThinDivider()
@@ -484,7 +522,7 @@ struct AddSplitPaymentSheet: View {
         }()
         selectedParticipantId = initialP?.id
         if let rem = initialP?.remaining, rem > 0 {
-            amountText = rem.editableString
+            amountText = formattedEditableAmount(rem)
         }
 
         if let expenseAcc = expense.account, !expenseAcc.isArchived {

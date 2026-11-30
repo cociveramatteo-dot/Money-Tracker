@@ -59,6 +59,7 @@ struct SplitDetailView: View {
         .navigationTitle("Dettaglio credito")
         .navigationBarTitleDisplayMode(.inline)
         .themedNavBar()
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             if let split, expense(for: split) != nil,
                let result = splitIndex.result(for: split.id),
@@ -123,6 +124,10 @@ struct SplitDetailView: View {
 
     // MARK: - Main List
 
+    static func transactionsById(_ transactions: [Transaction]) -> [UUID: Transaction] {
+        Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     private func detailList(
         split: Split,
         expense: Transaction,
@@ -136,8 +141,8 @@ struct SplitDetailView: View {
                 if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
                 return lhs.id.uuidString < rhs.id.uuidString
             }
-        let outcomeByPaymentId = Dictionary(uniqueKeysWithValues: result.paymentOutcomes.map { ($0.paymentId, $0) })
-        let txById = Dictionary(uniqueKeysWithValues: transactions.map { ($0.id, $0) })
+        let outcomeByPaymentId = Dictionary(result.paymentOutcomes.map { ($0.paymentId, $0) }, uniquingKeysWith: { first, _ in first })
+        let txById = Self.transactionsById(transactions)
         let hasDuplicate = splitIndex.hasDuplicateSplits(forExpenseId: expense.id)
         let primarySplitId = splitIndex.primarySplitIdByExpenseId[expense.id]
 
@@ -335,7 +340,7 @@ struct SplitDetailView: View {
             }
 
             Color.clear
-                .frame(height: 96)
+                .frame(height: 24)
                 .listRowBackground(DS.paper)
                 .listRowSeparator(.hidden)
         }
@@ -358,8 +363,8 @@ struct SplitDetailView: View {
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
 
-        let iconBg: Color = !result.isValid ? DS.dangerSoft : result.status == .archived ? DS.divider : tint.background
-        let iconFg: Color = !result.isValid ? DS.danger : result.status == .archived ? DS.smoke : tint.foreground
+        let iconBg: Color = result.isReadOnlyFuture ? DS.divider : !result.isValid ? DS.dangerSoft : result.status == .archived ? DS.divider : tint.background
+        let iconFg: Color = result.isReadOnlyFuture ? DS.smoke : !result.isValid ? DS.danger : result.status == .archived ? DS.smoke : tint.foreground
 
         let progressStyle: SplitProgressBar.Style = {
             switch result.status {
@@ -492,7 +497,21 @@ struct SplitDetailView: View {
 
     @ViewBuilder
     private func statusBadge(result: SplitResult) -> some View {
-        if !result.isValid {
+        if result.isReadOnlyFuture {
+            HStack(spacing: 4) {
+                Image(systemName: "lock.fill")
+                    .scaledFont(size: 10)
+                    .accessibilityHidden(true)
+                Text("split_future_readonly_title")
+            }
+            .font(DS.Typo.caption.weight(.semibold))
+            .foregroundStyle(DS.smoke)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(DS.divider, in: Capsule())
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("splitDetail_statusBadge")
+        } else if !result.isValid {
             HStack(spacing: 4) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .scaledFont(size: 10)

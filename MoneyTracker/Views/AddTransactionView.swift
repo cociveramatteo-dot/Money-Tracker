@@ -589,6 +589,7 @@ struct AddTransactionView: View {
         guard kind != .split || type == .uscita || existingSplit != nil else { return }
         guard kind != .split || !isExistingRecurringTransaction || existingSplit != nil else { return }
         guard editing == nil || kind == .split || (kind == .recurring) == isExistingRecurringTransaction else { return }
+        focus = nil
         formKind = kind
         recurringFrequency = kind == .recurring ? (recurringFrequency.isEmpty ? "mensile" : recurringFrequency) : ""
         if kind == .split {

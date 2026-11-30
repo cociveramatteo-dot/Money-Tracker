@@ -545,4 +545,104 @@ struct SplitDeletionTests {
         #expect(splitsAfterB.isEmpty)
         #expect(paymentsAfterB.isEmpty)
     }
+
+    // MARK: - S-80j2: Duplicate Transaction IDs & A14 Read-Only Future Presentation
+
+    @Test("S-80j2: duplicate Transaction IDs do not crash Home open credits, SplitDetail lookup, or SplitDeletion")
+    func duplicateTransactionIdsDoNotCrash() throws {
+        let container = try makeV4Container()
+        let context = container.mainContext
+        let account = Account(name: "Principale", type: .conto, initialBalance: 1000)
+        context.insert(account)
+
+        let sharedExpenseId = UUID()
+        let sharedReimbId = UUID()
+        let expense1 = Transaction(name: "Cena dup 1", amount: 80, type: .uscita, category: "Cibo", date: makeDate(2026, 11, 28), isDone: true, account: account)
+        expense1.id = sharedExpenseId
+        let expense2 = Transaction(name: "Cena dup 2", amount: 80, type: .uscita, category: "Cibo", date: makeDate(2026, 11, 28), isDone: true, account: account)
+        expense2.id = sharedExpenseId
+
+        let reimb1 = Transaction(name: "Rimborso dup 1", amount: 26.66, type: .entrata, category: "Cibo", date: makeDate(2026, 11, 28), isDone: true, account: account)
+        reimb1.id = sharedReimbId
+        let reimb2 = Transaction(name: "Rimborso dup 2", amount: 26.66, type: .entrata, category: "Cibo", date: makeDate(2026, 11, 28), isDone: true, account: account)
+        reimb2.id = sharedReimbId
+
+        let marco = SplitParticipant(name: "Marco", order: 0)
+        let anna = SplitParticipant(name: "Anna", order: 1)
+        let split = Split(expenseTransactionId: sharedExpenseId, mode: SplitLimits.modeEqual, includeMe: true, participants: [marco, anna])
+        let payment = SplitPayment(splitId: split.id, participantId: marco.id, kind: SplitLimits.paymentKindMoney, amount: 26.66, transactionId: sharedReimbId)
+
+        [expense1, expense2, reimb1, reimb2].forEach(context.insert)
+        context.insert(split)
+        context.insert(payment)
+        try context.save()
+
+        let allTxs = [expense1, expense2, reimb1, reimb2]
+        let allSplits = [split]
+        let allPayments = [payment]
+
+        // 1. SplitIndex + Home txById lookup with duplicate IDs must not crash
+        let index = SplitSnapshotAdapter.buildIndex(splits: allSplits, payments: allPayments, transactions: allTxs, currencyCode: "EUR")
+        let result = try #require(index.result(for: split.id))
+        #expect(result.isValid)
+        #expect(result.openCredit == Decimal(string: "26.66")!)
+
+        // Home open-credit builder & SplitDetail txById lookup with duplicate IDs must not crash
+        let homeOpenCredits = DashboardView.openCreditPairs(splitIndex: index, transactions: allTxs)
+        #expect(homeOpenCredits.count == 1)
+        #expect(homeOpenCredits[0].0.splitId == split.id)
+        let detailTxById = SplitDetailView.transactionsById(allTxs)
+        #expect(detailTxById[sharedExpenseId] != nil)
+        #expect(detailTxById[sharedReimbId] != nil)
+
+        // 2. RowLookup & SplitDeletion inspection with duplicate IDs must not crash
+        let rowLookup = SplitDeletion.makeRowLookup(splits: allSplits, payments: allPayments, transactions: allTxs)
+        #expect(rowLookup.requiresConfirmation(for: sharedExpenseId))
+        #expect(rowLookup.requiresConfirmation(for: sharedReimbId))
+        #expect(rowLookup.detailTarget(for: expense1, splitIndex: index) == split.id)
+        #expect(rowLookup.detailTarget(for: reimb1, splitIndex: index) == split.id)
+
+        let planExpense = SplitDeletion.inspectTransactionDeletion(
+            transaction: expense1,
+            splits: allSplits,
+            payments: allPayments,
+            transactions: allTxs
+        )
+        if case .splitExpenseWithReimbursements = planExpense {
+            // expected
+        } else {
+            Issue.record("Atteso .splitExpenseWithReimbursements anche con Transaction.id duplicati")
+        }
+
+        let planReimb = SplitDeletion.inspectTransactionDeletion(
+            transaction: reimb1,
+            splits: allSplits,
+            payments: allPayments,
+            transactions: allTxs
+        )
+        if case .reimbursement = planReimb {
+            // expected
+        } else {
+            Issue.record("Atteso .reimbursement anche con Transaction.id duplicati")
+        }
+    }
+
+    @Test("S-80j2 A14: future schemaVersion split maps to .readOnlyFuture presentation, not .invalid")
+    func readOnlyFuturePresentationIsNotInvalid() {
+        let expense = Transaction(name: "Spesa futura", amount: 100, type: .uscita, category: "Cibo")
+        let futureSplit = Split(
+            expenseTransactionId: expense.id,
+            schemaVersion: 2,
+            mode: SplitLimits.modeEqual,
+            includeMe: true,
+            participants: [SplitParticipant(name: "Marco", order: 0)]
+        )
+        let index = SplitSnapshotAdapter.buildIndex(splits: [futureSplit], payments: [], transactions: [expense], currencyCode: "EUR")
+        let presentation = MovementRow.SplitPresentation.make(for: expense, splitIndex: index, money: { $0.currencyFormatted })
+        if case .readOnlyFuture = presentation?.role {
+            // expected
+        } else {
+            Issue.record("Uno split con schemaVersion > 1 deve produrre .readOnlyFuture, non .invalid")
+        }
+    }
 }

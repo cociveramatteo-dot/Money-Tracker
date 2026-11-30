@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var showAddGoal          = false
     @State private var showAddAccount       = false
     @State private var isSearchingTransactions = false
+    @State private var isSplitDetailPresented  = false
     /// Segmento attivo dentro PianificaView (0 = Budget, 1 = Obiettivi).
     @State private var planningSegment      = 0
 
@@ -25,11 +26,18 @@ struct ContentView: View {
         ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 0) {
             TabView(selection: $selectedTab) {
-                DashboardView(showAdd: $showAdd, goToTab: { selectedTab = $0 })
+                DashboardView(
+                    showAdd: $showAdd,
+                    goToTab: { selectedTab = $0 },
+                    isSplitDetailPresented: $isSplitDetailPresented
+                )
                     .hidingNativeTabBar()
                     .tag(0)
 
-                TransactionsView(isSearchActive: $isSearchingTransactions)
+                TransactionsView(
+                    isSearchActive: $isSearchingTransactions,
+                    isSplitDetailPresented: $isSplitDetailPresented
+                )
                     .hidingNativeTabBar()
                     .tag(1)
 
@@ -51,14 +59,17 @@ struct ContentView: View {
             }
             // Spazio sotto la TabView: i contenuti (anche le schermate aperte in push)
             // finiscono sopra la barra flottante, quindi righe e swipe restano raggiungibili.
-            Color.clear.frame(height: FloatingTabBar.reservedHeight)
+            // Nel dettaglio credito la tab bar è nascosta (mockup 07) → nessuno spazio riservato.
+            Color.clear.frame(height: isSplitDetailPresented ? 0 : FloatingTabBar.reservedHeight)
             }
             .background(DS.paper)
 
-            FloatingTabBar(items: Self.tabItems, selection: $selectedTab)
-                .frame(maxHeight: .infinity, alignment: .bottom)
+            if !isSplitDetailPresented {
+                FloatingTabBar(items: Self.tabItems, selection: $selectedTab)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
 
-            let fabHidden = selectedTab == 1 && isSearchingTransactions
+            let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented
             fabButton
                 .padding(.trailing, 22)
                 .padding(.bottom, 100)
@@ -66,6 +77,9 @@ struct ContentView: View {
                 .scaleEffect(fabHidden ? 0.7 : 1)
                 .animation(.spring(response: 0.25, dampingFraction: 0.8), value: fabHidden)
                 .allowsHitTesting(!fabHidden)
+        }
+        .onChange(of: selectedTab) { _, _ in
+            isSplitDetailPresented = false
         }
         .sheet(isPresented: $showAdd)      { AddTransactionView() }
         .sheet(isPresented: $showTransfer) { AddTransferView() }

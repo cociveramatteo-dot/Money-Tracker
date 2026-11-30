@@ -722,7 +722,7 @@
 "split_detail_payments_header" = "Erfasste Zahlungen (%d)";
 "split_detail_swipe_delete" = "Zum Löschen wischen";
 "split_detail_no_payments" = "Noch keine Zahlungen erfasst.";
-"split_person_owed_received" = "Offen %@ · Erhalten %@";
+"split_person_owed_received" = "Geschuldet %@ · Erhalten %@";
 "split_payment_income_row" = "Einnahme-Buchung";
 "split_payment_ignored_note" = "Ungültige oder fehlende Buchung: nicht gezählt.";
 "split_payment_excess_badge" = "Überschuss +%@ (Einnahme)";

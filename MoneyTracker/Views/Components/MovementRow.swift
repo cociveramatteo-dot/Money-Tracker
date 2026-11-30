@@ -10,6 +10,7 @@ struct MovementRow: View {
             case open(receivedFraction: Double, receivedLabel: String, remainingLabel: String, hasDuplicate: Bool)
             case settled(summaryLabel: String, hasDuplicate: Bool)
             case archived(hasDuplicate: Bool)
+            case readOnlyFuture
             case invalid
             case reimbursement
         }
@@ -27,6 +28,13 @@ struct MovementRow: View {
         ) -> SplitPresentation? {
             if let result = splitIndex.splitResult(forExpenseId: transaction.id) {
                 let hasDuplicate = splitIndex.hasDuplicateSplits(forExpenseId: transaction.id)
+                if result.isReadOnlyFuture {
+                    return SplitPresentation(
+                        role: .readOnlyFuture,
+                        highlightedMetadata: nil,
+                        barAccessibilityLabel: NSLocalizedString("split_future_readonly_title", comment: "Read-only future split")
+                    )
+                }
                 guard result.isValid else {
                     return SplitPresentation(
                         role: .invalid,
@@ -168,22 +176,23 @@ struct MovementRow: View {
                     .foregroundStyle(DS.smoke)
                     .accessibilityLabel(Text("Ricorrenza"))
             }
-            if let badgeColor = splitTitleIconColor {
-                Image(systemName: "person.2.fill")
+            if let badge = splitTitleBadge {
+                Image(systemName: badge.symbol)
                     .scaledFont(size: 11, weight: .semibold)
-                    .foregroundStyle(badgeColor)
+                    .foregroundStyle(badge.color)
                     .accessibilityHidden(true)
             }
         }
     }
 
-    private var splitTitleIconColor: Color? {
+    private var splitTitleBadge: (symbol: String, color: Color)? {
         guard let role = splitPresentation?.role else { return nil }
         switch role {
-        case .open: return DS.planned
-        case .settled: return DS.accent
-        case .archived: return DS.smoke
-        case .invalid: return DS.danger
+        case .open: return ("person.2.fill", DS.planned)
+        case .settled: return ("person.2.fill", DS.accent)
+        case .archived: return ("person.2.fill", DS.smoke)
+        case .readOnlyFuture: return ("lock.fill", DS.smoke)
+        case .invalid: return ("person.2.fill", DS.danger)
         case .reimbursement: return nil
         }
     }
@@ -213,8 +222,7 @@ struct MovementRow: View {
         if let highlighted = splitPresentation?.highlightedMetadata, !highlighted.isEmpty {
             let prefix = metadata.isEmpty ? "" : "\(metadata) · "
             if dynamicTypeSize.isAccessibilitySize {
-                (Text(prefix).foregroundStyle(DS.smoke)
-                    + Text(highlighted).foregroundStyle(DS.ink).fontWeight(.medium))
+                Text("\(Text(prefix).foregroundStyle(DS.smoke))\(Text(highlighted).foregroundStyle(DS.ink).fontWeight(.medium))")
                     .font(DS.Typo.caption)
                     .monospacedDigit()
                     .lineLimit(2)
@@ -369,12 +377,29 @@ struct MovementRow: View {
                 }
             }
 
+        case .readOnlyFuture:
+            readOnlyFuturePill
+
         case .invalid:
             needsAttentionPill
 
         case .reimbursement:
             EmptyView()
         }
+    }
+
+    private var readOnlyFuturePill: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "lock.fill")
+                .scaledFont(size: 10, weight: .semibold)
+            Text("split_future_readonly_title")
+                .font(DS.Typo.caption.weight(.medium))
+        }
+        .foregroundStyle(DS.smoke)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(DS.paper, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(DS.fog))
     }
 
     private var needsAttentionPill: some View {

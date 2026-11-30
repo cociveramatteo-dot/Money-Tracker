@@ -49,8 +49,14 @@ struct RecurringSeriesDetailView: View {
                                 .listRowBackground(DS.paper)
                                 .listRowSeparator(.hidden)
                         }
+                        let rowLookup = SplitDeletion.makeRowLookup(
+                            splits: splits,
+                            payments: splitPayments,
+                            transactions: all
+                        )
                         Section {
                             ForEach(series.occurrences.sortedForDisplay()) { t in
+                                let needsConfirm = rowLookup.requiresConfirmation(for: t.id)
                                 MovementRow(
                                     name: t.name,
                                     metadata: [NSLocalizedString(t.category, comment: ""), t.account?.name ?? "", t.date.dayMonthFormatted]
@@ -67,14 +73,7 @@ struct RecurringSeriesDetailView: View {
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    let needsConfirm = SplitDeletion.requiresConfirmation(
-                                        for: t,
-                                        splits: splits,
-                                        payments: splitPayments,
-                                        transactions: all,
-                                        currencyCode: currencyCode
-                                    )
+                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
                                     Button(role: needsConfirm ? nil : .destructive) {
                                         haptic(.medium)
                                         deleteTransaction(t)

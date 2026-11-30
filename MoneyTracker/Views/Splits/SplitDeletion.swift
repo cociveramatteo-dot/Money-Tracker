@@ -124,8 +124,8 @@ enum SplitDeletion {
             $0.kind == SplitLimits.paymentKindMoney && $0.transactionId == transaction.id
         }
         if !reimbursementPayments.isEmpty {
-            let txById = Dictionary(uniqueKeysWithValues: transactions.map { ($0.id, $0) })
-            let splitsById = Dictionary(uniqueKeysWithValues: splits.map { ($0.id, $0) })
+            let txById = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let splitsById = Dictionary(splits.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             // Trova lo split collegato con spesa esistente (se più d'uno, preferisce quello attivo nell'indice).
             let currentIndex = SplitSnapshotAdapter.buildIndex(
                 splits: splits,
@@ -179,7 +179,100 @@ enum SplitDeletion {
         return .standard
     }
 
-    /// Indica se l'eliminazione richiede un dialogo di conferma (per evitare la rimozione ottimistica dallo swipe).
+    /// Indice leggero calcolato una volta per render in O(S + P + T) per verificare conferme eliminazione
+    /// e destinazione dettaglio senza ricostruire `SplitIndex` su ogni riga (caso 52).
+    struct RowLookup {
+        private let txIds: Set<UUID>
+        private let splitsById: [UUID: Split]
+        private let confirmationRequiredTxIds: Set<UUID>
+
+        init(splits: [Split], payments: [SplitPayment], transactions: [Transaction]) {
+            let txIds = Set(transactions.map(\.id))
+            let splitsById = Dictionary(splits.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            self.txIds = txIds
+            self.splitsById = splitsById
+
+            guard !splits.isEmpty || !payments.isEmpty else {
+                self.confirmationRequiredTxIds = []
+                return
+            }
+
+            var splitIdsByExpenseId: [UUID: Set<UUID>] = [:]
+            for split in splits {
+                splitIdsByExpenseId[split.expenseTransactionId, default: []].insert(split.id)
+            }
+
+            // Mappa transactionId -> insieme di splitId che lo referenziano tramite pagamenti in denaro.
+            var moneySplitIdsByTxId: [UUID: Set<UUID>] = [:]
+            var moneyTxIdsBySplitId: [UUID: [UUID]] = [:]
+            for payment in payments where payment.kind == SplitLimits.paymentKindMoney {
+                guard let txId = payment.transactionId else { continue }
+                moneySplitIdsByTxId[txId, default: []].insert(payment.splitId)
+                moneyTxIdsBySplitId[payment.splitId, default: []].append(txId)
+            }
+
+            var required: Set<UUID> = []
+
+            // 1. Spese divise con almeno un rimborso in denaro reale non condiviso con altri split (A9, caso 12).
+            for (expenseId, ownSplitIds) in splitIdsByExpenseId {
+                var hasExclusiveMoneyReimbursement = false
+                for splitId in ownSplitIds {
+                    for txId in moneyTxIdsBySplitId[splitId] ?? [] {
+                        guard txIds.contains(txId) else { continue }
+                        let referencingSplits = moneySplitIdsByTxId[txId] ?? []
+                        if referencingSplits.isSubset(of: ownSplitIds) {
+                            hasExclusiveMoneyReimbursement = true
+                            break
+                        }
+                    }
+                    if hasExclusiveMoneyReimbursement { break }
+                }
+                if hasExclusiveMoneyReimbursement {
+                    required.insert(expenseId)
+                }
+            }
+
+            // 2. Rimborsi collegati ad almeno uno split la cui spesa esiste ancora (caso 13, nessuna simulazione).
+            for (reimbTxId, referencingSplitIds) in moneySplitIdsByTxId {
+                guard !splitIdsByExpenseId.keys.contains(reimbTxId) else { continue }
+                let hasLiveSplit = referencingSplitIds.contains { splitId in
+                    guard let split = splitsById[splitId] else { return false }
+                    return txIds.contains(split.expenseTransactionId)
+                }
+                if hasLiveSplit {
+                    required.insert(reimbTxId)
+                }
+            }
+
+            self.confirmationRequiredTxIds = required
+        }
+
+        func requiresConfirmation(for transactionId: UUID) -> Bool {
+            confirmationRequiredTxIds.contains(transactionId)
+        }
+
+        func detailTarget(for transaction: Transaction, splitIndex: SplitIndex) -> UUID? {
+            if let primaryId = splitIndex.primarySplitIdByExpenseId[transaction.id] {
+                return primaryId
+            }
+            if let outcome = splitIndex.reimbursementOutcome(for: transaction.id),
+               let split = splitsById[outcome.splitId],
+               txIds.contains(split.expenseTransactionId) {
+                return outcome.splitId
+            }
+            return nil
+        }
+    }
+
+    static func makeRowLookup(
+        splits: [Split],
+        payments: [SplitPayment],
+        transactions: [Transaction]
+    ) -> RowLookup {
+        RowLookup(splits: splits, payments: payments, transactions: transactions)
+    }
+
+    /// Indica se l'eliminazione richiede un dialogo di conferma (senza simulare `SplitIndex`, caso 52).
     static func requiresConfirmation(
         for transaction: Transaction,
         splits: [Split],
@@ -187,17 +280,30 @@ enum SplitDeletion {
         transactions: [Transaction],
         currencyCode: String = "EUR"
     ) -> Bool {
-        switch inspectTransactionDeletion(
-            transaction: transaction,
-            splits: splits,
-            payments: payments,
-            transactions: transactions,
-            currencyCode: currencyCode
-        ) {
-        case .splitExpenseWithReimbursements, .reimbursement:
-            return true
-        case .standard, .splitExpenseWithoutMoneyReimbursements, .orphanReimbursement:
+        let txIds = Set(transactions.map(\.id))
+        let matchingSplits = splits.filter { $0.expenseTransactionId == transaction.id }
+        if !matchingSplits.isEmpty {
+            let splitIds = Set(matchingSplits.map(\.id))
+            for payment in payments where payment.kind == SplitLimits.paymentKindMoney && splitIds.contains(payment.splitId) {
+                guard let txId = payment.transactionId, txIds.contains(txId) else { continue }
+                let referencedElsewhere = payments.contains {
+                    !splitIds.contains($0.splitId) && $0.transactionId == txId
+                }
+                if !referencedElsewhere {
+                    return true
+                }
+            }
             return false
+        }
+
+        let splitsById = Dictionary(splits.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return payments.contains { payment in
+            guard payment.kind == SplitLimits.paymentKindMoney,
+                  payment.transactionId == transaction.id,
+                  let split = splitsById[payment.splitId] else {
+                return false
+            }
+            return txIds.contains(split.expenseTransactionId)
         }
     }
 
@@ -457,7 +563,7 @@ enum SplitDeletion {
         allPayments: [SplitPayment],
         transactions: [Transaction]
     ) -> [Transaction] {
-        let txById = Dictionary(uniqueKeysWithValues: transactions.map { ($0.id, $0) })
+        let txById = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var seen: Set<UUID> = []
         var result: [Transaction] = []
         for payment in matchingPayments where payment.kind == SplitLimits.paymentKindMoney {
