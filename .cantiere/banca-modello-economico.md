@@ -173,3 +173,11 @@ Note per Matteo: il volume («qualche centinaio di conti nel primo anno») è un
 - Enable Banking, [FAQ](https://enablebanking.com/docs/faq/), [Knowledge Base](https://enablebanking.com/knowledge-base), [Termini](https://enablebanking.com/terms/), [changelog](https://enablebanking.com/blog)
 - Linee guida App Store 5.1.1(ix), 3.2.1(viii): vedi `progetto-banca.md` §9
 - Progetto tecnico: `.cantiere/progetto-banca.md`
+
+## Prova reale trigger notifiche iOS 27 (2026-11-30 13:59, iPhone di Matteo)
+- Comandi → Automazione «Quando ricevo una notifica da <app>»: interruttori «Automazione» (acceso = parte da sola) e «Avvisa».
+- Variabile «Notifica» espone: Titolo, Sottotitolo, Corpo, App, È urgente, Data, Mittente, Destinatari, Contenuto associato, Nome.
+- Promemoria con orario: il trigger NON parte (notifiche di sistema escluse).
+- WhatsApp, telefono sbloccato: **parte da solo, senza conferma**; Titolo = mittente, Corpo = testo («pagato 12,00 EUR BAR»).
+- Da verificare: telefono bloccato; notifica reale UniCredit (testo esatto per il parser).
+- Idea tenuta in sospeso da Matteo («tienila lì»): non ancora in PIANO.
