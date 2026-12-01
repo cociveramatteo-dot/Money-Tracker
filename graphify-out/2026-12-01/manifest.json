@@ -520,23 +520,23 @@
     "semantic_hash": ""
   },
   ".cantiere/CHECKPOINT.md": {
-    "mtime": 1796077638.902365,
-    "ast_hash": "1a0f9a4c6c40617de132b56cba5bb0ee",
+    "mtime": 1796078880.6705213,
+    "ast_hash": "9bb55cb8623e3dfa01f3fc828f33b3da",
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796078348.007799,
-    "ast_hash": "e6ecdb191c84c50299736899506c9c10",
+    "mtime": 1796105436.1237159,
+    "ast_hash": "d87c1cb0a724cc0c9a8f0cbbb9793fc9",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1796078159.8639545,
-    "ast_hash": "c7c6da9b1919a267e148e77397ddff26",
+    "mtime": 1796142054.7819633,
+    "ast_hash": "845a61eeece00e322fa1f7dd7d25b80f",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796078347.9911625,
-    "ast_hash": "e39320c87e68c4797f3414275c8e98da",
+    "mtime": 1796141988.8551736,
+    "ast_hash": "650799d26aa02376481d2176b0e6fae1",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -545,18 +545,18 @@
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
-    "mtime": 1796077638.9235723,
-    "ast_hash": "54b6fc282e3ff9e0cac5132342df97f8",
+    "mtime": 1796078585.865955,
+    "ast_hash": "3eaa378d2bc1d61113a6a39452da6cd2",
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796077630.3901818,
-    "ast_hash": "c52d8a8d573796c5f8a5915817b83eb8",
+    "mtime": 1796141453.7103462,
+    "ast_hash": "952769550b306d175d90fbfbb15cc91e",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796078342.1725862,
-    "ast_hash": "2e33c2e4c237aaa0d46c690ddba77d59",
+    "mtime": 1796141988.8415172,
+    "ast_hash": "1882c63a9825c3fc1f03698593380b5a",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796078159.8820918,
-    "ast_hash": "a035981f7aec6bb7c2581c6846e3e881",
+    "mtime": 1796142063.488836,
+    "ast_hash": "5a8aa7ad9cea0ad0d77e471aedc6ff40",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -4492,6 +4492,41 @@
   "SOCIAL/caroselli/v2/err.txt": {
     "mtime": 1795435346.0931957,
     "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  ".cantiere/strumenti/notte.sh": {
+    "mtime": 1796080913.9800112,
+    "ast_hash": "1edbfb32b95d98e8a1893501548636d4",
+    "semantic_hash": ""
+  },
+  ".cantiere/da-approvare-2026-12-01.md": {
+    "mtime": 1796141447.7192066,
+    "ast_hash": "d198ea8d295d947235c79e10518ed11e",
+    "semantic_hash": ""
+  },
+  ".cantiere/progetto-s83-notifiche-banca.md": {
+    "mtime": 1796089668.90779,
+    "ast_hash": "87e2bff92c76edcd5db1bfb1a729e5e2",
+    "semantic_hash": ""
+  },
+  ".cantiere/progetto-s89-login.md": {
+    "mtime": 1796141965.3332543,
+    "ast_hash": "ef5ec7109b1f452a87ae609832b1c66e",
+    "semantic_hash": ""
+  },
+  ".cantiere/progetto-s91-tour.md": {
+    "mtime": 1796105353.6173613,
+    "ast_hash": "a9dbe798d1dc72db3e76dedb23c9378b",
+    "semantic_hash": ""
+  },
+  ".cantiere/progetto-s92-prova-acquisto.md": {
+    "mtime": 1796088508.2526693,
+    "ast_hash": "dd7c57207a271c4213071b04be31de06",
+    "semantic_hash": ""
+  },
+  ".cantiere/ricerca-s83-banche.md": {
+    "mtime": 1796089656.761733,
+    "ast_hash": "c3f16abdb5cd5739aa31a2f31bb816c0",
     "semantic_hash": ""
   }
 }

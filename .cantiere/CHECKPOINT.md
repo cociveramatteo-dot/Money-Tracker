@@ -1,14 +1,13 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-12-01 17:20 · **Tag:** `checkpoint-2026-12-01-1720` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (4° di fila: il prossimo è COMPLETO)
+**Data:** 2026-12-01 18:23 · **Tag:** `checkpoint-2026-12-01-1823` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (5° di fila, chiesto da Matteo: il prossimo è COMPLETO)
 
 ## Siamo qui
 
-- **2026-12-01 17:20 (veloce).** Ramo `main`, pushato. Nessun codice toccato dall'ultimo checkpoint: solo progetti e decisioni.
-- **Progetti approvati da Matteo** (S-89z, S-92z, S-83z, S-91z): scelte nella colonna «Tua scelta» di `.cantiere/da-approvare-2026-12-01.md` e in DECISIONI. Diverse dal consiglio: niente Apple su Android; nuovo identificativo **`com.bucktrail.app`**; contatti DSA con i dati di Matteo; swipe Conti uniformato ai Movimenti (S-91u).
-- **S-89p fatto** (architetto, `6d9d9e2`): progetto login aggiornato; primo sotto-task **S-89i** cambio identificativo (Copilot, ~1,5 h), ok di Matteo alla riga `appGroupId` in `Persistence/SharedStore.swift`.
-- **Nuovi task:** S-83n (ricordare nome e categoria dell'esercente, anche per un futuro PSD2), S-93 (messaggio del 1° del mese, scelta C, + difetto del conteggio fermo).
-- Roadmap di lancio: S-89 → S-92 → S-83 → S-91 → S-90. S-93 è indipendente.
+- **2026-12-01 18:23 (veloce).** Ramo `main`, pushato. Sessione dedicata solo al sito bucktrailapp.com.
+- **S-94 chiuso** (Antigravity + capocantiere): Lighthouse 100/100/100/100 su telefono e desktop per le 6 pagine indicizzabili (confermato/confirmed SEO 60 per `noindex` voluto), LCP telefono ≤1,8 s, CLS 0, peso 132 KB. CSS in linea con hash CSP in `_worker.js` (ogni modifica allo stile richiede di ricalcolarli), cache 1 settimana/1 giorno. Falso allarme YouTube tolto dal guardiano. Pubblicato da Matteo.
+- **S-95 chiuso** (capocantiere su richiesta di Matteo): card «Il sentiero del saldo» rifatta come la TrailView dell'app (pannello nero, verde pieno, oggi con alone, ambra a pallini, cerchi pianificati, fine mese), tracciata da sinistra in 3,5 s; su PC pannello centrato. Pubblicato e approvato da Matteo.
+- Roadmap di lancio invariata: S-89 → S-92 → S-83 → S-91 → S-90. S-93 indipendente.
 
 ## Fatto dall'ultimo checkpoint (00:59)
 
@@ -29,11 +28,12 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test | 🟢 | nessun codice cambiato dal 30/11 (iOS 496/0, Android 555/0) |
-| Guardiano notturno | 🟡 | 30/11: 0 errori, 7 avvisi (sito) |
-| Pagella (misurata) | 🟡 | 94/100; velocità sito 60 (LCP 4,0 s) |
-| Ordine e spazio | 🟡 | 41 GB liberi 🟢; magazzino: 8 fuori posto in radice e 460 nomi (avvisi noti) |
-| Grafo | 🟢 | `graphify update .` 17:20 |
+| Build / test | 🟢 | nessun codice dell'app cambiato dal 30/11 (iOS 496/0, Android 555/0) |
+| Sito | 🟢 | Lighthouse locale 100 su tutte le voci (index/en telefono e desktop); bilingue 0 avvisi |
+| Guardiano notturno | 🟡 | ultimo giro 30/11 (prima delle correzioni): stanotte il primo sul sito nuovo |
+| Pagella (misurata) | 🟡 | 94/100 calcolata sui dati del guardiano del 30/11: si aggiorna dopo stanotte |
+| Ordine e spazio | 🟡 | 39 GB liberi 🟢; magazzino: avvisi noti (radice e nomi) |
+| Grafo | 🟢 | `graphify update .` aggiornato |
 | Notebook | 🟢 | allineato |
 
 ## Bug
@@ -55,9 +55,9 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 ## Domani si riparte così
 
-1. Sessione nuova → «riprendiamo».
+1. Sessione nuova → «riprendiamo», poi «com'è andata stanotte?» per vedere il guardiano sul sito nuovo (atteso 🟢).
 2. Prompt in parallelo, ognuno nella sua cartella clonata: **S-89i** cambio identificativo → Copilot; **S-93** messaggio del 1° del mese → Antigravity.
-3. Dopo S-89i: S-89i2 trasloco dati di Matteo (guidato), poi gli altri sotto-task S-89 (mockup S-89m, a, b…).
+3. Dopo S-89i: S-89i2 trasloco dati di Matteo (guidato), poi gli altri sotto-task S-89.
 4. Il prossimo checkpoint è COMPLETO (con collaudo e Commissione).
 
 ## Cose che deve fare Matteo
