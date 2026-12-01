@@ -901,3 +901,36 @@
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "Dépenses partagées qui seront supprimées : %lld. Elles ne sont pas dans le fichier.";
 "Spese divise che verranno rimosse: %lld." = "Dépenses partagées qui seront supprimées : %lld.";
 "Incassi delle spese divise che verranno rimossi: %lld." = "Remboursements de dépenses partagées qui seront supprimés : %lld.";
+
+/* S-89: login social Apple & Google */
+"auth_welcome_subtitle" = "Votre argent, en sécurité et toujours en ordre.";
+"auth_continue_apple" = "Continuer avec Apple";
+"auth_continue_google" = "Continuer avec Google";
+"auth_continue_email" = "Continuer avec l’e-mail";
+"auth_last_used" = "Dernier utilisé";
+"auth_legal_privacy" = "Confidentialité";
+"auth_legal_terms" = "Conditions";
+"auth_error_apple_account_missing" = "Connectez-vous à votre compte Apple dans les Réglages du téléphone puis réessayez.";
+"auth_error_google_not_configured" = "La connexion avec Google n’est pas encore configurée. Utilisez «Continuer avec l’e-mail».";
+"auth_error_apple_not_configured" = "La connexion avec Apple n’est pas encore configurée dans cette version. Utilisez «Continuer avec l’e-mail».";
+"auth_error_offline" = "Une connexion internet est nécessaire pour vous connecter.";
+"auth_error_social_retry" = "Échec de la connexion. Veuillez réessayer.";
+"auth_error_account_banned" = "Ce compte est désactivé. Écrivez à ciao@bucktrailapp.com.";
+"auth_error_rate_limit" = "Trop de tentatives. Patientez quelques minutes puis réessayez.";
+"auth_error_provider_disabled" = "Cette méthode de connexion n’est pas disponible pour le moment.";
+"auth_error_invalid_credentials_with_social_hint" = "E-mail ou mot de passe incorrect. Si vous vous êtes inscrit avec Apple ou Google, utilisez ces boutons.";
+"auth_signup_social_hint" = "Vous ne le recevez pas ? Vous vous êtes peut-être inscrit avec Apple ou Google : utilisez ces boutons.";
+"auth_provider_email" = "E-mail";
+"auth_signed_in_with_format" = "Connecté avec : %@";
+"auth_apple_private_relay_label" = "E-mail masqué par Apple";
+"auth_use_on_android_row" = "Utiliser Bucktrail aussi sur Android";
+"auth_use_on_android_desc" = "Pour vous connecter sur Android avec ce compte, définissez un mot de passe puis utilisez «Continuer avec l’e-mail» avec l’adresse ci-dessous.";
+"auth_use_on_android_sent" = "Nous vous avons envoyé un e-mail : ouvrez le lien et choisissez votre mot de passe.";
+"auth_set_password" = "Définir un mot de passe";
+"auth_copy" = "Copier";
+"auth_copied" = "Copiée";
+"auth_apple_revoke_failed_title" = "Impossible de déconnecter Apple";
+"auth_apple_revoke_failed_message" = "Nous n’avons pas pu déconnecter Apple. Vous pouvez quand même supprimer votre compte puis retirer Bucktrail dans Réglages → [votre nom] → Connexion avec Apple.";
+"auth_delete_anyway" = "Supprimer quand même";
+"auth_relay_hint_title" = "Vous avez déjà un compte Bucktrail ?";
+"auth_relay_hint_message" = "Vous avez déjà un compte Bucktrail avec votre e-mail ? Déconnectez-vous et utilisez «Continuer avec l’e-mail».";

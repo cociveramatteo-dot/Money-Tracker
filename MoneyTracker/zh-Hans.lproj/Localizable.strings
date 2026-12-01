@@ -902,3 +902,36 @@
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "将被移除的分摊支出：%lld。文件中没有这些内容。";
 "Spese divise che verranno rimosse: %lld." = "将被移除的分摊支出：%lld。";
 "Incassi delle spese divise che verranno rimossi: %lld." = "将被移除的分摊收款：%lld。";
+
+/* S-89: login social Apple & Google */
+"auth_welcome_subtitle" = "安全管理你的资金，清晰井然。";
+"auth_continue_apple" = "通过 Apple 继续";
+"auth_continue_google" = "使用 Google 继续";
+"auth_continue_email" = "使用邮箱继续";
+"auth_last_used" = "上次使用";
+"auth_legal_privacy" = "隐私政策";
+"auth_legal_terms" = "服务条款";
+"auth_error_apple_account_missing" = "请在手机“设置”中登录你的 Apple 账户后重试。";
+"auth_error_google_not_configured" = "Google 登录尚未配置。请使用「使用邮箱继续」。";
+"auth_error_apple_not_configured" = "此版本尚未配置 Apple 登录。请使用「使用邮箱继续」。";
+"auth_error_offline" = "需要联网才能登录。";
+"auth_error_social_retry" = "登录失败，请重试。";
+"auth_error_account_banned" = "此账户已被停用。请联系 ciao@bucktrailapp.com。";
+"auth_error_rate_limit" = "尝试次数过多，请几分钟后再试。";
+"auth_error_provider_disabled" = "此登录方式目前不可用。";
+"auth_error_invalid_credentials_with_social_hint" = "邮箱或密码不正确。如果你是通过 Apple 或 Google 注册的，请使用这些按钮。";
+"auth_signup_social_hint" = "没收到邮件？你可能曾通过 Apple 或 Google 注册：请使用这些按钮。";
+"auth_provider_email" = "邮箱";
+"auth_signed_in_with_format" = "登录方式：%@";
+"auth_apple_private_relay_label" = "Apple 隐藏的邮箱";
+"auth_use_on_android_row" = "在 Android 上也使用 Bucktrail";
+"auth_use_on_android_desc" = "要在 Android 上使用此账户登录，请先设置密码，然后使用下方邮箱点击「使用邮箱继续」。";
+"auth_use_on_android_sent" = "我们已向你发送邮件：打开链接并设置密码。";
+"auth_set_password" = "设置密码";
+"auth_copy" = "复制";
+"auth_copied" = "已复制";
+"auth_apple_revoke_failed_title" = "无法取消与 Apple 的关联";
+"auth_apple_revoke_failed_message" = "未能取消与 Apple 的关联。你仍可删除账户，之后在 设置 → [你的姓名] → 通过 Apple 登录 中移除 Bucktrail。";
+"auth_delete_anyway" = "仍然删除";
+"auth_relay_hint_title" = "已有 Bucktrail 账户？";
+"auth_relay_hint_message" = "如果你已有使用邮箱注册的 Bucktrail 账户，请退出并使用「使用邮箱继续」。";

@@ -899,3 +899,36 @@
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "Geteilte Ausgaben, die entfernt werden: %lld. Sie sind nicht in der Datei.";
 "Spese divise che verranno rimosse: %lld." = "Geteilte Ausgaben, die entfernt werden: %lld.";
 "Incassi delle spese divise che verranno rimossi: %lld." = "Zahlungen zu geteilten Ausgaben, die entfernt werden: %lld.";
+
+/* S-89: login social Apple & Google */
+"auth_welcome_subtitle" = "Dein Geld, sicher und immer geordnet.";
+"auth_continue_apple" = "Mit Apple fortfahren";
+"auth_continue_google" = "Mit Google fortfahren";
+"auth_continue_email" = "Mit E-Mail fortfahren";
+"auth_last_used" = "Zuletzt verwendet";
+"auth_legal_privacy" = "Datenschutz";
+"auth_legal_terms" = "Nutzungsbedingungen";
+"auth_error_apple_account_missing" = "Melde dich in den Einstellungen deines iPhones bei deinem Apple Account an und versuche es erneut.";
+"auth_error_google_not_configured" = "Anmeldung mit Google ist noch nicht eingerichtet. Nutze «Mit E-Mail fortfahren».";
+"auth_error_apple_not_configured" = "Anmeldung mit Apple ist in diesem Build noch nicht eingerichtet. Nutze «Mit E-Mail fortfahren».";
+"auth_error_offline" = "Für die Anmeldung ist eine Internetverbindung erforderlich.";
+"auth_error_social_retry" = "Anmeldung fehlgeschlagen. Bitte erneut versuchen.";
+"auth_error_account_banned" = "Dieses Konto ist deaktiviert. Schreibe an ciao@bucktrailapp.com.";
+"auth_error_rate_limit" = "Zu viele Versuche. Bitte warte einige Minuten und versuche es erneut.";
+"auth_error_provider_disabled" = "Diese Anmeldemethode ist derzeit nicht verfügbar.";
+"auth_error_invalid_credentials_with_social_hint" = "E-Mail oder Passwort falsch. Falls du dich mit Apple oder Google registriert hast, nutze diese Schaltflächen.";
+"auth_signup_social_hint" = "Keine E-Mail erhalten? Vielleicht hast du dich mit Apple oder Google registriert: nutze diese Schaltflächen.";
+"auth_provider_email" = "E-Mail";
+"auth_signed_in_with_format" = "Angemeldet mit: %@";
+"auth_apple_private_relay_label" = "E-Mail von Apple verborgen";
+"auth_use_on_android_row" = "Bucktrail auch auf Android nutzen";
+"auth_use_on_android_desc" = "Um dich auf Android mit diesem Konto anzumelden, lege ein Passwort fest und nutze dann «Mit E-Mail fortfahren» mit der unten stehenden Adresse.";
+"auth_use_on_android_sent" = "Wir haben dir eine E-Mail gesendet: Öffne den Link und wähle dein Passwort.";
+"auth_set_password" = "Passwort festlegen";
+"auth_copy" = "Kopieren";
+"auth_copied" = "Kopiert";
+"auth_apple_revoke_failed_title" = "Apple konnte nicht getrennt werden";
+"auth_apple_revoke_failed_message" = "Wir konnten Apple nicht trennen. Du kannst das Konto trotzdem löschen und Bucktrail danach unter Einstellungen → [dein Name] → Mit Apple anmelden entfernen.";
+"auth_delete_anyway" = "Trotzdem löschen";
+"auth_relay_hint_title" = "Hast du bereits ein Bucktrail-Konto?";
+"auth_relay_hint_message" = "Hast du bereits ein Bucktrail-Konto mit deiner E-Mail? Melde dich ab und nutze «Mit E-Mail fortfahren».";

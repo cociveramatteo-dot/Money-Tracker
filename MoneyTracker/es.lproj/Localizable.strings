@@ -899,3 +899,36 @@
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "Gastos divididos que se eliminarán: %lld. No están en el archivo.";
 "Spese divise che verranno rimosse: %lld." = "Gastos divididos que se eliminarán: %lld.";
 "Incassi delle spese divise che verranno rimossi: %lld." = "Cobros de gastos divididos que se eliminarán: %lld.";
+
+/* S-89: login social Apple & Google */
+"auth_welcome_subtitle" = "Tu dinero, seguro y siempre en orden.";
+"auth_continue_apple" = "Continuar con Apple";
+"auth_continue_google" = "Continuar con Google";
+"auth_continue_email" = "Continuar con correo";
+"auth_last_used" = "Último usado";
+"auth_legal_privacy" = "Privacidad";
+"auth_legal_terms" = "Términos";
+"auth_error_apple_account_missing" = "Inicia sesión en tu Cuenta de Apple en los Ajustes del teléfono e inténtalo de nuevo.";
+"auth_error_google_not_configured" = "El inicio de sesión con Google aún no está configurado. Usa «Continuar con correo».";
+"auth_error_apple_not_configured" = "El inicio de sesión con Apple aún no está configurado en esta compilación. Usa «Continuar con correo».";
+"auth_error_offline" = "Se necesita conexión a internet para iniciar sesión.";
+"auth_error_social_retry" = "No se pudo iniciar sesión. Inténtalo de nuevo.";
+"auth_error_account_banned" = "Esta cuenta está desactivada. Escribe a ciao@bucktrailapp.com.";
+"auth_error_rate_limit" = "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.";
+"auth_error_provider_disabled" = "Este método de inicio de sesión no está disponible en este momento.";
+"auth_error_invalid_credentials_with_social_hint" = "Correo o contraseña incorrectos. Si te registraste con Apple o Google, usa esos botones.";
+"auth_signup_social_hint" = "¿No llega? Quizá te registraste con Apple o Google: usa esos botones.";
+"auth_provider_email" = "Correo";
+"auth_signed_in_with_format" = "Sesión iniciada con: %@";
+"auth_apple_private_relay_label" = "Correo oculto por Apple";
+"auth_use_on_android_row" = "Usar Bucktrail también en Android";
+"auth_use_on_android_desc" = "Para iniciar sesión en Android con esta cuenta, crea una contraseña y luego usa «Continuar con correo» con la dirección de abajo.";
+"auth_use_on_android_sent" = "Te hemos enviado un correo: abre el enlace y elige tu contraseña.";
+"auth_set_password" = "Crear una contraseña";
+"auth_copy" = "Copiar";
+"auth_copied" = "Copiada";
+"auth_apple_revoke_failed_title" = "No se pudo desconectar Apple";
+"auth_apple_revoke_failed_message" = "No hemos podido desconectar Apple. Puedes eliminar igualmente la cuenta y quitar Bucktrail desde Ajustes → [tu nombre] → Iniciar sesión con Apple.";
+"auth_delete_anyway" = "Eliminar de todos modos";
+"auth_relay_hint_title" = "¿Ya tienes una cuenta de Bucktrail?";
+"auth_relay_hint_message" = "¿Ya tienes una cuenta de Bucktrail con tu correo? Cierra sesión y usa «Continuar con correo».";

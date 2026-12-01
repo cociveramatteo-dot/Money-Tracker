@@ -899,3 +899,36 @@
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "削除される割り勘の支出：%lld。ファイルに含まれていません。";
 "Spese divise che verranno rimosse: %lld." = "削除される割り勘の支出：%lld。";
 "Incassi delle spese divise che verranno rimossi: %lld." = "削除される割り勘の受取：%lld。";
+
+/* S-89: login social Apple & Google */
+"auth_welcome_subtitle" = "大切なお金を、安全にわかりやすく管理。";
+"auth_continue_apple" = "Appleで続ける";
+"auth_continue_google" = "Googleで続ける";
+"auth_continue_email" = "メールで続ける";
+"auth_last_used" = "前回使用";
+"auth_legal_privacy" = "プライバシー";
+"auth_legal_terms" = "利用規約";
+"auth_error_apple_account_missing" = "端末の「設定」でApple Accountにサインインしてからもう一度お試しください。";
+"auth_error_google_not_configured" = "Googleログインはまだ設定されていません。「メールで続ける」をご利用ください。";
+"auth_error_apple_not_configured" = "このビルドではAppleでのサインインはまだ設定されていません。「メールで続ける」をご利用ください。";
+"auth_error_offline" = "ログインにはインターネット接続が必要です。";
+"auth_error_social_retry" = "ログインできませんでした。もう一度お試しください。";
+"auth_error_account_banned" = "このアカウントは無効化されています。ciao@bucktrailapp.com までご連絡ください。";
+"auth_error_rate_limit" = "試行回数が多すぎます。数分待ってからもう一度お試しください。";
+"auth_error_provider_disabled" = "このログイン方法は現在利用できません。";
+"auth_error_invalid_credentials_with_social_hint" = "メールまたはパスワードが正しくありません。AppleまたはGoogleで登録した場合はそれらのボタンをご利用ください。";
+"auth_signup_social_hint" = "メールが届きませんか？AppleまたはGoogleで登録した可能性があります。それらのボタンをお試しください。";
+"auth_provider_email" = "メール";
+"auth_signed_in_with_format" = "ログイン方法: %@";
+"auth_apple_private_relay_label" = "Appleの非公開メール";
+"auth_use_on_android_row" = "AndroidでもBucktrailを使う";
+"auth_use_on_android_desc" = "このアカウントでAndroidにログインするには、パスワードを設定してから下のアドレスで「メールで続ける」を使用してください。";
+"auth_use_on_android_sent" = "メールを送信しました。リンクを開いてパスワードを設定してください。";
+"auth_set_password" = "パスワードを設定";
+"auth_copy" = "コピー";
+"auth_copied" = "コピー済み";
+"auth_apple_revoke_failed_title" = "Appleとの連携を解除できませんでした";
+"auth_apple_revoke_failed_message" = "Appleとの連携解除に失敗しました。このままアカウントを削除し、後から設定 → [あなたの名前] → AppleでサインインからBucktrailを削除できます。";
+"auth_delete_anyway" = "このまま削除";
+"auth_relay_hint_title" = "すでにBucktrailアカウントをお持ちですか？";
+"auth_relay_hint_message" = "メールアドレスで作成したBucktrailアカウントをすでにお持ちの場合は、ログアウトして「メールで続ける」をご利用ください。";

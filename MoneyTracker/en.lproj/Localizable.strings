@@ -900,3 +900,36 @@
 "Spese divise che verranno rimosse: %lld. Non sono nel file." = "Split expenses that will be removed: %lld. They aren't in the file.";
 "Spese divise che verranno rimosse: %lld." = "Split expenses that will be removed: %lld.";
 "Incassi delle spese divise che verranno rimossi: %lld." = "Split expense payments that will be removed: %lld.";
+
+/* S-89: login social Apple & Google */
+"auth_welcome_subtitle" = "Your money, safe and always in order.";
+"auth_continue_apple" = "Continue with Apple";
+"auth_continue_google" = "Continue with Google";
+"auth_continue_email" = "Continue with email";
+"auth_last_used" = "Last used";
+"auth_legal_privacy" = "Privacy";
+"auth_legal_terms" = "Terms";
+"auth_error_apple_account_missing" = "Sign in to your Apple Account in your phone Settings and try again.";
+"auth_error_google_not_configured" = "Sign in with Google is not configured yet. Use \"Continue with email\".";
+"auth_error_apple_not_configured" = "Sign in with Apple is not configured in this build yet. Use \"Continue with email\".";
+"auth_error_offline" = "An internet connection is required to sign in.";
+"auth_error_social_retry" = "Sign-in failed. Please try again.";
+"auth_error_account_banned" = "This account is disabled. Contact ciao@bucktrailapp.com.";
+"auth_error_rate_limit" = "Too many attempts. Wait a few minutes and try again.";
+"auth_error_provider_disabled" = "This sign-in method is currently unavailable.";
+"auth_error_invalid_credentials_with_social_hint" = "Incorrect email or password. If you signed up with Apple or Google, use those buttons.";
+"auth_signup_social_hint" = "Not receiving it? You may have signed up with Apple or Google: use those buttons.";
+"auth_provider_email" = "Email";
+"auth_signed_in_with_format" = "Signed in with: %@";
+"auth_apple_private_relay_label" = "Email hidden by Apple";
+"auth_use_on_android_row" = "Use Bucktrail on Android too";
+"auth_use_on_android_desc" = "To sign in on Android with this account, set a password and then use \"Continue with email\" with the address below.";
+"auth_use_on_android_sent" = "We sent you an email: open the link and choose your password.";
+"auth_set_password" = "Set a password";
+"auth_copy" = "Copy";
+"auth_copied" = "Copied";
+"auth_apple_revoke_failed_title" = "Could not disconnect Apple";
+"auth_apple_revoke_failed_message" = "We could not disconnect Apple. You can still delete your account and remove Bucktrail from Settings → [your name] → Sign in with Apple.";
+"auth_delete_anyway" = "Delete anyway";
+"auth_relay_hint_title" = "Already have a Bucktrail account?";
+"auth_relay_hint_message" = "Already have a Bucktrail account with your email? Sign out and use \"Continue with email\".";
