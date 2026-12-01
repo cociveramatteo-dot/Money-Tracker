@@ -403,6 +403,9 @@ private struct RootView: View {
             }
         }
         .recurrenceErrorAlert(recurrenceStatus)
+        .onOpenURL { url in
+            _ = GoogleSignInCoordinator.handleOpenURL(url)
+        }
         .animation(.easeInOut(duration: 0.25), value: auth.isLoggedIn)
         // Login/restored session sync starts in mainAppView.task, after mounting
         // the active container. Logout never clears local data here.

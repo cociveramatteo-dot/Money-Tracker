@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		95E0EB252FF3E413008854B1 /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = 95E0EB242FF3E413008854B1 /* Auth */; };
 		95E0EB272FF3E413008854B1 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 95E0EB262FF3E413008854B1 /* Supabase */; };
+		B78900032FF3E413008854B1 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = B78900022FF3E413008854B1 /* GoogleSignIn */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -93,6 +94,7 @@
 			files = (
 				95E0EB272FF3E413008854B1 /* Supabase in Frameworks */,
 				95E0EB252FF3E413008854B1 /* Auth in Frameworks */,
+				B78900032FF3E413008854B1 /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -208,6 +210,7 @@
 			packageProductDependencies = (
 				95E0EB242FF3E413008854B1 /* Auth */,
 				95E0EB262FF3E413008854B1 /* Supabase */,
+				B78900022FF3E413008854B1 /* GoogleSignIn */,
 			);
 			productName = MoneyTracker;
 			productReference = 95A2A6EB2FE7F5E10086EF0A /* MoneyTracker.app */;
@@ -254,6 +257,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				95E0EB232FF3E413008854B1 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				B78900012FF3E413008854B1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 95A2A6EC2FE7F5E10086EF0A /* Products */;
@@ -662,6 +666,14 @@
 				minimumVersion = 2.0.0;
 			};
 		};
+		B78900012FF3E413008854B1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = exactVersion;
+				version = 9.2.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -674,6 +686,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 95E0EB232FF3E413008854B1 /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Supabase;
+		};
+		B78900022FF3E413008854B1 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B78900012FF3E413008854B1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
