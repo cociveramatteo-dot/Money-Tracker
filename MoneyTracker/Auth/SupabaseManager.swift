@@ -70,6 +70,9 @@ final class SupabaseManager: ObservableObject {
     /// UUID dell'utente loggato.
     var userID: UUID? { session?.user.id }
 
+    /// Access token corrente (solo in memoria, mai loggato).
+    var currentAccessToken: String? { session?.accessToken }
+
     /// Data di creazione dell'account utente (usata da RelayHintPolicy §6.4).
     var userCreatedAt: Date? { session?.user.createdAt }
 

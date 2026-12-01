@@ -3,6 +3,7 @@ import SwiftData
 import Combine
 import OSLog
 import Auth
+import AuthenticationServices
 
 @main
 struct MoneyTrackerApp: App {
@@ -383,6 +384,7 @@ private struct RootView: View {
     // Osserva lo stato di autenticazione per mostrare login / app.
     @ObservedObject private var auth = SupabaseManager.shared
     @ObservedObject private var syncService = SyncService.shared
+    @State private var showAppleRelayHintAlert = false
 
     var body: some View {
         Group {
@@ -410,12 +412,44 @@ private struct RootView: View {
         .onOpenURL { url in
             _ = GoogleSignInCoordinator.handleOpenURL(url)
         }
+        .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
+            Task { await checkAppleCredentialStateIfNeeded() }
+        }
+        .alert(
+            Bundle.main.localizedString(
+                forKey: "auth_relay_hint_title",
+                value: "Hai già un account Bucktrail?",
+                table: nil
+            ),
+            isPresented: $showAppleRelayHintAlert
+        ) {
+            Button(NSLocalizedString("Esci", comment: ""), role: .destructive) {
+                Task {
+                    await SyncService.shared.signOutAndClear(
+                        context: realContainer.mainContext,
+                        pushPending: false
+                    )
+                }
+            }
+            Button(NSLocalizedString("OK", comment: ""), role: .cancel) { }
+        } message: {
+            Text(Bundle.main.localizedString(
+                forKey: "auth_relay_hint_message",
+                value: "Hai già un account Bucktrail con la tua email? Esci e usa «Continua con email».",
+                table: nil
+            ))
+        }
         .animation(.easeInOut(duration: 0.25), value: auth.isLoggedIn)
         // Login/restored session sync starts in mainAppView.task, after mounting
         // the active container. Logout never clears local data here.
         // Sync su lifecycle app (solo se loggato e non in demo).
         .onAppear {
             registerLifecycleReplayHandlers()
+            Task { await checkAppleCredentialStateIfNeeded() }
+            evaluateRelayHintIfNeeded()
+        }
+        .onChange(of: auth.isLoggedIn) { _, loggedIn in
+            if loggedIn { evaluateRelayHintIfNeeded() }
         }
         .onChange(of: syncService.isMigrating) { wasMigrating, isMigrating in
             guard wasMigrating, !isMigrating else { return }
@@ -444,9 +478,36 @@ private struct RootView: View {
                 // Push resiliente (retry automatico con backoff se fallisce) e poi
                 // pull solo se il push è andato a buon fine — vedi SyncService.syncOnForeground.
                 scheduleRecurrenceRefresh(false)
+                Task { await checkAppleCredentialStateIfNeeded() }
             default:
                 break
             }
+        }
+    }
+
+    private func checkAppleCredentialStateIfNeeded() async {
+        guard auth.isLoggedIn, !demoModeEnabled, !MoneyTrackerApp.isUITesting else { return }
+        let storedID = AppleNativeUserStore().get()
+        guard AppleCredentialStatePolicy.shouldCheck(storedAppleUserID: storedID), let storedID else { return }
+        let state = await AppleSignInCoordinator.shared.checkCredentialState(userID: storedID)
+        if AppleCredentialStatePolicy.decide(storedAppleUserID: storedID, state: state) == .signOut {
+            await SyncService.shared.signOutAndClear(context: realContainer.mainContext, pushPending: true)
+        }
+    }
+
+    private func evaluateRelayHintIfNeeded() {
+        guard auth.isLoggedIn, !demoModeEnabled, !MoneyTrackerApp.isUITesting,
+              let uid = auth.userID?.uuidString else { return }
+        let store = RelayHintStore()
+        let show = RelayHintPolicy.shouldShow(
+            email: auth.userEmail,
+            createdAt: auth.userCreatedAt,
+            identityCount: auth.userIdentityProviders.count,
+            alreadyShown: store.hasShown(forUserID: uid)
+        )
+        if show {
+            store.markShown(forUserID: uid)
+            showAppleRelayHintAlert = true
         }
     }
 

@@ -616,6 +616,10 @@ struct SettingsView: View {
     @State private var deleteAccountConfirmText  = ""
     @State private var isDeletingAccount         = false
     @State private var deleteAccountError: String? = nil
+    @State private var showAppleRevokeFallbackAlert = false
+    @State private var showUseOnAndroidSheet     = false
+    @State private var androidPasswordResetSent  = false
+    @State private var androidEmailCopied        = false
     @State private var showAuditLog = false
 
     @ViewBuilder private var accountSection: some View {
@@ -623,16 +627,70 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: DS.Space.l) {
             SectionLabel(text: "Account")
 
-            // Email utente
+            // Email utente + metodo di accesso + eventuale badge Email nascosta da Apple (§7)
             if let email = auth.userEmail {
-                HStack(spacing: DS.Space.m) {
+                HStack(alignment: .top, spacing: DS.Space.m) {
                     Image(systemName: "person.circle")
                         .scaledFont(size: 20)
                         .foregroundStyle(DS.smoke)
-                    Text(email)
-                        .scaledFont(size: 15)
-                        .foregroundStyle(DS.ink)
+                        .padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(email)
+                            .scaledFont(size: 15)
+                            .foregroundStyle(DS.ink)
+                        Text(String(
+                            format: Bundle.main.localizedString(
+                                forKey: "auth_signed_in_with_format",
+                                value: "Accesso con: %@",
+                                table: nil
+                            ),
+                            AccountProviderFormatter.label(for: auth.userIdentityProviders)
+                        ))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(DS.smoke)
+                        if RelayHintPolicy.isApplePrivateRelay(email: email) {
+                            Text(Bundle.main.localizedString(
+                                forKey: "auth_apple_private_relay_label",
+                                value: "Email nascosta da Apple",
+                                table: nil
+                            ))
+                            .scaledFont(size: 12)
+                            .foregroundStyle(DS.smoke)
+                        }
+                    }
                 }
+
+                // §6.6: visibile SOLO se le identità sono soltanto `apple` (nessuna `email`)
+                if auth.isAppleOnlyAccount {
+                    ThinDivider()
+                    Button {
+                        androidPasswordResetSent = false
+                        androidEmailCopied = false
+                        showUseOnAndroidSheet = true
+                    } label: {
+                        HStack {
+                            Image(systemName: "iphone.and.arrow.forward")
+                                .scaledFont(size: 15)
+                                .foregroundStyle(DS.accent)
+                            Text(Bundle.main.localizedString(
+                                forKey: "auth_use_on_android_row",
+                                value: "Usa Bucktrail anche su Android",
+                                table: nil
+                            ))
+                            .scaledFont(size: 15, weight: .medium)
+                            .foregroundStyle(DS.ink)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .scaledFont(size: 12, weight: .semibold)
+                                .foregroundStyle(DS.smoke)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .sheet(isPresented: $showUseOnAndroidSheet) {
+                        useOnAndroidSheet(email: email)
+                    }
+                }
+
                 ThinDivider()
             }
 
@@ -735,14 +793,133 @@ struct SettingsView: View {
                     .foregroundStyle(.red)
             }
         }
+        .alert(
+            Bundle.main.localizedString(
+                forKey: "auth_apple_revoke_failed_title",
+                value: "Impossibile scollegare Apple",
+                table: nil
+            ),
+            isPresented: $showAppleRevokeFallbackAlert
+        ) {
+            Button(
+                Bundle.main.localizedString(
+                    forKey: "auth_delete_anyway",
+                    value: "Elimina comunque",
+                    table: nil
+                ),
+                role: .destructive
+            ) {
+                deleteAccountAction(forceWithoutRevoke: true)
+            }
+            Button("Annulla", role: .cancel) { }
+        } message: {
+            Text(Bundle.main.localizedString(
+                forKey: "auth_apple_revoke_failed_message",
+                value: "Non siamo riusciti a scollegare Apple. Puoi eliminare comunque l'account e poi togliere Bucktrail da Impostazioni → [il tuo nome] → Accedi con Apple.",
+                table: nil
+            ))
+        }
     }
 
-    private func deleteAccountAction() {
+    @ViewBuilder
+    private func useOnAndroidSheet(email: String) -> some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: DS.Space.l) {
+                Text(Bundle.main.localizedString(
+                    forKey: "auth_use_on_android_desc",
+                    value: "Per accedere su Android con questo account, imposta una password e poi usa «Continua con email» con l'indirizzo qui sotto.",
+                    table: nil
+                ))
+                .font(DS.Typo.secondary)
+                .foregroundStyle(DS.smoke)
+
+                HStack {
+                    Text(email)
+                        .font(DS.Typo.rowName)
+                        .foregroundStyle(DS.ink)
+                        .lineLimit(2)
+                    Spacer()
+                    Button(Bundle.main.localizedString(
+                        forKey: androidEmailCopied ? "auth_copied" : "auth_copy",
+                        value: androidEmailCopied ? "Copiata" : "Copia",
+                        table: nil
+                    )) {
+                        UIPasteboard.general.string = email
+                        androidEmailCopied = true
+                    }
+                    .font(DS.Typo.secondary.weight(.semibold))
+                    .foregroundStyle(DS.accent)
+                }
+                .padding(DS.Space.l)
+                .background(RoundedRectangle(cornerRadius: DS.Layout.cardRadius).fill(DS.surface))
+                .overlay(RoundedRectangle(cornerRadius: DS.Layout.cardRadius).strokeBorder(DS.fog, lineWidth: 1))
+
+                if androidPasswordResetSent {
+                    Text(Bundle.main.localizedString(
+                        forKey: "auth_use_on_android_sent",
+                        value: "Ti abbiamo mandato un'email: apri il link e scegli la password.",
+                        table: nil
+                    ))
+                    .font(DS.Typo.secondary)
+                    .foregroundStyle(DS.accent)
+                } else {
+                    Button {
+                        Task {
+                            try? await SupabaseManager.shared.resetPassword(email: email)
+                            androidPasswordResetSent = true
+                        }
+                    } label: {
+                        Text(Bundle.main.localizedString(
+                            forKey: "auth_set_password",
+                            value: "Imposta una password",
+                            table: nil
+                        ))
+                        .font(DS.Typo.rowName.weight(.semibold))
+                        .foregroundStyle(DS.onAccent)
+                        .frame(maxWidth: .infinity, minHeight: DS.Layout.buttonHeight)
+                        .background(Capsule().fill(DS.accent))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Spacer()
+            }
+            .padding(DS.Layout.margin)
+            .background(DS.paper.ignoresSafeArea())
+            .navigationTitle(Bundle.main.localizedString(
+                forKey: "auth_use_on_android_row",
+                value: "Usa Bucktrail anche su Android",
+                table: nil
+            ))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(NSLocalizedString("Chiudi", comment: "")) {
+                        showUseOnAndroidSheet = false
+                    }
+                }
+            }
+        }
+    }
+
+    private func deleteAccountAction(forceWithoutRevoke: Bool = false) {
         isDeletingAccount = true
         deleteAccountError = nil
+        let auth = SupabaseManager.shared
+        let flow = AccountDeletionFlow()
         Task {
             do {
-                try await SyncService.shared.deleteAccount(context: accountContext ?? context)
+                let outcome = try await flow.execute(
+                    userID: auth.userID?.uuidString,
+                    hasAppleIdentity: auth.hasAppleIdentity,
+                    accessToken: auth.currentAccessToken,
+                    forceDeleteWithoutRevoke: forceWithoutRevoke
+                ) {
+                    try await SyncService.shared.deleteAccount(context: accountContext ?? context)
+                }
+                if outcome == .revocationFailedNeedsChoice {
+                    showAppleRevokeFallbackAlert = true
+                }
             } catch {
                 deleteAccountError = String(
                     format: NSLocalizedString("Impossibile eliminare l'account: %@", comment: ""),
