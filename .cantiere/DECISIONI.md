@@ -433,3 +433,9 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Decisione:** Matteo autorizza S-89i a cambiare la riga `appGroupId` in `Persistence/SharedStore.swift` (zona intoccabile) per il nuovo identificativo `com.bucktrail.app` / `group.com.bucktrail.app`. Solo quella riga.
 - **Perché:** senza, la nuova app condividerebbe l'archivio con la vecchia o non lo troverebbe.
 - **Chi ha deciso:** Matteo
+
+## 2026-12-01 · S-96: post 18 diventa «panoramica dell'app»
+- **Decisione:** il post 18 (aperitivo) è sostituito da una panoramica dell'app (Sentiero, E se, spese divise, abitudini, altro). Resta palette 6 fucsia e stile della serie. Eccezione: la slide 1 presenta l'app invece di una situazione con numero. Post normale, che Matteo ricondivide nelle sue storie personali (copertina leggibile anche rimpicciolita).
+- **Perché:** post decisivo per far venire voglia di scaricare l'app; la ricondivisione personale amplia il pubblico.
+- **Scartato:** storia 9:16 separata (Matteo: basta il post ricondiviso).
+- **Chi ha deciso:** Matteo

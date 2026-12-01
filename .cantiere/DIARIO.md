@@ -355,3 +355,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-01 18:18 | capocantiere (Claude Code · Sonnet) | S-95 sentiero PC | pannello nero anche su PC, centrato, largo quanto la card; Lighthouse desktop 100 | pubblicazione Matteo |
 | 2026-12-01 18:20 | capocantiere (Claude Code · Sonnet) | S-94 + S-95 sito | pubblicati, ok di Matteo, chiusi | guardiano sul sito vero alla prossima notte (dopo il push del checkpoint) |
 | 2026-12-01 18:23 | capocantiere (Claude Code · Sonnet) | == CHECKPOINT (veloce) | S-94 e S-95 sito chiusi e pubblicati; controlli, grafo, pagella, biblioteca | prossimo checkpoint COMPLETO |
+| 2026-12-01 18:45 | capocantiere (Claude Code · Sonnet) | S-96 post 18 panoramica | scaletta approvata da Matteo, decisione registrata, prompt per agy pronto | esecuzione Antigravity |
