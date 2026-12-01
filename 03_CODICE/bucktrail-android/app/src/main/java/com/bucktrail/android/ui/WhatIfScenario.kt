@@ -73,7 +73,7 @@ object WhatIfScenario {
         transactions: List<TransactionEntity>,
         projection: HomeProjection,
         balances: Map<String, BigDecimal>,
-        today: java.time.LocalDate = java.time.LocalDate.now(),
+        today: java.time.LocalDate = projection.projectionDay,
         zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
         splitIndex: SplitIndex = SplitIndex.EMPTY,
         includeInForecast: Boolean = true,

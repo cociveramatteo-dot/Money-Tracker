@@ -15,6 +15,7 @@ data class HomeProjection(
     val plannedByAccount: Map<String?, BigDecimal>,
     val expectedWithCredits: BigDecimal = trail.expectedBalance,
     val appliedCredits: BigDecimal = BigDecimal.ZERO,
+    val projectionDay: LocalDate = LocalDate.now(),
 ) {
     data class ForecastAdjustment(val totalExpected: BigDecimal, val appliedCredits: BigDecimal)
 
@@ -56,7 +57,7 @@ data class HomeProjection(
                 .mapValues { (_, v) -> v.fold(BigDecimal.ZERO) { a, t -> a + t.signedAmount } }
             val accountIds = included.mapNotNull { runCatching { java.util.UUID.fromString(it.id) }.getOrNull() }.toSet()
             val adjustment = forecastWithCredits(trail.expectedBalance, splitIndex, accountIds, today, includeInForecast, zone)
-            return HomeProjection(total, trail, planned, adjustment.totalExpected, adjustment.appliedCredits)
+            return HomeProjection(total, trail, planned, adjustment.totalExpected, adjustment.appliedCredits, today)
         }
     }
 }
