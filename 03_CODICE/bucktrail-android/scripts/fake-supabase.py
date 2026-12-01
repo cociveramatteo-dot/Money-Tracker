@@ -13,7 +13,7 @@ Stato solo in memoria: riavviando il server si riparte da zero. Non fa nessuna c
 import base64, hashlib, json, os, sys, time, uuid
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from threading import Lock
 from urllib.parse import urlparse, parse_qs
 
@@ -399,10 +399,83 @@ class H(BaseHTTPRequestHandler):
             if email == "auto@test.it":
                 return self.send(200, session(email))
             return self.send(200, {"id": str(uuid.uuid4()), "email": email, "confirmation_sent_at": "2026-11-23T10:00:00Z"})
+        if u.path == "/auth/v1/health":
+            return self.send(200, {"status": "ok"})
         if u.path == "/auth/v1/recover":
             return self.send(200, {})
         if u.path == "/auth/v1/logout":
             return self.send(204)
+        if method == "POST" and u.path == "/rest/v1/rpc/report_trial_start":
+            email = self.user_email()
+            if not email:
+                return self.send(401, {"message": "not_authenticated"})
+            uid = IDS[email].lower()
+            body = self.body()
+            raw_started = body.get("p_started")
+            now_dt = datetime.now(timezone.utc)
+            try:
+                parsed = datetime.fromisoformat(str(raw_started).replace("Z", "+00:00"))
+            except Exception:
+                return self.send(400, {"message": "invalid timestamp"})
+            min_dt = now_dt - timedelta(days=400)
+            clamped = min(max(parsed, min_dt), now_dt)
+            with self.server.data_lock:
+                ents = TABLES.setdefault("mt_entitlements", {})
+                row = ents.get(uid) or {"user_id": uid}
+                existing_raw = row.get("trial_started_at")
+                if existing_raw:
+                    existing_dt = datetime.fromisoformat(existing_raw.replace("Z", "+00:00"))
+                    final_dt = min(existing_dt, clamped)
+                else:
+                    final_dt = clamped
+                final_iso = final_dt.isoformat().replace("+00:00", "Z")
+                row["trial_started_at"] = final_iso
+                row["updated_at"] = now_dt.isoformat().replace("+00:00", "Z")
+                ents[uid] = row
+            return self.send(200, json.dumps(final_iso).encode())
+        if method == "POST" and u.path == "/functions/v1/verify-purchase":
+            email = self.user_email()
+            if not email:
+                return self.send(401, {"error": "invalid_token"})
+            uid = IDS[email].lower()
+            body = self.body()
+            platform = body.get("platform")
+            now_iso = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            if platform == "apple":
+                jws = str(body.get("jws") or "").strip()
+                if not jws:
+                    return self.send(400, {"error": "missing_jws"})
+                ref = body.get("originalTransactionId") or hashlib.sha256(jws.encode()).hexdigest()[:24]
+                token_sha = None
+            elif platform == "google":
+                pid = str(body.get("productId") or "").strip()
+                tok = str(body.get("purchaseToken") or "").strip()
+                if pid != "bucktrail.full" or not tok:
+                    return self.send(400, {"error": "invalid_google_purchase"})
+                ref = body.get("orderId") or ("GPA." + hashlib.sha256(tok.encode()).hexdigest()[:16])
+                token_sha = hashlib.sha256(tok.encode()).hexdigest()
+            else:
+                return self.send(400, {"error": "unsupported_platform"})
+            with self.server.data_lock:
+                ents = TABLES.setdefault("mt_entitlements", {})
+                for other_uid, existing in ents.items():
+                    if other_uid != uid and (
+                        existing.get("purchase_ref") == ref
+                        or (token_sha and existing.get("purchase_token_sha") == token_sha)
+                    ):
+                        return self.send(409, {"error": "already_linked"})
+                row = ents.get(uid) or {"user_id": uid}
+                row.update(
+                    purchase_store=platform,
+                    purchase_ref=ref,
+                    purchase_token_sha=token_sha,
+                    purchased_at=now_iso,
+                    revoked_at=None,
+                    environment="sandbox",
+                    updated_at=now_iso,
+                )
+                ents[uid] = row
+            return self.send(200, {"state": "full"})
         e2e_rpc = {
             "/rest/v1/rpc/mt_e2e_activate": self.activate_e2e,
             "/rest/v1/rpc/mt_e2e_rollback": self.rollback_e2e,
@@ -440,6 +513,12 @@ class H(BaseHTTPRequestHandler):
             if not email:
                 return self.send(401, {"message": "JWT expired"})
             uid = IDS.get(email, "").lower()
+            if table == "mt_entitlements":
+                if method != "GET":
+                    return self.send(403, {"code": "42501", "message": "new row violates row-level security policy"})
+                with self.server.data_lock:
+                    row = TABLES.get("mt_entitlements", {}).get(uid)
+                    return self.send(200, [row] if row else [])
             body = self.body() if method in {"POST", "PATCH"} else None
             with self.server.data_lock:
                 result = self.table_request(table, method, q, uid, body)
