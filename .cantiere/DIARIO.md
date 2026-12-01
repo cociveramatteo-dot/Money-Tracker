@@ -357,3 +357,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-01 18:23 | capocantiere (Claude Code · Sonnet) | == CHECKPOINT (veloce) | S-94 e S-95 sito chiusi e pubblicati; controlli, grafo, pagella, biblioteca | prossimo checkpoint COMPLETO |
 | 2026-12-01 18:45 | capocantiere (Claude Code · Sonnet) | S-96 post 18 panoramica | scaletta approvata da Matteo, decisione registrata, prompt per agy pronto | esecuzione Antigravity |
 | 2026-12-22 20:41 | capocantiere (Claude Code · Sonnet) | S-96 post 18 panoramica | collaudo a vista delle 10 slide ok; vecchio post 18 archiviato in Drive | Matteo: rimettere data Mac automatica e pubblicare |
+| 2026-12-01 21:11 | capocantiere (Claude Code · Sonnet) | == CHECKPOINT (veloce) | S-96 post 18 panoramica collaudato a vista e pronto; controlli, grafo, pagella, biblioteca | prossimo checkpoint COMPLETO; Matteo pubblica il post 18 |

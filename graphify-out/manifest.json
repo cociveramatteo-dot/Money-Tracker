@@ -520,8 +520,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CHECKPOINT.md": {
-    "mtime": 1796142101.9110498,
-    "ast_hash": "aaed5951b930cd6627f98f9f74309db3",
+    "mtime": 1796145791.0795221,
+    "ast_hash": "9e8719806b10b90b8852250b9d357f4c",
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
@@ -530,13 +530,13 @@
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1796142054.7819633,
-    "ast_hash": "845a61eeece00e322fa1f7dd7d25b80f",
+    "mtime": 1796147060.1843493,
+    "ast_hash": "bda55f02513996e84bc6eaf044c485c2",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796145640.983174,
-    "ast_hash": "f51b762ff37fe64e6bd5c7f37f903827",
+    "mtime": 1797968355.3905215,
+    "ast_hash": "560381301cb2d97ada54e876fe8baf26",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -545,8 +545,8 @@
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
-    "mtime": 1796142084.3904204,
-    "ast_hash": "168a27b8b407566f493ed982673d7308",
+    "mtime": 1796145771.4975724,
+    "ast_hash": "be6885dee91dfac92a4b8ad31fdd0d01",
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
@@ -555,8 +555,8 @@
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796145640.9770396,
-    "ast_hash": "c9d488acf17f6c17a5d69fcdabab65e7",
+    "mtime": 1797968355.3884902,
+    "ast_hash": "3318426125378f79df420d0eca05d589",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796145755.025507,
-    "ast_hash": "106fd965984919f706d79c5284b74cfa",
+    "mtime": 1797968306.550766,
+    "ast_hash": "1252b801a490b575f160d920df6b68b6",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -700,7 +700,7 @@
     "semantic_hash": ""
   },
   "MoneyTrackerUITests/DemoShowcaseUITests.swift": {
-    "mtime": 1795864721.581986,
+    "mtime": 1797968070.5702538,
     "ast_hash": "9eb552c366b14a38296135a51b906c6f",
     "semantic_hash": ""
   },
@@ -1690,8 +1690,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/layouts.py": {
-    "mtime": 1795483198.7982838,
-    "ast_hash": "0b61249091ccd2f5bbf3be69925ab844",
+    "mtime": 1797966007.6865058,
+    "ast_hash": "192dbd82b16265d9aef933a7e3043d3a",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/lib.py": {
@@ -1700,8 +1700,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/meta.py": {
-    "mtime": 1795864721.5866914,
-    "ast_hash": "55ed9b7b73b279ff232603e6b8d519c9",
+    "mtime": 1797966009.0886421,
+    "ast_hash": "73b157089e74b269f5e92fbb2bcd8482",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/posts.py": {
@@ -2095,8 +2095,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/posts_s.py": {
-    "mtime": 1795864721.5880077,
-    "ast_hash": "ff70c87add3e9b02f7a1acf6a35dbdd4",
+    "mtime": 1797968091.1639569,
+    "ast_hash": "83b5cdb8dbe02a2d91ae2bcabca5cdf0",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/androidTest/java/com/bucktrail/android/sync/e2e/E2EKeyStoreInstrumentedTest.kt": {
@@ -3740,557 +3740,557 @@
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p10-01.html": {
-    "mtime": 1795599435.1192462,
+    "mtime": 1797968188.8842447,
     "ast_hash": "e3e8bf638648abdc2510dcd65853ffda",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p10-02.html": {
-    "mtime": 1795599437.4303029,
+    "mtime": 1797968190.662812,
     "ast_hash": "d11448d4f39957056f5d310fd1f34032",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p10-03.html": {
-    "mtime": 1795599438.3417807,
+    "mtime": 1797968191.498434,
     "ast_hash": "4ae48187eecbbdf470e4afe3bf653861",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p10-04.html": {
-    "mtime": 1795599439.1955848,
+    "mtime": 1797968192.3485491,
     "ast_hash": "2c141d0cb9a2ed5e9326dd2e05180640",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p10-05.html": {
-    "mtime": 1795599440.1360009,
+    "mtime": 1797968193.1518178,
     "ast_hash": "8f4ba17ef1f79e952570c730648d7a90",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p10-06.html": {
-    "mtime": 1795599441.127823,
+    "mtime": 1797968193.9164784,
     "ast_hash": "05b52ce53da777e839be6f091f080ef6",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p10-07.html": {
-    "mtime": 1795599442.1350691,
+    "mtime": 1797968194.6957061,
     "ast_hash": "777c6825745941069a9fb4c533764aa2",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p10-08.html": {
-    "mtime": 1795599443.0929074,
+    "mtime": 1797968195.5334404,
     "ast_hash": "dd8a6072ddc8ab8afbfdbd9cab53081b",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p11-01.html": {
-    "mtime": 1795599443.8912864,
+    "mtime": 1797968196.3920002,
     "ast_hash": "17ea8e46284ce057a29c20767846868c",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p11-02.html": {
-    "mtime": 1795599444.793536,
+    "mtime": 1797968197.258742,
     "ast_hash": "ca02f33dfab0125287a113e3a9c35034",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p11-03.html": {
-    "mtime": 1795599445.7939124,
+    "mtime": 1797968198.0273917,
     "ast_hash": "4a976e0e0af8562635456dd03292ca72",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p11-04.html": {
-    "mtime": 1795599446.7248387,
+    "mtime": 1797968198.8669062,
     "ast_hash": "b5ed6fc3a27394c21ff80dc1e8450830",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p11-05.html": {
-    "mtime": 1795599447.5939746,
+    "mtime": 1797968199.7442007,
     "ast_hash": "2261f5f3f0a5ebc61bafabdbb4914a53",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p11-06.html": {
-    "mtime": 1795599448.401625,
+    "mtime": 1797968200.5061352,
     "ast_hash": "7eb00a7473334508d04b202370f27f79",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p11-07.html": {
-    "mtime": 1795599449.5563815,
+    "mtime": 1797968201.4306488,
     "ast_hash": "e13e34f9e487064fddc4ba2dd8090277",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p11-08.html": {
-    "mtime": 1795599450.6043744,
+    "mtime": 1797968202.247657,
     "ast_hash": "dd8a6072ddc8ab8afbfdbd9cab53081b",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p12-01.html": {
-    "mtime": 1795599451.563943,
+    "mtime": 1797968203.302914,
     "ast_hash": "65951601f2865b41027f0efbf98837d8",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p12-02.html": {
-    "mtime": 1795599452.4896183,
+    "mtime": 1797968204.1887789,
     "ast_hash": "e18c3053df85df096f5e290747466fb0",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p12-03.html": {
-    "mtime": 1795599453.4467688,
+    "mtime": 1797968205.438443,
     "ast_hash": "8d71ed5ef65f1ebaf5873fd5d4ca6af5",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p12-04.html": {
-    "mtime": 1795599454.3934085,
+    "mtime": 1797968206.295362,
     "ast_hash": "f7d460e4a606aa1d88446a869d7c22d2",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p12-05.html": {
-    "mtime": 1795599455.303655,
+    "mtime": 1797968207.3098614,
     "ast_hash": "1cb4cce8be932742fe2a66d40a01adc5",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p12-06.html": {
-    "mtime": 1795599456.2454224,
+    "mtime": 1797968208.280319,
     "ast_hash": "1eff0f92f5cd45516a74f28e41a6bd9b",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p12-07.html": {
-    "mtime": 1795599457.1836514,
+    "mtime": 1797968209.237593,
     "ast_hash": "ec914039c0cbd004849415a0986f23b2",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p13-01.html": {
-    "mtime": 1795599570.48679,
+    "mtime": 1797968210.076723,
     "ast_hash": "3f8112b911a5e9115cfb8d1abd9ecded",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p13-02.html": {
-    "mtime": 1795599572.9910874,
+    "mtime": 1797968210.8643901,
     "ast_hash": "8ff1b4a1d150302d53cbe57880b97ed1",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p13-03.html": {
-    "mtime": 1795599574.1264024,
+    "mtime": 1797968211.643345,
     "ast_hash": "52be336c54d0924f614b6f2760ddda5e",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p13-04.html": {
-    "mtime": 1795599575.136569,
+    "mtime": 1797968212.3803766,
     "ast_hash": "3da4ce65092053644a55c634cbf27ea9",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p13-05.html": {
-    "mtime": 1795599576.0595946,
+    "mtime": 1797968213.2193651,
     "ast_hash": "ac52b6d19c6340c7156664d1bc2c43f6",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p13-06.html": {
-    "mtime": 1795599576.923095,
+    "mtime": 1797968214.0480082,
     "ast_hash": "3d675b4fdbcb4e5fa2a1a28a681439b3",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p13-07.html": {
-    "mtime": 1795599577.788474,
+    "mtime": 1797968214.8009164,
     "ast_hash": "1e2a2854ecba92136ccc67fb1af02cb7",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p13-08.html": {
-    "mtime": 1795599578.7873003,
+    "mtime": 1797968215.6127572,
     "ast_hash": "c4b67b59bb02cf90ab877df806a6d718",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p14-01.html": {
-    "mtime": 1795599579.9101906,
+    "mtime": 1797968216.4284651,
     "ast_hash": "6780c597096a08f092ab93ee9cc7bc14",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p14-02.html": {
-    "mtime": 1795599580.805756,
+    "mtime": 1797968217.2541914,
     "ast_hash": "09a1e9e0b9404500f6814e663bea7cfb",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p14-03.html": {
-    "mtime": 1795599581.7395258,
+    "mtime": 1797968218.098831,
     "ast_hash": "dbe7c0d5ae8d58450c923d0e98bc274e",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p14-04.html": {
-    "mtime": 1795599582.629631,
+    "mtime": 1797968218.8510299,
     "ast_hash": "d925b677ebc4ac5a2db9148a8bf1e7c0",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p14-05.html": {
-    "mtime": 1795599583.62432,
+    "mtime": 1797968219.6649854,
     "ast_hash": "248afa7e764f2b2f5a638a755be351ec",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p14-06.html": {
-    "mtime": 1795599584.9027674,
+    "mtime": 1797968220.454421,
     "ast_hash": "668125965c25cb3849e0e4bd5a71530a",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p14-07.html": {
-    "mtime": 1795599585.91342,
+    "mtime": 1797968221.2840116,
     "ast_hash": "192a479c1fc9222706064444d9cf8d5b",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p15-01.html": {
-    "mtime": 1795599471.8170493,
+    "mtime": 1797968222.1632617,
     "ast_hash": "27ebe2065c10a7e9723a0d166a039dc3",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p15-02.html": {
-    "mtime": 1795599472.7485604,
+    "mtime": 1797968222.9449487,
     "ast_hash": "b6d0a22802347880610cf588e4acd10e",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p15-03.html": {
-    "mtime": 1795599473.867932,
+    "mtime": 1797968223.7226427,
     "ast_hash": "a08a104b28c7e904e0eaf01f86e0ef53",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p15-04.html": {
-    "mtime": 1795599475.0878031,
+    "mtime": 1797968224.5154512,
     "ast_hash": "87986fab5f43898a7d17c998e459f61e",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p15-05.html": {
-    "mtime": 1795599476.0161152,
+    "mtime": 1797968225.3212354,
     "ast_hash": "dd2037045dd5ad7bd039df2f0ef84649",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p15-06.html": {
-    "mtime": 1795599476.871066,
+    "mtime": 1797968226.1541493,
     "ast_hash": "c4d7237a85ee782475fb2811ce0dd78e",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p15-07.html": {
-    "mtime": 1795599477.783895,
+    "mtime": 1797968226.9911034,
     "ast_hash": "912b45719ac57627756dd53e7fd06b3c",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p16-01.html": {
-    "mtime": 1795599478.7806602,
+    "mtime": 1797968227.8083372,
     "ast_hash": "ce747d70013210d9485f7c081f215c54",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p16-02.html": {
-    "mtime": 1795599479.6873474,
+    "mtime": 1797968228.6344297,
     "ast_hash": "d09517303d18274579ffc792177fc94e",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p16-03.html": {
-    "mtime": 1795599480.5589302,
+    "mtime": 1797968229.4328632,
     "ast_hash": "c073cdad92c47b486f3a50882d44ba33",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p16-04.html": {
-    "mtime": 1795599481.4963143,
+    "mtime": 1797968230.252812,
     "ast_hash": "982cbeff513e42aee4308450d2bce15d",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p16-05.html": {
-    "mtime": 1795599482.4428134,
+    "mtime": 1797968231.0686934,
     "ast_hash": "f843dc6be5612cd713566c5400a8f9f2",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p16-06.html": {
-    "mtime": 1795599483.5396132,
+    "mtime": 1797968231.8937442,
     "ast_hash": "01df06ad953cebc4bb167defd4476175",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p16-07.html": {
-    "mtime": 1795599484.460263,
+    "mtime": 1797968232.7005274,
     "ast_hash": "bdf6ee3a4a0153d85ccbe86adc5364b2",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p16-08.html": {
-    "mtime": 1795599485.4515016,
+    "mtime": 1797968233.6008093,
     "ast_hash": "fd54ada535a932899c1597bdea2a32b7",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p17-01.html": {
-    "mtime": 1795599486.5020397,
+    "mtime": 1797968234.438314,
     "ast_hash": "08988275481794e04376ec23b69a08f4",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p17-02.html": {
-    "mtime": 1795599487.4881794,
+    "mtime": 1797968235.2261295,
     "ast_hash": "5d062c7bc74fb6cfa2ff00c0bbedac0c",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p17-03.html": {
-    "mtime": 1795599488.5660439,
+    "mtime": 1797968236.012592,
     "ast_hash": "feb68888e4383462c12cd66920b57377",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p17-04.html": {
-    "mtime": 1795599489.7477822,
+    "mtime": 1797968236.8163266,
     "ast_hash": "761360f375913a358229e666b6425c24",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p17-05.html": {
-    "mtime": 1795599490.8162482,
+    "mtime": 1797968237.6166134,
     "ast_hash": "ab37c2a5c19777c95919b959a265e826",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p17-06.html": {
-    "mtime": 1795599491.776708,
+    "mtime": 1797968238.4278266,
     "ast_hash": "f0e2b3e083dcac358a93d1a238810d36",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p17-07.html": {
-    "mtime": 1795599492.6328855,
+    "mtime": 1797968239.2108889,
     "ast_hash": "aab0caf1d1832e4b81177ed7a66e1f4d",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p17-08.html": {
-    "mtime": 1795599493.6287637,
+    "mtime": 1797968240.0351746,
     "ast_hash": "fd54ada535a932899c1597bdea2a32b7",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p18-01.html": {
-    "mtime": 1795599494.6538506,
-    "ast_hash": "5b0d396b322e001dc6993a24729eb403",
+    "mtime": 1797968111.6166224,
+    "ast_hash": "0e5e3a3b60b6262bb519201dbf91e214",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p18-02.html": {
-    "mtime": 1795599496.166265,
-    "ast_hash": "bd38db6cb9499cec73a88ed83442dcab",
+    "mtime": 1797968118.8920953,
+    "ast_hash": "ec0d82e742b6bbfb9ff63e0e4c5fb3d7",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p18-03.html": {
-    "mtime": 1795599497.0285625,
-    "ast_hash": "cf5f5d501c368498c06252a05f85ccdc",
+    "mtime": 1797968121.1587958,
+    "ast_hash": "4a534105b4f0873edd1e3700d499aee9",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p18-04.html": {
-    "mtime": 1795599497.8902042,
-    "ast_hash": "0d7c57edcdb9d9ea8e305dc4642ef3c1",
+    "mtime": 1797968122.297451,
+    "ast_hash": "d0c640695cffd6bddd3465d29b71dc07",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p18-05.html": {
-    "mtime": 1795599498.862896,
-    "ast_hash": "f30ced99afcc834d55bb9769c49f1b57",
+    "mtime": 1797968123.1582413,
+    "ast_hash": "217bb795bfb47c0ef9bb2b503fed8007",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p18-06.html": {
-    "mtime": 1795599499.8600433,
-    "ast_hash": "cf46746ff2ea2f76496f984c1c72fc9e",
+    "mtime": 1797968124.0597079,
+    "ast_hash": "c0196ab6ef88ea47afa62a9646935b6c",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p18-07.html": {
-    "mtime": 1795599500.7188485,
-    "ast_hash": "e982ac361babe72be415e17f236b40ff",
+    "mtime": 1797968124.9637067,
+    "ast_hash": "3ca4512a14cbca205f90b6b927b7950f",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p18-08.html": {
-    "mtime": 1795599501.7089005,
-    "ast_hash": "fd54ada535a932899c1597bdea2a32b7",
+    "mtime": 1797968125.9606774,
+    "ast_hash": "64674c9b31f488abfd928ff126980f97",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p19-01.html": {
-    "mtime": 1795599502.613225,
+    "mtime": 1797968240.8631623,
     "ast_hash": "161d06b15400b9887fafb08b5813067b",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p19-02.html": {
-    "mtime": 1795599503.5212348,
+    "mtime": 1797968242.7300043,
     "ast_hash": "8e0478ebb9062ab84054036393a1c34c",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p19-03.html": {
-    "mtime": 1795599504.442653,
+    "mtime": 1797968243.5654337,
     "ast_hash": "d52f049ecb81e977ccd16a8033c8f882",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p19-04.html": {
-    "mtime": 1795599505.6438057,
+    "mtime": 1797968244.4353147,
     "ast_hash": "67e45b314a8607bf01979651f8d19b1a",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p19-05.html": {
-    "mtime": 1795599506.6212013,
+    "mtime": 1797968245.213031,
     "ast_hash": "cdcd713e1d1b0f4c6e9a4e52fec80254",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p19-06.html": {
-    "mtime": 1795599507.8871827,
+    "mtime": 1797968246.0560987,
     "ast_hash": "9af1b322c40d049372e0d91919a233a0",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p19-07.html": {
-    "mtime": 1795599508.8385668,
+    "mtime": 1797968246.794328,
     "ast_hash": "06cef6c18d0446a65e548e7daa305374",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p20-01.html": {
-    "mtime": 1795599509.7888453,
+    "mtime": 1797968247.6104589,
     "ast_hash": "67cb2fcaec6d0a4057f9ebf22a9acd1a",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p20-02.html": {
-    "mtime": 1795599510.6255662,
+    "mtime": 1797968248.365124,
     "ast_hash": "e6c0835e1a7493e79c3fff9ad201d1f2",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p20-03.html": {
-    "mtime": 1795599511.4991624,
+    "mtime": 1797968249.1367793,
     "ast_hash": "60858f26904849a961e2ea5ad0f3148b",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p20-04.html": {
-    "mtime": 1795599512.3807735,
+    "mtime": 1797968249.9451962,
     "ast_hash": "5bc5e2727cb8c5240ecafc6086f512c6",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p20-05.html": {
-    "mtime": 1795599513.360522,
+    "mtime": 1797968250.7252436,
     "ast_hash": "847ed1db664328b1b4a89de2ed406b76",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p20-06.html": {
-    "mtime": 1795599514.4459608,
+    "mtime": 1797968251.5595558,
     "ast_hash": "f03a8dc5b28a8d500f79b511b6bfc05e",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p20-07.html": {
-    "mtime": 1795599515.3253992,
+    "mtime": 1797968252.3930311,
     "ast_hash": "06cef6c18d0446a65e548e7daa305374",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p21-01.html": {
-    "mtime": 1795599516.3406298,
+    "mtime": 1797968253.235125,
     "ast_hash": "a2ffb3f2b57ff51ae4fe73daaf05f6bf",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p21-02.html": {
-    "mtime": 1795599517.4583979,
+    "mtime": 1797968254.0207274,
     "ast_hash": "6a10015ecf30482d2d9ed1b6c86b61a9",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p21-03.html": {
-    "mtime": 1795599518.3899367,
+    "mtime": 1797968254.7601297,
     "ast_hash": "e437d146a5d112bcd41881bf27637b45",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p21-04.html": {
-    "mtime": 1795599519.2585785,
+    "mtime": 1797968255.5396369,
     "ast_hash": "8a0c0da69af041fc0f330a008e958a3d",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p21-05.html": {
-    "mtime": 1795599520.12667,
+    "mtime": 1797968256.417175,
     "ast_hash": "4566e3e93310b4b3bf6581f0b523c11a",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p21-06.html": {
-    "mtime": 1795599520.9844089,
+    "mtime": 1797968257.2742753,
     "ast_hash": "99d26da68c7f014c6e4d32b1cea9b399",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p21-07.html": {
-    "mtime": 1795599521.9957469,
+    "mtime": 1797968258.0647316,
     "ast_hash": "06cef6c18d0446a65e548e7daa305374",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p22-01.html": {
-    "mtime": 1795599522.8576763,
+    "mtime": 1797968258.8754685,
     "ast_hash": "efd0efb9866ff5940e8ff5d4ea93cdfa",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p22-02.html": {
-    "mtime": 1795599523.751274,
+    "mtime": 1797968259.6879504,
     "ast_hash": "d0b9b63391f42225823b262f4cbe074f",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p22-03.html": {
-    "mtime": 1795599524.5752037,
+    "mtime": 1797968260.4453015,
     "ast_hash": "5ab2669d21c94c1a177dee9b92f52b80",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p22-04.html": {
-    "mtime": 1795599525.57139,
+    "mtime": 1797968261.234973,
     "ast_hash": "f6df681c9b9f06883d1a846554ee98ef",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p22-05.html": {
-    "mtime": 1795599526.51065,
+    "mtime": 1797968262.0451646,
     "ast_hash": "e897b5b0ddc35fcb7e618ad38e2deb68",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p22-06.html": {
-    "mtime": 1795599527.8914967,
+    "mtime": 1797968262.846142,
     "ast_hash": "0d8ba74bc86b97f871373fcb8d30d4a7",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p22-07.html": {
-    "mtime": 1795599528.9320133,
+    "mtime": 1797968263.623985,
     "ast_hash": "78521ed63d95a24ce1be40aeb98e5090",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p23-01.html": {
-    "mtime": 1795599529.795762,
+    "mtime": 1797968264.527171,
     "ast_hash": "e844dc90e9e408ceb83405f64f1920bf",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p23-02.html": {
-    "mtime": 1795599530.6852293,
+    "mtime": 1797968265.3576376,
     "ast_hash": "a7fdd6b43dc6770cdb3b109b0cac9c0e",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p23-03.html": {
-    "mtime": 1795599531.5638509,
+    "mtime": 1797968266.1044774,
     "ast_hash": "794ecf85ebb83e89098448b7ca70f48f",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p23-04.html": {
-    "mtime": 1795599532.4217691,
+    "mtime": 1797968266.9072974,
     "ast_hash": "935cdbf86785b53fbd5158995c240b77",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p23-05.html": {
-    "mtime": 1795599533.3010418,
+    "mtime": 1797968267.7253726,
     "ast_hash": "2f1a8238549043831f8164d3a37428f0",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p23-06.html": {
-    "mtime": 1795599534.3512213,
+    "mtime": 1797968268.771651,
     "ast_hash": "2e6736bfc24959ecdd3431dd8e0f726a",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p23-07.html": {
-    "mtime": 1795599535.2352588,
+    "mtime": 1797968269.513637,
     "ast_hash": "78521ed63d95a24ce1be40aeb98e5090",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p24-01.html": {
-    "mtime": 1795599586.8009644,
+    "mtime": 1797968270.3574507,
     "ast_hash": "2d01b5cdd89bc3df0dab419b50b84657",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p24-02.html": {
-    "mtime": 1795599587.6435056,
+    "mtime": 1797968271.254866,
     "ast_hash": "0e4242defd3a04dd0cdf778893acf5cc",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p24-03.html": {
-    "mtime": 1795599588.7026448,
+    "mtime": 1797968272.0576155,
     "ast_hash": "9efbd8579cc9e493d27053361651ca69",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p24-04.html": {
-    "mtime": 1795599589.7491672,
+    "mtime": 1797968272.8318832,
     "ast_hash": "c22fa811d5516c24e575bc9c179969b2",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p24-05.html": {
-    "mtime": 1795599590.6563923,
+    "mtime": 1797968273.7273417,
     "ast_hash": "953def5134dbfe18464364602f1654ac",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p24-06.html": {
-    "mtime": 1795599591.5244837,
+    "mtime": 1797968274.5323846,
     "ast_hash": "6d5c8593753ba5acc2c0c01a1b9b0a39",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/v2/_work/p24-07.html": {
-    "mtime": 1795599592.5909846,
+    "mtime": 1797968275.326875,
     "ast_hash": "78521ed63d95a24ce1be40aeb98e5090",
     "semantic_hash": ""
   },
@@ -4527,6 +4527,16 @@
   ".cantiere/ricerca-s83-banche.md": {
     "mtime": 1796089656.761733,
     "ast_hash": "c3f16abdb5cd5739aa31a2f31bb816c0",
+    "semantic_hash": ""
+  },
+  "SOCIAL/caroselli/v2/_work/p18-09.html": {
+    "mtime": 1797968126.8602715,
+    "ast_hash": "d33f5b888bbaecc00d165bf6814016f2",
+    "semantic_hash": ""
+  },
+  "SOCIAL/caroselli/v2/_work/p18-10.html": {
+    "mtime": 1797968127.7421665,
+    "ast_hash": "6e6601ed7cc97ed8ee76a2c173b52e00",
     "semantic_hash": ""
   }
 }

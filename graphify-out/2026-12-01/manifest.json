@@ -390,8 +390,8 @@
     "semantic_hash": ""
   },
   ".cantiere/strumenti/guardiano/giro.mjs": {
-    "mtime": 1796077629.845371,
-    "ast_hash": "a209755e197a69a2042e0f9a1fcb6a6d",
+    "mtime": 1796144123.754039,
+    "ast_hash": "dc584ba0c89fc699368b6067cab00315",
     "semantic_hash": ""
   },
   ".cantiere/strumenti/guardiano/installa-nel-repo.sh": {
@@ -520,13 +520,13 @@
     "semantic_hash": ""
   },
   ".cantiere/CHECKPOINT.md": {
-    "mtime": 1796078880.6705213,
-    "ast_hash": "9bb55cb8623e3dfa01f3fc828f33b3da",
+    "mtime": 1796142101.9110498,
+    "ast_hash": "aaed5951b930cd6627f98f9f74309db3",
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796105436.1237159,
-    "ast_hash": "d87c1cb0a724cc0c9a8f0cbbb9793fc9",
+    "mtime": 1796142108.1465878,
+    "ast_hash": "500665d2c49c804ffb5f3d88b3481ab5",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796141988.8551736,
-    "ast_hash": "650799d26aa02376481d2176b0e6fae1",
+    "mtime": 1796145640.983174,
+    "ast_hash": "f51b762ff37fe64e6bd5c7f37f903827",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -545,18 +545,18 @@
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
-    "mtime": 1796078585.865955,
-    "ast_hash": "3eaa378d2bc1d61113a6a39452da6cd2",
+    "mtime": 1796142084.3904204,
+    "ast_hash": "168a27b8b407566f493ed982673d7308",
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796141453.7103462,
-    "ast_hash": "952769550b306d175d90fbfbb15cc91e",
+    "mtime": 1796145640.9799829,
+    "ast_hash": "72ef097e12b7faf76c67f9643544b56b",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796141988.8415172,
-    "ast_hash": "1882c63a9825c3fc1f03698593380b5a",
+    "mtime": 1796145640.9770396,
+    "ast_hash": "c9d488acf17f6c17a5d69fcdabab65e7",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796142063.488836,
-    "ast_hash": "5a8aa7ad9cea0ad0d77e471aedc6ff40",
+    "mtime": 1796145755.025507,
+    "ast_hash": "106fd965984919f706d79c5284b74cfa",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -835,8 +835,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/en.html": {
-    "mtime": 1796070865.6111078,
-    "ast_hash": "3af1fa68aac1e1fa45f534ce35f9c243",
+    "mtime": 1796145470.9463518,
+    "ast_hash": "e7115a23cee448b542e027105af7c3e7",
     "semantic_hash": ""
   },
   "SOCIAL/landing/fonts/OFL-Inter.txt": {
@@ -850,13 +850,13 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/index.html": {
-    "mtime": 1796070865.612728,
-    "ast_hash": "184560a0240929e4ebeb079cee1042fe",
+    "mtime": 1796145470.9444804,
+    "ast_hash": "4de4531c6b2745f30aaa9415cdefd778",
     "semantic_hash": ""
   },
   "SOCIAL/landing/privacy.html": {
-    "mtime": 1796070865.61344,
-    "ast_hash": "586df29c9cdde3268c3dd1cf5ac1ac48",
+    "mtime": 1796144123.7636986,
+    "ast_hash": "96fdca2cbaf07e1f094f5f7ea7cb13e3",
     "semantic_hash": ""
   },
   "SOCIAL/montaggio/README.md": {
@@ -880,18 +880,18 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/_worker.js": {
-    "mtime": 1795552337.9911113,
-    "ast_hash": "53fc7da233712680b16a227d8d73b76e",
+    "mtime": 1796145470.9487207,
+    "ast_hash": "bbafec749d86a7400632e858184be9e7",
     "semantic_hash": ""
   },
   "SOCIAL/landing/confermato.html": {
-    "mtime": 1796070865.6094036,
-    "ast_hash": "a7f595e7494abeab8ba04ef44d92121c",
+    "mtime": 1796144123.7623215,
+    "ast_hash": "15fcdd5ab1c90446012622abf8c0335d",
     "semantic_hash": ""
   },
   "SOCIAL/landing/confirmed.html": {
-    "mtime": 1796070865.6107223,
-    "ast_hash": "185b1f7c699378a6754b5085ff2adcf1",
+    "mtime": 1796144123.7624671,
+    "ast_hash": "79e5be8a7c34e491242ca8fd82038eb1",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/presentazione-v1/build.py": {
@@ -2215,13 +2215,13 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/about.html": {
-    "mtime": 1796070865.6057153,
-    "ast_hash": "a18961eb8dd52ec6e3c0a0f20f9aecaa",
+    "mtime": 1796144123.7548928,
+    "ast_hash": "c5b3373eba2faafbfd21a5ed614bf83c",
     "semantic_hash": ""
   },
   "SOCIAL/landing/chi-siamo.html": {
-    "mtime": 1796070865.6091893,
-    "ast_hash": "0d44a7cf1365a06a8ff5f80bca492088",
+    "mtime": 1796144123.7609863,
+    "ast_hash": "7ae03d6fdbc5ace56b066a6b122b6f79",
     "semantic_hash": ""
   },
   "MoneyTracker/Sync/E2E/E2EController.swift": {
@@ -2375,8 +2375,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/privacy-en.html": {
-    "mtime": 1796070865.6131241,
-    "ast_hash": "840ccd7e73f9320f32ba00210e4c94ff",
+    "mtime": 1796144123.763551,
+    "ast_hash": "f921dbb829b8ff679263ecc55b7e5595",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/androidTest/java/com/bucktrail/android/sync/TwoDeviceLiveSyncTest.kt": {

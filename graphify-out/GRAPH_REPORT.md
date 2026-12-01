@@ -1,16 +1,16 @@
 # Graph Report - MoneyTracker  (2026-12-01)
 
 ## Corpus Check
-- 688 files · ~837,016 words
+- 688 files · ~839,834 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 11345 nodes · 26897 edges · 689 communities (475 shown, 214 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 2381 edges (avg confidence: 0.8)
+- 11358 nodes · 26940 edges · 693 communities (482 shown, 211 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 2387 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bb19e6ee`
+- Built from commit: `80ba178c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -499,6 +499,7 @@
 - RecoveryKeyCard
 - .bothClientsDecodeAllVaultRows
 - DaysRemainingPluralTests.swift
+- E2EMigratorGenerationTests.swift
 - .decode
 - OldClientURLProtocol
 - ObsoleteVaultFilterTest
@@ -673,7 +674,10 @@
 - SplitShareTextAndPaymentLogicTest
 - StrictAmountParsingTests
 - .firstBy
+- 1. Visione e Posizionamento
+- SplitStore
 - test-ui-ios.sh
+- LockedBox
 - StrictRecurrenceAmountTests
 - ModelContext
 - Decimal
@@ -688,6 +692,7 @@
 - 11. Offline e casi d'errore
 - 14. Configurazione: cosa serve a Matteo (passo passo)
 - UploadMode
+- SplitFormUnitTests
 - 13. Messaggi non riconosciuti e apprendimento
 - 15. Schermate, testi, accessibilità
 - 9. Categoria, conto, conferma
@@ -726,15 +731,15 @@
 ## Import Cycles
 - None detected.
 
-## Communities (689 total, 214 thin omitted)
+## Communities (693 total, 211 thin omitted)
 
 ### Community 0 - "CategoryManagementView & AddTransactionView"
-Cohesion: 0.05
-Nodes (52): Font, HeroCard, Decimal, DSIcon, DSTransactionRow, EmptyStateView, FixedExpenseRow, FixedTotalTile (+44 more)
+Cohesion: 0.07
+Nodes (39): Content, Font, Card, HeroCard, E2EPage, Decimal, DSIcon, DSTransactionRow (+31 more)
 
 ### Community 1 - "Ricorrenze — motore backfill & Intents dirty-tracking"
-Cohesion: 0.12
-Nodes (25): ArraySlice, CodingKeys, id, keyId, kind, payload, userId, IDRow (+17 more)
+Cohesion: 0.08
+Nodes (33): ArraySlice, CodingKeys, id, keyId, kind, payload, userId, SupabaseVaultAccess (+25 more)
 
 ### Community 2 - "Sync/ricorrenze — file sorgente del checkpoint settembre 2026"
 Cohesion: 0.05
@@ -745,8 +750,8 @@ Cohesion: 0.13
 Nodes (20): Action, Changes, Delete, Edit, BigDecimal, Instant, List, RecurrenceCalculator (+12 more)
 
 ### Community 4 - "Supabase DTOs (SBAccount/SBBudget/SBGoal/SBTransaction)"
-Cohesion: 0.21
-Nodes (26): E2EBackend, applyGateEffects(), continueWithoutE2EProtection(), downloadE2E(), e2eRemote(), initialE2ESync(), makeMigrator(), pauseE2ESync() (+18 more)
+Cohesion: 0.19
+Nodes (29): E2EBackend, applyGateEffects(), clearE2ESession(), continueWithoutE2EProtection(), downloadE2E(), e2eRemote(), initialE2ESync(), makeMigrator() (+21 more)
 
 ### Community 5 - "Community 5"
 Cohesion: 0.13
@@ -761,12 +766,12 @@ Cohesion: 0.05
 Nodes (39): SplitPaymentSnapshot, SplitSnapshot, toSnapshot(), Boolean, Instant, Int, JsonObject, List (+31 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.23
+Cohesion: 0.21
 Nodes (9): Binding, Decimal, Int, LocalizedStringKey, String, UUID, WhatIfBaseline, WhatIfHypothesis (+1 more)
 
 ### Community 9 - "Community 9"
-Cohesion: 0.16
-Nodes (14): Binding, Date, Decimal, Int, Occurrence, Set, SplitCreditSegment, SplitDeletion (+6 more)
+Cohesion: 0.14
+Nodes (16): String, TransactionsSearchField, Binding, Date, Decimal, Int, Occurrence, Set (+8 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.08
@@ -786,7 +791,7 @@ Nodes (9): a) Diagnosi: perché oggi le ricorrenti "non compaiono", b) Modello d
 
 ### Community 16 - "SettingsView — biometria, export, GDPR"
 Cohesion: 0.05
-Nodes (56): UUID, parseUuidOrNull(), accountSnapshot(), budgetSnapshot(), byUuid(), categorySnapshot(), goalSnapshot(), ImportDatabaseStore (+48 more)
+Nodes (57): UUID, parseUuidOrNull(), accountSnapshot(), budgetSnapshot(), byUuid(), categorySnapshot(), goalSnapshot(), ImportDatabaseStore (+49 more)
 
 ### Community 17 - "View"
 Cohesion: 0.11
@@ -817,8 +822,8 @@ Cohesion: 0.33
 Nodes (5): Cartellino, Claude Code = CAPOCANTIERE, Lavoro in parallelo (AGENTS.md §4), Quando un'impresa o un subagente ha finito, Risparmio di crediti (regole ferree)
 
 ### Community 34 - "Community 34"
-Cohesion: 0.11
-Nodes (17): AppEntity, AppEnum, DisplayRepresentation, EntityQuery, AddMovementIntent, IntentCategoryChoice, IntentCategoryChoiceQuery, MovementKind (+9 more)
+Cohesion: 0.09
+Nodes (21): AppEntity, AppEnum, AppIntents, DisplayRepresentation, EntityQuery, AddMovementIntent, IntentCategoryChoice, IntentCategoryChoiceQuery (+13 more)
 
 ### Community 35 - "RecurrenceCalculator"
 Cohesion: 0.21
@@ -861,16 +866,16 @@ Cohesion: 0.17
 Nodes (11): dependencies, axe-core, gremlins.js, lighthouse, pixelmatch, playwright, pngjs, description (+3 more)
 
 ### Community 48 - "Community 48"
-Cohesion: 0.13
-Nodes (21): Snapshot, ModelContext, Encoder, SyncRow, TransactionWrite, SBAccount, SBBudget, SBGoal (+13 more)
+Cohesion: 0.10
+Nodes (27): Snapshot, ModelContext, SyncRow, SBAccount, SBBudget, SBGoal, SBRecurringRule, SBTransaction (+19 more)
 
 ### Community 50 - "Community 50"
 Cohesion: 0.38
 Nodes (9): esegui_json(), limita(), main(), peso_locale_kb(), Path, radice(), Interpolazione lineare a tratti: punti = [(x, voto), ...] con x crescente., Peso della home: HTML + risorse locali che richiama (stima senza browser). (+1 more)
 
 ### Community 51 - "Community 51"
-Cohesion: 0.08
-Nodes (24): 11. Workflow Checkpoint, 1. Visione e Posizionamento, 2. Stack Tecnico e Architettura, 3. Struttura del Progetto, 5. Design System (Theme.swift), 7. Audit Qualità (Score: 7.2 / 10 — audit di giugno–luglio 2026, non rieseguito dopo il redesign «Sentiero»), 8. Roadmap, App Icon (Assets.xcassets/AppIcon.appiconset) (+16 more)
+Cohesion: 0.10
+Nodes (20): 11. Workflow Checkpoint, 2. Stack Tecnico e Architettura, 3. Struttura del Progetto, 4. Modelli Dati, 7. Audit Qualità (Score: 7.2 / 10 — audit di giugno–luglio 2026, non rieseguito dopo il redesign «Sentiero»), 8. Roadmap, Account, Budget (+12 more)
 
 ### Community 55 - "Community 55"
 Cohesion: 0.22
@@ -878,7 +883,7 @@ Nodes (8): 1. Il progetto, 2. La squadra, 3. Frasi-comando (uguali con ogni IA: 
 
 ### Community 56 - "Community 56"
 Cohesion: 0.03
-Nodes (63): 2026-11-16 · Riferimenti S-6/S-7/S-8 (Matteo), 2026-11-17 · Nessun premium in abbonamento, 2026-11-17 · Nome utente dei profili social: @bucktrailapp, 2026-11-17 · Regola permanente del progetto SOCIAL, 2026-11-17 · Social prima di Apple Developer Program, 2026-11-17 · Social senza elementi personali; video in IA in valutazione, 2026-11-17 · Soglie del segnale di interesse (✅ CONFERMATE da Matteo il 2026-11-17, cifre comprese: 40 iscritti, 200 visite, 5%, 5 commenti — non si spostano più) — SC-1b, 2026-11-17 · TikTok: account personale, senza musica (+55 more)
+Nodes (64): 2026-11-16 · Riferimenti S-6/S-7/S-8 (Matteo), 2026-11-17 · Nessun premium in abbonamento, 2026-11-17 · Nome utente dei profili social: @bucktrailapp, 2026-11-17 · Regola permanente del progetto SOCIAL, 2026-11-17 · Social prima di Apple Developer Program, 2026-11-17 · Social senza elementi personali; video in IA in valutazione, 2026-11-17 · Soglie del segnale di interesse (✅ CONFERMATE da Matteo il 2026-11-17, cifre comprese: 40 iscritti, 200 visite, 5%, 5 commenti — non si spostano più) — SC-1b, 2026-11-17 · TikTok: account personale, senza musica (+56 more)
 
 ### Community 58 - "PianificaView"
 Cohesion: 0.12
@@ -889,12 +894,12 @@ Cohesion: 0.50
 Nodes (7): candidati(), impronta(), leggi_fonti(), magazzino(), main(), Path, scrivi_fonti()
 
 ### Community 61 - "Community 61"
-Cohesion: 0.13
-Nodes (14): MovementSectionTotals, MovementSectionTotalsValue, MovementTotalsBlock, Decimal, Occurrence, SplitIndex, Transaction, MovementSectionTotalsTests (+6 more)
+Cohesion: 0.07
+Nodes (30): ID, real, virtual, MovementDayGroup, MovementListItem, real, virtual, MovementListLayout (+22 more)
 
 ### Community 63 - "Community 63"
-Cohesion: 0.10
-Nodes (16): ImportSyncStateRollback, Boolean, com, E2EController, Flow, Job, List, Long (+8 more)
+Cohesion: 0.08
+Nodes (25): Backoff, ChangeWatcher, Idle, ImportSyncStateRollback, Boolean, com, E2EController, Flow (+17 more)
 
 ### Community 64 - "Community 64"
 Cohesion: 0.33
@@ -913,16 +918,16 @@ Cohesion: 0.08
 Nodes (30): AdvancedFilterSheet(), AmountField(), DateRow(), Boolean, Int, LocalDate, Modifier, String (+22 more)
 
 ### Community 68 - "Community 68"
-Cohesion: 0.07
-Nodes (49): Work, build(), main(), p_dir(), testi(), bars(), before_after(), cards() (+41 more)
+Cohesion: 0.06
+Nodes (61): Work, build(), main(), p_dir(), testi(), bars(), before_after(), cards() (+53 more)
 
 ### Community 69 - "Community 69"
-Cohesion: 0.16
-Nodes (17): IntentItem, CategoryChoiceDisplay, IntentCategoryMenu, Movement, NameSuggestion, NameSuggestionSource, history, keyword (+9 more)
+Cohesion: 0.12
+Nodes (18): IntentItem, CategoryChoiceDisplay, IntentCategoryMenu, Movement, NameSuggestion, NameSuggestionSource, history, keyword (+10 more)
 
 ### Community 70 - "AccountType"
-Cohesion: 0.10
-Nodes (21): E2EMigratorTests, Fixture, Interrupted, OldClientURLProtocol, Remote, E2EMigrationMarker, E2EMigrator, E2EVerifier (+13 more)
+Cohesion: 0.08
+Nodes (26): LifecycleURLProtocol, URLRequest, E2EMigratorTests, Fixture, Interrupted, OldClientURLProtocol, Remote, E2EMigrationMarker (+18 more)
 
 ### Community 71 - "Community 71"
 Cohesion: 0.33
@@ -969,28 +974,28 @@ Cohesion: 0.06
 Nodes (6): Darwin, Foundation, MoneyTracker, OSLog, SwiftData, Testing
 
 ### Community 100 - "Community 100"
-Cohesion: 0.06
-Nodes (15): AppViewModel, Boolean, com, ImportFlowModel, Int, java, List, Long (+7 more)
+Cohesion: 0.05
+Nodes (19): AppViewModel, Boolean, com, ImportFlowModel, Instant, Int, java, List (+11 more)
 
 ### Community 101 - "Community 101"
-Cohesion: 0.21
-Nodes (6): E2EGateTests, E2EGate, Fixture, Int, SymmetricKey, UUID
+Cohesion: 0.09
+Nodes (21): Issue, concurrentActivation, failed, incorrectSecret, offline, LocalizedStringKey, E2EFeature, String (+13 more)
 
 ### Community 102 - "Community 102"
-Cohesion: 0.18
-Nodes (8): ImportCategorySnapshot, AddCategoryView, CategoryManagementView, CategoryRow, Int, String, Transaction, Category
+Cohesion: 0.23
+Nodes (7): AddCategoryView, CategoryManagementView, CategoryRow, Int, String, Transaction, Category
 
 ### Community 103 - "Community 103"
 Cohesion: 0.06
-Nodes (31): ImportApplier, LiveImportSyncCoordinator, ImportBackupStorage, ImportOptions, ImportPlan, FakeMigrationSecrets, ImportApplierTest, InMemorySessionStore (+23 more)
+Nodes (30): ImportApplier, LiveImportSyncCoordinator, ImportBackupStorage, ImportOptions, LocalDek, FakeMigrationSecrets, ImportApplierTest, InMemorySessionStore (+22 more)
 
 ### Community 104 - "Community 104"
-Cohesion: 0.16
-Nodes (13): HomeProjection, BigDecimal, Boolean, java, List, Map, SplitIndex, String (+5 more)
+Cohesion: 0.17
+Nodes (12): BigDecimal, Boolean, java, List, Map, SplitIndex, String, WhatIfBaseline (+4 more)
 
 ### Community 105 - "Community 105"
 Cohesion: 0.09
-Nodes (24): RecurringSeriesEditor, Calendar, ModelContext, RecurrenceCalculator, TimeZone, Void, PendingAction, skip (+16 more)
+Nodes (25): RecurrenceOperationStatus, RecurringSeriesEditor, Calendar, ModelContext, RecurrenceCalculator, TimeZone, Void, PendingAction (+17 more)
 
 ### Community 106 - "Community 106"
 Cohesion: 0.12
@@ -1005,8 +1010,8 @@ Cohesion: 0.20
 Nodes (22): AdvancedProtectionRow(), AdvancedProtectionSheet(), clearClipboardLater(), findActivity(), Boolean, Context, E2EController, Int (+14 more)
 
 ### Community 109 - "Community 109"
-Cohesion: 0.09
-Nodes (28): Secret, passphrase, recovery, VaultKey, Data, Int, SymmetricKey, UInt32 (+20 more)
+Cohesion: 0.06
+Nodes (32): Secret, passphrase, recovery, Data, Int, SymmetricKey, UInt32, UUID (+24 more)
 
 ### Community 110 - "Community 110"
 Cohesion: 0.07
@@ -1018,11 +1023,11 @@ Nodes (14): E2ESettingsOffUITests, E2EUITests, Fixture, interrupted, locked, off
 
 ### Community 112 - "TxFilter"
 Cohesion: 0.12
-Nodes (12): ErrorKind, fromJson(), HttpSupabaseApi, Boolean, Int, java, JsonObject, List (+4 more)
+Nodes (10): HttpSupabaseApi, Boolean, Int, java, JsonObject, List, Long, Map (+2 more)
 
 ### Community 113 - "Schema"
-Cohesion: 0.11
-Nodes (20): Encodable, Activation, ActivationRollback, E2EServer, E2EServerAccess, E2EServerLookup, absent, row (+12 more)
+Cohesion: 0.08
+Nodes (24): Bool, Error, Encodable, SignUpView, String, Activation, ActivationRollback, E2EServer (+16 more)
 
 ### Community 122 - "Community 122"
 Cohesion: 0.17
@@ -1046,7 +1051,7 @@ Nodes (17): Absent, clearDeadVaultKeys(), E2ERowLookup, e2eStateChanged(), gener
 
 ### Community 127 - "Community 127"
 Cohesion: 0.10
-Nodes (13): E2EDeadVaultKeyTest, E2EMigratorTest, expectError(), InterruptedMigration, E2EController, MigrationRows, Snapshot, SyncService (+5 more)
+Nodes (15): E2EDeadVaultKeyTest, E2EMigratorTest, expectError(), InterruptedMigration, E2EController, Int, MigrationRows, Snapshot (+7 more)
 
 ### Community 128 - "Community 128"
 Cohesion: 0.22
@@ -1054,19 +1059,19 @@ Nodes (10): Fixture, Account, ModelContainer, ModelContext, Set, SyncBaseline, S
 
 ### Community 129 - "Community 129"
 Cohesion: 0.06
-Nodes (83): Equatable, ImportFileAccessError, unreadable, EntityKind, account, budget, category, goal (+75 more)
+Nodes (86): Equatable, Hashable, ImportFileAccessError, unreadable, EntityKind, account, budget, category (+78 more)
 
 ### Community 130 - "Community 130"
-Cohesion: 0.10
-Nodes (20): Content, Card, AdvancedProtectionView, E2EAction, E2EMessage, E2EPage, E2EProgress, E2ESettingsRow (+12 more)
+Cohesion: 0.14
+Nodes (16): AdvancedProtectionView, E2EAction, E2EMessage, E2EProgress, E2ESettingsRow, E2ESheet, Sheet, activate (+8 more)
 
 ### Community 131 - "Community 131"
 Cohesion: 0.05
 Nodes (42): Applying, bannerText(), Failed, from(), fromApply(), fromRead(), Idle, ImportFailure (+34 more)
 
 ### Community 132 - "Community 132"
-Cohesion: 0.07
-Nodes (39): data, Codable, DiskSpaceProvider, AccountRecord, BackupEntry, BudgetRecord, CategoryRecord, GoalRecord (+31 more)
+Cohesion: 0.06
+Nodes (48): CATEGORIE, data, dirLh, lh, OUT, perTipo, principali, r (+40 more)
 
 ### Community 133 - "Community 133"
 Cohesion: 0.08
@@ -1077,24 +1082,24 @@ Cohesion: 0.12
 Nodes (19): Device, Server, SplitSyncTests, Decimal, Device, Int, ModelContainer, ModelContext (+11 more)
 
 ### Community 135 - "Community 135"
-Cohesion: 0.07
-Nodes (40): AccountRecord, BackupExport, BudgetRecord, CategoryRecord, GoalRecord, JSONExportFile, RecurringRuleRecord, Account (+32 more)
+Cohesion: 0.08
+Nodes (39): Codable, AccountRecord, BackupExport, BudgetRecord, CategoryRecord, GoalRecord, JSONExportFile, RecurringRuleRecord (+31 more)
 
 ### Community 136 - "Community 136"
 Cohesion: 0.09
-Nodes (33): SplitPayment, Date, Decimal, String, UUID, AccountDeletionImpact, ExpenseDeletionChoice, deleteReimbursements (+25 more)
+Nodes (28): AccountDeletionImpact, ExpenseDeletionChoice, deleteReimbursements, keepReimbursements, PendingConfirmation, reimbursement, splitExpenseWithReimbursements, RowLookup (+20 more)
 
 ### Community 137 - "StatisticsView.swift"
 Cohesion: 0.25
 Nodes (12): E2EVerifier, Boolean, JsonElement, JsonObject, List, Map, Set, Snapshot (+4 more)
 
 ### Community 138 - "MoneyTrackerApp.swift"
-Cohesion: 0.09
-Nodes (33): Bool, Hashable, BudgetDuplicateKey, DayKey, GoalDuplicateKey, ImportPlanner, RuleDuplicateKey, SplitPlan (+25 more)
+Cohesion: 0.10
+Nodes (30): BudgetDuplicateKey, DayKey, GoalDuplicateKey, ImportPlanner, RuleDuplicateKey, SplitPlan, Calendar, Date (+22 more)
 
 ### Community 139 - "Community 139"
-Cohesion: 0.08
-Nodes (19): Env, ImportSplitsS88Test, Boolean, ByteArray, E, File, ImportApplyResult, ImportAppSnapshot (+11 more)
+Cohesion: 0.05
+Nodes (25): ImportInvalidRow, ImportReaderTest, BigDecimal, ByteArray, ImportReadError, String, Env, ImportSplitsS88Test (+17 more)
 
 ### Community 140 - "Community 140"
 Cohesion: 0.09
@@ -1109,8 +1114,8 @@ Cohesion: 0.11
 Nodes (22): BannerTone, amber, danger, neutral, PaymentSheetTarget, SplitDetailView, Date, Decimal (+14 more)
 
 ### Community 159 - "Community 159"
-Cohesion: 0.14
-Nodes (15): FakeSyncRemote, ImportApplierTests, MockSyncCoordinator, Data, Date, Decimal, ImportBackupStorage, ModelContainer (+7 more)
+Cohesion: 0.13
+Nodes (16): FakeSyncRemote, ImportApplierTests, MockSyncCoordinator, Data, Date, Decimal, ImportBackupStorage, ModelContainer (+8 more)
 
 ### Community 164 - "Community 164"
 Cohesion: 0.14
@@ -1126,7 +1131,7 @@ Nodes (28): ImportSplitsS88cTests, NoopSync, Calendar, ImportFile, Int, Set, Spl
 
 ### Community 181 - "ModelConfiguration"
 Cohesion: 0.12
-Nodes (17): ImportStoreActor, Account, Budget, Goal, ImportAccountSnapshot, ImportBudgetSnapshot, ImportGoalSnapshot, ImportRecurringRuleSnapshot (+9 more)
+Nodes (17): ImportStoreActor, Account, Budget, Goal, ImportAccountSnapshot, ImportBudgetSnapshot, ImportCategorySnapshot, ImportGoalSnapshot (+9 more)
 
 ### Community 182 - "FloatingTabBar"
 Cohesion: 0.18
@@ -1153,8 +1158,8 @@ Cohesion: 0.22
 Nodes (8): AppLockGate, AppLockState, LockOverlay, View, Void, View, BiometricAuthenticating, LAContextAuthenticator
 
 ### Community 190 - "FontRegistrationTests"
-Cohesion: 0.12
-Nodes (26): Hasher, FilteredCache, ListCache, OverdueCardBorderShape, OverduePlannedCardBackground, OverduePlannedHeader, OverduePlannedMovements, OverduePlannedRow (+18 more)
+Cohesion: 0.11
+Nodes (28): Hasher, FilteredCache, ListCache, OverdueCardBorderShape, OverduePlannedCardBackground, OverduePlannedHeader, OverduePlannedMovements, OverduePlannedRow (+20 more)
 
 ### Community 191 - "SupabaseManager"
 Cohesion: 0.42
@@ -1177,8 +1182,8 @@ Cohesion: 0.07
 Nodes (29): 0. Richieste di Matteo (testo vincolante), 1. Sintesi e fattibilità, 2.1 Autorizzazione (primo passo della sessione), 2.2 File, 2.3 Decisioni tecniche (motivate), 2.4 Forma del tipo puro (indicativa, Codex può adattare i nomi), 2.5 Casi limite, 2.6 Localizzazione (chiave = testo italiano, come da convenzione; aggiungere in tutti e 7 i `.lproj`, incluso `it`) (+21 more)
 
 ### Community 196 - "HapticStyle"
-Cohesion: 0.09
-Nodes (14): ImportAppSnapshot, Boolean, ImportSplitsS88cTest, Boolean, E, File, ImportFile, Int (+6 more)
+Cohesion: 0.10
+Nodes (12): ImportSplitsS88cTest, Boolean, E, File, ImportFile, Int, List, Snapshot (+4 more)
 
 ### Community 197 - ".invalidateAll"
 Cohesion: 0.23
@@ -1189,8 +1194,8 @@ Cohesion: 0.18
 Nodes (10): Calcolo settimanale, Colonne dal 25/11/2026, Decisione sui format, Diario delle metriche social, Engagement rate, Post 1 · Instagram, Post 1 · TikTok, Post 2 · Instagram (+2 more)
 
 ### Community 201 - "TransactionsAdvancedFilterSheet"
-Cohesion: 0.21
-Nodes (9): BigDecimal, Instant, Int, LocalDate, Long, Occurrence, String, ZoneId (+1 more)
+Cohesion: 0.05
+Nodes (35): String, OverduePlannedUiTest, TransactionEntity, Boolean, List, Long, String, TransactionOps (+27 more)
 
 ### Community 202 - "DaysRemainingPluralTests.swift"
 Cohesion: 0.06
@@ -1209,15 +1214,15 @@ Cohesion: 0.12
 Nodes (17): 10.3 Task, S-50a · Server finto e test del server finto (≈ 1 h), S-50b · Nucleo crittografico iOS + vettori (≈ 2 h), S-50c · Nucleo crittografico Android + vettori (≈ 1,5 h), S-50d · iOS: trasporto `SyncRemote` senza cambiare comportamento (≈ 2 h) → poi COLLAUDO BLOCCO 1, S-50e · iOS: vault, Keychain, server `mt_e2e`, gate (≈ 2 h), S-50f · Android: `VaultApi`, decoratore, Keystore, gate (≈ 2 h), S-50g · Interoperabilità delle righe iOS↔Android (≈ 1 h) (+9 more)
 
 ### Community 207 - "ProgrammedRuleCard"
-Cohesion: 0.08
-Nodes (18): E2EKeyStoreInstrumentedTest, E2EProtectionUiTest, Boolean, Int, Long, Set, String, E2EKeyStore (+10 more)
+Cohesion: 0.09
+Nodes (15): E2EKeyStoreInstrumentedTest, E2EProtectionUiTest, Boolean, Int, Long, Set, String, E2EKeyStore (+7 more)
 
 ### Community 208 - ".build"
 Cohesion: 0.08
 Nodes (25): 0. Indice, 10. Impatti per modulo, 11.1 Unitari (iOS `ImportPlannerTests`, `ImportReaderTests`, `BackupExportTests`; Android equivalenti), 11.2 UI (XCUITest / Compose), 11.3 Sync, 11.4 Stress test (skill `stress-test`: dati e sync), 11. Test, 12. Task (ramo `feature-import` da `main`) (+17 more)
 
 ### Community 209 - "FilterChip"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (11): ApiException, FakeVaultSupabase, Boolean, ByteArray, E2EMigrationMarker, Int, JsonObject, List (+3 more)
 
 ### Community 210 - "S-44 · Sicurezza dei dati — verifica sul codice (2026-11-24)"
@@ -1225,8 +1230,8 @@ Cohesion: 0.33
 Nodes (5): Android, Cloud (Supabase, comune a iOS e Android), iOS, Lacune e decisione, S-44 · Sicurezza dei dati — verifica sul codice (2026-11-24)
 
 ### Community 211 - "AuditLogView"
-Cohesion: 0.11
-Nodes (19): RecurringRule, Date, Decimal, String, UUID, RecurrencePresentationCache, RuleKey, Date (+11 more)
+Cohesion: 0.24
+Nodes (9): RecurringRule, Date, Decimal, String, UUID, RecurringDecimalRoundTripTests, Decimal, Schema (+1 more)
 
 ### Community 212 - "RecurringSeriesDetailView"
 Cohesion: 0.12
@@ -1249,12 +1254,12 @@ Cohesion: 0.19
 Nodes (17): CategoryAmount, FixedTotals, ForecastAdjustment, MonthlyTrendPoint, MonthStatisticsSummary, SplitConsumers, Budget, Calendar (+9 more)
 
 ### Community 217 - "DaysRemainingPluralTests.swift"
-Cohesion: 0.19
-Nodes (7): E2EMigrationMarker, E2EGateTest, ByteArray, E2EGate, JsonObject, String, CoroutineContext
+Cohesion: 0.15
+Nodes (9): E2EMigrationMarker, Boolean, JsonObject, E2EGateTest, ByteArray, E2EGate, JsonObject, String (+1 more)
 
 ### Community 219 - "SupabaseConfig.swift"
-Cohesion: 0.11
-Nodes (23): CodingKey, CodingKeys, dek, keyId, userId, E2EKeyStore, Entry, Failure (+15 more)
+Cohesion: 0.08
+Nodes (33): CodingKey, CodingKeys, dek, keyId, userId, E2EKeyStore, Entry, Failure (+25 more)
 
 ### Community 220 - "3. Architettura tecnica"
 Cohesion: 0.18
@@ -1273,16 +1278,16 @@ Cohesion: 0.22
 Nodes (9): 7.1 Stati, 7.2 Modalità decisa a ogni operazione di sync — `E2EGate.resolve()`, 7.3 Attivazione (dispositivo A), 7.4 Disattivazione (dispositivo con DEK), 7.5 Prova che nessuna riga si perde (verifica), 7.6 Cambi di modalità e conflitti, 7.7 Rollback dell'attivazione (automatico dopo 2 verifiche fallite, o pulsante K44 finché lo stato è `migrating`), 7.8 «Ricomincia da questo dispositivo» (frase e chiave perse) (+1 more)
 
 ### Community 226 - "Option"
-Cohesion: 0.13
-Nodes (14): Backoff, ChangeWatcher, Idle, Int, Map, Offline, Syncing, SyncStatus (+6 more)
+Cohesion: 0.22
+Nodes (5): Boolean, com, Int, List, SyncServiceTest
 
 ### Community 303 - "8. Roadmap"
 Cohesion: 0.20
 Nodes (10): Chi riesegue i test nel collaudo (decisione di Matteo, 2026-11-29), Commissione Suprema (controllo qualità pre-checkpoint), Graphify, graphify, Lavoro in parallelo: reparti separati e «riunione» (decisione di Matteo, 2026-11-29), Progetto SOCIAL, REGOLE DEL PROGETTO — MoneyTracker, Struttura cartella (+2 more)
 
 ### Community 304 - "Decimal"
-Cohesion: 0.20
-Nodes (12): AppIntent, DynamicOptionsProvider, AccountOptionsProvider, AddExpenseIntent, AddIncomeIntent, CategoryOptionsProvider, CheckBalanceIntent, IncomeCategoryOptionsProvider (+4 more)
+Cohesion: 0.15
+Nodes (17): AppIntent, AppShortcut, AppShortcutsProvider, DynamicOptionsProvider, AccountOptionsProvider, AddExpenseIntent, AddIncomeIntent, CategoryOptionsProvider (+9 more)
 
 ### Community 307 - "PIANO DEI LAVORI"
 Cohesion: 0.14
@@ -1309,20 +1314,20 @@ Cohesion: 0.35
 Nodes (11): calculation(), editorial(), inset(), laptop(), left(), phone(), right_phone(), save() (+3 more)
 
 ### Community 314 - "FormatterCache"
-Cohesion: 0.07
-Nodes (33): CodingKeys, activationGeneration, direction, generation, keyId, phase, startedAt, userId (+25 more)
+Cohesion: 0.04
+Nodes (59): E2EController, E2EMigrator, Operation, cancelEnable, changePhrase, disable, enable, restart (+51 more)
 
 ### Community 315 - ".resolve"
-Cohesion: 0.19
-Nodes (9): E2EServerTests, E2EURLProtocol, Fixture, State, Data, Int, String, SupabaseClient (+1 more)
+Cohesion: 0.18
+Nodes (10): E2EServerTests, E2EURLProtocol, Fixture, State, Data, Int, String, SupabaseClient (+2 more)
 
 ### Community 316 - "README.md"
 Cohesion: 0.40
 Nodes (4): Account, sync e prove senza toccare il cloud, Bucktrail per Android, Prova release Android minificata (R8, S-50w / S-50z), Prova S-51b su Supabase reale
 
 ### Community 317 - "ProgrammedRuleCard"
-Cohesion: 0.06
-Nodes (33): Any, List, LocalDate, Long, Map, String, ZoneId, migrate() (+25 more)
+Cohesion: 0.18
+Nodes (13): Any, List, LocalDate, Long, Map, String, ZoneId, migrate() (+5 more)
 
 ### Community 318 - "build.gradle.kts"
 Cohesion: 0.83
@@ -1349,8 +1354,8 @@ Cohesion: 0.25
 Nodes (8): Calendario, approvazione e consegna, Comunicazione sul lancio, Direttive social Bucktrail, Grafica e controllo prima della consegna, Prima di preparare ogni nuovo post, Regole dal 25/11/2026 (prevalgono su tutto quanto segue), Stile v2 (dal 23/11/2026, Post-5 in poi), Tre rubriche
 
 ### Community 326 - ".rule"
-Cohesion: 0.12
-Nodes (15): PlainRemote, KeyPath, Row, Set, SupabaseClient, UUID, E2EObsoleteVaultFilterTests, GoldenURLProtocol (+7 more)
+Cohesion: 0.22
+Nodes (8): IDRow, PlainRemote, KeyPath, Row, Set, SupabaseClient, UUID, SyncRemote
 
 ### Community 327 - "AddAccountView"
 Cohesion: 0.23
@@ -1361,8 +1366,8 @@ Cohesion: 0.29
 Nodes (7): 11.1 Regole comuni (R1–R12) — fanno parte di ogni prompt, 11.2 Ordine e dipendenze, 11.4 Passi di Matteo (3 in tutto, istruzioni complete AGENTS §6.13), 11. Piano di lavoro, S-60r · [?] Matteo · Banco di prova tecnico + prova guidata in sandbox (dopo S-60m, ~40 minuti, una sola seduta), S-60t · [?] Matteo · Verifiche commerciali e legali (si può fare SUBITO, in parallelo; ~30 minuti + attese), S-60u · [?] Matteo · Produzione e dichiarazioni (dopo S-60q, S-60s, S-60t; ~30 minuti)
 
 ### Community 329 - "ShareSheet"
-Cohesion: 0.15
-Nodes (11): E2EMigrator, Data, E2EKeyStore, E2EMigrationMarker, Int, Snapshot, SymmetricKey, SyncService (+3 more)
+Cohesion: 0.11
+Nodes (18): E2EMigrator, GenerationGuardedRemote, Data, E2EKeyStore, E2EMigrationMarker, Int, Row, Set (+10 more)
 
 ### Community 330 - "AccountBalanceCache"
 Cohesion: 0.29
@@ -1377,8 +1382,8 @@ Cohesion: 0.18
 Nodes (11): 6.10 Istruzioni per Matteo — passo S-50q.1, 6.1 Perché una modifica SQL è inevitabile (e perché è sicura), 6.2 Lo script (da incollare UNA volta; rieseguirlo non fa danni), 6.3 Istruzioni per Matteo (AGENTS.md §6.13) — passo S-50n, 6.4 Script di ritorno (SOLO se Matteo lo chiede; cancella i dati cifrati di chi ha attivato la protezione), 6.5 Cosa vede un client vecchio, 6.6 Server finto (`03_CODICE/bucktrail-android/scripts/fake-supabase.py`) — estensioni richieste, 6.7 S-50q · Guardia atomica sul vault (secondo script, dopo il §6.2) (+3 more)
 
 ### Community 333 - ".centsSurviveSwiftDataAndDTOJSON"
-Cohesion: 0.16
-Nodes (8): AuthManager, Boolean, StateFlow, String, T, AuthManagerTest, Long, MemorySessionStore
+Cohesion: 0.11
+Nodes (12): AuthManager, Boolean, StateFlow, String, T, AuthManagerTest, kotlinx, List (+4 more)
 
 ### Community 334 - "7. Audit Qualità (Score: 7.2 / 10 — audit di giugno–luglio 2026, non rieseguito dopo il redesign «Sentiero»)"
 Cohesion: 0.12
@@ -1389,16 +1394,16 @@ Cohesion: 0.14
 Nodes (8): AppPrefs, K, Boolean, Flow, Int, List, String, PrefsState
 
 ### Community 336 - "HttpSupabaseApiTest"
-Cohesion: 0.06
-Nodes (49): Arr, decodeUtf8(), ExactJsonParser, ExactJsonValue, Boolean, ByteArray, Int, List (+41 more)
+Cohesion: 0.22
+Nodes (15): ImportReader, ImportBudgetSnapshot, ImportCategorySnapshot, ImportGoalSnapshot, ImportRecurringRuleSnapshot, Instant, Map, MutableSet (+7 more)
 
 ### Community 337 - "Row"
-Cohesion: 0.31
-Nodes (6): Boolean, List, Long, String, TransactionOps, TransferInput
+Cohesion: 0.11
+Nodes (8): HttpSupabaseApiTest, Int, ServerSocket, Socket, String, Recorded, Reply, JsonArray
 
 ### Community 338 - "FakeLocalStore"
 Cohesion: 0.08
-Nodes (21): Snapshot, Int, migrationSnapshot(), VaultSupabaseApiTest, SyncAccountLinkHttpTest, Int, SyncEngineTest, account() (+13 more)
+Nodes (18): Snapshot, VaultSupabaseApiTest, SyncAccountLinkHttpTest, Int, SyncEngineTest, account(), budget(), FakeLocalStore (+10 more)
 
 ### Community 339 - "Statistics"
 Cohesion: 0.24
@@ -1433,20 +1438,20 @@ Cohesion: 0.27
 Nodes (12): E2EGate, Boolean, Int, JsonObject, String, Locked, LockReason, Mode (+4 more)
 
 ### Community 347 - "categoryLabel"
-Cohesion: 0.18
-Nodes (11): ModelContext, SBSplit, SBSplitPayment, SplitSyncMerge, Date, Decimal, Encoder, Int (+3 more)
+Cohesion: 0.08
+Nodes (29): CodingKeys, amount, archivedAt, createdAt, date, direction, expenseTransactionId, id (+21 more)
 
 ### Community 348 - "Content"
-Cohesion: 0.09
-Nodes (15): E2EController, E2EDeadVaultCleanupRetryTest, Boolean, E2EFlagOffTest, OldClientTest, FakeSupabase, Boolean, Collection (+7 more)
+Cohesion: 0.12
+Nodes (12): OldClientTest, FakeSupabase, Boolean, Collection, Int, JsonObject, List, Long (+4 more)
 
 ### Community 349 - "10. Piano di prova"
 Cohesion: 0.33
 Nodes (6): 10.1 Principi, 10.2 Strumenti, 10.3 Test, 10.4 Sandbox vera e banca vera (mai senza Matteo), 10.5 Comandi, 10. Piano di prova
 
 ### Community 350 - "RecurringMaterializerTests"
-Cohesion: 0.13
-Nodes (15): E2EDeadVaultCleanupRetryTests, InMemoryRemote, UUID, E2ELifecycleTests, LifecycleFixture, E2EMigrator, Int, ModelContainer (+7 more)
+Cohesion: 0.07
+Nodes (24): E2EServerLookup, absent, row, unavailable, E2ELifecycleTests, LifecycleFixture, E2EMigrator, Int (+16 more)
 
 ### Community 351 - "12. Rischi, costi, decisioni"
 Cohesion: 0.33
@@ -1461,8 +1466,8 @@ Cohesion: 0.16
 Nodes (4): Boolean, Long, String, QuickAddTest
 
 ### Community 354 - ".rule"
-Cohesion: 0.15
-Nodes (14): Device, E2EDeadVaultKeyTests, E2EMigrationMarker, E2EMigrator, InMemoryRemote, ModelContainer, ModelContext, SyncService (+6 more)
+Cohesion: 0.19
+Nodes (11): Device, E2EDeadVaultKeyTests, E2EMigrationMarker, E2EMigrator, InMemoryRemote, ModelContainer, ModelContext, SyncService (+3 more)
 
 ### Community 355 - "SyncMapperTest"
 Cohesion: 0.10
@@ -1473,15 +1478,15 @@ Cohesion: 0.33
 Nodes (8): Failed, Invalid, Boolean, Context, String, Outcome, QuickAddOps, Saved
 
 ### Community 357 - "StatisticsScreen"
-Cohesion: 0.11
-Nodes (22): VaultRecord, Call, delete, deleteE2E, deleteVault, fetchIds, insertE2E, lookupE2E (+14 more)
+Cohesion: 0.07
+Nodes (34): SyncTable, accounts, budgets, goals, recurringRules, splitPayments, splits, transactions (+26 more)
 
 ### Community 358 - "AccountEditingTest"
 Cohesion: 0.15
 Nodes (4): AccountEditingTest, CategoryEditingTest, String, SwipeRulesTest
 
 ### Community 359 - "NotificationRulesTest"
-Cohesion: 0.21
+Cohesion: 0.23
 Nodes (4): Boolean, Int, String, NotificationRulesTest
 
 ### Community 360 - "HttpHostileServerTest"
@@ -1493,8 +1498,8 @@ Cohesion: 0.39
 Nodes (5): List, String, ZoneId, RecurringSeries, RecurringSeriesDetector
 
 ### Community 362 - "SupabaseManager"
-Cohesion: 0.14
-Nodes (10): Auth, Combine, CryptoKit, FileProtectionType, LocalAuthentication, applyFileProtection(), URL, Network (+2 more)
+Cohesion: 0.06
+Nodes (28): Auth, Combine, CryptoKit, FileProtectionType, LocalAuthentication, applyFileProtection(), URL, Failure (+20 more)
 
 ### Community 363 - "4. Schermata per schermata"
 Cohesion: 0.12
@@ -1525,20 +1530,20 @@ Cohesion: 0.05
 Nodes (37): 1. Android NotificationListenerService (notifiche di banca e pagamenti) e lettura SMS, 2. iOS: notifiche di altre app, automazione «Transazione» di Comandi, trigger SMS, App Intents, 3. Apple FinanceKit, 4. Google Wallet: API dei dati di transazione per app di terzi, 5. Export dalle banche italiane, estratti conto via email, parsing delle email (Gmail API), 6. API o webhook personali di Revolut, N26, Wise, PayPal e Trade Republic, 7. OCR di screenshot, Live Text, foglio di condivisione, altre vie creative, Alternative non-PSD2 per importare i movimenti bancari (iOS + Android, sviluppatore singolo in Italia, stato 2026) (+29 more)
 
 ### Community 370 - ".ledger"
-Cohesion: 0.10
-Nodes (21): E2EActivationFlow, E2EPhrase, E2EPhraseFields, Mode, activate, change, Screen, done (+13 more)
+Cohesion: 0.07
+Nodes (31): OptionalAccessibilityIdentifier, RevealableSecureField, Style, auth, e2e, LocalizedStringKey, String, UIKeyboardType (+23 more)
 
 ### Community 371 - "SchemaMigration.swift"
 Cohesion: 0.05
 Nodes (38): 0. Indice, 10. Fonti, 1. Sintesi e consiglio, 2.1 Sei tipi di onboarding: «spingere» o «tirare» l'aiuto, 2.2 Le cifre su completamento e abbandono, 2.3 Cosa fanno le app di finanza e produttività fatte bene, 2.4 Come si costruisce: iPhone (SwiftUI), 2.5 Come si costruisce: Android (Compose) (+30 more)
 
 ### Community 372 - "MoneyTrackerApp.swift"
-Cohesion: 0.18
-Nodes (11): CodingKeys, kdf, kdfIterations, keyId, salt, state, updatedAt, userId (+3 more)
+Cohesion: 0.22
+Nodes (15): Arr, decodeUtf8(), ExactJsonParser, ExactJsonValue, Boolean, ByteArray, Int, List (+7 more)
 
 ### Community 373 - "ScriptedApi"
-Cohesion: 0.11
-Nodes (18): Step, a0, a1, a2, a3, a4, a5, a6 (+10 more)
+Cohesion: 0.07
+Nodes (26): CaseIterable, Step, a0, a1, a2, a3, a4, a5 (+18 more)
 
 ### Community 374 - "PianificaView"
 Cohesion: 0.10
@@ -1557,8 +1562,8 @@ Cohesion: 0.36
 Nodes (5): HomeAccountOrder, Int, List, String, State
 
 ### Community 379 - "SessionStore"
-Cohesion: 0.12
-Nodes (6): SessionStore, KeystoreSessionStore, SecretKey, Long, Session, E2ETestSession
+Cohesion: 0.11
+Nodes (8): SessionStore, KeystoreSessionStore, SecretKey, ErrorKind, fromJson(), Response, Session, E2ETestSession
 
 ### Community 380 - "StatisticsTest"
 Cohesion: 0.18
@@ -1585,16 +1590,16 @@ Cohesion: 0.50
 Nodes (4): 8.1 Interruttore, 8.2 Percorsi esistenti toccati e come restano identici a interruttore spento, 8.3 File nuovi, 8. Compatibilità
 
 ### Community 386 - ".rule"
-Cohesion: 0.24
-Nodes (4): HttpHostileServerTest, Int, ServerSocket, Socket
+Cohesion: 0.28
+Nodes (8): Device, income(), Any, Device, SplitIndex, payment(), SplitSyncTest, start()
 
 ### Community 387 - "10. Piano di lavoro"
 Cohesion: 0.06
-Nodes (53): EditorException, AmbiguousAccountName, AttachmentsNotIncluded, CreateNew, DifferentAccount, DifferentCurrency, EmptyFile, EntityKind (+45 more)
+Nodes (53): InvalidRow, EditorException, AmbiguousAccountName, AttachmentsNotIncluded, CreateNew, DifferentAccount, DifferentCurrency, EmptyFile (+45 more)
 
 ### Community 388 - "1. Visione e Posizionamento"
 Cohesion: 0.11
-Nodes (20): Split, SplitParticipant, Date, Decimal, Int, SplitParticipantSnapshot, String, UUID (+12 more)
+Nodes (24): Split, SplitParticipant, Date, Decimal, Int, SplitParticipantSnapshot, String, UUID (+16 more)
 
 ### Community 389 - "SfIcons"
 Cohesion: 0.28
@@ -1661,8 +1666,8 @@ Cohesion: 0.29
 Nodes (6): Commissione Suprema 2026-11-24, Correzioni, Giro 1 (prima delle correzioni), Giro 2 (dopo le correzioni), Per Matteo (non toccato: zone intoccabili o decisioni sue), Verifiche dopo le correzioni
 
 ### Community 408 - "make"
-Cohesion: 0.24
-Nodes (13): countsInMonth(), ForecastAdjustment, forecastWithCredits(), BigDecimal, Boolean, java, List, LocalDate (+5 more)
+Cohesion: 0.23
+Nodes (14): countsInMonth(), ForecastAdjustment, forecastWithCredits(), HomeProjection, BigDecimal, Boolean, java, List (+6 more)
 
 ### Community 409 - "DaysRemainingPluralTests.swift"
 Cohesion: 0.22
@@ -1709,28 +1714,28 @@ Cohesion: 0.40
 Nodes (4): Esiti e correzioni, Non completato / rischi residui, Scenari superati senza difetti, Stress test Android Bucktrail (2026-11-23)
 
 ### Community 425 - "Sendable"
-Cohesion: 0.12
-Nodes (17): Issue, concurrentActivation, failed, incorrectSecret, offline, LocalizedStringKey, E2EProtectionRemovedTests, Fixture (+9 more)
+Cohesion: 0.17
+Nodes (11): E2EProtectionRemovedTests, Fixture, E2EGate, E2EMigrationMarker, InMemoryRemote, ModelContainer, ModelContext, String (+3 more)
 
 ### Community 426 - "CategoryEntity"
 Cohesion: 0.19
 Nodes (18): ActionRow(), frequencyLabel(), HabitsPage(), android, androidx, Boolean, com, KeyboardType (+10 more)
 
 ### Community 430 - "RecurringOps.kt"
-Cohesion: 0.14
-Nodes (14): toData(), Balance, BigDecimal, List, LocalDate, ZoneId, AccountData, AccountType (+6 more)
+Cohesion: 0.18
+Nodes (12): toData(), Balance, BigDecimal, List, LocalDate, ZoneId, AccountData, AccountType (+4 more)
 
 ### Community 431 - "Error"
 Cohesion: 0.06
 Nodes (45): accountTypeCategoryProxy(), accountTypeIcon(), accountTypeRes(), categoryLabel(), AccountType, android, Int, String (+37 more)
 
 ### Community 432 - "riassunto.mjs"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (11): RecurringSectionFilter, Calendar, Date, Decimal, Set, String, Transaction, RecurringSectionFilterTests (+3 more)
 
 ### Community 433 - "Mode"
-Cohesion: 0.06
-Nodes (50): b64url(), check_nonce_calls(), crockford_format(), crockford_parse(), envelope_bytes(), hkdf(), main(), pbkdf2() (+42 more)
+Cohesion: 0.18
+Nodes (12): SplitMathTests, SplitMix64, Calendar, Date, Decimal, Int, SplitResult, SplitSnapshot (+4 more)
 
 ### Community 434 - "AddGoalView"
 Cohesion: 0.06
@@ -1749,40 +1754,40 @@ Cohesion: 0.25
 Nodes (7): Plan, Self, Set, String, UserDefaults, UUID, SyncBaseline
 
 ### Community 438 - "RecoveryKey"
-Cohesion: 0.21
-Nodes (8): BigDecimal, Boolean, Int, Long, Occurrence, String, ZoneId, MovementSectionTotalsTest
+Cohesion: 0.14
+Nodes (15): App, AppSyncLifecycleCoordinator, MoneyTrackerApp, RootView, MainActor, ModelContainer, ModelContext, Never (+7 more)
 
 ### Community 439 - "ApiException"
-Cohesion: 0.12
-Nodes (14): E2EMigratorCleanupTests, Fixture, Remote, E2EMigrationMarker, E2EMigrator, E2EVerifier, ModelContainer, ModelContext (+6 more)
+Cohesion: 0.23
+Nodes (9): E2EMigratorCleanupTests, Fixture, E2EMigrationMarker, E2EMigrator, E2EVerifier, ModelContainer, ModelContext, UserDefaults (+1 more)
 
 ### Community 440 - "esporta.py"
-Cohesion: 0.10
-Nodes (11): Boolean, E, List, Snapshot, T, MemoryStore, NoopSync, List (+3 more)
+Cohesion: 0.08
+Nodes (16): ImportAppSnapshot, ImportPlan, Boolean, Int, ImportSplitsS88bTest, Boolean, ByteArray, E (+8 more)
 
 ### Community 441 - "FilterChip"
-Cohesion: 0.05
-Nodes (37): CaseIterable, AddTransactionView, AddTxFocus, importo, nome, CategoryPickerView, Account, Calendar (+29 more)
+Cohesion: 0.11
+Nodes (18): AddTransactionView, AddTxFocus, importo, nome, CategoryPickerView, Account, Int, ModelContext (+10 more)
 
 ### Community 442 - "MovementRow"
-Cohesion: 0.08
-Nodes (25): E2EController, E2EMigrator, Operation, cancelEnable, changePhrase, disable, enable, restart (+17 more)
+Cohesion: 0.16
+Nodes (15): HomeOpenCreditItem, HomeOpenCreditsCard, Date, Decimal, Int, String, UUID, Void (+7 more)
 
 ### Community 443 - "TransactionsSecondaryChips"
 Cohesion: 0.22
 Nodes (9): Boolean, Collection, Int, Long, Map, Set, String, SyncBaseline (+1 more)
 
 ### Community 444 - "ProgrammedRuleCard"
-Cohesion: 0.06
-Nodes (44): CategoryStat, CGContext, CGPoint, CGRect, Charts, App Icon (Dark Mode, 1024x1024), App Icon (Light Mode, 1024x1024), App Icon (Tinted, 1024x1024) (+36 more)
+Cohesion: 0.05
+Nodes (51): CategoryStat, CGContext, CGPoint, CGRect, Charts, App Icon (Dark Mode, 1024x1024), App Icon (Light Mode, 1024x1024), App Icon (Tinted, 1024x1024) (+43 more)
 
 ### Community 445 - "RecurringSeriesDetailView"
 Cohesion: 0.11
 Nodes (11): BackupEntry, defaultAvailableDiskSpace(), ImportStorageConstants, ByteArray, Context, File, Int, List (+3 more)
 
 ### Community 446 - "Date"
-Cohesion: 0.17
-Nodes (6): RacingServer, CheckedContinuation, InMemoryRemote, Never, UUID, Void
+Cohesion: 0.26
+Nodes (4): E2ECryptoTests, Data, Fixture, SymmetricKey
 
 ### Community 447 - ".format"
 Cohesion: 0.26
@@ -1801,16 +1806,16 @@ Cohesion: 0.33
 Nodes (4): SplitFormUITests, Int, String, XCUIElement
 
 ### Community 451 - "AuditLogView"
-Cohesion: 0.23
-Nodes (5): SupabaseManager, String, SupabaseClient, UUID, ObservableObject
+Cohesion: 0.31
+Nodes (4): SupabaseManager, String, SupabaseClient, UUID
 
 ### Community 452 - ".tx"
 Cohesion: 0.40
 Nodes (3): InMemoryRemote, String, UUID
 
 ### Community 453 - ".resolve"
-Cohesion: 0.18
-Nodes (5): LifecycleURLProtocol, URLRequest, ObsoleteVaultURLProtocol, URLRequest, URLProtocol
+Cohesion: 0.23
+Nodes (7): ByteArray, Char, ImportAccountSnapshot, ImportFile, ImportTransactionSnapshot, Int, ZoneId
 
 ### Community 454 - "4. Modelli Dati"
 Cohesion: 0.21
@@ -1821,20 +1826,20 @@ Cohesion: 0.24
 Nodes (11): BigDecimal, Boolean, List, LocalDate, Occurrence, Set, String, YearMonth (+3 more)
 
 ### Community 456 - ".forceReset"
-Cohesion: 0.27
-Nodes (4): kotlinx, List, String, ScriptedApi
+Cohesion: 0.25
+Nodes (8): Jdbc, Any, File, Int, List, Map, String, Migration3To4Test
 
 ### Community 457 - ".build"
 Cohesion: 0.11
 Nodes (16): BucktrailDatabase, Snapshot, RoomLocalStore, IgnoredIds, Boolean, Int, List, Set (+8 more)
 
 ### Community 458 - ".loginAndBothPushAndPullUseOnlyOriginalPlainCalls"
-Cohesion: 0.17
-Nodes (16): ID, real, virtual, MovementDayGroup, MovementListItem, real, virtual, MovementListLayout (+8 more)
+Cohesion: 0.25
+Nodes (5): HttpSupabaseApiGoldenTest, Int, String, LoopbackServer, Request
 
 ### Community 459 - "Selection"
 Cohesion: 0.09
-Nodes (30): Logger, SyncRemote, clearE2ESession(), E2EOperation, foreground, login, pull, push (+22 more)
+Nodes (27): Logger, E2EOperation, foreground, login, pull, push, refresh, runE2ESync() (+19 more)
 
 ### Community 460 - ".dateFormatter"
 Cohesion: 0.17
@@ -1845,16 +1850,16 @@ Cohesion: 0.18
 Nodes (10): Action, delete, edit, skipMonth, terminate, Scope, all, following (+2 more)
 
 ### Community 462 - "SyncEngine.kt"
-Cohesion: 0.05
-Nodes (33): Error, Instant, Ok, RecurrenceResult, UndoState, SignUpView, String, MaterializationError (+25 more)
+Cohesion: 0.50
+Nodes (3): MaterializationError, requiresMainContext, saveFailed
 
 ### Community 463 - "SupabaseConfig.swift"
 Cohesion: 0.31
 Nodes (4): Int, Long, ZoneId, TransactionDisplayOrderTest
 
 ### Community 464 - "CodingKeys"
-Cohesion: 0.06
-Nodes (45): AccountEntity, BudgetEntity, CategoryEntity, fromParticipants(), GoalEntity, Boolean, Int, List (+37 more)
+Cohesion: 0.08
+Nodes (36): AccountEntity, BudgetEntity, CategoryEntity, fromParticipants(), GoalEntity, Boolean, Int, List (+28 more)
 
 ### Community 465 - "categoryLabel"
 Cohesion: 0.19
@@ -1865,7 +1870,7 @@ Cohesion: 0.25
 Nodes (7): Causa, Copertura S-51, Diagnosi · movimenti scollegati dal conto (account vero) · architetto 2026-11-27, Divieti (fino a riparazione verificata), Fatti misurati sulle due esportazioni, Riparazione (S-52a, dopo l'esito della query), Verifica server (Matteo, SQL Editor di Supabase, sola lettura)
 
 ### Community 468 - "AdvancedFilterSheet"
-Cohesion: 0.18
+Cohesion: 0.19
 Nodes (9): ModelConfiguration, SchemaMigrationTests, URL, UUID, SplitPersistenceTests, Decimal, String, URL (+1 more)
 
 ### Community 469 - ".movement"
@@ -1873,7 +1878,7 @@ Cohesion: 0.35
 Nodes (4): LastUsedCategoryTests, LastUsedCategory, Set, String
 
 ### Community 470 - "Failure"
-Cohesion: 0.22
+Cohesion: 0.20
 Nodes (5): IntentAmount, Bundle, IntentResult, Locale, ProvidesDialog
 
 ### Community 472 - ".saveTransaction"
@@ -1881,8 +1886,8 @@ Cohesion: 0.50
 Nodes (3): CONSEGNA — MoneyTracker, Fatto (nessun codice toccato), Prossimo
 
 ### Community 473 - "FilterChip"
-Cohesion: 0.09
-Nodes (18): ImportStreamingS71s2Test, InMemoryImportStore, Any, Boolean, ByteArray, File, ImportApplier, ImportJournal (+10 more)
+Cohesion: 0.07
+Nodes (22): ImportStreamingS71s2Test, InMemoryImportStore, Any, Boolean, ByteArray, File, ImportApplier, ImportJournal (+14 more)
 
 ### Community 474 - "MovementRow"
 Cohesion: 0.39
@@ -1897,8 +1902,8 @@ Cohesion: 0.42
 Nodes (4): Character, RecoveryKeyInputFormatter, Int, String
 
 ### Community 477 - "CodingKeys"
-Cohesion: 0.09
-Nodes (31): ISO8601DateFormatter, JSONDecoder, JSONEncoder, VaultJSON, CodingKeys, cases, keyHex, nonceHex (+23 more)
+Cohesion: 0.12
+Nodes (22): CodingKeys, cases, keyHex, nonceHex, plaintext, rows, sealed, splitRows (+14 more)
 
 ### Community 478 - "Scope"
 Cohesion: 0.29
@@ -1913,32 +1918,36 @@ Cohesion: 0.18
 Nodes (10): Cache (rischio dati vecchi), Commissione Suprema — checkpoint 2026-11-28, Correzioni fatte, Correzioni fatte, Rinvii, Secondo giro — 2026-11-28 12:05, Verifiche, Verifiche (+2 more)
 
 ### Community 481 - "SyncStatus"
-Cohesion: 0.20
-Nodes (5): NSCache, NSString, CategoryClassifying, KeywordCategoryClassifier, KeywordCategoryClassifierTests
+Cohesion: 0.19
+Nodes (6): Fixture, FakeServer, String, SplitSyncHttpTest, AutoCloseable, Process
 
 ### Community 482 - "ExportsTest"
-Cohesion: 0.36
-Nodes (3): Decimal, String, AccountBalanceTests
+Cohesion: 0.24
+Nodes (5): AccountBalanceCache, Account, Decimal, PersistentIdentifier, AccountBalanceTests
 
 ### Community 483 - "MoneyTrackerApp.swift"
-Cohesion: 0.17
-Nodes (10): CATEGORIE, dirLh, lh, OUT, perTipo, principali, r, raggruppati (+2 more)
+Cohesion: 0.36
+Nodes (13): Decodable, IDRow, ExpectedParticipant, ExpectedSplit, String, VectorCase, VectorExpected, VectorFile (+5 more)
 
 ### Community 484 - "RecurringSeriesDetailView"
-Cohesion: 0.18
-Nodes (11): canonicalUuid(), UUID, JsonObject, List, String, VaultSupabaseApi, Boolean, Set (+3 more)
+Cohesion: 0.19
+Nodes (9): canonicalUuid(), UUID, JsonObject, List, String, VaultSupabaseApi, JsonObject, List (+1 more)
 
 ### Community 486 - ".bothClientsDecodeAllVaultRows"
 Cohesion: 0.26
 Nodes (7): MovementListLayoutTests, Calendar, Date, Decimal, Int, Occurrence, String
 
 ### Community 487 - "DaysRemainingPluralTests.swift"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (8): ImportRecurrenceGate, ImportSyncCoordinator, Any, Boolean, Long, Set, Snapshot, LocalOnlyImportSyncCoordinator
 
+### Community 488 - "E2EMigratorGenerationTests.swift"
+Cohesion: 0.23
+Nodes (6): Calendar, Date, AddTransactionDoneToggleTests, Calendar, Date, Int
+
 ### Community 489 - ".decode"
-Cohesion: 0.15
-Nodes (14): CategoryEditing, DeleteMessage, Boolean, Int, List, String, fold(), KeywordCategoryClassifier (+6 more)
+Cohesion: 0.27
+Nodes (10): fold(), KeywordCategoryClassifier, Int, List, String, levenshtein(), Pair, stem() (+2 more)
 
 ### Community 490 - "OldClientURLProtocol"
 Cohesion: 0.25
@@ -1949,8 +1958,8 @@ Cohesion: 0.22
 Nodes (8): 1. Causa, 2. Scelta: merge a tre vie sugli ID con «base» persistita per tabella, 3. Alternative scartate, 4. Fuori ambito (rischi residui, da tracciare), 5. Test di regressione, 6. Decisione da registrare (la scrive Codex in `.cantiere/DECISIONI.md`), 7. Prompt per Codex (una sessione), Progetto S-51d — cancellazioni nella sync (iOS + Android)
 
 ### Community 492 - "FontRegistrationTests"
-Cohesion: 0.26
-Nodes (11): Activating, Disabling, String, Locked, Off, On, Protection, Reason (+3 more)
+Cohesion: 0.13
+Nodes (15): Activating, Disabling, E2EController, String, Locked, Off, On, Protection (+7 more)
 
 ### Community 493 - "AuditLogView"
 Cohesion: 0.09
@@ -1997,11 +2006,11 @@ Cohesion: 0.16
 Nodes (22): AccountCleanupPlan, AccountDeletionImpact, ExpenseDeletionChoice, Boolean, Int, List, Map, Set (+14 more)
 
 ### Community 505 - "DaysRemainingPluralTests.swift"
-Cohesion: 0.15
-Nodes (10): Dim, Fonts, Int, Typo, FilterChip, Style, advanced, primary (+2 more)
+Cohesion: 0.33
+Nodes (6): FilterChip, Style, advanced, primary, secondary, Void
 
 ### Community 506 - "Row"
-Cohesion: 0.43
+Cohesion: 0.36
 Nodes (4): AuthField, LoginView, String, UIKeyboardType
 
 ### Community 507 - "MoneyTrackerApp.swift"
@@ -2013,12 +2022,12 @@ Cohesion: 0.36
 Nodes (9): esc(), main(), parse_strings(), Converte i segnaposto iOS e fa l'escape per strings.xml. Ritorna (testo, ha_segn, slug(), specs(), to_android(), unescape() (+1 more)
 
 ### Community 510 - "UploadMode"
-Cohesion: 0.14
+Cohesion: 0.17
 Nodes (13): ImportApplier, ImportLocalization, Bundle, Date, Duration, ImportAppSnapshot, ImportBackupStorage, ImportFile (+5 more)
 
 ### Community 512 - "Scope"
-Cohesion: 0.18
-Nodes (9): LocalizedError, EditorError, crossMonthOverride, invalidOccurrence, invalidValues, requiresMainContext, String, AccountSyncError (+1 more)
+Cohesion: 0.15
+Nodes (10): LocalizedError, EditorError, crossMonthOverride, invalidOccurrence, invalidValues, requiresMainContext, String, AccountSyncError (+2 more)
 
 ### Community 513 - ".sortedForDisplay"
 Cohesion: 0.40
@@ -2029,20 +2038,20 @@ Cohesion: 0.06
 Nodes (31): 1. How open-source / indie finance apps connect EU banks, and with whose credentials, 2. Enable Banking free "restricted mode" for personal use: exact terms, limits, Italian banks, 3. GoCardless Bank Account Data (ex-Nordigen): sign-up closure, 4. SimpleFIN Bridge: EU coverage and price, 5. Legality, ToS and app-store risks, 6. Technical feasibility on-device (iOS, no backend, E2E sync) and UX friction, Bring-your-own-key / user-owned aggregator accounts for EU bank connections (state as of Nov 2026), Cited Findings (+23 more)
 
 ### Community 516 - ".exchange"
-Cohesion: 0.09
-Nodes (11): ImportInvalidRow, ImportReaderTest, BigDecimal, ByteArray, ImportReadError, String, ImportSplitsS88bTest, ByteArray (+3 more)
+Cohesion: 0.20
+Nodes (10): RecurrencePresentationCache, RuleKey, Date, DateInterval, Decimal, Occurrence, String, TimeZone (+2 more)
 
 ### Community 517 - ".owns"
 Cohesion: 0.32
 Nodes (4): Instant, Int, ZoneId, RecurringSeriesDetectorTest
 
 ### Community 518 - "SyncAccountLinkHttpTest"
-Cohesion: 0.11
-Nodes (18): CodingKeys, amount, archivedAt, createdAt, date, direction, expenseTransactionId, id (+10 more)
+Cohesion: 0.23
+Nodes (8): PausingRemote, InMemoryRemote, MainActor, Row, Set, UUID, Void, SyncPullPushRaceTests
 
 ### Community 520 - ".nativeRows"
-Cohesion: 0.33
-Nodes (5): MonthlyPlannedBalanceTests, Calendar, Date, Int, ModelContainer
+Cohesion: 0.38
+Nodes (5): E2ERowInteropTests, Data, Decoder, Fixture, KeyPath
 
 ### Community 521 - "ObsoleteVaultURLProtocol"
 Cohesion: 0.33
@@ -2057,11 +2066,11 @@ Cohesion: 0.16
 Nodes (19): EqualSharesResult, BigDecimal, Boolean, Instant, Int, JsonPrimitive, List, Map (+11 more)
 
 ### Community 524 - "e2e-vectors.py"
-Cohesion: 0.13
-Nodes (13): Fixture, ImportJournalHeaderTests, Data, Date, ImportApplier, ImportBackupStorage, ImportFlowModel, ImportJournal (+5 more)
+Cohesion: 0.10
+Nodes (15): Fixture, ImportJournalHeaderTests, StubSyncCoordinator, Data, Date, ImportApplier, ImportBackupStorage, ImportFlowModel (+7 more)
 
 ### Community 525 - "AddTransactionView.swift"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (11): Dataset, SeededRNG, SplitStressTests, Decimal, Int, SplitPaymentSnapshot, SplitResult, SplitSnapshot (+3 more)
 
 ### Community 526 - "E2ECryptoTests.swift"
@@ -2073,16 +2082,16 @@ Cohesion: 0.57
 Nodes (6): SchemaV1, SchemaV2, SchemaV3, SchemaV4, PersistentModel, VersionedSchema
 
 ### Community 529 - "MonthlyPlannedBalanceTests"
-Cohesion: 0.33
-Nodes (5): GenerationGuardedRemote, Row, Set, UUID, Void
+Cohesion: 0.39
+Nodes (11): AES, Crockford, Envelope, Fixture, FixtureBundle, HKDFVector, Negative, PBKDF2 (+3 more)
 
 ### Community 530 - "Theme.kt"
-Cohesion: 0.07
-Nodes (36): App, AccountBalanceCache, Account, Decimal, PersistentIdentifier, RecurrenceOperationStatus, AppSyncLifecycleCoordinator, MoneyTrackerApp (+28 more)
+Cohesion: 0.14
+Nodes (17): FakeSyncRemote, ImportApplierRefinementTests, SpyLiveSyncCoordinator, Data, Date, ImportBackupStorage, LiveImportSyncCoordinator, MainActor (+9 more)
 
 ### Community 532 - "CodingKeys"
-Cohesion: 0.26
-Nodes (9): Cache, MonthlyPlannedBalance, Account, Calendar, Date, Decimal, Int, PersistentIdentifier (+1 more)
+Cohesion: 0.15
+Nodes (14): Cache, MonthlyPlannedBalance, Account, Calendar, Date, Decimal, Int, PersistentIdentifier (+6 more)
 
 ### Community 533 - "AddTransactionView.swift"
 Cohesion: 0.13
@@ -2097,7 +2106,7 @@ Cohesion: 0.10
 Nodes (11): BackupV2SplitsS88Test, FixedStore, Boolean, ByteArray, E, File, List, Snapshot (+3 more)
 
 ### Community 536 - "RecurrenceCancelAndHomeUITests"
-Cohesion: 0.14
+Cohesion: 0.13
 Nodes (14): Flag, ImportCollaudoS71s4Tests, SaveFailure, Scenario, Decimal, ImportApplier, ImportApplyResult, ImportBackupStorage (+6 more)
 
 ### Community 537 - "CacheInvalidationTests"
@@ -2109,8 +2118,8 @@ Cohesion: 0.33
 Nodes (5): ProjectionAndOverdueCacheTests, Calendar, Date, Int, ModelContainer
 
 ### Community 539 - "FuturePlannedRulesTest"
-Cohesion: 0.28
-Nodes (3): AddMovementIntentTests, LastUsedCategory, String
+Cohesion: 0.36
+Nodes (10): b64url(), check_nonce_calls(), crockford_format(), crockford_parse(), envelope_bytes(), hkdf(), main(), pbkdf2() (+2 more)
 
 ### Community 540 - ".testShowcaseScreens"
 Cohesion: 0.14
@@ -2149,8 +2158,8 @@ Cohesion: 0.23
 Nodes (12): Line, SplitPeopleView, SplitShareText, Date, Decimal, Int, SplitPersonCreditItem, SplitPersonSummary (+4 more)
 
 ### Community 550 - "MovementRow"
-Cohesion: 0.07
-Nodes (32): Kind, expense, income, transfer, MovementRow, Role, archived, invalid (+24 more)
+Cohesion: 0.14
+Nodes (17): Kind, expense, income, transfer, MovementRow, Role, archived, invalid (+9 more)
 
 ### Community 551 - ".testLiveSync"
 Cohesion: 0.19
@@ -2161,8 +2170,8 @@ Cohesion: 0.21
 Nodes (8): CategoryTint, amber, blue, green, violet, String, UInt32, CategoryTintTests
 
 ### Community 553 - "UploadMode"
-Cohesion: 0.25
-Nodes (6): AppIntents, AppShortcut, AppShortcutsProvider, IntentContainer, MoneyTrackerShortcuts, ModelContainer
+Cohesion: 0.40
+Nodes (5): ProjectionMonthTests, Calendar, Date, Int, Transaction
 
 ### Community 554 - ".historyMovement"
 Cohesion: 0.14
@@ -2176,6 +2185,10 @@ Nodes (3): RecurringRuleSyncTests, Date, ModelContainer
 Cohesion: 0.15
 Nodes (12): 0. Indice, 14. Legame con S-92, S-89 e il modello economico, 17. Task (ramo `feature-notifiche-banca` da `main` **dopo** la riunione S-92; S-83a/S-83b/S-83m/S-83h1 prima, in worktree), 19. Rischi, 1. Obiettivo e perimetro, 20. Decisioni da approvare da Matteo (S-83z), 2. Stato attuale (letto nel codice il 2026-12-01), 3. Fatti che vincolano (dalla ricerca `.cantiere/ricerca-s83-banche.md`) (+4 more)
 
+### Community 557 - ".isEnabled"
+Cohesion: 0.24
+Nodes (6): CategoryEditing, DeleteMessage, Boolean, Int, List, String
+
 ### Community 558 - ".compute"
 Cohesion: 0.20
 Nodes (10): ImportPlanner, BigDecimal, Boolean, ImportAccountSnapshot, ImportBudgetSnapshot, ImportFormat, ImportGoalSnapshot, ImportRecurringRuleSnapshot (+2 more)
@@ -2185,8 +2198,8 @@ Cohesion: 0.33
 Nodes (5): RecurringSeriesDetailView, RecurringSeries, SplitDeletion, String, Transaction
 
 ### Community 561 - "ExportsTest"
-Cohesion: 0.07
-Nodes (34): Fixture, HttpSupabaseApiGoldenTest, Int, String, LoopbackServer, Request, FakeServer, String (+26 more)
+Cohesion: 0.21
+Nodes (12): expense(), iosPaymentRow(), iosSplitRow(), Int, JsonObject, List, Long, Map (+4 more)
 
 ### Community 562 - "14. Invarianti e piano di test"
 Cohesion: 0.40
@@ -2205,8 +2218,8 @@ Cohesion: 0.28
 Nodes (5): MutableList, T, UUID, SplitMix64, ULong
 
 ### Community 566 - "start"
-Cohesion: 0.25
-Nodes (8): Fixture, interrupted, locked, off, offline, priorAttempt, removed, transition
+Cohesion: 0.33
+Nodes (6): Jdbc, Any, List, Map, String, Migration2To3Test
 
 ### Community 567 - "ImportPlannerTests"
 Cohesion: 0.22
@@ -2217,8 +2230,8 @@ Cohesion: 0.09
 Nodes (21): Aggregatori PSD2 / Open Banking (AIS) a basso costo per sviluppatore singolo in Italia (stato fine 2026), Cited Findings, Cited Findings, Cited Findings, Cited Findings, Copertura delle banche italiane, uso da app mobile, durata consenso e profondità storico, Gaps, Gaps (+13 more)
 
 ### Community 569 - ".writeAutomaticBackup"
-Cohesion: 0.36
-Nodes (7): Fixture, InMemoryRemote, ModelContainer, ModelContext, String, SyncService, UserDefaults
+Cohesion: 0.33
+Nodes (6): Jdbc, Any, List, Map, String, MigrationStressTest
 
 ### Community 570 - "ImportJournalCodec"
 Cohesion: 0.35
@@ -2229,12 +2242,12 @@ Cohesion: 0.15
 Nodes (14): AnyObject, SplitReminderNotificationCenter, SplitReminderScheduler, Calendar, DateComponents, Never, SplitReminderRequest, String (+6 more)
 
 ### Community 572 - "ImportSyncCoordinating"
-Cohesion: 0.25
-Nodes (7): ImportSyncCoordinating, LiveImportSyncCoordinator, ImportPlan, ModelContext, Set, SyncService, UUID
+Cohesion: 0.22
+Nodes (9): ImportSyncCoordinating, LiveImportSyncCoordinator, SplitMutationResult, StoreMutationOutcome, ImportPlan, ModelContext, Set, SyncService (+1 more)
 
 ### Community 573 - "ImportFlowModel"
-Cohesion: 0.14
-Nodes (13): ImportFlowModel, ImportAccountMappingTarget, ImportApplier, ImportAppSnapshot, ImportFile, ImportMode, ImportOptions, ImportPlan (+5 more)
+Cohesion: 0.12
+Nodes (12): ImportFlowModel, ImportAccountMappingTarget, ImportApplier, ImportAppSnapshot, ImportFile, ImportMode, ImportOptions, ImportPlan (+4 more)
 
 ### Community 574 - "ImportReaderTests"
 Cohesion: 0.18
@@ -2245,16 +2258,16 @@ Cohesion: 0.22
 Nodes (6): SplitFilterPeopleUITests, Int, String, TimeInterval, XCUIElement, XCUIElementQuery
 
 ### Community 576 - "SplitCreditSegment"
-Cohesion: 0.11
-Nodes (19): Array, SplitCreditExpenseInfo, SplitCreditList, SplitCreditSegment, archived, open, settled, SplitIndex (+11 more)
+Cohesion: 0.12
+Nodes (17): Array, SplitCreditList, SplitCreditSegment, archived, open, settled, SplitIndex, Decimal (+9 more)
 
 ### Community 577 - ".put"
 Cohesion: 0.29
 Nodes (5): ImportJournal, Appendable, BigDecimal, ImportEntityCounts, JsonObject
 
 ### Community 578 - "SplitCreditList.kt"
-Cohesion: 0.13
-Nodes (20): canMarkForReimbursement(), creditList(), distinctSplitCount(), BigDecimal, Boolean, Int, List, Map (+12 more)
+Cohesion: 0.14
+Nodes (18): canMarkForReimbursement(), creditList(), distinctSplitCount(), Boolean, Int, List, Map, Set (+10 more)
 
 ### Community 579 - ".assertParity"
 Cohesion: 0.34
@@ -2269,8 +2282,8 @@ Cohesion: 0.22
 Nodes (6): Instant, Int, Long, String, LedgerFuzzTest, World
 
 ### Community 582 - "HomeOpenCreditsCard"
-Cohesion: 0.32
-Nodes (5): E2EVaultConcurrencyTests, Row, Decoder, Encoder, UUID
+Cohesion: 0.31
+Nodes (3): BigDecimal, List, SplitParticipantSnapshot
 
 ### Community 583 - "Scenario"
 Cohesion: 0.20
@@ -2281,8 +2294,8 @@ Cohesion: 0.22
 Nodes (8): ImportStressS71sTests, PeakMemory, Data, Int, String, T, UInt64, URL
 
 ### Community 585 - "String"
-Cohesion: 0.20
-Nodes (8): ImportFailure, L(), ImportApplyError, ImportApplyResult, ImportInvalidRow, ImportReadError, ImportWarning, String
+Cohesion: 0.18
+Nodes (9): ImportFailure, L(), ImportApplyError, ImportApplyResult, ImportInvalidRow, ImportReadError, ImportUndoPreview, ImportWarning (+1 more)
 
 ### Community 586 - ".planSplits"
 Cohesion: 0.17
@@ -2293,12 +2306,12 @@ Cohesion: 0.15
 Nodes (13): Boolean, Instant, Int, List, Map, SplitIndex, String, UUID (+5 more)
 
 ### Community 588 - ".post"
-Cohesion: 0.20
-Nodes (10): BootReceiver, Kind, Context, Intent, NotificationTexts, Notifier, ReminderReceiver, SplitReminderBootReceiver (+2 more)
+Cohesion: 0.29
+Nodes (7): BootReceiver, Kind, Context, Intent, NotificationTexts, Notifier, ReminderReceiver
 
 ### Community 589 - "SplitReminderScheduler"
-Cohesion: 0.22
-Nodes (9): Context, Instant, Intent, List, PendingIntent, SplitReminderRequest, String, ZoneId (+1 more)
+Cohesion: 0.18
+Nodes (12): Context, Instant, Intent, List, PendingIntent, SplitReminderRequest, String, ZoneId (+4 more)
 
 ### Community 590 - ".makeDataset"
 Cohesion: 0.47
@@ -2320,6 +2333,10 @@ Nodes (3): Boolean, String, SplitExportTest
 Cohesion: 0.21
 Nodes (7): Case, Int, JsonElement, JsonObject, String, SplitVectorSamples, SplitVectorsTest
 
+### Community 596 - "Call"
+Cohesion: 0.36
+Nodes (3): E2EController, SyncService, ProtectedDevice
+
 ### Community 597 - "ImportFlowUITests"
 Cohesion: 0.42
 Nodes (3): ImportFlowUITests, String, XCUIElement
@@ -2327,6 +2344,10 @@ Nodes (3): ImportFlowUITests, String, XCUIElement
 ### Community 598 - ".schemaStatements"
 Cohesion: 0.29
 Nodes (6): CommonCrypto, Failure, authenticationFailed, malformed, operationFailed, unsupportedVersion
+
+### Community 599 - ".api"
+Cohesion: 0.28
+Nodes (3): Date, Decimal, String
 
 ### Community 600 - ".plan"
 Cohesion: 0.31
@@ -2345,12 +2366,12 @@ Cohesion: 0.20
 Nodes (12): BalanceWidget, BalanceWidgetReceiver, hide(), BigDecimal, Boolean, Context, String, make() (+4 more)
 
 ### Community 604 - "FakeServer"
-Cohesion: 0.22
-Nodes (9): OptionalAccessibilityIdentifier, RevealableSecureField, Style, auth, e2e, LocalizedStringKey, String, UIKeyboardType (+1 more)
+Cohesion: 0.36
+Nodes (5): Boolean, Set, String, Plan, SyncBaseline
 
 ### Community 605 - "ImportJournal"
-Cohesion: 0.28
-Nodes (9): ImportAppliedCounts, ImportApplyResult, ImportUndoPreview, ImportUndoResult, SplitMutationResult, StoreMutationOutcome, ImportJournal, ImportMode (+1 more)
+Cohesion: 0.18
+Nodes (8): ImportAppliedCounts, ImportApplyResult, ImportUndoPreview, ImportUndoResult, ImportJournal, ImportMode, Int, SplitSnapshot
 
 ### Community 606 - "ImportApplyError"
 Cohesion: 0.14
@@ -2366,7 +2387,7 @@ Nodes (8): HarnessSyncCoordinator, ImportUITestHarness, Data, ImportApplier, Int
 
 ### Community 609 - "PausingRemote"
 Cohesion: 0.08
-Nodes (27): vault, SyncTable, accounts, budgets, goals, recurringRules, splitPayments, splits (+19 more)
+Nodes (23): vault, ISO8601DateFormatter, JSONDecoder, JSONEncoder, VaultJSON, E2EUITestHarness, Fixture, interrupted (+15 more)
 
 ### Community 610 - "GatedRemote"
 Cohesion: 0.23
@@ -2381,8 +2402,8 @@ Cohesion: 0.28
 Nodes (12): Archived, Invalid, Resources, SplitIndex, String, make(), Open, ReadOnlyFuture (+4 more)
 
 ### Community 613 - ".buildV2"
-Cohesion: 0.29
-Nodes (7): 4. Modelli Dati, Account, Budget, Category, FormatterCache (performance), Goal (Obiettivo di risparmio), Transaction
+Cohesion: 0.33
+Nodes (4): Dim, Fonts, Int, Typo
 
 ### Community 614 - "AddSplitPaymentSheet"
 Cohesion: 0.20
@@ -2408,13 +2429,13 @@ Nodes (5): Boolean, ImportTransactionSnapshot, Instant, transactionDigest(), Tra
 Cohesion: 0.29
 Nodes (8): Instant, List, Locale, String, ZoneId, Line, SplitShareText, Templates
 
-### Community 620 - "WhatIfSheet"
-Cohesion: 0.43
-Nodes (4): BackupExportTests, Date, Decimal, String
-
 ### Community 621 - "SpyLiveSyncCoordinator"
-Cohesion: 0.33
+Cohesion: 0.29
 Nodes (3): SplitLocalizationTests, Any, String
+
+### Community 622 - ".isDuplicate"
+Cohesion: 0.40
+Nodes (3): List, String, SplitStringsTest
 
 ### Community 623 - ".rows"
 Cohesion: 0.67
@@ -2453,8 +2474,8 @@ Cohesion: 0.31
 Nodes (6): RecurringMaterializer, Date, Int, ModelContext, RecurrenceCalculator, TimeZone
 
 ### Community 634 - "Phase"
-Cohesion: 0.22
-Nodes (8): Phase, applying, failed, idle, preview, reading, undoing, Observation
+Cohesion: 0.29
+Nodes (7): Phase, applying, failed, idle, preview, reading, undoing
 
 ### Community 635 - "CodingKeys"
 Cohesion: 0.22
@@ -2476,6 +2497,10 @@ Nodes (5): Context, Resources, String, SplitShareIntent, SplitShareText
 Cohesion: 0.25
 Nodes (7): Commissione Suprema — import S-71, secondo giro (2026-11-30), Correzioni fatte, Note non bloccanti (nessun task), Primo passaggio (prima delle correzioni), Secondo passaggio (dopo le correzioni), Verdetto, Verifiche
 
+### Community 640 - "AddTransactionDoneToggleTests"
+Cohesion: 0.33
+Nodes (6): 5. Design System (Theme.swift), App Icon (Assets.xcassets/AppIcon.appiconset), Componenti riutilizzabili, Modalità chiara e scura, Palette colori — «Sentiero», Spacing
+
 ### Community 641 - "IntentLocalizationTests"
 Cohesion: 0.50
 Nodes (3): IntentLocalizationTests, Set, String
@@ -2491,6 +2516,10 @@ Nodes (6): CGSize, GraphicsContext, BalanceTrail, CGFloat, Date, TrailView
 ### Community 644 - ".failedJournalWriteClearsPreviousJournalAndWarnsNoUndo"
 Cohesion: 0.29
 Nodes (4): ImportCommissioneGiro2Tests, JournalFailure, ImportFile, String
+
+### Community 645 - "fromParticipants"
+Cohesion: 0.33
+Nodes (6): HapticStyle, light, medium, rigid, soft, success
 
 ### Community 646 - "QuietSync"
 Cohesion: 0.29
@@ -2532,6 +2561,10 @@ Nodes (6): 11.1 Componenti (`com.bucktrail.android.banknotif`), 11.2 Permesso e 
 Cohesion: 0.33
 Nodes (6): 16.1 Automatici, 16.2 Corpus reale (la parte che conta), 16.3 Finte e avversarie (fuzz), 16.4 Piano di sicurezza (il collaudatore verifica ogni riga, S-83x), 16.5 Collaudo indipendente, stress test, Commissione, 16. Test, corpus, collaudo
 
+### Community 656 - "OverduePlannedUiTest"
+Cohesion: 0.33
+Nodes (5): CGFloat, Date, Int, String, TransactionsSecondaryChips
+
 ### Community 657 - "RecoveryKeyCard"
 Cohesion: 0.33
 Nodes (6): 19.1 Nomi nuovi, 19.2 Occorrenze trovate (grep reale del 2026-12-01, `main` @047cdc9), 19.3 S-89i · cosa fa l'impresa (worktree `../MoneyTracker-s89i`, ramo `s89i-identificativo` da `main` dopo la riunione S-88), 19.4 Verifiche di S-89i (tutte obbligatorie, esito in CONSEGNA), 19.5 S-89i2 · Come Matteo non perde i suoi dati (iPhone e Android), 19. Cambio identificativo app → `com.bucktrail.app` (D6 b · task S-89i e S-89i2)
@@ -2540,8 +2573,12 @@ Nodes (6): 19.1 Nomi nuovi, 19.2 Occorrenze trovate (grep reale del 2026-12-01, 
 Cohesion: 0.33
 Nodes (6): 8.1 iOS, utente con identità Apple (obbligo App Store 5.1.1(v) + TN3194), 8.2 Edge Function `apple-revoke` (`03_CODICE/supabase/functions/apple-revoke/index.ts`, Deno/TypeScript), 8.3 Android, account con identità Apple (entrato con email+password, §6.6), 8.4 Google, 8.5 Cosa si cancella, 8. Cancellazione account e revoca
 
+### Community 663 - "1. Visione e Posizionamento"
+Cohesion: 0.40
+Nodes (5): 1. Visione e Posizionamento, Differenziatori chiave, L'idea centrale, Modello di business, Posizionamento in una frase
+
 ### Community 675 - "AuditLogView"
-Cohesion: 0.21
+Cohesion: 0.23
 Nodes (4): AuditLogView, String, AuditLogger, Entry
 
 ### Community 676 - "12. Privacy e sicurezza"
@@ -2605,24 +2642,24 @@ Cohesion: 0.67
 Nodes (3): 5.1 Struttura (colori `[?]`, §12.3), 5.2 Badge «Ultimo usato», 5. Schermata e badge
 
 ## Knowledge Gaps
-- **1742 isolated node(s):** `backup.sh script`, `esegui.sh script`, `CHROME_PATH`, `require`, `AXE` (+1737 more)
+- **1744 isolated node(s):** `backup.sh script`, `esegui.sh script`, `CHROME_PATH`, `require`, `AXE` (+1739 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **214 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **211 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Bool` connect `MoneyTrackerApp.swift` to `CategoryManagementView & AddTransactionView`, `Supabase DTOs (SBAccount/SBBudget/SBGoal/SBTransaction)`, `AppIntents — Tocco posteriore/Siri (AddExpenseIntent)`, `Community 8`, `Community 9`, `Community 10`, `e2e-vectors.py`, `AddTransactionView.swift`, `Theme.kt`, `AddTransactionView.swift`, `RecurrenceCancelAndHomeUITests`, `FuturePlannedRulesTest`, `.testShowcaseScreens`, `Community 27`, `Phase`, `Community 34`, `E2EOperation`, `MovementRow`, `.testLiveSync`, `.isEnabled`, `RecurringSeriesDetailView`, `Community 48`, `ImportSyncCoordinating`, `ImportFlowModel`, `Community 61`, `SplitFilterPeopleUITests`, `SplitCreditSegment`, `.assertParity`, `Community 69`, `AccountType`, `SplitCreditsFilterView`, `Call`, `.plan`, `FakeServer`, `.planFromOpenCreditsMatchesFullScan`, `.demoBackupData`, `PausingRemote`, `GatedRemote`, `Community 102`, `AddSplitPaymentSheet`, `QuietSync`, `Community 106`, `Community 111`, `Schema`, `Community 123`, `Community 125`, `AddTransactionDoneToggleTests`, `Community 129`, `Community 130`, `Community 128`, `Community 132`, `Community 133`, `QuietSync`, `Community 135`, `Community 136`, `Community 134`, `Community 140`, `Community 154`, `Community 159`, `UploadMode`, `Community 170`, `FloatingTabBar`, `Action`, `FontRegistrationTests`, `.dao`, `AuditLogView`, `RecurringSeriesDetailView`, `FormatterCache`, `Decimal`, `FormatterCache`, `.resolve`, `.rule`, `AddAccountView`, `ShareSheet`, `AccountBalanceCache`, `HttpSupabaseApiTest`, `categoryLabel`, `RecurringMaterializerTests`, `.rule`, `SyncMapperTest`, `StatisticsScreen`, `9. Setup e Installazione`, `.ledger`, `PianificaView`, `1. Visione e Posizionamento`, `.tx`, `DaysRemainingPluralTests.swift`, `Type.kt`, `RecurringSeriesEditor`, `ExportsTest`, `riassunto.mjs`, `Mode`, `TxFilter`, `Movement`, `ApiException`, `FilterChip`, `MovementRow`, `ProgrammedRuleCard`, `Date`, `.plan`, `AuditLogView`, `.tx`, `.resolve`, `.loginAndBothPushAndPullUseOnlyOriginalPlainCalls`, `Selection`, `.dateFormatter`, `SyncEngine.kt`, `.movement`, `Failure`, `MovementRow`, `CodingKeys`, `Scope`, `ios-strings-to-android.py`, `FilterChip`, `applyFileProtection`, `Row`, `MoneyTrackerApp.swift`?**
-  _High betweenness centrality (0.266) - this node is a cross-community bridge._
-- **Why does `TransactionEntity` connect `CodingKeys` to `Schema Migration V1→V2 (Decimal precision)`, `Supabase CodingKeys (snake_case mapping)`, `OverduePlannedUiTest`, `SettingsView — biometria, export, GDPR`, `AddTransactionView.swift`, `RecurringOps.kt`, `Error`, `ExportsTest`, `RecoveryKey`, `7. Audit Qualità (Score: 7.2 / 10 — audit di giugno–luglio 2026, non rieseguito dopo il redesign «Sentiero»)`, `PianificaView`, `ShareSheet`, `MaterializationError`, `ModelConfiguration`, `Community 67`, `Fixture`, `LedgerFuzzTest`, `CodingKeys`, `TransactionsAdvancedFilterSheet`, `DaysRemainingPluralTests.swift`, `Community 75`, `ProgrammedRuleCard`, `SupabaseConfig.swift`, `Row`, `FakeLocalStore`, `RecurrenceEditorSheet`, `FilterChip`, `String`, `Community 100`, `Community 103`, `HttpHostileServerTest`, `Community 104`, `.isDuplicate`, `.world`, `.isEnabled`, `Community 122`, `Theme.kt`?**
+- **Why does `Bool` connect `Schema` to `CategoryManagementView & AddTransactionView`, `Ricorrenze — motore backfill & Intents dirty-tracking`, `Supabase DTOs (SBAccount/SBBudget/SBGoal/SBTransaction)`, `.exchange`, `AppIntents — Tocco posteriore/Siri (AddExpenseIntent)`, `Community 8`, `Community 9`, `Community 10`, `e2e-vectors.py`, `AddTransactionView.swift`, `Theme.kt`, `AddTransactionView.swift`, `RecurrenceCancelAndHomeUITests`, `Community 27`, `.testShowcaseScreens`, `Phase`, `Community 34`, `E2EOperation`, `MovementRow`, `.testLiveSync`, `UploadMode`, `RecurringSeriesDetailView`, `Community 48`, `ImportSyncCoordinating`, `ImportFlowModel`, `Community 61`, `SplitFilterPeopleUITests`, `SplitCreditSegment`, `.assertParity`, `Community 69`, `AccountType`, `SplitCreditsFilterView`, `.api`, `.plan`, `.planFromOpenCreditsMatchesFullScan`, `.demoBackupData`, `PausingRemote`, `GatedRemote`, `Community 101`, `Community 102`, `AddSplitPaymentSheet`, `Community 105`, `Community 106`, `QuietSync`, `Community 111`, `Community 123`, `Community 125`, `Community 128`, `Community 129`, `Community 130`, `Community 132`, `Community 133`, `Community 134`, `Community 135`, `Community 136`, `QuietSync`, `MoneyTrackerApp.swift`, `Community 140`, `OverduePlannedUiTest`, `Community 154`, `Community 159`, `UploadMode`, `Community 170`, `ModelConfiguration`, `FloatingTabBar`, `Action`, `FontRegistrationTests`, `.dao`, `AuditLogView`, `RecurringSeriesDetailView`, `FormatterCache`, `Decimal`, `FormatterCache`, `.resolve`, `AddAccountView`, `ShareSheet`, `AccountBalanceCache`, `categoryLabel`, `RecurringMaterializerTests`, `.rule`, `SyncMapperTest`, `StatisticsScreen`, `9. Setup e Installazione`, `.ledger`, `MoneyTrackerApp.swift`, `PianificaView`, `1. Visione e Posizionamento`, `.tx`, `DaysRemainingPluralTests.swift`, `Type.kt`, `RecurringSeriesEditor`, `ExportsTest`, `riassunto.mjs`, `Mode`, `TxFilter`, `Movement`, `RecoveryKey`, `FilterChip`, `MovementRow`, `ProgrammedRuleCard`, `.plan`, `AuditLogView`, `.tx`, `Selection`, `.dateFormatter`, `.movement`, `Failure`, `MovementRow`, `CodingKeys`, `Scope`, `ios-strings-to-android.py`, `MoneyTrackerApp.swift`, `E2EMigratorGenerationTests.swift`, `FilterChip`, `applyFileProtection`, `Row`, `MoneyTrackerApp.swift`?**
+  _High betweenness centrality (0.265) - this node is a cross-community bridge._
+- **Why does `TransactionEntity` connect `TransactionsAdvancedFilterSheet` to `.rule`, `Schema Migration V1→V2 (Decimal precision)`, `Supabase CodingKeys (snake_case mapping)`, `SettingsView — biometria, export, GDPR`, `AddTransactionView.swift`, `RecurringOps.kt`, `Error`, `7. Audit Qualità (Score: 7.2 / 10 — audit di giugno–luglio 2026, non rieseguito dopo il redesign «Sentiero»)`, `PianificaView`, `ShareSheet`, `MaterializationError`, `ModelConfiguration`, `Community 67`, `Fixture`, `LedgerFuzzTest`, `CodingKeys`, `DaysRemainingPluralTests.swift`, `Community 75`, `ProgrammedRuleCard`, `CodingKeys`, `SupabaseConfig.swift`, `FakeLocalStore`, `RecurrenceEditorSheet`, `FilterChip`, `String`, `Community 100`, `RecurringSeriesDetailView`, `Community 103`, `HttpHostileServerTest`, `Community 104`, `.world`, `.isEnabled`, `Community 122`, `Theme.kt`?**
   _High betweenness centrality (0.106) - this node is a cross-community bridge._
 - **Why does `Text` connect `Community 164` to `CategoryManagementView & AddTransactionView`, `Schema Migration V1→V2 (Decimal precision)`, `Community 10`, `Community 11`, `Community 140`, `RecurrenceCalculator`, `VaultRemote.swift`, `AddTransactionView.swift`, `E2EOperation`, `CategoryEntity`, `Error`, `Color`, `.format`, `ShareSheet`, `Fixture`, `ModelConfiguration`, `Community 67`, `4. Modelli Dati`, `DaysRemainingPluralTests.swift`, `RecurrenceEditorSheet`, `.provideGlance`, `HttpHostileServerTest`, `Community 108`, `DaysRemainingPluralTests.swift`?**
   _High betweenness centrality (0.099) - this node is a cross-community bridge._
 - **Are the 134 inferred relationships involving `Text` (e.g. with `.pageHeaderStacksTitleAndActionsAtLargeFont()` and `LockOverlay()`) actually correct?**
   _`Text` has 134 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `backup.sh script`, `Cartella servita come "/" del sito: quella con index.html più vicina alla radice`, `(lingua dalla cartella, percorso senza cartella della lingua).` to the rest of the system?**
-  _1784 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1792 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `CategoryManagementView & AddTransactionView` be split into smaller, more focused modules?**
-  _Cohesion score 0.050921861281826165 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07402031930333818 - nodes in this community are weakly interconnected._
 - **Should `Ricorrenze — motore backfill & Intents dirty-tracking` be split into smaller, more focused modules?**
-  _Cohesion score 0.11613475177304965 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08415300546448087 - nodes in this community are weakly interconnected._

@@ -1,12 +1,12 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-12-01 18:23 · **Tag:** `checkpoint-2026-12-01-1823` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (5° di fila, chiesto da Matteo: il prossimo è COMPLETO)
+**Data:** 2026-12-01 21:11 · **Tag:** `checkpoint-2026-12-01-2111` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (6°: il prossimo DEVE essere COMPLETO)
 
 ## Siamo qui
 
-- **2026-12-01 18:23 (veloce).** Ramo `main`, pushato. Sessione dedicata solo al sito bucktrailapp.com.
-- **S-94 chiuso** (Antigravity + capocantiere): Lighthouse 100/100/100/100 su telefono e desktop per le 6 pagine indicizzabili (confermato/confirmed SEO 60 per `noindex` voluto), LCP telefono ≤1,8 s, CLS 0, peso 132 KB. CSS in linea con hash CSP in `_worker.js` (ogni modifica allo stile richiede di ricalcolarli), cache 1 settimana/1 giorno. Falso allarme YouTube tolto dal guardiano. Pubblicato da Matteo.
-- **S-95 chiuso** (capocantiere su richiesta di Matteo): card «Il sentiero del saldo» rifatta come la TrailView dell'app (pannello nero, verde pieno, oggi con alone, ambra a pallini, cerchi pianificati, fine mese), tracciata da sinistra in 3,5 s; su PC pannello centrato. Pubblicato e approvato da Matteo.
+- **2026-12-01 21:11 (veloce).** Ramo `main`. Sessione dedicata al post social 18.
+- **S-96 post 18 «Panoramica dell'app»** (Antigravity, commit `0d8e3c4` e `f36ba21`; collaudo a vista del capocantiere): sostituisce il vecchio post dell'aperitivo. 10 slide in fucsia («1 app. Al posto di 5.», Sentiero, spese divise, E se…?, abitudini, doppio tocco + banca, due griglie di funzioni, Da salvare, chiusura), firma FOUNDER @matte_coci_ sulla copertina, dati della demo realistici (2.345,64 €, fine mese 2.701,64 €), nessuna scritta demo, 0 pixel di differenza sugli altri post. Pronto in Drive `Da postare/Post-18-panoramica-app-bucktrail/`, **da pubblicare da Matteo** (con collaboratore/tag e adesivo link «Lista d'attesa» nella sua storia). Vecchio post archiviato in `_archivio-prima-riscrittura/`.
+- Nota: la slide 6 presenta il collegamento bancario senza «In arrivo» (scelta di Matteo: sarà pronto al lancio; se slittasse, rivedere la slide).
 - Roadmap di lancio invariata: S-89 → S-92 → S-83 → S-91 → S-90. S-93 indipendente.
 
 ## Fatto dall'ultimo checkpoint (00:59)
@@ -29,9 +29,9 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 | Controllo | Esito | Note |
 |---|---|---|
 | Build / test | 🟢 | nessun codice dell'app cambiato dal 30/11 (iOS 496/0, Android 555/0) |
-| Sito | 🟢 | Lighthouse locale 100 su tutte le voci (index/en telefono e desktop); bilingue 0 avvisi |
+| Sito | 🟢 | invariato dal checkpoint delle 18:23 (Lighthouse 100) |
 | Guardiano notturno | 🟡 | ultimo giro 30/11 (prima delle correzioni): stanotte il primo sul sito nuovo |
-| Pagella (misurata) | 🟡 | 94/100 calcolata sui dati del guardiano del 30/11: si aggiorna dopo stanotte |
+| Pagella (misurata) | 🟡 | 94/100 (velocità 60 sui dati vecchi del guardiano); mancano i giudici |
 | Ordine e spazio | 🟡 | 39 GB liberi 🟢; magazzino: avvisi noti (radice e nomi) |
 | Grafo | 🟢 | `graphify update .` aggiornato |
 | Notebook | 🟢 | allineato |
@@ -55,13 +55,14 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 ## Domani si riparte così
 
-1. Sessione nuova → «riprendiamo», poi «com'è andata stanotte?» per vedere il guardiano sul sito nuovo (atteso 🟢).
+1. Sessione nuova → «riprendiamo», poi «com'è andata stanotte?» per vedere il guardiano sul sito nuovo (atteso 🟢). Dopo 7 giorni dal post 18: confronto in `SOCIAL/diario-metriche.csv`.
 2. Prompt in parallelo, ognuno nella sua cartella clonata: **S-89i** cambio identificativo → Copilot; **S-93** messaggio del 1° del mese → Antigravity.
 3. Dopo S-89i: S-89i2 trasloco dati di Matteo (guidato), poi gli altri sotto-task S-89.
 4. Il prossimo checkpoint è COMPLETO (con collaudo e Commissione).
 
 ## Cose che deve fare Matteo
 
+- [ ] Pubblicare il post 18 (Drive `Da postare/Post-18-panoramica-app-bucktrail/`) e **rimettere la data automatica del Mac** se non già fatto.
 - [ ] Pulizia disco: cancellare build Android rigenerabili (~110 MB) e `.gradle`/temporanei SOCIAL (`_out`, `_work`). Dire sì o no. Non verificato.
 - [ ] Doppioni: `screenshot-app-iphone/` vs `screenshot-app/`; `social-manuale-versioni/` vs `non-committati-2026-11-18/`. Cosa tenere.
 - [ ] NotebookLM: 6 fonti da aggiungere (`.cantiere/PER-MATTEO.md`).

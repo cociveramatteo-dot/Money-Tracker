@@ -662,10 +662,7 @@
   "660": "SplitShareTextAndPaymentLogicTest",
   "661": "StrictAmountParsingTests",
   "662": ".firstBy",
-  "663": "5. Design System (Theme.swift)",
-  "664": "LockedBox",
   "665": "test-ui-ios.sh",
-  "666": "E2EOperation",
   "667": "StrictRecurrenceAmountTests",
   "668": "analytics.js",
   "669": "ModelContext",
@@ -681,7 +678,6 @@
   "679": "11. Offline e casi d'errore",
   "680": "14. Configurazione: cosa serve a Matteo (passo passo)",
   "681": "UploadMode",
-  "682": "E2EMigratorGenerationTests.swift",
   "683": "13. Messaggi non riconosciuti e apprendimento",
   "684": "15. Schermate, testi, accessibilità",
   "685": "9. Categoria, conto, conferma",
@@ -689,10 +685,7 @@
   "687": "13. Privacy",
   "688": "15. Test e sicurezza",
   "689": "9. Protezione avanzata (E2E) senza password",
-  "690": "MaterializationError",
   "691": "3. Vincoli e decisioni",
   "692": "5. Schermata e badge",
-  "693": "Failure",
-  "694": "notte.sh",
-  "695": "SplitFormUnitTests"
+  "694": "notte.sh"
 }
