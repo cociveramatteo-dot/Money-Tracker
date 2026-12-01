@@ -47,3 +47,19 @@ Fatto chiave della ricerca: online non esistono quasi testi veri delle notifiche
 | D7 | Automazione Wallet (Apple Pay) in v1 | a) sì, facoltativa · b) no | dà campi già separati, ma solo Apple Pay | **a** | |
 | D8 | Android con lettura notifiche al lancio | a) sì (avviso evidente + dichiarazioni Play) · b) solo «Incolla» | b solo se la revisione Play blocca | **a** | |
 | S-83c | Colori della cassetta delle bozze | 3 varianti nel mockup | — | dopo il mockup | |
+
+## S-91 · Tour della demo (DA APPROVARE PRIMA DI PROCEDERE)
+Progetto: `.cantiere/progetto-s91-tour.md` (opzioni §5, argomenti §6, decisioni §9).
+I dati della ricerca: un giro lungo all'avvio viene abbandonato (oltre 4–5 passi il completamento crolla); se lo avvia l'utente si completa al 69%, se parte da solo al 23%.
+
+| # | Domanda | Opzioni | Pro / contro | Consiglio | Tua scelta |
+|---|---|---|---|---|---|
+| D1 | Forma del tour | A) la tua preferenza alla lettera: 7 schermate all'avvio + 16 suggerimenti (~50 h) · B) 4 schermate di benvenuto + giro nella demo in 4 capitoli da 3–4 tappe, avviato dall'utente, + 12 suggerimenti man mano + Guida in Impostazioni (~68 h) · C) solo suggerimenti man mano (~33 h) | A: 7 schermate superano la soglia oltre la quale la gente abbandona · B: tiene «infarinatura + man mano», a blocchi brevi · C: costa meno, ma niente infarinatura | **B** | |
+| D2 | Benvenuto prima o dopo la schermata di accesso | prima · dopo | prima: mostra il valore prima di chiedere l'account | **prima** | |
+| D3 | Quante schermate iniziali | 4 · altro | — | **4** | |
+| D4–D5 | Capitoli del giro e i 12 suggerimenti (testi bozza §6) | approvare · modificare | — | **approvare come sono scritti** | |
+| D6 | «Già visto» sincronizzato tra dispositivi | sì · no | no: più semplice, ogni telefono la sua | **no** | |
+| D7 | Swipe dei Conti al contrario rispetto ai Movimenti | lasciarli e spiegarli · uniformarli (lavoro a parte) | — | **lasciarli e spiegarli** | |
+| D8 | Permesso di toccare `MoneyTrackerApp.swift` (una riga + ordine delle schermate iniziali) | sì · no | — | **sì** | |
+| D9 | Android uguale a iPhone | sì · no | — | **sì** | |
+| D10 | Usare il giro nei post social | decidere dopo la grafica | — | dopo | |
