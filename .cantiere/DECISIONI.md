@@ -428,3 +428,8 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Perché:** scelte di Matteo, lette una per una con il capocantiere.
 - **Alternative scartate:** quelle consigliate nelle righe indicate sopra.
 - **Chi ha deciso:** Matteo
+
+## 2026-12-01 · S-89i: ok a toccare Persistence/SharedStore.swift
+- **Decisione:** Matteo autorizza S-89i a cambiare la riga `appGroupId` in `Persistence/SharedStore.swift` (zona intoccabile) per il nuovo identificativo `com.bucktrail.app` / `group.com.bucktrail.app`. Solo quella riga.
+- **Perché:** senza, la nuova app condividerebbe l'archivio con la vecchia o non lo troverebbe.
+- **Chi ha deciso:** Matteo
