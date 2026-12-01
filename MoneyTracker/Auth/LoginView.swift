@@ -4,6 +4,8 @@ import SwiftUI
 
 struct LoginView: View {
 
+    var embeddedInNavigationStack: Bool = false
+
     @ObservedObject private var auth = SupabaseManager.shared
 
     @State private var email           = ""
@@ -18,35 +20,43 @@ struct LoginView: View {
     // MARK: - Body
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 0) {
-                    heroSection
-                    formSection
-                    errorSection
-                    loginButton
-                    forgotButton
-                    divider
-                    signUpButton
-                    Spacer(minLength: 48)
-                }
+        if embeddedInNavigationStack {
+            contentView
+        } else {
+            NavigationStack {
+                contentView
             }
-            .background(DS.paper)
-            .scrollBounceBehavior(.basedOnSize)
-            .navigationDestination(isPresented: $showSignUp) {
-                SignUpView()
+        }
+    }
+
+    private var contentView: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                heroSection
+                formSection
+                errorSection
+                loginButton
+                forgotButton
+                divider
+                signUpButton
+                Spacer(minLength: 48)
             }
-            .alert("Reimposta password", isPresented: $showReset) {
-                TextField("Email", text: $resetEmail)
-                    .keyboardType(.emailAddress)
-                    .autocorrectionDisabled()
-                Button("Invia link") { Task { await sendReset() } }
-                Button("Annulla", role: .cancel) { }
-            } message: {
-                Text(resetSent
-                     ? "Email inviata! Controlla la tua casella."
-                     : "Inserisci la tua email e ti mandiamo un link per reimpostare la password.")
-            }
+        }
+        .background(DS.paper)
+        .scrollBounceBehavior(.basedOnSize)
+        .navigationDestination(isPresented: $showSignUp) {
+            SignUpView()
+        }
+        .alert("Reimposta password", isPresented: $showReset) {
+            TextField("Email", text: $resetEmail)
+                .keyboardType(.emailAddress)
+                .autocorrectionDisabled()
+            Button("Invia link") { Task { await sendReset() } }
+            Button("Annulla", role: .cancel) { }
+        } message: {
+            Text(resetSent
+                 ? "Email inviata! Controlla la tua casella."
+                 : "Inserisci la tua email e ti mandiamo un link per reimpostare la password.")
         }
     }
 
@@ -189,11 +199,11 @@ struct LoginView: View {
         resetSent = true
     }
 
-    /// Mappa i messaggi di errore Supabase in testo italiano leggibile.
+    /// Mappa i messaggi di errore Supabase in testo leggibile (C6: suggerimento social).
     private func authError(_ error: Error) -> String {
         let raw = error.localizedDescription.lowercased()
         if raw.contains("invalid login") || raw.contains("invalid credentials") || raw.contains("invalid email or password") {
-            return "Email o password non corretti."
+            return SocialAuthErrorMapper.localizedString(forKey: "auth_error_invalid_credentials_with_social_hint")
         }
         if raw.contains("email not confirmed") {
             return "Conferma la tua email prima di accedere."

@@ -393,7 +393,11 @@ private struct RootView: View {
                 // la sessione salvata nel Keychain (di solito < 0.5 s).
                 splashView
             } else if !auth.isLoggedIn {
-                LoginView()
+                if SocialLogin.isEnabledOnIOS {
+                    AuthWelcomeView()
+                } else {
+                    LoginView()
+                }
             } else {
                 // Face ID/Touch ID/passcode gate — applicato solo al contenuto
                 // autenticato: protegge i dati finanziari già caricati quando
@@ -493,6 +497,8 @@ private struct RootView: View {
         #if DEBUG
         if E2EUITestHarness.isRequested {
             E2EUITestHarness()
+        } else if ProcessInfo.processInfo.arguments.contains("-UITestAuthWelcome") {
+            AuthWelcomeView(lastMethodStore: Self.uiTestLastLoginMethodStore())
         } else {
             mainAppView.appLockGate()
         }
@@ -500,6 +506,25 @@ private struct RootView: View {
         mainAppView.appLockGate()
         #endif
     }
+
+    #if DEBUG
+    private static func uiTestLastLoginMethodStore() -> LastLoginMethodStore {
+        let store = LastLoginMethodStore(defaults: .standard)
+        let args = ProcessInfo.processInfo.arguments
+        let rawFromArgs: String? = {
+            if let idx = args.firstIndex(of: "-UITestLastLoginMethod"), idx + 1 < args.count {
+                return args[idx + 1]
+            }
+            return UserDefaults.standard.string(forKey: "UITestLastLoginMethod")
+        }()
+        if let raw = rawFromArgs, let method = LoginMethod(rawValue: raw) {
+            store.set(method)
+        } else {
+            store.clear()
+        }
+        return store
+    }
+    #endif
 
     // MARK: - Splash
 
