@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var showAddBudget        = false
     @State private var showAddGoal          = false
     @State private var showAddAccount       = false
+    @State private var showSettingsFromPaywall = false
     @State private var isSearchingTransactions = false
     /// Dettaglio credito / «Per persona» aperto nello stack di Home e di Movimenti (S-80j3).
     /// Un flag per scheda: lo scrive solo la vista che possiede lo stack, così cambiando scheda
@@ -100,6 +101,30 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showAdd)      { AddTransactionView() }
         .sheet(isPresented: $showTransfer) { AddTransferView() }
+        .sheet(isPresented: $showSettingsFromPaywall) { SettingsView() }
+        .sheet(item: Binding(
+            get: { EntitlementStore.shared.presentedPaywallContext },
+            set: { EntitlementStore.shared.presentedPaywallContext = $0 }
+        )) { ctx in
+            StorePaywallSheet(context: ctx, onOpenExport: { showSettingsFromPaywall = true })
+        }
+        .sheet(isPresented: Binding(
+            get: { EntitlementStore.shared.justUnlockedReason != nil },
+            set: { if !$0 { EntitlementStore.shared.consumeThankYou() } }
+        )) {
+            if let reason = EntitlementStore.shared.justUnlockedReason {
+                StoreThankYouSheet(reason: reason)
+                    .presentationDetents([.medium])
+                    .presentationCornerRadius(24)
+            }
+        }
+        .onChange(of: EntitlementStore.shared.access) { _, newAccess in
+            if newAccess == .expired, !EntitlementStore.shared.hasShownExpiredModal,
+               !MoneyTrackerApp.isUITesting {
+                EntitlementStore.shared.markExpiredModalShown()
+                EntitlementStore.shared.presentedPaywallContext = .expired
+            }
+        }
     }
 
     private static let tabItems: [FloatingTabBar.Item] = [

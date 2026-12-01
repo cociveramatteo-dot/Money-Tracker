@@ -110,6 +110,11 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.xxl) {
 
+                    if StoreConfig.isPaywallEnabled {
+                        StoreSettingsSection()
+                        ThinDivider()
+                    }
+
                     VStack(alignment: .leading, spacing: DS.Space.l) {
                         SectionLabel(text: "Lingua")
                         Text("La lingua dell'app segue le preferenze di sistema.")

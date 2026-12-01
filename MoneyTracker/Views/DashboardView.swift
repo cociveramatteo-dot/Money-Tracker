@@ -183,6 +183,7 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
+                    StoreHomeBannerView()
                     saldoHeroSection(appliedCredits: forecast.appliedCredits)
                     contiSection(plannedByAccount: projection.plannedByAccount)
                     fisseDelMeseSection(splitIndex: splitIndex)
