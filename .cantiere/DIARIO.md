@@ -353,3 +353,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-01 18:04 | capocantiere (Claude Code · Sonnet) | S-95 sentiero del sito | fatto da me su richiesta di Matteo, Lighthouse 100, unito su main | pubblicazione Matteo + guardiano sul sito vero |
 | 2026-12-01 18:12 | capocantiere (Claude Code · Sonnet) | S-95 sentiero, versione PC | su PC niente pannello scuro: sfondo della card, centrato, colori chiari dell'app (#1F7A4D/#B45309); telefono invariato; Lighthouse 100 | pubblicazione Matteo |
 | 2026-12-01 18:18 | capocantiere (Claude Code · Sonnet) | S-95 sentiero PC | pannello nero anche su PC, centrato, largo quanto la card; Lighthouse desktop 100 | pubblicazione Matteo |
+| 2026-12-01 18:20 | capocantiere (Claude Code · Sonnet) | S-94 + S-95 sito | pubblicati, ok di Matteo, chiusi | guardiano sul sito vero alla prossima notte (dopo il push del checkpoint) |
