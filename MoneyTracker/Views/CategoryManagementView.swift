@@ -72,7 +72,7 @@ struct CategoryManagementView: View {
                                         }
                                         Divider()
                                         Button(role: .destructive) {
-                                            categoryToDelete = cat
+                                            FullAccessGate.run { categoryToDelete = cat }
                                         } label: {
                                             Label("Elimina", systemImage: "trash")
                                         }
@@ -93,7 +93,7 @@ struct CategoryManagementView: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showAdd = true } label: {
+                    Button { FullAccessGate.run { showAdd = true } } label: {
                         Image(systemName: "plus").foregroundStyle(DS.ink)
                     }
                     .accessibilityIdentifier("btn_addCategory")

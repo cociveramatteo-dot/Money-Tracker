@@ -192,7 +192,7 @@ struct PianificaView: View {
                 title: "Nessun budget",
                 subtitle: "Imposta un limite mensile per categoria o conto.",
                 cta: "Aggiungi budget",
-                ctaAction: { showAddBudget = true }
+                ctaAction: { FullAccessGate.run { showAddBudget = true } }
             )
             .padding(.top, DS.Space.xl)
         } else {
@@ -202,8 +202,10 @@ struct PianificaView: View {
                         .accessibilityIdentifier("budgetRow_\(budget.id.uuidString)")
                         .contextMenu {
                             Button(role: .destructive) {
-                                context.delete(budget)
-                                context.safeSave()
+                                FullAccessGate.run {
+                                    context.delete(budget)
+                                    context.safeSave()
+                                }
                             } label: {
                                 Label("Elimina", systemImage: "trash")
                             }
@@ -250,25 +252,27 @@ struct PianificaView: View {
                 title: "Nessun obiettivo",
                 subtitle: "Imposta un obiettivo di risparmio e tieni traccia dei tuoi progressi.",
                 cta: "Aggiungi obiettivo",
-                ctaAction: { showAddGoal = true }
+                ctaAction: { FullAccessGate.run { showAddGoal = true } }
             )
             .padding(.top, DS.Space.xl)
         } else {
             VStack(spacing: 8) {
                 ForEach(Array(goals.enumerated()), id: \.element.id) { _, goal in
-                    PlanningGoalCard(goal: goal, addProgress: { editingGoal = goal })
+                    PlanningGoalCard(goal: goal, addProgress: { FullAccessGate.run { editingGoal = goal } })
                         .contentShape(Rectangle())
-                        .onTapGesture { editingGoal = goal }
+                        .onTapGesture { FullAccessGate.run { editingGoal = goal } }
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("goalRow_\(goal.id.uuidString)")
                         .contextMenu {
-                            Button { editingGoal = goal } label: {
+                            Button { FullAccessGate.run { editingGoal = goal } } label: {
                                 Label("Modifica", systemImage: "pencil")
                             }
                             .accessibilityIdentifier("btn_editGoal")
                             Button(role: .destructive) {
-                                context.delete(goal)
-                                context.safeSave()
+                                FullAccessGate.run {
+                                    context.delete(goal)
+                                    context.safeSave()
+                                }
                             } label: {
                                 Label("Elimina", systemImage: "trash")
                             }

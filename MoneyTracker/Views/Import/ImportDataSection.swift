@@ -56,7 +56,7 @@ private struct ImportDataSectionContent: View {
                 .scaledFont(size: 13)
                 .foregroundStyle(DS.smoke)
 
-            Button(action: openPicker) {
+            Button(action: { FullAccessGate.run { openPicker() } }) {
                 HStack(spacing: DS.Space.s) {
                     Image(systemName: "square.and.arrow.down")
                         .scaledFont(size: 15)

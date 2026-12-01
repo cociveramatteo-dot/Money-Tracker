@@ -535,21 +535,23 @@ struct DashboardView: View {
                                     if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                                         selectedSplitId = splitId
                                     } else {
-                                        editingTransaction = t
+                                        FullAccessGate.run { editingTransaction = t }
                                     }
                                 }
                                 .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
                                     Button(role: needsConfirm ? nil : .destructive) {
                                         haptic(.medium)
-                                        SplitDeletion.requestOrDeleteTransaction(
-                                            t,
-                                            splits: splits,
-                                            payments: splitPayments,
-                                            transactions: transactions,
-                                            currencyCode: currencyCode,
-                                            context: context,
-                                            pendingConfirmation: $pendingSplitDeletion
-                                        )
+                                        FullAccessGate.run {
+                                            SplitDeletion.requestOrDeleteTransaction(
+                                                t,
+                                                splits: splits,
+                                                payments: splitPayments,
+                                                transactions: transactions,
+                                                currencyCode: currencyCode,
+                                                context: context,
+                                                pendingConfirmation: $pendingSplitDeletion
+                                            )
+                                        }
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
@@ -558,7 +560,7 @@ struct DashboardView: View {
                                 .contextMenu {
                                     Button {
                                         haptic(.soft)
-                                        editingTransaction = t
+                                        FullAccessGate.run { editingTransaction = t }
                                     } label: {
                                         Label("Modifica", systemImage: "pencil")
                                     }

@@ -507,7 +507,7 @@ struct TransactionsView: View {
             transaction: t,
             formattedAmount: money(t.amount),
             compact: true,
-            onEdit: { editing = t },
+            onEdit: { FullAccessGate.run { editing = t } },
             onConfirm: {
                 haptic(.soft)
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
@@ -523,8 +523,10 @@ struct TransactionsView: View {
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button {
                 haptic(.soft)
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                    toggleTransferOrFixed(t)
+                FullAccessGate.run {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                        toggleTransferOrFixed(t)
+                    }
                 }
             } label: {
                 Label("Conferma", systemImage: "checkmark.circle.fill")
@@ -534,7 +536,9 @@ struct TransactionsView: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
             Button(role: needsConfirm ? nil : .destructive) {
                 haptic(.medium)
-                deleteTransactionOrPair(t)
+                FullAccessGate.run {
+                    deleteTransactionOrPair(t)
+                }
             } label: {
                 Label("Elimina", systemImage: "trash")
             }
@@ -693,7 +697,7 @@ struct TransactionsView: View {
                         } else if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                             selectedSplitId = splitId
                         } else {
-                            editing = t
+                            FullAccessGate.run { editing = t }
                         }
                     }
             }
@@ -703,7 +707,7 @@ struct TransactionsView: View {
             if !t.isTransfer && RecurrenceSelection.resolve(t, rules: rules) == nil {
                 Button {
                     haptic(.soft)
-                    editing = t
+                    FullAccessGate.run { editing = t }
                 } label: {
                     Label("Modifica", systemImage: "pencil")
                 }
@@ -751,8 +755,10 @@ struct TransactionsView: View {
                 if t.isFixed || !t.isDone || AddTransactionView.isFutureDate(t.date) {
                     Button {
                         haptic(.soft)
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                            toggleTransferOrFixed(t)
+                        FullAccessGate.run {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                                toggleTransferOrFixed(t)
+                            }
                         }
                     } label: {
                         Label(
@@ -765,7 +771,7 @@ struct TransactionsView: View {
                 if splitIndex.canMarkForReimbursement(t) {
                     Button {
                         haptic(.soft)
-                        markingTransaction = t
+                        FullAccessGate.run { markingTransaction = t }
                     } label: {
                         Label("Segna come da rimborsare", systemImage: "person.2.fill")
                     }
@@ -777,10 +783,12 @@ struct TransactionsView: View {
                 // A destructive swipe removes the row optimistically, even if the user cancels the dialog/editor.
                 Button(role: needsConfirm ? nil : .destructive) {
                     haptic(.medium)
-                    if t.isTransfer && !t.transferGroupId.isEmpty {
-                        transferToDelete = t
-                    } else {
-                        deleteTransactionOrPair(t)
+                    FullAccessGate.run {
+                        if t.isTransfer && !t.transferGroupId.isEmpty {
+                            transferToDelete = t
+                        } else {
+                            deleteTransactionOrPair(t)
+                        }
                     }
                 } label: {
                     Label("Elimina", systemImage: "trash")

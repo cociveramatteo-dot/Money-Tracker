@@ -124,11 +124,11 @@ struct ContentView: View {
     private var fabButton: some View {
         if selectedTab <= 1 {
             Menu {
-                Button { showAdd = true } label: {
+                Button { FullAccessGate.run { showAdd = true } } label: {
                     Label("Spesa / Entrata", systemImage: "plus.circle")
                 }
                 .accessibilityIdentifier("fabMenu_addTransaction")
-                Button { showTransfer = true } label: {
+                Button { FullAccessGate.run { showTransfer = true } } label: {
                     Label("Trasferimento tra conti", systemImage: "arrow.left.arrow.right")
                 }
                 .accessibilityIdentifier("fabMenu_addTransfer")
@@ -145,12 +145,14 @@ struct ContentView: View {
         } else if selectedTab != 2 {
             Button {
                 haptic(.medium)
-                switch selectedTab {
-                case 3:
-                    if planningSegment == 0 { showAddBudget = true }
-                    else                    { showAddGoal   = true }
-                case 4: showAddAccount = true
-                default: break
+                FullAccessGate.run {
+                    switch selectedTab {
+                    case 3:
+                        if planningSegment == 0 { showAddBudget = true }
+                        else                    { showAddGoal   = true }
+                    case 4: showAddAccount = true
+                    default: break
+                    }
                 }
             } label: {
                 fabCircle

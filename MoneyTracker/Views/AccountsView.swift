@@ -122,7 +122,7 @@ struct AccountsView: View {
                         title: "Nessun conto",
                         subtitle: "Aggiungi un conto per iniziare a tracciare le tue finanze.",
                         cta: "Aggiungi conto",
-                        ctaAction: { showAdd = true }
+                        ctaAction: { FullAccessGate.run { showAdd = true } }
                     )
                     .listRowBackground(DS.paper)
                     .listRowSeparator(.hidden)
@@ -149,11 +149,11 @@ struct AccountsView: View {
                                 )
                                     .contentShape(Rectangle())
                                     .accessibilityIdentifier("accountRow_\(acc.name)")
-                                    .onTapGesture { editing = acc }
+                                    .onTapGesture { FullAccessGate.run { editing = acc } }
                                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                         Button(role: .destructive) {
                                             haptic(.medium)
-                                            accountToDelete = acc
+                                            FullAccessGate.run { accountToDelete = acc }
                                         } label: {
                                             Label("Elimina", systemImage: "trash")
                                         }
@@ -162,13 +162,15 @@ struct AccountsView: View {
                                     .contextMenu {
                                         Button {
                                             haptic(.soft)
-                                            editing = acc
+                                            FullAccessGate.run { editing = acc }
                                         } label: {
                                             Label("Modifica", systemImage: "pencil")
                                         }.accessibilityIdentifier("account_edit")
                                         Button {
-                                            acc.isExcludedFromTotal.toggle()
-                                            context.safeSave()
+                                            FullAccessGate.run {
+                                                acc.isExcludedFromTotal.toggle()
+                                                context.safeSave()
+                                            }
                                         } label: {
                                             Label(
                                                 acc.isExcludedFromTotal
@@ -179,8 +181,10 @@ struct AccountsView: View {
                                             )
                                         }.accessibilityIdentifier("account_exclude")
                                         Button {
-                                            acc.isArchived = true
-                                            context.safeSave()
+                                            FullAccessGate.run {
+                                                acc.isArchived = true
+                                                context.safeSave()
+                                            }
                                         } label: {
                                             Label("Archivia", systemImage: "archivebox")
                                         }.accessibilityIdentifier("account_archive")
