@@ -901,4 +901,55 @@
     <string name="auth_apple_manual_revoke_title" formatted="false">Appleとの連携を解除</string>
     <string name="auth_apple_manual_revoke_body" formatted="false">Bucktrailアカウントを削除しました。Appleとの連携解除を完了するには、Apple Accountの設定からBucktrailを削除してください（support.apple.com/102571）。</string>
     <string name="auth_apple_manual_revoke_open" formatted="false">Appleの手順を開く</string>
+    <!-- S-92 Store / Trial / Paywall -->
+    <string name="store_p1_title">Bucktrailを7日間無料で試す</string>
+    <string name="store_p3_title">無料トライアルが終了しました</string>
+    <string name="store_p3_body">データは安全に保護されており、いつでも閲覧・エクスポートできます。追加や編集にはフル版の購入が必要です。</string>
+    <string name="store_value_1">口座・予算・目標・割り勘を1つのアプリで管理。</string>
+    <string name="store_value_2">買い切り一度きり、サブスクリプションなし。</string>
+    <string name="store_value_3">データは常にあなたのもの、いつでもエクスポート可能。</string>
+    <string name="store_p1_price_line">7日間無料。その後は買い切り %1$s のみ、定期課金なし。</string>
+    <string name="store_p3_price_line">買い切り %1$s、サブスクリプションなし。</string>
+    <string name="store_after_trial_disclosure">7日後もデータの閲覧とエクスポートは常に可能です。追加・編集には購入が必要です。</string>
+    <string name="store_price_unavailable">価格を取得できません。再試行してください。</string>
+    <string name="store_start_trial_cta">7日間無料で始める</string>
+    <string name="store_buy_now_cta">今すぐ購入 · %1$s</string>
+    <string name="store_buy_now_a11y">今すぐ購入、%1$s、買い切り</string>
+    <string name="store_export_my_data">データをエクスポート</string>
+    <string name="store_restore_cta">購入を復元</string>
+    <string name="store_try_demo_cta">デモを見る</string>
+    <string name="store_not_now">今はしない</string>
+    <string name="store_pending_message">リクエストを送信しました。承認されると自動的にロックが解除されます。</string>
+    <string name="store_pending_short">承認待ちの購入リクエスト</string>
+    <string name="store_banner_readonly">閲覧のみ</string>
+    <string name="store_banner_unlock">解除</string>
+    <string name="store_banner_not_started">7日間無料トライアル</string>
+    <string name="store_banner_start">開始</string>
+    <string name="store_banner_buy">購入</string>
+    <string name="store_dismiss_banner">閉じる</string>
+    <string name="store_trial_last_day">トライアル最終日</string>
+    <string name="store_trial_less_than_day">トライアル：残り1日未満</string>
+    <string name="store_trial_days_remaining">トライアル：残り%1$d日</string>
+    <string name="store_p5_title">ありがとうございます！Bucktrailは永久にあなたのものです。</string>
+    <string name="store_p5_subtitle">サブスクリプションなしですべての機能が利用できます。</string>
+    <string name="store_p5_subtitle_other_platform_android">iPhoneでの購入がこの端末でも有効です。</string>
+    <string name="store_p5_cta">続ける</string>
+    <string name="store_settings_section">Bucktrail フル版</string>
+    <string name="store_settings_status_label">状態</string>
+    <string name="store_settings_unlock_cta">Bucktrail フル版を解除</string>
+    <string name="store_manage_google_play">Google Playで管理</string>
+    <string name="store_status_loading">確認中…</string>
+    <string name="store_status_demo">デモモード</string>
+    <string name="store_status_purchased">購入済み</string>
+    <string name="store_status_other_platform_android">iPhoneで購入済み</string>
+    <string name="store_status_not_started">トライアル未開始</string>
+    <string name="store_status_expired">トライアル終了（閲覧のみ）</string>
+    <string name="store_restore_success">購入を復元しました。</string>
+    <string name="store_restore_not_found_android">このGoogleアカウントで購入が見つかりません。iPhoneで購入した場合は同じBucktrailアカウントでログインしてください。</string>
+    <string name="store_restore_failed">現在購入を復元できません。後でお試しください。</string>
+    <string name="store_error_offline">購入にはインターネット接続が必要です。データは端末に残ります。</string>
+    <string name="store_error_unverified">購入を確認できませんでした。再試行または復元をお試しください。</string>
+    <string name="store_error_generic">購入に失敗しました。しばらくして再試行してください。</string>
+    <string name="store_not_configured">このビルドではGoogle Play購入がまだ設定されていません。</string>
+    <string name="store_delete_account_purchase_note">購入履歴はGoogleアカウントに保持されます。</string>
 </resources>

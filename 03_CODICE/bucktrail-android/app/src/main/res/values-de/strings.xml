@@ -916,4 +916,55 @@
     <string name="auth_apple_manual_revoke_title" formatted="false">Bucktrail von Apple trennen</string>
     <string name="auth_apple_manual_revoke_body" formatted="false">Dein Bucktrail-Konto wurde gelöscht. Um die Verbindung zu Apple vollständig zu entfernen, lösche Bucktrail in deinen Apple-Account-Einstellungen (support.apple.com/102571).</string>
     <string name="auth_apple_manual_revoke_open" formatted="false">Apple-Anleitung öffnen</string>
+    <!-- S-92 Store / Trial / Paywall -->
+    <string name="store_p1_title">Bucktrail 7 Tage kostenlos testen</string>
+    <string name="store_p3_title">Die Testphase ist beendet</string>
+    <string name="store_p3_body">Deine Daten sind sicher: Du kannst sie jederzeit ansehen und exportieren. Schalte die Vollversion frei, um Einträge zu bearbeiten.</string>
+    <string name="store_value_1">Konten, Budgets, Ziele und geteilte Ausgaben in einer App.</string>
+    <string name="store_value_2">Einmal zahlen, kein Abo.</string>
+    <string name="store_value_3">Deine Daten bleiben deine und jederzeit exportierbar.</string>
+    <string name="store_p1_price_line">7 Tage kostenlos. Danach einmalig %1$s, kein Abo.</string>
+    <string name="store_p3_price_line">Einmalig %1$s, kein Abo.</string>
+    <string name="store_after_trial_disclosure">Nach 7 Tagen kannst du deine Daten immer ansehen und exportieren; zum Bearbeiten ist der Kauf nötig.</string>
+    <string name="store_price_unavailable">Preis nicht verfügbar, bitte erneut versuchen.</string>
+    <string name="store_start_trial_cta">7 Tage kostenlos starten</string>
+    <string name="store_buy_now_cta">Jetzt kaufen · %1$s</string>
+    <string name="store_buy_now_a11y">Jetzt kaufen, %1$s, Einmalkauf</string>
+    <string name="store_export_my_data">Meine Daten exportieren</string>
+    <string name="store_restore_cta">Käufe wiederherstellen</string>
+    <string name="store_try_demo_cta">Demo ansehen</string>
+    <string name="store_not_now">Nicht jetzt</string>
+    <string name="store_pending_message">Anfrage gesendet. Nach der Genehmigung wird Bucktrail automatisch freigeschaltet.</string>
+    <string name="store_pending_short">Anfrage gesendet · wartet auf Freigabe</string>
+    <string name="store_banner_readonly">Nur-Lesen-Modus</string>
+    <string name="store_banner_unlock">Freischalten</string>
+    <string name="store_banner_not_started">7 Tage kostenlos testen</string>
+    <string name="store_banner_start">Starten</string>
+    <string name="store_banner_buy">Kaufen</string>
+    <string name="store_dismiss_banner">Hinweis schließen</string>
+    <string name="store_trial_last_day">Letzter Testtag</string>
+    <string name="store_trial_less_than_day">Testphase: weniger als 1 Tag übrig</string>
+    <string name="store_trial_days_remaining">Testphase: noch %1$d Tage</string>
+    <string name="store_p5_title">Danke! Bucktrail gehört dir für immer.</string>
+    <string name="store_p5_subtitle">Alle Funktionen sind ohne Abo aktiv.</string>
+    <string name="store_p5_subtitle_other_platform_android">Dein iPhone-Kauf ist auch auf diesem Gerät aktiv.</string>
+    <string name="store_p5_cta">Weiter</string>
+    <string name="store_settings_section">Bucktrail Vollversion</string>
+    <string name="store_settings_status_label">Status</string>
+    <string name="store_settings_unlock_cta">Vollversion freischalten</string>
+    <string name="store_manage_google_play">Auf Google Play verwalten</string>
+    <string name="store_status_loading">Wird geprüft…</string>
+    <string name="store_status_demo">Demomodus</string>
+    <string name="store_status_purchased">Gekauft</string>
+    <string name="store_status_other_platform_android">Auf dem iPhone gekauft</string>
+    <string name="store_status_not_started">Testphase nicht gestartet</string>
+    <string name="store_status_expired">Testphase abgelaufen (Nur-Lesen)</string>
+    <string name="store_restore_success">Kauf wiederhergestellt.</string>
+    <string name="store_restore_not_found_android">Kein Kauf für dieses Google-Konto gefunden. Auf dem iPhone gekauft? Melde dich mit demselben Bucktrail-Konto an.</string>
+    <string name="store_restore_failed">Käufe konnten nicht wiederhergestellt werden. Später erneut versuchen.</string>
+    <string name="store_error_offline">Für den Kauf ist eine Internetverbindung nötig. Deine Daten bleiben hier.</string>
+    <string name="store_error_unverified">Kauf nicht bestätigt. Bitte erneut versuchen oder wiederherstellen.</string>
+    <string name="store_error_generic">Kauf fehlgeschlagen. Bitte gleich noch einmal versuchen.</string>
+    <string name="store_not_configured">Google Play-Käufe sind in diesem Build noch nicht konfiguriert.</string>
+    <string name="store_delete_account_purchase_note">Dein Kauf bleibt auf deinem Google-Konto gültig.</string>
 </resources>

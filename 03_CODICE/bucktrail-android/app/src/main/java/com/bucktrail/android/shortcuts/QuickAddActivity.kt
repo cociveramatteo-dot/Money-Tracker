@@ -56,6 +56,17 @@ import kotlinx.coroutines.launch
 class QuickAddActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val app = applicationContext as BucktrailApplication
+        if (!app.fullAccessGate.canWrite) {
+            app.fullAccessGate.openPaywall(com.bucktrail.android.store.PaywallContext.WRITE_ATTEMPT)
+            val main = android.content.Intent(this, com.bucktrail.android.MainActivity::class.java).apply {
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra("open_paywall", true)
+            }
+            startActivity(main)
+            finish()
+            return
+        }
         val link = QuickAdd.parseLink(intent?.dataString) as? QuickAdd.Link.Add
         val kind = link?.kind ?: if (intent?.getStringExtra("kind") == "income") QuickAdd.Kind.Income else QuickAdd.Kind.Expense
         setContent { BucktrailTheme { QuickAddCard(kind, link) { finish() } } }

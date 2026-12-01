@@ -916,4 +916,55 @@
     <string name="auth_apple_manual_revoke_title" formatted="false">Disconnect Bucktrail from Apple</string>
     <string name="auth_apple_manual_revoke_body" formatted="false">Your Bucktrail account has been deleted. To finish disconnecting Apple, remove Bucktrail from your Apple Account settings (support.apple.com/102571).</string>
     <string name="auth_apple_manual_revoke_open" formatted="false">Open Apple instructions</string>
+    <!-- S-92 Store / Trial / Paywall -->
+    <string name="store_p1_title">Try Bucktrail free for 7 days</string>
+    <string name="store_p3_title">Your free trial has ended</string>
+    <string name="store_p3_body">Your data is safe: you can view and export it anytime. Unlock Bucktrail Full to add or edit entries.</string>
+    <string name="store_value_1">Accounts, budgets, goals and split expenses in one app.</string>
+    <string name="store_value_2">Pay once, no subscription ever.</string>
+    <string name="store_value_3">Your data stays yours and always exportable.</string>
+    <string name="store_p1_price_line">7 days free. Then %1$s once, no subscription.</string>
+    <string name="store_p3_price_line">%1$s once, no subscription.</string>
+    <string name="store_after_trial_disclosure">After 7 days you can always view and export your data; adding or editing requires the one-time purchase.</string>
+    <string name="store_price_unavailable">Price unavailable, please try again.</string>
+    <string name="store_start_trial_cta">Start 7 days free</string>
+    <string name="store_buy_now_cta">Buy now · %1$s</string>
+    <string name="store_buy_now_a11y">Buy now, %1$s, one-time purchase</string>
+    <string name="store_export_my_data">Export my data</string>
+    <string name="store_restore_cta">Restore purchases</string>
+    <string name="store_try_demo_cta">Explore demo</string>
+    <string name="store_not_now">Not now</string>
+    <string name="store_pending_message">Request sent. Once approved, Bucktrail will unlock automatically.</string>
+    <string name="store_pending_short">Request sent · awaiting approval</string>
+    <string name="store_banner_readonly">Read-only mode</string>
+    <string name="store_banner_unlock">Unlock</string>
+    <string name="store_banner_not_started">7-day free trial</string>
+    <string name="store_banner_start">Start</string>
+    <string name="store_banner_buy">Buy</string>
+    <string name="store_dismiss_banner">Dismiss notice</string>
+    <string name="store_trial_last_day">Last day of trial</string>
+    <string name="store_trial_less_than_day">Trial: less than a day left</string>
+    <string name="store_trial_days_remaining">Trial: %1$d days left</string>
+    <string name="store_p5_title">Thank you! Bucktrail is yours forever.</string>
+    <string name="store_p5_subtitle">All features are unlocked with no subscription.</string>
+    <string name="store_p5_subtitle_other_platform_android">Your iPhone purchase is active on this device too.</string>
+    <string name="store_p5_cta">Continue</string>
+    <string name="store_settings_section">Bucktrail Full</string>
+    <string name="store_settings_status_label">Status</string>
+    <string name="store_settings_unlock_cta">Unlock Bucktrail Full</string>
+    <string name="store_manage_google_play">Manage on Google Play</string>
+    <string name="store_status_loading">Checking…</string>
+    <string name="store_status_demo">Demo mode</string>
+    <string name="store_status_purchased">Purchased</string>
+    <string name="store_status_other_platform_android">Purchased on iPhone</string>
+    <string name="store_status_not_started">Trial not started</string>
+    <string name="store_status_expired">Trial ended (read-only)</string>
+    <string name="store_restore_success">Purchase restored.</string>
+    <string name="store_restore_not_found_android">No purchase found for this Google account. Bought on iPhone? Sign in with the same Bucktrail account.</string>
+    <string name="store_restore_failed">Could not restore purchases right now. Try again later.</string>
+    <string name="store_error_offline">An internet connection is needed to purchase. Your data stays safe here.</string>
+    <string name="store_error_unverified">Purchase could not be verified. Try again or use Restore purchases.</string>
+    <string name="store_error_generic">Purchase failed. Please try again shortly.</string>
+    <string name="store_not_configured">Google Play purchases are not configured on this build yet.</string>
+    <string name="store_delete_account_purchase_note">Your purchase remains valid on your Google account.</string>
 </resources>

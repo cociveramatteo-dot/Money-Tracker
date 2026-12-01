@@ -901,4 +901,55 @@
     <string name="auth_apple_manual_revoke_title" formatted="false">取消与 Apple 的关联</string>
     <string name="auth_apple_manual_revoke_body" formatted="false">你的 Bucktrail 账户已删除。若要彻底解除与 Apple 的关联，请在 Apple 账户设置中移除 Bucktrail（support.apple.com/102571）。</string>
     <string name="auth_apple_manual_revoke_open" formatted="false">打开 Apple 说明</string>
+    <!-- S-92 Store / Trial / Paywall -->
+    <string name="store_p1_title">免费试用 Bucktrail 7 天</string>
+    <string name="store_p3_title">免费试用已结束</string>
+    <string name="store_p3_body">您的数据安全无忧，随时可查看和导出。解锁 Bucktrail 完整版以继续添加或编辑记录。</string>
+    <string name="store_value_1">账户、预算、目标与分账尽在一个应用。</string>
+    <string name="store_value_2">一次性买断，绝无订阅。</string>
+    <string name="store_value_3">数据始终归您所有，随时可导出。</string>
+    <string name="store_p1_price_line">免费试用 7 天，之后一次性 %1$s，无订阅。</string>
+    <string name="store_p3_price_line">一次性 %1$s，无订阅。</string>
+    <string name="store_after_trial_disclosure">7 天后您仍可随时查看和导出数据；添加或编辑需要一次性购买。</string>
+    <string name="store_price_unavailable">价格暂不可用，请重试。</string>
+    <string name="store_start_trial_cta">开始 7 天免费试用</string>
+    <string name="store_buy_now_cta">立即购买 · %1$s</string>
+    <string name="store_buy_now_a11y">立即购买，%1$s，一次性买断</string>
+    <string name="store_export_my_data">导出我的数据</string>
+    <string name="store_restore_cta">恢复购买</string>
+    <string name="store_try_demo_cta">体验演示</string>
+    <string name="store_not_now">暂不</string>
+    <string name="store_pending_message">请求已发送。批准后 Bucktrail 将自动解锁。</string>
+    <string name="store_pending_short">已发送请求 · 等待批准</string>
+    <string name="store_banner_readonly">只读模式</string>
+    <string name="store_banner_unlock">解锁</string>
+    <string name="store_banner_not_started">7 天免费试用</string>
+    <string name="store_banner_start">开始</string>
+    <string name="store_banner_buy">购买</string>
+    <string name="store_dismiss_banner">关闭提示</string>
+    <string name="store_trial_last_day">试用最后一天</string>
+    <string name="store_trial_less_than_day">试用：剩余不足 1 天</string>
+    <string name="store_trial_days_remaining">试用：剩余 %1$d 天</string>
+    <string name="store_p5_title">感谢支持！Bucktrail 永久属于您。</string>
+    <string name="store_p5_subtitle">所有功能已永久解锁，无需订阅。</string>
+    <string name="store_p5_subtitle_other_platform_android">您在 iPhone 上的购买也已在此设备生效。</string>
+    <string name="store_p5_cta">继续</string>
+    <string name="store_settings_section">Bucktrail 完整版</string>
+    <string name="store_settings_status_label">状态</string>
+    <string name="store_settings_unlock_cta">解锁 Bucktrail 完整版</string>
+    <string name="store_manage_google_play">在 Google Play 中管理</string>
+    <string name="store_status_loading">检查中…</string>
+    <string name="store_status_demo">演示模式</string>
+    <string name="store_status_purchased">已购买</string>
+    <string name="store_status_other_platform_android">已在 iPhone 购买</string>
+    <string name="store_status_not_started">试用未开始</string>
+    <string name="store_status_expired">试用已结束（只读）</string>
+    <string name="store_restore_success">已恢复购买。</string>
+    <string name="store_restore_not_found_android">未在此 Google 账号中找到购买记录。如在 iPhone 上购买，请使用同一 Bucktrail 账号登录。</string>
+    <string name="store_restore_failed">暂时无法恢复购买，请稍后重试。</string>
+    <string name="store_error_offline">购买需要网络连接，您的数据会安全留在本地。</string>
+    <string name="store_error_unverified">无法验证购买，请重试或点击恢复购买。</string>
+    <string name="store_error_generic">购买未成功，请稍后再试。</string>
+    <string name="store_not_configured">此版本尚未配置 Google Play 应用内购买。</string>
+    <string name="store_delete_account_purchase_note">您的购买记录仍保留在您的 Google 账号中。</string>
 </resources>

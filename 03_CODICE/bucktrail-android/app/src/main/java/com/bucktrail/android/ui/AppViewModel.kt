@@ -87,6 +87,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Account e sync (B9) ----
     val syncConfigured: Boolean get() = application.syncConfigured
+    val entitlements get() = application.entitlements
+    val fullAccessGate get() = application.fullAccessGate
     private val auth get() = application.auth
     private val sync get() = application.syncService
     internal val protectionSync get() = if (com.bucktrail.android.BuildConfig.E2E_ENABLED) sync else null
@@ -128,6 +130,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         finally {
             runCatching { application.auditLog.clearAll() }
             runCatching { application.socialAuth.onSignOut() }
+            runCatching { entitlements.clearServerGrantCache() }
         }
     }
 
@@ -163,7 +166,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Salva il movimento (false = errore: il form resta aperto). Nuovo + `frequency`: crea la serie (regola + prima copia + copie del mese).
      * Modifica di una copia di serie: riallinea l'intera serie (`edit(all)`), il «fatto» resta locale alla copia (§3.4).
      */
-    suspend fun saveTransaction(transaction: TransactionEntity, frequency: String = "", isNew: Boolean = true): Boolean = runCatching {
+    suspend fun saveTransaction(transaction: TransactionEntity, frequency: String = "", isNew: Boolean = true): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        return runCatching {
         val ledger = data.value.ledger
         val dao = repository.dao
         val now = Instant.now()
@@ -196,6 +201,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }.isSuccess.also { if (it) afterTransactionSaved(transaction) }
+    }
 
     /** Salva movimento + eventuale creazione/modifica/rimozione split in un'unica transazione Room (§6.1). */
     suspend fun saveTransactionWithSplit(
@@ -204,6 +210,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         splitAction: SplitSaveAction = SplitSaveAction.None,
         isNew: Boolean = true,
     ): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
         if (splitAction is SplitSaveAction.None) {
             return saveTransaction(transaction, frequency, isNew)
         }
@@ -241,20 +248,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** «Segna come da rimborsare» (§6.2): salva solo il nuovo `SplitEntity` senza modificare la spesa. */
-    suspend fun saveSplitOnly(split: SplitEntity): Boolean =
-        runCatching { repository.dao.upsert(split) }.isSuccess.also { if (it) refreshSplitReminders() }
+    suspend fun saveSplitOnly(split: SplitEntity): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        return runCatching { repository.dao.upsert(split) }.isSuccess.also { if (it) refreshSplitReminders() }
+    }
 
     /** Foglio «Registra incasso» (§6.5): salva movimento entrata (se money) + `SplitPaymentEntity` atomicamente. */
-    suspend fun saveReimbursementPayment(reimbursementTx: TransactionEntity?, payment: SplitPaymentEntity): Boolean =
-        runCatching { repository.dao.saveReimbursementPayment(reimbursementTx, payment) }.isSuccess.also { ok ->
+    suspend fun saveReimbursementPayment(reimbursementTx: TransactionEntity?, payment: SplitPaymentEntity): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        return runCatching { repository.dao.saveReimbursementPayment(reimbursementTx, payment) }.isSuccess.also { ok ->
             if (ok) {
                 reimbursementTx?.let { afterTransactionSaved(it) }
                 refreshSplitReminders()
             }
         }
+    }
 
     /** A13: crea un conto Contanti con saldo iniziale 0 e lo aggiunge alla Home. */
     suspend fun createCashAccount(): AccountEntity? {
+        if (!fullAccessGate.allowWriteOrPrompt()) return null
         val account = AccountEntity(
             name = res.getString(R.string.contanti),
             type = AccountType.Cash.raw,
@@ -265,6 +277,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setParticipantSettled(split: SplitEntity, participantId: UUID, settled: Boolean) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         val list = SplitParticipantCodec.decode(split.participantsJson) ?: return@launch
         val now = if (settled) Instant.now() else null
         val updated = list.map { if (it.id == participantId) it.copy(settledAt = now) else it }
@@ -273,6 +286,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun settleAllRemaining(split: SplitEntity, result: SplitResult) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         val list = SplitParticipantCodec.decode(split.participantsJson) ?: return@launch
         val remainingIds = result.participants.filter { it.remaining.signum() > 0 }.map { it.id }.toSet()
         val now = Instant.now()
@@ -282,6 +296,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun reopenAllManualSettled(split: SplitEntity) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         val list = SplitParticipantCodec.decode(split.participantsJson) ?: return@launch
         val updated = list.map { if (it.settledAt != null) it.copy(settledAt = null) else it }
         repository.dao.upsert(split.copy(participantsJson = SplitParticipantCodec.encode(updated)))
@@ -289,11 +304,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setSplitArchived(split: SplitEntity, archived: Boolean) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         repository.dao.upsert(split.copy(archivedAt = if (archived) System.currentTimeMillis() else null))
         refreshSplitReminders()
     }
 
     fun deleteSplitPayment(payment: SplitPaymentEntity) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         val ledger = data.value.ledger
         val snap = payment.toSnapshot() ?: return@launch
         val existingTxIds = ledger.transactions.mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }.toSet()
@@ -310,6 +327,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteDuplicateSplits(expenseId: UUID, keepingSplitId: UUID) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         val ledger = data.value.ledger
         val (delPay, delSplits) = SplitDeletion.planDeleteDuplicateSplits(
             expenseId = expenseId,
@@ -328,6 +346,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Scollega un rimborso dal suo split (caso 16): elimina i `SplitPaymentEntity` collegati, l'entrata resta normale. */
     suspend fun unlinkReimbursement(transaction: TransactionEntity) {
+        if (!fullAccessGate.allowWriteOrPrompt()) return
         val matching = data.value.ledger.splitPayments.filter {
             it.transactionId.equals(transaction.id, ignoreCase = true)
         }
@@ -364,6 +383,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         linkedReimbursementTxIds: List<UUID>,
         choice: SplitDeletion.ExpenseDeletionChoice,
     ) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         val delTx = buildList {
             add(expenseId.toString())
             if (choice == SplitDeletion.ExpenseDeletionChoice.DELETE_REIMBURSEMENTS) {
@@ -379,6 +399,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteReimbursementTransaction(transactionId: UUID, paymentIds: List<UUID>) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         repository.dao.deleteSplitBundle(
             deletePaymentIds = paymentIds.map { it.toString() },
             deleteTransactionIds = listOf(transactionId.toString()),
@@ -416,6 +437,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Editor serie: applica l'azione in un'unica transazione; l'eliminazione mostra «Annulla». */
     suspend fun applyRecurrence(action: RecurringOps.Action, rule: RecurringRuleEntity, originalDate: Instant): RecurrenceResult {
+        if (!fullAccessGate.allowWriteOrPrompt()) return RecurrenceResult.Error(null)
         val ledger = data.value.ledger
         return try {
             val c = RecurringOps.apply(action, rule, originalDate, ledger.transactions, accountIds(), Instant.now(), zone)
@@ -451,10 +473,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    suspend fun saveTransactions(list: List<TransactionEntity>): Boolean = runCatching { repository.dao.upsertTransactions(list) }.isSuccess
+    suspend fun saveTransactions(list: List<TransactionEntity>): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        return runCatching { repository.dao.upsertTransactions(list) }.isSuccess
+    }
 
     fun deleteTransactions(list: List<TransactionEntity>) {
         if (list.isEmpty()) return
+        if (!fullAccessGate.allowWriteOrPrompt()) return
         viewModelScope.launch {
             repository.dao.deleteTransactions(list.map { it.id })
             undo.value = UndoState(list)
@@ -462,6 +488,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun undoDelete() {
+        if (!fullAccessGate.allowWriteOrPrompt()) return
         val state = undo.value ?: return
         undo.value = null
         viewModelScope.launch { state.restore?.invoke() ?: repository.dao.upsertTransactions(state.transactions) }
@@ -471,12 +498,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Swipe Conferma/Pianificato: inverte `isDone`, anche sulla gamba gemella del trasferimento. */
     fun toggleDone(t: TransactionEntity, all: List<TransactionEntity>) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         repository.dao.upsertTransactions(TransactionOps.withDone(t, TransactionOps.twinsOf(t, all), !t.isDone))
     }
 
     // Conti
     /** Salva il conto con l'eventuale rettifica; soglia in prefs (`null` = invariata, "" = disattivata). */
     suspend fun saveAccount(account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
         val ok = runCatching { repository.dao.saveAccountWithAdjustment(account, adjustment) }.isSuccess
         if (!ok) return false
         if (threshold != null) {
@@ -490,11 +519,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    fun setAccountArchived(account: AccountEntity, archived: Boolean) = viewModelScope.launch { repository.dao.upsert(account.copy(isArchived = archived)) }
-    fun setAccountExcluded(account: AccountEntity, excluded: Boolean) = viewModelScope.launch { repository.dao.upsert(account.copy(isExcludedFromTotal = excluded)) }
+    fun setAccountArchived(account: AccountEntity, archived: Boolean) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
+        repository.dao.upsert(account.copy(isArchived = archived))
+    }
+    fun setAccountExcluded(account: AccountEntity, excluded: Boolean) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
+        repository.dao.upsert(account.copy(isExcludedFromTotal = excluded))
+    }
 
     /** Elimina conto + movimenti + budget del conto (cascata Room) + pulizia split/incassi collegati (casi 19 & 20). */
     fun deleteAccount(account: AccountEntity) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         val ledger = data.value.ledger
         val accTxIds = ledger.transactions.asSequence()
             .filter { it.accountId == account.id }
@@ -519,24 +555,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // Categorie
-    suspend fun saveCategory(existing: CategoryEntity?, name: String, icon: String): Boolean = runCatching {
-        if (existing == null) {
-            val next = (data.value.ledger.categories.maxOfOrNull { it.sortOrder } ?: -1) + 1
-            repository.dao.upsert(CategoryEntity(name = name.trim(), icon = icon, isDefault = false, sortOrder = next))
-        } else repository.dao.renameCategory(existing, name.trim(), icon)
-    }.isSuccess
+    suspend fun saveCategory(existing: CategoryEntity?, name: String, icon: String): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        return runCatching {
+            if (existing == null) {
+                val next = (data.value.ledger.categories.maxOfOrNull { it.sortOrder } ?: -1) + 1
+                repository.dao.upsert(CategoryEntity(name = name.trim(), icon = icon, isDefault = false, sortOrder = next))
+            } else repository.dao.renameCategory(existing, name.trim(), icon)
+        }.isSuccess
+    }
 
-    fun deleteCategory(category: CategoryEntity) = viewModelScope.launch { repository.dao.delete(category) }
+    fun deleteCategory(category: CategoryEntity) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
+        repository.dao.delete(category)
+    }
 
     // Budget e obiettivi
-    suspend fun saveBudget(b: com.bucktrail.android.data.BudgetEntity): Boolean = runCatching { repository.dao.upsert(b) }.isSuccess
-    fun deleteBudget(b: com.bucktrail.android.data.BudgetEntity) = viewModelScope.launch { repository.dao.delete(b) }
-    suspend fun saveGoal(g: com.bucktrail.android.data.GoalEntity): Boolean = runCatching { repository.dao.upsert(g) }.isSuccess.also { ok ->
-        if (ok && data.value.prefs.notificationsEnabled && !repository.isDemo) {
-            if (g.deadline != null) scheduler.scheduleGoal(g.id, g.name, g.deadline) else scheduler.cancelGoal(g.id)
+    suspend fun saveBudget(b: com.bucktrail.android.data.BudgetEntity): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        return runCatching { repository.dao.upsert(b) }.isSuccess
+    }
+    fun deleteBudget(b: com.bucktrail.android.data.BudgetEntity) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
+        repository.dao.delete(b)
+    }
+    suspend fun saveGoal(g: com.bucktrail.android.data.GoalEntity): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        return runCatching { repository.dao.upsert(g) }.isSuccess.also { ok ->
+            if (ok && data.value.prefs.notificationsEnabled && !repository.isDemo) {
+                if (g.deadline != null) scheduler.scheduleGoal(g.id, g.name, g.deadline) else scheduler.cancelGoal(g.id)
+            }
         }
     }
-    fun deleteGoal(g: com.bucktrail.android.data.GoalEntity) = viewModelScope.launch { repository.dao.delete(g); scheduler.cancelGoal(g.id) }
+    fun deleteGoal(g: com.bucktrail.android.data.GoalEntity) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
+        repository.dao.delete(g); scheduler.cancelGoal(g.id)
+    }
 
     // Preferenze
     fun setHomeAccounts(ids: List<String>) = viewModelScope.launch { prefs.setHomeAccounts(ids) }
@@ -587,7 +641,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setAppLock(enabled: Boolean) = viewModelScope.launch { prefs.setAppLock(enabled) }
 
-    fun setDemoMode(enabled: Boolean) = viewModelScope.launch { application.setDemoMode(enabled) }
+    fun setDemoMode(enabled: Boolean) = viewModelScope.launch {
+        application.setDemoMode(enabled)
+        entitlements.refresh(isDemo = enabled, userId = session.value?.userId)
+    }
 
     // Esportazioni e import dati: file temporanei in cache, condivisi col foglio di sistema
     private val res get() = application.resources

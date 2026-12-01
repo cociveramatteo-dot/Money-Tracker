@@ -239,7 +239,14 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 onOpenSplit = openSplit,
                 onOpenReimbursements = { requestedMovementsSection = MovementSection.ToReimburse; tab = Tab.Movements },
                 onOpenSplitPeople = { splitPeopleOpen = true },
-                onMarkForReimbursement = openMarkForReimbursement)
+                onMarkForReimbursement = openMarkForReimbursement,
+                topBanner = {
+                    com.bucktrail.android.store.ui.StoreHomeBanner(
+                        repository = vm.entitlements,
+                        onOpenPaywall = { vm.fullAccessGate.openPaywall(it) },
+                        modifier = Modifier.padding(horizontal = Dim.screenMargin.dp),
+                    )
+                })
             Tab.Movements -> MovementsScreen(
                 data, today, zone,
                 MovementActions(
@@ -461,6 +468,15 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             providers = session?.providers.orEmpty(),
         ),
         protection = protection, onProtection = { protectionOpen = true }, importFlow = vm.importFlow,
+        storeSection = {
+            com.bucktrail.android.store.ui.StoreSettingsSection(
+                repository = vm.entitlements,
+                onOpenPaywall = {
+                    settingsOpen = false
+                    vm.fullAccessGate.openPaywall(com.bucktrail.android.store.PaywallContext.SETTINGS_UPGRADE)
+                },
+            )
+        },
     )
     if ((protectionOpen || unlockOpen) && protectionSync != null && protectionUser != null) {
         androidx.compose.runtime.key(protectionUser) {
@@ -570,6 +586,33 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         },
         onDismiss = { pendingSplitDeletion = null },
     )
+
+    // S-92g: Paywall P1-P5 & Thank You dialog
+    val presentedPaywall by vm.fullAccessGate.presentedPaywall.collectAsStateWithLifecycle()
+    val justUnlocked by vm.entitlements.justUnlockedReason.collectAsStateWithLifecycle()
+    val accessState by vm.entitlements.access.collectAsStateWithLifecycle()
+    LaunchedEffect(accessState) {
+        if (accessState == com.bucktrail.android.store.AccessState.Expired && !vm.entitlements.hasShownExpiredModal()) {
+            vm.entitlements.markExpiredModalShown()
+            vm.fullAccessGate.openPaywall(com.bucktrail.android.store.PaywallContext.EXPIRED)
+        }
+    }
+    presentedPaywall?.let { paywallCtx ->
+        com.bucktrail.android.store.ui.StorePaywallModal(
+            context = paywallCtx,
+            repository = vm.entitlements,
+            userId = session?.userId,
+            onDismiss = { vm.fullAccessGate.dismissPaywall() },
+            onTryDemo = { vm.setDemoMode(true) },
+            onOpenExport = { settingsOpen = true },
+        )
+    }
+    justUnlocked?.let { reason ->
+        com.bucktrail.android.store.ui.StoreThankYouDialog(
+            reason = reason,
+            onDismiss = { vm.entitlements.consumeThankYou() },
+        )
+    }
 }
 
 @Composable

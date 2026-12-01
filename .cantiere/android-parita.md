@@ -621,6 +621,7 @@ Colonna **Android** = confronto con `03_CODICE/bucktrail-android` al 2026-11-21 
 | F-144 | Icona app Bucktrail | sì |
 | F-145 | Persistenza locale offline | sì |
 | F-146 | Login social (S-89: benvenuto, badge «Ultimo usato», Google Credential Manager) | sì (S-89g/h: `AuthWelcomeScreen` a 2 pulsanti Google + Email, badge `auth.lastMethod`, Credential Manager con nonce hash/raw, Impostazioni «Accesso con», istruzioni revoca Apple dopo eliminazione. **Differenza voluta D1 b:** niente «Continua con Apple» su Android; presente link e foglio «Ti sei registrato con Apple su iPhone?») |
+| F-147 | Prova 7 giorni + acquisto 4,99 € una tantum (S-92: Play Billing 9.1.0, sola lettura, paywall P1–P5, banner Home D9, Impostazioni) | sì (S-92f/g: `PlayBillingGateway` 9.1.0 con firma RSA + acknowledge retry, `TrustedClock` + prova locale `store_trial`, `FullAccessGate` + seconda cintura su tutti i metodi di scrittura di `AppViewModel`, `QuickAddActivity` redirect al paywall, `StorePaywallModal` P1–P5, `StoreHomeBanner`, `StoreSettingsSection` + «Gestisci su Google Play»; widget saldo sempre visibile) |
 
 ---
 
