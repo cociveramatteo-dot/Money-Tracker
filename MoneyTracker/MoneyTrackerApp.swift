@@ -73,6 +73,10 @@ struct MoneyTrackerApp: App {
         }
 
         FormatterCache.registerLocaleObserver()
+        // S-92b: avvia subito il listener permanente di Transaction.updates (§8.1.1).
+        EntitlementStore.shared.startIfNeeded(
+            isDemo: UserDefaults.standard.bool(forKey: "demoModeEnabled") || Self.isUITesting
+        )
 
         do {
             realContainer = try ModelContainer(
@@ -449,7 +453,17 @@ private struct RootView: View {
             evaluateRelayHintIfNeeded()
         }
         .onChange(of: auth.isLoggedIn) { _, loggedIn in
-            if loggedIn { evaluateRelayHintIfNeeded() }
+            if loggedIn {
+                evaluateRelayHintIfNeeded()
+                Task {
+                    await EntitlementStore.shared.refresh(
+                        isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
+                        userID: auth.userID?.uuidString
+                    )
+                }
+            } else {
+                EntitlementStore.shared.clearServerEntitlementCache()
+            }
         }
         .onChange(of: syncService.isMigrating) { wasMigrating, isMigrating in
             guard wasMigrating, !isMigrating else { return }
@@ -462,6 +476,7 @@ private struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
+                EntitlementStore.shared.persistClockOnBackground()
                 guard auth.isLoggedIn, !demoModeEnabled, !MoneyTrackerApp.isUITesting else { return }
                 // Push quando l'app va in background — garantisce che i dati
                 // siano su Supabase prima che l'utente chiuda l'app. Resiliente:
@@ -479,6 +494,12 @@ private struct RootView: View {
                 // pull solo se il push è andato a buon fine — vedi SyncService.syncOnForeground.
                 scheduleRecurrenceRefresh(false)
                 Task { await checkAppleCredentialStateIfNeeded() }
+                Task {
+                    await EntitlementStore.shared.refresh(
+                        isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
+                        userID: auth.userID?.uuidString
+                    )
+                }
             default:
                 break
             }
@@ -648,6 +669,10 @@ private struct RootView: View {
                 .animation(.spring(response: 0.4, dampingFraction: 0.75), value: syncService.status)
                 .task(id: demoModeEnabled) {
                     scheduleRecurrenceRefresh(true)
+                    await EntitlementStore.shared.refresh(
+                        isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
+                        userID: auth.userID?.uuidString
+                    )
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
                     scheduleRecurrenceRefresh(false)
