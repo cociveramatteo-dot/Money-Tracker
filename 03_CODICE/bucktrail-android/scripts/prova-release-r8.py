@@ -26,8 +26,8 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 ANDROID = Path(__file__).resolve().parents[1]
 SERVER = Path(__file__).with_name("fake-supabase.py")
-PACKAGE = "com.bucktrail.android"
-ACTIVITY = f"{PACKAGE}/.MainActivity"
+PACKAGE = "com.bucktrail.app"
+ACTIVITY = f"{PACKAGE}/com.bucktrail.android.MainActivity"
 FAKE_KEY = "chiave-finta"
 EMAIL = "demo@test.it"
 # Credenziale dell'utente finto di fake-supabase.py (server solo locale, nessun account vero)
@@ -841,7 +841,7 @@ def run_e2e_flow(emu, api, server_log):
         for line in crash_lines[:10]:
             print(line[:300], flush=True)
         raise ProbeError("Rilevato crash di Bucktrail nel logcat")
-    print("OK  Nessun crash di com.bucktrail.android nel logcat")
+    print(f"OK  Nessun crash di {PACKAGE} nel logcat")
 
 
 def main():

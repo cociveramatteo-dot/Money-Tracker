@@ -19,10 +19,10 @@ from pathlib import Path
 ANDROID = Path(__file__).resolve().parents[1]
 ROOT = ANDROID.parents[1]
 ACCOUNT = Path.home() / ".config/moneytracker/test-account.env"
-BUNDLE = "com.matteo.moneytracker.MoneyTracker"
-ANDROID_PACKAGE = "com.bucktrail.android"
+BUNDLE = "com.bucktrail.app"
+ANDROID_PACKAGE = "com.bucktrail.app"
 ANDROID_RUNNER = f"{ANDROID_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner"
-ANDROID_TEST = f"{ANDROID_PACKAGE}.sync.TwoDeviceLiveSyncTest"
+ANDROID_TEST = "com.bucktrail.android.sync.TwoDeviceLiveSyncTest"
 IOS_TEST = "MoneyTrackerTests/TwoDeviceLiveSyncTests/testLiveSync"
 IOS_UI_TEST = "MoneyTrackerUITests/TwoDeviceLiveReopenUITests/testReopenedAppShowsBothMovements"
 PHASES = ("prima", "protetta", "dopo")

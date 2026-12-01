@@ -19,7 +19,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.bucktrail.android"
+        applicationId = "com.bucktrail.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

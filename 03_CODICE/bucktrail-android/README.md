@@ -23,7 +23,7 @@ Prima prova con dati fittizi in modalità aereo: crea un conto da 100 €, aggiu
 
 Per una spesa futura, scegli la data nel modulo del movimento. Le date future restano pianificate. Ritrovi la voce sotto **Movimenti → In arrivo** e puoi toccarla per modificarla. Alla data della spesa puoi disattivare **Pianificato** per registrarla come effettuata. Il saldo attuale include gli effettuati. Il saldo atteso di fine mese tiene anche conto dei pianificati di quel mese.
 
-Questa versione include Home, Movimenti, Conti e salvataggio locale. L’identificatore `com.bucktrail.android` è provvisorio. La parità con iOS prosegue dai flussi locali. Per lo stato del progetto vedi `../../.cantiere/PIANO.md`.
+Questa versione include Home, Movimenti, Conti e salvataggio locale. L’identificatore dell’app è `com.bucktrail.app` (namespace Kotlin `com.bucktrail.android`). La parità con iOS prosegue dai flussi locali. Per lo stato del progetto vedi `../../.cantiere/PIANO.md`.
 
 ## Account, sync e prove senza toccare il cloud
 

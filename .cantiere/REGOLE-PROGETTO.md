@@ -112,5 +112,5 @@ I rami (`main`, `feature-import`, `feature-split`, …) hanno schemi dati divers
 ramo fa fallire i test UI («unknown model version») senza che l'app sia rotta. Quindi, per TUTTI gli strumenti:
 - i test UI iOS si lanciano con `.cantiere/strumenti/test-ui-ios.sh [MoneyTrackerUITests/Classe …]`, che toglie l'app dal
   simulatore di prova «iPhone 18 Pro B» e poi esegue i test;
-- se si usa `xcodebuild` a mano: prima `xcrun simctl uninstall 0C1336D0-EDF4-4F7B-90F4-DE4EBE60A654 com.matteo.moneytracker.MoneyTracker`;
+- se si usa `xcodebuild` a mano: prima `xcrun simctl uninstall 0C1336D0-EDF4-4F7B-90F4-DE4EBE60A654 com.bucktrail.app`;
 - il simulatore «iPhone 18 Pro» (senza B) è di Matteo: non si tocca.
