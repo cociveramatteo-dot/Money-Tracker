@@ -11,6 +11,9 @@ rm -f .cantiere/tmp/notte-FATTO
 
 caffeinate -dimsu -w $$ &
 
+echo "🌙 Lavoro notturno AVVIATO ($(date '+%H:%M')). Lo schermo resta fermo: è normale, lavora in silenzio."
+echo "   NON chiudere questa finestra. Per seguirlo, in un'altra scheda: tail -f $(pwd)/$LOG"
+
 echo "== avvio $(date '+%F %T')" >> "$LOG"
 claude -p --dangerously-skip-permissions "$(cat "$PROMPT_FILE")" >> "$LOG" 2>&1
 
