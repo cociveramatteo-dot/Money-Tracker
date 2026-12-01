@@ -1,26 +1,21 @@
 # CONSEGNA — MoneyTracker
 
-> **Aggiornamento capocantiere 2026-11-30 23:39:** S-88 unito su `main` (6e74744 + 1827679, codice identico al ramo collaudato). S-88c collaudato: Commissione 10/10 dopo la correzione della regressione Android (`countSplitsRemovedByUndo` ora usa `readSplits()` + `readSplitPayments()` via dao, non tutto l'archivio); Android 555/0 (3 saltati), iOS 496/0 dell'operaio. Grafo aggiornato. **Push di main NON fatto** (bloccato dai permessi): lo fa Matteo con `git push origin main`. Ramo `feature-split` e worktree `../MoneyTracker-s88` ormai superati (eliminabili con ok di Matteo).
+- **Ultimo turno:** capocantiere (Claude Code · notturno, solo parte scritta) · 2026-12-01 00:14 → 2026-12-01 07:10 · ramo `main`
+- **Task:** lavoro notturno S-89, S-92, S-83, S-91 + sistemazione PIANO (prompt `.cantiere/tmp/prompt-notte-2026-12-01.md`)
 
-- **Ultimo turno:** operaio (Claude Code · Sonnet) · **2026-11-30 23:35** · cartella principale, ramo `main` (base @1827679)
-- **Task:** S-88c rifiniture import spese divise (decisioni di Matteo del 2026-11-30), iOS + Android in parità
+## Fatto (nessun codice toccato, nessun push)
+1. **S-89 login Apple/Google** → `.cantiere/progetto-s89-login.md` (architetto Opus): 18 task, decisioni D1–D6 §18.
+2. **S-92 prova 7 giorni + 4,99 €** → `.cantiere/progetto-s92-prova-acquisto.md`: 20 task, D1–D9 §20.
+3. **S-83 ricerca banche** → `.cantiere/ricerca-s83-banche.md` (+ note in `.cantiere/tmp/ricerca/`), integrata con la ricerca del 30/11 (`01_PROGETTO/research_notes/…`).
+4. **S-83 progetto** → `.cantiere/progetto-s83-notifiche-banca.md`: ibrido, bozze da confermare, 17 task, D1–D8 §20.
+5. **S-91 tour** → `.cantiere/progetto-s91-tour.md`: ricerca, listone funzioni, 3 opzioni (consigliata B), 18 task, D1–D10.
+6. **PIANO:** S-80i1, j, k, n, o, p, s erano tornati `[ ]` per un merge: rimessi a `[x]` con la prova (commit). S-83/89/91/92 con link al progetto e voce S-xxz di approvazione. Nuovo S-91v (docs v3.32 da aggiornare, Statistiche S-72e da verificare).
+7. Tutte le decisioni da approvare in un solo file: `.cantiere/da-approvare-2026-12-01.md`.
 
-## Fatto
-1. **Annulla conta anche gli incassi.** `countSplitsRemovedByUndo` (iOS `ImportApplier.swift`, Android `ImportApplier.kt`) restituisce divisioni e incassi; gli incassi = creati dall'import + quelli tolti dalla cascata I-S1 (stessa `cascadeDeletions` dell'Annulla, quindi anche quelli registrati dopo). Nuovo campo `removedSplitPaymentsCount` in `ImportUndoPreview`. Riga «Incassi delle spese divise che verranno rimossi: N.» nelle 7 lingue (iOS Localizable.strings, Android `import_undo_split_payments_removed` ×7), mostrata solo se N > 0.
-2. **Incassi del file su divisione tenuta in versione app: scartati.** `planSplits` (iOS e Android) li conta in `skippedPayments` → avviso esistente «Incassi non importati: N…». Nessuna stringa nuova.
-3. **Incassi ≤ 0:** accettati, nessun codice; voce in DECISIONI.md.
-4. **Tetto righe separato:** 50.000 per le righe di sempre, 50.000 a parte per divisioni + incassi (`ImportLimits.maxSplitRows` / `MAX_SPLIT_ROWS`), stesso errore «troppe righe». Vale anche per il backup automatico dell'Annulla di «Sostituisci» (stesso lettore).
+## Note
+- Pausa forzata 02:50–07:00 (limite 5 ore di Claude): S-91 fatto dopo le 7.
+- Cartelle di ricerca in `.cantiere/tmp/ricerca/` (non in root, per le regole delle cartelle).
+- Commit locali solo di `.cantiere/`; anche `.cantiere/strumenti/notte.sh` (2 righe di avviso) è entrato nel primo commit.
 
-## Verifiche
-- iOS MoneyTrackerTests su iPhone 18 Pro (simulatore): **496 test, 0 falliti** (+4 nuovi in `MoneyTrackerTests/ImportSplitsS88cTests.swift`).
-- Android `./gradlew testDebugUnitTest`: **555 test, 0 falliti, 3 saltati** (+4 nuovi in `ImportSplitsS88cTest.kt`).
-- `git diff --check` pulito. Fixture condivisa: `backup-v2-splits.json` (già uguale sulle due piattaforme); i file da 50.000 righe sono generati nei test.
-
-## Scelte prese da solo
-- Frase con i due punti («…: N.») come le chiavi S-88, così niente plurali/stringsdict.
-- Test esistente toccato: `ImportFlowModelTest.kt` (Android), solo una riga aggiunta al finto `ImportStrings` perché l'interfaccia ha un metodo nuovo (`undoSplitPaymentsRemoved`); nessuna asserzione cambiata.
-- Android: il conteggio dell'Annulla legge lo snapshot intero (`readSnapshot`) per avere anche gli incassi, come già fa `countModifiedTransactions`.
-- Nel test Android del messaggio uso un `ImportStrings` finto via `java.lang.reflect.Proxy` (il finto di ImportFlowModelTest è privato).
-
-## Aperto / Prossimo
-- Collaudo del diff (S-88c in PIANO a [~]). Push non fatto. `graphify update .` da fare.
+## Prossimo
+Matteo approva `.cantiere/da-approvare-2026-12-01.md` → checkpoint (con push) → S-89 alle imprese. S-83q1 (raccolta notifiche UniCredit in una Nota) si può avviare subito.

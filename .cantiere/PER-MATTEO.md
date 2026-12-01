@@ -5,6 +5,11 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### 🌙 Approvare le decisioni della notte (2026-12-01) → `.cantiere/da-approvare-2026-12-01.md`
+- 📍 Apri il file (Finder → MoneyTracker → .cantiere, oppure chiedimi «leggimi le decisioni della notte»).
+- ▶️ Per ogni riga scrivi ✅ (va bene il consiglio) o la lettera che preferisci: S-89 (D1–D6), S-92 (D1–D9), S-83 (D1–D8), S-91 (D1–D10: il tour va approvato da te).
+- ↩️ Dimmi «approvate» o le eccezioni: poi checkpoint e S-89 alle imprese.
+
 ### BANCA · modello economico — cosa resta a te (tutto spiegato in `.cantiere/banca-modello-economico.md`, copia su Drive `02_RISORSE/lavorate/banca-modello-economico-2026-11-25.md`)
 1. ✅ Fatto 2026-11-25: nessun account Apple Developer ancora (si sceglie «Individual» all'iscrizione, dopo il gate del 6/12; la banca resta in coda e si chiede ad Apple prima di costruirla). Dettagli nel §10 del documento.
 2. 📍 La tua casella email. ▶️ Invia a info@enablebanking.com la mail del §9 del documento (oggetto e corpo già pronti; cambia la stima del volume se vuoi). ↩️ Incollami la risposta: con costo per conto e fattura minima rifaccio le tabelle e fissiamo i prezzi.
