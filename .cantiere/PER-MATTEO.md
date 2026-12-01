@@ -93,3 +93,5 @@ Se sì: app si chiude / resta ferma / Xcode evidenzia una riga (quale: …).
 
 
 - [x] (2026-12-01 fatto) 📍 **S-94 · Pubblicare il sito aggiornato** — dash.cloudflare.com → Workers & Pages → progetto `bucktrailapp` → «Create deployment» / «Upload assets» → trascina la cartella `SOCIAL/landing` (Desktop/APP/MoneyTracker/SOCIAL/landing) → Deploy. Poi apri https://bucktrailapp.com e https://bucktrailapp.com/en.html su telefono: devono essere uguali a prima. ↩️ Riporta «pubblicato» (o uno screenshot se qualcosa è senza colori/stile).
+
+- [ ] 📍 **S-95 · Pubblicare il sito con il nuovo sentiero** — dash.cloudflare.com → Workers & Pages → `bucktrailapp` → «Create deployment» → trascina `Desktop/APP/MoneyTracker/SOCIAL/landing` → Deploy. Poi su telefono scorri a «Perché Bucktrail» su bucktrailapp.com e /en.html. ↩️ «pubblicato, ok» oppure cosa cambiare.
