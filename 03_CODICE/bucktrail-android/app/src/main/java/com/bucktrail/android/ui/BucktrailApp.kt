@@ -452,7 +452,14 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             onSetSplitsReminderDays = vm::setSplitsReminderDays,
             onOpenAudit = { auditOpen = true }, onClose = { settingsOpen = false },
         ),
-        AccountSettings(session?.email, vm.syncConfigured, onSignIn = { authOpen = true }, onSignOut = { vm.signOut().join() }, onDelete = { vm.deleteAccount() }),
+        AccountSettings(
+            email = session?.email,
+            configured = vm.syncConfigured,
+            onSignIn = { authOpen = true },
+            onSignOut = { vm.signOut().join() },
+            onDelete = { vm.deleteAccount() },
+            providers = session?.providers.orEmpty(),
+        ),
         protection = protection, onProtection = { protectionOpen = true }, importFlow = vm.importFlow,
     )
     if ((protectionOpen || unlockOpen) && protectionSync != null && protectionUser != null) {
@@ -464,7 +471,16 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             }
         }
     }
-    if (authOpen && session == null) AuthFlow(AuthActions(vm::signIn, vm::signUp, vm::resetPassword, onClose = { authOpen = false }))
+    if (authOpen && session == null) AuthFlow(
+        AuthActions(
+            signIn = vm::signIn,
+            signUp = vm::signUp,
+            resetPassword = vm::resetPassword,
+            onClose = { authOpen = false },
+            signInWithGoogle = vm::signInWithGoogle,
+            lastLoginMethod = vm::lastLoginMethod,
+        ),
+    )
     if (needsSyncDecision) BtAlert(
         stringResource(R.string.sync_decisione_titolo), stringResource(R.string.sync_decisione_messaggio), stringResource(R.string.sync_usa_cloud),
         onConfirm = { vm.resolveSyncDecision(true) }, onDismiss = { vm.resolveSyncDecision(false) }, dismissLabel = stringResource(R.string.annulla), destructive = false,

@@ -148,6 +148,7 @@ object SfIcons {
             "archivebox" to Icons.Outlined.Archive, "arrow.uturn.left" to Icons.AutoMirrored.Outlined.Undo,
             "square.and.arrow.down" to Icons.Outlined.Download, "square.and.arrow.up" to Icons.Outlined.Share,
             "lock.fill" to lockFill, "wifi.slash" to Icons.Outlined.WifiOff, "clock.arrow.circlepath" to Icons.Outlined.History,
+            "envelope" to Icons.Outlined.Email,
             "envelope.badge.checkmark.fill" to Icons.Filled.MarkEmailRead, "info.circle.fill" to Icons.Filled.Info,
             "lightbulb.fill" to Icons.Filled.Lightbulb, "chart.pie.fill" to chartPieFill,
             "chevron.left" to Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "chevron.up.chevron.down" to Icons.Outlined.UnfoldMore, "chevron.right" to Icons.AutoMirrored.Outlined.KeyboardArrowRight,

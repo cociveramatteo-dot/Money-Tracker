@@ -59,6 +59,9 @@ class BucktrailApplication : Application() {
     val syncConfigured: Boolean get() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
     private val supabaseApi by lazy { HttpSupabaseApi(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY) }
     val auth by lazy { AuthManager(supabaseApi, KeystoreSessionStore(applicationContext)).also { it.bootstrap() } }
+    val lastLoginMethodStore by lazy { com.bucktrail.android.auth.SharedPrefsLastLoginMethodStore(applicationContext) }
+    val googleSignInGateway by lazy { com.bucktrail.android.auth.CredentialManagerGoogleSignInGateway(applicationContext) }
+    val socialAuth by lazy { com.bucktrail.android.auth.SocialSignInCoordinator(auth, googleSignInGateway, lastLoginMethodStore) }
     private val syncState by lazy { SharedPrefsSyncState(applicationContext) }
     private val localStore by lazy { RoomLocalStore { database.dao() } }
     private val e2e by lazy {

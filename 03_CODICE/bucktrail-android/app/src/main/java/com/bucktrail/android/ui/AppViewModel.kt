@@ -97,10 +97,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** `null` = accesso riuscito (la sessione apre il primo sync da sola); altrimenti il messaggio da mostrare. */
     suspend fun signIn(email: String, password: String): com.bucktrail.android.sync.AuthMessage? =
-        try { auth.signIn(email, password); null } catch (e: Exception) { com.bucktrail.android.sync.AuthErrors.login(e) }
+        try {
+            auth.signIn(email, password)
+            application.lastLoginMethodStore.set(com.bucktrail.android.auth.LoginMethod.EMAIL)
+            null
+        } catch (e: Exception) { com.bucktrail.android.sync.AuthErrors.login(e) }
+
+    suspend fun signInWithGoogle(activity: android.app.Activity?): com.bucktrail.android.sync.AuthMessage? =
+        application.socialAuth.signInWithGoogle(activity)
+
+    fun lastLoginMethod(): com.bucktrail.android.auth.LoginMethod? = application.lastLoginMethodStore.get()
 
     suspend fun signUp(email: String, password: String): Pair<com.bucktrail.android.sync.SignUpResult?, com.bucktrail.android.sync.AuthMessage?> =
-        try { auth.signUp(email, password) to null } catch (e: Exception) { null to com.bucktrail.android.sync.AuthErrors.signUp(e) }
+        try {
+            val res = auth.signUp(email, password)
+            if (res == com.bucktrail.android.sync.SignUpResult.SignedIn) {
+                application.lastLoginMethodStore.set(com.bucktrail.android.auth.LoginMethod.EMAIL)
+            }
+            res to null
+        } catch (e: Exception) { null to com.bucktrail.android.sync.AuthErrors.signUp(e) }
 
     /** L'esito non mostra mai errori (come iOS: `try?`). */
     suspend fun resetPassword(email: String) { runCatching { auth.resetPassword(email) } }
@@ -110,9 +125,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         try { sync.signOutAndClear() }
         catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
         catch (e: Exception) { android.util.Log.w("Bucktrail", "Pulizia al logout incompleta", e) }
-        finally { runCatching { application.auditLog.clearAll() } }
+        finally {
+            runCatching { application.auditLog.clearAll() }
+            runCatching { application.socialAuth.onSignOut() }
+        }
     }
-    suspend fun deleteAccount(): String? = try { sync.deleteAccountAndClear(); application.auditLog.clearAll(); null } catch (e: Exception) { e.message ?: e.toString() }
+
+    suspend fun deleteAccount(): Pair<String?, Boolean> {
+        val hadApple = auth.session.value?.hasAppleIdentity == true
+        return try {
+            sync.deleteAccountAndClear()
+            application.auditLog.clearAll()
+            runCatching { application.socialAuth.onAccountDeleted() }
+            null to hadApple
+        } catch (e: Exception) {
+            (e.message ?: e.toString()) to false
+        }
+    }
     fun resolveSyncDeleteConfirmation(delete: Boolean) = viewModelScope.launch { sync.resolveDeleteConfirmation(delete) }
     fun resolveSyncDecision(useCloud: Boolean) = viewModelScope.launch { sync.resolveDecision(useCloud) }
     suspend fun refresh() = sync.manualRefresh()

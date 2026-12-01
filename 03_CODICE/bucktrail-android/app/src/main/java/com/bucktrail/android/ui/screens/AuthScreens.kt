@@ -71,48 +71,65 @@ class AuthActions(
     val signUp: suspend (email: String, password: String) -> Pair<SignUpResult?, AuthMessage?>,
     val resetPassword: suspend (email: String) -> Unit,
     val onClose: () -> Unit,
+    val signInWithGoogle: suspend (android.app.Activity?) -> AuthMessage? = { AuthMessage.GoogleNotConfigured },
+    val lastLoginMethod: () -> com.bucktrail.android.auth.LoginMethod? = { null },
 )
 
 @Composable
 fun AuthMessage.text(): String = when (this) {
-    AuthMessage.InvalidCredentials -> stringResource(R.string.auth_errore_credenziali)
+    AuthMessage.InvalidCredentials -> stringResource(R.string.auth_errore_credenziali) + "\n" + stringResource(R.string.auth_signin_google_hint)
     AuthMessage.EmailNotConfirmed -> stringResource(R.string.auth_errore_conferma_email)
     AuthMessage.RateLimit -> stringResource(R.string.auth_errore_troppi_tentativi)
     AuthMessage.Offline -> stringResource(R.string.auth_errore_rete)
     AuthMessage.AlreadyExists -> stringResource(R.string.auth_errore_esiste)
     AuthMessage.PasswordTooShort -> stringResource(R.string.auth_errore_password_corta)
     AuthMessage.InvalidEmail -> stringResource(R.string.auth_errore_email_non_valida)
-    AuthMessage.GoogleUnavailable -> "Accesso con Google non disponibile su questo telefono. Usa \"Continua con email\"."
-    AuthMessage.GoogleNotConfigured -> "Accesso con Google non ancora configurato. Usa \"Continua con email\"."
-    AuthMessage.AccountBanned -> "Questo account è disattivato. Scrivi a ciao@bucktrailapp.com."
-    AuthMessage.ProviderDisabled -> "Questo metodo di accesso non è disponibile al momento."
-    AuthMessage.SocialRetry -> "Accesso non riuscito. Riprova."
+    AuthMessage.GoogleUnavailable -> stringResource(R.string.auth_google_unavailable)
+    AuthMessage.GoogleNotConfigured -> stringResource(R.string.auth_google_not_configured)
+    AuthMessage.AccountBanned -> stringResource(R.string.auth_error_account_banned)
+    AuthMessage.ProviderDisabled -> stringResource(R.string.auth_error_provider_disabled)
+    AuthMessage.SocialRetry -> stringResource(R.string.auth_error_social_retry)
     is AuthMessage.Generic -> stringResource(R.string.auth_errore_generico, detail)
 }
 
-/** Login e Registrazione (`LoginView`/`SignUpView` iOS) su una pagina a tutto schermo. L'accesso è facoltativo su Android: «Chiudi» torna all'app. */
+private enum class AuthStep { Welcome, EmailLogin, SignUp }
+
+/** Benvenuto (Google + Email), Login e Registrazione (`AuthWelcomeView`/`LoginView`/`SignUpView` iOS). */
 @Composable
 fun AuthFlow(actions: AuthActions) {
-    var signUp by rememberSaveable { mutableStateOf(false) }
-    Dialog(onDismissRequest = { if (signUp) signUp = false else actions.onClose() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    val startStep = if (com.bucktrail.android.auth.SocialAuthConfig.isEnabled) AuthStep.Welcome else AuthStep.EmailLogin
+    var step by rememberSaveable { mutableStateOf(startStep) }
+    val goBack: () -> Unit = {
+        when (step) {
+            AuthStep.SignUp -> step = AuthStep.EmailLogin
+            AuthStep.EmailLogin -> if (startStep == AuthStep.Welcome) step = AuthStep.Welcome else actions.onClose()
+            AuthStep.Welcome -> actions.onClose()
+        }
+    }
+    val showBackArrow = step == AuthStep.SignUp || (step == AuthStep.EmailLogin && startStep == AuthStep.Welcome)
+
+    Dialog(onDismissRequest = goBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DialogStatusBarEffect()
         Column(Modifier.fillMaxSize().background(Bt.colors.paper).systemBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(48.dp).clickable(role = Role.Button) { if (signUp) signUp = false else actions.onClose() }.testTag(if (signUp) "btn_authBack" else "btn_authClose"),
+                    Modifier.size(48.dp).clickable(role = Role.Button, onClick = goBack).testTag(if (showBackArrow) "btn_authBack" else "btn_authClose"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // iOS: la pagina «Crea account» ha il pulsante indietro circolare 44 con bordo `fog`
-                    if (signUp) Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Bt.colors.surface).border(1.dp, Bt.colors.fog, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                    if (showBackArrow) Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Bt.colors.surface).border(1.dp, Bt.colors.fog, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
                         Icon(SfIcons.forName("chevron.left"), stringResource(R.string.auth_accedi), tint = Bt.colors.ink, modifier = Modifier.size(22.dp))
                     } else Icon(SfIcons.forName("xmark"), stringResource(R.string.chiudi), tint = Bt.colors.ink, modifier = Modifier.size(22.dp))
                 }
-                if (signUp) Text(
+                if (step == AuthStep.SignUp) Text(
                     stringResource(R.string.auth_crea_account_titolo), style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold), color = Bt.colors.ink,
                     textAlign = TextAlign.Center, modifier = Modifier.weight(1f).padding(end = 48.dp),
                 )
             }
-            if (signUp) SignUpPage(actions, onBackToLogin = { signUp = false }) else LoginPage(actions, onSignUp = { signUp = true })
+            when (step) {
+                AuthStep.Welcome -> AuthWelcomeScreen(actions, onContinueWithEmail = { step = AuthStep.EmailLogin })
+                AuthStep.EmailLogin -> LoginPage(actions, onSignUp = { step = AuthStep.SignUp })
+                AuthStep.SignUp -> SignUpPage(actions, onBackToLogin = { step = AuthStep.EmailLogin })
+            }
         }
     }
 }
@@ -207,7 +224,10 @@ private fun SignUpPage(actions: AuthActions, onBackToLogin: () -> Unit) {
         error?.let { AuthErrorText(it.text()) }
         if (created) Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(SfIcons.forName("envelope.badge.checkmark.fill"), null, tint = c.accent, modifier = Modifier.size(32.dp))
-            Text(stringResource(R.string.auth_account_creato), style = Typo.formOption.copy(fontSize = 14.sp), color = c.smoke, textAlign = TextAlign.Center)
+            Text(
+                stringResource(R.string.auth_account_creato) + "\n\n" + stringResource(R.string.auth_signup_google_hint),
+                style = Typo.formOption.copy(fontSize = 14.sp), color = c.smoke, textAlign = TextAlign.Center,
+            )
             Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onBackToLogin).padding(horizontal = 16.dp).testTag("btn_backToLogin"), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.auth_torna_al_login), style = Typo.formOption.copy(fontFamily = Fonts.formMedium), color = c.ink)
             }

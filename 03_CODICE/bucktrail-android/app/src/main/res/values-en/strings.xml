@@ -891,4 +891,29 @@
     <string name="import_warning_splits_removed">Split expenses that will be removed: %1$d. They aren\'t in the file.</string>
     <string name="import_undo_splits_removed">Split expenses that will be removed: %1$d.</string>
     <string name="import_undo_split_payments_removed">Split expense payments that will be removed: %1$d.</string>
+
+    <!-- S-89 Social Auth -->
+    <string name="auth_welcome_subtitle" formatted="false">Your money, safe and always in order.</string>
+    <string name="auth_continue_google" formatted="false">Continue with Google</string>
+    <string name="auth_continue_email" formatted="false">Continue with email</string>
+    <string name="auth_last_used" formatted="false">Last used</string>
+    <string name="auth_legal_privacy" formatted="false">Privacy</string>
+    <string name="auth_legal_terms" formatted="false">Terms</string>
+    <string name="auth_google_unavailable" formatted="false">Sign in with Google is not available on this phone. Use \"Continue with email\".</string>
+    <string name="auth_google_not_configured" formatted="false">Sign in with Google is not configured yet. Use \"Continue with email\".</string>
+    <string name="auth_error_account_banned" formatted="false">This account is disabled. Contact ciao@bucktrailapp.com.</string>
+    <string name="auth_error_provider_disabled" formatted="false">This sign-in method is currently unavailable.</string>
+    <string name="auth_error_social_retry" formatted="false">Sign-in failed. Please try again.</string>
+    <string name="auth_signin_google_hint" formatted="false">If you signed up with Google, use \"Continue with Google\".</string>
+    <string name="auth_signup_google_hint" formatted="false">Not receiving it? You may have signed up with Google: use \"Continue with Google\".</string>
+    <string name="auth_apple_android_link" formatted="false">Signed up with Apple on iPhone?</string>
+    <string name="auth_apple_android_title" formatted="false">Sign in with Apple isn’t available on Android</string>
+    <string name="auth_apple_android_body" formatted="false">Your Bucktrail account still works here with email and password.\n\n• If you shared your real email with Apple: tap \"Continue with Google\" with the same email, or \"Continue with email\" → \"Forgot password?\".\n\n• If you chose \"Hide My Email\": on your iPhone open Bucktrail → Settings → Account → \"Use Bucktrail on Android\" and set a password. Then tap \"Continue with email\" here and sign in with the address shown on iPhone (ending in @privaterelay.appleid.com).</string>
+    <string name="auth_apple_android_ok" formatted="false">Got it</string>
+    <string name="auth_signed_in_with">Signed in with: %1$s</string>
+    <string name="auth_provider_email" formatted="false">Email</string>
+    <string name="auth_apple_private_relay" formatted="false">Email hidden by Apple</string>
+    <string name="auth_apple_manual_revoke_title" formatted="false">Disconnect Bucktrail from Apple</string>
+    <string name="auth_apple_manual_revoke_body" formatted="false">Your Bucktrail account has been deleted. To finish disconnecting Apple, remove Bucktrail from your Apple Account settings (support.apple.com/102571).</string>
+    <string name="auth_apple_manual_revoke_open" formatted="false">Open Apple instructions</string>
 </resources>

@@ -876,4 +876,29 @@
     <string name="import_warning_splits_removed">将被移除的分摊支出：%1$d。文件中没有这些内容。</string>
     <string name="import_undo_splits_removed">将被移除的分摊支出：%1$d。</string>
     <string name="import_undo_split_payments_removed">将被移除的分摊收款：%1$d。</string>
+
+    <!-- S-89 Social Auth -->
+    <string name="auth_welcome_subtitle" formatted="false">安全管理你的资金，清晰井然。</string>
+    <string name="auth_continue_google" formatted="false">使用 Google 继续</string>
+    <string name="auth_continue_email" formatted="false">使用邮箱继续</string>
+    <string name="auth_last_used" formatted="false">上次使用</string>
+    <string name="auth_legal_privacy" formatted="false">隐私政策</string>
+    <string name="auth_legal_terms" formatted="false">服务条款</string>
+    <string name="auth_google_unavailable" formatted="false">此手机不支持使用 Google 登录。请使用「使用邮箱继续」。</string>
+    <string name="auth_google_not_configured" formatted="false">Google 登录尚未配置。请使用「使用邮箱继续」。</string>
+    <string name="auth_error_account_banned" formatted="false">此账户已被停用。请联系 ciao@bucktrailapp.com。</string>
+    <string name="auth_error_provider_disabled" formatted="false">此登录方式目前不可用。</string>
+    <string name="auth_error_social_retry" formatted="false">登录失败，请重试。</string>
+    <string name="auth_signin_google_hint" formatted="false">如果你是通过 Google 注册的，请点击「使用 Google 继续」。</string>
+    <string name="auth_signup_google_hint" formatted="false">没收到邮件？你可能曾通过 Google 注册：请点击「使用 Google 继续」。</string>
+    <string name="auth_apple_android_link" formatted="false">在 iPhone 上用 Apple 注册的？</string>
+    <string name="auth_apple_android_title" formatted="false">Android 不支持通过 Apple 登录</string>
+    <string name="auth_apple_android_body" formatted="false">你的 Bucktrail 账户仍可在 Android 上使用邮箱和密码登录。\n\n• 如果你通过 Apple 共享了真实邮箱：请用同一邮箱点击「使用 Google 继续」，或点击「使用邮箱继续」→「忘记密码？」。\n\n• 如果你选择了「隐藏邮件地址」：请在 iPhone 上打开 Bucktrail → 设置 → 账户 →「在 Android 上也使用 Bucktrail」设置密码。然后在此点击「使用邮箱继续」，使用 iPhone 上显示的邮箱（以 @privaterelay.appleid.com 结尾）登录。</string>
+    <string name="auth_apple_android_ok" formatted="false">知道了</string>
+    <string name="auth_signed_in_with">登录方式：%1$s</string>
+    <string name="auth_provider_email" formatted="false">邮箱</string>
+    <string name="auth_apple_private_relay" formatted="false">Apple 隐藏的邮箱</string>
+    <string name="auth_apple_manual_revoke_title" formatted="false">取消与 Apple 的关联</string>
+    <string name="auth_apple_manual_revoke_body" formatted="false">你的 Bucktrail 账户已删除。若要彻底解除与 Apple 的关联，请在 Apple 账户设置中移除 Bucktrail（support.apple.com/102571）。</string>
+    <string name="auth_apple_manual_revoke_open" formatted="false">打开 Apple 说明</string>
 </resources>

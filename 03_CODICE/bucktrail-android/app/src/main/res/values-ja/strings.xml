@@ -876,4 +876,29 @@
     <string name="import_warning_splits_removed">削除される割り勘の支出：%1$d。ファイルに含まれていません。</string>
     <string name="import_undo_splits_removed">削除される割り勘の支出：%1$d。</string>
     <string name="import_undo_split_payments_removed">削除される割り勘の受取：%1$d。</string>
+
+    <!-- S-89 Social Auth -->
+    <string name="auth_welcome_subtitle" formatted="false">大切なお金を、安全にわかりやすく管理。</string>
+    <string name="auth_continue_google" formatted="false">Googleで続ける</string>
+    <string name="auth_continue_email" formatted="false">メールで続ける</string>
+    <string name="auth_last_used" formatted="false">前回使用</string>
+    <string name="auth_legal_privacy" formatted="false">プライバシー</string>
+    <string name="auth_legal_terms" formatted="false">利用規約</string>
+    <string name="auth_google_unavailable" formatted="false">この端末ではGoogleログインを利用できません。「メールで続ける」をご利用ください。</string>
+    <string name="auth_google_not_configured" formatted="false">Googleログインはまだ設定されていません。「メールで続ける」をご利用ください。</string>
+    <string name="auth_error_account_banned" formatted="false">このアカウントは無効化されています。ciao@bucktrailapp.com までご連絡ください。</string>
+    <string name="auth_error_provider_disabled" formatted="false">このログイン方法は現在利用できません。</string>
+    <string name="auth_error_social_retry" formatted="false">ログインできませんでした。もう一度お試しください。</string>
+    <string name="auth_signin_google_hint" formatted="false">Googleで登録した場合は「Googleで続ける」をご利用ください。</string>
+    <string name="auth_signup_google_hint" formatted="false">メールが届きませんか？Googleで登録した可能性があります。「Googleで続ける」をお試しください。</string>
+    <string name="auth_apple_android_link" formatted="false">iPhoneでAppleを使って登録しましたか？</string>
+    <string name="auth_apple_android_title" formatted="false">AndroidではAppleでのサインインは利用できません</string>
+    <string name="auth_apple_android_body" formatted="false">BucktrailアカウントはAndroidでもメールとパスワードで利用できます。\n\n• Appleで実際のメールアドレスを共有した場合：同じメールで「Googleで続ける」、または「メールで続ける」→「パスワードを忘れた場合」をタップしてください。\n\n• 「メールを非公開」を選んだ場合：iPhoneでBucktrail → 設定 → アカウント →「AndroidでもBucktrailを使う」からパスワードを設定し、ここで「メールで続ける」をタップしてiPhoneに表示されたアドレス（@privaterelay.appleid.com）でログインしてください。</string>
+    <string name="auth_apple_android_ok" formatted="false">了解しました</string>
+    <string name="auth_signed_in_with">ログイン方法: %1$s</string>
+    <string name="auth_provider_email" formatted="false">メール</string>
+    <string name="auth_apple_private_relay" formatted="false">Appleの非公開メール</string>
+    <string name="auth_apple_manual_revoke_title" formatted="false">Appleとの連携を解除</string>
+    <string name="auth_apple_manual_revoke_body" formatted="false">Bucktrailアカウントを削除しました。Appleとの連携解除を完了するには、Apple Accountの設定からBucktrailを削除してください（support.apple.com/102571）。</string>
+    <string name="auth_apple_manual_revoke_open" formatted="false">Appleの手順を開く</string>
 </resources>

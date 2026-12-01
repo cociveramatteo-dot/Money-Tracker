@@ -620,6 +620,7 @@ Colonna **Android** = confronto con `03_CODICE/bucktrail-android` al 2026-11-21 
 | F-143 | Test: porting test dominio iOS + UI test principali | parziale (B9-B10: +57 test JVM su mapper/merge/engine/HTTP/auth/watcher/scorciatoie/widget) |
 | F-144 | Icona app Bucktrail | sì |
 | F-145 | Persistenza locale offline | sì |
+| F-146 | Login social (S-89: benvenuto, badge «Ultimo usato», Google Credential Manager) | sì (S-89g/h: `AuthWelcomeScreen` a 2 pulsanti Google + Email, badge `auth.lastMethod`, Credential Manager con nonce hash/raw, Impostazioni «Accesso con», istruzioni revoca Apple dopo eliminazione. **Differenza voluta D1 b:** niente «Continua con Apple» su Android; presente link e foglio «Ti sei registrato con Apple su iPhone?») |
 
 ---
 
