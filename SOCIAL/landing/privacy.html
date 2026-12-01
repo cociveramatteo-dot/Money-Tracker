@@ -19,7 +19,7 @@
   <main class="wrap policy">
     <a href="index.html">← Torna a Bucktrail</a> · <a href="privacy-en.html" hreflang="en" lang="en">English</a>
     <h1>Informativa privacy</h1>
-    <p>Ultimo aggiornamento: 26 novembre 2026.</p>
+    <p>Ultimo aggiornamento: 2 dicembre 2026.</p>
     <p>Questa informativa riguarda l’app Bucktrail per iPhone e Android, il sito bucktrailapp.com e la lista d’attesa.</p>
     <h2>Titolare del trattamento</h2>
     <p>Matteo Cocivera, persona fisica. Contatto per qualsiasi richiesta sui dati personali: <a href="mailto:ciao@bucktrailapp.com">ciao@bucktrailapp.com</a>.</p>
@@ -53,9 +53,17 @@
     <p>Se usi l’account facoltativo per sincronizzare i dispositivi e attivi la Protezione avanzata (Impostazioni → Sicurezza), il server conserva i tuoi dati solo cifrati (AES-256-GCM), insieme alle chiavi avvolte, che non si possono usare senza la tua frase di sicurezza o la chiave di recupero, e ai parametri tecnici della cifratura.
       Restano visibili l’account, gli identificativi, il numero e il tipo dei record, la dimensione approssimativa dei dati, le date di sincronizzazione e l’indirizzo IP da cui sincronizzi. Nessuno, nemmeno il gestore del servizio, può decifrare i dati.</p>
 
-    <h2>Eliminazione dell’account</h2>
+    <h2>Accesso con Apple o Google</h2>
+    <p>In alternativa all’accesso con email e password, puoi accedere al tuo account Bucktrail usando Apple (su iPhone) o Google (su iPhone e Android):</p>
+    <ul>
+      <li><strong>Apple (Accedi con Apple)</strong>: riceviamo un identificativo univoco e il tuo indirizzo email oppure l’indirizzo nascosto creato da Apple (<code>@privaterelay.appleid.com</code>). Non richiediamo il tuo nome.</li>
+      <li><strong>Google (Accedi con Google)</strong>: riceviamo un identificativo univoco, il tuo indirizzo email e, nel profilo di base restituito da Google, il nome e l’indirizzo della foto profilo. Il servizio di autenticazione (Supabase) conserva tali informazioni nei metadati tecnici dell’account; l’app Bucktrail non utilizza nome né foto profilo. L’uso dei dati ricevuti tramite le API Google è conforme alla <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer">Google API Services User Data Policy</a>, inclusi i requisiti di uso limitato (Limited Use).</li>
+    </ul>
+    <p>Trattiamo questi dati esclusivamente per autenticarti e fornire la sincronizzazione richiesta (art. 6, par. 1, lett. b del GDPR). Non li usiamo mai per pubblicità o profilazione. Puoi scollegare Bucktrail in qualsiasi momento dalle impostazioni del tuo Apple Account (Impostazioni iPhone → [il tuo nome] → Accedi con Apple) o del tuo account Google (<a href="https://myaccount.google.com/permissions" rel="noopener noreferrer">myaccount.google.com/permissions</a>).</p>
+
+    <h2 id="elimina-account">Eliminazione dell’account</h2>
     <p>Puoi eliminare l’account in qualsiasi momento dall’app: Impostazioni → Elimina account, con una doppia conferma.
-      L’eliminazione cancella dal server l’account e, nella stessa operazione, tutti i dati sincronizzati: conti, movimenti, budget, obiettivi, ricorrenze e gli eventuali dati cifrati della Protezione avanzata. Poi l’app cancella i dati dal dispositivo.
+      L’eliminazione cancella dal server l’account e, nella stessa operazione, tutti i dati sincronizzati: conti, movimenti, budget, obiettivi, ricorrenze e gli eventuali dati cifrati della Protezione avanzata. Su iPhone, se hai usato Accedi con Apple, l’app revoca anche l’autorizzazione verso Apple durante l’eliminazione. Poi l’app cancella i dati dal dispositivo.
       L’operazione non si può annullare: se vuoi conservare una copia, esporta prima i dati.
       Puoi chiedere l’eliminazione anche scrivendo a <a href="mailto:ciao@bucktrailapp.com">ciao@bucktrailapp.com</a> dall’indirizzo dell’account.</p>
 
@@ -73,7 +81,8 @@
       <li><strong>Supabase, Inc.</strong> (Stati Uniti): autenticazione dell’account, server di sincronizzazione dell’app e invio delle email di servizio dell’account tramite Brevo. I dati sono ospitati nell’Unione Europea (Irlanda).</li>
       <li><strong>Cloudflare, Inc.</strong> (Stati Uniti): hosting del sito, gestione del dominio, statistiche di visita aggregate e inoltro delle email che ci scrivi.</li>
       <li><strong>Brevo</strong> (Sendinblue SAS, Francia, UE): conserva la lista d’attesa, invia l’email di conferma e quella di lancio e recapita le email di servizio dell’account (conferma dell’iscrizione, recupero della password).</li>
-      <li><strong>Google LLC</strong> (Stati Uniti): casella di posta in cui riceviamo le email che ci scrivi e le notifiche di nuova iscrizione.</li>
+      <li><strong>Google LLC</strong> (Stati Uniti): casella di posta in cui riceviamo le email che ci scrivi e le notifiche di nuova iscrizione, nonché fornitore di accesso se scegli «Continua con Google».</li>
+      <li><strong>Apple Inc.</strong> (Stati Uniti): fornitore di accesso e inoltro email privato se su iPhone scegli «Continua con Apple».</li>
     </ul>
     <p>Quando i dati sono trattati negli Stati Uniti, il trasferimento avviene con le garanzie previste dal GDPR (decisione di adeguatezza, EU-US Data Privacy Framework, o clausole contrattuali standard). Per gli eventuali accessi di Supabase da fuori dell’UE, ad esempio per il supporto tecnico, valgono le clausole contrattuali standard previste dal suo accordo sul trattamento dei dati. Non vendiamo né cediamo i dati a terzi.</p>
 
