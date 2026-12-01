@@ -10,7 +10,7 @@ FAKE_NO_E2E=1 nasconde le tabelle E2E. FAKE_FAIL_AFTER=N risponde 503 dopo N scr
 FAKE_NO_SPLITS=1 imita Supabase senza lo script S-80d (niente spese divise: tabelle 404, vault solo 5 kind).
 Stato solo in memoria: riavviando il server si riparte da zero. Non fa nessuna chiamata verso l'esterno.
 """
-import json, os, sys, time, uuid
+import base64, hashlib, json, os, sys, time, uuid
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime
@@ -96,12 +96,31 @@ def same_generation(first, second):
         return False
 
 
-def session(email):
+def session(email, providers=None):
     uid = IDS.setdefault(email, str(uuid.uuid5(uuid.NAMESPACE_DNS, email)))
     token = "at-" + uuid.uuid4().hex
     TOKENS[token] = email
+    provs = providers or ["email"]
+    identities = [{"provider": p, "provider_id": f"{p}-{uid}", "id": f"{p}-{uid}"} for p in provs]
     return {"access_token": token, "token_type": "bearer", "expires_in": 3600, "refresh_token": "rt-" + email,
-            "user": {"id": uid, "email": email}}
+            "user": {"id": uid, "email": email, "identities": identities,
+                     "created_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")}}
+
+
+def decode_jwt_payload(jwt_str):
+    parts = (jwt_str or "").split(".")
+    if len(parts) != 3 or not parts[1]:
+        return None
+    b64 = parts[1].replace("-", "+").replace("_", "/")
+    rem = len(b64) % 4
+    if rem == 1:
+        return None
+    if rem:
+        b64 += "=" * (4 - rem)
+    try:
+        return json.loads(base64.b64decode(b64).decode("utf-8"))
+    except Exception:
+        return None
 
 
 class H(BaseHTTPRequestHandler):
@@ -344,6 +363,22 @@ class H(BaseHTTPRequestHandler):
             if q.get("grant_type") == ["refresh_token"]:
                 email = b.get("refresh_token", "")[3:]
                 return self.send(200, session(email)) if email else self.send(400, {"msg": "Invalid Refresh Token"})
+            if q.get("grant_type") == ["id_token"]:
+                provider = (b.get("provider") or "").lower()
+                id_token = b.get("id_token") or ""
+                raw_nonce = b.get("nonce") or ""
+                if provider not in {"google", "apple"}:
+                    return self.send(400, {"code": 400, "msg": "Unsupported provider"})
+                claims = decode_jwt_payload(id_token)
+                if not claims or not raw_nonce:
+                    return self.send(400, {"code": 400, "msg": "Invalid id token"})
+                expected_hash = hashlib.sha256(raw_nonce.encode("utf-8")).hexdigest()
+                if claims.get("nonce") != expected_hash:
+                    return self.send(400, {"code": 400, "msg": "Passed nonce and nonce in id_token should either both exist or not"})
+                email = claims.get("email") or f"{provider}-demo@test.it"
+                if email == "banned@test.it":
+                    return self.send(403, {"code": 403, "error_code": "user_banned", "msg": "User is banned"})
+                return self.send(200, session(email, providers=[provider]))
             email, pw = b.get("email", ""), b.get("password", "")
             if email == "limit@test.it":
                 return self.send(429, {"code": 429, "error_code": "over_request_rate_limit", "msg": "Request rate limit reached"})

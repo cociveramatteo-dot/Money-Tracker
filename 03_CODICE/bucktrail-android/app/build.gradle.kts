@@ -39,13 +39,20 @@ android {
             buildConfigField("boolean", "E2E_ENABLED", (findProperty("e2e") == "true").toString())
             val url = (findProperty("supabaseUrl") as String?)?.takeIf { it.isNotBlank() } ?: "https://supabase-finto.invalid"
             val key = (findProperty("supabaseKey") as String?)?.takeIf { it.isNotBlank() } ?: "chiave-finta-debug"
+            val googleWebId = (findProperty("googleWebClientId") as String?)?.takeIf { it.isNotBlank() } ?: "[DA COMPLETARE]"
             buildConfigField("String", "SUPABASE_URL", "\"$url\"")
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"$key\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebId\"")
+            buildConfigField("boolean", "SOCIAL_LOGIN_ENABLED", "true")
         }
         release {
             buildConfigField("boolean", "E2E_ENABLED", "true")
+            val googleWebId = (findProperty("googleWebClientId") as String?)?.takeIf { it.isNotBlank() } ?: "[DA COMPLETARE]"
             buildConfigField("String", "SUPABASE_URL", "\"${supabaseValue("supabaseUrl", "url")}\"")
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseValue("supabaseKey", "anonKey")}\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebId\"")
+            // Interruttore di rilascio S-89: resta false finché Matteo non configura S-89q/s e GOOGLE_WEB_CLIENT_ID.
+            buildConfigField("boolean", "SOCIAL_LOGIN_ENABLED", "false")
             // R8: codice e risorse inutilizzati tolti (le regole sono in proguard-rules.pro)
             isMinifyEnabled = true
             isShrinkResources = true
@@ -78,6 +85,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.fragment:fragment:1.8.9")
     implementation("androidx.room:room-runtime:2.7.2")

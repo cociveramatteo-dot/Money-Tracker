@@ -74,7 +74,7 @@ class AuthActions(
 )
 
 @Composable
-private fun AuthMessage.text(): String = when (this) {
+fun AuthMessage.text(): String = when (this) {
     AuthMessage.InvalidCredentials -> stringResource(R.string.auth_errore_credenziali)
     AuthMessage.EmailNotConfirmed -> stringResource(R.string.auth_errore_conferma_email)
     AuthMessage.RateLimit -> stringResource(R.string.auth_errore_troppi_tentativi)
@@ -82,6 +82,11 @@ private fun AuthMessage.text(): String = when (this) {
     AuthMessage.AlreadyExists -> stringResource(R.string.auth_errore_esiste)
     AuthMessage.PasswordTooShort -> stringResource(R.string.auth_errore_password_corta)
     AuthMessage.InvalidEmail -> stringResource(R.string.auth_errore_email_non_valida)
+    AuthMessage.GoogleUnavailable -> "Accesso con Google non disponibile su questo telefono. Usa \"Continua con email\"."
+    AuthMessage.GoogleNotConfigured -> "Accesso con Google non ancora configurato. Usa \"Continua con email\"."
+    AuthMessage.AccountBanned -> "Questo account è disattivato. Scrivi a ciao@bucktrailapp.com."
+    AuthMessage.ProviderDisabled -> "Questo metodo di accesso non è disponibile al momento."
+    AuthMessage.SocialRetry -> "Accesso non riuscito. Riprova."
     is AuthMessage.Generic -> stringResource(R.string.auth_errore_generico, detail)
 }
 
