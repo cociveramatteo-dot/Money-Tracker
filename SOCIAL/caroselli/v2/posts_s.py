@@ -154,20 +154,63 @@ NEW.append(dict(n=17, slug="abbonamenti-dimenticati", pal=6, tag="IMPARA", slide
   final(True, "v2/home-light"),
 ]))
 
-# ============================================================ POST 18 · SPESE PICCOLE (fucsia)
-NEW.append(dict(n=18, slug="aperitivo-3-volte-a-settimana", pal=6, tag="IMPARA", slides=[
-  (*hook(True, "Spese piccole", "Aperitivo 12&nbsp;€ × 3 a settimana = <em>?</em>", "Il totale dell’anno ti sorprenderà.", "v2/mov-light", size=100, ph_w=680, ph_x=340, ph_y=830),),
-  concept(False, "Sembra <em>poco</em>", equation([("12&nbsp;€|un aperitivo", "n"), ("×", "op"), ("3|a settimana", "n"), ("=", "op"), ("36&nbsp;€|a settimana", "res")], top=520, size=84)
-          + col(tease("Poi: la moltiplicazione"), 880), size=96) + (ES,),
-  concept(True, "In un anno: <em>1.872&nbsp;€</em>", equation([("36&nbsp;€|a settimana", "n"), ("×", "op"), ("52|settimane", "n"), ("=", "op"), ("1.872&nbsp;€|l’anno", "res")], top=520, size=80), size=96) + (ES,),
-  (*side(False, "Ritrovale <em>con la ricerca</em>", "Scrivi il nome: restano solo le spese giuste.", "v2/b2-search-light", badge="1", nxt="Poi filtra"), DE),
-  (*duo(True, "Mese e categoria", "Tocca «Categoria», scegli: la lista si restringe.", "v2/e-cat-menu-light", "v2/e-cat-result-light", labels=["Scegli","Risultato"]), DE),
-  (*side(False, "Quanto pesa <em>la categoria?</em>", "Le barre mostrano la quota di ogni categoria sulle uscite.", "v2/stats-2-light", badge="2"), DE),
-  save("Il conto delle piccole spese <em>in 3 mosse</em>", steps([
-      "Importo × volte a settimana|Quanto spendi ogni settimana.",
-      "× 52|Il costo di un anno intero.",
-      "Decidi: ne vale la pena?|Anche solo una volta in meno conta."], top=560, gap=40, size=44), tail="Mandalo a chi non sa dove vanno i soldi", size=72),
-  final(True, "v2/home-light"),
+# ============================================================ POST 18 · PANORAMICA APP (fucsia, S-96)
+# Eccezione approvata da Matteo (2026-12-01): slide 1 presenta l'app (+ firma FOUNDER @matte_coci_).
+# Vecchio Post 18 (aperitivo) archiviato qui sotto, non cancellato:
+# ARCHIVED_POST_18_APERITIVO = dict(n=18, slug="aperitivo-3-volte-a-settimana", pal=6, tag="IMPARA", slides=[
+#   (*hook(True, "Spese piccole", "Aperitivo 12&nbsp;€ × 3 a settimana = <em>?</em>", "Il totale dell’anno ti sorprenderà.", "v2/mov-light", size=100, ph_w=680, ph_x=340, ph_y=830),),
+#   concept(False, "Sembra <em>poco</em>", equation([("12&nbsp;€|un aperitivo", "n"), ("×", "op"), ("3|a settimana", "n"), ("=", "op"), ("36&nbsp;€|a settimana", "res")], top=520, size=84)
+#           + col(tease("Poi: la moltiplicazione"), 880), size=96) + (ES,),
+#   concept(True, "In un anno: <em>1.872&nbsp;€</em>", equation([("36&nbsp;€|a settimana", "n"), ("×", "op"), ("52|settimane", "n"), ("=", "op"), ("1.872&nbsp;€|l’anno", "res")], top=520, size=80), size=96) + (ES,),
+#   (*side(False, "Ritrovale <em>con la ricerca</em>", "Scrivi il nome: restano solo le spese giuste.", "v2/b2-search-light", badge="1", nxt="Poi filtra"), DE),
+#   (*duo(True, "Mese e categoria", "Tocca «Categoria», scegli: la lista si restringe.", "v2/e-cat-menu-light", "v2/e-cat-result-light", labels=["Scegli","Risultato"]), DE),
+#   (*side(False, "Quanto pesa <em>la categoria?</em>", "Le barre mostrano la quota di ogni categoria sulle uscite.", "v2/stats-2-light", badge="2"), DE),
+#   save("Il conto delle piccole spese <em>in 3 mosse</em>", steps([
+#       "Importo × volte a settimana|Quanto spendi ogni settimana.",
+#       "× 52|Il costo di un anno intero.",
+#       "Decidi: ne vale la pena?|Anche solo una volta in meno conta."], top=560, gap=40, size=44), tail="Mandalo a chi non sa dove vanno i soldi", size=72),
+#   final(True, "v2/home-light"),
+# ])
+NEW.append(dict(n=18, slug="panoramica-app-bucktrail", pal=6, tag="PANORAMICA", slides=[
+  (*cover_founder(True, "@matte_coci_", "1 app.<br>Al posto di <em>5.</em>",
+                  "Excel · note · calcolatrice · app della banca · gruppo WhatsApp",
+                  "v2/post18-home-light", size=116, ph_w=690, ph_x=316, ph_y=604, sub_size=26), DE),
+  (*showcase_center(False, "I tuoi soldi: un <em>percorso.</em>",
+                    "Saldo di oggi, uscite previste e fine mese in una sola curva.",
+                    "v2/post18-home-light", size=72, sub_size=29, ph_w=416, ph_y=346, nxt="Poi: «E se…?»"), DE),
+  (*showcase_split(True, "E se tagliassi l’<em>aperitivo</em>?",
+                   "Provi una scelta in «E se…?» e vedi subito il nuovo saldo.",
+                   "v2/post18-whatif-light", "SIMULAZIONE REALE", "+144&nbsp;€", "in più a fine mese",
+                   "Le ipotesi non modificano i conti: provi e chiudi.",
+                   right=True, size=64, sub_size=29, nxt="Poi: spese divise"), DE),
+  (*showcase_split(False, "Chi deve cosa a chi. <em>Zero</em> calcoli.",
+                   "Dividi la cena tra amici e vedi subito chi ha già pagato.",
+                   "v2/post18-split-light", "CENA TRA AMICI", "150&nbsp;€ ÷ 5", "30&nbsp;€ a testa · 2 saldati",
+                   "Restano 60&nbsp;€ da recuperare: promemoria in un tocco.",
+                   right=False, size=54, sub_size=29, nxt="Poi: abitudini"), DE),
+  (*showcase_split(True, "Le abitudini che ti <em>costano</em>.",
+                   "Rilevate da sole: cadenza, media e totale a colpo d’occhio.",
+                   "v2/post18-habits-light", "RILEVATO DA SOLO", "1.872&nbsp;€", "in aperitivi in un anno",
+                   "Ogni spesa che si ripete finisce qui, senza impostare nulla.",
+                   right=True, size=64, sub_size=29, nxt="Poi: e c’è altro"), DE),
+  (*quad_phones(False, "E poi c’è tutto <em>questo</em>.",
+                "Statistiche, obiettivi, sicurezza e lingue: tutto già dentro.",
+                [
+                  ("Statistiche", "Andamento 12M e categorie a colori.", "v2/post18-stats-light"),
+                  ("Pianifica", "Budget, ricorrenze e obiettivi al 100%.", "v2/post18-goals-light"),
+                  ("Face ID", "Blocco biometrico e tema scuro.", "v2/post18-faceid-dark"),
+                  ("7 lingue", "IT · EN · DE · ES · FR · JA · ZH", "v2/post18-lang-ja-light"),
+                ], size=70, sub_size=29), DE),
+  save_compact("5 cose che la tua app <em>deve avere</em>",
+               "La checklist prima di scegliere dove tenere i tuoi soldi.",
+               [
+                 "Tutto in un posto|Conti, spese, ricorrenze, budget e obiettivi.",
+                 "Senza abbonamento|Nessun canone mensile per tenere in ordine i conti.",
+                 "Simulazioni «E se…?»|Provi una scelta prima di farla, senza toccare i dati.",
+                 "Spese divise|Sai chi deve cosa a chi, con promemoria in un tocco.",
+                 "Dati tuoi e protetti|Blocco con Face ID ed export CSV e JSON quando vuoi.",
+               ], dark=True, tail="Salvalo e mandalo a chi usa ancora Excel", size=58),
+  final(True, "v2/post18-home-light"),
 ]))
 
 # ============================================================ POST 19 · TREDICESIMA (ocra)

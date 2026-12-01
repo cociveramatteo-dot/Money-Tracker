@@ -159,3 +159,95 @@ def before_after(top=470):
                 f'<span class="num" style="font-size:66px">{b}</span><span class="num" style="font-size:44px;color:var(--fg2)">=</span><span class="num" style="font-size:78px;color:var(--hi)">{tot}</span></div></div>')
     mid = ('<div class="sg" style="text-align:center;font-size:36px;color:var(--hi);margin:2px 0 20px">▼ Trasferisci 100 € dal conto A al conto B</div>')
     return col(row("Prima · conto A + conto B", "500 €", "300 €", "800 €") + mid + row("Dopo · conto A + conto B", "400 €", "400 €", "800 €"), top, 84, 886)
+
+
+# ------------------------------------------------------------------ panoramica (post 18)
+def cover_founder(dark, handle, title, sub, shot, size=120, ph_w=690, ph_x=320, ph_y=616, sub_size=26):
+    """Copertina ad alto impatto (leggibile anche al 50% in storia) con firma FOUNDER sobria sotto il brand."""
+    founder = (
+        '<div style="margin-bottom:30px">'
+        '<div style="font-family:SG;font-size:21px;letter-spacing:.28em;color:var(--hi);line-height:1.1">FOUNDER</div>'
+        f'<div style="font-family:SG;font-size:38px;letter-spacing:-.02em;color:var(--fg);line-height:1.08;margin-top:4px">{handle}</div>'
+        '</div>'
+    )
+    return dark, (
+        col(founder + H(title, size, 22) + P(sub, sub_size), 168, 84, 886)
+        + phone(shot, ph_w, ph_x, ph_y, cut=True)
+        + '<div class="abs" style="left:84px;top:1068px"><div class="pill" style="font-size:32px;padding:16px 30px">Scorri ' + icon('arrow', 32, 2.8) + '</div></div>'
+    )
+
+
+def showcase_center(dark, title, sub, shot, size=72, sub_size=30, ph_w=418, ph_y=342, nxt=None):
+    """Titolo su 1 riga + sottotitolo su 1 riga a tutta larghezza, telefono intero centrato a tutto schermo."""
+    out = col(H(title, size, 16) + P(sub, sub_size), 180, 84, 886)
+    px = (1080 - ph_w) // 2
+    out += phone(shot, ph_w, px, ph_y)
+    if nxt:
+        out += f'<div class="abs" style="right:110px;bottom:62px">{tease(nxt)}</div>'
+    return dark, out
+
+
+def showcase_split(dark, title, sub, shot, stat_lbl, stat_val, stat_sub, note, right=True, size=64, sub_size=30, ph_w=416, ph_y=350, nxt=None):
+    """Titolo + sottotitolo su 1 riga in alto; telefono intero di lato e scheda editoriale essenziale sull'altro."""
+    out = col(H(title, size, 16) + P(sub, sub_size), 180, 84, 886)
+    px = 1080 - 110 - ph_w if right else 84
+    cx = 84 if right else 84 + ph_w + 42
+    cw = 886 - ph_w - 42
+    card_html = (
+        f'<div class="card" style="padding:36px 34px">'
+        f'<div class="lbl" style="font-size:22px;margin-bottom:14px">{stat_lbl}</div>'
+        f'<div class="num" style="font-size:80px;color:var(--hi);line-height:1.0">{stat_val}</div>'
+        f'<div class="sg" style="font-size:32px;color:var(--fg);margin-top:14px;line-height:1.18">{stat_sub}</div>'
+        f'</div>'
+        f'<p style="font-size:31px;line-height:1.34;margin-top:28px">{note}</p>'
+    )
+    out += col(card_html, 470, cx, cw)
+    if nxt:
+        out += col(tease(nxt), 1070, cx, cw)
+    out += phone(shot, ph_w, px, ph_y)
+    return dark, out
+
+
+def quad_phones(dark, title, sub, items, size=68, sub_size=30):
+    """Griglia 2x2 di 4 telefoni interi verticali nitidi in schede pulite. items: [(label, desc, shot), ...]."""
+    out = col(H(title, size, 14) + P(sub, sub_size), 178, 84, 886)
+    gap = 22
+    tw = (886 - gap) // 2   # 432 px
+    th = 442
+    ph_w = 186              # h ≈ 404 px, entra pulito in th=442
+    top0 = 332
+    for idx, (lab, desc, shot) in enumerate(items[:4]):
+        r, c = divmod(idx, 2)
+        tx = 84 + c * (tw + gap)
+        ty = top0 + r * (th + gap)
+        # Card background + right text column, with real vertical iPhone inside on left
+        out += (
+            f'<div class="abs card" style="left:{tx}px;top:{ty}px;width:{tw}px;height:{th}px;padding:0">'
+            f'<div style="position:absolute;left:{18 + ph_w + 18}px;top:34px;right:22px">'
+            f'<div class="lbl" style="font-size:20px;margin-bottom:12px">0{idx+1}</div>'
+            f'<div class="sg" style="font-size:33px;line-height:1.08;color:var(--fg)">{lab}</div>'
+            f'<div style="font-size:25px;line-height:1.32;color:var(--fg2);margin-top:14px">{desc}</div>'
+            f'</div></div>'
+            + phone(shot, ph_w, tx + 18, ty + 19)
+        )
+    return dark, out
+
+
+def save_compact(title, sub, items, dark=True, tail=None, size=62):
+    """Slide «Da salvare» per liste a 5 punti: titolo 1 riga + sottotitolo 1 riga + 5 righe ariose."""
+    rows = ""
+    for i, it in enumerate(items, 1):
+        t, _, b = it.partition("|")
+        rows += (
+            f'<div style="display:flex;gap:26px;align-items:flex-start;margin-bottom:38px">'
+            f'<div class="badge" style="flex:none;width:62px;height:62px;font-size:32px">{i}</div>'
+            f'<div><div class="sg" style="font-size:40px;line-height:1.08;margin-top:2px">{t}</div>'
+            f'<div style="font-size:30px;color:var(--fg2);margin-top:6px;line-height:1.28">{b}</div></div></div>'
+        )
+    h = (
+        col(lbl("Da salvare", 16) + H(title, size, 14) + P(sub, 31), 172, 84, 886)
+        + col(rows, 422, 84, 886)
+    )
+    if tail:
+        h += col(tease(tail), 1185, 84, 886)
+    return dark, h
