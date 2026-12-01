@@ -1,0 +1,22 @@
+{
+  "vectors": [
+    {
+      "name": "standard_sha256_abc",
+      "raw": "abc",
+      "valid": true,
+      "sha256_hex": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    {
+      "name": "empty_rejected",
+      "raw": "",
+      "valid": false,
+      "sha256_hex": null
+    },
+    {
+      "name": "real_43char_base64url",
+      "raw": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmno_-",
+      "valid": true,
+      "sha256_hex": "a055ff1679b8fc3c3265d361bbfa9ef72f5b1641d7d3345897a770e4a8bbc6da"
+    }
+  ]
+}
