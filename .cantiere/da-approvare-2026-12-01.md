@@ -31,3 +31,19 @@ Progetto: `.cantiere/progetto-s92-prova-acquisto.md` (§20). In breve:
 | D8 | Contatti pubblici UE (DSA) per chi vende | a) i tuoi dati personali · b) prima chiedere al commercialista indirizzo/telefono dedicati | privacy tua | **b** | |
 | D9 | Avviso giorni rimasti in Home | a) solo negli ultimi 2 giorni · b) tutti i giorni | b è insistente | **a** | |
 | S-92c | Colori del paywall | 3 varianti nel mockup S-92m | — | dopo il mockup | |
+
+## S-83 · Movimenti dalle notifiche delle banche
+Progetto: `.cantiere/progetto-s83-notifiche-banca.md` (§20) · Ricerca: `.cantiere/ricerca-s83-banche.md`.
+Fatto chiave della ricerca: online non esistono quasi testi veri delle notifiche (solo i tuoi 2 UniCredit, 1 SMS Fineco e pochi altri della ricerca del 30/11) → prima si raccolgono notifiche vere, poi si scrivono le regole.
+
+| # | Domanda | Opzioni | Pro / contro | Consiglio | Tua scelta |
+|---|---|---|---|---|---|
+| D1 | Come leggere le notifiche | a) ibrido: lettore generico + modelli dedicati solo per le banche con testi veri + regole che impari tu correggendo · b) solo generico · c) un modello per banca | c oggi andrebbe inventato; b sbaglia su Revolut/Wise (due importi nello stesso testo) | **a** | |
+| D2 | Registrare da solo o chiedere conferma | a) bozze da confermare con «Conferma tutti» · b) da solo · c) da solo solo per banche note | a: benzinaio, doppioni e notifiche false non finiscono nei saldi | **a** | |
+| D3 | Incluso nei 4,99 €? | a) sì (dopo la prova le bozze si accumulano e si confermano dopo l'acquisto) · b) acquisto a parte | a mantiene «paghi una volta» | **a** | |
+| D4 | Zone di codice da aprire (2 nuove azioni Comandi in cartella nuova, `Intents/` non si tocca; banner Home; Impostazioni; svuotamento al logout; Android manifest e ViewModel) | a) sì · b) no | — | **a** | |
+| D5 | Tenere 7 giorni sul telefono il testo mascherato dei messaggi non capiti, per «insegnarli» | a) sì, mai fuori dal telefono · b) no | a serve all'apprendimento | **a** | |
+| D6 | Al lancio | a) incluso come «Beta» · b) dopo il lancio | a solo se arrivano almeno carta e prelievo UniCredit | **a** | |
+| D7 | Automazione Wallet (Apple Pay) in v1 | a) sì, facoltativa · b) no | dà campi già separati, ma solo Apple Pay | **a** | |
+| D8 | Android con lettura notifiche al lancio | a) sì (avviso evidente + dichiarazioni Play) · b) solo «Incolla» | b solo se la revisione Play blocca | **a** | |
+| S-83c | Colori della cassetta delle bozze | 3 varianti nel mockup | — | dopo il mockup | |

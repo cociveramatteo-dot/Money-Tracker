@@ -1,0 +1,853 @@
+# Progetto S-83 — Movimenti dalle notifiche della banca (iOS + Android)
+
+> Architetto (Claude Code · Opus), 2026-12-01, lavoro notturno. **Proposta: va approvata (S-83z) prima del codice.**
+> **Per chi esegue:** file autosufficiente. Leggi §1–§6 e la sezione del tuo task in §17. Non serve la chat.
+> Fonti: `.cantiere/ricerca-s83-banche.md` (ricerca 2026-12-01), `.cantiere/banca-modello-economico.md` (prova reale iOS 27 e testi UniCredit),
+> `.cantiere/progetto-s92-prova-acquisto.md` (§7, §15), `.cantiere/progetto-s89-login.md` (account, cancellazione).
+> Nessun codice scritto: solo progetto. Dove scritto **«non verificato»** manca la fonte primaria.
+
+---
+
+## 0. Indice
+1. Obiettivo e perimetro · 2. Stato attuale (codice) · 3. Fatti che vincolano (dalla ricerca) · 4. Approccio di lettura (opzioni e scelta) ·
+5. Decisioni dell'architetto · 6. Pipeline e dati · 7. Estrazione dei campi (parser condiviso) · 8. Entrate/uscite, doppioni, preautorizzazioni, storni, Nexi ·
+9. Categoria, conto, conferma · 10. iOS (Comandi, App Intent, Wallet, Messaggi) · 11. Android (NotificationListenerService, Play) ·
+12. Privacy e sicurezza · 13. Messaggi non riconosciuti e apprendimento · 14. Legame con S-92, S-89 e modello economico ·
+15. Schermate, testi, accessibilità · 16. Test, corpus, collaudo · 17. Task · 18. Cosa serve a Matteo (passo passo) · 19. Rischi ·
+20. Decisioni da approvare da Matteo (S-83z)
+
+Verifiche web fatte il 2026-12-01 per questo progetto: Google Play Help (permessi sensibili, «Financial features»), Android Developers
+(`NotificationListenerService`), notizie e segnalazioni sulle «notifiche sensibili» di Android 15 (contenuto OTP nascosto ai listener non di
+sistema). **Non trovata** nessuna regola Play specifica sul listener delle notifiche (nessun modulo di dichiarazione dedicato): valgono la
+policy «User Data» (avviso evidente + consenso) e la dichiarazione «Financial features» → **non verificato** che basti (S-83v).
+
+---
+
+## 1. Obiettivo e perimetro
+
+Quando la banca manda una notifica di pagamento, prelievo o bonifico, Bucktrail la legge **sul telefono**, ne estrae importo, entrata/uscita,
+esercente, data e ultime cifre della carta/conto e prepara un **movimento da confermare** («bozza») con conto e categoria già proposti. L'utente lo
+conferma con un tocco (o tutti insieme). Funziona senza server, senza costi continui, senza account (S-89 non serve).
+Sostituisce il collegamento PSD2 (Enable Banking/Salt Edge, troppo caro: `banca-modello-economico.md`).
+
+**Cosa fa (v1)**
+- iOS: nuova azione Comandi **«Registra da notifica»** usata da un'automazione che l'utente crea a mano («Quando ricevo una notifica da <app banca>»,
+  iOS 27); azione **«Registra pagamento Wallet»** per l'automazione Wallet/Transazione; stessa azione usabile dall'automazione Messaggi (SMS della banca).
+- Android: servizio di ascolto delle notifiche (`NotificationListenerService`) **solo per le app scelte dall'utente**.
+- Entrambi: cassetta **«Da confermare»**, cassetta **«Da insegnare»** (messaggi non capiti), **«Incolla notifica»**, regole imparate dall'utente,
+  abbinamento carta → conto, avviso di doppione, avviso «non riceviamo più notifiche da X».
+
+**Cosa NON fa (v1)**
+- Non registra movimenti senza conferma (D2). Non promette completezza: è un aiuto, non un estratto conto.
+- Non legge gli SMS su Android (Play lo vieta a chi non è l'app SMS predefinita). Non legge email.
+- Non manda mai il testo delle notifiche fuori dal telefono (né Supabase, né log, né analisi).
+- Non scarica regole/profili da internet (si aggiornano con l'app).
+- Non converte valute (S-81 è dopo il lancio): una spesa in valuta diversa resta bozza «da completare».
+- Non tocca Models/Persistence/Domain/Sync/Auth/Export/ricorrenze/notifiche esistenti (§17, regole).
+
+---
+
+## 2. Stato attuale (letto nel codice il 2026-12-01)
+
+| Cosa | iOS | Android |
+|---|---|---|
+| Aggiunta rapida esterna | `Intents/AddMovementIntent.swift` (`openAppWhenRun = false`, importo `Double` → `Decimal(roundedFromDouble:)`, `IntentContainer.shared`, `SyncService.shared.markTransactionDirty`) e `AddExpenseIntent.swift` (`AddExpense/AddIncome/CheckBalance`) | `shortcuts/*` (tile, scorciatoie), `data/QuickAddOps.save(... amount: Double ...)` |
+| Movimento | `Models/Transaction.swift`: `name, amount: Decimal, type ("Uscita"/"Entrata"), category, categoryIcon, date, isDone, notes, account`. **Nessun campo «origine»** | `data/Entities.kt` (Room, `BucktrailDatabase` versione 4) |
+| Conto | `Models/Account.swift`: **nessun campo ultime cifre** | idem |
+| Categoria suggerita | `Domain/LastUsedCategory.suggest(for:history:availableCategories:)`, `Domain/KeywordCategoryClassifier.classify(_:)` (dizionario `CategoryKeywords.json`), `IntentCategoryMenu.incomeFallback` | `ClassifierProvider.classify`, equivalenti di dominio |
+| Lettura notifiche | nessuna | nessuna (manifest: INTERNET, POST_NOTIFICATIONS, BOOT_COMPLETED, servizio tile) |
+| Piattaforma | `IPHONEOS_DEPLOYMENT_TARGET = 26.5` (il trigger «notifica» esiste solo su iOS 27 dell'utente) | `minSdk 26`, `targetSdk 36` |
+
+Conseguenze: le bozze, i collegamenti carta→conto e le regole **non possono stare nei modelli esistenti** (zona intoccabile, e un campo nuovo vorrebbe
+dire migrazione di schema in conflitto con S-81). Vanno in un **archivio locale separato** (§6.3). Il movimento confermato è un `Transaction` normale,
+creato **con `Decimal` esatto** (mai passando da `Double`, a differenza di `AddMovementIntent`).
+
+---
+
+## 3. Fatti che vincolano (dalla ricerca `.cantiere/ricerca-s83-banche.md`)
+
+| # | Fatto | Fonte | Conseguenza |
+|---|---|---|---|
+| F1 | Testi esatti noti: **2 push UniCredit** (bonifico in entrata e in uscita) + **1 SMS Fineco**. Per le altre 29 banche: **non verificato** | A (Matteo), C | Niente regole per banca scritte «a fantasia»: serve un **corpus reale** |
+| F2 | Stessa banca, formati diversi: «10 EUR» / «EUR 10.00», spazi doppi; Fineco «9,6 EUR» | A, C | Parser di importi robusto e indipendente dalla banca |
+| F3 | Soglie: Nexi/Mediolanum/illimity da 2 €; Intesa, Isybank, BPER Card, MPS, Poste a scelta del cliente | B | Guida: abbassare la soglia; spese piccole possono mancare |
+| F4 | Nexi Pay «modalità Pull»: la notifica può non avere importo/esercente | B | Bozza «da completare» o sorgente diversa |
+| F5 | Push di carta all'**autorizzazione** (benzina/hotel: importo bloccato); nessuna push di storno documentata | B, C | Bozze, importo modificabile, avviso preautorizzazione |
+| F6 | Fino a 4 notifiche per la stessa spesa (banca, Nexi, Wallet, SMS) | B, C | Deduplica + «una sorgente per carta» |
+| F7 | Molte notifiche non sono movimenti (3DS, OTP, accessi, promemoria, marketing) | B | Filtro di scarto prima di tutto |
+| F8 | Trigger iOS 27: funziona nella prova di Matteo (anche bloccato) ma perde eventi (forum: 7/10, 0/20) | A, D | Nessuna promessa di completezza; indicatore di salute; riconciliazione |
+| F9 | Wallet: campi già separati ma fragile (rifiutate, esercente vuoto, ritardi di ore) | C/D | Wallet come canale facoltativo, sempre bozza |
+| F10 | Android 15: contenuto delle notifiche con codici OTP nascosto ai listener non di sistema | stampa tecnica, segnalazioni KDE | Aiuta, ma il filtro OTP resta obbligatorio (Android < 15, codici non riconosciuti) |
+| F11 | Android 13+: il listener è bloccato per app installate fuori dagli store («impostazioni con restrizioni») | stampa tecnica | Tester con APK: istruzioni per sbloccarlo |
+| F12 | SMS falsi che imitano UniCredit/Poste/PayPal | C | Filtro per **app/pacchetto**, mai per titolo |
+
+---
+
+## 4. Approccio di lettura: opzioni e scelta
+
+| Opzione | Come funziona | Pro | Contro |
+|---|---|---|---|
+| **A. Filtro generico per tutti** | Un solo estrattore: cerca un importo vicino a una valuta, parole di entrata/uscita, ultime cifre | Copre da subito banche mai viste; poco codice; nessuna manutenzione per banca | Sbaglia direzione o importo quando ci sono più numeri (saldo, soglia, cashback); esercente spesso perso; nessuna certezza |
+| **B. Un modello per ogni banca** | Regole scritte banca per banca | Massima precisione sui formati noti | Oggi **impossibile senza inventare** (F1: 2 testi su 31 banche); i formati cambiano senza preavviso; ogni banca nuova = rilascio dell'app |
+| **C. Per famiglie di formati** (es. «Nexi», «tracciato UniCredit») | Regole per circuito/processore | Meno regole di B | Le famiglie non sono documentate (F1); la stessa banca ha più formati (F2) |
+| **D. Ibrido a strati (scelta)** | 1) **filtro di scarto** (OTP, 3DS, accessi, marketing); 2) **estrattore generico** robusto; 3) **profili dichiarativi** (dati JSON, non codice) per i tipi di messaggio verificati sul corpus; 4) **regole dell'utente** imparate dalle sue correzioni («Da insegnare») | Utile dal primo giorno (generico + UniCredit vero); migliora con dati reali senza inventare; i profili sono **dati testati** dagli stessi vettori su iOS e Android; l'utente risolve da solo i formati rari | Più pezzi da collaudare; serve un processo per far entrare i campioni (S-83b) |
+
+**Scelta: D.** Motivo: la ricerca mostra che il valore non sta nelle regex ma nella macchina che **raccoglie, scarta, estrae e impara** (F1, F2).
+Il generico dà una bozza ragionevole su qualunque banca; i profili correggono i casi verificati (oggi solo UniCredit bonifici); le regole
+dell'utente coprono il resto senza aspettare un aggiornamento. Tutto finisce in **bozza da confermare**, quindi un errore del generico costa un tocco,
+non un movimento sbagliato nei saldi.
+Precedenza: **regola dell'utente > profilo > generico**. Un profilo entra **solo** con almeno un campione reale anonimizzato nei vettori (§16.2).
+
+---
+
+## 5. Decisioni dell'architetto
+
+| # | Decisione | Perché | Scartato |
+|---|---|---|---|
+| N1 | **Approccio ibrido a strati** (§4 D): scarto → generico → profili JSON → regole utente | F1, F2: unico modo di essere utili senza inventare formati | Solo generico; un modello per banca; famiglie |
+| N2 | **Sempre bozza da confermare** in v1 (cassetta «Da confermare»), con «Conferma tutti» | Preautorizzazioni (F5), doppioni (F6), trigger che perde o raddoppia (F8), notifiche false (F12), sola lettura S-92: un movimento sbagliato nei saldi è peggio di un tocco in più | Registrazione automatica (v2 eventuale, solo per regole «fidate» dopo N conferme senza correzioni: non ora) |
+| N3 | **Archivio locale separato** («cassetta»): un file JSON versionato per piattaforma (`bank-inbox-v1.json`), **non sincronizzato**, **escluso dal backup** del telefono e dall'export Bucktrail | Zone intoccabili (Models/Persistence/Sync), nessuna migrazione di schema, privacy; volumi piccoli (≤ 500 voci) | Nuovo modello SwiftData/Room nello schema principale (migrazione + conflitto con S-81); sync delle bozze (testo bancario su server) |
+| N4 | **Un solo motore** `BankNotificationEngine` (puro, senza UI né I/O) per iOS e Android, verificato da **vettori JSON condivisi** | Stessa regola, due implementazioni identiche (come S-92 E5) | Logica diversa per piattaforma |
+| N5 | **Profili come dati**, non codice: `bank-profiles-v1.json` incluso nell'app; sintassi ad **ancore** (parole prima/dopo), niente regex scritte nei profili | Le regex hanno semantiche diverse tra `NSRegularExpression` e Kotlin; ancore = stesso comportamento, nessun rischio di backtracking | Regex nei profili; profili scaricati da server (superficie d'attacco, costi) |
+| N6 | **Il testo della notifica non lascia mai il telefono** e non si salva se il messaggio è stato capito; si salvano solo i campi | Privacy (§12) | Salvare tutto «per debug» |
+| N7 | **Codici e approvazioni (OTP, 3-D Secure, accessi) si scartano in memoria** prima di qualunque salvataggio, anche nella cassetta «Da insegnare» | Sono segreti di terzi | Salvarli mascherati |
+| N8 | **Data del movimento = data della notifica**, salvo data+ora leggibili nel testo e compatibili (§7.5) | La data di sistema è affidabile; quella nel testo serve per i ritardi (Fineco: ore) | Solo testo; solo sistema |
+| N9 | **Codice in cartelle nuove**: iOS `MoneyTracker/BankNotifications/` (motore, cassetta, intent, viste); Android `com.bucktrail.android.banknotif` | Zone intoccabili; regola S-92 E10 | Mettere l'intent in `Intents/` (zona protetta): non serve, gli App Intent funzionano da qualunque cartella del target |
+| N10 | iOS: due azioni nuove **«Registra da notifica»** e **«Registra pagamento Wallet»**; nessuna modifica a `Intents/` esistente | Canali complementari (§10) | Un solo intent con campi facoltativi (guida più confusa) |
+| N11 | Android: listener **filtrato per pacchetto** scelto dall'utente; il contenuto delle altre app non si legge nemmeno | Privacy, F12, revisione Play | Ascoltare tutto e filtrare dopo |
+| N12 | **Doppioni: segnalati, mai fusi da soli**; prima difesa «una sorgente per carta» (guida + impostazione) | Due caffè da 1,20 € in 10 minuti sono veri | Fusione automatica per importo/ora |
+| N13 | **Incluso nei 4,99 €** (§14) | Nessun costo continuo; è il vantaggio «basta Excel» | Abbonamento o acquisto separato |
+| N14 | **Niente notifica nostra** in v1 quando arriva una bozza: contatore in Home e badge nella cassetta | Le notifiche sono zona intoccabile; la banca ha già avvisato; meno rumore | Notifica locale «nuova spesa da confermare» (eventuale v2) |
+| N15 | Movimento confermato = `Transaction` **normale** (`isDone = true`), importo `Decimal` esatto; si sincronizza come ogni altro | Nessun cambio a Sync/Models | Campo «origine» nel modello |
+| N16 | **Nessun Double** in tutto il percorso (testo → `Decimal`/`BigDecimal` → movimento) | Regola del progetto (Commissione, giudice 3) | Riutilizzare `AddMovementIntent.saveMovement` (usa `Double`) |
+
+---
+
+## 6. Pipeline e dati
+
+### 6.1 Percorso di una notifica
+```
+iOS automazione / Wallet / Messaggi / Incolla        Android listener / Incolla
+                 │                                          │
+                 └──────────► NotificationEnvelope ◄────────┘
+                                   │  (testo solo in memoria)
+            1. Interruttore spento? fonte bloccata (§12.3)? limiti (§12.4)? → stop
+            2. Filtro di scarto (§7.1): OTP/3DS/accessi/promemoria/marketing → stop (nulla salvato)
+            3. Regola utente → profilo → generico (§7) → ParseResult
+            4. Esito: bozza («Da confermare») | da completare | da insegnare | scartata
+            5. Doppione interno (stessa impronta ≤ 10 min) → contatore, nessuna voce nuova
+            6. Scrittura atomica nella cassetta (solo campi; testo solo per «da insegnare», mascherato)
+                                   │
+                    all'apertura dell'app (primo piano):
+            7. Abbinamento conto (§9.2), categoria (§9.1), confronto con i movimenti esistenti (§8.3)
+            8. Utente: Conferma / Modifica / Scarta / «È lo stesso di…» / Insegna
+```
+I passi 1–6 non leggono il database principale: possono girare **a telefono bloccato** (iOS) o nel servizio in background (Android) senza toccare SwiftData/Room.
+I passi 7–8 avvengono solo con l'app aperta.
+
+### 6.2 Tipi (identici sulle due piattaforme; nomi Swift, Kotlin uguale)
+- `NotificationEnvelope { channel: iosNotification|iosWallet|iosMessage|android|paste, sourceId: String, sourceLabel: String, title: String, subtitle: String, body: String, postedAt: Date }`
+  - `sourceId`: iOS = nome dell'app passato dall'automazione (normalizzato minuscolo senza accenti; il bundle id **non** è disponibile — non verificato, S-83s);
+    Android = `StatusBarNotification.packageName` (fidato, lo dà il sistema); Wallet = `"wallet"`; incolla = `"paste"`.
+- `ParseResult { outcome: draft|incomplete|teach|drop, dropReason?, kind: cardPayment|withdrawal|transferIn|transferOut|directDebit|refund|incomeOther|unknown, direction: out|in|unknown, amount: Decimal?, currency: String?, merchant: String?, last4: String?, eventAt: Date, preauthSuspect: Bool, profileId?: String, ruleId?: String, confidence: high|medium|low }`
+- `BankDraft` (voce della cassetta) = `ParseResult` + `id (UUID)`, `createdAt`, `sourceId`, `sourceLabel`, `channel`, `fingerprint`, `status: pending|confirmed|discarded|duplicateOf`,
+  `linkedTransactionId?`, `duplicateCount`, `maskedText?` (solo `teach`, §13), `expiresAt`.
+- `CardLink { sourceId, last4?, accountId (UUID), createdAt }` — `last4` vuoto = conto predefinito di quella sorgente.
+- `UserRule { id, sourceId, anchorBefore: String, direction, kind, accountId?, category?, ignore: Bool, createdAt, hits }` (§13.2).
+- `SourceHealth { sourceId, lastSeenAt, lastDraftAt, count7d }` (solo date e contatori).
+
+### 6.3 Cassetta (archivio locale)
+- **iOS**: `Application Support/BankInbox/bank-inbox-v1.json`; protezione file `.completeUntilFirstUserAuthentication` (serve scrivere a telefono
+  bloccato; `.complete` lo impedirebbe); `isExcludedFromBackup = true`; accesso serializzato da un `actor BankInboxStore`; scrittura atomica
+  (file temporaneo + rename). **Da verificare nello spike S-83s** che l'intent giri nel processo dell'app a telefono bloccato e possa scrivere.
+- **Android**: `noBackupFilesDir/bank-inbox-v1.json`; escluso anche in `data_extraction_rules`/`backup_rules` se presenti; accesso da un `Mutex`
+  in un singleton dell'applicazione (listener e UI sono nello stesso processo); scrittura atomica (`AtomicFile`).
+- Formato: `{ "version": 1, "drafts": [...], "cardLinks": [...], "rules": [...], "health": [...], "recentFingerprints": [...] }`.
+  Versione sconosciuta o file illeggibile → si rinomina in `.corrupt` (tenuto 1, sostituisce il precedente), si riparte vuoti e lo si dice una volta
+  all'utente («La cassetta delle notifiche è stata azzerata»). Mai crash.
+- Limiti: ≤ 300 bozze `pending`, ≤ 100 voci `teach`; oltre si scartano le più vecchie **non** pending-con-importo prima; voci `confirmed/discarded`
+  tenute **35 giorni** (servono per i doppioni), `teach` **7 giorni**, `pending` **60 giorni** (poi avviso «scadute» e via).
+- **Cancellazione**: «Cancella tutto» in Impostazioni; logout/cambio utente (S-89 §10) e «Elimina account»/«Cancella tutti i dati» svuotano la cassetta
+  (aggancio con una riga nel punto di logout già esistente — zona da approvare, D4); spegnere la funzione chiede «Tenere o cancellare le bozze?».
+- **Non** va nel backup v2/CSV/PDF e **non** va in sync. Se l'utente reinstalla, le bozze si perdono (accettato e scritto nella guida).
+
+### 6.4 Impronta (fingerprint) per i doppioni interni
+`fingerprint = SHA-256( channel‖sourceId‖direction‖amount in centesimi (stringa)‖currency‖last4‖merchantNormalizzato‖floor(eventAt / 10 min) )`, esadecimale.
+Una seconda notifica con la stessa impronta (o con quella della finestra di 10 minuti precedente) **non crea** una voce: incrementa `duplicateCount`.
+Copre: stessa notifica ricevuta due volte, notifica Android aggiornata con la stessa chiave, automazione che scatta due volte.
+
+---
+
+## 7. Estrazione dei campi (parser condiviso iOS/Android)
+
+File: iOS `MoneyTracker/BankNotifications/Engine/` (`BankNotificationEngine.swift`, `NoiseFilter.swift`, `AmountParser.swift`, `FieldExtractor.swift`,
+`ProfileMatcher.swift`, `MerchantNameCleaner.swift`, `Fingerprint.swift`, `TextNormalizer.swift`); Android `banknotif/engine/` stessi nomi `.kt`.
+Funzioni **pure**: niente rete, niente database, niente orologio (l'ora entra come parametro), niente `Locale.current` (le regole sono fisse).
+
+### 7.0 Normalizzazione del testo (prima di tutto)
+1. Testo di lavoro = `title + "\n" + subtitle + "\n" + body`, tagliato a **2 000 caratteri** (oltre: si tronca; il resto non si guarda).
+2. Spazi: NBSP (U+00A0), spazio stretto (U+202F, U+2009), tab → spazio; spazi multipli → uno solo («UniCredit  c/c» → «UniCredit c/c»).
+3. Per i confronti di parole: minuscolo + senza accenti (`folding` iOS / `Normalizer` NFD senza diacritici Android). Gli importi si leggono dal testo
+   con spazi già normalizzati ma con maiuscole e simboli originali.
+4. Caratteri di controllo e invisibili (U+200B–U+200F, U+2060, U+FEFF) rimossi; cifre non ASCII (es. arabe, a tutta larghezza `１２`) **non** sono importi.
+
+### 7.1 Filtro di scarto (`NoiseFilter`) — esito `drop`, nulla viene salvato
+Si scarta se vale **almeno una**:
+- **Codice**: parola chiave di codice (`codice`, `otp`, `password`, `pin`, `passcode`, `code`, `codice di sicurezza`, `codice di verifica`,
+  `codice dispositivo`, `one-time`, `securecode`, `3d secure`, `3ds`) **e** un gruppo isolato di 4–8 cifre non attaccato a una valuta.
+- **Approvazione/accesso**: `autorizza l'operazione`, `conferma l'operazione`, `approva`, `tocca per verificare`, `tap to verify`, `verify`,
+  `conferma il pagamento`, `richiesta di autorizzazione` (solo se seguita da «conferma/approva/tocca»), `accesso`, `login`, `nuovo dispositivo`,
+  `operazione sospetta`, `paga con postepay` (F7) — **anche se c'è un importo** (un 3DS contiene l'importo dell'acquisto non ancora fatto).
+- **Rifiutata**: `rifiutat`, `negat`, `non autorizzat`, `declined`, `non andat` a buon fine, `fallit`, `annullat` **prima** dell'autorizzazione.
+  (Eccezione: `storno/rimborso` → §8.4.)
+- **Promemoria/futuro/riepilogo**: `promemoria`, `ti ricordiamo`, `verra addebitat`, `sara addebitat`, `in scadenza`, `scade`, `riepilogo`,
+  `estratto conto disponibile`, `iocontrollo`, `cashback` senza altro importo, `offerta`, `promo`, `scopri`, `pagopa`/`send` (avvisi di pagamento da fare).
+- Nessuna cifra nel testo **e** nessuna parola di movimento (§7.3) → `drop` silenzioso (notifiche di servizio).
+Le liste stanno in `NoiseFilter` (codice) e sono coperte dai vettori; **le parole sono un'inferenza** (nessuna fonte le documenta, ricerca §4):
+il corpus le correggerà. Ordine: il filtro viene **prima** di regole e profili; una regola utente non può riattivare un messaggio con codice.
+
+### 7.2 Importi (`AmountParser`) — `Decimal`/`BigDecimal`, mai `Double`
+**Candidati**: un numero **attaccato a una valuta** (spazio facoltativo), prima o dopo:
+- valute riconosciute: `EUR`, `€`, `euro` (parola), `USD`, `$`, `US$`, `GBP`, `£`, `CHF`, `Fr.`; altri codici ISO di 3 lettere maiuscole **solo**
+  se nell'elenco ISO incluso (tabella fissa) → valuta = quel codice;
+- numero: `[+-−]?` cifre con separatori `.` `,` `'` `’` e spazi **interni ai gruppi di 3** («1 234,56»).
+- In assenza di candidati con valuta: numero dopo un'ancora (`importo:`, `importo di`, `di`, `pari a`, `amount`, `spent`, `paid`) **solo** se il profilo
+  o la regola lo dice; il generico **non** prende numeri senza valuta (evita ore «14.03», telefoni «800575757», CAP, codici).
+
+**Lettura del numero** (deterministica):
+1. Togli segno (`+`, `-`, `−` U+2212) e ricordalo; togli spazi/apostrofi interni **solo** se separano gruppi di 3 cifre.
+2. Se ci sono **sia `.` sia `,`**: l'**ultimo** è il decimale, l'altro le migliaia; i gruppi delle migliaia devono essere di 3 cifre, altrimenti non valido.
+3. Se c'è **un solo tipo** di separatore:
+   - compare **una volta** ed è seguito da **1 o 2 cifre** → decimale («9,6» → 9.6; «10.00» → 10.00; «12,40» → 12.40);
+   - compare una volta ed è seguito da **esattamente 3 cifre** → migliaia («1.234» → 1234; «1,234» → 1234);
+   - compare **più volte** → migliaia, tutti i gruppi di 3 («1.234.567» → 1234567), altrimenti non valido;
+   - seguito da 4+ cifre → non valido.
+4. Nessun separatore → intero («10» → 10).
+5. Valido solo se `0 < valore ≤ 1 000 000 000` (stesso tetto di `IntentAmount.isValid`) e al massimo 2 decimali; poi scala a 2 decimali (nessun arrotondamento:
+   più di 2 decimali = non valido).
+6. Valute senza decimali (JPY, KRW): regola 3 uguale; nessuna eccezione in v1 (sono comunque «da completare», §8.6).
+
+**Scelta tra più candidati**:
+- Escludi i candidati preceduti (entro 4 parole) da: `saldo`, `disponibil`, `residuo`, `plafond`, `limite`, `soglia`, `balance`, `available`, `cashback`,
+  `commissione` (la commissione si ignora in v1, nota in bozza), `massimale`.
+- Se restano candidati con **lo stesso valore** → uno (es. importo ripetuto nel titolo e nel corpo).
+- Se restano **valori diversi**: con un profilo vale la posizione del profilo; senza → esito `teach` (non si indovina).
+- Nessun candidato ma parole di movimento presenti → `incomplete` (es. Nexi «Pull», F4) se la sorgente è attiva, altrimenti `teach`.
+
+### 7.3 Direzione e tipo
+Parole (testo normalizzato §7.0; prima il titolo, poi il corpo; vince il primo che decide):
+| Tipo | Direzione | Parole (it / en) |
+|---|---|---|
+| `transferIn` | in | `ricevuto un bonifico`, `bonifico ricevuto`, `bonifico in entrata`, `accredito`, `accreditat`, `a tuo favore`, `received`, `credited`, `money in` |
+| `incomeOther` | in | `stipendio`, `pensione`, `hai ricevuto`, `ti ha inviato`, `ricarica ricevuta`, `you received`, `sent you` |
+| `refund` | in | `storno`, `rimborso`, `rimborsat`, `refund`, `reversal`, `riaccredit` |
+| `transferOut` | out | `ordine di bonifico`, `bonifico disposto`, `disposto`, `bonifico inviato`, `hai inviato`, `you sent`, `transfer sent` |
+| `withdrawal` | out | `prelievo`, `prelevat`, `atm`, `bancomat` + importo, `withdrawal`, `cash` |
+| `directDebit` | out | `addebito diretto`, `sdd`, `domiciliazione`, `direct debit` |
+| `cardPayment` | out | `pagamento`, `pagato`, `acquisto`, `autorizzat`, `utilizzo carta`, `speso`, `spesa di`, `addebit`, `you spent`, `you paid`, `payment`, `purchase`, `card transaction` |
+- Segno esplicito accanto all'importo: `+` → in, `-`/`−` → out (vale più delle parole).
+- Parole di entrambe le direzioni senza segno → `unknown` (la bozza chiede «Entrata o uscita?»).
+- Nessuna parola → `unknown` e tipo `unknown`.
+- Profilo o regola: forzano tipo e direzione.
+
+### 7.4 Ultime cifre, esercente
+- **Ultime cifre** (`last4`): 3–4 cifre finali dopo `***`, `**`, `xx`, `XX`, `••`, `…`, `*`, `carta`, `card`, `c/c n.`, `conto`, `ending`,
+  `terminante con`, `finale` (es. «Carta ***2813» → `2813`; «c/c n.xxNNNN» → ultime 4). Si salvano **al massimo 4 cifre**. Un numero di 12+ cifre
+  (PAN, IBAN, numero conto intero) non si salva mai: si scarta e nel testo `teach` si maschera (§13.1).
+- **Esercente/controparte**: testo dopo `presso`, `per:`, `per`, `da`, `a favore di`, `ben.`, `beneficiario`, `ordinante`, `at`, `to`, `from`, `with`
+  (solo se segue l'importo o il tipo), fino al primo tra: data, ora, `.` seguito da spazio, `info`, `per info`, `il`, `alle`, fine riga; poi
+  `MerchantNameCleaner` (regole del §5 di `.cantiere/progetto-banca.md`, copiate in un file nuovo: prefissi bancari, date, ore, carte mascherate, numeri ≥ 6 cifre,
+  codici paese finali), poi maiuscole/minuscole «a parole» se tutto maiuscolo, massimo **60** caratteri.
+- Nome del movimento: esercente pulito; se vuoto → testo fisso per tipo (`bank_name_card` «Pagamento con carta», `bank_name_transfer_in` «Bonifico ricevuto»,
+  `bank_name_transfer_out` «Bonifico inviato», `bank_name_withdrawal` «Prelievo», `bank_name_generic` «Movimento») + « · » + `sourceLabel`.
+
+### 7.5 Data
+- Base: `postedAt` (data della notifica: `Notifica.Data` di Comandi — formato da verificare in S-83s; Android `sbn.postTime`).
+- Se il testo contiene **data e ora** (`gg/mm/aa`, `gg/mm/aaaa`, `gg.mm.aa` con ora `hh:mm` o `hh.mm`, es. «30/11/26 , 14:08») e il risultato cade in
+  `[postedAt − 3 giorni, postedAt + 5 minuti]` (fuso del telefono) → si usa quella. Solo ora («alle ore 14.03») → stessa data di `postedAt` con quell'ora,
+  se entro `[postedAt − 12 h, postedAt + 5 min]`. Altrimenti `postedAt`.
+- Mai date future oltre 5 minuti. Formati `mm/gg` (inglese USA) non si leggono (ambigui): vale `postedAt`.
+
+### 7.6 Profili (`bank-profiles-v1.json`, dati inclusi nell'app)
+```json
+{ "version": 1, "profiles": [
+  { "id": "unicredit.transfer_in.v1",
+    "sources": { "iosAppNames": ["unicredit"], "androidPackages": ["com.unicredit"] },
+    "match": { "titleContainsAll": ["bonifico istantaneo"], "bodyContainsAll": ["hai appena ricevuto"] },
+    "kind": "transferIn", "direction": "in",
+    "amount": { "after": "bonifico istantaneo di" },
+    "samples": ["S83-UC-001"] },
+  { "id": "unicredit.transfer_out.v1",
+    "sources": { "iosAppNames": ["unicredit"], "androidPackages": ["com.unicredit"] },
+    "match": { "titleContainsAll": ["ordine di bonifico"] },
+    "kind": "transferOut", "direction": "out",
+    "amount": { "after": "bonifico di" },
+    "merchant": { "after": "ben.", "until": ["<date>"] },
+    "last4": { "after": "c/c n." },
+    "samples": ["S83-UC-002"] }
+]}
+```
+- Ancore: confronto sul testo normalizzato (§7.0); `after` prende il primo candidato §7.2 dopo l'ancora; `until` accetta parole o i segnaposto `<date>`, `<time>`, `<eol>`.
+- `sources`: il profilo vale **solo** per quelle sorgenti (un testo uguale da WhatsApp non lo attiva).
+- `samples`: obbligatorio, ID dei campioni reali nei vettori (§16.2); un profilo senza campioni non passa i test (controllo automatico).
+- Il package `com.unicredit` è da fonte terza (ricerca §5): **da verificare** sul dispositivo prima di includerlo (S-83b).
+- Nome app iOS «UniCredit»: da verificare in S-83s (è ciò che Comandi passa nel campo App).
+
+### 7.7 Tabella di casi (minimo; i vettori completi ≥ 120 in S-83a)
+| # | Testo (estratto) | Importo | Dir. | Altro | Esito | Fonte |
+|---|---|---|---|---|---|---|
+| 1 | «…hai appena ricevuto un bonifico istantaneo di 10 EUR alle ore 14.03…» | 10.00 EUR | in | tipo `transferIn`, ora 14:03 | bozza | **reale** UniCredit |
+| 2 | «UniCredit  c/c n.xx1234  bonifico  di  EUR 10.00  disposto … ben.  TRADE REPUBBLIC  30/11/26 , 14:08 …» | 10.00 EUR | out | last4 1234, «Trade Republic», 30/11/26 14:08 | bozza | **reale** UniCredit (cifre mascherate) |
+| 3 | «Autorizzato utilizzo Carta ***2813 Importo: 9,6 EUR, per: PEPCO 220135 MONZA.» | 9.60 EUR | out | last4 2813, «Pepco Monza» (il codice 220135 si toglie; la città resta: accettato) | bozza | **reale** SMS Fineco (fonte terza) |
+| 4 | «Pagamento di 1.234,56 € presso ESSELUNGA» | 1234.56 | out | | bozza | sintetico |
+| 5 | «You spent €20.76 at Tesco» | 20.76 | out | | bozza | sintetico (forma da thread Tasker) |
+| 6 | «Pagamento EUR 1,234.56» | 1234.56 | out | | bozza | sintetico |
+| 7 | «Pagato 1.234 EUR» | 1234.00 | out | | bozza | sintetico |
+| 8 | «Pagato 12,345 EUR» | 12345.00 | out | 3 cifre dopo la virgola = migliaia | bozza | sintetico |
+| 9 | «Pagamento 10 EUR. Saldo disponibile 1.250,00 EUR» | 10.00 | out | saldo escluso | bozza | sintetico |
+| 10 | «Il tuo codice OTP è 482913. Non condividerlo» | — | — | | **drop** (nulla salvato) | sintetico |
+| 11 | «Conferma il pagamento di 49,90 € su AMAZON» | — | — | 3DS | **drop** | sintetico |
+| 12 | «Tap to verify an online payment with your card» | — | — | | **drop** | testo da ricerca (Revolut) |
+| 13 | «Pagamento rifiutato 25,00 €» | — | — | | **drop** | sintetico |
+| 14 | «Ti ricordiamo che il 05/12 verrà addebitato 9,99 €» | — | — | | **drop** | sintetico |
+| 15 | «Nuovo movimento sulla tua carta. Tocca per i dettagli» | — | out? | Nexi «Pull» | **incomplete** | sintetico (F4) |
+| 16 | «Storno di 30,00 € da ZALANDO» | 30.00 | in | `refund` | bozza | sintetico |
+| 17 | «Pagamento 9.99 USD a NETFLIX» | 9.99 USD | out | valuta ≠ EUR | **incomplete** (§8.6) | sintetico |
+| 18 | «Pagamento 10,00 EUR e 12,00 EUR» (due valori, nessun profilo) | — | — | | **teach** | sintetico |
+| 19 | «Prelievo ATM 50 EUR carta *1234» | 50.00 | out | `withdrawal`, last4 1234 | bozza | sintetico |
+| 20 | «Pagato 0,00 €» | — | — | importo 0 | **teach** | sintetico |
+| 21 | «Pagato 99999999999 EUR» | — | — | oltre il tetto | **teach** | sintetico |
+| 22 | «Pagamento −12,40 €» | 12.40 | out | segno U+2212 | bozza | sintetico |
+| 23 | «Pagamento 12,40 € » con NBSP tra 12,40 e € | 12.40 | out | | bozza | sintetico |
+| 24 | «Pagamento 1 234,56 €» (spazio stretto) | 1234.56 | out | | bozza | sintetico |
+| 25 | testo di 50 000 caratteri con 10 000 «€» | — | — | tempo < 50 ms, troncato a 2 000 | teach/drop | avversario |
+I casi «sintetico» servono a provare il **parser**, **non** sono formati di banche reali e non diventano profili (§16.2).
+
+---
+
+## 8. Entrate/uscite, doppioni, preautorizzazioni, storni, Nexi
+
+### 8.1 Entrate vs uscite
+Regola §7.3. La bozza mostra sempre il segno con **parola e icona** (non solo colore): «Uscita» / «Entrata». Con direzione `unknown` il pulsante
+«Conferma» è disattivato finché l'utente non sceglie. Le entrate dichiarate dalle banche sono poche (ricerca: Poste, Revolut, ING, Hype, Intesa/MPS;
+UniCredit bonifico istantaneo verificato): la guida lo dice («le entrate arrivano solo da alcune banche»).
+
+### 8.2 Doppioni tra sorgenti diverse (banca + Nexi + Wallet + SMS)
+1. **Prevenzione (prima difesa)**: nella configurazione l'utente indica per ogni carta **una sola sorgente**. La guida consiglia: app della banca;
+   Wallet solo se la banca non notifica le spese con carta; Nexi Pay solo se è l'unica (F4). Android: si scelgono le app; se l'utente sceglie
+   sia la banca sia Nexi Pay o Google Wallet compare l'avviso «potresti ricevere la stessa spesa due volte».
+2. **Rilevamento in cassetta** (passo 7 §6.1): due bozze `pending` di **sorgenti diverse**, stessa direzione, **stesso importo al centesimo** e stessa valuta,
+   `eventAt` entro **30 minuti** (entro **6 ore** se una delle due è Wallet, F9) e, se entrambe hanno `last4`, uguale → la seconda diventa
+   «Possibile doppione di …» (riga collegata). Azioni: «È lo stesso» (scarta la seconda, `duplicateOf`) / «Sono due spese» (diventa bozza normale).
+3. **Mai fusione automatica** (N12).
+
+### 8.3 Doppioni con movimenti già nel database (manuali, ricorrenti, o arrivati da un altro dispositivo via sync)
+All'apertura (passo 7), per ogni bozza `pending` si cercano `Transaction` con: stessa direzione (`type`), `amount` uguale al centesimo, non trasferimento,
+`date` nel giorno di `eventAt` ± **2 giorni** (movimenti pianificati `isDone = false`: ± **7 giorni**), conto uguale se la bozza ha già un conto; massimo 3
+candidati ordinati per distanza in giorni, poi somiglianza del nome (token in comune dopo `MerchantNameCleaner`).
+- Con candidati: la bozza mostra «Forse l'hai già registrato: <nome, data>». Azioni: **«È questo»** → nessun movimento nuovo; se il candidato era
+  pianificato (`isDone = false`) si propone «Segna come fatto» (unica modifica a un movimento esistente, su tocco esplicito); la bozza passa
+  `confirmed` con `linkedTransactionId` = candidato. **«È un altro»** → si conferma normalmente.
+- **Più dispositivi**: la cassetta non si sincronizza; se la stessa notifica arriva su iPhone e iPad (o due telefoni), il secondo dispositivo, dopo la sync,
+  trova il movimento confermato sul primo come candidato di questo paragrafo. **Chiave di deduplica tra dispositivi** = (direzione, importo in centesimi,
+  giorno ± 2, conto): non serve un campo nuovo nel modello.
+- Movimento creato da una bozza e poi **cancellato** dall'utente: la bozza resta `confirmed` 35 giorni → la stessa notifica rinviata non ricrea nulla (impronta).
+
+### 8.4 Preautorizzazioni e storni
+- **Sospetta preautorizzazione** (`preauthSuspect = true`): tipo `cardPayment` **e** (esercente contiene una parola dell'elenco fisso `eni`, `q8`, `tamoil`,
+  `esso`, `ip `, `agip`, `carburant`, `distribut`, `self`, `hotel`, `albergo`, `autonoleggio`, `rent`, `hertz`, `avis`, `europcar`, `noleggio` **oppure** testo con
+  `preautorizz`, `pre-autorizz`, `blocco`, `bloccat`, `hold`, `pending`). Elenco = **inferenza** (ricerca §4: benzina 100 €, hotel, noleggi).
+  La bozza mostra «L'importo potrebbe non essere quello finale: controllalo» e il campo importo già in modifica. Nessun calcolo automatico.
+- **Aggiornamento dell'importo** (es. Revolut «Payment updated», **non verificato** in italiano): se arriva una notifica con parole `aggiornat`, `updated`,
+  `importo definitivo`, `final amount` dalla **stessa sorgente**, stesso esercente pulito, entro 72 ore da una bozza o movimento confermato con importo diverso →
+  - bozza ancora `pending`: si **aggiorna** l'importo (resta una sola bozza, con nota «importo aggiornato da X a Y»);
+  - già confermata: nuova voce «Aggiorna importo di <movimento> da X a Y?» con «Aggiorna» (modifica solo `amount` del movimento collegato) / «Ignora».
+- **Storno/rimborso** (tipo `refund`): bozza **entrata** con nome «Storno · <esercente>» e categoria del movimento d'origine se trovato (stesso esercente
+  pulito, importo ≥ storno, ultimi 60 giorni), altrimenti regole §9.1. Mai cancellare il movimento originale da soli.
+- **Rilascio della preautorizzazione senza addebito**: nessuna banca lo notifica (ricerca §4) → resta compito dell'utente (bozza scartabile; guida).
+
+### 8.5 Nexi «Pull» e notifiche senza importo
+Se la sorgente è attiva e il testo ha parole di movimento ma nessun importo → voce **«Da completare»**: nome «Movimento · Nexi Pay», data della notifica,
+campo importo vuoto, conto da `CardLink` se c'è. Non pesa su nessun totale finché non viene confermata con un importo. Se in 7 giorni la stessa sorgente
+produce solo «da completare», la cassetta mostra una volta il consiglio «Nexi Pay non mostra l'importo nella notifica: usa l'app della tua banca come
+sorgente» (testo §15). **Da verificare subito con una notifica vera** (S-83q1, priorità 2 della ricerca).
+
+### 8.6 Valute diverse dall'euro
+Importo con valuta ≠ valuta dell'app → voce «Da completare» con «9,99 USD: inserisci l'importo addebitato in euro». Niente conversione (S-81 dopo il lancio).
+Le neobanche spesso mostrano già l'importo in EUR (ricerca: N26, bunq): in quel caso è una bozza normale.
+
+---
+
+## 9. Categoria, conto, conferma
+
+### 9.1 Categoria proposta (prima risposta valida vince; sempre una categoria **esistente** dell'utente)
+1. **Regola dell'utente** con categoria (§13.2).
+2. **Storico**: `LastUsedCategory.suggest(for: nomePulito, history:, availableCategories:)` (funzione esistente, solo chiamata).
+3. **Parole chiave**: `KeywordCategoryClassifier.classify(nomePulito)` se ≠ «Altro» (iOS); Android `ClassifierProvider.classify`.
+4. Per tipo: `withdrawal` → «Contanti» se esiste, altrimenti «Altro»; entrate → `IntentCategoryMenu.incomeFallback(categories:)` (iOS) / equivalente Android;
+   `transferIn/Out` senza esercente → «Altro» (l'utente decide; **non** si marca come giroconto in v1).
+5. «Altro». Icona = quella della categoria dell'utente (`Category.icon`), altrimenti `DS.categoryIcon(for:)`.
+La categoria si calcola **all'apertura dell'app** (passo 7), non nell'intent (che non legge il database).
+
+### 9.2 Abbinamento al conto
+- `CardLink` (sourceId + last4) → conto. Se la bozza ha `last4` e non c'è collegamento: la bozza chiede «Su quale conto è la carta ••2813?» (elenco conti
+  attivi) con «Ricorda per le prossime» acceso → crea il `CardLink`.
+- Senza `last4`: `CardLink` della sola sorgente (conto predefinito di quella banca), altrimenti la domanda «Su quale conto?» con lo stesso «Ricorda».
+- Conto archiviato o cancellato → collegamento ignorato, si richiede. Mai il «primo conto» in silenzio (diverso da `AddMovementIntent`).
+
+### 9.3 Conferma dell'utente (scelta: **bozze da confermare**, N2)
+| Opzione | Pro | Contro |
+|---|---|---|
+| Registrazione automatica | Zero tocchi | Preautorizzazioni con importo sbagliato, doppioni, notifiche false finiscono nei saldi e nel budget; a sola lettura (S-92) non si può scrivere; errore silenzioso = fiducia persa |
+| **Bozze da confermare (scelta)** | Errori fermati con un tocco; l'utente impara a fidarsi; compatibile con S-92 | Un tocco per movimento (ridotto da «Conferma tutti») |
+| Automatica solo per profili «alta fiducia» | Meno tocchi sui casi noti | Oggi i profili verificati sono 2: vantaggio minimo; si valuta in v2 con dati veri |
+
+**Conferma**: crea `Transaction(name:, amount: Decimal esatto, type:, category:, categoryIcon:, date: eventAt, isDone: true, notes: "", account:)`
+(iOS, nel `ModelContext` principale; `AccountBalanceCache.shared.invalidateAll()`; `SyncService.shared.markTransactionDirty(id)` — chiamate, non modifiche).
+Android: la funzione di inserimento esistente usata dal modulo di aggiunta (da individuare in `TransactionOps`/`Repository`, **con importo esatto**;
+se esiste solo la versione `Double` di `QuickAddOps`, si chiama il livello sotto: l'impresa lo scrive nel commit) + segna per la sync come fa l'aggiunta manuale.
+**Note**: vuote (niente testo bancario nel movimento: finirebbe in sync).
+**«Conferma tutti»**: conferma solo le bozze complete (importo, direzione, conto), senza avvisi di doppione aperti; le altre restano. Chiede conferma
+con il numero («Registrare 6 movimenti per 143,20 €?»).
+**Modifica**: apre il modulo di aggiunta esistente precompilato? **No** (zona viste esistente, rischio); la bozza ha un suo piccolo editor (nome, importo,
+entrata/uscita, data, conto, categoria) nella cartella nuova.
+
+---
+
+## 10. iOS: Comandi, App Intent, Wallet, Messaggi
+
+### 10.1 Cosa Apple permette (e cosa no)
+- L'app **non può creare** l'automazione: la crea l'utente in Comandi (prova di Matteo 2026-11-30). Si può solo guidarlo e offrire l'azione.
+- Trigger «Quando ricevo una notifica da <app>» (iOS 27): con «Automazione» acceso parte **da solo, senza conferma, anche a telefono bloccato**
+  (prova di Matteo); scatta per **ogni** notifica di quell'app (→ filtro di scarto); variabile «Notifica» con Titolo, Sottotitolo, Corpo, App, Data, Mittente…
+- Perde eventi (F8) → indicatore di salute (§10.5) e nessuna promessa.
+- Ipotesi **non verificate** da provare in S-83s: «Riassumi notifiche» di Apple Intelligence altera il testo passato? Full immersion/Focus blocca il trigger?
+
+### 10.2 Azione «Registra da notifica» (`MoneyTracker/BankNotifications/Intents/RegisterFromNotificationIntent.swift`)
+- `AppIntent`, `openAppWhenRun = false`, `authenticationPolicy = .alwaysAllowed` (deve girare a telefono bloccato; scrive solo nella cassetta, mai nel
+  database: nessun dato esistente esposto né modificato a telefono bloccato).
+- Parametri (tutti `String`, così Comandi converte qualunque variabile in testo): **`Testo`** (obbligatorio: la guida fa trascinare la variabile
+  «Notifica»), `Titolo` (facoltativo), `App` (facoltativo: «Notifica › App»), `Data` (facoltativo; se vuoto = ora attuale).
+  Da verificare in S-83s: come Comandi converte «Notifica» intera in testo (solo corpo? titolo + corpo?). Se la conversione è povera, la guida usa
+  tre campi separati (Corpo, Titolo, App). Nessun parametro `Double`.
+- Esecuzione: costruisce `NotificationEnvelope(channel: .iosNotification)` → passi 1–6 §6.1 → **nessun dialogo** (`.result()` senza testo), nessuna
+  rete, nessuna lettura del database. Tempo massimo atteso < 200 ms; mai `throw` verso Comandi (un errore farebbe comparire un avviso all'utente a ogni
+  notifica): gli errori si contano in `SourceHealth` e si mostrano in app.
+- Interruttore della funzione spento → l'azione ritorna subito senza leggere il testo.
+- Testi dell'azione (titolo, descrizione, parametri) localizzati 7 lingue (§15).
+
+### 10.3 Azione «Registra pagamento Wallet» (`RegisterWalletTransactionIntent.swift`)
+- Per l'automazione «Wallet» (ex «Transazione»): parametri `Importo` (String), `Esercente` (String), `Carta` (String), `Nome` (String, facoltativo).
+  I campi sono già separati (ricerca §3): `Importo` passa da `AmountParser` (§7.2), `Carta` → `sourceLabel` e `last4` se contiene cifre finali.
+- Channel `.iosWallet`, `sourceId = "wallet"`. Scatta anche su pagamenti **rifiutati** e con esercente vuoto/importo 0 (F9): importo 0 → scarto; esercente
+  vuoto → nome «Apple Pay · <carta>». Sempre bozza.
+- Disponibile anche su iOS 26.5 (l'automazione Wallet esiste da prima di iOS 27): è l'unica via per chi non ha iOS 27.
+
+### 10.4 Automazione Messaggi (SMS della banca)
+Comandi ha l'automazione «Messaggio» (mittente / contiene). La guida la propone **solo** per banche che avvisano via SMS (Fineco SMS, carte all'estero
+Nexi/Mediolanum, ricerca §3): stessa azione «Registra da notifica» con `Testo` = «Contenuto del messaggio», `App` = «SMS <banca>».
+Da verificare in S-83s: che l'automazione Messaggio parta **senza conferma** su iOS 27. **Rischio**: chiunque può mandare un SMS col nome della banca
+(F12) → il mittente si filtra nel trigger (numero/nome della banca) e la bozza mostra sempre «da SMS: controlla».
+
+### 10.5 Guida passo passo in app (iOS)
+Schermata «Collega le notifiche della banca» (§15): 1) scegli la banca dall'elenco (o «Altra»); 2) per quella banca: come attivare le notifiche e
+abbassare la soglia (testi solo dove la ricerca ha il percorso: Intesa, Isybank, BPER Card, MPS, Poste, Mediobanca Premier, Sella, Banco BPM; altrove
+«nelle impostazioni dell'app della banca»); 3) pulsante **«Apri Comandi»** (`shortcuts://`) + 6 passi illustrati: Automazione → «+» → «Notifica» →
+scegli l'app → «Esegui subito» (interruttore Automazione acceso, Avvisa spento) → azione «Registra da notifica» di Bucktrail → nel campo Testo la
+variabile «Notifica»; 4) **«Prova adesso»**: istruzioni per farsi mandare una notifica (es. un bonifico istantaneo di 1 € a sé stessi, o una spesa) e
+schermata che aspetta la prima voce di quella sorgente («Ricevuta! 1,00 € da UniCredit») — se dopo 10 minuti nulla: «Non è arrivato niente:
+controlla i passi 3–6».
+**Indicatore di salute**: per ogni sorgente «Ultima notifica: 2 ore fa». Se una sorgente attiva tace da **7 giorni** → banner nella cassetta «Da UniCredit
+non arriva nulla da 7 giorni: controlla l'automazione» (non distingue «nessuna spesa» da «automazione rotta»: il testo lo dice).
+Screenshot della guida: fatti su iOS 27 da Matteo o dall'impresa sul simulatore (S-83e); nessuna immagine Apple protetta.
+
+### 10.6 Riconciliazione (F8)
+Nessun automatismo nuovo in v1: la guida dice che alcune notifiche possono mancare e suggerisce di confrontare una volta al mese con l'estratto conto,
+usando l'**import CSV già presente** (feature-import) se l'utente lo vuole. Il confronto doppioni §8.3 vale anche per i movimenti importati (sono
+`Transaction` normali). Una riconciliazione dedicata è fuori da v1.
+
+---
+
+## 11. Android: NotificationListenerService
+
+### 11.1 Componenti (`com.bucktrail.android.banknotif`)
+- `BankNotificationListener : NotificationListenerService` nel manifest:
+  `android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"`, `android:exported="true"`, intent-filter
+  `android.service.notification.NotificationListenerService`, `android:label` localizzato. **Nessun** altro permesso nuovo (niente `QUERY_ALL_PACKAGES`,
+  niente SMS, niente servizio in primo piano, niente accessibilità).
+- `onNotificationPosted(sbn)`: 1) funzione spenta → return; 2) `sbn.packageName` **non** nell'elenco scelto → return **senza leggere gli extras**
+  (unica cosa annotata in memoria: il nome del pacchetto, per l'elenco «app che ti hanno mandato notifiche», §11.3); 3) salta `FLAG_GROUP_SUMMARY`,
+  `FLAG_ONGOING_EVENT`, il proprio pacchetto; 4) testo = `EXTRA_TITLE`, `EXTRA_SUB_TEXT`, `EXTRA_BIG_TEXT` se presente altrimenti `EXTRA_TEXT`
+  (`EXTRA_TEXT_LINES` uniti a capo); 5) impronta di consegna `(sbn.key, hash del testo)` ricordata 24 h → la stessa notifica aggiornata non si rielabora;
+  6) passi 1–6 §6.1 su `Dispatchers.Default` in uno scope del servizio (annullato in `onListenerDisconnected`/`onDestroy`).
+- Nessuna lettura di Room nel listener (come iOS).
+
+### 11.2 Permesso e avviso evidente (policy «User Data» di Google Play)
+1. Schermata **avviso evidente** in app, **prima** di aprire le impostazioni di sistema (testo §15, approvato da Matteo): cosa legge (solo le notifiche
+   delle app scelte), cosa ne fa (estrae importo ecc. sul telefono), cosa **non** fa (non invia il testo, non legge le altre app, non legge SMS),
+   pulsanti «Continua» / «Non ora». Nessun permesso chiesto senza questo passo.
+2. «Continua» → `Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS` con il `ComponentName` (Android 11+), ripiego
+   `ACTION_NOTIFICATION_LISTENER_SETTINGS`.
+3. Al ritorno: `NotificationManagerCompat.getEnabledListenerPackages(context)` contiene il pacchetto? Sì → scelta delle app; no → stato «non attivo» con
+   «Riprova». Nessuna insistenza (policy: rispettare il rifiuto).
+4. **Installazioni fuori da Play** (tester con APK, Android 13+): il sistema blocca il listener («impostazioni con restrizioni», F11) → schermata con i passi
+   «Info app → ⋮ → Consenti impostazioni con restrizioni». Per gli utenti Play non serve.
+5. Spegnere la funzione in app → `requestUnbind()` e invito a togliere il permesso dalle impostazioni (link diretto).
+
+### 11.3 Scelta delle app (filtro per pacchetto)
+- Elenco 1 «Banche riconosciute installate»: pacchetti noti in `bank-profiles-v1.json` + elenco fisso di pacchetti bancari (solo quelli **verificati** su un
+  dispositivo, S-83b), dichiarati in `<queries><package android:name="…"/></queries>` del manifest per poterli vedere senza `QUERY_ALL_PACKAGES`.
+- Elenco 2 «Altre app che ti hanno mandato notifiche negli ultimi 7 giorni»: solo nome del pacchetto + etichetta, **raccolti in memoria/file senza contenuto**
+  mentre il listener è attivo (si svuota dopo 7 giorni). Serve per banche non in elenco. Le app di messaggistica/email/social (elenco fisso:
+  WhatsApp, Telegram, Messaggi Google, Signal, Gmail, Outlook, Instagram, Facebook, Messenger, TikTok…) sono **nascoste** dall'elenco 2 (F12, §12.3).
+- Google Wallet (pacchetto da verificare: Play services o app Wallet, ricerca §3) selezionabile come sorgente con l'avviso doppioni §8.2.
+
+### 11.4 Batteria e chiusure dei produttori
+- Il listener lo tiene vivo il sistema (nessun servizio in primo piano). Alcuni produttori (Xiaomi, Huawei, Oppo, Samsung «app in sospensione») possono
+  scollegarlo: **non verificato** per i modelli attuali → guida generica: «Escludi Bucktrail dall'ottimizzazione batteria» con
+  `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` (solo apertura della pagina, **non** `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, che Play limita).
+- All'apertura dell'app: se permesso concesso ma listener non connesso da > 1 ora → `NotificationListenerService.requestRebind(component)`.
+- Indicatore di salute uguale a iOS (§10.5).
+
+### 11.5 Revisione Google Play (cosa dichiarare; lo fa Matteo in S-83q3)
+- **Data safety**: il testo delle notifiche è elaborato **solo sul dispositivo** (non «raccolto» secondo la definizione Play di dati trasmessi fuori dal
+  dispositivo — **da verificare** in S-83v); i movimenti confermati vanno in sync come oggi (già dichiarati come informazioni finanziarie se la sync lo è).
+- **Financial features declaration**: aggiornare indicando gestione delle finanze personali (opzione esatta **non verificata**: S-83v).
+- **Note per la revisione** (App access): come attivare la funzione e perché serve il listener (testo §15 «note revisori»), video breve se richiesto.
+- Policy «Accessibility API»: **non** usata (nessun servizio di accessibilità).
+
+---
+
+## 12. Privacy e sicurezza
+
+### 12.1 Cosa si salva (e cosa mai)
+| Dato | Dove | Quanto | Sync / backup / export |
+|---|---|---|---|
+| Testo di una notifica **capita** | solo memoria, durante l'elaborazione | 0 (si butta subito) | mai |
+| Testo di una notifica **non capita** (`teach`) | cassetta, mascherato (§13.1) | 7 giorni o finché l'utente la risolve | mai |
+| OTP / 3DS / accessi / rifiutate | da nessuna parte | 0 | mai |
+| Campi estratti della bozza (importo, direzione, esercente, data, ultime 4 cifre, sorgente) | cassetta | 60 giorni pending, 35 dopo la decisione | mai |
+| Collegamenti carta → conto (ultime 4 cifre + id conto) e regole utente (ancore di testo) | cassetta | finché l'utente non li cancella | mai |
+| Movimento confermato | database principale | come ogni movimento | **sì**, come ogni movimento (note vuote) |
+| Log | nessun testo, nessun importo; solo contatori («3 bozze, 1 scartata») | — | — |
+Niente analisi, niente crash report col testo, niente `print`/`Log.d` del testo (anche in DEBUG: il collaudatore lo cerca con `grep`).
+Con **Protezione avanzata (E2E)** il movimento confermato si cifra come ogni altro (nessun cambio).
+
+### 12.2 Modello di minaccia
+| Minaccia | Difesa |
+|---|---|
+| Notifica falsa da un'altra app (WhatsApp, SMS truffa) che inietta un movimento | Android: filtro per **pacchetto** dal sistema; iOS: automazione legata all'app scelta dall'utente; profili validi solo per le loro sorgenti; app di messaggistica rifiutate (§12.3); **sempre bozza**; esercente/sorgente mostrati in chiaro |
+| Una banca vera manda un phishing «hai ricevuto 500 €» dentro la sua app | Improbabile; comunque solo bozza |
+| Un'altra app o un comando rapido condiviso chiama «Registra da notifica» in massa | Solo comandi installati dall'utente possono chiamarla; limiti §12.4; solo bozze, cancellabili in blocco |
+| Testo enorme o costruito per bloccare il parser (ReDoS) | Taglio a 2 000 caratteri; parser a scansione lineare (nessuna regex con quantificatori annidati); fuzz con tempo massimo (§16.3) |
+| Furto di codici OTP tramite la nostra cassetta | Filtro §7.1 **prima** del salvataggio; Android 15 li nasconde già (F10); test avversari |
+| Lettura della cassetta da un altro processo | Sandbox dell'app; protezione file iOS; `noBackupFilesDir` Android; fuori dai backup |
+| Telefono rubato e sbloccato | Come il resto dell'app (blocco Face ID esistente protegge anche la cassetta: le viste sono dentro l'app) |
+| Fuga del testo verso il server | Il motore non ha rete; nessun campo testuale nuovo in `Transaction`; note vuote; test che verifica che nessuna chiamata di rete parte dalla cartella `BankNotifications`/`banknotif` |
+
+### 12.3 Fonti rifiutate
+Elenco fisso di app di messaggistica/email/social (nomi iOS e pacchetti Android): «Registra da notifica» con `App` in elenco → scarto + una volta l'avviso in
+app «Hai collegato <WhatsApp>: Bucktrail legge solo le app delle banche». Su Android non sono selezionabili. **Eccezione**: canale `iosMessage` (SMS) solo
+se l'utente l'ha scelto nella guida (§10.4), sempre marcato «da SMS».
+
+### 12.4 Limiti contro l'inondazione
+Per sorgente: massimo **30** voci nuove all'ora e **200** al giorno; oltre si contano e basta («Troppe notifiche da X: ne abbiamo ignorate 57»).
+Cassetta: limiti §6.3. Testo: 2 000 caratteri.
+
+---
+
+## 13. Messaggi non riconosciuti e apprendimento
+
+### 13.1 Cassetta «Da insegnare»
+- Entra un messaggio della sorgente attiva che **non** è scarto (§7.1) ma non dà una bozza (nessun importo con valuta, importi ambigui, importo non valido).
+- Testo salvato **mascherato**: ogni sequenza di **6 o più cifre** (anche separate da spazi/trattini: IBAN, carte, telefoni, riferimenti) → `••••` + ultime 2;
+  e-mail → `•••@•••`; nient'altro (gli importi restano, servono per insegnare). 7 giorni, poi via.
+- Azioni: **«Crea movimento»** (editor della bozza con i numeri trovati come scelte rapide) · **«Insegna»** (§13.2) · **«Ignora messaggi come questo»**
+  (regola `ignore`) · **«Elimina»** · **«Copia testo anonimizzato»** (foglio di condivisione del sistema: l'utente decide se mandarlo al supporto; nessun
+  invio automatico).
+
+### 13.2 «Insegna» (regole dell'utente, senza regex)
+1. L'utente tocca il numero che è l'importo (chip con tutti i candidati §7.2, anche senza valuta).
+2. Sceglie Entrata/Uscita, facoltativi conto e categoria.
+3. Bucktrail salva `UserRule { sourceId, anchorBefore = le ultime 1–3 parole (normalizzate) prima dell'importo, direction, kind, accountId?, category? }`.
+   Mostra l'anteprima «Prossima volta: “… bonifico di **10,00**” → Uscita su Conto UniCredit».
+4. Applicazione: stessa `sourceId` **e** ancora presente → importo = primo candidato dopo l'ancora; direzione/conto/categoria dalla regola. Precedenza §4.
+5. Elenco regole in Impostazioni con contatore d'uso, modifica, eliminazione. Massimo 100 regole.
+Regole utente = dati locali, non sincronizzati (v1). Una regola non può sbloccare un messaggio scartato dal filtro §7.1.
+
+### 13.3 «Incolla notifica»
+Pulsante nella cassetta: incolla dagli appunti (richiesta esplicita, `UIPasteboard`/`ClipboardManager` solo al tocco) → canale `paste`, `sourceId = "paste"`,
+stesso motore. Serve per SMS su Android, notifiche perse, prove. Le bozze da incolla sono marcate «incollata».
+
+---
+
+## 14. Legame con S-92, S-89 e il modello economico
+
+- **S-92 (4,99 € una tantum): S-83 è incluso** (N13). Motivi: zero costi continui (tutto sul telefono, nessun server, nessun fornitore); è il vantaggio
+  concreto contro «basta Excel» senza tradire «senza abbonamento»; il PSD2 a pagamento resta un eventuale abbonamento separato (`banca-modello-economico.md`,
+  S-92 §15). Durante i 7 giorni di prova funziona tutto.
+- **Sola lettura dopo la prova** (S-92 §7): la cassetta **continua a raccogliere** bozze (non sono dati dell'utente nel database, solo il file locale) ma
+  **«Conferma»/«Conferma tutti»/«Crea movimento»/«Segna come fatto»/«Aggiorna importo»** passano dal blocco di S-92 (`.requiresFullAccess` iOS,
+  `guardWrite` Android) → paywall «Hai N movimenti pronti da registrare». Dopo l'acquisto si confermano senza perdite (limiti §6.3: le pending durano 60 giorni).
+  Nessuna notifica giornaliera (N14): il numero sta nel banner Home. Questo **chiude la domanda aperta in S-92 §15**.
+  Gli intent S-83 **non** hanno bisogno del blocco (scrivono solo la cassetta). Il censimento dei punti di scrittura S-92d/g va **esteso** ai pulsanti S-83.
+- **S-89 (login)**: nessuna dipendenza. Logout/cambio utente/elimina account svuotano la cassetta (§6.3), aggancio nel punto già toccato da S-89 §10.
+- **Sync**: nessun cambio (movimenti normali).
+- **Ordine**: S-83 dopo la riunione di S-92 (usa il blocco), ma motore puro e corpus possono partire prima (§17).
+
+---
+
+## 15. Schermate, testi, accessibilità
+
+### 15.1 Struttura (stile «Sentiero», stessi componenti delle righe vicine; colori `[?]` Matteo in S-83c dopo il mockup S-83m)
+| Schermata | Dove | Contenuto |
+|---|---|---|
+| **Banner Home** | iOS `DashboardView` (una riga, come gli avvisi esistenti) / Android `HomeScreen` | «5 movimenti dalla banca da confermare» → cassetta. Nascosto a 0 |
+| **Cassetta** | `BankNotifications/Views/BankInboxView.swift` / `banknotif/ui/BankInboxScreen.kt` | Segmenti «Da confermare (n)» · «Da completare (n)» · «Da insegnare (n)»; righe: icona categoria, nome, sorgente + «••2813», data, importo con segno e parola; badge «Possibile doppione», «Importo da controllare», «da SMS», «incollata»; pulsanti in testa: «Conferma tutti», «Incolla notifica»; banner di salute §10.5 |
+| **Dettaglio/editor bozza** | `BankDraftEditor` | nome, importo, Entrata/Uscita, data, conto (con «Ricorda per ••2813»), categoria; azioni Conferma · Scarta · «È lo stesso di…»; per «Da insegnare»: testo mascherato + Insegna |
+| **Configurazione** | Impostazioni → nuova sezione **«Movimenti dalla banca»** | interruttore; iOS «Collega una banca» (guida §10.5), «Automazione Wallet», «SMS della banca»; Android avviso evidente → permesso → scelta app; sorgenti con salute; carte↔conti; regole imparate; «Cancella tutto» |
+| **Guida** | `BankSetupGuideView` / `BankSetupGuideScreen` | passi §10.5 / §11.2–11.4, elenco banche con note (soglie, Nexi, entrate sì/no) |
+Android: aggiornare `android-parita.md` con le righe nuove.
+
+### 15.2 Testi (chiavi `bank_notif_*` uguali su iOS e Android, 7 lingue: it, en, de, es, fr, ja, zh-Hans)
+Li scrive il **redattore** (S-83h), li approva Matteo (APPROVAZIONI). Elenco minimo: titoli e descrizioni delle 2 azioni Comandi e dei parametri; cassetta
+e segmenti; badge; editor; «Conferma tutti» con plurali (`.stringsdict` / `plurals`); guida iOS (6 passi) e Android (avviso evidente, permesso,
+restrizioni APK, batteria); note per banca (solo fatti della ricerca, con «potrebbe»: niente promesse); avvisi (Nexi Pull, valuta, preautorizzazione,
+doppione, fonte rifiutata, salute, inondazione, cassetta azzerata); paywall S-92 contesto «movimenti pronti»; nomi fissi §7.4; testo privacy del sito
+(it/en, §12.1 in parole semplici) e **note per i revisori** Apple/Google (en). Le parole chiave del parser (§7.1, §7.3) **non** sono testi dell'interfaccia
+e non si traducono: coprono italiano e inglese (le notifiche bancarie italiane).
+Tono: «ti aiuta a non dimenticare le spese», mai «registra tutto in automatico».
+
+### 15.3 Accessibilità
+- Importi letti da VoiceOver/TalkBack come «uscita, 12 euro e 40, Pepco, carta che termina con 2813» (etichetta composta, non lettura carattere per carattere).
+- Entrata/uscita mai solo col colore (parola + segno + icona). Badge con testo, non solo icona.
+- Azioni a scorrimento sempre anche come pulsanti nel dettaglio (`accessibilityActions` / `customActions`).
+- Dynamic Type fino a AX-XL / font 200 %: nessun taglio negli importi (la riga va a capo); prova in tedesco (testi lunghi).
+- Bersagli ≥ 44 pt / 48 dp; contrasto AA nei due temi; nessun `preferredColorScheme`, solo colori adattivi.
+- La guida non dipende dalle immagini: ogni passo ha il testo completo.
+
+---
+
+## 16. Test, corpus, collaudo
+
+### 16.1 Automatici
+- **Motore** (iOS `MoneyTrackerTests/BankNotifications/*`, Android `app/src/test/.../banknotif/*`): vettori JSON condivisi
+  `bank-notification-vectors-v1.json` (copia **identica** in `MoneyTrackerTests/Fixtures/` e `app/src/test/resources/`; un test confronta l'hash SHA-256 dei due
+  file con quello scritto in `vectors.sha256`). Formato di un caso:
+  `{ "id", "origin": "real|synthetic|adversarial", "sampleId?", "envelope": {channel, sourceId, title, subtitle, body, postedAt}, "now", "rules?": [], "expected": {outcome, kind, direction, amount ("12.40" stringa), currency, last4, merchant, eventAt, preauthSuspect, profileId} }`.
+  Minimo **120 casi**: tutti quelli §7.7, ogni ramo §7.1–§7.5, ogni regola §8.2–§8.6, ogni campione reale del corpus, 20 avversari.
+- **Profili**: test che ogni profilo ha ≥ 1 `samples` presente nei vettori con `origin = real`; test che un testo del profilo arrivato da una sorgente
+  diversa **non** attiva il profilo.
+- **Cassetta**: scrittura atomica, file corrotto → `.corrupt` + ripartenza, limiti, scadenze, impronta 10 minuti, cancellazione al logout.
+- **Doppioni** §8.2/§8.3 con orari a cavallo dei limiti (29:59 / 30:01 minuti; 2 giorni; Wallet 6 h).
+- **Conferma**: il movimento creato ha `amount` `Decimal` esatto (es. «0,10» → 0.10, non 0.1000000001), note vuote, data = `eventAt`, conto giusto; sola lettura S-92
+  → nessuna scrittura (conteggio movimenti invariato).
+- **iOS intent**: test unitario di `perform()` con cassetta finta (niente database aperto); a funzione spenta non legge il testo.
+- **Android listener**: test Robolectric/unità con `StatusBarNotification` finte: pacchetto non scelto → extras non letti (mock che fallisce se letti);
+  riepiloghi di gruppo ignorati; stessa chiave aggiornata → una voce.
+- **Rete**: test statico (script in `.cantiere/strumenti/` o test) che fallisce se nei file `BankNotifications/` o `banknotif/` compaiono `URLSession`,
+  `URLRequest`, `OkHttp`, `HttpURLConnection`, `Supabase`, `print(`/`Log.` con variabili di testo.
+
+### 16.2 Corpus reale (la parte che conta)
+- **Raccolta**: Matteo (S-83q1, automazione che scrive in una Nota), familiari/amici (S-83q2, screenshot o testo copiato), tester (funzione «Copia testo
+  anonimizzato», §13.1).
+- **Grezzo** (con dati personali): **solo** nel magazzino Drive `02_RISORSE/lavorate/s83-corpus-grezzo/` (mai in git, mai in `.cantiere/`).
+- **Anonimizzazione** (S-83b, prima di entrare in git): nomi di persona → `MARIO ROSSI` (stessa lunghezza non richiesta); ultime cifre → cifre diverse con
+  la stessa quantità (`2813` → `1234`, `xxNNNN` resta così); numeri di conto/IBAN/telefoni personali → zeri con la stessa forma; importi ed esercenti
+  commerciali **restano** (servono); numeri verdi pubblici della banca restano. Ogni campione: `sampleId` (`S83-<BANCA>-NNN`), banca, app/pacchetto, versione
+  app se nota, lingua del telefono, data, tipo di evento, canale (push/SMS/Wallet), testo letterale anonimizzato (titolo, corpo).
+- **File**: `MoneyTrackerTests/Fixtures/bank-notification-corpus-v1.json` (stesso schema dei vettori, `origin = real`) + copia Android.
+- **Regola**: un profilo nuovo (§7.6) entra solo con i suoi campioni; ogni campione nuovo entra nei vettori anche se basta il generico (protegge da
+  regressioni). Già disponibili: S83-UC-001 (bonifico in entrata), S83-UC-002 (bonifico in uscita), S83-FN-001 (SMS Fineco, fonte terza: `origin = real`,
+  nota «fonte terza»).
+- **Priorità** (ricerca §5): 1) UniCredit pagamento con carta e prelievo; 2) una carta Nexi vista da Nexi Pay (conferma/esclude «Pull»); 3) Poste, Intesa,
+  Revolut, N26, Fineco push; 4) Apple Wallet in italiano; 5) uno stipendio o accredito (Poste/ING/Hype/Intesa).
+
+### 16.3 Finte e avversarie (fuzz)
+- Generatore deterministico (seme fisso) nei test: 10 000 testi casuali con valute, separatori, segni, cifre unicode, emoji, RTL, testo lunghissimo;
+  proprietà: nessun crash, nessun importo ≤ 0 o > 1e9, nessun `last4` con più di 4 cifre, tempo per testo < **50 ms** (media < 2 ms).
+- Avversari: OTP in mille forme («Codice: 123 456», «Your code is 482913», «OTP 4829-13»), 3DS con importo, «hai ricevuto 1.000.000 €» da WhatsApp,
+  testo con 300 importi, ancore ripetute, testo vuoto, solo spazi, solo «€».
+
+### 16.4 Piano di sicurezza (il collaudatore verifica ogni riga, S-83x)
+1. Nessun testo di notifica in log, sync, backup, export, crash report, note del movimento (`grep` + test §16.1).
+2. OTP/3DS/accessi mai salvati, nemmeno in «Da insegnare» (vettori avversari + lettura del codice del filtro).
+3. Android: extras letti **solo** per i pacchetti scelti; nessun permesso nuovo oltre al bind del listener; nessun `QUERY_ALL_PACKAGES`.
+4. iOS: l'intent non apre il database e non scrive movimenti; `authenticationPolicy` e protezione del file come §6.3/§10.2.
+5. Profili solo per le loro sorgenti; app di messaggistica rifiutate.
+6. Limiti §12.4 e taglio 2 000 caratteri attivi; nessuna regex con quantificatori annidati sul testo.
+7. Cassetta esclusa dai backup (iOS `isExcludedFromBackup`, Android `noBackupFilesDir`) e svuotata a logout/elimina account.
+8. Nessun `Double` nel percorso importo (`grep` nelle cartelle nuove).
+9. Sola lettura S-92: ogni pulsante di scrittura S-83 è nel censimento.
+10. Avviso evidente Android mostrato prima del permesso; rifiuto rispettato.
+
+### 16.5 Collaudo indipendente, stress test, Commissione
+- Collaudatore (S-83x) sul diff + piano §16.4 + skill `stress-test` (obbligatoria: dati, automazioni, input esterni): 500 bozze, 100 regole, file
+  cassetta corrotto/troncato, notifica a raffica (100 in 10 s), cambio fuso orario, ora legale (date §7.5 a cavallo del cambio), telefono senza conti,
+  conto archiviato, categoria cancellata, sola lettura.
+- Commissione Suprema 10/10 prima della riunione.
+- Prove reali S-83t su telefoni veri (§18).
+
+---
+
+## 17. Task (ramo `feature-notifiche-banca` da `main` **dopo** la riunione S-92; S-83a/S-83b/S-83m/S-83h1 prima, in worktree)
+
+**Regole per tutti**: un commit per task; iOS intera `MoneyTrackerTests` verde (test UI con `.cantiere/strumenti/test-ui-ios.sh`); Android
+`assembleDebug lintDebug testDebugUnitTest`; **nessun test esistente modificato**; mai `preferredColorScheme`; nessun `Double` per gli importi.
+iOS **non tocca** `Models/`, `Persistence/`, `Domain/` (si **chiamano** `LastUsedCategory`, `KeywordCategoryClassifier`, `AccountBalanceCache`), `Sync/`
+(si chiama `SyncService.shared.markTransactionDirty`), `Auth/`, `Export/`, `Intents/` esistenti, ricorrenze, notifiche. Android non tocca `sync/`, `domain/`,
+`data/` (salvo chiamare le funzioni di inserimento esistenti).
+**Zone autorizzate con S-83z (D4)**: iOS `MoneyTracker/BankNotifications/` (nuova, compresi i 2 App Intent), `Views/DashboardView.swift` (banner: poche righe),
+`Views/SettingsView.swift` (sezione), punto di logout/elimina account (una chiamata a `BankInbox.clear()`), `Localizable` 7 lingue; Android
+`banknotif/` (nuovo), `AndroidManifest.xml` (servizio + `<queries>`), `ui/screens/HomeScreen.kt` (banner), `ui/screens/SettingsSheets.kt` (sezione),
+`ui/AppViewModel.kt` (stato cassetta + conferma con `guardWrite`), punto di logout, `values-*/strings.xml`, regole di backup se esistono.
+
+| Task | Cosa | File principali | Fatto quando (verificabile) | A chi | Ore | Dopo |
+|---|---|---|---|---|---|---|
+| **S-83z** | Approvare progetto e D1–D8 (§20) | — | risposte in DECISIONI | **Matteo** `[?]` | 0,2 | — |
+| **S-83q1** | Raccolta testi dal proprio iPhone (automazione → Nota) per 2 settimane: UniCredit carta, prelievo, bonifici, eventuale Wallet e Nexi (§18.1) | Nota «Bucktrail corpus» → magazzino | ≥ 10 notifiche vere, almeno 1 pagamento carta e 1 prelievo, consegnate al capocantiere | **Matteo** `[?]` | 0,3 + attesa | subito (non serve codice) |
+| **S-83q2** | Testi da familiari/amici: Poste, Intesa, Revolut, N26, Fineco, Nexi Pay, Wallet (messaggio pronto S-83k) | screenshot nel magazzino | ≥ 1 campione per ≥ 4 banche diverse | **Matteo** `[?]` | 0,5 + attesa | S-83k |
+| **S-83c** | Colori della cassetta/banner tra le varianti del mockup | APPROVAZIONI | ✅ in APPROVAZIONI | **Matteo** `[?]` | 0,2 | S-83m |
+| **S-83q3** | Play Console: Data safety, Financial features, note revisori (§18.3) | — | screenshot dei moduli salvati | **Matteo** `[?]` | 0,5 | S-92q2, S-83v |
+| S-83k | Messaggio per amici/parenti (come mandare uno screenshot senza dati personali) + testo della Nota | `.cantiere/tmp/s83/messaggio-raccolta.md` | Matteo lo usa in S-83q2 | redattore (Sonnet) | 0,3 | S-83z |
+| S-83a | **Motore puro** iOS+Android: `TextNormalizer`, `NoiseFilter`, `AmountParser`, `FieldExtractor` (direzione, tipo, last4, esercente, data), `MerchantNameCleaner`, `ProfileMatcher` + `bank-profiles-v1.json` (2 profili UniCredit), `UserRule` apply, `Fingerprint`, `DuplicatePlanner` (§8.2–8.4, input = bozze + movimenti semplificati); vettori ≥ 120 + fuzz | iOS `BankNotifications/Engine/*`; Android `banknotif/engine/*`; fixture in `MoneyTrackerTests/Fixtures/` e `app/src/test/resources/` | stessi vettori verdi sulle due piattaforme; hash identico; fuzz < 50 ms; nessuna dipendenza da UI/DB/rete | Antigravity (riserva Copilot) | 8 | S-83z (worktree, anche durante S-89/S-92) |
+| S-83b | **Corpus → vettori e profili** (ripetibile a ogni tornata): anonimizzare §16.2, aggiungere campioni, verificare pacchetti/nome app, scrivere profili **solo** dove il generico sbaglia | `bank-notification-corpus-v1.json`, `bank-profiles-v1.json` (+ copie Android) | ogni campione nei vettori; test verdi; nessun dato personale (controllo del capocantiere) | Copilot (mecc.) + controllo capocantiere | 1,5 a tornata | S-83a, S-83q1/q2 |
+| S-83s | **Spike iOS su iPhone vero**: intent minimo che salva nella cassetta; verificare §10.2 (conversione «Notifica» → testo, nome App, formato Data), telefono bloccato, nessun dialogo, Messaggi senza conferma, «Riassumi notifiche» | ramo `spike-s83` (non si unisce) + esito in questo file §10 | tabella esiti compilata con prove di Matteo | Antigravity (2 h) + **Matteo** (20 min col telefono) | 2,3 | S-83z; serve firma sviluppo sul telefono (account gratuito ok per 7 giorni) |
+| S-83m | Mockup iOS+Android chiaro/scuro: banner, cassetta (3 segmenti), editor, configurazione, guida, avviso evidente; 3 varianti colore; AX-XL tedesco | `.cantiere/tmp/s83/mockup/` | Matteo sceglie (S-83c) | Antigravity | 2 | S-83z |
+| S-83d | iOS cassetta + intent + elaborazione: `BankInboxStore` (actor, file §6.3), 2 App Intent, passo 7 (conto, categoria, doppioni con `Transaction`), conferma con `Decimal`, limiti, salute, pulizia al logout | `BankNotifications/Store/*`, `BankNotifications/Intents/*`, `BankNotifications/Processing/*` | test §16.1 iOS verdi; esiti dello spike rispettati | Antigravity | 7 | S-83a, S-83s, riunione S-92 |
+| S-83e | iOS interfaccia: banner Home, cassetta, editor, insegna, incolla, sezione Impostazioni, guida con «Prova adesso», blocco S-92 sui pulsanti, accessibilità | `BankNotifications/Views/*`, `Views/DashboardView.swift`, `Views/SettingsView.swift` | screenshot = mockup scelto; UI test: incolla testo UniCredit → bozza → conferma → movimento in lista con importo esatto; sola lettura → paywall | Antigravity | 8 | S-83d, S-83c |
+| S-83f | Android listener + permesso + avviso evidente + scelta app + cassetta (`AtomicFile`) + elaborazione + conferma con importo esatto + `requestRebind` | `banknotif/*`, `AndroidManifest.xml`, `ui/AppViewModel.kt` | test §16.1 Android verdi; prova su emulatore con notifiche finte (app di prova o `adb shell cmd notification post`) | Antigravity | 8 | S-83a, riunione S-92 |
+| S-83g | Android interfaccia (parità S-83e) + restrizioni APK + batteria + `android-parita.md` | `banknotif/ui/*`, `HomeScreen.kt`, `SettingsSheets.kt` | screenshot = iOS; test unitari ViewModel (sola lettura non scrive) | Antigravity | 7 | S-83f, S-83c |
+| S-83h | Testi 7 lingue (§15.2), privacy del sito it/en, note per i revisori Apple/Google (en) | `*.lproj`, `values-*/strings.xml`, `SOCIAL/landing/privacy*.html`, `.cantiere/tmp/s83/note-revisori.md` | test presenza chiavi; ✅ Matteo in APPROVAZIONI | redattore (Sonnet) + **Matteo** | 2,5 | S-83e, S-83g |
+| S-83v | Verifiche documentali «non verificate»: Play (listener, Data safety «on device», Financial features), Comandi (Messaggi senza conferma), pacchetti Android delle banche principali | aggiornare questo file | ogni voce con fonte o «resta rischio» | architetto (Opus) o capocantiere con ricerca | 0,5 | prima di S-83x |
+| S-83x | Collaudo sicurezza §16.4 riga per riga + skill `stress-test` + Commissione 10/10 | — | tutti 10/10 | collaudatore (Sonnet) | 4 | S-83h, S-83v |
+| S-83t | Prove reali §18.4 su iPhone di Matteo e su un Android | — | tutti i casi ok | **Matteo** + capocantiere | 1,5 | S-83x |
+| **Totale** | | | | | **≈ 52 h imprese** + ~3,5 h Matteo (+ 2 settimane di raccolta in parallelo) | |
+
+**Ordine e parallelismo**: S-83z → **subito** S-83q1 (raccolta, zero codice) e S-83k → S-83q2 · in worktree, anche durante S-89/S-92: S-83a, S-83m, S-83s ·
+S-83b a ogni tornata di campioni · dopo la riunione S-92 su `main`: ramo `feature-notifiche-banca` → (S-83d → S-83e) ∥ (S-83f → S-83g) → S-83h → S-83v →
+S-83x → S-83t → riunione su `main` con ok di Matteo.
+**Perché dopo S-92**: la conferma usa il blocco di sola lettura (`FullAccessGate`) e tocca la stessa `SettingsView`/`AppViewModel`; in parallelo ci
+sarebbero conflitti sugli stessi file. Se S-92 slittasse, S-83d–g si possono fare prima lasciando un punto unico `BankWriteGate` (sempre «permesso») da
+collegare al blocco di S-92 alla sua riunione.
+**Stima di calendario**: con un'impresa sola ≈ 7–8 giorni di lavoro dopo S-92; la raccolta del corpus (2 settimane) corre in parallelo e decide quante
+banche hanno un profilo al lancio. **Al lancio**: generico + UniCredit verificato + regole utente + incolla, etichetta **«Beta»** (D6).
+
+---
+
+## 18. Cosa serve a Matteo (passo passo)
+
+### 18.1 S-83q1 · Raccogliere i testi veri dal tuo iPhone (subito, nessun codice) — 15 minuti + 2 settimane di vita normale
+📍 iPhone, app **Note** e app **Comandi**.
+1. Note → nuova nota intitolata `Bucktrail corpus` (lasciala vuota).
+2. Comandi → **Automazione** → **+** → **Notifica** → «App»: scegli **UniCredit** → attiva **Esegui subito** (interruttore «Automazione» acceso, «Avvisa» spento)
+   → **Avanti** → «Nuova automazione vuota».
+3. Aggiungi l'azione **«Aggiungi a nota»** (Note) → nota: `Bucktrail corpus` → nel testo scrivi esattamente (le parole tra < > sono variabili: tocca il
+   campo e scegli «Notifica» poi la proprietà):
+   ```
+   ---
+   DATA: <Notifica › Data>
+   APP: <Notifica › App>
+   TITOLO: <Notifica › Titolo>
+   SOTTOTITOLO: <Notifica › Sottotitolo>
+   CORPO: <Notifica › Corpo>
+   ```
+4. Ripeti il punto 2–3 per ogni altra app di pagamento che hai (es. **Nexi Pay**, **Wallet** se compare, **Satispay**, **PayPal**).
+5. **Facoltativo, Wallet**: Comandi → Automazione → + → **Wallet** (o «Transazione») → scegli la carta → Esegui subito → «Aggiungi a nota» con
+   `WALLET: <Importo> | <Esercente> | <Carta> | <Nome>`.
+6. Per 2 settimane usa la carta come sempre. Cerca di avere almeno: **1 pagamento con carta UniCredit**, **1 prelievo**, 1 bonifico ricevuto, 1 inviato,
+   1 pagamento con Apple Pay, 1 rimborso se capita, 1 benzinaio se capita. Nota a mano accanto se l'importo vero è diverso (benzina).
+7. In UniCredit → impostazioni notifiche: controlla che le notifiche dei **pagamenti con carta** siano attive e, se c'è una soglia, mettila al minimo.
+↩️ Riportami: «corpus pronto». Il capocantiere ti dirà come spostare la nota nel magazzino (`02_RISORSE/lavorate/s83-corpus-grezzo/`) e la passerà
+all'anonimizzazione (S-83b). **Non** incollare la nota in chat: contiene i tuoi dati.
+Alla fine puoi cancellare le automazioni (Comandi → Automazione → scorri a sinistra → Elimina).
+
+### 18.2 S-83q2 · Testi da familiari e amici — 30 minuti
+📍 WhatsApp/messaggi. ▶️ Manda il messaggio preparato in S-83k (`.cantiere/tmp/s83/messaggio-raccolta.md`): chiede uno **screenshot della notifica**
+(dal Centro notifiche) di un pagamento con carta e, se possibile, di un bonifico ricevuto, coprendo nome e ultime cifre. Priorità: **Poste**, **Intesa**,
+**Revolut**, **N26**, **Fineco**, una carta **Nexi** (es. Mediolanum, Mediobanca, illimity, Credem), un telefono **Android** con Google Wallet.
+↩️ Salva gli screenshot nel magazzino `02_RISORSE/lavorate/s83-corpus-grezzo/` e dimmi «screenshot salvati».
+
+### 18.3 S-83q3 · Google Play Console (dopo S-92q2 e S-83v) — 30 minuti
+Il capocantiere ti darà le istruzioni esatte schermata per schermata dopo S-83v (le opzioni dei moduli vanno riverificate quel giorno). Moduli: **Contenuti
+dell'app → Sicurezza dei dati** (aggiornamento), **Dichiarazione funzionalità finanziarie**, **Accesso all'app** (note per i revisori, testo S-83h).
+
+### 18.4 S-83t · Prove reali (con il capocantiere) — 1,5 ore
+iPhone (iOS 27) con TestFlight/sviluppo e un Android (tuo o di un familiare):
+1. Guida iOS completa con UniCredit → «Prova adesso» con un bonifico istantaneo di 1 € a te stesso → bozza giusta (importo, entrata, data).
+2. Pagamento con carta UniCredit → bozza uscita con ••ultime cifre → collegamento al conto → conferma → movimento in lista e sull'altro dispositivo.
+3. Stesso pagamento con Apple Pay con Wallet attivo → «Possibile doppione».
+4. Telefono bloccato durante il pagamento → bozza presente allo sblocco.
+5. Codice OTP della banca (es. login) → **nessuna** voce.
+6. Messaggio WhatsApp «hai ricevuto un bonifico di 100 EUR» → nessuna voce (WhatsApp non collegato).
+7. Sola lettura (prova scaduta, opzione DEBUG di S-92) → bozze raccolte, «Conferma» apre il paywall.
+8. Android: avviso evidente → permesso → scelta app → pagamento vero o notifica di prova → bozza; spegni la funzione → nessuna lettura.
+9. Logout → cassetta vuota.
+
+---
+
+## 19. Rischi
+- **R1 Corpus povero al lancio** → poche banche con profilo; il generico + «Insegna» + «Incolla» coprono il resto; etichetta «Beta» (D6).
+- **R2 Trigger iOS che perde notifiche** (F8) → salute per sorgente, nessuna promessa, riconciliazione col CSV.
+- **R3 Comandi converte «Notifica» in modo diverso da quanto previsto** → spike S-83s prima del codice; guida a 3 campi come ripiego.
+- **R4 L'intent non può scrivere a telefono bloccato** (protezione file, processo) → spike S-83s; ripiego: l'intent tiene la voce in memoria e la scrive al primo sblocco (`protectedDataDidBecomeAvailable`); se il processo muore la voce si perde
+  (accettato, mostrato dalla salute).
+- **R5 Revisione Google Play del listener** (nessuna regola specifica trovata, ma revisione manuale possibile) → avviso evidente, note revisori, video;
+  piano B: Android al lancio senza listener, solo «Incolla» (D8).
+- **R6 Produttori Android che uccidono il listener** → guida batteria, `requestRebind`, salute.
+- **R7 Preautorizzazioni** con importo sbagliato → bozza con avviso; l'utente corregge. Nessuna banca notifica il rilascio.
+- **R8 Doppioni non riconosciuti** (esercente diverso, ritardi Wallet oltre 6 h) → «una sorgente per carta»; il resto lo vede l'utente.
+- **R9 Banca cambia formato** → il generico prende il posto del profilo o va in «Da insegnare»; vettori reali proteggono da regressioni nostre, non loro.
+- **R10 Notifiche false** → filtro sorgente + sempre bozza (§12.2).
+- **R11 Nexi «Pull»** confermato → «Da completare» + consiglio di cambiare sorgente.
+- **R12 Conflitti di file con S-92** (`SettingsView`, `AppViewModel`) → ordine §17.
+- **R13 Privacy percepita** («Bucktrail legge le mie notifiche») → avviso evidente chiaro, tutto sul telefono, funzione spenta di serie e facoltativa.
+
+---
+
+## Addendum: ricerca precedente
+
+> Aggiunto il 2026-12-01. Il progetto era basato solo su `.cantiere/ricerca-s83-banche.md`; la ricerca del 2026-11-30
+> (`01_PROGETTO/research_notes/Notifiche banche italiane/notifiche_banche.md`) è ora riassunta lì nella sezione «Integrazione con la ricerca precedente».
+> Il resto del progetto non cambia: qui solo i punti che si rafforzano o vanno corretti.
+
+- **F1 va corretto in parte.** I testi reali non sono solo 2 UniCredit + 1 SMS Fineco: il dataset `zenmoney/sms-formats` ha testi veri di
+  Revolut, N26, Wise (push, **in inglese**) e un **SMS Intesa in italiano**; outlayr ha due testi BBVA Spagna (troncati). Per le push delle banche
+  italiane resta vero che non esistono testi pubblici: l'approccio D (§4) e N1 non cambiano.
+- **Vettori di test (§16.1–§16.2): campioni reali in più** da aggiungere in S-83b come `origin = real`, nota «fonte terza» (ID da assegnare in S-83b):
+  SMS Intesa («Hai pagato 5,00 EUR con la carta virtuale *5071 …»), Revolut «Paid €1.37 at …», «You spent PLN56.74 …», «Payment updated from 1 € to 4 € …»,
+  N26 «Your payment of E25.00 to AMAZON …», Wise «45.30 GEL spent at Glovo. That used 15.53 EUR …». Mettono alla prova punti già progettati:
+  saldo da escludere («Balance:», §7.2), separatore migliaia a spazio («1 010,85 €»), valuta prima/dopo, ancora «at»/«to» (§7.4), testo inglese (§7.3).
+  `zenmoney/sms-formats` ha anche le regex di quei testi: utili come **riferimento** per S-83b (licenza da verificare prima di copiare qualcosa).
+- **§8.4 preautorizzazione che si aggiorna: rafforzato.** Revolut «Payment updated from 1 € to 4 €» è un testo reale (in inglese): l'aggiornamento
+  dell'importo esiste davvero, quindi la regola «aggiorna la bozza invece di crearne una seconda» non è più solo un'ipotesi. Attenzione: il testo ha
+  **due importi** («from X to Y»): con la regola generica §7.2 finirebbe in `teach`; serve un profilo Revolut (o un'ancora «to») che prenda il secondo.
+  Testo italiano ancora non verificato.
+- **§8.4 elenco preautorizzazioni:** N26 indica 100–150 € al distributore (ricerca precedente) contro «circa 100 €» (Autoblog): la guida dica
+  «di solito 100–150 €», senza cifra fissa.
+- **§8.6 valute:** Wise mostra **due importi in valute diverse** («45.30 GEL … That used 15.53 EUR»): il generico darebbe `teach`; con un profilo Wise
+  si prende l'importo in EUR e la bozza è normale (conferma l'idea «le neobanche mostrano già l'importo in EUR»).
+- **§10.4 automazione Messaggi:** l'SMS Intesa reale (mittente 4860000) ha importo, carta, data/ora ed esercente: Intesa è un buon candidato per il
+  canale SMS su iOS, come Fineco.
+- **Raccolta del corpus (S-83q2, §16.2 priorità):** aggiungere **BBVA Italia** e **Trade Republic** (non coperte dalla ricerca 2026-12-01), più isybank,
+  Satispay e PayPal (per PayPal non esistono campioni pubblici). Per Revolut, N26 e Wise chiedere testi **con l'app in italiano**.
+- **Guida utente (§15) e D6 «Beta»:** le due ricerche non concordano su **Poste** (push gratuita per tutte le operazioni secondo il foglio informativo
+  2026 / solo SMS a pagamento secondo le pagine «Notifiche - informative e alert»), **Fineco**, **BPER**, **MPS** e **illimity** (push movimenti sì /
+  non confermata). Finché il corpus non risolve, la guida non promette nulla per queste banche.
+- **Doppioni (§8.2):** la ricerca precedente conferma che Revolut con Apple Pay manda anche la notifica del Wallet: rafforza «una sorgente per carta».
+
+---
+
+## 20. Decisioni da approvare da Matteo (S-83z)
+
+| # | Domanda | Opzioni | Consiglio |
+|---|---|---|---|
+| **D1** | Come leggere le notifiche | **a) ibrido: lettore generico + modelli dedicati solo per le banche con testi veri + regole che impari tu correggendo** · b) solo generico · c) un modello per banca (oggi da inventare) | **a** |
+| **D2** | Registrare da solo o chiedere conferma | **a) bozze da confermare, con «Conferma tutti»** · b) registra da solo · c) da solo solo per le banche note | **a** (benzinaio, doppioni e notifiche false non finiscono nei saldi) |
+| **D3** | È incluso nei 4,99 €? | **a) sì; dopo la prova le bozze si accumulano e si confermano dopo l'acquisto** · b) acquisto a parte | **a** |
+| **D4** | Zone del codice da aprire (§17): 2 nuove azioni Comandi (in cartella nuova, `Intents/` esistente non si tocca), banner Home, sezione Impostazioni, svuotamento al logout, manifest e ViewModel Android | a) sì · b) no | **a** |
+| **D5** | Tenere sul telefono per 7 giorni il testo (mascherato) dei messaggi non capiti, per poterli «insegnare» | **a) sì, 7 giorni, mai fuori dal telefono** · b) no, si buttano subito | **a** |
+| **D6** | Al lancio | **a) incluso come «Beta» con le banche verificate dal corpus + lettore generico** · b) dopo il lancio quando il corpus è ampio | **a**, se S-83q1 porta almeno carta e prelievo UniCredit |
+| **D7** | Automazione Wallet (Apple Pay) in v1 | **a) sì, facoltativa** · b) no | **a** (unica via su iOS 26 e per carte senza notifiche) |
+| **D8** | Android con lettura notifiche al lancio | **a) sì (avviso evidente + dichiarazioni Play)** · b) solo «Incolla» al lancio, lettura dopo | **a**; **b** solo se la revisione Play lo blocca |
+| **S-83c** | Colori della cassetta | 3 varianti nel mockup S-83m | dopo il mockup |

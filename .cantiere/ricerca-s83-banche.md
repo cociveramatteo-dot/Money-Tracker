@@ -285,6 +285,72 @@ La domanda «che testo manda la banca X?» non ha risposta pubblica per 30 banch
 
 Il rischio maggiore non è un importo letto male. È **credere completo un flusso che non lo è**: soglie di 2 € o scelte dal cliente, push Nexi senza dati, SMS all'estero, trigger iOS che perdono eventi, preautorizzazioni senza correzione. Il progetto va impostato come «bozze affidabili più riconciliazione», non come «contabilità automatica».
 
+## Integrazione con la ricerca precedente (2026-11-30)
+
+> Confronto con `01_PROGETTO/research_notes/Notifiche banche italiane/notifiche_banche.md` (ricerca web del 2026-11-30, «la precedente»). Qui c'è **solo** ciò che la precedente aggiunge o contraddice. Testi copiati alla lettera; tra parentesi l'etichetta di affidabilità **originale** della precedente (che non usa la scala A–D). Dove le due ricerche non concordano sono riportate entrambe le versioni, senza decidere.
+
+### Testi reali in più (assenti in questa ricerca)
+
+Tutti dal dataset open-source `zenmoney/sms-formats`, che per ogni testo ha anche la **regex** per leggerlo: https://github.com/zenmoney/sms-formats (etichetta originale: «dataset reale»). Secondo la precedente il dataset **non contiene quasi nessuna banca italiana in formato push**.
+
+- **Intesa Sanpaolo, SMS** (mittente 4860000): «INTESA SANPAOLO: Hai pagato 5,00 EUR con la carta virtuale *5071 rif. carta *5605 il 11.03 alle ore 08:52 da ARGENTA, 0, REGGIO EMILIA.» La precedente aggiunge: «è probabile che la push usi un testo simile (importo, carta, data/ora, esercente), ma **non è verificato**». Fonte: https://github.com/zenmoney/sms-formats/tree/main/src/Intesa%20Sanpaolo-it_15846
+- **Revolut, push** (app `com.revolut.revolut`; «║» separa testo e titolo):
+  - «🛒 Paid €1.37 at Pd Ramada Balance: €185.03 ║ Pd Ramada»
+  - «🛒 You spent PLN56.74 Balance: PLN2,012.75 ║ Biedronka»
+  - «🚎️️ Payment updated from 1 € to 4 € EUR balance: 1 010,85 € ║ Autolinee Toscane» (importo aggiornato dopo la preautorizzazione)
+  - altri formati: «You sent … It will arrive …», «You've received … from …», «You've received a payment refund of … from …».
+  - Esempi in italiano: non trovati (la lingua segue quella dell'app). Fonte: https://github.com/zenmoney/sms-formats/tree/main/src/Revolut_15693
+- **N26, push** (in inglese/francese):
+  - «Your payment of E25.00 to AMAZON has been successfully processed.»
+  - altri formati: «Your refund of … from CIRCLE K … has been successfully …», «You've received a transfer of … from …», «Your direct debit payment of … has been collected by …», «Your withdrawal of … at … has been successful…».
+  - Esempio in italiano: non trovato. Fonte: https://github.com/zenmoney/sms-formats/tree/main/src/N26-de_15542
+- **Wise, push** (in inglese): «45.30 GEL spent at Glovo. That used 15.53 EUR. Want to split this bill? Tap to get started. ║ Card payment» · «Your transfer of … MYR is now in …». Fonte: https://github.com/zenmoney/sms-formats/tree/main/src/Wise_15804
+- **BBVA Spagna** (stessa piattaforma di BBVA Italia, lingua diversa; testi troncati nella fonte): «Pago aceptado de … EUR en CIUDAD DE LAS ARTES Y LAS…», «Purchase of … EUR in EL FORNET ROGER LLURIA with you[r card]…». Fonte: https://github.com/danestves/outlayr/pull/781 (etichetta originale: «campioni reali BBVA ES»). Lo stesso progetto outlayr segnala che **per PayPal non esistono campioni pubblici**.
+
+### Contraddizioni
+
+| Punto | Questa ricerca (2026-12-01) | Ricerca precedente (2026-11-30) |
+|---|---|---|
+| Testi reali disponibili | §1.2 e §5: gli unici testi veri sono i due UniCredit e un SMS Fineco; «nessun progetto GitHub pubblica i formati» | Testi reali per Revolut, N26, Wise (push, in inglese) e Intesa (SMS, in italiano) da zenmoney; BBVA ES da outlayr. Concorde però sul fatto che per le **push delle banche italiane** non ci sono testi pubblici |
+| Revolut: importo nel testo | «non verificato» (C, Termini IT) | «importo + esercente sempre; spesso anche saldo» (dataset reale zenmoney) |
+| N26: esercente | «non verificato» (B/C, blog N26) | «importo + esercente» (dataset reale zenmoney) |
+| Wise: importo/esercente | «non verificato» (B, Wise Help) | «importo + valuta + esercente (+ importo convertito)» (dataset reale zenmoney) |
+| Push di importo definitivo dopo una preautorizzazione | §4: «Nessuna fonte documenta una push di storno, di rilascio o di importo definitivo» | Revolut «Payment updated from 1 € to 4 €» (dataset reale zenmoney): l'importo si **aggiorna** dopo la preautorizzazione. Non documentato per storno o rilascio |
+| Preautorizzazione al distributore | «circa 100 €» (Autoblog); per N26 «l'importo trattenuto» (support.n26.com) | N26: «ai distributori di benzina l'importo nella push è la preautorizzazione (100–150 €), non la spesa reale» (fonti N26 ufficiali citate nella precedente, tra cui support.n26.com) |
+| Poste | Push gratuita per «tutte le tipologie di operazioni in dare o avere», soglia facoltativa (B, foglio informativo Postepay Evolution 20/06/2026) | Le pagine ufficiali «Notifiche - informative e alert» descrivono solo **SMS a pagamento** (da 0,25 €); push «poco documentata» (articolo quotidiano.net). Giudizio ❓, «la più a rischio» (poste.it, quotidiano.net) |
+| Fineco: push carta | «Sì (carte e bonifici in uscita)» (D, forum FinanzaOnline) | «non confermato»: le pagine ufficiali parlano di push per Mobile Code/conferme e Fineco Pay (finecobank.com, ufficiale) |
+| BPER: push movimenti | «Sì (carta; alert alla richiesta di autorizzazione)» (C, Smart BPER Card su Google Play) | «probabile, non confermato da una pagina BPER» (brochure sicurezza BPER, documento Bibanca: affidabilità parziale) |
+| MPS | Push dall'app MPS per accrediti, addebiti, saldo, carte (B, mps.it/supporto) | «probabile solo per le carte emesse da Nexi»; «nessuna pagina MPS trovata» sulle push di movimento (regolamento SMS MPS + Nexi: «affidabilità media: deduzione») |
+| illimity | «Sì (carta via Nexi, sopra i 2 €)» (B, contratto agosto 2026) | «non confermato», nessuna fonte ufficiale (scheda App Store) |
+| UniCredit carta: ultime 4 cifre | Dichiarate dalla pagina ufficiale (C, estratto di ricerca) | «Ultime cifre carta: non confermato» (unicredit.it, ufficiale) |
+| ING: percorso di attivazione | Impostazioni > Alert (B, App Store) | «Altro > Notifiche push (percorso dal manuale carte commerciali; per il retail da verificare)» |
+
+### Dettagli in più (non in contraddizione)
+
+- **UniCredit:** attivazione da app Profilo > Impostazioni > Notifiche; storico in «Comunicazioni > Notifiche Push»; per Google Pay una push per ogni pagamento (unicredit.it, ufficiali).
+- **Intesa:** per Gestione Notifiche serve O-Key/My Key attivo.
+- **Sella:** SMS MemoShop a 0,12 € l'uno, push gratuite (sella.it, foglio informativo citato nei risultati di ricerca).
+- **Mediolanum:** SMS solo per importi ≥ 50 € (o ≥ 2 € all'estero) (regolamento Alert 2026, ufficiale).
+- **Mediobanca Premier:** alert «via e-mail, notifica push e - per importi superiori a €50 - anche via sms»; partnership Nexi dal 2021 (qualebanca.com, terzi, «possibile datata»).
+- **Revolut + Apple Pay:** arriva anche la notifica del Wallet (doppione).
+- **Hype:** la precedente nota che lo snippet sulla soglia 500 € è troncato: «non è chiaro se la soglia 500 € valga solo per gli SMS — probabilmente sì».
+- **Lingua:** Revolut, N26 e Wise hanno testi reali solo in inglese; serve la versione con app in italiano.
+
+### Banche in più (assenti in questa ricerca)
+
+- **BBVA Italia:** push movimenti «probabile» («avvisi istantanei per ogni operazione», articolo di terzi di qualità bassa: businessonline.it); nessuna pagina ufficiale italiana; esempio italiano non trovato; esempi BBVA Spagna sopra → «indizio forte che la versione italiana contenga importo ed esercente, **da verificare**». Giudizio 🟡.
+- **Trade Republic:** push movimenti carta «probabile», nessuna fonte che ne descriva il testo (pagamentidigitali.it, terzi, solo condizioni carta). Giudizio ❓.
+
+### Classificazione della precedente (✅ / 🟡 / ❓)
+
+Legenda originale: ✅ adatta (importo nel testo confermato da fonte ufficiale o testo reale) · 🟡 push esiste, testo da verificare · ❌ esclusa · ❓ informazioni insufficienti. Nessuna banca ❌ con certezza.
+
+- ✅ UniCredit · Mediolanum («da verificare il testo») · Revolut · N26 · Wise
+- 🟡 Intesa Sanpaolo · Banco BPM · Crédit Agricole · BNL · Banca Sella · MPS · ING Italia · Widiba · Mediobanca Premier · Hype · BBVA Italia · isybank
+- ❓ BPER · Poste · Fineco · illimity · Satispay · PayPal · Trade Republic · buddybank
+
+La precedente non copre Credem, BCC (Iccrea e Cassa Centrale), Popolare di Sondrio, bunq, Nexi Pay come voce a sé, American Express, Apple Wallet e Google Wallet.
+
 ## 6. Fonti
 
 **Fonte primaria:** notifiche UniCredit reali raccolte da Matteo il 2026-11-30 e prova del trigger iOS 27 (UniCredit e WhatsApp, anche a telefono bloccato).
