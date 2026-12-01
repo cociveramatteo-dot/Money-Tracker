@@ -101,10 +101,11 @@ const secure = (res) => {
 
 const cacheHeader = (pathname) => {
   if (pathname.startsWith("/fonts/") || pathname.startsWith("/assets/") || pathname === "/favicon.ico") {
-    return "public, max-age=31536000, immutable";
+    // nomi file senza impronta: una settimana, così una schermata aggiornata arriva a tutti
+    return "public, max-age=604800";
   }
   if (pathname.endsWith(".css") || pathname.endsWith(".js")) {
-    return "public, max-age=2592000, stale-while-revalidate=86400";
+    return "public, max-age=86400";
   }
   return "public, max-age=300, must-revalidate";
 };
