@@ -85,8 +85,8 @@ async function handle(request, env, ctx) {
 // Intestazioni di sicurezza su ogni risposta del sito
 const SECURITY = {
   "content-security-policy":
-    "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
-  "strict-transport-security": "max-age=31536000",
+    "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'sha256-jti93pvS0Nah+f5fLHhn0VDvXDJo5FEzPi79aru8hJE=' 'sha256-HiYwqP/Gk71Ep0d17PqF7VGCV7SQOmAUTZXNX/ETcBs='; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "referrer-policy": "strict-origin-when-cross-origin",
@@ -99,9 +99,22 @@ const secure = (res) => {
   return out;
 };
 
+const cacheHeader = (pathname) => {
+  if (pathname.startsWith("/fonts/") || pathname.startsWith("/assets/") || pathname === "/favicon.ico") {
+    return "public, max-age=31536000, immutable";
+  }
+  if (pathname.endsWith(".css") || pathname.endsWith(".js")) {
+    return "public, max-age=2592000, stale-while-revalidate=86400";
+  }
+  return "public, max-age=300, must-revalidate";
+};
+
 export default {
   async fetch(request, env, ctx) {
-    if (new URL(request.url).pathname === "/api/subscribe") return secure(await subscribe(request, env, ctx));
-    return secure(await env.ASSETS.fetch(request));
+    const { pathname } = new URL(request.url);
+    if (pathname === "/api/subscribe") return secure(await subscribe(request, env, ctx));
+    const res = secure(await env.ASSETS.fetch(request));
+    if (res.ok) res.headers.set("cache-control", cacheHeader(pathname));
+    return res;
   },
 };

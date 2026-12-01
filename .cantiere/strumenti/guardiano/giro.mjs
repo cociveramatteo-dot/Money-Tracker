@@ -137,6 +137,12 @@ async function controllaLink(contesto, pagine) {
         segnala("errore", "link-rotto", pagina, "-", `link WhatsApp malformato: ${url.slice(0, 120)}`);
       continue;
     }
+    // YouTube invia header HTTP > 16 KB che mandano in "Header overflow" il parser Node di APIRequestContext
+    if (/^https:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test(url)) {
+      if (!/^https:\/\/(?:www\.)?(?:youtube\.com\/(?:@[\w.-]+|channel\/[\w-]+|c\/[\w.-]+|watch\?v=[\w-]+|shorts\/[\w-]+|playlist\?list=[\w-]+)|youtu\.be\/[\w-]+)/i.test(url))
+        segnala("errore", "link-rotto", pagina, "-", `link YouTube malformato: ${url.slice(0, 120)}`);
+      continue;
+    }
     if (!/^https?:/.test(url)) continue;
     const ancora = new URL(url).hash;
     try {
