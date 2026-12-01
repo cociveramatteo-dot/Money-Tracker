@@ -44,6 +44,9 @@ android {
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"$key\"")
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebId\"")
             buildConfigField("boolean", "SOCIAL_LOGIN_ENABLED", "true")
+            val playKey = (findProperty("playLicensePublicKey") as String?)?.takeIf { it.isNotBlank() } ?: "[DA COMPLETARE]"
+            buildConfigField("String", "PLAY_LICENSE_PUBLIC_KEY", "\"$playKey\"")
+            buildConfigField("boolean", "STORE_PAYWALL_ENABLED", "true")
         }
         release {
             buildConfigField("boolean", "E2E_ENABLED", "true")
@@ -53,6 +56,10 @@ android {
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebId\"")
             // Interruttore di rilascio S-89: resta false finché Matteo non configura S-89q/s e GOOGLE_WEB_CLIENT_ID.
             buildConfigField("boolean", "SOCIAL_LOGIN_ENABLED", "false")
+            val playKey = (findProperty("playLicensePublicKey") as String?)?.takeIf { it.isNotBlank() } ?: "[DA COMPLETARE]"
+            buildConfigField("String", "PLAY_LICENSE_PUBLIC_KEY", "\"$playKey\"")
+            // Interruttore di rilascio S-92: resta false finché Matteo non completa S-92q2/q4.
+            buildConfigField("boolean", "STORE_PAYWALL_ENABLED", "false")
             // R8: codice e risorse inutilizzati tolti (le regole sono in proguard-rules.pro)
             isMinifyEnabled = true
             isShrinkResources = true
