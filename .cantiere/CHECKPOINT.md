@@ -1,14 +1,14 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-11-30 23:44 · **Tag:** `checkpoint-2026-11-30-2344` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE
+**Data:** 2026-12-01 17:20 · **Tag:** `checkpoint-2026-12-01-1720` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (4° di fila: il prossimo è COMPLETO)
 
 ## Siamo qui
 
-- **2026-11-30 23:44 (veloce).** Cartella principale sul ramo `main` = 66f56b1+, **pushato**.
-- **S-88 chiuso**: spese divise nel backup v2 + import (iOS+Android), riunito con feature-split su main. Collaudo, stress test (~40 casi, 0 bug gravi), S-88b (7 correzioni) e Commissione 10/10.
-- **S-88c chiuso**: decisioni di Matteo (Annulla conta incassi, incassi scartati con «tieni l'app», incassi ≤ 0 accettati → DECISIONI, tetto 50.000 separato per spese divise). iOS 496/0, Android 555/0 (3 saltati). Commissione 10/10.
-- Rami `feature-split` e `s88-split-v2` eliminati (locale + GitHub), worktree `MoneyTracker-s88` rimosso. `../MoneyTracker-prova` e ramo prova-tutto eliminati (ok Matteo).
-- Roadmap di lancio: ~~S-88~~ → **S-89 login Apple/Google** → S-92 prova 7 gg + 4,99 € → S-83 notifiche banca → S-91 tour demo → S-90 stress test totale.
+- **2026-12-01 17:20 (veloce).** Ramo `main`, pushato. Nessun codice toccato dall'ultimo checkpoint: solo progetti e decisioni.
+- **Progetti approvati da Matteo** (S-89z, S-92z, S-83z, S-91z): scelte nella colonna «Tua scelta» di `.cantiere/da-approvare-2026-12-01.md` e in DECISIONI. Diverse dal consiglio: niente Apple su Android; nuovo identificativo **`com.bucktrail.app`**; contatti DSA con i dati di Matteo; swipe Conti uniformato ai Movimenti (S-91u).
+- **S-89p fatto** (architetto, `6d9d9e2`): progetto login aggiornato; primo sotto-task **S-89i** cambio identificativo (Copilot, ~1,5 h), ok di Matteo alla riga `appGroupId` in `Persistence/SharedStore.swift`.
+- **Nuovi task:** S-83n (ricordare nome e categoria dell'esercente, anche per un futuro PSD2), S-93 (messaggio del 1° del mese, scelta C, + difetto del conteggio fermo).
+- Roadmap di lancio: S-89 → S-92 → S-83 → S-91 → S-90. S-93 è indipendente.
 
 ## Fatto dall'ultimo checkpoint (00:59)
 
@@ -29,12 +29,11 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test | 🟢 | main: iOS 496/0 (operaio S-88c), Android 555/0 (3 saltati, rieseguito dal capocantiere dopo l'ultima correzione) |
-| Sync reale dopo import | 🟡 | «Sostituisci» che cancella spese divise sincronizzate + sync Supabase: mai provato |
+| Build / test | 🟢 | nessun codice cambiato dal 30/11 (iOS 496/0, Android 555/0) |
 | Guardiano notturno | 🟡 | 30/11: 0 errori, 7 avvisi (sito) |
-| Pagella (misurata) | 🟡 | 94/100; bassa velocità sito 60 (LCP 4,0 s) |
-| Ordine e spazio | 🔴 | **11 GB liberi** (soglia 35); magazzino 🟡 avvisi noti |
-| Grafo | 🟢 | `graphify update .` 23:43 |
+| Pagella (misurata) | 🟡 | 94/100; velocità sito 60 (LCP 4,0 s) |
+| Ordine e spazio | 🟡 | 41 GB liberi 🟢; magazzino: 8 fuori posto in radice e 460 nomi (avvisi noti) |
+| Grafo | 🟢 | `graphify update .` 17:20 |
 | Notebook | 🟢 | allineato |
 
 ## Bug
@@ -57,9 +56,9 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 ## Domani si riparte così
 
 1. Sessione nuova → «riprendiamo».
-2. S-89 login con Apple e Google (iOS + Android) → prima architetto (Opus) per il piano, poi impresa, poi collaudo di sicurezza. Zona Auth/ autorizzata da Matteo.
-3. «come siamo messi a spazio?» (11 GB liberi): decidere se eliminare `../MoneyTracker-prova` e le build rigenerabili.
-4. Facoltativi S-88: test M1 Android su applying, ramo «divisione già presa», owed 1e-200; prova sync reale dopo Sostituisci.
+2. Prompt in parallelo, ognuno nella sua cartella clonata: **S-89i** cambio identificativo → Copilot; **S-93** messaggio del 1° del mese → Antigravity.
+3. Dopo S-89i: S-89i2 trasloco dati di Matteo (guidato), poi gli altri sotto-task S-89 (mockup S-89m, a, b…).
+4. Il prossimo checkpoint è COMPLETO (con collaudo e Commissione).
 
 ## Cose che deve fare Matteo
 
@@ -67,6 +66,7 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 - [ ] Doppioni: `screenshot-app-iphone/` vs `screenshot-app/`; `social-manuale-versioni/` vs `non-committati-2026-11-18/`. Cosa tenere.
 - [ ] NotebookLM: 6 fonti da aggiungere (`.cantiere/PER-MATTEO.md`).
 - [ ] Banca (S-60): risposta di Enable Banking e 4 domande al professionista (`.cantiere/PER-MATTEO.md`).
+- [ ] S-83q1: raccogliere in una Nota le notifiche UniCredit vere (2 settimane).
 - [ ] Approvazioni: nessuna voce ⏳ in `.cantiere/APPROVAZIONI.md` (trovata solo la legenda).
 
 ## Suggerimenti · Rischi
