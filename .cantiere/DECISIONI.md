@@ -422,3 +422,9 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Perché:** dati arrivati dalla sync con importi così devono poter tornare uguali da un backup, senza righe perse.
 - **Alternativa scartata:** rifiutarli all'import: farebbe perdere righe al ripristino di dati sincronizzati.
 - **Chi ha deciso:** Matteo
+
+## 2026-12-01 · Decisioni sui progetti S-89, S-92, S-83, S-91
+- **Decisione:** approvati i 4 progetti della notte (`.cantiere/da-approvare-2026-12-01.md`, colonna «Tua scelta»). Diverse dal consiglio: S-89 D1 **niente login Apple su Android**; S-89 D6 **nuovo identificativo app «Bucktrail»** (prima di configurare Apple e Google); S-92 D8 **contatti DSA con i dati personali di Matteo**; S-91 D7 **swipe Conti uniformato ai Movimenti** (S-91u). S-83 incluso nei 4,99 €; un eventuale collegamento PSD2/Enable Banking sarà un **abbonamento a parte**.
+- **Perché:** scelte di Matteo, lette una per una con il capocantiere.
+- **Alternative scartate:** quelle consigliate nelle righe indicate sopra.
+- **Chi ha deciso:** Matteo
