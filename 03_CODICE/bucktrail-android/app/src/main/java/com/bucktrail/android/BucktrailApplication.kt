@@ -80,6 +80,12 @@ class BucktrailApplication : Application() {
     }
     val serverEntitlements by lazy { com.bucktrail.android.store.ServerEntitlementsClient() }
     val fullAccessGate by lazy { com.bucktrail.android.store.FullAccessGate(entitlements) }
+    val bankInboxStore by lazy {
+        com.bucktrail.android.banknotif.BankInboxStore(
+            file = com.bucktrail.android.banknotif.BankInboxStore.defaultFile(applicationContext),
+            profilesProvider = { com.bucktrail.android.banknotif.BankInboxStore.loadBundledProfiles(applicationContext) }
+        )
+    }
     private val syncState by lazy { SharedPrefsSyncState(applicationContext) }
     private val localStore by lazy { RoomLocalStore { database.dao() } }
     private val e2e by lazy {

@@ -131,6 +131,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { application.auditLog.clearAll() }
             runCatching { application.socialAuth.onSignOut() }
             runCatching { entitlements.clearServerGrantCache() }
+            runCatching { application.bankInboxStore.clearAll() }
         }
     }
 

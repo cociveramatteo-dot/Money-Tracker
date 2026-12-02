@@ -1,0 +1,198 @@
+package com.bucktrail.android.banknotif
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+
+/** Codec JSON esplicito (niente reflection né plugin compiler, R8-safe). */
+internal object BankInboxCodec {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun encode(s: BankInboxSnapshot): String = buildJsonObject {
+        put("version", s.version)
+        put("enabled", s.enabled)
+        put("disclosureAccepted", s.disclosureAccepted)
+        put("allowedPackages", buildJsonArray { s.allowedPackages.forEach { add(JsonPrimitive(it)) } })
+        put("drafts", buildJsonArray {
+            s.drafts.forEach { d ->
+                add(buildJsonObject {
+                    put("id", d.id)
+                    put("status", d.status.name)
+                    put("channel", d.channel)
+                    put("sourceId", d.sourceId)
+                    put("sourceLabel", d.sourceLabel)
+                    put("direction", d.direction)
+                    put("kind", d.kind)
+                    d.amountCents?.let { put("amountCents", it) }
+                    put("currency", d.currency)
+                    d.last4?.let { put("last4", it) }
+                    d.rawMerchant?.let { put("rawMerchant", it) }
+                    d.cleanedMerchant?.let { put("cleanedMerchant", it) }
+                    d.merchantKey?.let { put("merchantKey", it) }
+                    put("displayName", d.displayName)
+                    d.suggestedCategory?.let { put("suggestedCategory", it) }
+                    d.suggestedAccountId?.let { put("suggestedAccountId", it) }
+                    put("eventAtEpochSeconds", d.eventAtEpochSeconds)
+                    put("createdAtEpochSeconds", d.createdAtEpochSeconds)
+                    d.resolvedAtEpochSeconds?.let { put("resolvedAtEpochSeconds", it) }
+                    put("preauthSuspect", d.preauthSuspect)
+                    put("isFromSms", d.isFromSms)
+                    d.foreignCurrencyNotice?.let { put("foreignCurrencyNotice", it) }
+                    d.fingerprint?.let { put("fingerprint", it) }
+                    put("duplicateCount", d.duplicateCount)
+                    d.possibleDuplicateOfId?.let { put("possibleDuplicateOfId", it) }
+                    d.linkedTransactionId?.let { put("linkedTransactionId", it) }
+                })
+            }
+        })
+        put("teachItems", buildJsonArray {
+            s.teachItems.forEach { t ->
+                add(buildJsonObject {
+                    put("id", t.id)
+                    put("sourceId", t.sourceId)
+                    put("sourceLabel", t.sourceLabel)
+                    put("maskedText", t.maskedText)
+                    put("createdAtEpochSeconds", t.createdAtEpochSeconds)
+                })
+            }
+        })
+        put("cardLinks", buildJsonArray {
+            s.cardLinks.forEach { c ->
+                add(buildJsonObject {
+                    put("sourceId", c.sourceId)
+                    c.last4?.let { put("last4", it) }
+                    put("accountId", c.accountId)
+                })
+            }
+        })
+        put("userRules", buildJsonArray {
+            s.userRules.forEach { r ->
+                add(buildJsonObject {
+                    put("id", r.id)
+                    put("sourceId", r.sourceId)
+                    put("containsKeyword", r.containsKeyword)
+                    put("direction", r.direction)
+                    put("kind", r.kind)
+                    r.categoryName?.let { put("categoryName", it) }
+                })
+            }
+        })
+        put("merchantMemory", buildJsonArray {
+            s.merchantMemory.forEach { m ->
+                add(buildJsonObject {
+                    put("merchantKey", m.merchantKey)
+                    put("rawExample", m.rawExample)
+                    put("customName", m.customName)
+                    m.categoryName?.let { put("categoryName", it) }
+                    put("updatedAtEpochSeconds", m.updatedAtEpochSeconds)
+                })
+            }
+        })
+        put("sourceHealth", buildJsonArray {
+            s.sourceHealth.forEach { h ->
+                add(buildJsonObject {
+                    put("sourceId", h.sourceId)
+                    put("sourceLabel", h.sourceLabel)
+                    put("lastReceivedEpochSeconds", h.lastReceivedEpochSeconds)
+                    put("errorCount", h.errorCount)
+                })
+            }
+        })
+    }.toString()
+
+    fun decode(raw: String): BankInboxSnapshot {
+        val o = json.parseToJsonElement(raw).jsonObject
+        fun JsonObject.str(k: String): String? = this[k]?.jsonPrimitive?.content?.takeIf { it != "null" }
+        return BankInboxSnapshot(
+            version = o["version"]?.jsonPrimitive?.intOrNull ?: 1,
+            enabled = o["enabled"]?.jsonPrimitive?.booleanOrNull ?: false,
+            disclosureAccepted = o["disclosureAccepted"]?.jsonPrimitive?.booleanOrNull ?: false,
+            allowedPackages = o["allowedPackages"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
+            drafts = o["drafts"]?.jsonArray?.map { el ->
+                val d = el.jsonObject
+                BankDraftItem(
+                    id = d.str("id") ?: "",
+                    status = BankDraftStatus.valueOf(d.str("status") ?: "PENDING"),
+                    channel = d.str("channel") ?: "androidNotification",
+                    sourceId = d.str("sourceId") ?: "",
+                    sourceLabel = d.str("sourceLabel") ?: "",
+                    direction = d.str("direction") ?: "unknown",
+                    kind = d.str("kind") ?: "unknown",
+                    amountCents = d["amountCents"]?.jsonPrimitive?.longOrNull,
+                    currency = d.str("currency") ?: "EUR",
+                    last4 = d.str("last4"),
+                    rawMerchant = d.str("rawMerchant"),
+                    cleanedMerchant = d.str("cleanedMerchant"),
+                    merchantKey = d.str("merchantKey"),
+                    displayName = d.str("displayName") ?: "",
+                    suggestedCategory = d.str("suggestedCategory"),
+                    suggestedAccountId = d.str("suggestedAccountId"),
+                    eventAtEpochSeconds = d["eventAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    createdAtEpochSeconds = d["createdAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    resolvedAtEpochSeconds = d["resolvedAtEpochSeconds"]?.jsonPrimitive?.longOrNull,
+                    preauthSuspect = d["preauthSuspect"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    isFromSms = d["isFromSms"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    foreignCurrencyNotice = d.str("foreignCurrencyNotice"),
+                    fingerprint = d.str("fingerprint"),
+                    duplicateCount = d["duplicateCount"]?.jsonPrimitive?.intOrNull ?: 0,
+                    possibleDuplicateOfId = d.str("possibleDuplicateOfId"),
+                    linkedTransactionId = d.str("linkedTransactionId")
+                )
+            }.orEmpty(),
+            teachItems = o["teachItems"]?.jsonArray?.map { el ->
+                val t = el.jsonObject
+                BankTeachItem(
+                    id = t.str("id") ?: "",
+                    sourceId = t.str("sourceId") ?: "",
+                    sourceLabel = t.str("sourceLabel") ?: "",
+                    maskedText = t.str("maskedText") ?: "",
+                    createdAtEpochSeconds = t["createdAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L
+                )
+            }.orEmpty(),
+            cardLinks = o["cardLinks"]?.jsonArray?.map { el ->
+                val c = el.jsonObject
+                BankCardLink(c.str("sourceId") ?: "", c.str("last4"), c.str("accountId") ?: "")
+            }.orEmpty(),
+            userRules = o["userRules"]?.jsonArray?.map { el ->
+                val r = el.jsonObject
+                StoredUserRule(
+                    id = r.str("id") ?: "",
+                    sourceId = r.str("sourceId") ?: "",
+                    containsKeyword = r.str("containsKeyword") ?: "",
+                    direction = r.str("direction") ?: "out",
+                    kind = r.str("kind") ?: "cardPayment",
+                    categoryName = r.str("categoryName")
+                )
+            }.orEmpty(),
+            merchantMemory = o["merchantMemory"]?.jsonArray?.map { el ->
+                val m = el.jsonObject
+                StoredMerchantMemory(
+                    merchantKey = m.str("merchantKey") ?: "",
+                    rawExample = m.str("rawExample") ?: "",
+                    customName = m.str("customName") ?: "",
+                    categoryName = m.str("categoryName"),
+                    updatedAtEpochSeconds = m["updatedAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L
+                )
+            }.orEmpty(),
+            sourceHealth = o["sourceHealth"]?.jsonArray?.map { el ->
+                val h = el.jsonObject
+                SourceHealth(
+                    sourceId = h.str("sourceId") ?: "",
+                    sourceLabel = h.str("sourceLabel") ?: "",
+                    lastReceivedEpochSeconds = h["lastReceivedEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    errorCount = h["errorCount"]?.jsonPrimitive?.intOrNull ?: 0
+                )
+            }.orEmpty()
+        )
+    }
+}
