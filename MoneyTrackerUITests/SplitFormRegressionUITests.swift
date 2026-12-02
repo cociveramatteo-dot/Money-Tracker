@@ -38,7 +38,7 @@ final class SplitFormRegressionUITests: MoneyTrackerUITestCase {
         fillParticipantName(1, with: "Luca")
         dismissKeyboard()
         saveTransactionForm()
-        XCTAssertTrue(transactionRow(named: firstExpense).waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollToTransactionRow(named: firstExpense).waitForExistence(timeout: 5))
 
         openSplitForm(amount: "90", name: uniqueName("SplitRecenti2"))
         dismissKeyboard()
@@ -101,16 +101,30 @@ final class SplitFormRegressionUITests: MoneyTrackerUITestCase {
     }
 
     private func replaceText(in field: XCUIElement, with value: String) {
-        field.tap()
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        for _ in 0..<3 {
+            field.tap()
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: field)], timeout: 2) == .completed { break }
+        }
         field.typeKey("a", modifierFlags: .command)
         field.typeText(value)
     }
 
     private func dismissKeyboard() {
-        let done = app.keyboards.buttons.matching(
-            NSPredicate(format: "identifier == 'Done' OR label == 'Fine' OR label == 'Fertig'")
-        ).firstMatch
-        if done.exists { done.tap() }
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists && app.frame.intersects(keyboard.frame) {
+            let done = keyboard.buttons.matching(
+                NSPredicate(format: "identifier == 'Done' OR label == 'Fine' OR label == 'Fertig'")
+            ).firstMatch
+            if done.exists && app.frame.intersects(done.frame) {
+                done.tap()
+                return
+            }
+        }
+        let focusedField = app.textFields.matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        if focusedField.exists {
+            focusedField.typeText("\n")
+        }
     }
 
     private func scrollUntilHittable(_ element: XCUIElement) {

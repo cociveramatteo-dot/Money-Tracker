@@ -11,15 +11,8 @@ final class TransactionFlowUITests: MoneyTrackerUITestCase {
 
         // --- Aggiungi ---
         tapFAB(menuItem: "fabMenu_addTransaction")
-
-        let amountField = app.textFields["tf_amount"]
-        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
-        amountField.tap()
-        amountField.typeText("42")
-
-        let nameField = app.textFields["tf_name"]
-        nameField.tap()
-        nameField.typeText(name)
+        enterTransactionField("tf_amount", text: "42")
+        enterTransactionField("tf_name", text: name)
 
         // Scegli una categoria dal picker
         app.buttons["btn_categoryPicker"].tap()
@@ -27,10 +20,10 @@ final class TransactionFlowUITests: MoneyTrackerUITestCase {
         XCTAssertTrue(categoryRow.waitForExistence(timeout: 5))
         categoryRow.tap()
 
-        app.buttons["btn_saveTransaction"].tap()
+        saveTransactionForm()
 
         // La riga con il nome inserito deve comparire nella lista movimenti
-        let row = app.staticTexts[name]
+        let row = scrollToTransactionRow(named: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "La transazione appena creata non è comparsa nella lista")
 
         // --- Modifica ---
@@ -43,14 +36,18 @@ final class TransactionFlowUITests: MoneyTrackerUITestCase {
             editAmountField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count))
         }
         editAmountField.typeText("77")
-        app.buttons["btn_saveTransaction"].tap()
+        saveTransactionForm()
 
-        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5), "La transazione modificata non è più visibile")
+        XCTAssertTrue(scrollToTransactionRow(named: name).waitForExistence(timeout: 5), "La transazione modificata non è più visibile")
 
         // --- Elimina (swipe + conferma) ---
         swipeToDeleteTransaction(named: name)
 
-        XCTAssertFalse(app.staticTexts[name].waitForExistence(timeout: 3), "La transazione eliminata è ancora visibile")
+        XCTAssertTrue(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == false"), object: transactionRow(named: name))], timeout: 5) == .completed,
+            "La transazione eliminata è ancora visibile"
+        )
     }
 
     func testAddTransactionWithoutCategoryDefaultsToAltro() throws {
@@ -64,8 +61,9 @@ final class TransactionFlowUITests: MoneyTrackerUITestCase {
         enterTransactionField("tf_name", text: name)
         saveTransactionForm()
 
-        XCTAssertTrue(transactionRow(named: name).waitForExistence(timeout: 5))
-        XCTAssertTrue(transactionRow(named: name).label.contains("Altro"))
+        let createdRow = scrollToTransactionRow(named: name)
+        XCTAssertTrue(createdRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(createdRow.label.contains("Altro"))
 
         // Pulizia: elimina la transazione appena creata
         swipeToDeleteTransaction(named: name)

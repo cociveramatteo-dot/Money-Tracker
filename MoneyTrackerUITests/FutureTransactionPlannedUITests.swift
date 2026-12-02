@@ -115,7 +115,7 @@ final class FutureTransactionPlannedUITests: MoneyTrackerUITestCase {
             app.buttons["btn_monthPicker"].tap()
             app.buttons["Mese successivo"].tap()
         }
-        let tomorrowRow = transactionRow(named: tomorrowName)
+        let tomorrowRow = scrollToTransactionRow(named: tomorrowName)
         XCTAssertTrue(tomorrowRow.waitForExistence(timeout: 5), "Spesa futura non trovata in Movimenti")
         XCTAssertEqual(tomorrowRow.value as? String, "Pianificato", "La spesa futura deve risultare pianificata")
 
@@ -126,13 +126,11 @@ final class FutureTransactionPlannedUITests: MoneyTrackerUITestCase {
         }
         XCTAssertTrue(confirmBtn.exists, "Swipe Conferma non apparso")
         confirmBtn.tap()
-        // Nei mesi futuri (il 30/11 «domani» è a dicembre) la riga confermata lascia il gruppo
+        // Nei mesi futuri (il 30/11 «domani» è a dicembre) o a inizio mese la riga confermata lascia
         // «In arrivo · pianificati» in cima e scende nel suo giorno, sotto le ricorrenze del mese.
-        for _ in 0..<8 where !tomorrowRow.waitForExistence(timeout: 1) {
-            app.swipeUp()
-        }
+        let confirmedTomorrowRow = scrollToTransactionRow(named: tomorrowName)
         XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value == %@", "Fatto"), object: tomorrowRow)], timeout: 5) == .completed,
+            predicate: NSPredicate(format: "value == %@", "Fatto"), object: confirmedTomorrowRow)], timeout: 5) == .completed,
             "Dopo swipe Conferma la spesa deve diventare Fatto")
 
         goToTab("Home")
@@ -197,7 +195,7 @@ final class FutureTransactionPlannedUITests: MoneyTrackerUITestCase {
         XCTAssertEqual(doneSwitch.value as? String, "1")
         scrollAndSave()
 
-        let row = transactionRow(named: name)
+        let row = scrollToTransactionRow(named: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Spesa fissa creata non trovata")
         XCTAssertEqual(row.value as? String, "Fatto")
 
@@ -211,7 +209,7 @@ final class FutureTransactionPlannedUITests: MoneyTrackerUITestCase {
         XCTAssertEqual(editDone.value as? String, "1", "Aprendo una fissa già effettuata il toggle deve restare acceso")
         scrollAndSave()
 
-        let updatedRow = transactionRow(named: name)
+        let updatedRow = scrollToTransactionRow(named: name)
         XCTAssertTrue(updatedRow.waitForExistence(timeout: 5))
         XCTAssertEqual(updatedRow.value as? String, "Fatto", "Dopo il salvataggio senza modifiche la fissa deve restare Fatto")
     }

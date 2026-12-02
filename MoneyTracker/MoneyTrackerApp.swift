@@ -33,6 +33,16 @@ struct MoneyTrackerApp: App {
         return ProcessInfo.processInfo.arguments.contains("--uitesting")
     }
 
+    /// True only when Xcode launches the app as the silent host for unit tests (`MoneyTrackerTests`).
+    /// Prevents background StoreKit 2 queries from hitting `storekitd` before `SKTestSession` attaches.
+    static var isRunningUnitTests: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil && !isUITesting
+        #else
+        return false
+        #endif
+    }
+
     // MARK: - Init
 
     init() {
@@ -74,9 +84,12 @@ struct MoneyTrackerApp: App {
 
         FormatterCache.registerLocaleObserver()
         // S-92b: avvia subito il listener permanente di Transaction.updates (§8.1.1).
-        EntitlementStore.shared.startIfNeeded(
-            isDemo: UserDefaults.standard.bool(forKey: "demoModeEnabled") || Self.isUITesting
-        )
+        // Saltato quando l'app fa solo da host per gli unit test, per non interferire con SKTestSession.
+        if !Self.isRunningUnitTests {
+            EntitlementStore.shared.startIfNeeded(
+                isDemo: UserDefaults.standard.bool(forKey: "demoModeEnabled") || Self.isUITesting
+            )
+        }
 
         do {
             realContainer = try ModelContainer(
@@ -92,8 +105,10 @@ struct MoneyTrackerApp: App {
             Category.seedIfNeeded(context: ctx)
 
             let notifEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") == nil
-            if notifEnabled { SystemNotificationManager.shared.requestPermission() }
-            SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: ctx)
+            if !Self.isRunningUnitTests {
+                if notifEnabled { SystemNotificationManager.shared.requestPermission() }
+                SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: ctx)
+            }
 
         } catch {
             Self.usingVolatileStore = true
@@ -458,6 +473,7 @@ private struct RootView: View {
                 evaluateRelayHintIfNeeded()
                 Task {
                     await BankInboxViewModel.shared.reload()
+                    guard !MoneyTrackerApp.isRunningUnitTests else { return }
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
@@ -502,6 +518,7 @@ private struct RootView: View {
                 Task { await checkAppleCredentialStateIfNeeded() }
                 Task {
                     await BankInboxViewModel.shared.reload()
+                    guard !MoneyTrackerApp.isRunningUnitTests else { return }
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
@@ -681,6 +698,7 @@ private struct RootView: View {
                 .animation(.spring(response: 0.4, dampingFraction: 0.75), value: syncService.status)
                 .task(id: demoModeEnabled) {
                     scheduleRecurrenceRefresh(true)
+                    guard !MoneyTrackerApp.isRunningUnitTests else { return }
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString

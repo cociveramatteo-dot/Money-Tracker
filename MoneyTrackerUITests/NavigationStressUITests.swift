@@ -51,15 +51,12 @@ final class NavigationStressUITests: MoneyTrackerUITestCase {
             enterTransactionField("tf_amount", text: "\(10 + i)")
             enterTransactionField("tf_name", text: name)
             saveTransactionForm()
-            XCTAssertTrue(transactionRow(named: name).waitForExistence(timeout: 5), "Transazione \(name) non creata")
+            XCTAssertTrue(scrollToTransactionRow(named: name).waitForExistence(timeout: 5), "Transazione \(name) non creata")
         }
 
-        // Elimina dalla più recente (in cima alla lista) alla più vecchia: così ogni
-        // riga da eliminare è sempre la prima del gruppo appena creato, senza bisogno
-        // di scroll — le righe fuori schermo non esistono nella gerarchia di
-        // accessibilità di una List lazy finché non vengono scrollate in vista.
+        // Elimina dalla più recente (in cima al gruppo Oggi) alla più vecchia.
         for name in names.reversed() {
-            let row = transactionRow(named: name)
+            let row = scrollToTransactionRow(named: name)
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             swipeToDeleteTransaction(named: name)
             XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(

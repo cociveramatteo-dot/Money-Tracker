@@ -58,7 +58,10 @@ private nonisolated final class StubStoreGateway: StoreKitGateway, @unchecked Se
 @MainActor
 struct StoreKitIntegrationTests {
     private func storekitFileURL() -> URL {
-        URL(fileURLWithPath: #filePath)
+        if let bundled = Bundle.main.url(forResource: "Bucktrail", withExtension: "storekit") {
+            return bundled
+        }
+        return URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // MoneyTrackerTests
             .deletingLastPathComponent() // repo root
             .appendingPathComponent("MoneyTracker/Store/Bucktrail.storekit")
@@ -67,25 +70,29 @@ struct StoreKitIntegrationTests {
     @Test("SKTestSession loads products, purchases trial & full, handles Ask to Buy and refund")
     func storeKitSessionEndToEnd() async throws {
         let session = try SKTestSession(contentsOf: storekitFileURL())
+        defer { session.clearTransactions() }
         session.resetToDefaultState()
         session.disableDialogs = true
         session.clearTransactions()
         // Lascia al daemon StoreKit il tempo di applicare lo stato pulito prima di leggere i prodotti.
         try? await Task.sleep(nanoseconds: 500_000_000)
 
+        let gateway = LiveStoreKitGateway()
         let cache = InMemoryStoreCache()
         let store = EntitlementStore(
-            gateway: LiveStoreKitGateway(),
+            gateway: gateway,
             cacheStore: cache,
             clockProvider: LiveSystemClockProvider(),
             serverTimeClient: StubServerTimeClient(value: nil),
             sharedDefaults: UserDefaults(suiteName: "test.storekit.\(UUID().uuidString)")
         )
+        let updatesTask = gateway.observeTransactionUpdates { }
+        defer { updatesTask.cancel() }
 
         // 1. Products load with dynamic displayPrice (never hardcoded)
-        // Nella suite completa lo StoreKit locale può rispondere in ritardo: si interroga fino a 15 s
-        // (poll, non una pausa fissa); il significato del test non cambia, i prodotti devono comunque arrivare.
-        let deadline = Date().addingTimeInterval(15)
+        // Nella suite completa (119 suite parallele) lo StoreKit locale può rispondere in ritardo:
+        // si interroga fino a 30 s (poll, non una pausa fissa); i prodotti devono comunque arrivare.
+        let deadline = Date().addingTimeInterval(30)
         while Date() < deadline {
             await store.loadProducts()
             if store.fullProduct != nil && store.trialProduct != nil { break }

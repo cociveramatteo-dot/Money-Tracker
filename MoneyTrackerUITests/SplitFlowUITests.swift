@@ -27,7 +27,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         createEqualSplitExpense(name: expenseName, amount: "80", people: ["Marco", "Anna"])
 
         // 1. Movimenti: verifica sottoriga "tua quota 26,68 €" e barretta
-        let row = transactionRow(named: expenseName)
+        let row = scrollToTransactionRow(named: expenseName)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Riga spesa divisa non trovata in Movimenti")
         let shareText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '26,68'")).firstMatch
         XCTAssertTrue(shareText.waitForExistence(timeout: 5), "Attesa tua quota 26,68 nella riga spesa divisa")
@@ -165,7 +165,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
     func testDoubleTapOnSavePaymentRecordsOnePayment() throws {
         let expenseName = "Doppio tocco S80s"
         createEqualSplitExpense(name: expenseName, amount: "40", people: ["Luca"])
-        let row = transactionRow(named: expenseName)
+        let row = scrollToTransactionRow(named: expenseName)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
 
@@ -196,7 +196,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         let expA = uniqueName("CenaReimb")
         createEqualSplitExpense(name: expA, amount: "60", people: ["Marco"])
         // Apri dettaglio e registra incasso 30 da Marco
-        let rowA = transactionRow(named: expA)
+        let rowA = scrollToTransactionRow(named: expA)
         XCTAssertTrue(rowA.waitForExistence(timeout: 5))
         rowA.tap()
         XCTAssertTrue(app.buttons["btn_splitDetail_recordPayment_0"].waitForExistence(timeout: 5))
@@ -215,7 +215,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         confirmReimb.tap()
 
         // Riapri dettaglio: credito tornato a 30,00
-        let rowAAgain = transactionRow(named: expA)
+        let rowAAgain = scrollToTransactionRow(named: expA)
         XCTAssertTrue(rowAAgain.waitForExistence(timeout: 5))
         rowAAgain.tap()
         XCTAssertTrue(
@@ -236,13 +236,13 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         keepBtn.tap()
 
         XCTAssertTrue(waitForDisappearance(of: transactionRow(named: expA), timeout: 5))
-        let keptReimb = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", reimbPrefix)).firstMatch
+        let keptReimb = scrollToStaticText(beginningWith: reimbPrefix)
         XCTAssertTrue(keptReimb.waitForExistence(timeout: 5), "Il rimborso doveva restare come entrata normale")
 
         // --- C. A9 scelta 2: Elimina spesa eliminando anche i rimborsi ---
         let expB = uniqueName("CenaDelAll")
         createEqualSplitExpense(name: expB, amount: "40", people: ["Luca"])
-        let rowB = transactionRow(named: expB)
+        let rowB = scrollToTransactionRow(named: expB)
         XCTAssertTrue(rowB.waitForExistence(timeout: 5))
         rowB.tap()
         XCTAssertTrue(app.buttons["btn_splitDetail_recordPayment_0"].waitForExistence(timeout: 5))
@@ -253,7 +253,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         navigateBack()
 
         let reimbBPrefix = "Rimborso · \(expB)"
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", reimbBPrefix)).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollToStaticText(beginningWith: reimbBPrefix).waitForExistence(timeout: 5))
 
         swipeDeleteWithoutAssumingImmediateRemoval(namedPrefix: expB)
         let delReimbsBtn = app.buttons["btn_splitDelete_deleteReimbursements"].firstMatch
@@ -271,7 +271,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         let expenseName = uniqueName("CenaLink")
         createEqualSplitExpense(name: expenseName, amount: "80", people: ["Marco", "Anna"])
 
-        let row = transactionRow(named: expenseName)
+        let row = scrollToTransactionRow(named: expenseName)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
 
@@ -286,7 +286,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         // Torna in Movimenti e apri in modifica l'entrata di rimborso dal menu contestuale (Caso 14)
         navigateBack()
         let reimbPrefix = "Rimborso · \(expenseName)"
-        let reimbRow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", reimbPrefix)).firstMatch
+        let reimbRow = scrollToStaticText(beginningWith: reimbPrefix)
         XCTAssertTrue(reimbRow.waitForExistence(timeout: 5), "Riga rimborso non trovata in Movimenti")
         reimbRow.press(forDuration: 1.0)
         let editMenuBtn = app.buttons["Modifica"].firstMatch
@@ -308,8 +308,8 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         app.buttons["btn_cancelAddTransaction"].tap()
 
         // Il movimento di entrata esiste ancora come entrata normale e il credito sulla spesa è tornato a 53,32
-        XCTAssertTrue(reimbRow.waitForExistence(timeout: 5), "Il movimento di entrata deve restare dopo Scollega")
-        let expenseRow = transactionRow(named: expenseName)
+        XCTAssertTrue(scrollToStaticText(beginningWith: reimbPrefix).waitForExistence(timeout: 5), "Il movimento di entrata deve restare dopo Scollega")
+        let expenseRow = scrollToTransactionRow(named: expenseName)
         XCTAssertTrue(expenseRow.waitForExistence(timeout: 5))
         expenseRow.tap()
         let kpiRemaining = app.descendants(matching: .any)["splitDetail_kpi_remaining"]
@@ -346,7 +346,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         createEqualSplitExpense(name: "Cena pizzeria", amount: "80", people: ["Marco", "Anna"], isGerman: isGerman)
 
         // 2. Apri dettaglio da Movimenti e apri foglio incasso con eccedenza 30,00 -> screenshot 08
-        let cenaRow = transactionRow(named: "Cena pizzeria")
+        let cenaRow = scrollToTransactionRow(named: "Cena pizzeria")
         XCTAssertTrue(cenaRow.waitForExistence(timeout: 5))
         cenaRow.tap()
         let recordMarco = scrollDetailTo(app.buttons["btn_splitDetail_recordPayment_0"])
@@ -370,7 +370,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
 
         // 3. Crea una seconda spesa divisa saldata e una archiviata per mostrare tutti gli stati in Movimenti (mockup 04)
         createEqualSplitExpense(name: "Biglietti treno", amount: "60", people: ["Luca", "Sara"], isGerman: isGerman)
-        let trenoRow = transactionRow(named: "Biglietti treno")
+        let trenoRow = scrollToTransactionRow(named: "Biglietti treno")
         XCTAssertTrue(trenoRow.waitForExistence(timeout: 5))
         trenoRow.tap()
         let settleAll = scrollDetailTo(app.buttons["btn_splitDetail_settleAll"])
@@ -379,7 +379,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         navigateBack()
 
         createEqualSplitExpense(name: "Spesa grigliata", amount: "45", people: ["Paolo"], isGerman: isGerman)
-        let grigliataRow = transactionRow(named: "Spesa grigliata")
+        let grigliataRow = scrollToTransactionRow(named: "Spesa grigliata")
         XCTAssertTrue(grigliataRow.waitForExistence(timeout: 5))
         grigliataRow.tap()
         let archiveAll = scrollDetailTo(app.buttons["btn_splitDetail_archive"])
@@ -388,7 +388,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         navigateBack()
 
         // Screenshot 04: Movimenti con righe aperta + rimborso + saldata + archiviata
-        XCTAssertTrue(transactionRow(named: "Spesa grigliata").waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollToTransactionRow(named: "Spesa grigliata").waitForExistence(timeout: 5))
         attachScreenshot("04-movimenti-righe-\(suffix)")
 
         // 4. Home chiusa (05) e Home aperta (06)
@@ -448,24 +448,30 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
     }
 
     private func replaceText(in field: XCUIElement, with value: String) {
-        field.tap()
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        for _ in 0..<3 {
+            field.tap()
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: field)], timeout: 2) == .completed { break }
+        }
         field.typeKey("a", modifierFlags: .command)
         field.typeText(value)
     }
 
     private func dismissKeyboardIfPresent() {
-        let done = app.keyboards.buttons.matching(NSPredicate(format: "identifier == 'Done' OR label == 'Fine' OR label == 'Fertig'")).firstMatch
-        if done.exists {
+        let keyboard = app.keyboards.firstMatch
+        guard keyboard.exists, app.frame.intersects(keyboard.frame) else { return }
+        let done = keyboard.buttons.matching(NSPredicate(format: "identifier == 'Done' OR label == 'Fine' OR label == 'Fertig'")).firstMatch
+        if done.exists && app.frame.intersects(done.frame) {
             done.tap()
             return
         }
         let toolbarDone = app.toolbars.buttons.matching(NSPredicate(format: "label == 'Fine' OR label == 'Done' OR label == 'Fertig'")).firstMatch
-        if toolbarDone.exists {
+        if toolbarDone.exists && app.frame.intersects(toolbarDone.frame) {
             toolbarDone.tap()
             return
         }
         let anyDone = app.buttons.matching(NSPredicate(format: "label == 'Fine' OR label == 'Fertig'")).firstMatch
-        if anyDone.exists && anyDone.isHittable {
+        if anyDone.exists && app.frame.intersects(anyDone.frame) && anyDone.isHittable {
             anyDone.tap()
         }
     }
@@ -510,16 +516,18 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
         }
     }
 
-    private func scrollSheetDownTo(_ element: XCUIElement, maxSwipes: Int = 5) {
+    private func scrollSheetDownTo(_ element: XCUIElement, maxSwipes: Int = 10) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
         for _ in 0..<maxSwipes {
             if element.exists && element.isHittable { return }
-            app.swipeUp()
+            start.press(forDuration: 0.05, thenDragTo: end)
         }
     }
 
     private func swipeDeleteWithoutAssumingImmediateRemoval(namedPrefix prefix: String) {
         let deleteButton = app.buttons["btn_deleteTransaction"]
-        let target = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+        let target = scrollToStaticText(beginningWith: prefix)
         for _ in 0..<6 {
             XCTAssertTrue(target.waitForExistence(timeout: 5), "Riga \(prefix) non trovata")
             target.swipeLeft()

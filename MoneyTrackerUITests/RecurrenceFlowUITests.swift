@@ -14,12 +14,17 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
             app.switches["toggle_isFixed"].tap()
             // Enabling Fissa makes the transaction planned (isDone = false).
-            app.buttons["picker_recurrence"].tap()
-            app.buttons["Mensile"].tap()
-            let save = app.buttons["btn_saveTransaction"]
-            if !save.isHittable { app.swipeUp() }
-            save.tap()
-            let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+            let recurringSegment = app.buttons["split_type_recurring"]
+            XCTAssertTrue(recurringSegment.waitForExistence(timeout: 5))
+            recurringSegment.tap()
+            let picker = app.buttons["picker_recurrence"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            if !picker.label.contains("Mensile") {
+                picker.tap()
+                app.buttons["Mensile"].firstMatch.tap()
+            }
+            saveTransactionForm()
+            let row = scrollToStaticText(beginningWith: name)
             XCTAssertTrue(row.waitForExistence(timeout: 5))
             row.press(forDuration: 1.2)
             // Both menu entry points must lead to a responsive recurrence editor.
@@ -54,12 +59,17 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
         app.switches["toggle_isFixed"].tap()
-        app.buttons["picker_recurrence"].tap()
-        app.buttons["Mensile"].tap()
-        let save = app.buttons["btn_saveTransaction"]
-        if !save.isHittable { app.swipeUp() }
-        save.tap()
-        let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        let recurringSegment = app.buttons["split_type_recurring"]
+        XCTAssertTrue(recurringSegment.waitForExistence(timeout: 5))
+        recurringSegment.tap()
+        let picker = app.buttons["picker_recurrence"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        if !picker.label.contains("Mensile") {
+            picker.tap()
+            app.buttons["Mensile"].firstMatch.tap()
+        }
+        saveTransactionForm()
+        let row = scrollToStaticText(beginningWith: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.press(forDuration: 1.2)
         app.buttons["Ricorrenza"].tap()
@@ -92,7 +102,7 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         goToTab("Movimenti")
         openTransactionsSection("Tutti")
         // Use a known non-recurring demo expense; creation is covered separately.
-        let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Supermercato")).firstMatch
+        let row = scrollToStaticText(beginningWith: "Supermercato")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
         XCTAssertTrue(app.textFields["tf_name"].waitForExistence(timeout: 5))
@@ -113,17 +123,17 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         // Drag above the software keyboard so swipe typing cannot alter the name.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
+        let recurringSegment = app.buttons["split_type_recurring"]
+        XCTAssertTrue(recurringSegment.waitForExistence(timeout: 5))
+        recurringSegment.tap()
         let picker = app.buttons["picker_recurrence"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        picker.tap()
-        app.buttons["Mensile"].tap()
-        let save = app.buttons["btn_saveTransaction"]
-        if !save.isHittable {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
+        if !picker.label.contains("Mensile") {
+            picker.tap()
+            app.buttons["Mensile"].firstMatch.tap()
         }
-        save.tap()
-        let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        saveTransactionForm()
+        let row = scrollToStaticText(beginningWith: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Ricorrenza"))
         row.tap()
