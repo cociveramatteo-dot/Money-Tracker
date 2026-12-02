@@ -55,3 +55,5 @@ S-80c1 2026-11-29 15:32: Android indice `splits(expenseTransactionId)` reso NON 
 Reparti: nessuno aperto. S-94 e S-95 pubblicati e approvati da Matteo (2026-12-01 18:20).
 
 Mappa reparti 2026-12-01 23:55: ../MoneyTracker-notte · ramo notte-lancio · notte S-89i→S-89→S-92→S-83→S-93→rifiniture · Antigravity (agy -p, script notte.sh, stop 09:00) · in corso. Collaudo e riunione al mattino.
+
+Mappa reparti 2026-12-02 09:40: ../MoneyTracker-rifiniture · ramo rifiniture-1 · R-01..R-14 · Antigravity (loop.sh, nessun orario) · da lanciare. notte-lancio unito in main (314b7eb), non pushato; worktree ../MoneyTracker-notte da rimuovere al push.
