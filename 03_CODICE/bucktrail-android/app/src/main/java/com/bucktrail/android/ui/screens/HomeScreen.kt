@@ -387,6 +387,7 @@ fun HomeScreen(
             if (!collapsed) {
                 if (latest.isEmpty()) EmptyState(SfIcons.forName("tray"), stringResource(R.string.nessun_movimento), stringResource(R.string.premi_per_aggiungere_la_tua_prima_spesa))
                 else Column(Modifier.clip(RoundedCornerShape(20.dp)).background(c.surface)) {
+                    val ruleIds = remember(ledger.rules) { ledger.rules.map { it.id.lowercase() }.toSet() }
                     latest.forEachIndexed { i, t ->
                         androidx.compose.runtime.key(t.id) {
                             if (i > 0) ThinDivider(Modifier.padding(start = 64.dp), c.fog)
@@ -399,6 +400,7 @@ fun HomeScreen(
                                 zone = zone,
                                 res = res,
                                 homeMeta = true,
+                                recurring = t.templateId.lowercase() in ruleIds,
                                 onEdit = onEdit,
                                 onDelete = onDelete,
                                 splitIndex = splitIndex,

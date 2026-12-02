@@ -427,4 +427,28 @@ struct RecurringSeriesEditorTests {
         #expect(try copies(context).count == 5)
     }
 
+    @Test func recurrenceSelectionResolvesCaseInsensitiveAndIgnoresNormalOrOrphan() throws {
+        let (container, rule) = try setup(frequency: "mensile", start: 3)
+        let context = container.mainContext
+        try materialize(context)
+        let copy = try #require(copies(context).first)
+
+        // Uppercase templateId (iOS native)
+        let resolvedUpper = RecurrenceSelection.resolve(copy, rules: [rule])
+        #expect(resolvedUpper?.rule.id == rule.id)
+        #expect(resolvedUpper?.occurrence.id == copy.id)
+
+        // Lowercase templateId (synced from Android)
+        copy.templateId = rule.id.uuidString.lowercased()
+        let resolvedLower = RecurrenceSelection.resolve(copy, rules: [rule])
+        #expect(resolvedLower?.rule.id == rule.id)
+
+        // Normal transaction (empty templateId) -> nil
+        let normal = Transaction(name: "Caffè", amount: 2, type: .uscita, date: date(3))
+        #expect(RecurrenceSelection.resolve(normal, rules: [rule]) == nil)
+
+        // Orphaned copy (rule removed) -> nil
+        #expect(RecurrenceSelection.resolve(copy, rules: []) == nil)
+    }
+
 }

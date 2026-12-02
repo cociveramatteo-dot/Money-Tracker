@@ -507,7 +507,15 @@ struct TransactionsView: View {
             transaction: t,
             formattedAmount: money(t.amount),
             compact: true,
-            onEdit: { FullAccessGate.run { editing = t } },
+            onEdit: {
+                FullAccessGate.run {
+                    if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+                        recurrenceSelection = selection
+                    } else {
+                        editing = t
+                    }
+                }
+            },
             onConfirm: {
                 haptic(.soft)
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
@@ -696,6 +704,8 @@ struct TransactionsView: View {
                             transferEditing = t
                         } else if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                             selectedSplitId = splitId
+                        } else if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+                            FullAccessGate.run { recurrenceSelection = selection }
                         } else {
                             FullAccessGate.run { editing = t }
                         }

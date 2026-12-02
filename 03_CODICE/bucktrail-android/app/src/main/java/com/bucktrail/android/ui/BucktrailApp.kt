@@ -172,7 +172,18 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     } else if (protectionOpen || unlockOpen) {
         LaunchedEffect(Unit) { protectionOpen = false; unlockOpen = false }
     }
-    val edit: (TransactionEntity) -> Unit = { editor = if (it.isTransfer && it.transferGroupId.isNotEmpty()) "transfer:${it.id}" else "tx:${it.id}" }
+    val edit: (TransactionEntity) -> Unit = { t ->
+        if (t.isTransfer && t.transferGroupId.isNotEmpty()) {
+            editor = "transfer:${t.id}"
+        } else {
+            val resolved = com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)
+            if (resolved != null) {
+                recurrence = resolved
+            } else {
+                editor = "tx:${t.id}"
+            }
+        }
+    }
     // Elimina: trasferimenti e spese divise/rimborsi passano dal proprio percorso di conferma (A9 / caso 13).
     val requestDelete: (TransactionEntity) -> Unit = { t ->
         if (t.isTransfer && t.transferGroupId.isNotEmpty()) {

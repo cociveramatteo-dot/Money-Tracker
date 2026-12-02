@@ -698,7 +698,7 @@ struct AddTransactionView: View {
                 splitDraft = SplitEditorDraft(couldNotLoadExistingParticipants: true)
             }
         } else {
-            formKind = t.recurringFrequency.isEmpty ? .normal : .recurring
+            formKind = (!t.templateId.isEmpty || !t.recurringFrequency.isEmpty) ? .recurring : .normal
             splitDraft = SplitEditorDraft()
         }
     }

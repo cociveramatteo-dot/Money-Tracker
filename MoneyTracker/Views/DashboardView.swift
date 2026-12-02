@@ -6,6 +6,7 @@ struct DashboardView: View {
     // fetchLimit non è un parametro init di FetchDescriptor (è una var post-init).
     // recentNormal applica .prefix(4) client-side; il dataset dashboard è comunque piccolo.
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var transactions: [Transaction]
+    @Query private var rules: [RecurringRule]
     @Query private var splits: [Split]
     @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
@@ -32,6 +33,7 @@ struct DashboardView: View {
     @State private var showRecentMovements   = true
     @State private var showAccountOrder      = false
     @State private var editingTransaction: Transaction? = nil
+    @State private var recurrenceSelection: RecurrenceSelection? = nil
     @State private var selectedSplitId: UUID? = nil
     @State private var showSplitPeople = false
     @State private var markingTransaction: Transaction? = nil
@@ -244,6 +246,7 @@ struct DashboardView: View {
                 ))
             }
             .sheet(item: $editingTransaction)       { AddTransactionView(editing: $0) }
+            .sheet(item: $recurrenceSelection)      { RecurrenceEditorView(selection: $0) }
             .sheet(isPresented: $showAccountOrder)  {
                 HomeAccountOrderSheet(
                     orderedShown: $homeAccountOrderedShown,
@@ -474,13 +477,21 @@ struct DashboardView: View {
 
     // MARK: - Da confermare (S-73f/S-73g)
 
+    private func openTransactionEditor(_ t: Transaction) {
+        if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+            recurrenceSelection = selection
+        } else {
+            editingTransaction = t
+        }
+    }
+
     @ViewBuilder
     private func daConfermareSection(_ items: [Transaction]) -> some View {
         OverduePlannedSection(
             items: items,
             formattedAmount: { money($0.amount) },
             onSeeAll: { goToTab(1) },
-            onEdit: { editingTransaction = $0 },
+            onEdit: { openTransactionEditor($0) },
             onConfirm: { t in
                 guard FullAccessGate.allowWrite() else { return }
                 haptic(.soft)
@@ -538,22 +549,26 @@ struct DashboardView: View {
                                     if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                                         selectedSplitId = splitId
                                     } else {
-                                        FullAccessGate.run { editingTransaction = t }
+                                        FullAccessGate.run { openTransactionEditor(t) }
                                     }
                                 }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
-                                    Button(role: needsConfirm ? nil : .destructive) {
+                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm && t.templateId.isEmpty) {
+                                    Button(role: (needsConfirm || !t.templateId.isEmpty) ? nil : .destructive) {
                                         haptic(.medium)
                                         FullAccessGate.run {
-                                            SplitDeletion.requestOrDeleteTransaction(
-                                                t,
-                                                splits: splits,
-                                                payments: splitPayments,
-                                                transactions: transactions,
-                                                currencyCode: currencyCode,
-                                                context: context,
-                                                pendingConfirmation: $pendingSplitDeletion
-                                            )
+                                            if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+                                                recurrenceSelection = selection
+                                            } else {
+                                                SplitDeletion.requestOrDeleteTransaction(
+                                                    t,
+                                                    splits: splits,
+                                                    payments: splitPayments,
+                                                    transactions: transactions,
+                                                    currencyCode: currencyCode,
+                                                    context: context,
+                                                    pendingConfirmation: $pendingSplitDeletion
+                                                )
+                                            }
                                         }
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
@@ -561,11 +576,13 @@ struct DashboardView: View {
                                     .tint(.red)
                                 }
                                 .contextMenu {
-                                    Button {
-                                        haptic(.soft)
-                                        FullAccessGate.run { editingTransaction = t }
-                                    } label: {
-                                        Label("Modifica", systemImage: "pencil")
+                                    if RecurrenceSelection.resolve(t, rules: rules) == nil {
+                                        Button {
+                                            haptic(.soft)
+                                            FullAccessGate.run { editingTransaction = t }
+                                        } label: {
+                                            Label("Modifica", systemImage: "pencil")
+                                        }
                                     }
                                     if splitIndex.canMarkForReimbursement(t) {
                                         Button {
@@ -575,19 +592,25 @@ struct DashboardView: View {
                                             Label("Segna come da rimborsare", systemImage: "person.2.fill")
                                         }
                                     }
-                                    Button(role: .destructive) {
+                                    RecurrenceContextMenu(transaction: t, rules: rules, onSelect: { selection in
+                                        FullAccessGate.run { recurrenceSelection = selection }
+                                    }) {
                                         haptic(.medium)
-                                        SplitDeletion.requestOrDeleteTransaction(
-                                            t,
-                                            splits: splits,
-                                            payments: splitPayments,
-                                            transactions: transactions,
-                                            currencyCode: currencyCode,
-                                            context: context,
-                                            pendingConfirmation: $pendingSplitDeletion
-                                        )
-                                    } label: {
-                                        Label("Elimina", systemImage: "trash")
+                                        FullAccessGate.run {
+                                            if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+                                                recurrenceSelection = selection
+                                            } else {
+                                                SplitDeletion.requestOrDeleteTransaction(
+                                                    t,
+                                                    splits: splits,
+                                                    payments: splitPayments,
+                                                    transactions: transactions,
+                                                    currencyCode: currencyCode,
+                                                    context: context,
+                                                    pendingConfirmation: $pendingSplitDeletion
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                         }
@@ -746,6 +769,9 @@ struct DashboardView: View {
             return [category, accountName, t.date.dayMonthFormatted]
                 .filter { !$0.isEmpty }.joined(separator: " · ")
         }()
+        let isRecurring = !t.templateId.isEmpty && rules.contains {
+            $0.id.uuidString.caseInsensitiveCompare(t.templateId) == .orderedSame
+        }
         return MovementRow(
             name: t.name,
             metadata: metadata,
@@ -754,6 +780,7 @@ struct DashboardView: View {
             categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: t),
             kind: t.transactionType == .entrata ? .income : .expense,
             isPlanned: !t.isDone,
+            isRecurring: isRecurring,
             splitPresentation: splitPresentation
         )
     }

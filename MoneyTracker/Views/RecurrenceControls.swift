@@ -19,7 +19,8 @@ struct RecurrenceSelection: Identifiable {
     var id: UUID { occurrence.id }
 
     static func resolve(_ transaction: Transaction, rules: [RecurringRule]) -> Self? {
-        guard let rule = rules.first(where: { $0.id.uuidString == transaction.templateId }) else { return nil }
+        guard !transaction.templateId.isEmpty,
+              let rule = rules.first(where: { $0.id.uuidString.caseInsensitiveCompare(transaction.templateId) == .orderedSame }) else { return nil }
         var snapshot = RecurringSeriesEditor.snapshot(rule)
         snapshot.exceptions = [:]
         snapshot.endDate = nil

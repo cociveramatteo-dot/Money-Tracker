@@ -136,26 +136,23 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         let row = scrollToStaticText(beginningWith: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Ricorrenza"))
+
+        // R-01: toccare direttamente un movimento ricorrente apre l'editor delle ricorrenze (con Ambito, Salta mese, Termina, Elimina), non il form normale.
         row.tap()
-        XCTAssertTrue(app.textFields["tf_name"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["picker_recurrence"].exists)
-        app.buttons["btn_categoryPicker"].tap()
-        app.buttons["categoryRow_Casa"].tap()
-        for _ in 0..<4 {
-            if app.buttons["btn_saveTransaction"].isHittable { break }
-            app.swipeUp()
-        }
-        app.buttons["btn_saveTransaction"].tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let directScope = app.buttons["recurrence_scope"]
+        XCTAssertTrue(directScope.waitForExistence(timeout: 5), "Il tocco su un movimento ricorrente deve aprire RecurrenceEditorView")
+        directScope.tap()
+        app.buttons["Tutte"].tap()
+        app.swipeUp()
+        app.buttons["recurrence_category"].tap()
+        let casaChoice = app.collectionViews.buttons["Casa"]
+        XCTAssertTrue(casaChoice.waitForExistence(timeout: 5))
+        if !casaChoice.isHittable { app.collectionViews.buttons["Altro"].swipeDown() }
+        casaChoice.tap()
+        app.navigationBars.buttons["Salva"].tap()
+
+        XCTAssertTrue(scrollToStaticText(beginningWith: name).waitForExistence(timeout: 5))
         row.tap()
-        XCTAssertTrue(app.buttons["btn_categoryPicker"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["btn_categoryPicker"].label.contains("Casa"))
-        app.buttons["btn_cancelAddTransaction"].tap()
-        row.press(forDuration: 1.2)
-        let recurrence = app.buttons["Ricorrenza"]
-        XCTAssertTrue(recurrence.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Elimina"].exists)
-        recurrence.tap()
         XCTAssertTrue(app.buttons["recurrence_scope"].waitForExistence(timeout: 5))
         // Category is editable with Solo questa too; its override must survive reopening.
         app.swipeUp()
@@ -165,18 +162,15 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         if !singleCategory.isHittable { app.collectionViews.buttons["Altro"].swipeDown() }
         singleCategory.tap()
         app.navigationBars.buttons["Salva"].tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+
+        XCTAssertTrue(scrollToStaticText(beginningWith: name).waitForExistence(timeout: 5))
         row.tap()
-        XCTAssertTrue(app.buttons["btn_categoryPicker"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["btn_categoryPicker"].label.contains("Salute"))
-        app.buttons["btn_cancelAddTransaction"].tap()
-        row.press(forDuration: 1.2)
-        app.buttons["Ricorrenza"].tap()
         let scope = app.buttons["recurrence_scope"]
         XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["recurrence_category"].label.contains("Salute"))
         scope.tap()
         app.buttons["Tutte"].tap()
-        // The normal editor now updates the entire series, including its category.
+        // The series rule still has Casa from the Tutte edit above.
         XCTAssertTrue(app.buttons["recurrence_category"].label.contains("Casa"))
         let field = app.textFields["recurrence_name"]
         field.tap()
@@ -196,14 +190,11 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         categoryChoice.tap()
         XCTAssertTrue(categoryPicker.label.contains("Salute"))
         app.navigationBars.buttons["Salva"].tap()
-        let updatedRow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", name + "Updated")).firstMatch
+
+        let updatedRow = scrollToStaticText(beginningWith: name + "Updated")
         XCTAssertTrue(updatedRow.waitForExistence(timeout: 5))
         updatedRow.tap()
-        XCTAssertTrue(app.buttons["btn_categoryPicker"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["btn_categoryPicker"].label.contains("Salute"))
-        app.buttons["btn_cancelAddTransaction"].tap()
-        updatedRow.press(forDuration: 1.2)
-        app.buttons["Ricorrenza"].tap()
+        XCTAssertTrue(app.buttons["recurrence_scope"].waitForExistence(timeout: 5))
         app.buttons["recurrence_scope"].tap()
         app.buttons["Tutte"].tap()
         XCTAssertTrue(app.buttons["recurrence_category"].label.contains("Salute"))
@@ -214,9 +205,30 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         app.buttons["Elimina"].tap()
         app.sheets.buttons["Elimina"].tap()
         // Deletion preserves completed history, but the surviving copy has no active series.
-        XCTAssertTrue(updatedRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollToStaticText(beginningWith: name + "Updated").waitForExistence(timeout: 5))
         XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "NOT (label CONTAINS %@)", "Ricorrenza"), object: updatedRow)], timeout: 5) == .completed)
         goToTab("Home")
+    }
+
+    /// R-01 regressione: toccando una ricorrenza recente anche dalla Home si apre l'editor ricorrenze.
+    func testTapRecurringMovementFromHomeOpensRecurrenceEditor() throws {
+        goToTab("Home")
+        let name = uniqueName("HomeRecur")
+        tapFAB(menuItem: "fabMenu_addTransaction")
+        enterTransactionField("tf_amount", text: "19")
+        enterTransactionField("tf_name", text: name)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
+        let recurringSegment = app.buttons["split_type_recurring"]
+        XCTAssertTrue(recurringSegment.waitForExistence(timeout: 5))
+        recurringSegment.tap()
+        saveTransactionForm()
+
+        let homeRow = scrollToStaticText(beginningWith: name)
+        XCTAssertTrue(homeRow.waitForExistence(timeout: 5), "La ricorrenza creata deve comparire in Ultimi movimenti")
+        homeRow.tap()
+        XCTAssertTrue(app.buttons["recurrence_scope"].waitForExistence(timeout: 5), "Il tocco da Home su una ricorrenza deve aprire RecurrenceEditorView")
+        app.navigationBars.buttons["Annulla"].tap()
     }
 }
