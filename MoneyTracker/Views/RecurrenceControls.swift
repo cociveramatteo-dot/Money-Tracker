@@ -178,6 +178,7 @@ struct RecurrenceEditorView: View {
         apply(.edit(editorScope, values))
     }
     private func apply(_ action: RecurringSeriesEditor.Action) {
+        guard FullAccessGate.allowWrite() else { return }
         if status.perform({
             try RecurringSeriesEditor().apply(action, to: selection.rule,
                 originalDate: selection.occurrence.originalDate, context: context)

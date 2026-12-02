@@ -535,6 +535,7 @@ struct AddSplitPaymentSheet: View {
     }
 
     private func createAndSelectCashAccount() {
+        guard FullAccessGate.allowWrite() else { return }
         let cashAccount = Account(
             name: NSLocalizedString("Contanti", comment: "Cash account default name"),
             type: .contanti,
@@ -550,6 +551,7 @@ struct AddSplitPaymentSheet: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         guard !didSave, let amount = parsedAmount, let participant = selectedParticipant, !isSaveDisabled else { return }
         // A12: mai data futura.
         let safeDate = min(paymentDate, Date())

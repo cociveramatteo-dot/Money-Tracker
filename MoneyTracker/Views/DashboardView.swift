@@ -482,6 +482,7 @@ struct DashboardView: View {
             onSeeAll: { goToTab(1) },
             onEdit: { editingTransaction = $0 },
             onConfirm: { t in
+                guard FullAccessGate.allowWrite() else { return }
                 haptic(.soft)
                 t.isDone = true
                 context.safeSave()

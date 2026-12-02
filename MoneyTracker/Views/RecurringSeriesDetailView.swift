@@ -69,14 +69,14 @@ struct RecurringSeriesDetailView: View {
                                 )
                                 .padding(.horizontal, DS.Layout.margin)
                                 .contentShape(Rectangle())
-                                .onTapGesture { editing = t }
+                                .onTapGesture { FullAccessGate.run { editing = t } }
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
                                     Button(role: needsConfirm ? nil : .destructive) {
                                         haptic(.medium)
-                                        deleteTransaction(t)
+                                        FullAccessGate.run { deleteTransaction(t) }
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }

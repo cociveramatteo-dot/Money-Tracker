@@ -322,6 +322,7 @@ struct AddCategoryView: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         if let c = editing {

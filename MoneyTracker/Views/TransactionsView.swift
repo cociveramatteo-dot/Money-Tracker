@@ -805,6 +805,7 @@ struct TransactionsView: View {
     // MARK: - Helpers
 
     private func toggleTransferOrFixed(_ t: Transaction) {
+        guard FullAccessGate.allowWrite() else { return }
         let newValue = !t.isDone
         t.isDone = newValue
         if t.isTransfer, !t.transferGroupId.isEmpty {

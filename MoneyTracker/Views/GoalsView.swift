@@ -272,6 +272,7 @@ struct AddGoalView: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         let t = Decimal.parseAmount(target) ?? 0
         guard t > 0 else { return }
         let c = Decimal.parseAmount(current) ?? 0

@@ -193,6 +193,7 @@ struct AddTransferView: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         guard let from = fromAccount, let to = toAccount else { return }
         let amt = Decimal.parseAmount(amount) ?? 0
         guard amt > 0 else { return }

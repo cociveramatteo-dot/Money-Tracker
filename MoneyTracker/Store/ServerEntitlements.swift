@@ -116,6 +116,8 @@ nonisolated final class ServerEntitlementsClient: @unchecked Sendable {
             } else if store == "google" {
                 grant = .otherPlatform
             } else {
+                // Scelta voluta: `purchase_store == "apple"` (o ogni altro valore) -> `.none`. L'acquisto Apple
+                // sblocca il dispositivo tramite StoreKit locale, non tramite il grant del server.
                 grant = .none
             }
             return ServerEntitlementResponse(grantState: grant, trialStartedAtEpochSeconds: trialStart)

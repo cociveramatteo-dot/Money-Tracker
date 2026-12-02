@@ -253,6 +253,7 @@ struct AddBudgetView: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         guard let l = Decimal.parseAmount(limit), l > 0 else { return }
         let cal = Calendar.current
         let m = cal.component(.month, from: month)

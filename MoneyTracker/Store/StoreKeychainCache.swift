@@ -132,20 +132,39 @@ nonisolated struct LiveSystemClockProvider: SystemClockProviding {
 /// di verificare se l'utente può scrivere senza dover interrogare StoreKit nell'estensione.
 nonisolated enum SharedWriteAccessFlag {
     private static let key = "bucktrail_store_can_write_v1"
+    private static let trialEndsKey = "bucktrail_store_trial_ends_at_v1"
     private static let appGroupId = "group.com.bucktrail.app"
 
-    static func setCanWrite(_ canWrite: Bool, defaults: UserDefaults? = UserDefaults(suiteName: "group.com.bucktrail.app")) {
+    /// `trialEndsAt` (epoch secondi) va indicato solo in stato prova: allo scadere, `canWrite()` torna `false`
+    /// anche se l'app non viene riaperta per aggiornare il flag.
+    static func setCanWrite(
+        _ canWrite: Bool,
+        trialEndsAt: TimeInterval? = nil,
+        defaults: UserDefaults? = UserDefaults(suiteName: "group.com.bucktrail.app")
+    ) {
         let store = defaults ?? .standard
         store.set(canWrite, forKey: key)
+        if let trialEndsAt {
+            store.set(trialEndsAt, forKey: trialEndsKey)
+        } else {
+            store.removeObject(forKey: trialEndsKey)
+        }
     }
 
-    static func canWrite(defaults: UserDefaults? = UserDefaults(suiteName: "group.com.bucktrail.app")) -> Bool {
+    static func canWrite(
+        now: Date = Date(),
+        defaults: UserDefaults? = UserDefaults(suiteName: "group.com.bucktrail.app")
+    ) -> Bool {
         if !StoreConfig.isPaywallEnabled { return true }
         let store = defaults ?? .standard
         if store.object(forKey: key) == nil {
             // Finché l'app non ha scritto uno stato definitivo, non bloccare (comportamento `.loading`).
             return true
         }
-        return store.bool(forKey: key)
+        guard store.bool(forKey: key) else { return false }
+        if let ends = store.object(forKey: trialEndsKey) as? Double {
+            return now.timeIntervalSince1970 < ends
+        }
+        return true
     }
 }

@@ -740,6 +740,7 @@ struct AddTransactionView: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         let amt = Decimal.parseAmount(amount) ?? 0
         guard amt > 0, !isSaveDisabled else { return }
 

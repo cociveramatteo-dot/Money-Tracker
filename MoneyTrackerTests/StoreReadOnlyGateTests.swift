@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import MoneyTracker
 
@@ -80,5 +81,81 @@ struct StoreReadOnlyGateTests {
 
         // Both completed gracefully returning a dialog instead of throwing or writing.
         #expect(SharedWriteAccessFlag.canWrite() == false)
+    }
+
+    // MARK: - S-92 cintura centrale (notte-lancio)
+
+    @Test("allowWrite blocks in read-only and opens the paywall")
+    func allowWriteBlocksInReadOnly() {
+        let store = EntitlementStore(
+            cacheStore: InMemoryStoreCache(),
+            sharedDefaults: UserDefaults(suiteName: "test.allow.\(UUID().uuidString)")
+        )
+        #if DEBUG
+        FullAccessGate.enforceInTests = true
+        defer { FullAccessGate.enforceInTests = false }
+        store.setDebugForceAccess("expired")
+        #expect(FullAccessGate.allowWrite(store: store) == false)
+        #expect(store.presentedPaywallContext == .writeAttempt)
+        store.presentedPaywallContext = nil
+        store.setDebugForceAccess("full")
+        #expect(FullAccessGate.allowWrite(store: store) == true)
+        #expect(store.presentedPaywallContext == nil)
+        #endif
+    }
+
+    @Test("SplitDeletion write functions leave data untouched in read-only")
+    func splitDeletionBlockedInReadOnly() throws {
+        #if DEBUG
+        let schema = Schema(versionedSchema: SchemaV4.self)
+        let container = try ModelContainer(
+            for: schema,
+            configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let acc = Account(name: "Principale", type: .conto, initialBalance: 100)
+        context.insert(acc)
+        let tx = Transaction(name: "Caffè", amount: 2, type: .uscita, category: "Cibo", date: Date(), account: acc)
+        context.insert(tx)
+        try context.save()
+
+        let shared = EntitlementStore.shared
+        FullAccessGate.enforceInTests = true
+        defer {
+            FullAccessGate.enforceInTests = false
+            shared.setDebugForceAccess(nil)
+            shared.presentedPaywallContext = nil
+        }
+        shared.setDebugForceAccess("expired")
+        #expect(SplitDeletion.deleteStandardTransaction(tx, allTransactions: [tx], context: context) == false)
+        let remaining = try context.fetch(FetchDescriptor<Transaction>())
+        #expect(remaining.count == 1)
+
+        shared.setDebugForceAccess("full")
+        #expect(SplitDeletion.deleteStandardTransaction(tx, allTransactions: [tx], context: context) == true)
+        #expect(try context.fetch(FetchDescriptor<Transaction>()).isEmpty)
+        #endif
+    }
+
+    @Test("SharedWriteAccessFlag turns false when the trial ends even if the app is not reopened")
+    func sharedFlagExpiresWithTrial() {
+        let suite = UserDefaults(suiteName: "test.trialflag.\(UUID().uuidString)")!
+        let now = Date()
+        SharedWriteAccessFlag.setCanWrite(true, trialEndsAt: now.timeIntervalSince1970 + 100, defaults: suite)
+        #expect(SharedWriteAccessFlag.canWrite(now: now, defaults: suite) == true)
+        #expect(SharedWriteAccessFlag.canWrite(now: now.addingTimeInterval(101), defaults: suite) == false)
+        // Senza prova (acquisto) nessuna scadenza.
+        SharedWriteAccessFlag.setCanWrite(true, defaults: suite)
+        #expect(SharedWriteAccessFlag.canWrite(now: now.addingTimeInterval(10_000_000), defaults: suite) == true)
+    }
+
+    @Test("clearServerEntitlementCache clears the verified full JWS")
+    func clearCacheResetsJWS() {
+        let store = EntitlementStore(
+            cacheStore: InMemoryStoreCache(),
+            sharedDefaults: UserDefaults(suiteName: "test.jws.\(UUID().uuidString)")
+        )
+        store.clearServerEntitlementCache()
+        #expect(store.latestVerifiedFullJWS == nil)
     }
 }

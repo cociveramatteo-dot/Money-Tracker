@@ -360,6 +360,7 @@ final class EntitlementStore {
     func clearServerEntitlementCache() {
         currentUserID = nil
         cache.serverEntitlement = nil
+        latestVerifiedFullJWS = nil
         serverEntitlements.clearPendingQueue()
         cacheStore.save(cache)
         recomputeAccess()
@@ -422,12 +423,17 @@ final class EntitlementStore {
         return reading.nowEpochSeconds
     }
 
+    private static func trialEnd(of state: AccessState) -> TimeInterval? {
+        if case let .trial(ends, _) = state { return ends }
+        return nil
+    }
+
     private func recomputeAccess() {
         #if DEBUG
         if let forced = debugForcedState {
             access = forced
             purchasePending = debugForcedPending
-            SharedWriteAccessFlag.setCanWrite(forced.canWrite, defaults: sharedDefaults)
+            SharedWriteAccessFlag.setCanWrite(forced.canWrite, trialEndsAt: Self.trialEnd(of: forced), defaults: sharedDefaults)
             return
         }
         #endif
@@ -491,7 +497,7 @@ final class EntitlementStore {
             cacheStore.save(cache)
         }
 
-        SharedWriteAccessFlag.setCanWrite(eval.state.canWrite, defaults: sharedDefaults)
+        SharedWriteAccessFlag.setCanWrite(eval.state.canWrite, trialEndsAt: Self.trialEnd(of: eval.state), defaults: sharedDefaults)
         scheduleExpiryTimerIfNeeded(nowEpochSeconds: now)
     }
 

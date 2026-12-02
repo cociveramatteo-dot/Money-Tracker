@@ -243,8 +243,10 @@ struct AccountsView: View {
                                 )
                                     .contextMenu {
                                         Button {
-                                            acc.isArchived = false
-                                            context.safeSave()
+                                            FullAccessGate.run {
+                                                acc.isArchived = false
+                                                context.safeSave()
+                                            }
                                         } label: {
                                             Label("Ripristina", systemImage: "arrow.uturn.left")
                                         }.accessibilityIdentifier("account_restore")
@@ -556,6 +558,7 @@ struct AddAccountView: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         let b = Decimal.parseAmount(balance) ?? 0
         let threshold = Decimal.parseAmount(alertThresholdStr) ?? 0
         if let a = editing {
@@ -593,6 +596,7 @@ struct AddAccountView: View {
     /// registra invece una transazione di rettifica per la sola differenza, datata
     /// oggi — così il conto riparte esattamente dal numero inserito.
     private func applyBalanceAdjustment(to account: Account, newBalance: Decimal) {
+        guard FullAccessGate.allowWrite() else { return }
         let delta = newBalance - account.currentBalance
         guard delta != 0 else { return }
 
