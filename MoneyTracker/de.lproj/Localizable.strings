@@ -1006,7 +1006,7 @@
 "bank_notif_remember_account" = "Dieses Konto für künftige Meldungen merken";
 "bank_notif_remember_merchant" = "Name & Kategorie für diesen Händler merken";
 "bank_notif_edit_title" = "Entwurf bearbeiten";
-"bank_notif_guide_title" = "Benachrichtigungen verbinden";
+"bank_notif_guide_title" = "Bankmitteilungen verbinden";
 "bank_notif_guide_intro" = "Bucktrail liest nur Meldungen der von dir gewählten Bank-Apps, zu 100 % lokal auf dem Gerät.";
 "bank_notif_open_shortcuts" = "Kurzbefehle öffnen";
 "bank_notif_settings_section" = "Bankbenachrichtigungen (Beta)";
