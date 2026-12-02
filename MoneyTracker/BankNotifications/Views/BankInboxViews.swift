@@ -604,11 +604,19 @@ struct BankDraftEditorSheet: View {
 /// Guida configurazione Comandi iOS (§10.5).
 struct BankSetupGuideSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.m) {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Text("bank_notif_guide_title")
+                            .font(DS.Typo.sectionTitle)
+                            .foregroundStyle(DS.ink)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+
                     Text("bank_notif_guide_ios_intro")
                         .font(DS.Typo.secondary)
                         .foregroundStyle(DS.smoke)
@@ -651,7 +659,7 @@ struct BankSetupGuideSheet: View {
                 .padding(DS.Layout.margin)
             }
             .background(DS.paper)
-            .navigationTitle("bank_notif_guide_title")
+            .navigationTitle(dynamicTypeSize.isAccessibilitySize ? Text(verbatim: "") : Text("bank_notif_guide_title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -665,6 +673,7 @@ struct BankSetupGuideSheet: View {
         HStack(alignment: .top, spacing: DS.Space.m) {
             Text(num)
                 .font(DS.Typo.caption.weight(.bold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(DS.onAccent)
                 .frame(width: 24, height: 24)
                 .background(DS.accent, in: Circle())
