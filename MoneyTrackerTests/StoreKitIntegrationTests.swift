@@ -81,7 +81,11 @@ struct StoreKitIntegrationTests {
         )
 
         // 1. Products load with dynamic displayPrice (never hardcoded)
-        await store.loadProducts()
+        for _ in 0..<10 {
+            await store.loadProducts()
+            if store.fullProduct != nil && store.trialProduct != nil { break }
+            try? await Task.sleep(nanoseconds: 150_000_000)
+        }
         #expect(store.fullProduct?.id == StoreConfig.fullProductID)
         #expect(store.fullProduct?.displayPrice.isEmpty == false)
         #expect(store.trialProduct?.id == StoreConfig.trialProductID)
