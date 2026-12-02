@@ -90,6 +90,7 @@ class SettingsActions(
     val onSetDemo: (Boolean) -> Unit, val onExportCsv: suspend () -> File?, val onExportJson: suspend () -> File?,
     val onSetSplitsIncludeInForecast: (Boolean) -> Unit,
     val onSetSplitsReminderDays: (Int) -> Unit = {},
+    val onSetOverdueConfirmDelay: (String) -> Unit = {},
     val onOpenAudit: () -> Unit, val onClose: () -> Unit,
 )
 
@@ -192,6 +193,42 @@ fun SettingsSheet(
                     )
                 }
                 if (permissionDenied) Text(stringResource(R.string.notifiche_permesso_negato), style = Typo.formOptionSub, color = c.danger)
+                ThinDivider(color = c.fog)
+                var overdueDelayMenu by remember { mutableStateOf(false) }
+                val currentDelay = com.bucktrail.android.ui.OverdueConfirmDelay.fromRaw(prefs.overdueConfirmDelay)
+                OptionRow(
+                    stringResource(R.string.overdue_delay_title),
+                    stringResource(R.string.overdue_delay_subtitle),
+                ) {
+                    Box {
+                        Row(
+                            Modifier
+                                .heightIn(min = 44.dp)
+                                .clickable(role = Role.Button) { overdueDelayMenu = true }
+                                .testTag("settings_overdueDelay"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                stringResource(currentDelay.labelRes),
+                                style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
+                                color = c.accent,
+                            )
+                            Icon(SfIcons.forName("chevron.up.chevron.down"), null, tint = c.accent, modifier = Modifier.size(14.dp))
+                        }
+                        DropdownMenu(overdueDelayMenu, { overdueDelayMenu = false }) {
+                            com.bucktrail.android.ui.OverdueConfirmDelay.entries.forEach { opt ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(opt.labelRes) + if (opt == currentDelay) "  ✓" else "") },
+                                    onClick = {
+                                        overdueDelayMenu = false
+                                        actions.onSetOverdueConfirmDelay(opt.raw)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
             }
             ThinDivider(color = c.fog)
             // Sicurezza

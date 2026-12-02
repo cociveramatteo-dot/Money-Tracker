@@ -509,6 +509,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.dao.upsertTransactions(TransactionOps.withDone(t, TransactionOps.twinsOf(t, all), !t.isDone))
     }
 
+    /** R-10: Riprogramma un movimento pianificato scaduto a una nuova data futura (`isDone = false`). */
+    fun rescheduleTransaction(t: TransactionEntity, newDate: java.time.LocalDate, zone: ZoneId) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
+        val newEpoch = newDate.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        val updated = t.copy(date = newEpoch, isDone = false)
+        repository.dao.upsertTransactions(listOf(updated))
+    }
+
     // Conti
     /** Salva il conto con l'eventuale rettifica; soglia in prefs (`null` = invariata, "" = disattivata). */
     suspend fun saveAccount(account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean): Boolean {
@@ -708,6 +716,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowFixedIncome(v: Boolean) = viewModelScope.launch { prefs.setShowFixedIncome(v) }
     fun setSplitsIncludeInForecast(v: Boolean) = viewModelScope.launch { prefs.setSplitsIncludeInForecast(v) }
     fun setSplitsReminderDays(days: Int) = viewModelScope.launch { prefs.setSplitsReminderDays(days); refreshSplitReminders() }
+    fun setOverdueConfirmDelay(raw: String) = viewModelScope.launch { prefs.setOverdueConfirmDelay(raw) }
     fun setHomeOpenCreditsExpanded(expanded: Boolean) = viewModelScope.launch { prefs.setHomeOpenCreditsExpanded(expanded) }
     fun setTxFilters(min: String, max: String, useDates: Boolean) = viewModelScope.launch { prefs.setTxFilters(min, max, useDates) }
 

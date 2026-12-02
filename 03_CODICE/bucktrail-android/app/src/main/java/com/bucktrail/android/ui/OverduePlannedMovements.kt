@@ -51,17 +51,43 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
-/** Movimenti pianificati scaduti (di mesi passati e non ancora confermati) — S-73f/S-73g. */
+/** R-10: Soglia configurabile «Da confermare». */
+enum class OverdueConfirmDelay(val raw: String, val labelRes: Int) {
+    NEXT_DAY("next_day", R.string.overdue_delay_next_day),
+    THREE_DAYS("three_days", R.string.overdue_delay_three_days),
+    ONE_WEEK("one_week", R.string.overdue_delay_one_week),
+    NEXT_MONTH("next_month", R.string.overdue_delay_next_month);
+
+    fun isOverdue(txDate: LocalDate, today: LocalDate): Boolean = when (this) {
+        NEXT_DAY -> !today.isBefore(txDate.plusDays(1))
+        THREE_DAYS -> !today.isBefore(txDate.plusDays(3))
+        ONE_WEEK -> !today.isBefore(txDate.plusDays(7))
+        NEXT_MONTH -> YearMonth.from(txDate).isBefore(YearMonth.from(today))
+    }
+
+    companion object {
+        fun fromRaw(raw: String): OverdueConfirmDelay =
+            entries.firstOrNull { it.raw == raw } ?: NEXT_DAY
+
+        fun minRescheduleDay(txDate: LocalDate, today: LocalDate): LocalDate {
+            val base = if (txDate.isAfter(today)) txDate else today
+            return base.plusDays(1)
+        }
+    }
+}
+
+/** Movimenti pianificati scaduti e non ancora confermati — S-73f/S-73g + R-10. */
 object OverduePlannedMovements {
     fun isOverdue(
         t: TransactionData,
         today: LocalDate,
         zone: ZoneId,
         archivedAccountIds: Set<String> = emptySet(),
+        delay: OverdueConfirmDelay = OverdueConfirmDelay.NEXT_MONTH,
     ): Boolean {
         if (t.isDone || t.isTransfer) return false
         if (t.accountId != null && t.accountId in archivedAccountIds) return false
-        return YearMonth.from(t.date.atZone(zone)).isBefore(YearMonth.from(today))
+        return delay.isOverdue(t.date.atZone(zone).toLocalDate(), today)
     }
 
     fun list(
@@ -69,8 +95,9 @@ object OverduePlannedMovements {
         today: LocalDate,
         zone: ZoneId,
         archivedAccountIds: Set<String> = emptySet(),
+        delay: OverdueConfirmDelay = OverdueConfirmDelay.NEXT_MONTH,
     ): List<TransactionEntity> =
-        transactions.filter { isOverdue(it.toData(), today, zone, archivedAccountIds) }.sortedForDisplay(zone)
+        transactions.filter { isOverdue(it.toData(), today, zone, archivedAccountIds, delay) }.sortedForDisplay(zone)
 
     fun matchingSection(
         items: List<TransactionEntity>,
@@ -148,12 +175,14 @@ fun OverduePlannedSection(
     onEdit: (TransactionEntity) -> Unit,
     onConfirm: (TransactionEntity) -> Unit,
     onDelete: (TransactionEntity) -> Unit,
+    onPostpone: ((TransactionEntity) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
     val c = Bt.colors
     val radius = if (compactHeader) 18.dp else 20.dp
     val largeFont = LocalDensity.current.fontScale >= 1.6f
     val confirmLabel = stringResource(R.string.conferma)
+    val postponeLabel = stringResource(R.string.rimanda)
 
     Column(verticalArrangement = Arrangement.spacedBy(if (compactHeader) 6.dp else 8.dp)) {
         OverduePlannedHeader(count = items.size, compactHeader = compactHeader, onSeeAll = onSeeAll)
@@ -176,10 +205,38 @@ fun OverduePlannedSection(
                     val recurring = t.templateId.lowercase() in ruleIds
                     val categoryIcon = OverduePlannedMovements.resolvedCategoryIcon(t)
 
+                    val postponeButton: @Composable () -> Unit = {
+                        if (onPostpone != null) {
+                            Box(
+                                Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button, onClickLabel = postponeLabel) { onPostpone(t) }
+                                    .testTag("btn_postponeOverdue_${t.name}"),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(c.fog),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        SfIcons.forName("clock"),
+                                        contentDescription = postponeLabel,
+                                        tint = c.smoke,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     val confirmButton: @Composable () -> Unit = {
                         Box(
                             Modifier
-                                .size(48.dp)
+                                .size(44.dp)
                                 .clip(CircleShape)
                                 .clickable(role = Role.Button, onClickLabel = confirmLabel) { onConfirm(t) }
                                 .testTag("btn_confirmOverdue_${t.name}"),
@@ -202,11 +259,16 @@ fun OverduePlannedSection(
                         }
                     }
 
+                    // R-10: swipe sinistra = conferma (arancione), swipe destra = rimanda (grigio orologio).
                     SwipeableRow(
-                        deleteAction = SwipeAction(stringResource(R.string.elimina), SfIcons.forName("trash"), c.danger, c.onAccent),
-                        onDelete = { onDelete(t); true },
-                        toggleAction = SwipeAction(confirmLabel, SfIcons.forName("checkmark.circle.fill"), c.accent, c.onAccent),
-                        onToggle = { onConfirm(t) },
+                        deleteAction = SwipeAction(confirmLabel, SfIcons.forName("checkmark.circle.fill"), c.planned, c.onAccent),
+                        onDelete = { onConfirm(t); false },
+                        toggleAction = if (onPostpone != null) {
+                            SwipeAction(postponeLabel, SfIcons.forName("clock"), c.smoke, c.onAccent)
+                        } else {
+                            SwipeAction(stringResource(R.string.elimina), SfIcons.forName("trash"), c.danger, c.onAccent)
+                        },
+                        onToggle = { if (onPostpone != null) onPostpone(t) else onDelete(t) },
                     ) {
                         if (largeFont) {
                             Column(Modifier.fillMaxWidth().padding(end = 14.dp)) {
@@ -216,7 +278,13 @@ fun OverduePlannedSection(
                                     planned = true, recurring = recurring, compact = compactHeader,
                                     onClick = { onEdit(t) },
                                 )
-                                FlowRow(Modifier.padding(start = 6.dp, bottom = 6.dp)) { confirmButton() }
+                                FlowRow(
+                                    Modifier.padding(start = 6.dp, bottom = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    postponeButton()
+                                    confirmButton()
+                                }
                             }
                         } else {
                             Row(
@@ -233,6 +301,7 @@ fun OverduePlannedSection(
                                         onClick = { onEdit(t) },
                                     )
                                 }
+                                postponeButton()
                                 confirmButton()
                             }
                         }

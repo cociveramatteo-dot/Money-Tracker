@@ -33,6 +33,7 @@ struct SettingsView: View {
     @State private var transactionCount: Int = 0
     @State private var csvData: CSVFile? = nil
     @State private var isGeneratingCSV: Bool = false
+    @AppStorage(OverdueConfirmDelay.appStorageKey) private var overdueDelayRaw = OverdueConfirmDelay.nextDay.rawValue
     @State private var jsonExportData: JSONExportFile? = nil
     @State private var isGeneratingJSON: Bool = false
     @State private var jsonExportError: String? = nil
@@ -207,6 +208,48 @@ struct SettingsView: View {
                                         SystemNotificationManager.shared.cancelAll()
                                     }
                                 }
+                        }
+
+                        ThinDivider()
+
+                        HStack(alignment: .center, spacing: DS.Space.m) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(NSLocalizedString("overdue_delay_title", value: "Spese fisse da confermare", comment: ""))
+                                    .scaledFont(size: 15)
+                                    .foregroundStyle(DS.ink)
+                                Text(NSLocalizedString("overdue_delay_subtitle", value: "Dopo quanto una spesa pianificata compare in «Da confermare»", comment: ""))
+                                    .scaledFont(size: 11)
+                                    .foregroundStyle(DS.smoke)
+                            }
+                            Spacer(minLength: DS.Space.s)
+                            Menu {
+                                ForEach(OverdueConfirmDelay.allCases) { option in
+                                    Button {
+                                        overdueDelayRaw = option.rawValue
+                                    } label: {
+                                        HStack {
+                                            Text(option.localizedTitle)
+                                            if OverdueConfirmDelay.from(raw: overdueDelayRaw) == option {
+                                                Image(systemName: "checkmark")
+                                            }
+                                        }
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text(OverdueConfirmDelay.from(raw: overdueDelayRaw).localizedTitle)
+                                        .scaledFont(size: 13, weight: .medium)
+                                        .foregroundStyle(DS.ink)
+                                        .lineLimit(1)
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .scaledFont(size: 10)
+                                        .foregroundStyle(DS.smoke)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(DS.fog, in: RoundedRectangle(cornerRadius: 8))
+                            }
+                            .accessibilityIdentifier("settings_overdueDelay")
                         }
                     }
 

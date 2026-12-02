@@ -1096,3 +1096,13 @@
 "delete_confirm_bank_draft_amount" = "Vas a eliminar el borrador bancario «%@» de %@.";
 "delete_confirm_bank_draft" = "Vas a eliminar el borrador bancario «%@».";
 "delete_confirm_merchant_rule" = "Vas a eliminar la regla de comercio «%@».";
+"Rimanda" = "Posponer";
+"Riprogramma" = "Reprogramar";
+"overdue_delay_title" = "Gastos fijos sin confirmar";
+"overdue_delay_subtitle" = "Cuándo aparece un movimiento planificado sin confirmar en «Por confirmar»";
+"overdue_delay_next_day" = "Al día siguiente";
+"overdue_delay_three_days" = "Después de 3 días";
+"overdue_delay_one_week" = "Después de 1 semana";
+"overdue_delay_next_month" = "Al mes siguiente";
+"postpone_alert_message" = "¿Qué quieres hacer con «%@»?";
+"reschedule_pick_date_hint" = "Selecciona una fecha del calendario";

@@ -1097,3 +1097,13 @@
 "delete_confirm_bank_draft_amount" = "You are about to delete the bank draft “%@” of %@.";
 "delete_confirm_bank_draft" = "You are about to delete the bank draft “%@”.";
 "delete_confirm_merchant_rule" = "You are about to delete the merchant rule “%@”.";
+"Rimanda" = "Postpone";
+"Riprogramma" = "Reschedule";
+"overdue_delay_title" = "Unconfirmed fixed expenses";
+"overdue_delay_subtitle" = "When an unconfirmed planned movement appears in “To confirm”";
+"overdue_delay_next_day" = "Next day";
+"overdue_delay_three_days" = "After 3 days";
+"overdue_delay_one_week" = "After 1 week";
+"overdue_delay_next_month" = "Next month";
+"postpone_alert_message" = "What would you like to do with “%@”?";
+"reschedule_pick_date_hint" = "Pick a date from the calendar";

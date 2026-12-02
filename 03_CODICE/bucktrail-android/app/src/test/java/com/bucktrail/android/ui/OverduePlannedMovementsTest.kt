@@ -64,4 +64,25 @@ class OverduePlannedMovementsTest {
         assertEquals("airplane", OverduePlannedMovements.resolvedCategoryIcon(onActive))
         assertEquals("circle.dotted", OverduePlannedMovements.resolvedCategoryIcon(noAccount))
     }
+
+    @Test
+    fun configurableDelaysAndMinRescheduleDay() {
+        val nov10 = LocalDate.of(2026, 11, 10)
+        val nov9 = TransactionEntity("d1", "a1", "Ieri", amountCents = 50_00, type = Amounts.TYPE_EXPENSE, date = millis(9, 11), isDone = false, isFixed = true)
+        val nov7 = TransactionEntity("d3", "a1", "3 giorni fa", amountCents = 50_00, type = Amounts.TYPE_EXPENSE, date = millis(7, 11), isDone = false, isFixed = true)
+        val nov3 = TransactionEntity("d7", "a1", "1 settimana fa", amountCents = 50_00, type = Amounts.TYPE_EXPENSE, date = millis(3, 11), isDone = false, isFixed = true)
+        val oct31 = TransactionEntity("mo", "a1", "Mese scorso", amountCents = 50_00, type = Amounts.TYPE_EXPENSE, date = millis(31, 10), isDone = false, isFixed = true)
+        val nov10Tx = TransactionEntity("today", "a1", "Oggi", amountCents = 50_00, type = Amounts.TYPE_EXPENSE, date = millis(10, 11), isDone = false, isFixed = true)
+        val all = listOf(nov9, nov7, nov3, oct31, nov10Tx)
+
+        assertEquals(setOf("d1", "d3", "d7", "mo"), OverduePlannedMovements.list(all, nov10, zone, delay = OverdueConfirmDelay.NEXT_DAY).map { it.id }.toSet())
+        assertEquals(setOf("d3", "d7", "mo"), OverduePlannedMovements.list(all, nov10, zone, delay = OverdueConfirmDelay.THREE_DAYS).map { it.id }.toSet())
+        assertEquals(setOf("d7", "mo"), OverduePlannedMovements.list(all, nov10, zone, delay = OverdueConfirmDelay.ONE_WEEK).map { it.id }.toSet())
+        assertEquals(setOf("mo"), OverduePlannedMovements.list(all, nov10, zone, delay = OverdueConfirmDelay.NEXT_MONTH).map { it.id }.toSet())
+
+        // minRescheduleDay: strettamente dopo oggi e strettamente dopo la data originale
+        assertEquals(LocalDate.of(2026, 11, 11), OverdueConfirmDelay.minRescheduleDay(LocalDate.of(2026, 11, 3), nov10))
+        assertEquals(LocalDate.of(2026, 11, 16), OverdueConfirmDelay.minRescheduleDay(LocalDate.of(2026, 11, 15), nov10))
+        assertEquals(OverdueConfirmDelay.NEXT_DAY, OverdueConfirmDelay.fromRaw("unknown"))
+    }
 }

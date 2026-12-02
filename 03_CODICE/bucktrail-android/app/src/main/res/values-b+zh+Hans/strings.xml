@@ -1039,4 +1039,14 @@
     <plurals name="delete_confirm_category_used">
         <item quantity="other">即将删除分类“%1$s”。%2$d 笔记录将恢复为默认图标。</item>
     </plurals>
+    <string name="rimanda">推迟</string>
+    <string name="riprogramma">重新安排</string>
+    <string name="overdue_delay_next_day">次日</string>
+    <string name="overdue_delay_three_days">3天后</string>
+    <string name="overdue_delay_one_week">1周后</string>
+    <string name="overdue_delay_next_month">次月</string>
+    <string name="overdue_delay_title">待确认的固定支出</string>
+    <string name="overdue_delay_subtitle">未确认的计划收支何时显示在“待确认”中。</string>
+    <string name="postpone_alert_message">选择将“%1$s”重新安排到新日期或将其删除。</string>
+    <string name="reschedule_pick_date_hint">从日历中选择日期</string>
 </resources>

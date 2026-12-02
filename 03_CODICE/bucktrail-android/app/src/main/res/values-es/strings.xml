@@ -1067,4 +1067,14 @@
         <item quantity="one">Vas a eliminar la categoría «%1$s». %2$d movimiento volverá al icono predeterminado.</item>
         <item quantity="other">Vas a eliminar la categoría «%1$s». %2$d movimientos volverán al icono predeterminado.</item>
     </plurals>
+    <string name="rimanda">Posponer</string>
+    <string name="riprogramma">Reprogramar</string>
+    <string name="overdue_delay_next_day">Al día siguiente</string>
+    <string name="overdue_delay_three_days">Tras 3 días</string>
+    <string name="overdue_delay_one_week">Tras 1 semana</string>
+    <string name="overdue_delay_next_month">El mes siguiente</string>
+    <string name="overdue_delay_title">Gastos fijos por confirmar</string>
+    <string name="overdue_delay_subtitle">Cuándo aparece un movimiento planificado sin confirmar en «Por confirmar».</string>
+    <string name="postpone_alert_message">Elige si reprogramar «%1$s» para una nueva fecha o eliminarlo.</string>
+    <string name="reschedule_pick_date_hint">Selecciona una fecha en el calendario</string>
 </resources>

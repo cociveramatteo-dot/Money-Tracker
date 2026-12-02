@@ -185,6 +185,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         }
     }
     var pendingDelete by remember { mutableStateOf<com.bucktrail.android.ui.components.DeleteConfirmation?>(null) }
+    var pendingPostpone by remember { mutableStateOf<TransactionEntity?>(null) }
+    var reschedulingTx by remember { mutableStateOf<TransactionEntity?>(null) }
     val res = context.resources
     // R-09: OGNI eliminazione passa per l'alert nativo con titolo «Elimina», descrizione specifica e tasto rosso.
     val requestDelete: (TransactionEntity) -> Unit = { t ->
@@ -286,6 +288,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 onOpenSettings = { settingsOpen = true }, onOpenAccountOrder = { homeOrderOpen = true },
                 onOpenWhatIf = { whatIfOpen = true },
                 onToggleDone = toggleDone,
+                onPostpone = { pendingPostpone = it },
                 onToggleOpenCreditsExpanded = vm::setHomeOpenCreditsExpanded,
                 onOpenSplit = openSplit,
                 onOpenReimbursements = { requestedMovementsSection = MovementSection.ToReimburse; tab = Tab.Movements },
@@ -318,6 +321,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     onOpenSplit = openSplit,
                     onOpenSplitPeople = { splitPeopleOpen = true },
                     onMarkForReimbursement = openMarkForReimbursement,
+                    onPostpone = { pendingPostpone = it },
                 ),
                 onSearchActiveChange = { searching = it },
                 requestedSection = requestedMovementsSection,
@@ -530,6 +534,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             vm::setDemoMode, { runCatching { vm.exportCsv() }.getOrNull() }, { runCatching { vm.exportJson() }.getOrNull() },
             onSetSplitsIncludeInForecast = vm::setSplitsIncludeInForecast,
             onSetSplitsReminderDays = vm::setSplitsReminderDays,
+            onSetOverdueConfirmDelay = vm::setOverdueConfirmDelay,
             onOpenAudit = { auditOpen = true }, onClose = { settingsOpen = false },
         ),
         AccountSettings(
@@ -716,6 +721,29 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         com.bucktrail.android.banknotif.ui.BankMerchantMemoryModal(
             store = vm.bankInboxStore,
             onDismiss = { bankMemoryOpen = false },
+        )
+    }
+    pendingPostpone?.let { tx ->
+        com.bucktrail.android.ui.components.PostponeOverdueDialog(
+            transactionName = tx.name,
+            onReschedule = {
+                pendingPostpone = null
+                reschedulingTx = tx
+            },
+            onDelete = {
+                pendingPostpone = null
+                requestDelete(tx)
+            },
+            onDismiss = { pendingPostpone = null },
+        )
+    }
+    reschedulingTx?.let { tx ->
+        com.bucktrail.android.ui.components.RescheduleDateSheet(
+            transactionName = tx.name,
+            originalDate = java.time.Instant.ofEpochMilli(tx.date).atZone(zone).toLocalDate(),
+            today = today,
+            onSave = { newDate -> vm.rescheduleTransaction(tx, newDate, zone) },
+            onClose = { reschedulingTx = null },
         )
     }
 }

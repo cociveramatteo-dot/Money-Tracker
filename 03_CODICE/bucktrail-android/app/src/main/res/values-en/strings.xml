@@ -1056,4 +1056,14 @@
         <item quantity="one">You are about to delete the category “%1$s”. %2$d transaction will revert to the default icon.</item>
         <item quantity="other">You are about to delete the category “%1$s”. %2$d transactions will revert to the default icon.</item>
     </plurals>
+    <string name="rimanda">Postpone</string>
+    <string name="riprogramma">Reschedule</string>
+    <string name="overdue_delay_next_day">Next day</string>
+    <string name="overdue_delay_three_days">After 3 days</string>
+    <string name="overdue_delay_one_week">After 1 week</string>
+    <string name="overdue_delay_next_month">Next month</string>
+    <string name="overdue_delay_title">Unconfirmed fixed expenses</string>
+    <string name="overdue_delay_subtitle">When an unconfirmed planned movement appears in \"To confirm\".</string>
+    <string name="postpone_alert_message">Choose whether to reschedule \"%1$s\" to a new date or delete it.</string>
+    <string name="reschedule_pick_date_hint">Select a date from the calendar</string>
 </resources>

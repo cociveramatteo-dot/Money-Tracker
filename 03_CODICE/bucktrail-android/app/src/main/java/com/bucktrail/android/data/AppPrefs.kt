@@ -35,6 +35,7 @@ data class PrefsState(
     /** `balanceThreshold_<accountId>` -> stringa `fixedFractionString` ("0.00" = disattivata). */
     val balanceThresholds: Map<String, String> = emptyMap(),
     val demoSeedVersion: Int = 0,
+    val overdueConfirmDelay: String = "next_day",
 ) {
     val homeAccountIds: List<String> get() = homeAccountOrderedShown.split(",").filter { it.isNotBlank() }
 }
@@ -56,6 +57,7 @@ class AppPrefs(private val context: Context) {
         val filterMin = stringPreferencesKey("txFilterMin")
         val filterMax = stringPreferencesKey("txFilterMax")
         val filterDates = booleanPreferencesKey("txFilterUseDates")
+        val overdueConfirmDelay = stringPreferencesKey("overdueConfirmDelay")
         const val THRESHOLD = "balanceThreshold_"
     }
 
@@ -79,6 +81,7 @@ class AppPrefs(private val context: Context) {
             balanceThresholds = p.asMap().entries.filter { it.key.name.startsWith(K.THRESHOLD) }
                 .associate { it.key.name.removePrefix(K.THRESHOLD) to it.value.toString() },
             demoSeedVersion = p[K.demoSeed] ?: 0,
+            overdueConfirmDelay = p[K.overdueConfirmDelay] ?: "next_day",
         )
     }
 
@@ -101,4 +104,6 @@ class AppPrefs(private val context: Context) {
         context.dataStore.edit { it[stringPreferencesKey(K.THRESHOLD + accountId)] = fixedFraction }
     suspend fun removeBalanceThreshold(accountId: String) =
         context.dataStore.edit { it.remove(stringPreferencesKey(K.THRESHOLD + accountId)) }
+    suspend fun setOverdueConfirmDelay(raw: String) =
+        context.dataStore.edit { it[K.overdueConfirmDelay] = raw }
 }

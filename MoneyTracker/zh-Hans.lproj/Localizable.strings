@@ -1099,3 +1099,13 @@
 "delete_confirm_bank_draft_amount" = "即将删除银行草稿“%@”（%@）。";
 "delete_confirm_bank_draft" = "即将删除银行草稿“%@”。";
 "delete_confirm_merchant_rule" = "即将删除商户规则“%@”。";
+"Rimanda" = "推迟";
+"Riprogramma" = "重新安排";
+"overdue_delay_title" = "待确认的固定支出";
+"overdue_delay_subtitle" = "未确认的计划记录何时显示在“待确认”中";
+"overdue_delay_next_day" = "次日";
+"overdue_delay_three_days" = "3天后";
+"overdue_delay_one_week" = "1周后";
+"overdue_delay_next_month" = "次月";
+"postpone_alert_message" = "您想如何处理“%@”？";
+"reschedule_pick_date_hint" = "请从日历中选择日期";

@@ -101,6 +101,7 @@ class MovementActions(
     val onOpenSplit: (UUID) -> Unit = {},
     val onOpenSplitPeople: () -> Unit = {},
     val onMarkForReimbursement: (TransactionEntity) -> Unit = {},
+    val onPostpone: (TransactionEntity) -> Unit = {},
 )
 
 /** Movimenti (§4.2 + S-80 §6.2): ricerca, chip tipo (inclusi «Da rimborsare» e «Ricorrenti»), mese/categoria, filtri avanzati, «In arrivo» in cima, gruppi per giorno con swipe. */
@@ -196,12 +197,13 @@ fun MovementsScreen(
     val layout = remember(filtered, virtual, isFutureMonth, zone) {
         MovementListLayout.make(filtered, virtual, isFutureMonth, zone)
     }
-    val overdue = remember(ledger.transactions, ledger.accounts, ruleIds, query, section, monthOffset, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, today, zone) {
+    val overdueDelay = com.bucktrail.android.ui.OverdueConfirmDelay.fromRaw(prefs.overdueConfirmDelay)
+    val overdue = remember(ledger.transactions, ledger.accounts, ruleIds, query, section, monthOffset, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, today, zone, overdueDelay) {
         if (monthOffset != 0 || query.isNotBlank() || prefs.txFilterUseDates) emptyList()
         else {
             val archivedIds = ledger.accounts.filter { it.isArchived }.map { it.id }.toSet()
             val base = com.bucktrail.android.ui.OverduePlannedMovements.matchingSection(
-                com.bucktrail.android.ui.OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds),
+                com.bucktrail.android.ui.OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds, overdueDelay),
                 section,
                 ruleIds,
             )
@@ -394,6 +396,7 @@ fun MovementsScreen(
                     onEdit = rowTap,
                     onConfirm = actions.onToggleDone,
                     onDelete = seriesDelete,
+                    onPostpone = actions.onPostpone,
                 )
             }
             if (layout.planned.isNotEmpty()) item("planned") {

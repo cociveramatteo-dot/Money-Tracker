@@ -25,6 +25,7 @@ struct TransactionsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hideBalance") private var hideBalance: Bool = false
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
+    @AppStorage(OverdueConfirmDelay.appStorageKey) private var overdueDelayRaw = OverdueConfirmDelay.nextDay.rawValue
 
     private var isFutureMonth: Bool {
         let calendar = Calendar(identifier: .gregorian)
@@ -82,6 +83,8 @@ struct TransactionsView: View {
     @State private var showAdvancedFilter       = false
     @FocusState private var searchFocused: Bool
     @State private var pendingDelete: DeleteConfirmationItem? = nil
+    @State private var postponingTransaction: Transaction? = nil
+    @State private var reschedulingTransaction: Transaction? = nil
     @State private var transferEditing: Transaction? = nil
     @State private var selectedSplitId: UUID? = nil
     @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
@@ -294,6 +297,38 @@ struct TransactionsView: View {
             }
             .sheet(item: $markingTransaction) { MarkForReimbursementSheet(transaction: $0) }
             .deleteConfirmationAlert($pendingDelete)
+            .alert(
+                NSLocalizedString("Rimanda", comment: "Postpone alert title"),
+                isPresented: Binding(
+                    get: { postponingTransaction != nil },
+                    set: { if !$0 { postponingTransaction = nil } }
+                ),
+                presenting: postponingTransaction
+            ) { tx in
+                Button(NSLocalizedString("Riprogramma", comment: "Reschedule button")) {
+                    postponingTransaction = nil
+                    reschedulingTransaction = tx
+                }
+                .accessibilityIdentifier("btn_postponeReschedule")
+                Button(NSLocalizedString("Elimina", comment: "Delete button"), role: .destructive) {
+                    let rowLookup = SplitDeletion.makeRowLookup(splits: splits, payments: splitPayments, transactions: all)
+                    postponingTransaction = nil
+                    requestDelete(tx, rowLookup: rowLookup)
+                }
+                .accessibilityIdentifier("btn_postponeDelete")
+                Button("Annulla", role: .cancel) { postponingTransaction = nil }
+            } message: { tx in
+                Text(String(format: NSLocalizedString("postpone_alert_message", value: "Cosa vuoi fare con «%@»?", comment: ""), tx.name))
+            }
+            .sheet(item: $reschedulingTransaction) { tx in
+                RescheduleDateSheet(transactionName: tx.name, originalDate: tx.date, today: projectionDay) { newDate in
+                    guard FullAccessGate.allowWrite() else { return }
+                    tx.date = newDate
+                    tx.isDone = false
+                    context.safeSave()
+                    AccountBalanceCache.shared.invalidateAll()
+                }
+            }
             .splitDeletionDialogs(
                 pending: $pendingSplitDeletion,
                 splits: splits,
@@ -423,7 +458,8 @@ struct TransactionsView: View {
             selectedCategory: selectedCat,
             minAmountText: filterMinAmount,
             maxAmountText: filterMaxAmount,
-            rules: rules
+            rules: rules,
+            delay: OverdueConfirmDelay.from(raw: overdueDelayRaw)
         )
     }
 
@@ -518,7 +554,6 @@ struct TransactionsView: View {
 
     @ViewBuilder
     private func overdueRow(_ t: Transaction, rowLookup: SplitDeletion.RowLookup, isFirst: Bool, isLast: Bool) -> some View {
-        let needsConfirm = !t.templateId.isEmpty || rowLookup.requiresConfirmation(for: t.id)
         OverduePlannedRow(
             transaction: t,
             formattedAmount: money(t.amount),
@@ -537,6 +572,10 @@ struct TransactionsView: View {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
                     toggleTransferOrFixed(t)
                 }
+            },
+            onPostpone: {
+                haptic(.soft)
+                FullAccessGate.run { postponingTransaction = t }
             }
         )
         .padding(.horizontal, 14)
@@ -544,7 +583,7 @@ struct TransactionsView: View {
         .listRowInsets(EdgeInsets())
         .listRowBackground(OverduePlannedCardBackground(isFirst: isFirst, isLast: isLast))
         .listRowSeparatorTint(DS.divider)
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button {
                 haptic(.soft)
                 FullAccessGate.run {
@@ -553,21 +592,20 @@ struct TransactionsView: View {
                     }
                 }
             } label: {
-                Label("Conferma", systemImage: "checkmark.circle.fill")
+                Label("Conferma", systemImage: "checkmark")
             }
-            .tint(DS.accent)
+            .tint(DS.planned)
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+        .swipeActions(edge: .leading, allowsFullSwipe: false) {
             Button {
-                haptic(.medium)
+                haptic(.soft)
                 FullAccessGate.run {
-                    requestDelete(t, rowLookup: rowLookup)
+                    postponingTransaction = t
                 }
             } label: {
-                Label("Elimina", systemImage: "trash")
+                Label("Rimanda", systemImage: "clock")
             }
-            .tint(.red)
-            .accessibilityIdentifier("btn_deleteTransaction")
+            .tint(DS.smoke)
         }
     }
 

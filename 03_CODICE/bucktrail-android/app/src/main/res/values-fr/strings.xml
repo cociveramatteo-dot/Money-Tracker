@@ -1067,4 +1067,14 @@
         <item quantity="one">Vous allez supprimer la catégorie « %1$s ». %2$d opération reviendra à l\'icône par défaut.</item>
         <item quantity="other">Vous allez supprimer la catégorie « %1$s ». %2$d opérations reviendront à l\'icône par défaut.</item>
     </plurals>
+    <string name="rimanda">Reporter</string>
+    <string name="riprogramma">Reprogrammer</string>
+    <string name="overdue_delay_next_day">Le lendemain</string>
+    <string name="overdue_delay_three_days">Après 3 jours</string>
+    <string name="overdue_delay_one_week">Après 1 semaine</string>
+    <string name="overdue_delay_next_month">Le mois suivant</string>
+    <string name="overdue_delay_title">Frais fixes à confirmer</string>
+    <string name="overdue_delay_subtitle">Quand une opération planifiée non confirmée apparaît dans « À confirmer ».</string>
+    <string name="postpone_alert_message">Choisissez de reprogrammer « %1$s » à une nouvelle date ou de le supprimer.</string>
+    <string name="reschedule_pick_date_hint">Sélectionnez une date dans le calendrier</string>
 </resources>

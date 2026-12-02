@@ -75,6 +75,9 @@ struct DashboardView: View {
 
     @State private var recentSortSpec: SortSpec<MovementSortKey> = .default
     @State private var pendingDelete: DeleteConfirmationItem? = nil
+    @State private var postponingTransaction: Transaction? = nil
+    @State private var reschedulingTransaction: Transaction? = nil
+    @AppStorage(OverdueConfirmDelay.appStorageKey) private var overdueDelayRaw = OverdueConfirmDelay.nextDay.rawValue
 
     private var recentNormal: [Transaction] {
         let latest = Array(transactions.filter { !$0.isFixed && !$0.isTransfer && $0.recurringFrequency.isEmpty }.sortedForDisplay().prefix(4))
@@ -168,7 +171,8 @@ struct DashboardView: View {
     // MARK: - Body
     var body: some View {
         let projection = monthlyProjection()
-        let overduePlanned = overdueCache.list(from: transactions, relativeTo: projectionDay)
+        let overdueDelay = OverdueConfirmDelay.from(raw: overdueDelayRaw)
+        let overduePlanned = overdueCache.list(from: transactions, relativeTo: projectionDay, delay: overdueDelay)
         let splitIndex = splitIndexCache.index(
             splits: splits,
             payments: splitPayments,
@@ -230,6 +234,38 @@ struct DashboardView: View {
                 hideBalance: hideBalance
             )
             .deleteConfirmationAlert($pendingDelete)
+            .alert(
+                NSLocalizedString("Rimanda", comment: "Postpone alert title"),
+                isPresented: Binding(
+                    get: { postponingTransaction != nil },
+                    set: { if !$0 { postponingTransaction = nil } }
+                ),
+                presenting: postponingTransaction
+            ) { tx in
+                Button(NSLocalizedString("Riprogramma", comment: "Reschedule button")) {
+                    postponingTransaction = nil
+                    reschedulingTransaction = tx
+                }
+                .accessibilityIdentifier("btn_postponeReschedule")
+                Button(NSLocalizedString("Elimina", comment: "Delete button"), role: .destructive) {
+                    let rowLookup = SplitDeletion.makeRowLookup(splits: splits, payments: splitPayments, transactions: transactions)
+                    postponingTransaction = nil
+                    requestDeleteTransaction(tx, rowLookup: rowLookup)
+                }
+                .accessibilityIdentifier("btn_postponeDelete")
+                Button("Annulla", role: .cancel) { postponingTransaction = nil }
+            } message: { tx in
+                Text(String(format: NSLocalizedString("postpone_alert_message", value: "Cosa vuoi fare con «%@»?", comment: ""), tx.name))
+            }
+            .sheet(item: $reschedulingTransaction) { tx in
+                RescheduleDateSheet(transactionName: tx.name, originalDate: tx.date, today: projectionDay) { newDate in
+                    guard FullAccessGate.allowWrite() else { return }
+                    tx.date = newDate
+                    tx.isDone = false
+                    context.safeSave()
+                    AccountBalanceCache.shared.invalidateAll()
+                }
+            }
             .onChange(of: projection.trailInput, initial: true) { _, input in
                 trail = BalanceTrail.make(currentBalance: input.currentBalance, entries: input.entries, now: input.day)
             }
@@ -535,6 +571,11 @@ struct DashboardView: View {
                 haptic(.soft)
                 t.isDone = true
                 context.safeSave()
+            },
+            onPostpone: { t in
+                guard FullAccessGate.allowWrite() else { return }
+                haptic(.soft)
+                postponingTransaction = t
             }
         )
     }

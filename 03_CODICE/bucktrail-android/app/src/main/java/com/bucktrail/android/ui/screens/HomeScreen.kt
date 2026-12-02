@@ -92,6 +92,7 @@ fun HomeScreen(
     onOpenAccountOrder: () -> Unit,
     onOpenWhatIf: () -> Unit = {},
     onToggleDone: (TransactionEntity) -> Unit = {},
+    onPostpone: (TransactionEntity) -> Unit = {},
     onToggleOpenCreditsExpanded: (Boolean) -> Unit = {},
     onOpenSplit: (UUID) -> Unit = {},
     onOpenReimbursements: () -> Unit = {},
@@ -149,9 +150,10 @@ fun HomeScreen(
     val latest = remember(ledger.transactions, zone) {
         ledger.transactions.filter { !it.isFixed && !it.isTransfer && it.recurringFrequency.isEmpty() }.sortedForDisplay(zone).take(4)
     }
-    val overdue = remember(ledger.transactions, ledger.accounts, today, zone) {
+    val overdueDelay = com.bucktrail.android.ui.OverdueConfirmDelay.fromRaw(data.prefs.overdueConfirmDelay)
+    val overdue = remember(ledger.transactions, ledger.accounts, today, zone, overdueDelay) {
         val archivedIds = ledger.accounts.filter { it.isArchived }.map { it.id }.toSet()
-        OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds)
+        OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds, overdueDelay)
     }
     val openCreditPairs = remember(splitIndex, ledger.transactions) {
         if (splitIndex.resultsBySplitId.isEmpty()) emptyList()
@@ -368,6 +370,7 @@ fun HomeScreen(
                     onEdit = onEdit,
                     onConfirm = onToggleDone,
                     onDelete = onDelete,
+                    onPostpone = onPostpone,
                 )
             }
         }

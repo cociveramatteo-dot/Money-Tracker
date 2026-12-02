@@ -1056,4 +1056,14 @@
         <item quantity="one">Du bist dabei, die Kategorie „%1$s“ zu löschen. %2$d Buchung erhält wieder das Standardsymbol.</item>
         <item quantity="other">Du bist dabei, die Kategorie „%1$s“ zu löschen. %2$d Buchungen erhalten wieder das Standardsymbol.</item>
     </plurals>
+    <string name="rimanda">Verschieben</string>
+    <string name="riprogramma">Neu planen</string>
+    <string name="overdue_delay_next_day">Am nächsten Tag</string>
+    <string name="overdue_delay_three_days">Nach 3 Tagen</string>
+    <string name="overdue_delay_one_week">Nach 1 Woche</string>
+    <string name="overdue_delay_next_month">Im nächsten Monat</string>
+    <string name="overdue_delay_title">Unbestätigte Fixkosten</string>
+    <string name="overdue_delay_subtitle">Wann eine unbestätigte geplante Buchung unter „Zu bestätigen“ erscheint.</string>
+    <string name="postpone_alert_message">Wähle, ob „%1$s“ auf ein neues Datum verschoben oder gelöscht werden soll.</string>
+    <string name="reschedule_pick_date_hint">Datum im Kalender auswählen</string>
 </resources>

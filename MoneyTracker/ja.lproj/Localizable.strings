@@ -1096,3 +1096,13 @@
 "delete_confirm_bank_draft_amount" = "銀行下書き「%@」（%@）を削除します。";
 "delete_confirm_bank_draft" = "銀行下書き「%@」を削除します。";
 "delete_confirm_merchant_rule" = "店舗ルール「%@」を削除します。";
+"Rimanda" = "延期";
+"Riprogramma" = "再設定";
+"overdue_delay_title" = "未確認の固定費";
+"overdue_delay_subtitle" = "未確認の予定が「確認待ち」に表示されるタイミング";
+"overdue_delay_next_day" = "翌日";
+"overdue_delay_three_days" = "3日後";
+"overdue_delay_one_week" = "1週間後";
+"overdue_delay_next_month" = "翌月";
+"postpone_alert_message" = "「%@」をどうしますか？";
+"reschedule_pick_date_hint" = "カレンダーから日付を選択してください";

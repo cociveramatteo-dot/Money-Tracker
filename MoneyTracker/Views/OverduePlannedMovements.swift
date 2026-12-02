@@ -5,13 +5,23 @@ import SwiftUI
 enum OverduePlannedMovements {
     static let borderOpacity: Double = 0.35
 
-    static func isOverdue(_ t: Transaction, relativeTo today: Date, calendar: Calendar = .current) -> Bool {
+    static func isOverdue(
+        _ t: Transaction,
+        relativeTo today: Date,
+        delay: OverdueConfirmDelay = .nextMonth,
+        calendar: Calendar = .current
+    ) -> Bool {
         guard !t.isDone, !t.isTransfer, !(t.account?.isArchived ?? false) else { return false }
-        return calendar.compare(t.date, to: today, toGranularity: .month) == .orderedAscending
+        return delay.isOverdue(transactionDate: t.date, relativeTo: today, calendar: calendar)
     }
 
-    static func list(from transactions: [Transaction], relativeTo today: Date, calendar: Calendar = .current) -> [Transaction] {
-        transactions.filter { isOverdue($0, relativeTo: today, calendar: calendar) }.sortedForDisplay()
+    static func list(
+        from transactions: [Transaction],
+        relativeTo today: Date,
+        delay: OverdueConfirmDelay = .nextMonth,
+        calendar: Calendar = .current
+    ) -> [Transaction] {
+        transactions.filter { isOverdue($0, relativeTo: today, delay: delay, calendar: calendar) }.sortedForDisplay()
     }
 
     static func matchingFilter(_ items: [Transaction], filter: TxFilter, ruleIDs: Set<String>) -> [Transaction] {
@@ -40,18 +50,24 @@ enum OverduePlannedMovements {
         private var fingerprint: Int?
         private var cached: [Transaction] = []
 
-        func list(from transactions: [Transaction], relativeTo day: Date, calendar: Calendar = .current) -> [Transaction] {
-            let fp = Self.fingerprint(transactions: transactions, day: day)
+        func list(
+            from transactions: [Transaction],
+            relativeTo day: Date,
+            delay: OverdueConfirmDelay = .nextMonth,
+            calendar: Calendar = .current
+        ) -> [Transaction] {
+            let fp = Self.fingerprint(transactions: transactions, day: day, delay: delay)
             if fingerprint == fp { return cached }
-            let result = OverduePlannedMovements.list(from: transactions, relativeTo: day, calendar: calendar)
+            let result = OverduePlannedMovements.list(from: transactions, relativeTo: day, delay: delay, calendar: calendar)
             fingerprint = fp
             cached = result
             return result
         }
 
-        private static func fingerprint(transactions: [Transaction], day: Date) -> Int {
+        private static func fingerprint(transactions: [Transaction], day: Date, delay: OverdueConfirmDelay) -> Int {
             var hasher = Hasher()
             hasher.combine(day)
+            hasher.combine(delay)
             hasher.combine(transactions.count)
             for t in transactions {
                 hasher.combine(t.persistentModelID)
@@ -85,6 +101,7 @@ enum OverduePlannedMovements {
             minAmountText: String,
             maxAmountText: String,
             rules: [RecurringRule],
+            delay: OverdueConfirmDelay = .nextMonth,
             calendar: Calendar = .current
         ) -> [Transaction] {
             let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -95,10 +112,11 @@ enum OverduePlannedMovements {
                 cached = []
                 return []
             }
-            let base = baseCache.list(from: transactions, relativeTo: day, calendar: calendar)
+            let base = baseCache.list(from: transactions, relativeTo: day, delay: delay, calendar: calendar)
             let fp = Self.fingerprint(
                 base: base,
                 day: day,
+                delay: delay,
                 filter: filter,
                 selectedCategory: selectedCategory,
                 minAmountText: minAmountText,
@@ -123,6 +141,7 @@ enum OverduePlannedMovements {
         private static func fingerprint(
             base: [Transaction],
             day: Date,
+            delay: OverdueConfirmDelay,
             filter: TxFilter,
             selectedCategory: String,
             minAmountText: String,
@@ -131,6 +150,7 @@ enum OverduePlannedMovements {
         ) -> Int {
             var hasher = Hasher()
             hasher.combine(day)
+            hasher.combine(delay)
             hasher.combine(filter)
             hasher.combine(selectedCategory)
             hasher.combine(minAmountText)
@@ -196,6 +216,14 @@ struct OverduePlannedSection: View {
     var onSeeAll: (() -> Void)? = nil
     var onEdit: (Transaction) -> Void
     var onConfirm: (Transaction) -> Void
+    var onPostpone: ((Transaction) -> Void)? = nil
+
+    @State private var listHeight: CGFloat? = nil
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var estimatedRowHeight: CGFloat {
+        dynamicTypeSize.isAccessibilitySize ? 168 : 74
+    }
 
     var body: some View {
         if !items.isEmpty {
@@ -204,22 +232,52 @@ struct OverduePlannedSection: View {
                     .padding(.horizontal, DS.Layout.margin)
                     .padding(.top, DS.Space.l)
 
-                VStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.persistentModelID) { index, t in
-                        if index > 0 {
-                            ThinDivider().padding(.leading, 64)
-                        }
+                List {
+                    ForEach(items) { t in
                         OverduePlannedRow(
                             transaction: t,
                             formattedAmount: formattedAmount(t),
                             compact: false,
                             onEdit: { onEdit(t) },
-                            onConfirm: { onConfirm(t) }
+                            onConfirm: { onConfirm(t) },
+                            onPostpone: onPostpone.map { handler in { handler(t) } }
                         )
                         .padding(.horizontal, DS.Space.l)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(DS.surface)
+                        .listRowSeparatorTint(DS.divider)
+                        .listRowSeparator(t.persistentModelID == items.last?.persistentModelID ? .hidden : .visible, edges: .bottom)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button {
+                                FullAccessGate.run { onConfirm(t) }
+                            } label: {
+                                Label("Conferma", systemImage: "checkmark")
+                            }
+                            .tint(DS.planned)
+                        }
+                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                            if let onPostpone {
+                                Button {
+                                    FullAccessGate.run { onPostpone(t) }
+                                } label: {
+                                    Label("Rimanda", systemImage: "clock")
+                                }
+                                .tint(DS.smoke)
+                            }
+                        }
                     }
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .scrollDisabled(true)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    ceil(geometry.contentSize.height)
+                } action: { _, height in
+                    if height > 0 { listHeight = height }
+                }
+                .frame(height: listHeight ?? CGFloat(items.count) * estimatedRowHeight)
                 .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))
+                .clipShape(RoundedRectangle(cornerRadius: 20))
                 .overlay(
                     RoundedRectangle(cornerRadius: 20)
                         .strokeBorder(DS.planned.opacity(OverduePlannedMovements.borderOpacity), lineWidth: 1)
@@ -295,6 +353,7 @@ struct OverduePlannedRow: View {
     var compact: Bool = false
     var onEdit: () -> Void
     var onConfirm: () -> Void
+    var onPostpone: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var categoryLabel: String {
@@ -340,16 +399,39 @@ struct OverduePlannedRow: View {
         .accessibilityIdentifier("btn_confirmOverdue_\(transaction.name)")
     }
 
+    private var postponeButton: some View {
+        Button { FullAccessGate.run { onPostpone?() } } label: {
+            Image(systemName: "clock")
+                .scaledFont(size: 13, weight: .semibold)
+                .foregroundStyle(DS.smoke)
+                .frame(width: 32, height: 32)
+                .background(DS.fog, in: Circle())
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel(Text("Rimanda"))
+        .accessibilityIdentifier("btn_postponeOverdue_\(transaction.name)")
+    }
+
     var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: DS.Space.xs) {
                 movementRow
-                confirmButton
+                HStack(spacing: DS.Space.xs) {
+                    if onPostpone != nil { postponeButton }
+                    confirmButton
+                }
             }
             .accessibilityElement(children: .contain)
         } else {
-            HStack(spacing: 4) {
+            HStack(spacing: 0) {
                 movementRow
+                if onPostpone != nil {
+                    postponeButton
+                        .padding(.trailing, -6)
+                }
                 confirmButton
                     .padding(.trailing, -6)
             }
