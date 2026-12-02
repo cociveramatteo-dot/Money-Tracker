@@ -1080,7 +1080,7 @@
     <string name="account_bank_notif_subtitle">Create automatic drafts from your banking app notifications</string>
     <string name="account_bank_notif_step1">Enable spending notifications in your banking app (card payments, transfers, charges).</string>
     <string name="attiva">Activate</string>
-    <string name="account_bank_notif_step2_android">Allow Bucktrail on-device notification access: drafts will appear on Home ready to confirm.</string>
+    <string name="account_bank_notif_step2_android">Allow access and choose your banking app. In the first draft, select the account and choose to remember it for future notifications.</string>
     <string name="account_group_savings">Savings</string>
     <string name="account_group_investments">Investments</string>
     <string name="account_order_title">Order accounts</string>

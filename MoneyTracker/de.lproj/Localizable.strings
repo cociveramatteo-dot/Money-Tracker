@@ -1154,3 +1154,20 @@
 "store_p2_title" = "Bucktrail vollständig freischalten";
 "store_p2_body" = "Deine kostenlose Testphase endet bald. Einmal zahlen und ohne Unterbrechung weiter nutzen – kein Abo.";
 "bank_notif_home_banner_title_one" = "1 Bankbuchung zu bestätigen";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "Auf Rückseite tippen";
+"siri_backtap_step_create" = "1. Erstelle einen Kurzbefehl mit der Bucktrail-Aktion „Ausgabe hinzufügen“ und speichere ihn.";
+"siri_backtap_step_assign" = "2. Öffne Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen. Wähle unter „Doppeltippen“ den gespeicherten Kurzbefehl.";
+"siri_backtap_create" = "In Kurzbefehle erstellen";
+"siri_backtap_try" = "Jetzt in Bucktrail ausprobieren";
+"bank_notif_guide_ios_intro" = "Bucktrail verarbeitet den über Kurzbefehle übergebenen Text auf deinem iPhone.";
+"bank_notif_guide_trigger" = "Tippe im neuen Kurzbefehl auf „Bearbeiten“ und öffne „Automation → Mitteilung“ und wähle deine Banking-App.";
+"bank_notif_guide_action" = "Füge in Bucktrail „Aus Mitteilung erfassen“ hinzu. Wähle für Text die Nachricht der Mitteilung und gib bei App den Banknamen ein. Speichere und erlaube die automatische Ausführung, wenn du gefragt wirst.";
+"bank_notif_guide_legacy" = "Verwende für Apple Pay den Wallet-Auslöser mit „Wallet-Zahlung erfassen“ von Bucktrail. Verwende für Bank-SMS den Auslöser „Nachricht“ mit „Aus Mitteilung erfassen“. Der Mitteilungsauslöser erfordert iOS 27.";
+"bank_notif_guide_verify" = "Öffne bei der ersten Mitteilung den Entwurf auf der Startseite. Wähle das Konto und aktiviere die Option, es für künftige Mitteilungen zu merken, bevor du bestätigst.";
+"bank_notif_guide_other_triggers" = "Verwende für Apple Pay die Wallet-Automation und für Bank-SMS die Nachrichten-Automation.";
+"bank_notif_intent_text" = "Text";
+"bank_notif_intent_text_help" = "Verwende die Nachricht der Mitteilung.";
+"bank_notif_intent_app" = "App";
+"bank_notif_intent_app_help" = "Name der Banking-App (optional).";

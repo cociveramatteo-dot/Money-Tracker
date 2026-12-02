@@ -1063,7 +1063,7 @@
     <string name="account_bank_notif_subtitle">根据银行 App 通知自动创建待确认草稿</string>
     <string name="account_bank_notif_step1">在银行 App 中开启消费通知（刷卡支付、转账、扣款）。</string>
     <string name="attiva">启用</string>
-    <string name="account_bank_notif_step2_android">允许 Bucktrail 访问本机通知，草稿将显示在首页等待确认。</string>
+    <string name="account_bank_notif_step2_android">授予访问权限并选择银行 App。在第一笔草稿中选择账户，并设为记住此账户以便处理后续通知。</string>
     <string name="account_group_savings">储蓄</string>
     <string name="account_group_investments">投资</string>
     <string name="account_order_title">排序账户</string>

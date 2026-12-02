@@ -1156,3 +1156,20 @@
 "store_p2_title" = "Débloquez Bucktrail complet";
 "store_p2_body" = "Votre essai gratuit se termine bientôt. Payez une seule fois pour continuer sans interruption, sans abonnement.";
 "bank_notif_home_banner_title_one" = "1 opération bancaire à confirmer";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "Toucher le dos de l’appareil";
+"siri_backtap_step_create" = "1. Crée et enregistre un raccourci avec l’action « Ajouter une dépense » de Bucktrail.";
+"siri_backtap_step_assign" = "2. Dans Réglages → Accessibilité → Toucher → Toucher le dos de l’appareil, ouvre « Toucher 2 fois » et choisis le raccourci enregistré.";
+"siri_backtap_create" = "Créer dans Raccourcis";
+"siri_backtap_try" = "Essayer dans Bucktrail";
+"bank_notif_guide_ios_intro" = "Bucktrail traite sur ton iPhone le texte que tu lui transmets via Raccourcis.";
+"bank_notif_guide_trigger" = "Dans le nouveau raccourci, touche Modifier puis ouvre Automatisation → Notification et choisis ton app bancaire.";
+"bank_notif_guide_action" = "Ajoute « Enregistrer depuis une notification » de Bucktrail. Dans Texte, choisis le message de la notification. Dans App, indique le nom de ta banque. Enregistre et autorise l’exécution automatique si demandé.";
+"bank_notif_guide_legacy" = "Pour Apple Pay, utilise le déclencheur Cartes et l’action « Enregistrer un paiement Wallet » de Bucktrail. Pour les SMS bancaires, utilise Message avec « Enregistrer depuis une notification ». Le déclencheur Notification nécessite iOS 27.";
+"bank_notif_guide_verify" = "À la première notification, ouvre le brouillon dans Accueil, choisis le compte et active l’option pour le mémoriser lors des prochaines notifications avant de confirmer.";
+"bank_notif_guide_other_triggers" = "Pour Apple Pay, utilise l’automatisation Cartes. Pour les SMS bancaires, utilise l’automatisation Message.";
+"bank_notif_intent_text" = "Texte";
+"bank_notif_intent_text_help" = "Utilise le message de la notification.";
+"bank_notif_intent_app" = "App";
+"bank_notif_intent_app_help" = "Nom de l’app bancaire (facultatif).";

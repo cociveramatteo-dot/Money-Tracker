@@ -1155,3 +1155,20 @@
 "store_p2_title" = "Unlock full Bucktrail";
 "store_p2_body" = "Your free trial is ending soon. Pay once to keep using Bucktrail without interruption — no subscription.";
 "bank_notif_home_banner_title_one" = "1 bank transaction to confirm";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "Back Tap";
+"siri_backtap_step_create" = "1. Create a shortcut with Bucktrail’s “Add expense” action and save it.";
+"siri_backtap_step_assign" = "2. Go to Settings → Accessibility → Touch → Back Tap. Open Double Tap and choose the saved shortcut.";
+"siri_backtap_create" = "Create in Shortcuts";
+"siri_backtap_try" = "Try now in Bucktrail";
+"bank_notif_guide_ios_intro" = "Bucktrail processes the text you send via Shortcuts on your iPhone.";
+"bank_notif_guide_trigger" = "In the new shortcut, tap Edit, then open Automation → Notification and choose your banking app.";
+"bank_notif_guide_action" = "Add Bucktrail’s “Log from notification” action. Set Text to the notification’s message and enter your bank’s name in App. Save and allow automatic execution if asked.";
+"bank_notif_guide_legacy" = "For Apple Pay use the Wallet trigger and Bucktrail’s “Log Wallet payment” action. For bank texts use the Message trigger with “Log from notification”. The Notification trigger requires iOS 27.";
+"bank_notif_guide_verify" = "When the first notification arrives, open the draft in Home, choose the account and turn on “Remember this account for future notifications” before confirming.";
+"bank_notif_guide_other_triggers" = "For Apple Pay, use the Wallet automation. For bank texts, use the Message automation.";
+"bank_notif_intent_text" = "Text";
+"bank_notif_intent_text_help" = "Use the notification’s message.";
+"bank_notif_intent_app" = "App";
+"bank_notif_intent_app_help" = "Banking app name (optional).";

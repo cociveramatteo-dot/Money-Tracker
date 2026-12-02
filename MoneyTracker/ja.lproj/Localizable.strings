@@ -1154,3 +1154,20 @@
 "store_p2_title" = "Bucktrail フル版をアンロック";
 "store_p2_body" = "無料トライアルがまもなく終了します。買い切りで引き続きそのまま利用でき、サブスクリプションはありません。";
 "bank_notif_home_banner_title_one" = "確認待ちの銀行通知が 1 件あります";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "背面タップ";
+"siri_backtap_step_create" = "1. Bucktrailの「支出を追加」アクションでショートカットを作成して保存します。";
+"siri_backtap_step_assign" = "2. 設定 → アクセシビリティ → タッチ → 背面タップ → ダブルタップで、保存したショートカットを選びます。";
+"siri_backtap_create" = "ショートカットで作成";
+"siri_backtap_try" = "Bucktrailで今すぐ試す";
+"bank_notif_guide_ios_intro" = "Bucktrailはショートカットから渡されたテキストをiPhone上で処理します。";
+"bank_notif_guide_trigger" = "新規ショートカットで「編集」をタップし、「オートメーション → 通知」を開き、銀行アプリを選びます。";
+"bank_notif_guide_action" = "Bucktrailの「通知から記録」を追加します。「テキスト」に通知メッセージを指定し、「アプリ」に銀行名を入力します。保存し、求められたら自動実行を許可します。";
+"bank_notif_guide_legacy" = "Apple PayはWalletのトリガーとBucktrailの「Walletの支払いを記録」を使います。銀行のSMSにはメッセージのトリガーと「通知から記録」を使います。通知トリガーにはiOS 27が必要です。";
+"bank_notif_guide_verify" = "最初の通知が届いたらホームの下書きを開いて口座を選び、今後の通知でこの口座を記憶する設定をオンにしてから確定します。";
+"bank_notif_guide_other_triggers" = "Apple PayにはWalletのオートメーションを、銀行のSMSにはメッセージのオートメーションを使います。";
+"bank_notif_intent_text" = "テキスト";
+"bank_notif_intent_text_help" = "通知メッセージを指定します。";
+"bank_notif_intent_app" = "アプリ";
+"bank_notif_intent_app_help" = "銀行アプリの名前（任意）。";

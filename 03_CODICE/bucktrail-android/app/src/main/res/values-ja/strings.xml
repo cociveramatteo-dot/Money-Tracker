@@ -1063,7 +1063,7 @@
     <string name="account_bank_notif_subtitle">銀行アプリの通知から自動で下書きを作成します</string>
     <string name="account_bank_notif_step1">銀行アプリで支出通知（カード決済・振込・引き落とし）をオンにしてください。</string>
     <string name="attiva">有効にする</string>
-    <string name="account_bank_notif_step2_android">Bucktrailに端末内の通知アクセスを許可すると、ホームに確認待ちの下書きが表示されます。</string>
+    <string name="account_bank_notif_step2_android">アクセスを許可して銀行アプリを選びます。最初の下書きで口座を選択し、今後の通知のために記憶します。</string>
     <string name="account_group_savings">貯蓄</string>
     <string name="account_group_investments">投資</string>
     <string name="account_order_title">口座を並び替え</string>

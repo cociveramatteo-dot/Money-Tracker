@@ -1157,3 +1157,20 @@
 "store_p2_title" = "解锁完整版 Bucktrail";
 "store_p2_body" = "你的免费试用即将结束。一次性买断即可无缝继续使用，无需订阅。";
 "bank_notif_home_banner_title_one" = "有 1 条银行通知待确认";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "轻点背面";
+"siri_backtap_step_create" = "1. 使用 Bucktrail 的“添加支出”操作创建并保存快捷指令。";
+"siri_backtap_step_assign" = "2. 打开“设置 → 辅助功能 → 触控 → 轻点背面”，在“轻点两下”中选择已保存的快捷指令。";
+"siri_backtap_create" = "在快捷指令中创建";
+"siri_backtap_try" = "立即在 Bucktrail 中试用";
+"bank_notif_guide_ios_intro" = "Bucktrail 会在你的 iPhone 上处理通过快捷指令传入的文本。";
+"bank_notif_guide_trigger" = "在新快捷指令中轻点“编辑”，再打开“自动化 → 通知”，然后选择你的银行 App。";
+"bank_notif_guide_action" = "添加 Bucktrail 的“从通知记录”操作。将“文本”设为通知消息，在“App”中输入银行名称。保存，并在提示时允许自动运行。";
+"bank_notif_guide_legacy" = "对于 Apple Pay，使用钱包触发条件和 Bucktrail 的“记录钱包付款”操作。银行短信使用“信息”触发条件和“从通知记录”。“通知”触发条件需要 iOS 27。";
+"bank_notif_guide_verify" = "收到第一条通知后，打开首页的草稿并选择账户，打开记住此账户以供后续通知使用的选项，然后确认。";
+"bank_notif_guide_other_triggers" = "Apple Pay 请使用钱包自动化，银行短信请使用信息自动化。";
+"bank_notif_intent_text" = "文本";
+"bank_notif_intent_text_help" = "使用通知消息。";
+"bank_notif_intent_app" = "App";
+"bank_notif_intent_app_help" = "银行 App 的名称（可选）。";

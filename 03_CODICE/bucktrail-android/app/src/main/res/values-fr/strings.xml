@@ -1091,7 +1091,7 @@
     <string name="account_bank_notif_subtitle">Crée des brouillons automatiques depuis les notifications de votre banque</string>
     <string name="account_bank_notif_step1">Activez les notifications de dépenses dans l\'app de votre banque (paiements par carte, virements, prélèvements).</string>
     <string name="attiva">Activer</string>
-    <string name="account_bank_notif_step2_android">Autorisez l\'accès local de Bucktrail aux notifications : les brouillons apparaîtront sur l\'accueil prêts à confirmer.</string>
+    <string name="account_bank_notif_step2_android">Autorise l’accès et choisis ton app bancaire. Dans le premier brouillon, sélectionne le compte et choisis de le mémoriser pour les prochaines notifications.</string>
     <string name="account_group_savings">Épargne</string>
     <string name="account_group_investments">Placements</string>
     <string name="account_order_title">Trier les comptes</string>

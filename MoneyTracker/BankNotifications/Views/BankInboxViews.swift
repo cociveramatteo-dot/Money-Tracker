@@ -609,45 +609,59 @@ struct BankSetupGuideSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.m) {
-                    Text(L("bank_notif_guide_intro", "Bucktrail legge solo il testo che gli invii tramite l'app Comandi di Apple, 100% sul tuo iPhone. Nessun testo bancario viene mai inviato online."))
+                    Text("bank_notif_guide_ios_intro")
                         .font(DS.Typo.secondary)
                         .foregroundStyle(DS.smoke)
 
-                    guideStep("1", L("bank_notif_step_1", "Attiva le notifiche di pagamento nell'app della tua banca (soglia minima 0 € o 1 €)."))
-                    guideStep("2", L("bank_notif_step_2", "Apri l'app Comandi → scheda Automazione → tocca «+»."))
-                    guideStep("3", L("bank_notif_step_3", "Scegli «Notifica» (o «Wallet» per Apple Pay), seleziona l'app della tua banca."))
-                    guideStep("4", L("bank_notif_step_4", "Seleziona «Esegui subito» e disattiva «Avvisa quando viene eseguita»."))
-                    guideStep("5", L("bank_notif_step_5", "Aggiungi l'azione Bucktrail «Registra da notifica» e inserisci la variabile «Notifica» nel campo Testo."))
-                    guideStep("6", L("bank_notif_step_6", "Fai una prova: la spesa apparirà come bozza da confermare in Home."))
+                    guideStep("1", "account_bank_notif_step1")
+                    if #available(iOS 27, *) {
+                        guideStep("2", "bank_notif_guide_trigger")
+                        guideStep("3", "bank_notif_guide_action")
+                        guideStep("4", "bank_notif_guide_verify")
+                        Text("bank_notif_guide_other_triggers")
+                            .font(DS.Typo.secondary)
+                            .foregroundStyle(DS.smoke)
+                    } else {
+                        guideStep("2", "bank_notif_guide_legacy")
+                        guideStep("3", "bank_notif_guide_verify")
+                    }
 
                     Button {
-                        if let url = URL(string: "shortcuts://") {
-                            UIApplication.shared.open(url)
+                        Task {
+                            await BankInboxViewModel.shared.setEnabled(true)
+                            let destination: String
+                            if #available(iOS 27, *) {
+                                destination = "shortcuts://create-shortcut"
+                            } else {
+                                destination = "shortcuts://"
+                            }
+                            if let url = URL(string: destination) { _ = await UIApplication.shared.open(url) }
                         }
                     } label: {
-                        Text(L("bank_notif_open_shortcuts", "Apri Comandi"))
+                        Text("bank_notif_open_shortcuts")
                             .font(DS.Typo.rowName.weight(.semibold))
                             .foregroundStyle(DS.onAccent)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(DS.accent, in: Capsule())
                     }
+                    .accessibilityIdentifier("btn_bankGuideOpenShortcuts")
                     .buttonStyle(.plain)
                     .padding(.top, DS.Space.s)
                 }
                 .padding(DS.Layout.margin)
             }
             .background(DS.paper)
-            .navigationTitle(L("bank_notif_guide_title", "Collega le notifiche"))
+            .navigationTitle("bank_notif_guide_title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(NSLocalizedString("Chiudi", comment: "")) { dismiss() }
+                    Button("Chiudi") { dismiss() }
                 }
             }
         }
     }
 
-    private func guideStep(_ num: String, _ text: String) -> some View {
+    private func guideStep(_ num: String, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: DS.Space.m) {
             Text(num)
                 .font(DS.Typo.caption.weight(.bold))
@@ -664,9 +678,6 @@ struct BankSetupGuideSheet: View {
         .background(DS.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private func L(_ key: String, _ fallback: String) -> String {
-        Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
-    }
 }
 
 /// Sezione «Movimenti dalla banca (Beta)» in `SettingsView` + lista S-83n «Nomi memorizzati».

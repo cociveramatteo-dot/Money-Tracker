@@ -38,7 +38,8 @@ struct SettingsView: View {
     @State private var jsonExportData: JSONExportFile? = nil
     @State private var isGeneratingJSON: Bool = false
     @State private var jsonExportError: String? = nil
-    @State private var showBankSetupFromSiri: Bool = false
+    @State private var showBankSetupFromSiri = false
+    @State private var showBackTapSetup = false
 
     @AppStorage("currencyCode")          private var savedCurrency:       String = "EUR"
     @AppStorage("notificationsEnabled")  private var notificationsEnabled: Bool = true
@@ -578,14 +579,12 @@ struct SettingsView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(DS.divider, lineWidth: 1))
 
                         Button {
-                            if let url = URL(string: "shortcuts://") {
-                                UIApplication.shared.open(url)
-                            }
+                            showBackTapSetup = true
                         } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: "apps.iphone")
                                     .scaledFont(size: 15)
-                                Text(NSLocalizedString("siri_open_shortcuts_cta", value: "Apri Comandi rapidi", comment: "Open Shortcuts CTA"))
+                                Text("siri_backtap_title")
                                     .scaledFont(size: 15, weight: .medium)
                                 Spacer()
                                 Text(NSLocalizedString("Attiva", comment: "Activate button"))
@@ -628,25 +627,14 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("btn_siriBankAutomation")
 
-                        // Tip callout
-                        HStack(alignment: .top, spacing: DS.Space.s) {
-                            Image(systemName: "lightbulb.fill")
-                                .scaledFont(size: 12)
-                                .foregroundStyle(DS.ink.opacity(0.5))
-                                .padding(.top, 1)
-                            Text(NSLocalizedString("siri_backtap_tip", value: "Per il Tocco sul retro o il Tasto Azione: Impostazioni iOS → Accessibilità → Tocco → Tocco sul retro e scegli direttamente «Aggiungi spesa» di Bucktrail.", comment: "Back tap tip"))
-                                .scaledFont(size: 12)
-                                .foregroundStyle(DS.smoke)
-                                .lineSpacing(2)
-                        }
-                        .padding(DS.Space.m)
-                        .background(DS.fog.opacity(0.5))
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("settings_siriSection")
                     .sheet(isPresented: $showBankSetupFromSiri) {
                         BankSetupGuideSheet()
+                    }
+                    .sheet(isPresented: $showBackTapSetup) {
+                        BackTapSetupSheet()
                     }
 
                     ThinDivider()

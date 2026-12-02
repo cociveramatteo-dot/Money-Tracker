@@ -1080,7 +1080,7 @@
     <string name="account_bank_notif_subtitle">Erstellt automatische Entwürfe aus Mitteilungen deiner Banking-App</string>
     <string name="account_bank_notif_step1">Aktiviere Ausgaben-Mitteilungen in deiner Banking-App (Kartenzahlungen, Überweisungen, Abbuchungen).</string>
     <string name="attiva">Aktivieren</string>
-    <string name="account_bank_notif_step2_android">Erlaube Bucktrail den lokalen Benachrichtigungszugriff: Entwürfe erscheinen auf der Startseite zur Bestätigung.</string>
+    <string name="account_bank_notif_step2_android">Erlaube den Zugriff und wähle die Banking-App. Wähle im ersten Entwurf das Konto und speichere es für künftige Mitteilungen.</string>
     <string name="account_group_savings">Ersparnisse</string>
     <string name="account_group_investments">Anlagen</string>
     <string name="account_order_title">Konten sortieren</string>

@@ -1154,3 +1154,20 @@
 "store_p2_title" = "Desbloquea Bucktrail completo";
 "store_p2_body" = "Tu prueba gratuita termina pronto. Paga una sola vez para seguir sin interrupciones, sin suscripción.";
 "bank_notif_home_banner_title_one" = "1 movimiento bancario por confirmar";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "Tocar atrás";
+"siri_backtap_step_create" = "1. Crea y guarda un atajo con la acción «Añadir gasto» de Bucktrail.";
+"siri_backtap_step_assign" = "2. Ve a Ajustes → Accesibilidad → Tocar → Tocar atrás. En «Tocar dos veces», selecciona el atajo guardado.";
+"siri_backtap_create" = "Crear en Atajos";
+"siri_backtap_try" = "Probar ahora en Bucktrail";
+"bank_notif_guide_ios_intro" = "Bucktrail procesa en tu iPhone el texto que le envías mediante Atajos.";
+"bank_notif_guide_trigger" = "En el nuevo atajo, toca Editar y abre Automatización → Notificación y elige la app de tu banco.";
+"bank_notif_guide_action" = "Añade «Registrar desde notificación» de Bucktrail. Usa el mensaje de la notificación en Texto y escribe el nombre del banco en App. Guarda y permite la ejecución automática si se solicita.";
+"bank_notif_guide_legacy" = "Para Apple Pay usa el activador Cartera y «Registrar pago de Wallet» de Bucktrail. Para SMS bancarios, usa Mensaje con «Registrar desde notificación». El activador Notificación requiere iOS 27.";
+"bank_notif_guide_verify" = "Cuando llegue la primera notificación, abre el borrador en Inicio, elige la cuenta y activa la opción de recordarla para futuras notificaciones antes de confirmar.";
+"bank_notif_guide_other_triggers" = "Para Apple Pay usa la automatización Cartera. Para SMS bancarios usa la automatización Mensaje.";
+"bank_notif_intent_text" = "Texto";
+"bank_notif_intent_text_help" = "Usa el mensaje de la notificación.";
+"bank_notif_intent_app" = "App";
+"bank_notif_intent_app_help" = "Nombre de la app bancaria (opcional).";

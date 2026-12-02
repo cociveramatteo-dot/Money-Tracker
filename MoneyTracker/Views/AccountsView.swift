@@ -603,7 +603,6 @@ struct AddAccountView: View {
                                             .fixedSize(horizontal: false, vertical: true)
                                     }
                                     Button {
-                                        Task { await BankInboxViewModel.shared.setEnabled(true) }
                                         showBankSetupGuide = true
                                     } label: {
                                         HStack(spacing: 6) {

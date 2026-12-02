@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bucktrail.android.BuildConfig
 import com.bucktrail.android.R
@@ -576,7 +577,11 @@ fun BankAndroidSetupModal(
     val scope = rememberCoroutineScope()
     val snap by store.state.collectAsStateWithLifecycle()
     val observed by BankListenerRuntime.observedPackages.collectAsStateWithLifecycle()
-    val hasAccess = BankListenerRuntime.isNotificationAccessGranted(context)
+    var hasAccess by remember { mutableStateOf(BankListenerRuntime.isNotificationAccessGranted(context)) }
+    LifecycleResumeEffect(context) {
+        hasAccess = BankListenerRuntime.isNotificationAccessGranted(context)
+        onPauseOrDispose {}
+    }
     val selected = snap.allowedPackages.toSet()
 
     ModalBottomSheet(
@@ -595,14 +600,13 @@ fun BankAndroidSetupModal(
             Text(stringResource(R.string.bank_notif_android_disclosure_title), style = Typo.sectionTitle, color = c.ink)
             Text(stringResource(R.string.bank_notif_android_disclosure_body), style = Typo.secondary, color = c.smoke)
 
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
                     .background(c.surface)
                     .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = stringResource(if (hasAccess) R.string.bank_notif_access_granted else R.string.bank_notif_access_missing),

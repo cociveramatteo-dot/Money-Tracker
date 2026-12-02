@@ -68,10 +68,10 @@ class AccountSaveRequest(
 fun AddAccountForm(
     existing: AccountEntity?, currentBalance: BigDecimal, hasTransactions: Boolean, thresholdRaw: String?, categories: List<CategoryEntity>,
     currency: String, onSave: suspend (AccountSaveRequest) -> Boolean, onClose: () -> Unit,
+    onOpenBankSetup: () -> Unit,
     initialBankNotifLinked: Boolean = false,
 ) {
     val c = Bt.colors
-    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val adjustmentName = stringResource(R.string.rettifica_saldo)
     val initialThreshold = AccountEditing.threshold(thresholdRaw)?.let { Amounts.editableString(it) }.orEmpty()
@@ -167,11 +167,7 @@ fun AddAccountForm(
                     PrimaryButton(
                         text = stringResource(R.string.attiva),
                         modifier = Modifier.testTag("btn_accountBankNotifActivate"),
-                        onClick = {
-                            val intent = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                            runCatching { context.startActivity(intent) }
-                        },
+                        onClick = onOpenBankSetup,
                     )
                 }
             }

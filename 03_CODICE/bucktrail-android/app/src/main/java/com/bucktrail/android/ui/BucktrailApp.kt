@@ -484,7 +484,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     when (val e = editor) {
         null -> Unit
         "account:new" -> AddAccountForm(null, java.math.BigDecimal.ZERO, false, null, ledger.categories, data.prefs.currencyCode,
-            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankNotifLinked) }, onClose = noopClose)
+            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankNotifLinked) }, onClose = noopClose,
+            onOpenBankSetup = { bankSetupOpen = true })
         "budget:new" -> AddBudgetForm(
             java.time.YearMonth.from(today).plusMonths(planMonth.toLong()), ledger.categories, ledger.accounts, data.prefs.currencyCode,
             onSave = { vm.saveBudget(it) }, onClose = noopClose,
@@ -506,6 +507,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                         account, Balance.current(account.toData(), txs), ledger.transactions.any { it.accountId == account.id },
                         data.prefs.balanceThresholds[account.id], ledger.categories, data.prefs.currencyCode,
                         onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankNotifLinked) }, onClose = noopClose,
+                        onOpenBankSetup = { bankSetupOpen = true },
                         initialBankNotifLinked = account.id in data.prefs.accountBankNotifIds,
                     )
                 }
