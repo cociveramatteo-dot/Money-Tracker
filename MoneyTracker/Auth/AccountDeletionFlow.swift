@@ -83,6 +83,7 @@ final class AccountDeletionFlow {
         userID: String?,
         hasAppleIdentity: Bool,
         accessToken: String?,
+        accessTokenProvider: (() async -> String?)? = nil,
         forceDeleteWithoutRevoke: Bool = false,
         performDelete: () async throws -> Void
     ) async throws -> AccountDeletionOutcome {
@@ -90,8 +91,11 @@ final class AccountDeletionFlow {
             do {
                 let pair = try nonceGenerator()
                 let reauth = try await appleCoordinator.signIn(hashedNonce: pair.hashed, includeEmailScope: false)
+                // Il token si legge DOPO il foglio Apple (può durare a lungo): se serve la sessione si rinnova.
+                let freshToken: String?
+                if let accessTokenProvider { freshToken = await accessTokenProvider() } else { freshToken = accessToken }
                 guard let code = reauth.authorizationCode, !code.isEmpty,
-                      let token = accessToken, !token.isEmpty else {
+                      let token = freshToken, !token.isEmpty else {
                     return .revocationFailedNeedsChoice
                 }
                 try await revocationClient.revoke(authorizationCode: code, accessToken: token)

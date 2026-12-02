@@ -67,5 +67,6 @@ final class SocialSignInService {
             rawNonce: pair.raw
         )
         lastMethodStore.set(.google)
+        appleUserStore.clear()
     }
 }

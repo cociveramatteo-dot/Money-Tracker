@@ -519,9 +519,11 @@ private struct RootView: View {
     private func checkAppleCredentialStateIfNeeded() async {
         guard auth.isLoggedIn, !demoModeEnabled, !MoneyTrackerApp.isUITesting else { return }
         let storedID = AppleNativeUserStore().get()
-        guard AppleCredentialStatePolicy.shouldCheck(storedAppleUserID: storedID), let storedID else { return }
+        let hasApple = auth.hasAppleIdentity
+        guard AppleCredentialStatePolicy.shouldCheck(storedAppleUserID: storedID, currentUserHasAppleIdentity: hasApple),
+              let storedID else { return }
         let state = await AppleSignInCoordinator.shared.checkCredentialState(userID: storedID)
-        if AppleCredentialStatePolicy.decide(storedAppleUserID: storedID, state: state) == .signOut {
+        if AppleCredentialStatePolicy.decide(storedAppleUserID: storedID, state: state, currentUserHasAppleIdentity: hasApple) == .signOut {
             await SyncService.shared.signOutAndClear(context: realContainer.mainContext, pushPending: true)
         }
     }

@@ -101,6 +101,7 @@ final class SupabaseManager: ObservableObject {
         let response = try await client.auth.signUp(email: email, password: password)
         if response.session != nil {
             LastLoginMethodStore().set(.email)
+            AppleNativeUserStore().clear()
         }
     }
 
@@ -108,6 +109,7 @@ final class SupabaseManager: ObservableObject {
     func signIn(email: String, password: String) async throws {
         try await client.auth.signIn(email: email, password: password)
         LastLoginMethodStore().set(.email)
+        AppleNativeUserStore().clear()
     }
 
     /// Login nativo con Sign in with Apple tramite ID token + raw nonce (S-89b, §4.2).
@@ -132,12 +134,22 @@ final class SupabaseManager: ObservableObject {
                 nonce: rawNonce
             )
         )
+        // Entrando con Google l'identità Apple nativa precedente non appartiene più all'utente corrente.
+        AppleNativeUserStore().clear()
     }
 
     /// Logout — invalida la sessione locale e sul server.
     func signOut(expectedUser: UUID? = nil) async throws {
         if let expectedUser, client.auth.currentSession?.user.id != expectedUser { return }
         try await client.auth.signOut()
+        // L'identità Apple nativa vale solo per la sessione appena chiusa.
+        AppleNativeUserStore().clear()
+    }
+
+    /// Access token aggiornato: rinnova la sessione se scaduta (usato dopo i fogli di sistema, che durano a lungo).
+    func freshAccessToken() async -> String? {
+        if let session = try? await client.auth.session { return session.accessToken }
+        return currentAccessToken
     }
 
     /// Invia email di reset password.

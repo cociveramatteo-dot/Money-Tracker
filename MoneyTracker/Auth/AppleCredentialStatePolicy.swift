@@ -34,16 +34,20 @@ nonisolated enum AppleCredentialAction: Sendable, Equatable {
 }
 
 nonisolated enum AppleCredentialStatePolicy {
-    static func shouldCheck(storedAppleUserID: String?) -> Bool {
+    /// `currentUserHasAppleIdentity`: l'identità Apple memorizzata deve appartenere all'utente corrente;
+    /// altrimenti (es. residuo di un altro login) non si controlla e non si fa mai logout.
+    static func shouldCheck(storedAppleUserID: String?, currentUserHasAppleIdentity: Bool = true) -> Bool {
+        guard currentUserHasAppleIdentity else { return false }
         guard let id = storedAppleUserID else { return false }
         return !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     static func decide(
         storedAppleUserID: String?,
-        state: AppleCredentialCheckState?
+        state: AppleCredentialCheckState?,
+        currentUserHasAppleIdentity: Bool = true
     ) -> AppleCredentialAction {
-        guard shouldCheck(storedAppleUserID: storedAppleUserID) else {
+        guard shouldCheck(storedAppleUserID: storedAppleUserID, currentUserHasAppleIdentity: currentUserHasAppleIdentity) else {
             return .skipCheck
         }
         guard let state else { return .ignore }

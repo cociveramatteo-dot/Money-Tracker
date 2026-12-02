@@ -148,4 +148,34 @@ struct AccountDeletionFlowTests {
         #expect(!AccountProviderFormatter.isAppleOnly(providers: []))
         #expect(AccountProviderFormatter.label(for: ["apple", "google"]) == "Apple · Google")
     }
+
+    @Test("Access token is read AFTER the Apple sheet via the provider (fresh session)")
+    func tokenReadAfterAppleSheet() async throws {
+        let suite = "AccountDeletionFlowTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let revoker = RecordingTokenRevoker()
+        let flow = AccountDeletionFlow(
+            appleCoordinator: FakeAppleCoordinator(),
+            revocationClient: revoker,
+            lastMethodStore: LastLoginMethodStore(defaults: defaults),
+            appleUserStore: AppleNativeUserStore(defaults: defaults),
+            relayHintStore: RelayHintStore(defaults: defaults)
+        )
+        let outcome = try await flow.execute(
+            userID: "user-1",
+            hasAppleIdentity: true,
+            accessToken: "jwt-stale",
+            accessTokenProvider: { "jwt-fresh" },
+            forceDeleteWithoutRevoke: false
+        ) {}
+        #expect(outcome == .completed)
+        #expect(revoker.tokens == ["jwt-fresh"])
+    }
+
+    private final class RecordingTokenRevoker: AppleRevocationClient, @unchecked Sendable {
+        var tokens: [String] = []
+        func revoke(authorizationCode: String, accessToken: String) async throws { tokens.append(accessToken) }
+    }
 }

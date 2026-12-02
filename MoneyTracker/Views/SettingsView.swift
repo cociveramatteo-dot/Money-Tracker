@@ -924,6 +924,7 @@ struct SettingsView: View {
                     userID: auth.userID?.uuidString,
                     hasAppleIdentity: auth.hasAppleIdentity,
                     accessToken: auth.currentAccessToken,
+                    accessTokenProvider: { await auth.freshAccessToken() },
                     forceDeleteWithoutRevoke: forceWithoutRevoke
                 ) {
                     try await SyncService.shared.deleteAccount(context: accountContext ?? context)
