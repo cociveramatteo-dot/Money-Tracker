@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import MoneyTracker
 
 @Suite("Core iOS Localization Completeness (6 non-IT languages)")
 struct CoreLocalizationAuditTests {
@@ -21,6 +22,17 @@ struct CoreLocalizationAuditTests {
         "%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?",
         "Sei sicuro di voler eliminare questa categoria?",
         "Impossibile eliminare l'account: %@",
+        "Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo",
+        "Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore.",
+        "Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON.",
+        "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura",
+        "Nessun metodo di sblocco configurato su questo dispositivo",
+    ]
+    private static let removedKeys = [
+        "Report mensile PDF",
+        "Promemoria il 1° di ogni mese per generare il report PDF",
+        "Il tuo report mensile è pronto",
+        "Apri Bucktrail per generare e condividere il PDF del mese scorso.",
     ]
 
     @Test("All 16 previously missing core NSLocalizedString keys exist across all 6 non-IT languages")
@@ -39,6 +51,9 @@ struct CoreLocalizationAuditTests {
                 let value = dict[key]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 #expect(!value.isEmpty, "Missing or empty key '\(key)' in \(lang).lproj")
             }
+            for removed in Self.removedKeys {
+                #expect(dict[removed] == nil, "Removed monthly report key '\(removed)' still present in \(lang).lproj")
+            }
         }
         // All 6 non-IT locales stay in 1:1 key parity with en.lproj
         let enKeys = try #require(keySets["en"])
@@ -46,5 +61,16 @@ struct CoreLocalizationAuditTests {
             let missing = enKeys.subtracting(keySets[lang] ?? [])
             #expect(missing.isEmpty, "Keys missing in \(lang).lproj compared to en.lproj: \(missing.sorted().prefix(5))")
         }
+    }
+
+    @Test("R-04 legacy monthlyReportEnabled preference is safely cleared on startup")
+    @MainActor
+    func legacyMonthlyReportCleanup() {
+        let suiteName = "test.r04.cleanup.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(true, forKey: "monthlyReportEnabled")
+        SystemNotificationManager.cleanupLegacyMonthlyReportIfNeeded(defaults: defaults, cancelPending: false)
+        #expect(defaults.object(forKey: "monthlyReportEnabled") == nil)
     }
 }

@@ -39,7 +39,6 @@ struct SettingsView: View {
 
     @AppStorage("currencyCode")          private var savedCurrency:       String = "EUR"
     @AppStorage("notificationsEnabled")  private var notificationsEnabled: Bool = true
-    @AppStorage("monthlyReportEnabled")  private var monthlyReportEnabled: Bool = false
     @AppStorage("demoModeEnabled")       private var demoModeEnabled:      Bool = false
     @AppStorage("appLockEnabled")        private var appLockEnabled:       Bool = false
     @AppStorage("showFixedExpensesTotal") private var showFixedExpensesTotal: Bool = true
@@ -190,7 +189,7 @@ struct SettingsView: View {
                                 Text("Avvisi automatici")
                                     .scaledFont(size: 15)
                                     .foregroundStyle(DS.ink)
-                                Text("Budget quasi esaurito, fissi in scadenza, obiettivi vicini")
+                                Text("Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo")
                                     .scaledFont(size: 11)
                                     .foregroundStyle(DS.smoke)
                             }
@@ -206,30 +205,9 @@ struct SettingsView: View {
                                         }
                                     } else {
                                         SystemNotificationManager.shared.cancelAll()
-                                        monthlyReportEnabled = false
                                     }
                                 }
                         }
-                        ThinDivider()
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Report mensile PDF")
-                                    .scaledFont(size: 15)
-                                    .foregroundStyle(DS.ink)
-                                Text("Promemoria il 1° di ogni mese per generare il report PDF")
-                                    .scaledFont(size: 11)
-                                    .foregroundStyle(DS.smoke)
-                            }
-                            Spacer()
-                            Toggle("", isOn: $monthlyReportEnabled)
-                                .tint(DS.ink)
-                                .labelsHidden()
-                                .disabled(!notificationsEnabled)
-                                .onChange(of: monthlyReportEnabled) { _, enabled in
-                                    SystemNotificationManager.shared.scheduleMonthlyReportReminder(enabled: enabled)
-                                }
-                        }
-                        .opacity(notificationsEnabled ? 1 : 0.4)
                     }
 
                     ThinDivider()
@@ -241,9 +219,9 @@ struct SettingsView: View {
                                 Text("Blocco con Face ID")
                                     .scaledFont(size: 15)
                                     .foregroundStyle(DS.ink)
-                                Text(biometricAvailable
+                                Text(LocalizedStringKey(biometricAvailable
                                      ? "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura"
-                                     : "Nessun metodo di sblocco configurato su questo dispositivo")
+                                     : "Nessun metodo di sblocco configurato su questo dispositivo"))
                                     .scaledFont(size: 11)
                                     .foregroundStyle(DS.smoke)
                             }
@@ -410,9 +388,8 @@ struct SettingsView: View {
 
                         ThinDivider()
 
-                        // GDPR art. 20 — export completo (conti, movimenti, budget, obiettivi),
-                        // non solo le transazioni: la portabilità copre l'intero profilo dati.
-                        Text("Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON.")
+                        // GDPR art. 20 — export completo (conti, movimenti, ricorrenze, budget, obiettivi, spese divise).
+                        Text("Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON.")
                             .scaledFont(size: 13)
                             .foregroundStyle(DS.smoke)
 
@@ -509,7 +486,7 @@ struct SettingsView: View {
                                 Image(systemName: "info.circle.fill")
                                     .scaledFont(size: 13)
                                     .foregroundStyle(.orange)
-                                Text("L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle.")
+                                Text("Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore.")
                                     .scaledFont(size: 12)
                                     .foregroundStyle(DS.smoke)
                             }

@@ -85,7 +85,7 @@ import java.util.Currency
 
 class SettingsActions(
     val onSetCurrency: (String) -> Unit, val onSetFixedExpenses: (Boolean) -> Unit, val onSetFixedIncome: (Boolean) -> Unit,
-    val onSetNotifications: (Boolean) -> Unit, val onSetMonthlyReport: (Boolean) -> Unit, val onSetAppLock: (Boolean) -> Unit,
+    val onSetNotifications: (Boolean) -> Unit, val onSetAppLock: (Boolean) -> Unit,
     val onSetDemo: (Boolean) -> Unit, val onExportCsv: suspend () -> File?, val onExportJson: suspend () -> File?,
     val onSetSplitsIncludeInForecast: (Boolean) -> Unit,
     val onSetSplitsReminderDays: (Int) -> Unit = {},
@@ -184,13 +184,6 @@ fun SettingsSheet(
                     )
                 }
                 if (permissionDenied) Text(stringResource(R.string.notifiche_permesso_negato), style = Typo.formOptionSub, color = c.danger)
-                ThinDivider(color = c.fog)
-                OptionRow(
-                    stringResource(R.string.report_mensile_pdf), stringResource(R.string.promemoria_il_1_di_ogni_mese_per_generar),
-                    Modifier.graphicsLayer { alpha = if (prefs.notificationsEnabled) 1f else 0.4f },
-                ) {
-                    FormSwitch(prefs.monthlyReportEnabled, actions.onSetMonthlyReport, stringResource(R.string.report_mensile_pdf), Modifier.testTag("toggle_monthlyReport"), enabled = prefs.notificationsEnabled)
-                }
             }
             ThinDivider(color = c.fog)
             // Sicurezza

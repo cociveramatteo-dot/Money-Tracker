@@ -233,7 +233,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     // Permesso notifiche al primo avvio (la preferenza non esiste ancora) e ripianificazione degli avvisi programmati.
     val askNotifications = rememberNotificationPermission { vm.setNotifications(it) }
     LaunchedEffect(data.loaded, data.prefs.notificationsDecided) { if (data.loaded && !data.prefs.notificationsDecided) askNotifications() }
-    LaunchedEffect(data.loaded, today, data.prefs.notificationsEnabled, data.prefs.monthlyReportEnabled, ledger.demo) { vm.refreshNotifications() }
+    LaunchedEffect(data.loaded, today, data.prefs.notificationsEnabled, ledger.demo) { vm.refreshNotifications() }
     LaunchedEffect(
         data.loaded, today, ledger.splits, ledger.splitPayments, ledger.transactions,
         data.prefs.notificationsEnabled, data.prefs.splitsReminderDays, data.prefs.hideBalance, data.prefs.currencyCode, ledger.demo,
@@ -474,7 +474,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     if (historyOpen) BudgetHistorySheet(data, today, zone) { historyOpen = false }
     if (settingsOpen) SettingsSheet(
         data, SettingsActions(
-            vm::setCurrency, vm::setShowFixedExpenses, vm::setShowFixedIncome, vm::setNotifications, vm::setMonthlyReport, vm::setAppLock,
+            vm::setCurrency, vm::setShowFixedExpenses, vm::setShowFixedIncome, vm::setNotifications, vm::setAppLock,
             vm::setDemoMode, { runCatching { vm.exportCsv() }.getOrNull() }, { runCatching { vm.exportJson() }.getOrNull() },
             onSetSplitsIncludeInForecast = vm::setSplitsIncludeInForecast,
             onSetSplitsReminderDays = vm::setSplitsReminderDays,

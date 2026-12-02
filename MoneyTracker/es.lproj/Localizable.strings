@@ -258,15 +258,11 @@
 "Valuta" = "Divisa";
 "Notifiche" = "Notificaciones";
 "Avvisi automatici" = "Alertas automáticas";
-"Budget quasi esaurito, fissi in scadenza, obiettivi vicini" = "Presupuesto casi agotado, fijos por pagar, objetivos cerca";
-"Report mensile PDF" = "Informe PDF mensual";
-"Promemoria il 1° di ogni mese per generare il report PDF" = "Recordatorio el 1 de cada mes para generar el informe PDF";
 "Generazione in corso…" = "Generando…";
 "Modalità Demo" = "Modo Demo";
 "Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "Muestra la app con datos de ejemplo sin exponer tus datos reales. Útil para mostrar Bucktrail a amigos o compañeros.";
 "Attiva modalità demo" = "Activar modo demo";
 "I tuoi dati reali restano intatti e privati" = "Tus datos reales permanecen intactos y privados";
-"L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "La app se reiniciará con datos demo. Para volver a tus datos, simplemente desactiva el interruptor.";
 "Conferma" = "Confirmar";
 "Il simbolo verrà aggiornato ovunque nell'app. Gli importi restano invariati." = "El símbolo se actualizará en toda la app. Los importes permanecen sin cambios.";
 
@@ -526,7 +522,6 @@
 "Bucktrail è bloccato" = "Bucktrail está bloqueado";
 "Nessuna modifica registrata" = "Ningún cambio registrado";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "Cada cambio en tus datos financieros aparecerá aquí.";
-"Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "O exporta todo tu perfil (incluidas cuentas, presupuestos y objetivos) en un único archivo JSON.";
 "Password" = "Contraseña";
 "Password dimenticata?" = "¿Olvidaste la contraseña?";
 "Per confermare, scrivi ELIMINA in maiuscolo." = "Para confirmar, escribe ELIMINA en mayúsculas.";
@@ -884,10 +879,8 @@
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Añadir ingreso de ${amount}: ${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Añadir ${movementType} de ${amount}: ${name} en ${accountName} — ${category}";
 
-/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+/* ── Sblocco biometrico (S-87t) ── */
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Desbloquea Bucktrail para ver tus datos financieros";
-"Il tuo report mensile è pronto" = "Tu informe mensual está listo";
-"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Abre Bucktrail para generar y compartir el PDF del mes pasado.";
 
 /* S-88: spese divise nell'import */
 "Spesa divisa" = "Gasto dividido";
@@ -1063,3 +1056,10 @@
 "bank_notif_maybe_registered" = "Quizá ya lo registraste";
 "bank_notif_is_this" = "Es este";
 "bank_notif_is_other" = "Es otro";
+
+/* ── Impostazioni testi rifiniti (R-04) ── */
+"Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo" = "Presupuesto casi agotado, gastos fijos por confirmar, vencimientos de objetivos y umbrales de saldo";
+"Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore." = "Estás viendo datos de ejemplo. Desactiva el interruptor para volver a tus datos reales.";
+"Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "Exporta todos tus datos (cuentas, movimientos, recurrencias, presupuestos, objetivos y gastos compartidos) en un solo archivo JSON.";
+"Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "Requiere Face ID, Touch ID o el código del dispositivo al abrir";
+"Nessun metodo di sblocco configurato su questo dispositivo" = "No hay ningún método de desbloqueo configurado en este dispositivo";

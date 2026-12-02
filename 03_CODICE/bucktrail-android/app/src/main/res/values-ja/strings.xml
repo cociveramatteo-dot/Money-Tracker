@@ -45,7 +45,7 @@
     <string name="avviso_all80" formatted="false">80%で通知</string>
     <string name="avviso_saldo_basso" formatted="false">残高不足アラート</string>
     <string name="budget" formatted="false">予算</string>
-    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">予算ほぼ消化・固定費期限近・目標接近</string>
+    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">予算の上限間近、未確認の固定費、目標の期限、残高しきい値</string>
     <string name="budget_usato" formatted="false">使用予算</string>
     <string name="cambia_emoji" formatted="false">絵文字を変更</string>
     <string name="cambia_icona" formatted="false">アイコンを変更</string>
@@ -137,7 +137,7 @@
     <string name="investimento" formatted="false">投資</string>
     <string name="irregolare" formatted="false">不定期</string>
     <string name="istruzione" formatted="false">教育</string>
-    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">デモデータでアプリが再起動します。元のデータに戻すにはスイッチをオフにしてください。</string>
+    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">サンプルデータを表示中です。実際のデータに戻るにはスイッチをオフにしてください。</string>
     <string name="l_importo_deve_essere_un_numero_positivo" formatted="false">金額は正の数にしてください（最大10億）</string>
     <string name="la_data_deve_restare_nello_stesso_mese" formatted="false">日付は同じ月内にしてください。</string>
     <string name="la_lingua_dell_app_segue_le_preferenze_d" formatted="false">アプリの言語はシステム設定に従います。</string>
@@ -227,7 +227,6 @@
     <string name="premi_per_aggiungere_la_tua_prima_spesa" formatted="false">+ をタップして最初の支出を追加しましょう。</string>
     <string name="progresso_complessivo" formatted="false">全体の進捗</string>
     <string name="progresso_totale" formatted="false">全体の進捗</string>
-    <string name="promemoria_il_1_di_ogni_mese_per_generar" formatted="false">毎月1日にPDFレポート作成のリマインダー</string>
     <string name="quale_categoria_per_questa_spesa" formatted="false">この支出のカテゴリは何ですか？</string>
     <string name="quale_conto_hai_usato" formatted="false">どのアカウントを使いましたか？</string>
     <string name="quanto_hai_ricevuto" formatted="false">いくら受け取りましたか？</string>
@@ -236,7 +235,6 @@
     <string name="questo_mese" formatted="false">今月</string>
     <string name="questo_trasferimento_e_composto_da_due_m" formatted="false">この振替は2つのリンクされた取引で構成されています。両方が削除されます。</string>
     <string name="regali" formatted="false">ギフト</string>
-    <string name="report_mensile_pdf" formatted="false">月次PDFレポート</string>
     <string name="rettifica_saldo" formatted="false">残高調整</string>
     <string name="ricevi_una_notifica_quando_il_saldo_scen" formatted="false">残高がこのしきい値を下回ったときに通知を受け取る</string>
     <string name="ricevuta" formatted="false">受取済み</string>
@@ -453,7 +451,7 @@
     <string name="elimina_con_n_movimenti">削除（%1$d件の取引）</string>
     <string name="esporta_errore" formatted="false">ファイルを作成できませんでした。もう一度お試しください。</string>
     <string name="esporta_json_condividi" formatted="false">すべてのデータを共有(JSON)</string>
-    <string name="esporta_json_descrizione" formatted="false">または、プロフィール全体(口座・予算・目標を含む)を 1 つの JSON ファイルに書き出せます。</string>
+    <string name="esporta_json_descrizione" formatted="false">すべてのデータ（口座、取引、定期取引、予算、目標、割り勘）を1つのJSONファイルに書き出します。</string>
     <string name="esporta_json_genera" formatted="false">すべてのデータを書き出す(JSON)</string>
     <string name="filtro_attivo_rimuovi" formatted="false">詳細フィルターを解除</string>
     <string name="hidden_amount" formatted="false">金額は非表示です</string>
@@ -473,8 +471,6 @@
     <string name="notif_fixed_title" formatted="false">今月の固定費</string>
     <string name="notif_goal_body">「%s」の期限まであと 7 日です</string>
     <string name="notif_goal_title" formatted="false">目標の期限が近づいています</string>
-    <string name="notif_report_body" formatted="false">Bucktrail を開いて、先月の PDF を作成して共有しましょう。</string>
-    <string name="notif_report_title" formatted="false">月次レポートの準備ができました</string>
     <string name="notifiche_permesso_negato" formatted="false">通知はシステム設定でオフになっています。</string>
     <string name="ok" formatted="false">OK</string>
     <string name="periodo" formatted="false">期間</string>

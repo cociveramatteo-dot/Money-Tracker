@@ -84,6 +84,5 @@ class NotificationRulesTest {
     @Test fun idsMatchIos() {
         assertEquals("budget_x", NotificationRules.budgetId("x")); assertEquals("goal_x", NotificationRules.goalId("x"))
         assertEquals("balance_x", NotificationRules.balanceId("x")); assertEquals("fixed_reminder", NotificationRules.ID_FIXED)
-        assertEquals("monthly_report", NotificationRules.ID_MONTHLY_REPORT)
     }
 }

@@ -106,6 +106,7 @@ struct MoneyTrackerApp: App {
 
             let notifEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") == nil
             if !Self.isRunningUnitTests {
+                SystemNotificationManager.cleanupLegacyMonthlyReportIfNeeded()
                 if notifEnabled { SystemNotificationManager.shared.requestPermission() }
                 SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: ctx)
             }

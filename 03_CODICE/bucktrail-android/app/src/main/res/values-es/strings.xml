@@ -45,7 +45,7 @@
     <string name="avviso_all80" formatted="false">Aviso al 80 %</string>
     <string name="avviso_saldo_basso" formatted="false">Alerta saldo bajo</string>
     <string name="budget" formatted="false">Presupuesto</string>
-    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Presupuesto casi agotado, fijos por pagar, objetivos cerca</string>
+    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Presupuesto casi agotado, gastos fijos por confirmar, vencimientos de objetivos y umbrales de saldo</string>
     <string name="budget_usato" formatted="false">Presupuesto usado</string>
     <string name="cambia_emoji" formatted="false">Cambiar emoji</string>
     <string name="cambia_icona" formatted="false">Cambiar icono</string>
@@ -137,7 +137,7 @@
     <string name="investimento" formatted="false">Inversión</string>
     <string name="irregolare" formatted="false">Irregular</string>
     <string name="istruzione" formatted="false">Educación</string>
-    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">La app se reiniciará con datos demo. Para volver a tus datos, simplemente desactiva el interruptor.</string>
+    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">Estás viendo datos de ejemplo. Desactiva el interruptor para volver a tus datos reales.</string>
     <string name="l_importo_deve_essere_un_numero_positivo" formatted="false">El importe debe ser un número positivo (máx. 1.000 millones)</string>
     <string name="la_data_deve_restare_nello_stesso_mese" formatted="false">La fecha debe estar en el mismo mes.</string>
     <string name="la_lingua_dell_app_segue_le_preferenze_d" formatted="false">El idioma de la app sigue las preferencias del sistema.</string>
@@ -227,7 +227,6 @@
     <string name="premi_per_aggiungere_la_tua_prima_spesa" formatted="false">Pulsa + para añadir tu primer gasto.</string>
     <string name="progresso_complessivo" formatted="false">Progreso total</string>
     <string name="progresso_totale" formatted="false">Progreso total</string>
-    <string name="promemoria_il_1_di_ogni_mese_per_generar" formatted="false">Recordatorio el 1 de cada mes para generar el informe PDF</string>
     <string name="quale_categoria_per_questa_spesa" formatted="false">¿Qué categoría para este gasto?</string>
     <string name="quale_conto_hai_usato" formatted="false">¿Qué cuenta usaste?</string>
     <string name="quanto_hai_ricevuto" formatted="false">¿Cuánto recibiste?</string>
@@ -236,7 +235,6 @@
     <string name="questo_mese" formatted="false">Este mes</string>
     <string name="questo_trasferimento_e_composto_da_due_m" formatted="false">Esta transferencia está compuesta por dos movimientos vinculados. Ambos serán eliminados.</string>
     <string name="regali" formatted="false">Regalos</string>
-    <string name="report_mensile_pdf" formatted="false">Informe PDF mensual</string>
     <string name="rettifica_saldo" formatted="false">Ajuste de saldo</string>
     <string name="ricevi_una_notifica_quando_il_saldo_scen" formatted="false">Recibe una notificación cuando el saldo baje de este umbral</string>
     <string name="ricevuta" formatted="false">Recibido</string>
@@ -453,7 +451,7 @@
     <string name="elimina_con_n_movimenti">Eliminar (%1$d movimientos)</string>
     <string name="esporta_errore" formatted="false">No se pudo crear el archivo. Inténtalo de nuevo.</string>
     <string name="esporta_json_condividi" formatted="false">Compartir todos los datos (JSON)</string>
-    <string name="esporta_json_descrizione" formatted="false">O exporta todo tu perfil (con cuentas, presupuestos y objetivos) en un único archivo JSON.</string>
+    <string name="esporta_json_descrizione" formatted="false">Exporta todos tus datos (cuentas, movimientos, recurrencias, presupuestos, objetivos y gastos compartidos) en un solo archivo JSON.</string>
     <string name="esporta_json_genera" formatted="false">Exportar todos los datos (JSON)</string>
     <string name="filtro_attivo_rimuovi" formatted="false">Quitar filtros avanzados</string>
     <string name="hidden_amount" formatted="false">Importe oculto</string>
@@ -473,8 +471,6 @@
     <string name="notif_fixed_title" formatted="false">Gastos fijos del mes</string>
     <string name="notif_goal_body">«%s» vence en 7 días</string>
     <string name="notif_goal_title" formatted="false">Objetivo por vencer</string>
-    <string name="notif_report_body" formatted="false">Abre Bucktrail para generar y compartir el PDF del mes pasado.</string>
-    <string name="notif_report_title" formatted="false">Tu informe mensual está listo</string>
     <string name="notifiche_permesso_negato" formatted="false">Las notificaciones están desactivadas en los ajustes del sistema.</string>
     <string name="ok" formatted="false">OK</string>
     <string name="periodo" formatted="false">Período</string>

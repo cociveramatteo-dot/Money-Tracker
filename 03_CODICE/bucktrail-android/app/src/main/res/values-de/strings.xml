@@ -45,7 +45,7 @@
     <string name="avviso_all80" formatted="false">Warnung bei 80 %</string>
     <string name="avviso_saldo_basso" formatted="false">Niedrigsaldo-Warnung</string>
     <string name="budget" formatted="false">Budget</string>
-    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Budget fast aufgebraucht, Fixkosten fällig, Ziele nah</string>
+    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Budget fast aufgebraucht, offene Fixkosten, Ziel-Fristen und Saldogrenzen</string>
     <string name="budget_usato" formatted="false">Budget verbraucht</string>
     <string name="cambia_emoji" formatted="false">Emoji ändern</string>
     <string name="cambia_icona" formatted="false">Symbol ändern</string>
@@ -137,7 +137,7 @@
     <string name="investimento" formatted="false">Investition</string>
     <string name="irregolare" formatted="false">Unregelmäßig</string>
     <string name="istruzione" formatted="false">Bildung</string>
-    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">Die App wird mit Demo-Daten neu gestartet. Um zu deinen Daten zurückzukehren, schalte die Option einfach aus.</string>
+    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">Du siehst Beispieldaten. Schalte den Schalter aus, um zu deinen echten Daten zurückzukehren.</string>
     <string name="l_importo_deve_essere_un_numero_positivo" formatted="false">Der Betrag muss eine positive Zahl sein (max. 1 Milliarde)</string>
     <string name="la_data_deve_restare_nello_stesso_mese" formatted="false">Das Datum muss im selben Monat bleiben.</string>
     <string name="la_lingua_dell_app_segue_le_preferenze_d" formatted="false">Die App-Sprache folgt den Systemeinstellungen.</string>
@@ -227,7 +227,6 @@
     <string name="premi_per_aggiungere_la_tua_prima_spesa" formatted="false">Tippe + um deine erste Ausgabe hinzuzufügen.</string>
     <string name="progresso_complessivo" formatted="false">Gesamtfortschritt</string>
     <string name="progresso_totale" formatted="false">Gesamtfortschritt</string>
-    <string name="promemoria_il_1_di_ogni_mese_per_generar" formatted="false">Erinnerung am 1. jeden Monats zur Erstellung des PDF-Berichts</string>
     <string name="quale_categoria_per_questa_spesa" formatted="false">Welche Kategorie für diese Ausgabe?</string>
     <string name="quale_conto_hai_usato" formatted="false">Welches Konto hast du verwendet?</string>
     <string name="quanto_hai_ricevuto" formatted="false">Wie viel hast du erhalten?</string>
@@ -236,7 +235,6 @@
     <string name="questo_mese" formatted="false">Dieser Monat</string>
     <string name="questo_trasferimento_e_composto_da_due_m" formatted="false">Diese Überweisung besteht aus zwei verknüpften Buchungen. Beide werden gelöscht.</string>
     <string name="regali" formatted="false">Geschenke</string>
-    <string name="report_mensile_pdf" formatted="false">Monatlicher PDF-Bericht</string>
     <string name="rettifica_saldo" formatted="false">Saldoberichtigung</string>
     <string name="ricevi_una_notifica_quando_il_saldo_scen" formatted="false">Benachrichtigung erhalten, wenn der Saldo unter diese Schwelle fällt</string>
     <string name="ricevuta" formatted="false">Erhalten</string>
@@ -453,7 +451,7 @@
     <string name="elimina_con_n_movimenti">Löschen (%1$d Buchungen)</string>
     <string name="esporta_errore" formatted="false">Die Datei konnte nicht erstellt werden. Versuche es erneut.</string>
     <string name="esporta_json_condividi" formatted="false">Alle Daten teilen (JSON)</string>
-    <string name="esporta_json_descrizione" formatted="false">Oder exportiere dein gesamtes Profil (inklusive Konten, Budgets und Ziele) in einer einzigen JSON-Datei.</string>
+    <string name="esporta_json_descrizione" formatted="false">Exportiere alle deine Daten (Konten, Buchungen, Serien, Budgets, Ziele und geteilte Ausgaben) in einer einzigen JSON-Datei.</string>
     <string name="esporta_json_genera" formatted="false">Alle Daten exportieren (JSON)</string>
     <string name="filtro_attivo_rimuovi" formatted="false">Erweiterte Filter entfernen</string>
     <string name="hidden_amount" formatted="false">Betrag verborgen</string>
@@ -473,8 +471,6 @@
     <string name="notif_fixed_title" formatted="false">Fixkosten des Monats</string>
     <string name="notif_goal_body">„%s“ läuft in 7 Tagen ab</string>
     <string name="notif_goal_title" formatted="false">Ziel läuft bald ab</string>
-    <string name="notif_report_body" formatted="false">Öffne Bucktrail, um das PDF des letzten Monats zu erstellen und zu teilen.</string>
-    <string name="notif_report_title" formatted="false">Dein Monatsbericht ist bereit</string>
     <string name="notifiche_permesso_negato" formatted="false">Benachrichtigungen sind in den Systemeinstellungen deaktiviert.</string>
     <string name="ok" formatted="false">OK</string>
     <string name="periodo" formatted="false">Zeitraum</string>

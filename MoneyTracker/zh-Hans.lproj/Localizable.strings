@@ -259,15 +259,11 @@
 "Valuta" = "货币";
 "Notifiche" = "通知";
 "Avvisi automatici" = "自动提醒";
-"Budget quasi esaurito, fissi in scadenza, obiettivi vicini" = "预算快用完、固定支出即将到期、目标接近";
-"Report mensile PDF" = "每月PDF报告";
-"Promemoria il 1° di ogni mese per generare il report PDF" = "每月1日生成PDF报告的提醒";
 "Generazione in corso…" = "生成中…";
 "Modalità Demo" = "演示模式";
 "Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "使用示例数据展示应用，不暴露真实数据。适合向朋友或同事展示Bucktrail。";
 "Attiva modalità demo" = "启用演示模式";
 "I tuoi dati reali restano intatti e privati" = "您的真实数据保持完整且私密";
-"L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "应用将以演示数据重启。要恢复真实数据，只需关闭开关。";
 "Conferma" = "确认";
 "Il simbolo verrà aggiornato ovunque nell'app. Gli importi restano invariati." = "符号将在整个应用中更新。金额保持不变。";
 
@@ -529,7 +525,6 @@
 "Bucktrail è bloccato" = "Bucktrail 已锁定";
 "Nessuna modifica registrata" = "暂无修改记录";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "您对财务数据的每次修改都会显示在这里。";
-"Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "或将整个资料（含账户、预算和目标）导出为单个 JSON 文件。";
 "Password" = "密码";
 "Password dimenticata?" = "忘记密码？";
 "Per confermare, scrivi ELIMINA in maiuscolo." = "请输入大写的 ELIMINA 以确认。";
@@ -887,10 +882,8 @@
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "添加${amount}收入：${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "在${accountName}添加${amount}的${movementType}：${name} — ${category}";
 
-/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+/* ── Sblocco biometrico (S-87t) ── */
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "解锁 Bucktrail 以查看你的财务数据";
-"Il tuo report mensile è pronto" = "你的月度报告已准备好";
-"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "打开 Bucktrail，生成并分享上个月的 PDF。";
 
 /* S-88: spese divise nell'import */
 "Spesa divisa" = "分摊支出";
@@ -1066,3 +1059,10 @@
 "bank_notif_maybe_registered" = "你可能已经记录过了";
 "bank_notif_is_this" = "就是这笔";
 "bank_notif_is_other" = "是另一笔";
+
+/* ── Impostazioni testi rifiniti (R-04) ── */
+"Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo" = "预算接近上限、待确认的固定支出、目标截止日期和余额阈值";
+"Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore." = "当前显示的是示例数据。关闭开关即可返回你的真实数据。";
+"Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "将你的全部数据（账户、交易、定期记录、预算、目标和分摊支出）导出为单个 JSON 文件。";
+"Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "打开时需要面容 ID、触控 ID 或设备密码";
+"Nessun metodo di sblocco configurato su questo dispositivo" = "此设备未配置解锁方式";

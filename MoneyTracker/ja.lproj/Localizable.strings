@@ -258,15 +258,11 @@
 "Valuta" = "通貨";
 "Notifiche" = "通知";
 "Avvisi automatici" = "自動アラート";
-"Budget quasi esaurito, fissi in scadenza, obiettivi vicini" = "予算ほぼ消化・固定費期限近・目標接近";
-"Report mensile PDF" = "月次PDFレポート";
-"Promemoria il 1° di ogni mese per generare il report PDF" = "毎月1日にPDFレポート作成のリマインダー";
 "Generazione in corso…" = "生成中…";
 "Modalità Demo" = "デモモード";
 "Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "実データを公開せずにサンプルデータでアプリを表示。友人や同僚にBucktrailを見せるときに便利。";
 "Attiva modalità demo" = "デモモードを有効にする";
 "I tuoi dati reali restano intatti e privati" = "実データはそのまま安全に保たれます";
-"L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "デモデータでアプリが再起動します。元のデータに戻すにはスイッチをオフにしてください。";
 "Conferma" = "確認";
 "Il simbolo verrà aggiornato ovunque nell'app. Gli importi restano invariati." = "記号はアプリ全体で更新されます。金額は変わりません。";
 
@@ -526,7 +522,6 @@
 "Bucktrail è bloccato" = "Bucktrailはロックされています";
 "Nessuna modifica registrata" = "記録された変更はありません";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "財務データへの変更はすべてここに表示されます。";
-"Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "または、プロフィール全体（口座・予算・目標を含む）を1つのJSONファイルに書き出します。";
 "Password" = "パスワード";
 "Password dimenticata?" = "パスワードをお忘れですか？";
 "Per confermare, scrivi ELIMINA in maiuscolo." = "確認のため、ELIMINA と大文字で入力してください。";
@@ -884,10 +879,8 @@
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "${amount}の収入を追加：${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "${accountName}に${amount}の${movementType}を追加：${name} — ${category}";
 
-/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+/* ── Sblocco biometrico (S-87t) ── */
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Bucktrailのロックを解除して財務データを表示";
-"Il tuo report mensile è pronto" = "月次レポートの準備ができました";
-"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Bucktrailを開いて、先月のPDFを作成・共有しましょう。";
 
 /* S-88: spese divise nell'import */
 "Spesa divisa" = "割り勘の支出";
@@ -1063,3 +1056,10 @@
 "bank_notif_maybe_registered" = "すでに記録済みかもしれません";
 "bank_notif_is_this" = "これです";
 "bank_notif_is_other" = "別の取引です";
+
+/* ── Impostazioni testi rifiniti (R-04) ── */
+"Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo" = "予算の上限間近、未確認の固定費、目標の期限、残高しきい値";
+"Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore." = "サンプルデータを表示中です。実際のデータに戻るにはスイッチをオフにしてください。";
+"Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "すべてのデータ（口座、取引、定期取引、予算、目標、割り勘）を1つのJSONファイルに書き出します。";
+"Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "起動時にFace ID、Touch ID、またはパスコードを要求します";
+"Nessun metodo di sblocco configurato su questo dispositivo" = "このデバイスにはロック解除方法が設定されていません";

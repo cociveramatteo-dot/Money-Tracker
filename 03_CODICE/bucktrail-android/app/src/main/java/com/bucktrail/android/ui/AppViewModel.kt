@@ -654,7 +654,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setTxFilters(min: String, max: String, useDates: Boolean) = viewModelScope.launch { prefs.setTxFilters(min, max, useDates) }
 
     // Notifiche, sicurezza, demo (§4.9)
-    /** Avvisi automatici: spegnerli cancella tutto il programmato e spegne anche il report mensile. */
+    /** Avvisi automatici: spegnerli cancella tutto il programmato. */
     fun setNotifications(enabled: Boolean) = viewModelScope.launch {
         prefs.setNotifications(enabled)
         if (enabled) {
@@ -663,20 +663,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             scheduler.cancelAll(data.value.ledger.goals.map { it.id })
             splitReminders.cancelAll()
-            prefs.setMonthlyReport(false)
         }
     }
 
-    fun setMonthlyReport(enabled: Boolean) = viewModelScope.launch {
-        prefs.setMonthlyReport(enabled)
-        scheduler.scheduleMonthlyReport(enabled && data.value.prefs.notificationsEnabled)
-    }
-
-    /** Ripianifica fisse, report e scadenze obiettivi sui dati reali (avvio app, ritorno in primo piano). */
+    /** Ripianifica fisse e scadenze obiettivi sui dati reali (avvio app, ritorno in primo piano). */
     fun refreshNotifications(force: Boolean = false) {
         val state = data.value
         if (!state.loaded || state.ledger.demo || !(state.prefs.notificationsEnabled || force)) return
-        scheduler.rescheduleAll(state.ledger, state.prefs.monthlyReportEnabled)
+        scheduler.rescheduleAll(state.ledger)
     }
 
     /** Ripianifica i promemoria crediti aperti (`split-*`) sui dati reali (§6.7; no-op in modalità demo). */

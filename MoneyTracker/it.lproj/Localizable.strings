@@ -627,3 +627,10 @@
 "bank_notif_maybe_registered" = "Forse l'hai già registrato";
 "bank_notif_is_this" = "È questo";
 "bank_notif_is_other" = "È un altro";
+
+/* ── Impostazioni testi rifiniti (R-04) ── */
+"Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo" = "Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo";
+"Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore." = "Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore.";
+"Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON.";
+"Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura";
+"Nessun metodo di sblocco configurato su questo dispositivo" = "Nessun metodo di sblocco configurato su questo dispositivo";

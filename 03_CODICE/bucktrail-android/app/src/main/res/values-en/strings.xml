@@ -45,7 +45,7 @@
     <string name="avviso_all80" formatted="false">Alert at 80%</string>
     <string name="avviso_saldo_basso" formatted="false">Low balance alert</string>
     <string name="budget" formatted="false">Budget</string>
-    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Budget nearly spent, fixed items due, goals approaching</string>
+    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Budget nearly spent, fixed expenses to confirm, goal deadlines, and balance thresholds</string>
     <string name="budget_usato" formatted="false">Budget used</string>
     <string name="cambia_emoji" formatted="false">Change emoji</string>
     <string name="cambia_icona" formatted="false">Change icon</string>
@@ -137,7 +137,7 @@
     <string name="investimento" formatted="false">Investment</string>
     <string name="irregolare" formatted="false">Irregular</string>
     <string name="istruzione" formatted="false">Education</string>
-    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">The app will restart with demo data. To return to your data, simply toggle this off.</string>
+    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">You are viewing sample data. Turn off the switch to return to your real data.</string>
     <string name="l_importo_deve_essere_un_numero_positivo" formatted="false">Amount must be a positive number (max 1 billion)</string>
     <string name="la_data_deve_restare_nello_stesso_mese" formatted="false">The date must stay in the same month.</string>
     <string name="la_lingua_dell_app_segue_le_preferenze_d" formatted="false">The app language follows your system preferences.</string>
@@ -227,7 +227,6 @@
     <string name="premi_per_aggiungere_la_tua_prima_spesa" formatted="false">Tap + to add your first expense.</string>
     <string name="progresso_complessivo" formatted="false">Overall progress</string>
     <string name="progresso_totale" formatted="false">Total progress</string>
-    <string name="promemoria_il_1_di_ogni_mese_per_generar" formatted="false">Reminder on the 1st of every month to generate the PDF report</string>
     <string name="quale_categoria_per_questa_spesa" formatted="false">What category for this expense?</string>
     <string name="quale_conto_hai_usato" formatted="false">Which account did you use?</string>
     <string name="quanto_hai_ricevuto" formatted="false">How much did you receive?</string>
@@ -236,7 +235,6 @@
     <string name="questo_mese" formatted="false">This month</string>
     <string name="questo_trasferimento_e_composto_da_due_m" formatted="false">This transfer consists of two linked transactions. Both will be deleted.</string>
     <string name="regali" formatted="false">Gifts</string>
-    <string name="report_mensile_pdf" formatted="false">Monthly PDF report</string>
     <string name="rettifica_saldo" formatted="false">Balance adjustment</string>
     <string name="ricevi_una_notifica_quando_il_saldo_scen" formatted="false">Receive a notification when the balance drops below this threshold</string>
     <string name="ricevuta" formatted="false">Received</string>
@@ -453,7 +451,7 @@
     <string name="elimina_con_n_movimenti">Delete (%1$d transactions)</string>
     <string name="esporta_errore" formatted="false">Couldn\'t create the file. Try again.</string>
     <string name="esporta_json_condividi" formatted="false">Share all data (JSON)</string>
-    <string name="esporta_json_descrizione" formatted="false">Or export your whole profile (accounts, budgets and goals included) as a single JSON file.</string>
+    <string name="esporta_json_descrizione" formatted="false">Export all your data (accounts, transactions, recurrences, budgets, goals, and shared expenses) in a single JSON file.</string>
     <string name="esporta_json_genera" formatted="false">Export all data (JSON)</string>
     <string name="filtro_attivo_rimuovi" formatted="false">Remove advanced filters</string>
     <string name="hidden_amount" formatted="false">Hidden amount</string>
@@ -473,8 +471,6 @@
     <string name="notif_fixed_title" formatted="false">Fixed expenses this month</string>
     <string name="notif_goal_body">\"%s\" is due in 7 days</string>
     <string name="notif_goal_title" formatted="false">Goal due soon</string>
-    <string name="notif_report_body" formatted="false">Open Bucktrail to generate and share last month\'s PDF.</string>
-    <string name="notif_report_title" formatted="false">Your monthly report is ready</string>
     <string name="notifiche_permesso_negato" formatted="false">Notifications are turned off in system settings.</string>
     <string name="ok" formatted="false">OK</string>
     <string name="periodo" formatted="false">Period</string>
