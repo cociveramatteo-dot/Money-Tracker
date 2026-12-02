@@ -80,6 +80,8 @@ nonisolated struct ImportFailure: Equatable, Sendable {
         switch error {
         case .demoModeNotAllowed:
             message = L("Importazione non disponibile in modalità demo.")
+        case .readOnlyAccess:
+            message = Bundle.main.localizedString(forKey: "store_intent_requires_full", value: "Per aggiungere movimenti serve Bucktrail completo.", table: nil)
         case .volatileStoreNotAllowed:
             message = L("Importazione non disponibile: l'archivio dei dati non si è aperto correttamente. Riavvia l'app.")
         case .advancedProtectionLocked:

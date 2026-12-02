@@ -1601,6 +1601,7 @@ final class ImportApplier {
         isOperating = true
         defer { isOperating = false }
 
+        guard FullAccessGate.allowWrite() else { throw ImportApplyError.readOnlyAccess }
         try syncCoordinator.checkEligibility()
 
         // Caso 2/3: nessuna modifica da applicare → nessun backup, nessun save, nessun traffico di sync.
@@ -1743,6 +1744,7 @@ final class ImportApplier {
         isOperating = true
         defer { isOperating = false }
 
+        guard FullAccessGate.allowWrite() else { throw ImportApplyError.readOnlyAccess }
         try syncCoordinator.checkEligibility()
 
         guard let journal = await loadJournalOffMainActor() else {
