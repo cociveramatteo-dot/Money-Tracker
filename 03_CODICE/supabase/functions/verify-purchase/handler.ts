@@ -89,6 +89,9 @@ export async function handleVerifyPurchase(
   } catch {
     return json(400, { error: "invalid_json" });
   }
+  if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+    return json(400, { error: "invalid_json" });
+  }
 
   const platform = payload.platform;
   if (platform === "apple") {

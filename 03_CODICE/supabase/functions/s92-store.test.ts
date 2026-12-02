@@ -415,6 +415,24 @@ async function main() {
     assert.equal(gdb.rows.get("user-1")!.revoked_at, "2026-12-02T00:00:00.000Z");
   });
 
+  await runTest("stress: corpo JSON null/array/numero -> 400 invalid_json, mai 500 (verify-purchase e apple-notifications)", async () => {
+    for (const raw of ["null", "[]", "42", "\"x\"", "true"]) {
+      const r = await handleVerifyPurchase(
+        new Request("http://t", { method: "POST", headers: { authorization: "Bearer jwt-u1" }, body: raw }),
+        makeDeps(),
+      );
+      assert.equal(r.status, 400, `verify-purchase ${raw}`);
+      const n = await handleAppleNotification(new Request("http://t", { method: "POST", body: raw }), {
+        expectedBundleId: "com.bucktrail.app",
+        allowSandbox: false,
+        verifySignedPayload: async () => null,
+        setRevokedByPurchaseRef: async () => {},
+        nowIso: () => "2026-12-02T00:00:00.000Z",
+      });
+      assert.equal(n.status, 400, `apple-notifications ${raw}`);
+    }
+  });
+
   await runTest("google-voided-sync: missing secret 401, GET 405, valid secret revokes voided orders", async () => {
     const revoked: Array<[string, string]> = [];
     const baseDeps = {

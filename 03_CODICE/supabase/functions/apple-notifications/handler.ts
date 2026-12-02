@@ -45,6 +45,9 @@ export async function handleAppleNotification(
   } catch {
     return json(400, { error: "invalid_json" });
   }
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    return json(400, { error: "invalid_json" });
+  }
 
   const signedPayload =
     typeof body.signedPayload === "string" ? body.signedPayload.trim() : "";
