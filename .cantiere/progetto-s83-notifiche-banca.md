@@ -851,3 +851,32 @@ iPhone (iOS 27) con TestFlight/sviluppo e un Android (tuo o di un familiare):
 | **D7** | Automazione Wallet (Apple Pay) in v1 | **a) sì, facoltativa** · b) no | **a** (unica via su iOS 26 e per carte senza notifiche) |
 | **D8** | Android con lettura notifiche al lancio | **a) sì (avviso evidente + dichiarazioni Play)** · b) solo «Incolla» al lancio, lettura dopo | **a**; **b** solo se la revisione Play lo blocca |
 | **S-83c** | Colori della cassetta | 3 varianti nel mockup S-83m | dopo il mockup |
+
+
+---
+
+## 21. S-83n · Memoria esercenti (nome personalizzato + categoria)
+
+> Aggiunta richiesta da Matteo (2026-12-01, `PIANO.md` S-83n). Progettata per funzionare subito con le notifiche bancarie (S-83) ed essere riutilizzata tale e quale da un futuro collegamento PSD2 (S-60/S-61).
+
+### 21.1 Scopo e flusso utente
+Quando una bozza arriva da una notifica con un esercente grezzo ripulito da `MerchantNameCleaner` (es. «BAR NNAO MM» → chiave normalizzata `bar nnao mm`) e l'utente nell'editor bozza (`BankDraftEditor`) **rinomina** il movimento (es. «Bar») e/o ne **cambia la categoria** (es. «Caffè & Bar»), confermando la bozza l'app memorizza automaticamente la regola di memoria:
+`merchantKey (cleaned lowercase ASCII folded) → customName + categoryName`.
+
+Alla notifica successiva (o futuro movimento PSD2) dello stesso esercente, il motore applica automaticamente:
+1. **Nome movimento:** `customName` (al posto dell'esercente grezzo).
+2. **Categoria proposta (priorità 1bis in §9.1, subito dopo la regola esplicita dell'utente e prima dello storico/classificatore):** `categoryName`, verificando che la categoria esista ancora nel database dell'utente (altrimenti fallback §9.1).
+
+### 21.2 Modello dati (riutilizzabile da PSD2)
+```json
+{
+  "merchantKey": "bar nnao mm",
+  "rawExample": "Bar Nnao Mm",
+  "customName": "Bar",
+  "categoryName": "Caffè & Bar",
+  "updatedAtEpochSeconds": 1796119200
+}
+```
+- **Chiave:** `TextNormalizer.foldForMatch(MerchantNameCleaner.clean(rawMerchant))` (massimo 60 car., mai vuota, mai generica come «Pagamento con carta»).
+- **Conservazione:** salvata localmente in `bank-inbox-v1.json` (campo `merchantMemory: [MerchantMemoryRule]`, limite max 500 regole LRU) con protezione file `.completeUntilFirstUserAuthentication` + `isExcludedFromBackup = true` (iOS) / `noBackupFilesDir` (Android). Si svuota su «Cancella tutto», logout/cambio utente ed elimina account.
+- **Gestione in Impostazioni:** sezione «Movimenti dalla banca» → «Nomi memorizzati (N)»: elenco visibile con nome originale → nome scelto + categoria, con pulsante di eliminazione singola o totale.
