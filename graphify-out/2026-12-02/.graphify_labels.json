@@ -766,5 +766,14 @@
   "764": "StoreLocalizationTests.swift",
   "765": "README.md",
   "766": "README-s92.md",
-  "767": "NSString"
+  "767": "NSString",
+  "768": "MarkForReimbursementSheet",
+  "769": "ShareSheet",
+  "770": ".roundTrip",
+  "771": ".observeTransactionUpdates",
+  "772": "StoreConfig",
+  "773": "toSnapshot",
+  "774": "Failure",
+  "775": "FontRegistrationTests",
+  "776": ".path"
 }
