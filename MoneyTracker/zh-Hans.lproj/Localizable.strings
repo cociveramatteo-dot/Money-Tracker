@@ -1109,3 +1109,13 @@
 "overdue_delay_next_month" = "次月";
 "postpone_alert_message" = "您想如何处理“%@”？";
 "reschedule_pick_date_hint" = "请从日历中选择日期";
+
+/* R-11 */
+"budget_hero_categories" = "分类预算";
+"budget_hero_accounts" = "账户预算";
+"budget_hero_flip_to_accounts" = "查看账户预算";
+"budget_hero_flip_to_categories" = "查看分类预算";
+"budget_hero_no_category_budgets" = "暂无分类预算";
+"budget_hero_no_account_budgets" = "暂无账户预算";
+"budget_hero_flip_hint_accounts" = "账户";
+"budget_hero_flip_hint_categories" = "分类";

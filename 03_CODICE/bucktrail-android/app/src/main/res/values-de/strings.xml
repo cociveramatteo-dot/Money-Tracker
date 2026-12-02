@@ -1066,4 +1066,12 @@
     <string name="overdue_delay_subtitle">Wann eine unbestätigte geplante Buchung unter „Zu bestätigen“ erscheint.</string>
     <string name="postpone_alert_message">Wähle, ob „%1$s“ auf ein neues Datum verschoben oder gelöscht werden soll.</string>
     <string name="reschedule_pick_date_hint">Datum im Kalender auswählen</string>
+    <string name="budget_hero_categories">Kategorie-Budgets</string>
+    <string name="budget_hero_accounts">Konto-Budgets</string>
+    <string name="budget_hero_flip_to_accounts">Konto-Budgets anzeigen</string>
+    <string name="budget_hero_flip_to_categories">Kategorie-Budgets anzeigen</string>
+    <string name="budget_hero_no_category_budgets">Keine Kategorie-Budgets</string>
+    <string name="budget_hero_no_account_budgets">Keine Konto-Budgets</string>
+    <string name="budget_hero_flip_hint_accounts">Konten</string>
+    <string name="budget_hero_flip_hint_categories">Kategorien</string>
 </resources>

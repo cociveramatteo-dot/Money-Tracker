@@ -1049,4 +1049,12 @@
     <string name="overdue_delay_subtitle">未確認の予定明細が「確認待ち」に表示されるタイミング。</string>
     <string name="postpone_alert_message">「%1$s」の日程を変更するか削除するかを選択してください。</string>
     <string name="reschedule_pick_date_hint">カレンダーから日付を選択</string>
+    <string name="budget_hero_categories">カテゴリ予算</string>
+    <string name="budget_hero_accounts">口座予算</string>
+    <string name="budget_hero_flip_to_accounts">口座予算を表示</string>
+    <string name="budget_hero_flip_to_categories">カテゴリ予算を表示</string>
+    <string name="budget_hero_no_category_budgets">カテゴリ予算はありません</string>
+    <string name="budget_hero_no_account_budgets">口座予算はありません</string>
+    <string name="budget_hero_flip_hint_accounts">口座</string>
+    <string name="budget_hero_flip_hint_categories">カテゴリ</string>
 </resources>

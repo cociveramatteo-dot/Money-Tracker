@@ -16,6 +16,41 @@ object Budgeting {
     fun categorySet(raw: String): Set<String> =
         if (raw == "Tutti") emptySet() else raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
+    /** R-11: Un budget è "per conto" se non filtra per categoria (`categorySet` vuoto). */
+    fun isAccountBudget(category: String): Boolean = categorySet(category).isEmpty()
+
+    data class HeroSideTotals(val used: BigDecimal, val total: BigDecimal, val count: Int) {
+        val progress: Double get() = progress(used, total)
+    }
+
+    data class HeroSummary(val categories: HeroSideTotals, val accounts: HeroSideTotals)
+
+    /** R-11: Calcola separatamente i totali dei budget di categoria e dei budget di conto (mai sommati tra loro). */
+    fun heroSummary(budgets: List<BudgetData>, spentByBudgetId: Map<String, BigDecimal>): HeroSummary {
+        var catUsed = BigDecimal.ZERO
+        var catTotal = BigDecimal.ZERO
+        var catCount = 0
+        var accUsed = BigDecimal.ZERO
+        var accTotal = BigDecimal.ZERO
+        var accCount = 0
+        for (b in budgets) {
+            val s = spentByBudgetId[b.id] ?: BigDecimal.ZERO
+            if (isAccountBudget(b.category)) {
+                accUsed += s
+                accTotal += b.monthlyLimit
+                accCount++
+            } else {
+                catUsed += s
+                catTotal += b.monthlyLimit
+                catCount++
+            }
+        }
+        return HeroSummary(
+            categories = HeroSideTotals(catUsed, catTotal, catCount),
+            accounts = HeroSideTotals(accUsed, accTotal, accCount),
+        )
+    }
+
     /** Nomi ordinati alfabeticamente e uniti da `,` (formato salvato). */
     fun categoryString(names: Collection<String>): String =
         if (names.isEmpty()) "Tutti" else names.sorted().joinToString(",")

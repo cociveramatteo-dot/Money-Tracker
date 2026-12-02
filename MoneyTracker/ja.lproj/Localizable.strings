@@ -1106,3 +1106,13 @@
 "overdue_delay_next_month" = "翌月";
 "postpone_alert_message" = "「%@」をどうしますか？";
 "reschedule_pick_date_hint" = "カレンダーから日付を選択してください";
+
+/* R-11 */
+"budget_hero_categories" = "カテゴリ予算";
+"budget_hero_accounts" = "口座予算";
+"budget_hero_flip_to_accounts" = "口座予算を表示";
+"budget_hero_flip_to_categories" = "カテゴリ予算を表示";
+"budget_hero_no_category_budgets" = "カテゴリ予算はありません";
+"budget_hero_no_account_budgets" = "口座予算はありません";
+"budget_hero_flip_hint_accounts" = "口座";
+"budget_hero_flip_hint_categories" = "カテゴリ";

@@ -1078,4 +1078,12 @@
     <string name="overdue_delay_subtitle">Quando un movimento pianificato non confermato compare in «Da confermare».</string>
     <string name="postpone_alert_message">Scegli se riprogrammare «%1$s» a una nuova data o eliminarlo.</string>
     <string name="reschedule_pick_date_hint">Seleziona una data dal calendario</string>
+    <string name="budget_hero_categories">Budget categorie</string>
+    <string name="budget_hero_accounts">Budget conti</string>
+    <string name="budget_hero_flip_to_accounts">Mostra budget conti</string>
+    <string name="budget_hero_flip_to_categories">Mostra budget categorie</string>
+    <string name="budget_hero_no_category_budgets">Nessun budget per categoria</string>
+    <string name="budget_hero_no_account_budgets">Nessun budget per conto</string>
+    <string name="budget_hero_flip_hint_accounts">Conti</string>
+    <string name="budget_hero_flip_hint_categories">Categorie</string>
 </resources>

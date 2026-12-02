@@ -1107,3 +1107,13 @@
 "overdue_delay_next_month" = "Next month";
 "postpone_alert_message" = "What would you like to do with “%@”?";
 "reschedule_pick_date_hint" = "Pick a date from the calendar";
+
+/* R-11 */
+"budget_hero_categories" = "Category budgets";
+"budget_hero_accounts" = "Account budgets";
+"budget_hero_flip_to_accounts" = "Show account budgets";
+"budget_hero_flip_to_categories" = "Show category budgets";
+"budget_hero_no_category_budgets" = "No category budgets";
+"budget_hero_no_account_budgets" = "No account budgets";
+"budget_hero_flip_hint_accounts" = "Accounts";
+"budget_hero_flip_hint_categories" = "Categories";

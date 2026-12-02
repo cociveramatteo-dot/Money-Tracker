@@ -32,6 +32,8 @@ struct PianificaView: View {
     @State private var budgetSortSpec: SortSpec<BudgetSortKey> = .default
     @State private var goalSortSpec: SortSpec<GoalSortKey> = .default
     @State private var pendingDelete: DeleteConfirmationItem? = nil
+    @State private var showAccountBudgetsHero: Bool = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("hideBalance") private var hideBalance: Bool = false
 
     // MARK: - Budget computed
@@ -62,14 +64,6 @@ struct PianificaView: View {
         return Dictionary(uniqueKeysWithValues: currentBudgets.map { budget in
             (budget.id, SplitConsumers.budgetSpent(for: budget, outflows: outflows, splitIndex: splitIndex))
         })
-    }
-
-    // Ritorna un Double: alimenta solo la barra di progresso complessiva.
-    private func overallBudgetPct(map: [PersistentIdentifier: Decimal]) -> Double {
-        let total = currentBudgets.reduce(Decimal(0)) { $0 + $1.monthlyLimit }
-        let used  = map.values.reduce(Decimal(0), +)
-        guard total > 0 else { return 0 }
-        return min((used / total).asDouble, 1.0)
     }
 
     // MARK: - Goals computed
@@ -167,27 +161,15 @@ struct PianificaView: View {
         // Senza questo let, ogni accesso a overallBudgetPct e ogni riga del ForEach
         // ricalcolerebbe indipendentemente la mappa O(B×T), per un totale di N+2 passate.
         let map = spentMap(splitIndex: splitIndex)
-        let pct = overallBudgetPct(map: map)
-        let total = currentBudgets.reduce(Decimal(0)) { $0 + $1.monthlyLimit }
-        let used = map.values.reduce(Decimal(0), +)
+        let summary = BudgetHeroSummary.compute(budgets: currentBudgets, spentByBudgetId: map)
         MonthBar(month: $selectedMonth).frame(minHeight: 44)
             .padding(.horizontal, 20).padding(.top, 8)
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Budget usato").font(DS.Typo.secondary).foregroundStyle(DS.heroSecondary)
-                Spacer()
-                Text(pct, format: .percent.precision(.fractionLength(0)))
-                    .font(DS.Typo.screenTitle).foregroundStyle(DS.heroPlanned).monospacedDigit()
-            }
-            Text(used.currencyFormatted + " / " + total.currencyFormatted)
-                .font(DS.Typo.rowAmount).foregroundStyle(DS.heroText)
-            ProgressBar(progress: pct, onHero: true)
-            ViewThatFits(in: .horizontal) {
-                HStack { Text(daysRemaining); Spacer(minLength: 8); Text("Avviso all’80%") }
-                VStack(alignment: .leading, spacing: 4) { Text(daysRemaining); Text("Avviso all’80%") }
-            }.font(DS.Typo.caption).foregroundStyle(DS.heroSecondary)
-        }
-        .padding(18).background(DS.hero, in: RoundedRectangle(cornerRadius: 24))
+        BudgetFlipHeroCard(
+            summary: summary,
+            daysRemaining: daysRemaining,
+            showAccountSide: $showAccountBudgetsHero,
+            reduceMotion: reduceMotion
+        )
         .padding(.horizontal, 16).padding(.top, 4)
 
         // Lista budget
@@ -303,5 +285,143 @@ struct PianificaView: View {
             }
             .padding(.horizontal, 16).padding(.top, 10)
         }
+    }
+}
+
+// MARK: - R-11: Hero card flip 180° su asse orizzontale (Budget categorie ↔ Budget conti)
+
+private struct FlipVisibility: ViewModifier, Animatable {
+    var angle: Double
+    let isBack: Bool
+
+    var animatableData: Double {
+        get { angle }
+        set { angle = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let visible = isBack ? angle >= 90 : angle < 90
+        content.opacity(visible ? 1 : 0)
+    }
+}
+
+private struct BudgetFlipHeroCard: View {
+    let summary: BudgetHeroSummary
+    let daysRemaining: String
+    @Binding var showAccountSide: Bool
+    let reduceMotion: Bool
+
+    private var flipAngle: Double { showAccountSide ? 180 : 0 }
+
+    private func toggleSide() {
+        if reduceMotion {
+            withAnimation(.easeInOut(duration: 0.2)) { showAccountSide.toggle() }
+        } else {
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { showAccountSide.toggle() }
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            if reduceMotion {
+                if showAccountSide {
+                    heroFace(side: .accounts, totals: summary.accounts)
+                        .transition(.opacity)
+                } else {
+                    heroFace(side: .categories, totals: summary.categories)
+                        .transition(.opacity)
+                }
+            } else {
+                heroFace(side: .categories, totals: summary.categories)
+                    .modifier(FlipVisibility(angle: flipAngle, isBack: false))
+                    .rotation3DEffect(.degrees(flipAngle), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
+                    .accessibilityHidden(showAccountSide)
+                    .allowsHitTesting(!showAccountSide)
+
+                heroFace(side: .accounts, totals: summary.accounts)
+                    .modifier(FlipVisibility(angle: flipAngle, isBack: true))
+                    .rotation3DEffect(.degrees(flipAngle - 180), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
+                    .accessibilityHidden(!showAccountSide)
+                    .allowsHitTesting(showAccountSide)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("budget_heroCard")
+    }
+
+    @ViewBuilder
+    private func heroFace(side: BudgetHeroSide, totals: BudgetHeroSideTotals) -> some View {
+        let isAccounts = side == .accounts
+        let titleKey = isAccounts ? "budget_hero_accounts" : "budget_hero_categories"
+        let titleFallback = isAccounts ? "Budget conti" : "Budget categorie"
+        let titleText = NSLocalizedString(titleKey, value: titleFallback, comment: "Budget hero card side title")
+        let hintKey = isAccounts ? "budget_hero_flip_hint_categories" : "budget_hero_flip_hint_accounts"
+        let hintFallback = isAccounts ? "Categorie" : "Conti"
+        let hintText = NSLocalizedString(hintKey, value: hintFallback, comment: "Budget hero card flip pill label")
+        let flipA11yKey = isAccounts ? "budget_hero_flip_to_categories" : "budget_hero_flip_to_accounts"
+        let flipA11yFallback = isAccounts ? "Mostra budget categorie" : "Mostra budget conti"
+        let flipA11y = NSLocalizedString(flipA11yKey, value: flipA11yFallback, comment: "VoiceOver action to flip budget hero card")
+        let emptyKey = isAccounts ? "budget_hero_no_account_budgets" : "budget_hero_no_category_budgets"
+        let emptyFallback = isAccounts ? "Nessun budget per conto" : "Nessun budget per categoria"
+
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(titleText)
+                        .font(DS.Typo.secondary.weight(.semibold))
+                        .foregroundStyle(DS.heroSecondary)
+                        .accessibilityIdentifier("budget_heroTitle")
+                    Button(action: toggleSide) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "arrow.2.circlepath")
+                                .scaledFont(size: 11, weight: .semibold)
+                            Text(hintText)
+                                .font(DS.Typo.caption.weight(.semibold))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(DS.heroText)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(DS.heroText.opacity(0.14), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(minHeight: 32, alignment: .leading)
+                    .accessibilityLabel("\(titleText). \(flipA11y)")
+                    .accessibilityIdentifier("btn_budgetHeroFlip")
+                }
+                Spacer(minLength: 8)
+                Text(totals.progress, format: .percent.precision(.fractionLength(0)))
+                    .font(DS.Typo.screenTitle)
+                    .foregroundStyle(DS.heroPlanned)
+                    .monospacedDigit()
+                    .accessibilityIdentifier("budget_heroPct")
+            }
+
+            if totals.count == 0 {
+                Text(NSLocalizedString(emptyKey, value: emptyFallback, comment: "Empty side subtitle"))
+                    .font(DS.Typo.rowAmount)
+                    .foregroundStyle(DS.heroSecondary)
+                    .accessibilityIdentifier("budget_heroAmount")
+            } else {
+                Text(totals.used.currencyFormatted + " / " + totals.total.currencyFormatted)
+                    .font(DS.Typo.rowAmount)
+                    .foregroundStyle(DS.heroText)
+                    .monospacedDigit()
+                    .accessibilityIdentifier("budget_heroAmount")
+            }
+
+            ProgressBar(progress: totals.progress, onHero: true)
+
+            ViewThatFits(in: .horizontal) {
+                HStack { Text(daysRemaining); Spacer(minLength: 8); Text("Avviso all’80%") }
+                VStack(alignment: .leading, spacing: 4) { Text(daysRemaining); Text("Avviso all’80%") }
+            }
+            .font(DS.Typo.caption)
+            .foregroundStyle(DS.heroSecondary)
+        }
+        .padding(18)
+        .background(DS.hero, in: RoundedRectangle(cornerRadius: 24))
+        .contentShape(RoundedRectangle(cornerRadius: 24))
+        .onTapGesture { toggleSide() }
     }
 }

@@ -1049,4 +1049,12 @@
     <string name="overdue_delay_subtitle">未确认的计划收支何时显示在“待确认”中。</string>
     <string name="postpone_alert_message">选择将“%1$s”重新安排到新日期或将其删除。</string>
     <string name="reschedule_pick_date_hint">从日历中选择日期</string>
+    <string name="budget_hero_categories">分类预算</string>
+    <string name="budget_hero_accounts">账户预算</string>
+    <string name="budget_hero_flip_to_accounts">查看账户预算</string>
+    <string name="budget_hero_flip_to_categories">查看分类预算</string>
+    <string name="budget_hero_no_category_budgets">暂无分类预算</string>
+    <string name="budget_hero_no_account_budgets">暂无账户预算</string>
+    <string name="budget_hero_flip_hint_accounts">账户</string>
+    <string name="budget_hero_flip_hint_categories">分类</string>
 </resources>

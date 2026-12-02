@@ -1106,3 +1106,13 @@
 "overdue_delay_next_month" = "Al mes siguiente";
 "postpone_alert_message" = "¿Qué quieres hacer con «%@»?";
 "reschedule_pick_date_hint" = "Selecciona una fecha del calendario";
+
+/* R-11 */
+"budget_hero_categories" = "Presupuestos por categoría";
+"budget_hero_accounts" = "Presupuestos por cuenta";
+"budget_hero_flip_to_accounts" = "Ver presupuestos por cuenta";
+"budget_hero_flip_to_categories" = "Ver presupuestos por categoría";
+"budget_hero_no_category_budgets" = "Sin presupuestos por categoría";
+"budget_hero_no_account_budgets" = "Sin presupuestos por cuenta";
+"budget_hero_flip_hint_accounts" = "Cuentas";
+"budget_hero_flip_hint_categories" = "Categorías";

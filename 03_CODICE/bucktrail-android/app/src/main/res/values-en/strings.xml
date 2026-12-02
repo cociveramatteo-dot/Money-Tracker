@@ -1066,4 +1066,12 @@
     <string name="overdue_delay_subtitle">When an unconfirmed planned movement appears in \"To confirm\".</string>
     <string name="postpone_alert_message">Choose whether to reschedule \"%1$s\" to a new date or delete it.</string>
     <string name="reschedule_pick_date_hint">Select a date from the calendar</string>
+    <string name="budget_hero_categories">Category budgets</string>
+    <string name="budget_hero_accounts">Account budgets</string>
+    <string name="budget_hero_flip_to_accounts">Show account budgets</string>
+    <string name="budget_hero_flip_to_categories">Show category budgets</string>
+    <string name="budget_hero_no_category_budgets">No category budgets</string>
+    <string name="budget_hero_no_account_budgets">No account budgets</string>
+    <string name="budget_hero_flip_hint_accounts">Accounts</string>
+    <string name="budget_hero_flip_hint_categories">Categories</string>
 </resources>

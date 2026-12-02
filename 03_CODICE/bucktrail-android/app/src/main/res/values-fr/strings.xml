@@ -1077,4 +1077,12 @@
     <string name="overdue_delay_subtitle">Quand une opération planifiée non confirmée apparaît dans « À confirmer ».</string>
     <string name="postpone_alert_message">Choisissez de reprogrammer « %1$s » à une nouvelle date ou de le supprimer.</string>
     <string name="reschedule_pick_date_hint">Sélectionnez une date dans le calendrier</string>
+    <string name="budget_hero_categories">Budgets par catégorie</string>
+    <string name="budget_hero_accounts">Budgets par compte</string>
+    <string name="budget_hero_flip_to_accounts">Afficher les budgets par compte</string>
+    <string name="budget_hero_flip_to_categories">Afficher les budgets par catégorie</string>
+    <string name="budget_hero_no_category_budgets">Aucun budget par catégorie</string>
+    <string name="budget_hero_no_account_budgets">Aucun budget par compte</string>
+    <string name="budget_hero_flip_hint_accounts">Comptes</string>
+    <string name="budget_hero_flip_hint_categories">Catégories</string>
 </resources>
