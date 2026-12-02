@@ -4,11 +4,11 @@
 
 ## Siamo qui
 
-- **2026-12-02 13:15 (veloce).** Ramo `main` (1d156c3), NON pushato (notte-lancio unita ma ferma in attesa dell'ok di Matteo: `prompt-merge-push.md`).
-- **DOMANI 2026-12-03: meet con Startup Geeks.** Matteo mostra l'app dallo schermo del telefono. Fatto oggi: (1) PDF scheda colloquio in `04_CONSEGNE/presentazione-startup-geeks-2026-12-03.pdf` (+ .html sorgente, 9 pagine, ricerca su Startup Geeks inclusa); (2) build stabile per la demo: `../MoneyTracker-demo` · ramo `demo-presentazione` @c4abb36 (main prima della notte: niente login Apple/Google né acquisto; ha split, E2E, import) compilata in Release e **installata sull'iPhone di Matteo («iPhone di matthew», stesso bundle com.matteo.moneytracker.MoneyTracker, dati conservati)**. Da verificare da Matteo: app si apre coi suoi dati; la Protezione avanzata si vede SOLO con accesso a un account (non in modalità demo): prova con l'account di prova (backup prima!). Mai attivarla sull'account vero.
-- **REPARTO IN CORSO:** `../MoneyTracker-rifiniture` · `rifiniture-1` · Antigravity (loop.sh, lanciato 09:52). Alle 13:08 ancora su R-00a: nessun commit, AVANZAMENTO.md assente, 8 file di test e `MoneyTrackerApp.swift` modificati non committati; sta lanciando la suite `MoneyTrackerTests` per verificare StoreKit. Se a ripresa ancora nessun commit di R-00a: proporre a Matteo di chiudere R-00a e passare a R-01.
-- Reparto `../MoneyTracker-demo`: resta aperto (non rimuovere senza chiedere).
-- Social: post 18 pronto in Drive, da pubblicare da Matteo.
+- **2026-12-02 15:35 (veloce, 9°: il prossimo DEVE essere COMPLETO).** Ramo `main` (3c5011c + modifiche), **NON pushato** (56 commit avanti a origin: notte-lancio unita, aspetta l'ok di Matteo, `prompt-merge-push.md`). In questo checkpoint il `git push` di `backup.sh` NON è stato lanciato apposta.
+- **DOMANI 2026-12-03: meet Startup Geeks.** Demo dalla build stabile `../MoneyTracker-demo` (`demo-presentazione` @c4abb36), già sull'iPhone di Matteo. PDF scheda in `04_CONSEGNE/presentazione-startup-geeks-2026-12-03.pdf`. Mai attivare la Protezione avanzata sul suo account vero.
+- **Reparto `../MoneyTracker-rifiniture` · `rifiniture-1` · Antigravity (loop.sh, attivo):** commit fino a R-06 (`b81879d`), R-00a e R-00b chiusi (suite UI iOS verde); in lavorazione R-07; restano R-08…R-14. Il prompt di R-13 è stato aggiornato alle 15:2x (tasto unico doppio tap + notifiche banca, con verifica iOS 27): lo legge solo al prossimo giro di `loop.sh`.
+- **Banca (S-60):** risposta di Enable Banking arrivata: €500/mese per 12 mesi (500 conti inclusi, poi €0,50), serve P.IVA/ditta individuale, nessuna registrazione Banca d'Italia, loro titolari del dato. open-banking.io ESCLUSO (vieta uso per clienti propri, solo server). Salt Edge/Powens/Yapily: preventivi da chiedere. Idea: lista d'attesa e firmare solo con ~150-200 interessati; abbonamento di partenza ipotizzato €3,99. Non ancora scritto in `progetto-banca.md`.
+- Smistati i 2 PDF (Innovits v2, Junto) da `99_DA_SMISTARE` a `04_CONSEGNE` (Drive); MAPPA aggiornata.
 
 ## Fatto dall'ultimo checkpoint (21:11)
 
@@ -18,13 +18,13 @@
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test | 🟡 | non rilanciati: 9 test KO preesistenti noti (8 UI SplitFlow/TransactionFlow, StoreKit in suite completa) → R-00a |
-| Sito | 🟢 | invariato dal checkpoint delle 18:23 (Lighthouse 100) |
-| Guardiano notturno | 🟡 | ultimo giro 30/11 (prima delle correzioni): stanotte il primo sul sito nuovo |
+| Build / test | 🟡 | non rilanciati dal capocantiere; agy dichiara suite UI iOS verde (R-00a) |
+| Sito | 🟢 | invariato (Lighthouse 100) |
+| Guardiano notturno | 🟡 | ultimo giro 30/11 |
 | Pagella (misurata) | 🟡 | 92/100 (velocità 60, lingue 61 sito); mancano i giudici |
-| Ordine e spazio | 🟡 | 31 GB liberi 🟢; magazzino: avvisi noti |
-| Grafo | 🟢 | `graphify update .` aggiornato |
-| Notebook | 🟢 | allineato |
+| Ordine e spazio | 🟡 | magazzino: avvisi noti (gradle/kotlin temporanei) |
+| Grafo | 🟢 | `graphify update .` fatto |
+| Notebook | 🟢 | allineato (6 fonti) |
 
 ## Bug
 
@@ -45,9 +45,9 @@
 
 ## Domani si riparte così
 
-1. Sessione nuova → «riprendiamo» (o «riguarda agy»): leggo AVANZAMENTO/FINITO di `rifiniture-1` e ti dico a che punto è.
-2. Se agy ha finito: collaudo del diff (ti chiedo chi rifà i test), riunione su `main`, push con il tuo ok (`prompt-merge-push.md`). Chiedi anche: la versione nuova va sul telefono al posto di quella stabile di `demo-presentazione`?
-3. Dopo il meet Startup Geeks: portami la risposta di Enable Banking (aspettata), cosa hanno detto/offerto, e aggiorniamo il PDF. Poi S-91, S-90, S-89i2. Il prossimo checkpoint è COMPLETO.
+1. Dopo il meet: «riprendiamo». Portami cosa hanno detto/offerto Startup Geeks e aggiorniamo il PDF.
+2. Guardo lo stato di agy (AVANZAMENTO/FINITO in `rifiniture-1`). Se ha finito R-14: collaudo (ti chiedo chi rifà i test), riunione su `main`, push con il tuo ok. Verificare che R-13 abbia il testo nuovo (iOS 27).
+3. Checkpoint COMPLETO. Banca: scrivere il confronto in `progetto-banca.md` e le mail a Salt Edge/Powens/Yapily (se Matteo vuole).
 
 ## Cose che deve fare Matteo
 
