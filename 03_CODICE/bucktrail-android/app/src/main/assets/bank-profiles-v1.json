@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "unicredit.transfer_in.v1",
+      "sources": {
+        "iosAppNames": [
+          "unicredit"
+        ],
+        "androidPackages": [
+          "com.unicredit"
+        ]
+      },
+      "match": {
+        "titleContainsAll": [
+          "bonifico istantaneo"
+        ],
+        "bodyContainsAll": [
+          "hai appena ricevuto"
+        ]
+      },
+      "kind": "transferIn",
+      "direction": "in",
+      "amount": {
+        "after": "bonifico istantaneo di"
+      },
+      "samples": [
+        "S83-UC-001"
+      ]
+    },
+    {
+      "id": "unicredit.transfer_out.v1",
+      "sources": {
+        "iosAppNames": [
+          "unicredit"
+        ],
+        "androidPackages": [
+          "com.unicredit"
+        ]
+      },
+      "match": {
+        "titleContainsAll": [
+          "ordine di bonifico"
+        ]
+      },
+      "kind": "transferOut",
+      "direction": "out",
+      "amount": {
+        "after": "bonifico di"
+      },
+      "merchant": {
+        "after": "ben.",
+        "until": [
+          "<date>"
+        ]
+      },
+      "last4": {
+        "after": "c/c n."
+      },
+      "samples": [
+        "S83-UC-002"
+      ]
+    }
+  ]
+}

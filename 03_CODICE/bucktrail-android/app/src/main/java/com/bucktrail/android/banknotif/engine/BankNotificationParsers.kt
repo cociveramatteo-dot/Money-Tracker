@@ -1,0 +1,428 @@
+package com.bucktrail.android.banknotif.engine
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.security.MessageDigest
+import java.text.Normalizer
+
+object TextNormalizer {
+    const val MAX_LENGTH = 2_000
+
+    fun normalizeWorkingText(title: String, subtitle: String, body: String): String {
+        val raw = listOf(title, subtitle, body).filter { it.isNotEmpty() }.joinToString("\n")
+        val truncated = if (raw.length > MAX_LENGTH) raw.substring(0, MAX_LENGTH) else raw
+        val sb = StringBuilder(truncated.length)
+        var lastWasSpace = false
+        for (ch in truncated) {
+            when {
+                ch == '\r' -> continue
+                ch == '\n' -> {
+                    if (lastWasSpace && sb.isNotEmpty() && sb[sb.length - 1] == ' ') {
+                        sb.setLength(sb.length - 1)
+                    }
+                    sb.append('\n')
+                    lastWasSpace = false
+                }
+                ch in '\u200B'..'\u200F' || ch == '\u2060' || ch == '\uFEFF' -> continue
+                ch.code < 0x20 && ch != '\t' -> continue
+                ch == '\u00A0' || ch == '\u202F' || ch == '\u2009' || ch == '\t' || ch == ' ' -> {
+                    if (!lastWasSpace) {
+                        sb.append(' ')
+                        lastWasSpace = true
+                    }
+                }
+                else -> {
+                    sb.append(ch)
+                    lastWasSpace = false
+                }
+            }
+        }
+        return sb.toString().trim()
+    }
+
+    fun foldForMatch(text: String): String {
+        val nfd = Normalizer.normalize(text, Normalizer.Form.NFD)
+        val out = StringBuilder(nfd.length)
+        for (ch in nfd) {
+            val type = Character.getType(ch)
+            if (type == Character.NON_SPACING_MARK.toInt()) continue
+            out.append(ch.lowercaseChar())
+        }
+        return out.toString()
+    }
+
+    /** Maschera IBAN, PAN e sequenze di >= 6 cifre nel testo teach (§13.1). */
+    fun maskForTeach(text: String): String {
+        var masked = text.replace(Regex("""\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b"""), "[IBAN]")
+        masked = masked.replace(Regex("""\d{6,}"""), "••••")
+        return masked.take(400)
+    }
+}
+
+object NoiseFilter {
+    private val codeKeywords = listOf(
+        "codice di sicurezza", "codice di verifica", "codice dispositivo",
+        "3d secure", "securecode", "one-time", "passcode", "password",
+        "codice", "otp", "pin", "3ds", "verification code", "security code"
+    )
+
+    private val approvalOrLoginKeywords = listOf(
+        "autorizza l'operazione", "conferma l'operazione", "approva",
+        "tocca per verificare", "tap to verify", "conferma il pagamento",
+        "nuovo dispositivo", "operazione sospetta", "paga con postepay",
+        "nuovo accesso", "accesso al tuo conto", "login"
+    )
+
+    private val declinedKeywords = listOf(
+        "rifiutat", "negat", "non autorizzat", "declined",
+        "non andat", "fallit", "annullat"
+    )
+
+    private val refundKeywords = listOf("storno", "rimborso", "rimborsat", "refund", "reversal", "riaccredit")
+
+    private val reminderOrPromoKeywords = listOf(
+        "promemoria", "ti ricordiamo", "verra addebitat", "sara addebitat",
+        "in scadenza", "scade", "riepilogo", "estratto conto disponibile",
+        "iocontrollo", "offerta", "promo", "scopri", "pagopa"
+    )
+
+    val movementKeywords = listOf(
+        "ricevuto un bonifico", "bonifico ricevuto", "bonifico in entrata",
+        "accredito", "accreditat", "a tuo favore", "received", "credited", "money in",
+        "stipendio", "pensione", "hai ricevuto", "ti ha inviato", "ricarica ricevuta", "sent you",
+        "storno", "rimborso", "rimborsat", "refund", "reversal", "riaccredit",
+        "ordine di bonifico", "bonifico disposto", "disposto", "bonifico inviato",
+        "hai inviato", "you sent", "transfer sent", "bonifico",
+        "prelievo", "prelevat", "atm", "bancomat", "withdrawal", "cash withdrawal",
+        "addebito diretto", "sdd", "domiciliazione", "direct debit",
+        "pagamento", "pagato", "acquisto", "autorizzat", "utilizzo carta",
+        "speso", "spesa di", "addebit", "you spent", "you paid",
+        "payment", "purchase", "card transaction", "movimento", "importo"
+    )
+
+    private val isolatedCodeDigits = Regex("""(?<![0-9€$£.,])\b\d{4,8}\b(?![.,]\d|\s?(?:€|eur|euro|\$|usd|£|gbp|chf))""")
+
+    fun shouldDrop(foldedText: String): Boolean {
+        if (foldedText.isBlank()) return true
+
+        // 1. Codice OTP/PIN/3DS con gruppo isolato di 4-8 cifre
+        if (codeKeywords.any { foldedText.contains(it) } && isolatedCodeDigits.containsMatchIn(foldedText)) {
+            return true
+        }
+        // 2. Approvazione 3DS / accesso / login (anche se c'è un importo)
+        if (approvalOrLoginKeywords.any { foldedText.contains(it) }) {
+            return true
+        }
+        if (foldedText.contains("richiesta di autorizzazione") &&
+            (foldedText.contains("conferma") || foldedText.contains("approva") || foldedText.contains("tocca"))
+        ) {
+            return true
+        }
+        if (Regex("""\bverify\b""").containsMatchIn(foldedText) && !foldedText.contains("verified")) {
+            return true
+        }
+        // 3. Rifiutata / annullata (salvo storno/rimborso)
+        if (declinedKeywords.any { foldedText.contains(it) } && refundKeywords.none { foldedText.contains(it) }) {
+            return true
+        }
+        // 4. Promemoria / futuro / riepilogo / promo / PagoPA
+        if (reminderOrPromoKeywords.any { foldedText.contains(it) }) {
+            return true
+        }
+        if (foldedText.contains("cashback") && movementKeywords.none { foldedText.contains(it) }) {
+            return true
+        }
+        // 5. Nessuna cifra ASCII e nessuna parola di movimento -> drop silenzioso
+        val hasAsciiDigit = foldedText.any { it in '0'..'9' }
+        val hasMovementWord = movementKeywords.any { foldedText.contains(it) }
+        if (!hasAsciiDigit && !hasMovementWord) {
+            return true
+        }
+        return false
+    }
+}
+
+sealed interface AmountExtractionResult {
+    data class Found(val amount: ParsedAmount) : AmountExtractionResult
+    data object None : AmountExtractionResult
+    data object Ambiguous : AmountExtractionResult
+    data object InvalidValue : AmountExtractionResult
+}
+
+/**
+ * Estrazione importi rigorosamente con `BigDecimal` (mai `Double`, §7.2).
+ */
+object AmountParser {
+    private val maxAmount = BigDecimal("1000000000.00")
+    private val isoCurrencies = setOf(
+        "EUR", "USD", "GBP", "CHF", "JPY", "KRW", "CAD", "AUD", "PLN",
+        "SEK", "NOK", "DKK", "CZK", "HUF", "RON", "BRL", "MXN", "INR", "CNY"
+    )
+    private val excludedPrecedingWords = listOf(
+        "saldo", "disponibil", "residuo", "plafond", "limite", "soglia",
+        "balance", "available", "cashback", "commissione", "massimale"
+    )
+
+    private val numPattern = """[+\-\u2212]?\s*(?:[0-9]{1,3}(?:[\s'’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*"""
+    private val prefixRegex = Regex("""(?<![A-Za-z0-9.,])(US\$|Fr\.|€|\$|£|EUR|USD|GBP|CHF|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)\s*($numPattern)(?![0-9A-Za-z])""")
+    private val suffixRegex = Regex("""(?<![A-Za-z0-9.,])($numPattern)\s*(€|\$|£|EUR|euro|EURO|USD|GBP|CHF|Fr\.|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)(?![A-Za-z0-9])""")
+
+    data class RawCandidate(
+        val startIndex: Int,
+        val endIndex: Int,
+        val rawNumber: String,
+        val currencyCode: String
+    )
+
+    private fun mapCurrency(raw: String): String? = when (raw) {
+        "€", "EUR", "euro", "EURO" -> "EUR"
+        "$", "US$", "USD" -> "USD"
+        "£", "GBP" -> "GBP"
+        "CHF", "Fr." -> "CHF"
+        else -> raw.uppercase().takeIf { it in isoCurrencies }
+    }
+
+    fun extract(normalizedText: String, afterAnchor: String? = null): AmountExtractionResult {
+        val searchText = if (!afterAnchor.isNullOrBlank()) {
+            val folded = TextNormalizer.foldForMatch(normalizedText)
+            val idx = folded.indexOf(TextNormalizer.foldForMatch(afterAnchor))
+            if (idx >= 0) normalizedText.substring(minOf(idx + afterAnchor.length, normalizedText.length)) else normalizedText
+        } else normalizedText
+
+        val rawCandidates = mutableListOf<RawCandidate>()
+        for (m in prefixRegex.findAll(searchText)) {
+            val cur = mapCurrency(m.groupValues[1]) ?: continue
+            rawCandidates.add(RawCandidate(m.range.first, m.range.last + 1, m.groupValues[2], cur))
+        }
+        for (m in suffixRegex.findAll(searchText)) {
+            val cur = mapCurrency(m.groupValues[2]) ?: continue
+            val overlaps = rawCandidates.any { m.range.first < it.endIndex && (m.range.last + 1) > it.startIndex }
+            if (!overlaps) {
+                rawCandidates.add(RawCandidate(m.range.first, m.range.last + 1, m.groupValues[1], cur))
+            }
+        }
+        rawCandidates.sortBy { it.startIndex }
+
+        if (rawCandidates.isEmpty()) return AmountExtractionResult.None
+
+        val parsed = mutableListOf<ParsedAmount>()
+        var sawInvalidValue = false
+        for (cand in rawCandidates) {
+            if (isExcludedByContext(searchText, cand.startIndex)) continue
+            when (val res = parseNumber(cand.rawNumber, cand.currencyCode)) {
+                is NumberParseOutcome.Ok -> parsed.add(res.amount)
+                NumberParseOutcome.OutOfRangeOrZero -> sawInvalidValue = true
+                NumberParseOutcome.Malformed -> Unit
+            }
+        }
+
+        if (parsed.isEmpty()) {
+            return if (sawInvalidValue) AmountExtractionResult.InvalidValue else AmountExtractionResult.None
+        }
+
+        if (!afterAnchor.isNullOrBlank()) {
+            return AmountExtractionResult.Found(parsed.first())
+        }
+
+        val distinct = parsed.map { it.cents to it.currency }.distinct()
+        return if (distinct.size == 1) {
+            AmountExtractionResult.Found(parsed.first())
+        } else {
+            AmountExtractionResult.Ambiguous
+        }
+    }
+
+    private fun isExcludedByContext(text: String, startIndex: Int): Boolean {
+        val prefix = text.substring(maxOf(0, startIndex - 45), startIndex)
+        val words = TextNormalizer.foldForMatch(prefix)
+            .split(Regex("""[\s:;.,!?()/\-]+"""))
+            .filter { it.isNotBlank() }
+            .takeLast(4)
+        return words.any { w -> excludedPrecedingWords.any { ex -> w.startsWith(ex) } }
+    }
+
+    private sealed interface NumberParseOutcome {
+        data class Ok(val amount: ParsedAmount) : NumberParseOutcome
+        data object OutOfRangeOrZero : NumberParseOutcome
+        data object Malformed : NumberParseOutcome
+    }
+
+    private fun parseNumber(raw: String, currency: String): NumberParseOutcome {
+        var s = raw.trim()
+        var sign = 0
+        if (s.startsWith("+")) {
+            sign = 1
+            s = s.substring(1).trim()
+        } else if (s.startsWith("-") || s.startsWith("\u2212")) {
+            sign = -1
+            s = s.substring(1).trim()
+        }
+
+        // Remove spaces/apostrophes ONLY if they separate groups of 3 digits
+        if (s.contains(' ') || s.contains('\'') || s.contains('’')) {
+            val intAndDec = s.split(',', '.')
+            val intPart = intAndDec[0]
+            val groups = intPart.split(' ', '\'', '’')
+            if (groups.size < 2 || groups.first().length !in 1..3 || groups.drop(1).any { it.length != 3 || !it.all(Char::isDigit) }) {
+                return NumberParseOutcome.Malformed
+            }
+            s = s.replace(" ", "").replace("'", "").replace("’", "")
+        }
+
+        val hasDot = s.contains('.')
+        val hasComma = s.contains(',')
+
+        val normalizedDecimalStr: String = when {
+            hasDot && hasComma -> {
+                val lastDot = s.lastIndexOf('.')
+                val lastComma = s.lastIndexOf(',')
+                val decSep = if (lastDot > lastComma) '.' else ','
+                val thouSep = if (decSep == '.') ',' else '.'
+                val decPos = maxOf(lastDot, lastComma)
+                val intPart = s.substring(0, decPos)
+                val fracPart = s.substring(decPos + 1)
+                if (fracPart.contains(thouSep) || fracPart.isEmpty() || !fracPart.all(Char::isDigit)) {
+                    return NumberParseOutcome.Malformed
+                }
+                if (fracPart.length > 2) return NumberParseOutcome.OutOfRangeOrZero
+                val groups = intPart.split(thouSep)
+                if (groups.first().length !in 1..3 || groups.drop(1).any { it.length != 3 || !it.all(Char::isDigit) }) {
+                    return NumberParseOutcome.Malformed
+                }
+                groups.joinToString("") + "." + fracPart
+            }
+            hasDot || hasComma -> {
+                val sep = if (hasDot) '.' else ','
+                val parts = s.split(sep)
+                if (parts.any { it.isEmpty() || !it.all(Char::isDigit) }) {
+                    return NumberParseOutcome.Malformed
+                }
+                if (parts.size == 2) {
+                    val frac = parts[1]
+                    when {
+                        frac.length in 1..2 -> "${parts[0]}.${frac}"
+                        frac.length == 3 -> {
+                            if (parts[0].length !in 1..3) return NumberParseOutcome.Malformed
+                            parts[0] + parts[1]
+                        }
+                        else -> return NumberParseOutcome.Malformed
+                    }
+                } else {
+                    // Multiple separators -> thousands groups of 3
+                    if (parts.first().length !in 1..3 || parts.drop(1).any { it.length != 3 }) {
+                        return NumberParseOutcome.Malformed
+                    }
+                    parts.joinToString("")
+                }
+            }
+            else -> {
+                if (s.isEmpty() || !s.all(Char::isDigit)) return NumberParseOutcome.Malformed
+                s
+            }
+        }
+
+        val bd = runCatching { BigDecimal(normalizedDecimalStr) }.getOrNull() ?: return NumberParseOutcome.Malformed
+        if (bd.scale() > 2) return NumberParseOutcome.OutOfRangeOrZero
+        val scaled = bd.setScale(2, RoundingMode.UNNECESSARY)
+        if (scaled <= BigDecimal.ZERO || scaled > maxAmount) return NumberParseOutcome.OutOfRangeOrZero
+        val cents = scaled.movePointRight(2).longValueExact()
+        return NumberParseOutcome.Ok(ParsedAmount(scaled, cents, currency, sign))
+    }
+}
+
+object MerchantNameCleaner {
+    private val leadingPrefixes = listOf(
+        Regex("""^(?:pos|pagobancomat|bancomat|carta|card|acquisto|pagamento)\s+""", RegexOption.IGNORE_CASE),
+        Regex("""^(?:sumup|paypal|sq|zettle|crv|izettle|nexi)\s*[\*_]\s*""", RegexOption.IGNORE_CASE)
+    )
+    private val trailingCountry = Regex("""\s+(?:IT|LU|IE|NL|DE|FR|GB|US|ES|CH|AT|BE)\s*$""")
+
+    fun clean(raw: String): String {
+        var s = raw.trim()
+        s = s.replace(Regex("""<[^>]*>"""), " ")
+        for (rx in leadingPrefixes) {
+            s = s.replace(rx, "")
+        }
+        // Strip masked cards (***1234, ••1234), long numeric codes (>= 6 digits), *123456
+        s = s.replace(Regex("""(?:\*{2,}|•{2,})\d{3,4}"""), " ")
+        s = s.replace(Regex("""\*\d{4,}"""), " ")
+        s = s.replace(Regex("""\b\d{6,}\b"""), " ")
+        // Strip inline dates/times
+        s = s.replace(Regex("""\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b"""), " ")
+        s = s.replace(Regex("""\b\d{1,2}[:.]\d{2}\b"""), " ")
+        s = s.replace(trailingCountry, "")
+        s = s.replace(Regex("""\s+"""), " ").trim(' ', '.', ',', '-', ':', ';')
+
+        // Title-case if ALL CAPS (ignoring non-letters)
+        val letters = s.filter { it.isLetter() }
+        if (letters.isNotEmpty() && letters.all { it.isUpperCase() }) {
+            s = s.lowercase().split(' ').joinToString(" ") { word ->
+                word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+            }
+        }
+        return s.take(60).trim()
+    }
+
+    fun memoryKey(cleanedMerchant: String): String? {
+        val folded = TextNormalizer.foldForMatch(cleanedMerchant).replace(Regex("""\s+"""), " ").trim()
+        return folded.takeIf { it.length >= 2 }
+    }
+}
+
+object Fingerprint {
+    fun compute(
+        channel: NotificationChannel,
+        sourceId: String,
+        direction: MovementDirection,
+        amountCents: Long,
+        currency: String,
+        last4: String?,
+        normalizedMerchant: String,
+        eventAtEpochSeconds: Long
+    ): String {
+        val bucket = eventAtEpochSeconds / 600L
+        return computeWithBucket(channel, sourceId, direction, amountCents, currency, last4, normalizedMerchant, bucket)
+    }
+
+    fun computeWithBucket(
+        channel: NotificationChannel,
+        sourceId: String,
+        direction: MovementDirection,
+        amountCents: Long,
+        currency: String,
+        last4: String?,
+        normalizedMerchant: String,
+        bucket: Long
+    ): String {
+        val canonical = listOf(
+            channel.wireName,
+            sourceId.lowercase(),
+            direction.wireName,
+            amountCents.toString(),
+            currency.uppercase(),
+            last4.orEmpty(),
+            normalizedMerchant,
+            bucket.toString()
+        ).joinToString("|")
+        val digest = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    fun matchesRecent(
+        existingFingerprint: String,
+        channel: NotificationChannel,
+        sourceId: String,
+        direction: MovementDirection,
+        amountCents: Long,
+        currency: String,
+        last4: String?,
+        normalizedMerchant: String,
+        eventAtEpochSeconds: Long
+    ): Boolean {
+        val bucket = eventAtEpochSeconds / 600L
+        val cur = computeWithBucket(channel, sourceId, direction, amountCents, currency, last4, normalizedMerchant, bucket)
+        if (existingFingerprint == cur) return true
+        val prev = computeWithBucket(channel, sourceId, direction, amountCents, currency, last4, normalizedMerchant, bucket - 1L)
+        return existingFingerprint == prev
+    }
+}
