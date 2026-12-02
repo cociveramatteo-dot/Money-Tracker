@@ -1,7 +1,7 @@
 # STATO DEL CANTIERE
 
 In turno: nessuno
-Ultimo checkpoint: 2026-12-01 21:11 (checkpoint-2026-12-01-2111, veloce)
+Ultimo checkpoint: 2026-12-02 13:15 (checkpoint-2026-12-02-1315, veloce)
 Fase: progetto SOCIAL, post 1 pubblicato il 19/11 su Instagram e TikTok, primo rilevamento registrato; post 2 F13 pubblicato su Instagram e TikTok, formato faceless. Ramo redesign-sentiero (da portare su main con l'ok di Matteo). Fix curva Home S-36 da chiudere.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
 S-41: competenza mensile delle spese fisse singole in Home, implementata e verificata con la suite BalanceTrailTests e una prova mirata; da collaudare in UI.
@@ -57,3 +57,5 @@ Reparti: nessuno aperto. S-94 e S-95 pubblicati e approvati da Matteo (2026-12-0
 Mappa reparti 2026-12-01 23:55: ../MoneyTracker-notte · ramo notte-lancio · notte S-89i→S-89→S-92→S-83→S-93→rifiniture · Antigravity (agy -p, script notte.sh, stop 09:00) · in corso. Collaudo e riunione al mattino.
 
 Mappa reparti 2026-12-02 09:40: ../MoneyTracker-rifiniture · ramo rifiniture-1 · R-01..R-14 · Antigravity (loop.sh, nessun orario) · da lanciare. notte-lancio unito in main (314b7eb), non pushato; worktree ../MoneyTracker-notte da rimuovere al push.
+Mappa reparti 2026-12-02 09:55: ../MoneyTracker-rifiniture · rifiniture-1 · R-00a/b, R-01..R-14 · Antigravity (loop.sh, lanciato 09:52) · IN CORSO. Controllare AVANZAMENTO.md e FINITO.
+Mappa reparti 2026-12-02 13:05: ../MoneyTracker-demo · ramo demo-presentazione @c4abb36 (main prima della notte, senza login Apple/Google) · build per il meet startup del 3/12 · Claude Code · build Release ok, da installare sul telefono di Matteo.

@@ -1,38 +1,28 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-12-01 21:11 · **Tag:** `checkpoint-2026-12-01-2111` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (6°: il prossimo DEVE essere COMPLETO)
+**Data:** 2026-12-02 13:15 · **Tag:** `checkpoint-2026-12-02-1315` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (8°: il prossimo DEVE essere COMPLETO, sempre prima di una consegna)
 
 ## Siamo qui
 
-- **2026-12-01 21:11 (veloce).** Ramo `main`. Sessione dedicata al post social 18.
-- **S-96 post 18 «Panoramica dell'app»** (Antigravity, commit `0d8e3c4` e `f36ba21`; collaudo a vista del capocantiere): sostituisce il vecchio post dell'aperitivo. 10 slide in fucsia («1 app. Al posto di 5.», Sentiero, spese divise, E se…?, abitudini, doppio tocco + banca, due griglie di funzioni, Da salvare, chiusura), firma FOUNDER @matte_coci_ sulla copertina, dati della demo realistici (2.345,64 €, fine mese 2.701,64 €), nessuna scritta demo, 0 pixel di differenza sugli altri post. Pronto in Drive `Da postare/Post-18-panoramica-app-bucktrail/`, **da pubblicare da Matteo** (con collaboratore/tag e adesivo link «Lista d'attesa» nella sua storia). Vecchio post archiviato in `_archivio-prima-riscrittura/`.
-- Nota: la slide 6 presenta il collegamento bancario senza «In arrivo» (scelta di Matteo: sarà pronto al lancio; se slittasse, rivedere la slide).
-- Roadmap di lancio invariata: S-89 → S-92 → S-83 → S-91 → S-90. S-93 indipendente.
+- **2026-12-02 13:15 (veloce).** Ramo `main` (1d156c3), NON pushato (notte-lancio unita ma ferma in attesa dell'ok di Matteo: `prompt-merge-push.md`).
+- **DOMANI 2026-12-03: meet con Startup Geeks.** Matteo mostra l'app dallo schermo del telefono. Fatto oggi: (1) PDF scheda colloquio in `04_CONSEGNE/presentazione-startup-geeks-2026-12-03.pdf` (+ .html sorgente, 9 pagine, ricerca su Startup Geeks inclusa); (2) build stabile per la demo: `../MoneyTracker-demo` · ramo `demo-presentazione` @c4abb36 (main prima della notte: niente login Apple/Google né acquisto; ha split, E2E, import) compilata in Release e **installata sull'iPhone di Matteo («iPhone di matthew», stesso bundle com.matteo.moneytracker.MoneyTracker, dati conservati)**. Da verificare da Matteo: app si apre coi suoi dati; la Protezione avanzata si vede SOLO con accesso a un account (non in modalità demo): prova con l'account di prova (backup prima!). Mai attivarla sull'account vero.
+- **REPARTO IN CORSO:** `../MoneyTracker-rifiniture` · `rifiniture-1` · Antigravity (loop.sh, lanciato 09:52). Alle 13:08 ancora su R-00a: nessun commit, AVANZAMENTO.md assente, 8 file di test e `MoneyTrackerApp.swift` modificati non committati; sta lanciando la suite `MoneyTrackerTests` per verificare StoreKit. Se a ripresa ancora nessun commit di R-00a: proporre a Matteo di chiudere R-00a e passare a R-01.
+- Reparto `../MoneyTracker-demo`: resta aperto (non rimuovere senza chiedere).
+- Social: post 18 pronto in Drive, da pubblicare da Matteo.
 
-## Fatto dall'ultimo checkpoint (00:59)
+## Fatto dall'ultimo checkpoint (21:11)
 
-| Quando | Chi (strumento · modello) | Cosa |
-|---|---|---|
-| 00:59–03:13 | impresa + collaudatore (Antigravity · Gemini 4 Hydrogen; Claude Code · Sonnet) | S-73a..e (Conti come Home, data futura = pianificato, swipe), collaudo ok (iOS 255/255, Android 366/366) |
-| 03:04 | impresa (Antigravity) | S-70h (segnaposto «0» e conteggio conti leggero), S-73f (sezione «Da confermare»); S-52a chiuso (senza conto 13/209) |
-| 10:25 | impresa (Antigravity) | S-73g (conferma ✓ 44pt/48dp, card identica Home/Movimenti, conti archiviati esclusi, ja «確認待ち») |
-| 10:50 | collaudatore (Claude Code · Sonnet) | collaudo ok S-73g; Commissione giro 1 10/9/10/9/9/10, aperto S-73i e proposte |
-| 11:19 | impresa (Antigravity) | S-73i (interruttore «Già effettuato» per pianificati scaduti), `ProjectionRules.swift`, cache iOS |
-| 12:05 | collaudatore (Claude Code · Sonnet) | Commissione giro 2 10/10/10/10/10/10; S-73i [x] |
-| 01:51 | architetto (Claude Code · Opus) | progetto spese divise e rimborsi (S-80), approvato da Matteo, parcheggiato dopo Sentiero |
-| 12:06 | capocantiere (checkpoint) | docs/MoneyTracker.md v3.31 e PDF rigenerato (12:07) |
-
-Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spuntate.
+- 01-02 dic notte: Antigravity su `notte-lancio` (S-89, S-92, S-83, S-93); 09:40 collaudo diff, 3 correttori, ricollaudo + stress + Commissione 9/10/9/10/9/10, merge su `main`. Aperti: 9 test KO preesistenti, persistenza contatori Android, rifiniture R-01..R-14 (ora in corso).
 
 ## Stato di salute
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test | 🟢 | nessun codice dell'app cambiato dal 30/11 (iOS 496/0, Android 555/0) |
+| Build / test | 🟡 | non rilanciati: 9 test KO preesistenti noti (8 UI SplitFlow/TransactionFlow, StoreKit in suite completa) → R-00a |
 | Sito | 🟢 | invariato dal checkpoint delle 18:23 (Lighthouse 100) |
 | Guardiano notturno | 🟡 | ultimo giro 30/11 (prima delle correzioni): stanotte il primo sul sito nuovo |
-| Pagella (misurata) | 🟡 | 94/100 (velocità 60 sui dati vecchi del guardiano); mancano i giudici |
-| Ordine e spazio | 🟡 | 39 GB liberi 🟢; magazzino: avvisi noti (radice e nomi) |
+| Pagella (misurata) | 🟡 | 92/100 (velocità 60, lingue 61 sito); mancano i giudici |
+| Ordine e spazio | 🟡 | 31 GB liberi 🟢; magazzino: avvisi noti |
 | Grafo | 🟢 | `graphify update .` aggiornato |
 | Notebook | 🟢 | allineato |
 
@@ -55,10 +45,9 @@ Prove reali di Matteo (sync due dispositivi, scorciatoie Android) fatte e spunta
 
 ## Domani si riparte così
 
-1. Sessione nuova → «riprendiamo», poi «com'è andata stanotte?» per vedere il guardiano sul sito nuovo (atteso 🟢). Dopo 7 giorni dal post 18: confronto in `SOCIAL/diario-metriche.csv`.
-2. Prompt in parallelo, ognuno nella sua cartella clonata: **S-89i** cambio identificativo → Copilot; **S-93** messaggio del 1° del mese → Antigravity.
-3. Dopo S-89i: S-89i2 trasloco dati di Matteo (guidato), poi gli altri sotto-task S-89.
-4. Il prossimo checkpoint è COMPLETO (con collaudo e Commissione).
+1. Sessione nuova → «riprendiamo» (o «riguarda agy»): leggo AVANZAMENTO/FINITO di `rifiniture-1` e ti dico a che punto è.
+2. Se agy ha finito: collaudo del diff (ti chiedo chi rifà i test), riunione su `main`, push con il tuo ok (`prompt-merge-push.md`). Chiedi anche: la versione nuova va sul telefono al posto di quella stabile di `demo-presentazione`?
+3. Dopo il meet Startup Geeks: portami la risposta di Enable Banking (aspettata), cosa hanno detto/offerto, e aggiorniamo il PDF. Poi S-91, S-90, S-89i2. Il prossimo checkpoint è COMPLETO.
 
 ## Cose che deve fare Matteo
 
