@@ -235,13 +235,13 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/SettingsView.swift": {
-    "mtime": 1796234130.1849873,
-    "ast_hash": "ce7523743b6334a20517524c99192aeb",
+    "mtime": 1796237961.157932,
+    "ast_hash": "43a506a3d28e679e6a49f5432452b240",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/StatisticsView.swift": {
-    "mtime": 1796237210.17829,
-    "ast_hash": "d3597ad4655f5f602040eabc64a4e727",
+    "mtime": 1796237789.9054961,
+    "ast_hash": "0c2b76f7959d5089574fb153aedceb6f",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Theme.swift": {
@@ -4125,8 +4125,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Views/BankInboxViews.swift": {
-    "mtime": 1796234344.9909158,
-    "ast_hash": "998cf0f7005400e5670b79a1ec0ecd73",
+    "mtime": 1796237961.3679976,
+    "ast_hash": "ec93e99e7a72ca9dcd6ae1085a4abf0b",
     "semantic_hash": ""
   },
   "MoneyTracker/Store/EntitlementPolicy.swift": {
