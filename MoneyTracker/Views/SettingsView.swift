@@ -201,6 +201,9 @@ struct SettingsView: View {
                                 .onChange(of: notificationsEnabled) { _, enabled in
                                     if enabled {
                                         SystemNotificationManager.shared.requestPermission()
+                                        if !demoModeEnabled {
+                                            SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: context)
+                                        }
                                     } else {
                                         SystemNotificationManager.shared.cancelAll()
                                         monthlyReportEnabled = false

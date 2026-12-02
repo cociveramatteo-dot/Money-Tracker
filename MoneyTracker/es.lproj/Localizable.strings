@@ -1033,3 +1033,8 @@
 "bank_notif_android_apk_hint" = "Si instalas APK en Android 13+: Ajustes → Apps → Bucktrail → ⋮ → Permitir ajustes restringidos.";
 "bank_notif_access_granted" = "Acceso activo";
 "bank_notif_access_missing" = "Acceso aún no concedido";
+
+/* S-93: Notifica 1° del mese */
+"notif_month_start_title" = "%@ ha empezado";
+"notif_month_start_body_one" = "1 gasto programado este mes. El primero: %@, el %@";
+"notif_month_start_body_many" = "%d gastos programados este mes. El primero: %@, el %@";

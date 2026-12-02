@@ -186,6 +186,7 @@ struct MoneyTrackerApp: App {
                         recurrenceStatus.perform {
                             try RecurringMaterializer().materializeDue(context: container.mainContext)
                         }
+                        SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: container.mainContext)
                     }
                 )
                 return

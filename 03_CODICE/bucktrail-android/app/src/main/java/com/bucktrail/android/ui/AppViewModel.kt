@@ -409,12 +409,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         refreshSplitReminders()
     }
 
-    /** Dopo il salvataggio (§5.5): Uscita fatta → avvisi budget del mese; movimento fatto con conto → soglia saldo. */
+    /** Dopo il salvataggio (§5.5): ripianifica notifica 1° del mese (S-93); Uscita fatta → avvisi budget; conto → soglia saldo. */
     private fun afterTransactionSaved(t: TransactionEntity) {
-        if (!data.value.prefs.notificationsEnabled || !t.isDone) return
+        if (!data.value.prefs.notificationsEnabled) return
         viewModelScope.launch {
             runCatching {
                 val ledger = repository.snapshot()
+                if (!ledger.demo) {
+                    scheduler.scheduleMonthlyStart(ledger)
+                }
+                if (!t.isDone) return@runCatching
                 if (t.type == Amounts.TYPE_EXPENSE) {
                     scheduler.checkBudgets(
                         ledger,

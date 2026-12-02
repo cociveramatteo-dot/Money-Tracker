@@ -1034,3 +1034,8 @@
 "bank_notif_android_apk_hint" = "If installed via APK on Android 13+: Settings → Apps → Bucktrail → ⋮ menu → Allow restricted settings. Exclude from battery optimization for reliable delivery.";
 "bank_notif_access_granted" = "Access granted";
 "bank_notif_access_missing" = "Access not granted yet";
+
+/* S-93: Notifica 1° del mese */
+"notif_month_start_title" = "%@ has started";
+"notif_month_start_body_one" = "1 expense planned this month. First up: %@, on %@";
+"notif_month_start_body_many" = "%d expenses planned this month. First up: %@, on %@";

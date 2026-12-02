@@ -1029,4 +1029,8 @@
     <string name="bank_notif_android_apk_hint">Se installi da APK su Android 13+: Impostazioni → App → Bucktrail → menu ⋮ → Consenti impostazioni con restrizioni. Disattiva l\'ottimizzazione batteria per non perdere avvisi.</string>
     <string name="bank_notif_access_granted">Accesso attivo</string>
     <string name="bank_notif_access_missing">Accesso non ancora concesso</string>
+    <!-- S-93: Notifica 1° del mese -->
+    <string name="notif_month_start_title">%1$s è iniziato</string>
+    <string name="notif_month_start_body_one">1 spesa in programma questo mese. La prima: %1$s, il %2$s</string>
+    <string name="notif_month_start_body_many">%1$d spese in programma questo mese. La prima: %2$s, il %3$s</string>
 </resources>

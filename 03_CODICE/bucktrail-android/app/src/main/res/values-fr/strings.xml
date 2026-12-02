@@ -1028,4 +1028,8 @@
     <string name="bank_notif_android_apk_hint">Si installé par APK sur Android 13+ : Paramètres → Applis → Bucktrail → ⋮ → Autoriser les paramètres restreints.</string>
     <string name="bank_notif_access_granted">Accès activé</string>
     <string name="bank_notif_access_missing">Accès non encore accordé</string>
+    <!-- S-93: Notifica 1° del mese -->
+    <string name="notif_month_start_title">%1$s a commencé</string>
+    <string name="notif_month_start_body_one">1 dépense prévue ce mois-ci. La première : %1$s, le %2$s</string>
+    <string name="notif_month_start_body_many">%1$d dépenses prévues ce mois-ci. La première : %2$s, le %3$s</string>
 </resources>

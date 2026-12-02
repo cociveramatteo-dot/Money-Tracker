@@ -1036,3 +1036,8 @@
 "bank_notif_android_apk_hint" = "Android 13+ 通过 APK 安装时：设置 → 应用 → Bucktrail → ⋮ → 允许受限设置。";
 "bank_notif_access_granted" = "已授权";
 "bank_notif_access_missing" = "尚未授权";
+
+/* S-93: Notifica 1° del mese */
+"notif_month_start_title" = "%@开始了";
+"notif_month_start_body_one" = "本月有1笔计划支出。第一笔：%@（%@）";
+"notif_month_start_body_many" = "本月有%d笔计划支出。第一笔：%@（%@）";

@@ -1002,4 +1002,8 @@
     <string name="bank_notif_android_apk_hint">Android 13以降でAPKから入れた場合：設定 → アプリ → Bucktrail → ⋮ → 制限付き設定を許可。</string>
     <string name="bank_notif_access_granted">アクセス許可済み</string>
     <string name="bank_notif_access_missing">未許可</string>
+    <!-- S-93: Notifica 1° del mese -->
+    <string name="notif_month_start_title">%1$sが始まりました</string>
+    <string name="notif_month_start_body_one">今月の予定支出は1件です。最初は%1$s（%2$s）</string>
+    <string name="notif_month_start_body_many">今月の予定支出は%1$d件です。最初は%2$s（%3$s）</string>
 </resources>

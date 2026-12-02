@@ -1017,4 +1017,8 @@
     <string name="bank_notif_android_apk_hint">Bei APK-Installation ab Android 13: Einstellungen → Apps → Bucktrail → ⋮ → Eingeschränkte Einstellungen zulassen.</string>
     <string name="bank_notif_access_granted">Zugriff aktiv</string>
     <string name="bank_notif_access_missing">Zugriff noch nicht erteilt</string>
+    <!-- S-93: Notifica 1° del mese -->
+    <string name="notif_month_start_title">%1$s hat begonnen</string>
+    <string name="notif_month_start_body_one">1 geplante Ausgabe diesen Monat. Erste: %1$s, am %2$s</string>
+    <string name="notif_month_start_body_many">%1$d geplante Ausgaben diesen Monat. Erste: %2$s, am %3$s</string>
 </resources>

@@ -825,6 +825,9 @@ struct AddTransactionView: View {
         if type == .uscita && isDone {
             SystemNotificationManager.shared.checkBudgets(context: context, forMonth: date)
         }
+        if !UserDefaults.standard.bool(forKey: "demoModeEnabled") {
+            SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: context)
+        }
 
         // Check balance threshold for the affected account
         if let acc = selectedAccount, isDone {
