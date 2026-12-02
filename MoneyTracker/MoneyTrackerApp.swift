@@ -456,6 +456,7 @@ private struct RootView: View {
             if loggedIn {
                 evaluateRelayHintIfNeeded()
                 Task {
+                    await BankInboxViewModel.shared.reload()
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
@@ -466,6 +467,7 @@ private struct RootView: View {
                 }
             } else {
                 EntitlementStore.shared.clearServerEntitlementCache()
+                Task { await BankInboxViewModel.shared.clearAll() }
             }
         }
         .onChange(of: syncService.isMigrating) { wasMigrating, isMigrating in
@@ -498,6 +500,7 @@ private struct RootView: View {
                 scheduleRecurrenceRefresh(false)
                 Task { await checkAppleCredentialStateIfNeeded() }
                 Task {
+                    await BankInboxViewModel.shared.reload()
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
