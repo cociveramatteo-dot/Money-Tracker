@@ -1015,4 +1015,10 @@
     <string name="cronologia_ripristina_err_mancante" formatted="false">この項目はもう存在しません。先に削除を復元してください。</string>
     <string name="cronologia_ripristina_err_conto" formatted="false">関連付けられた口座はもう存在しません。</string>
     <string name="cronologia_ripristina_err_demo" formatted="false">変更を復元するにはデモモードをオフにしてください。</string>
+    <string name="ordina" formatted="false">並べ替え</string>
+    <string name="utilizzo" formatted="false">使用率</string>
+    <string name="limite" formatted="false">上限</string>
+    <string name="progresso" formatted="false">進捗</string>
+    <string name="ordine_crescente" formatted="false">昇順</string>
+    <string name="ordine_decrescente" formatted="false">降順</string>
 </resources>

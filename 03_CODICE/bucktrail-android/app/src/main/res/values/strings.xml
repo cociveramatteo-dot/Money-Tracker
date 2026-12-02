@@ -1042,4 +1042,10 @@
     <string name="cronologia_ripristina_err_mancante" formatted="false">L\'elemento non esiste più. Ripristina prima la sua eliminazione.</string>
     <string name="cronologia_ripristina_err_conto" formatted="false">Il conto associato non esiste più.</string>
     <string name="cronologia_ripristina_err_demo" formatted="false">Disattiva la modalità demo per ripristinare una modifica.</string>
+    <string name="ordina" formatted="false">Ordina</string>
+    <string name="utilizzo" formatted="false">Utilizzo</string>
+    <string name="limite" formatted="false">Limite</string>
+    <string name="progresso" formatted="false">Progresso</string>
+    <string name="ordine_crescente" formatted="false">Ordine crescente</string>
+    <string name="ordine_decrescente" formatted="false">Ordine decrescente</string>
 </resources>

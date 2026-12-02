@@ -75,6 +75,7 @@ struct TransactionsView: View {
     @State private var selectedType:   TxFilter = .tutti
     @State private var selectedMonth            = Date()
     @State private var selectedCat              = ""
+    @State private var sortSpec: SortSpec<MovementSortKey> = .default
     @State private var hubSearchQuery           = ""
     @State private var editing: Transaction?    = nil
     @State private var showSettings             = false
@@ -334,6 +335,7 @@ struct TransactionsView: View {
     private var secondaryChips: some View {
         TransactionsSecondaryChips(
             selectedMonth: $selectedMonth, selectedCat: $selectedCat,
+            sortSpec: $sortSpec,
             showAdvancedFilter: $showAdvancedFilter,
             filterMinAmount: $filterMinAmount, filterMaxAmount: $filterMaxAmount,
             filterUseCustomDates: $filterUseCustomDates, categories: categories,
@@ -467,15 +469,32 @@ struct TransactionsView: View {
                 }
                 .listSectionSeparator(.hidden)
             }
-            ForEach(layout.days, id: \.day) { group in
-                Section {
-                    ForEach(group.items) { item in
-                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
+            if sortSpec.key == .date {
+                let orderedDays = sortSpec.isDefault
+                    ? layout.days
+                    : ListSorting.sortDayGroups(layout.days, ascending: sortSpec.ascending)
+                ForEach(orderedDays, id: \.day) { group in
+                    Section {
+                        ForEach(group.items) { item in
+                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
+                        }
+                    } header: {
+                        groupHeader(dayTitle(group.day), items: group.items, splitIndex: splitIndex)
                     }
-                } header: {
-                    groupHeader(dayTitle(group.day), items: group.items, splitIndex: splitIndex)
+                    .listSectionSeparator(.hidden)
                 }
-                .listSectionSeparator(.hidden)
+            } else {
+                let flatItems = ListSorting.sortMovementItems(layout.days.flatMap(\.items), by: sortSpec)
+                if !flatItems.isEmpty {
+                    Section {
+                        ForEach(flatItems) { item in
+                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == flatItems.first?.id, isLast: item.id == flatItems.last?.id)
+                        }
+                    } header: {
+                        groupHeader("\(sortSpec.key.localizedTitle) \(sortSpec.ascending ? "↑" : "↓")", items: flatItems, splitIndex: splitIndex)
+                    }
+                    .listSectionSeparator(.hidden)
+                }
             }
             if !snapshot.isEmpty || !virtual.isEmpty {
                 Section {

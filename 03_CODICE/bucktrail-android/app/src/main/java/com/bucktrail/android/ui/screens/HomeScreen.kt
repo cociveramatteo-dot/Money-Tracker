@@ -385,10 +385,33 @@ fun HomeScreen(
                 }
             }
             if (!collapsed) {
-                if (latest.isEmpty()) EmptyState(SfIcons.forName("tray"), stringResource(R.string.nessun_movimento), stringResource(R.string.premi_per_aggiungere_la_tua_prima_spesa))
+                var recentSort by remember { mutableStateOf(com.bucktrail.android.domain.SortSpec.defaultMovements()) }
+                val sortedLatest = remember(latest, recentSort) {
+                    if (recentSort.isDefault) latest else com.bucktrail.android.domain.ListSorting.sortTransactions(latest, recentSort) { com.bucktrail.android.ui.categoryLabel(it, res) }
+                }
+                if (latest.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                        com.bucktrail.android.ui.components.SortMenuChip(
+                            spec = recentSort,
+                            options = com.bucktrail.android.domain.MovementSortKey.entries,
+                            labelFor = { k ->
+                                stringResource(when (k) {
+                                    com.bucktrail.android.domain.MovementSortKey.DATE -> R.string.data
+                                    com.bucktrail.android.domain.MovementSortKey.AMOUNT -> R.string.importo
+                                    com.bucktrail.android.domain.MovementSortKey.NAME -> R.string.nome
+                                    com.bucktrail.android.domain.MovementSortKey.CATEGORY -> R.string.categoria
+                                })
+                            },
+                            defaultAscFor = { it.defaultAscending },
+                            onChange = { recentSort = it },
+                            tag = "btn_homeRecentSort",
+                        )
+                    }
+                }
+                if (sortedLatest.isEmpty()) EmptyState(SfIcons.forName("tray"), stringResource(R.string.nessun_movimento), stringResource(R.string.premi_per_aggiungere_la_tua_prima_spesa))
                 else Column(Modifier.clip(RoundedCornerShape(20.dp)).background(c.surface)) {
                     val ruleIds = remember(ledger.rules) { ledger.rules.map { it.id.lowercase() }.toSet() }
-                    latest.forEachIndexed { i, t ->
+                    sortedLatest.forEachIndexed { i, t ->
                         androidx.compose.runtime.key(t.id) {
                             if (i > 0) ThinDivider(Modifier.padding(start = 64.dp), c.fog)
                             TransactionRow(

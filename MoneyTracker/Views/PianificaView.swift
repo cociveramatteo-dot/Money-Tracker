@@ -29,6 +29,8 @@ struct PianificaView: View {
     @State private var showHistory   = false
     @State private var editingGoal: Goal? = nil
     @State private var splitIndexCache = SplitIndexCache()
+    @State private var budgetSortSpec: SortSpec<BudgetSortKey> = .default
+    @State private var goalSortSpec: SortSpec<GoalSortKey> = .default
 
     // MARK: - Budget computed
 
@@ -196,8 +198,14 @@ struct PianificaView: View {
             )
             .padding(.top, DS.Space.xl)
         } else {
+            let sortedBudgets = ListSorting.sortBudgets(currentBudgets, spentMap: map, by: budgetSortSpec)
+            HStack {
+                Spacer()
+                SortMenuButton(spec: $budgetSortSpec, minHeight: 30, accessibilityId: "btn_budgetSort")
+            }
+            .padding(.horizontal, 18).padding(.top, 10)
             VStack(spacing: 8) {
-                ForEach(Array(currentBudgets.enumerated()), id: \.element.id) { _, budget in
+                ForEach(Array(sortedBudgets.enumerated()), id: \.element.id) { _, budget in
                     PlanningBudgetCard(budget: budget, spentAmount: map[budget.id] ?? 0)
                         .accessibilityIdentifier("budgetRow_\(budget.id.uuidString)")
                         .contextMenu {
@@ -256,8 +264,14 @@ struct PianificaView: View {
             )
             .padding(.top, DS.Space.xl)
         } else {
+            let sortedGoals = ListSorting.sortGoals(goals, by: goalSortSpec)
+            HStack {
+                Spacer()
+                SortMenuButton(spec: $goalSortSpec, minHeight: 30, accessibilityId: "btn_goalSort")
+            }
+            .padding(.horizontal, 18).padding(.top, 10)
             VStack(spacing: 8) {
-                ForEach(Array(goals.enumerated()), id: \.element.id) { _, goal in
+                ForEach(Array(sortedGoals.enumerated()), id: \.element.id) { _, goal in
                     PlanningGoalCard(goal: goal, addProgress: { FullAccessGate.run { editingGoal = goal } })
                         .contentShape(Rectangle())
                         .onTapGesture { FullAccessGate.run { editingGoal = goal } }

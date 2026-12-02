@@ -1076,3 +1076,9 @@
 "Creato" = "作成済み";
 "Eliminato" = "削除済み";
 "Modificato" = "変更済み";
+"Ordina" = "並べ替え";
+"Utilizzo" = "使用率";
+"Limite" = "上限";
+"Progresso" = "進捗";
+"Ordine crescente" = "昇順";
+"Ordine decrescente" = "降順";

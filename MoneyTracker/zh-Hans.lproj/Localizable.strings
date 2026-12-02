@@ -1079,3 +1079,9 @@
 "Creato" = "已创建";
 "Eliminato" = "已删除";
 "Modificato" = "已修改";
+"Ordina" = "排序";
+"Utilizzo" = "使用率";
+"Limite" = "限额";
+"Progresso" = "进度";
+"Ordine crescente" = "升序";
+"Ordine decrescente" = "降序";

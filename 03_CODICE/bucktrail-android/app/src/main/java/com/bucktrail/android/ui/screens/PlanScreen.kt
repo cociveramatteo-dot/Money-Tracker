@@ -165,8 +165,31 @@ private fun BudgetContent(
     if (budgets.isEmpty()) EmptyState(
         SfIcons.forName("chart.bar"), stringResource(R.string.nessun_budget), stringResource(R.string.imposta_un_limite_mensile_per_categoria),
         stringResource(R.string.aggiungi_budget_c8fecf), actions.onAddBudget, Modifier.padding(top = 24.dp),
-    ) else Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        budgets.forEach { b -> androidx.compose.runtime.key(b.id) { BudgetCard(b, spentMap[b.id] ?: BigDecimal.ZERO, ledger.accounts, currency, actions.onDeleteBudget) } }
+    ) else {
+        val res = LocalContext.current.resources
+        var budgetSort by remember { mutableStateOf(com.bucktrail.android.domain.SortSpec.defaultBudgets()) }
+        val sortedBudgets = remember(budgets, spentMap, ledger.accounts, budgetSort) {
+            com.bucktrail.android.domain.ListSorting.sortBudgets(budgets, spentMap, ledger.accounts, budgetSort) { categoryLabel(it, res) }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
+            com.bucktrail.android.ui.components.SortMenuChip(
+                spec = budgetSort,
+                options = com.bucktrail.android.domain.BudgetSortKey.entries,
+                labelFor = { k ->
+                    stringResource(when (k) {
+                        com.bucktrail.android.domain.BudgetSortKey.USAGE -> R.string.utilizzo
+                        com.bucktrail.android.domain.BudgetSortKey.LIMIT -> R.string.limite
+                        com.bucktrail.android.domain.BudgetSortKey.NAME -> R.string.nome
+                    })
+                },
+                defaultAscFor = { it.defaultAscending },
+                onChange = { budgetSort = it },
+                tag = "btn_budgetSort",
+            )
+        }
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            sortedBudgets.forEach { b -> androidx.compose.runtime.key(b.id) { BudgetCard(b, spentMap[b.id] ?: BigDecimal.ZERO, ledger.accounts, currency, actions.onDeleteBudget) } }
+        }
     }
 }
 
@@ -243,8 +266,31 @@ private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: Local
     if (goals.isEmpty()) EmptyState(
         SfIcons.forName("target"), stringResource(R.string.nessun_obiettivo), stringResource(R.string.imposta_un_obiettivo_di_risparmio_e_tien),
         stringResource(R.string.aggiungi_obiettivo_f27d65), actions.onAddGoal, Modifier.padding(top = 24.dp),
-    ) else Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        goals.forEach { g -> androidx.compose.runtime.key(g.id) { GoalCard(g, currency, today, actions) } }
+    ) else {
+        var goalSort by remember { mutableStateOf(com.bucktrail.android.domain.SortSpec.defaultGoals()) }
+        val sortedGoals = remember(goals, goalSort) {
+            com.bucktrail.android.domain.ListSorting.sortGoals(goals, goalSort)
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
+            com.bucktrail.android.ui.components.SortMenuChip(
+                spec = goalSort,
+                options = com.bucktrail.android.domain.GoalSortKey.entries,
+                labelFor = { k ->
+                    stringResource(when (k) {
+                        com.bucktrail.android.domain.GoalSortKey.DEADLINE -> R.string.scadenza
+                        com.bucktrail.android.domain.GoalSortKey.PROGRESS -> R.string.progresso
+                        com.bucktrail.android.domain.GoalSortKey.TARGET -> R.string.importo
+                        com.bucktrail.android.domain.GoalSortKey.NAME -> R.string.nome
+                    })
+                },
+                defaultAscFor = { it.defaultAscending },
+                onChange = { goalSort = it },
+                tag = "btn_goalSort",
+            )
+        }
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            sortedGoals.forEach { g -> androidx.compose.runtime.key(g.id) { GoalCard(g, currency, today, actions) } }
+        }
     }
 }
 

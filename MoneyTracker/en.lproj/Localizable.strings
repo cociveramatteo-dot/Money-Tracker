@@ -1077,3 +1077,9 @@
 "Creato" = "Created";
 "Eliminato" = "Deleted";
 "Modificato" = "Modified";
+"Ordina" = "Sort";
+"Utilizzo" = "Usage";
+"Limite" = "Limit";
+"Progresso" = "Progress";
+"Ordine crescente" = "Ascending";
+"Ordine decrescente" = "Descending";

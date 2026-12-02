@@ -214,6 +214,7 @@ fun MovementsScreen(
             }
         }
     }
+    var sortSpec by remember { mutableStateOf(com.bucktrail.android.domain.SortSpec.defaultMovements()) }
     val splitIndex = data.splitIndex
     val totals = remember(filtered, virtual, splitIndex) {
         MovementSectionTotals.compute(filtered, virtual.map { it.second }, splitIndex)
@@ -351,6 +352,21 @@ fun MovementsScreen(
                     }
                 }
             }
+            com.bucktrail.android.ui.components.SortMenuChip(
+                spec = sortSpec,
+                options = com.bucktrail.android.domain.MovementSortKey.entries,
+                labelFor = { k ->
+                    stringResource(when (k) {
+                        com.bucktrail.android.domain.MovementSortKey.DATE -> R.string.data
+                        com.bucktrail.android.domain.MovementSortKey.AMOUNT -> R.string.importo
+                        com.bucktrail.android.domain.MovementSortKey.NAME -> R.string.nome
+                        com.bucktrail.android.domain.MovementSortKey.CATEGORY -> R.string.categoria
+                    })
+                },
+                defaultAscFor = { it.defaultAscending },
+                onChange = { sortSpec = it },
+                tag = "btn_txSort",
+            )
             if (advancedCount > 0) {
                 val label = when (TransactionFiltering.summaryKind(prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates)) {
                     TransactionFiltering.SummaryKind.AtLeast -> "≥ ${prefs.txFilterMin} ${Fmt.currencySymbol(currency)}"
@@ -412,16 +428,60 @@ fun MovementsScreen(
                     }
                 }
             }
-            layout.days.forEach { (day, rows) ->
-                item(day.toString()) {
+            if (sortSpec.key == com.bucktrail.android.domain.MovementSortKey.DATE) {
+                val orderedDays = if (sortSpec.isDefault) layout.days else com.bucktrail.android.domain.ListSorting.sortDayGroups(layout.days, sortSpec.ascending)
+                orderedDays.forEach { (day, rows) ->
+                    item(day.toString()) {
+                        Column {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(Fmt.dayMonth(day, today, res, locale), style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = c.smoke, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                                val total = sumItems(rows)
+                                FitText(money(total, currency, hidden), Typo.rowAmount, c.smoke, Modifier.weight(1f), minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            }
+                            GroupCard {
+                                rows.forEachIndexed { i, item ->
+                                    key(item.id) {
+                                        if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
+                                        when (item) {
+                                            is MovementItem.Real -> TransactionRow(
+                                                item.tx, ledger.accounts, currency, hidden, today, zone, res, compact = true,
+                                                recurring = item.tx.templateId.lowercase() in ruleIds, onEdit = rowTap, onDelete = seriesDelete,
+                                                onToggleDone = actions.onToggleDone, onRecurrence = actions.onRecurrence,
+                                                deleteOpensEditor = item.tx.templateId.lowercase() in ruleIds,
+                                                tagOverride = if (isRecurringSection) "editRecurrence_${item.tx.name}" else null,
+                                                splitIndex = splitIndex,
+                                                rowLookup = rowLookup,
+                                                onOpenSplit = if (isRecurringSection) null else actions.onOpenSplit,
+                                                onMarkForReimbursement = actions.onMarkForReimbursement,
+                                            )
+                                            is MovementItem.Virtual -> VirtualMovementRow(
+                                                item.occurrence, currency, hidden, today, zone, res,
+                                                tagOverride = if (isRecurringSection) "editRecurrence_${item.occurrence.name}" else null,
+                                            ) { actions.onSelectRule(RecurringOps.Selection(item.rule, item.occurrence)) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                val flatRows = com.bucktrail.android.domain.ListSorting.sortMovementItems(layout.days.flatMap { it.items }, sortSpec) { categoryLabel(it, res) }
+                if (flatRows.isNotEmpty()) item("sorted_flat_${sortSpec.key}_${sortSpec.ascending}") {
+                    val sortTitle = stringResource(when (sortSpec.key) {
+                        com.bucktrail.android.domain.MovementSortKey.DATE -> R.string.data
+                        com.bucktrail.android.domain.MovementSortKey.AMOUNT -> R.string.importo
+                        com.bucktrail.android.domain.MovementSortKey.NAME -> R.string.nome
+                        com.bucktrail.android.domain.MovementSortKey.CATEGORY -> R.string.categoria
+                    }) + if (sortSpec.ascending) " ↑" else " ↓"
                     Column {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(Fmt.dayMonth(day, today, res, locale), style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = c.smoke, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                            val total = sumItems(rows)
+                            Text(sortTitle, style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = c.smoke, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                            val total = sumItems(flatRows)
                             FitText(money(total, currency, hidden), Typo.rowAmount, c.smoke, Modifier.weight(1f), minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
                         GroupCard {
-                            rows.forEachIndexed { i, item ->
+                            flatRows.forEachIndexed { i, item ->
                                 key(item.id) {
                                     if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
                                     when (item) {

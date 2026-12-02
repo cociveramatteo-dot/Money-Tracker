@@ -1015,4 +1015,10 @@
     <string name="cronologia_ripristina_err_mancante" formatted="false">此项目已不存在。请先恢复其删除记录。</string>
     <string name="cronologia_ripristina_err_conto" formatted="false">关联的账户已不存在。</string>
     <string name="cronologia_ripristina_err_demo" formatted="false">请关闭演示模式以恢复更改。</string>
+    <string name="ordina" formatted="false">排序</string>
+    <string name="utilizzo" formatted="false">使用率</string>
+    <string name="limite" formatted="false">限额</string>
+    <string name="progresso" formatted="false">进度</string>
+    <string name="ordine_crescente" formatted="false">升序</string>
+    <string name="ordine_decrescente" formatted="false">降序</string>
 </resources>

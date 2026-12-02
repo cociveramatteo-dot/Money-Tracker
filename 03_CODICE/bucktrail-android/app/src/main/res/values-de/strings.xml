@@ -1030,4 +1030,10 @@
     <string name="cronologia_ripristina_err_mancante" formatted="false">Dieses Element existiert nicht mehr. Stelle zuerst die Löschung wieder her.</string>
     <string name="cronologia_ripristina_err_conto" formatted="false">Das verknüpfte Konto existiert nicht mehr.</string>
     <string name="cronologia_ripristina_err_demo" formatted="false">Deaktiviere den Demomodus, um eine Änderung wiederherzustellen.</string>
+    <string name="ordina" formatted="false">Sortieren</string>
+    <string name="utilizzo" formatted="false">Verbrauch</string>
+    <string name="limite" formatted="false">Limit</string>
+    <string name="progresso" formatted="false">Fortschritt</string>
+    <string name="ordine_crescente" formatted="false">Aufsteigend</string>
+    <string name="ordine_decrescente" formatted="false">Absteigend</string>
 </resources>

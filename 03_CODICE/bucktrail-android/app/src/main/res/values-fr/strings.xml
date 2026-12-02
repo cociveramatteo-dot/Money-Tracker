@@ -1041,4 +1041,10 @@
     <string name="cronologia_ripristina_err_mancante" formatted="false">Cet élément n\'existe plus. Restaurez d\'abord sa suppression.</string>
     <string name="cronologia_ripristina_err_conto" formatted="false">Le compte associé n\'existe plus.</string>
     <string name="cronologia_ripristina_err_demo" formatted="false">Désactivez le mode démo pour restaurer une modification.</string>
+    <string name="ordina" formatted="false">Trier</string>
+    <string name="utilizzo" formatted="false">Utilisation</string>
+    <string name="limite" formatted="false">Limite</string>
+    <string name="progresso" formatted="false">Progression</string>
+    <string name="ordine_crescente" formatted="false">Croissant</string>
+    <string name="ordine_decrescente" formatted="false">Décroissant</string>
 </resources>

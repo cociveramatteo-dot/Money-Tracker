@@ -3,6 +3,7 @@ import SwiftUI
 struct TransactionsSecondaryChips: View {
     @Binding var selectedMonth: Date
     @Binding var selectedCat: String
+    @Binding var sortSpec: SortSpec<MovementSortKey>
     @Binding var showAdvancedFilter: Bool
     @Binding var filterMinAmount: String
     @Binding var filterMaxAmount: String
@@ -110,6 +111,9 @@ struct TransactionsSecondaryChips: View {
                     )
                 }
                 .accessibilityIdentifier("btn_categoryFilter")
+
+                // 2b. Ordinamento (R-08: stesso stile del menu mesi, voce + freccia su/giù)
+                SortMenuButton(spec: $sortSpec, minHeight: secondaryChipHeight, accessibilityId: "btn_txSort")
 
                 // 3. Filtri avanzati attivi (chip verde soft con xmark, presente solo se attivi)
                 if activeAdvancedFilterCount > 0 {

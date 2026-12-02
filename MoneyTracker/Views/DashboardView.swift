@@ -73,8 +73,11 @@ struct DashboardView: View {
 
     private var totalCurrent: Decimal { includedAccounts.reduce(0) { $0 + $1.currentBalance } }
 
+    @State private var recentSortSpec: SortSpec<MovementSortKey> = .default
+
     private var recentNormal: [Transaction] {
-        Array(transactions.filter { !$0.isFixed && !$0.isTransfer && $0.recurringFrequency.isEmpty }.sortedForDisplay().prefix(4))
+        let latest = Array(transactions.filter { !$0.isFixed && !$0.isTransfer && $0.recurringFrequency.isEmpty }.sortedForDisplay().prefix(4))
+        return recentSortSpec.isDefault ? latest : ListSorting.sortTransactions(latest, by: recentSortSpec)
     }
 
     // Voci fisse del mese corrente, a prescindere da isDone (l'utente vuole
@@ -525,6 +528,14 @@ struct DashboardView: View {
             }
 
             if showRecentMovements {
+                if !recentNormal.isEmpty {
+                    HStack {
+                        SortMenuButton(spec: $recentSortSpec, minHeight: 30, accessibilityId: "btn_homeRecentSort")
+                        Spacer()
+                    }
+                    .padding(.horizontal, DS.Layout.margin)
+                    .padding(.bottom, DS.Space.s)
+                }
                 if recentNormal.isEmpty {
                     EmptyStateView(
                         icon: "tray",

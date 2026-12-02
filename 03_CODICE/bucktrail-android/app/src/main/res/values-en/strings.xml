@@ -1030,4 +1030,10 @@
     <string name="cronologia_ripristina_err_mancante" formatted="false">This item no longer exists. Restore its deletion first.</string>
     <string name="cronologia_ripristina_err_conto" formatted="false">The linked account no longer exists.</string>
     <string name="cronologia_ripristina_err_demo" formatted="false">Turn off demo mode to restore a change.</string>
+    <string name="ordina" formatted="false">Sort</string>
+    <string name="utilizzo" formatted="false">Usage</string>
+    <string name="limite" formatted="false">Limit</string>
+    <string name="progresso" formatted="false">Progress</string>
+    <string name="ordine_crescente" formatted="false">Ascending</string>
+    <string name="ordine_decrescente" formatted="false">Descending</string>
 </resources>
