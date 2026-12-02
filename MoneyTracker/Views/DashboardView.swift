@@ -184,6 +184,7 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     StoreHomeBannerView()
+                    BankHomeBannerView()
                     saldoHeroSection(appliedCredits: forecast.appliedCredits)
                     contiSection(plannedByAccount: projection.plannedByAccount)
                     fisseDelMeseSection(splitIndex: splitIndex)

@@ -115,6 +115,9 @@ struct SettingsView: View {
                         ThinDivider()
                     }
 
+                    BankSettingsSection()
+                    ThinDivider()
+
                     VStack(alignment: .leading, spacing: DS.Space.l) {
                         SectionLabel(text: "Lingua")
                         Text("La lingua dell'app segue le preferenze di sistema.")

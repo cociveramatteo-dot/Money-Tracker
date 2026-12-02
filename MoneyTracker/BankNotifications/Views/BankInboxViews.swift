@@ -1,0 +1,774 @@
+import SwiftData
+import SwiftUI
+
+/// Banner in Home quando ci sono bozze bancarie da confermare (S-83e, Variante C Adaptive Sentiero).
+struct BankHomeBannerView: View {
+    @State private var showInbox = false
+    private var vm: BankInboxViewModel { BankInboxViewModel.shared }
+
+    var body: some View {
+        let count = vm.snapshot.activeDrafts.count
+        if count > 0 {
+            HStack(spacing: DS.Space.s) {
+                Image(systemName: "tray.and.arrow.down.fill")
+                    .scaledFont(size: 14, weight: .semibold)
+                    .foregroundStyle(DS.accent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String.localizedStringWithFormat(
+                        L("bank_notif_home_banner_title", "%lld movimenti dalla banca da confermare"),
+                        Int64(count)
+                    ))
+                    .font(DS.Typo.secondary.weight(.semibold))
+                    .foregroundStyle(DS.ink)
+                    Text(L("bank_notif_beta_caption", "Notifiche sul dispositivo · Beta"))
+                        .font(DS.Typo.caption)
+                        .foregroundStyle(DS.smoke)
+                }
+                Spacer(minLength: DS.Space.xs)
+                Button {
+                    showInbox = true
+                } label: {
+                    Text(L("bank_notif_review_cta", "Rivedi"))
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.onAccent)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(DS.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bank_banner_review")
+            }
+            .padding(.horizontal, DS.Space.m)
+            .padding(.vertical, DS.Space.s)
+            .background(DS.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+            .padding(.horizontal, DS.Layout.margin)
+            .padding(.bottom, DS.Space.s)
+            .sheet(isPresented: $showInbox) {
+                BankInboxSheet()
+            }
+            .accessibilityIdentifier("bank_home_banner")
+        }
+    }
+
+    private func L(_ key: String, _ fallback: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
+    }
+}
+
+/// Cassetta bozze bancarie da confermare (S-83e + S-83n).
+struct BankInboxSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @Query private var accounts: [Account]
+    @Query private var categories: [Category]
+    @AppStorage("demoModeEnabled") private var demoModeEnabled = false
+
+    @State private var editingDraft: BankDraftItem?
+    @State private var showSetupGuide = false
+    @State private var showConfirmAllAlert = false
+
+    private var vm: BankInboxViewModel { BankInboxViewModel.shared }
+    private var activeAccounts: [Account] { accounts.filter { !$0.isArchived } }
+
+    private var readyDrafts: [BankDraftItem] {
+        vm.snapshot.activeDrafts.filter { d in
+            d.status == .pending &&
+            d.direction != .unknown &&
+            (d.amountCents ?? 0) > 0 &&
+            d.possibleDuplicateOfId == nil &&
+            resolvedAccount(for: d) != nil
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Space.m) {
+                    if vm.snapshot.activeDrafts.isEmpty {
+                        emptyStateCard
+                    } else {
+                        if readyDrafts.count > 1 {
+                            confirmAllButton
+                        }
+                        ForEach(vm.snapshot.activeDrafts) { draft in
+                            draftCard(draft)
+                        }
+                    }
+
+                    if !vm.snapshot.teachItems.isEmpty {
+                        teachSection
+                    }
+
+                    #if DEBUG
+                    demoSimulateCard
+                    #else
+                    if demoModeEnabled { demoSimulateCard }
+                    #endif
+                }
+                .padding(.horizontal, DS.Layout.margin)
+                .padding(.vertical, DS.Space.m)
+            }
+            .background(DS.paper)
+            .navigationTitle(L("bank_notif_inbox_title", "Movimenti dalla banca"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(L("bank_notif_guide_short", "Guida")) {
+                        showSetupGuide = true
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(NSLocalizedString("Chiudi", comment: "")) { dismiss() }
+                }
+            }
+            .sheet(item: $editingDraft) { draft in
+                BankDraftEditorSheet(
+                    draft: draft,
+                    accounts: activeAccounts,
+                    categories: categories
+                )
+            }
+            .sheet(isPresented: $showSetupGuide) {
+                BankSetupGuideSheet()
+            }
+            .alert(
+                L("bank_notif_confirm_all_title", "Conferma tutti i movimenti"),
+                isPresented: $showConfirmAllAlert
+            ) {
+                Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {}
+                Button(L("bank_notif_confirm_cta", "Conferma")) {
+                    Task { await confirmAllReady() }
+                }
+            } message: {
+                let total = readyDrafts.reduce(Decimal(0)) { $0 + ($1.decimalAmount ?? 0) }
+                Text(String.localizedStringWithFormat(
+                    L("bank_notif_confirm_all_message", "Registrare %lld movimenti per %@?"),
+                    Int64(readyDrafts.count),
+                    total.currencyFormatted
+                ))
+            }
+            .task {
+                await vm.reload()
+            }
+        }
+    }
+
+    private var emptyStateCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Text(L("bank_notif_empty_title", "Nessuna bozza in attesa"))
+                .font(DS.Typo.sectionTitle)
+                .foregroundStyle(DS.ink)
+            Text(L("bank_notif_empty_body", "Quando arriva una notifica dalla tua banca, apparirà qui come bozza pronta da confermare con un tocco."))
+                .font(DS.Typo.secondary)
+                .foregroundStyle(DS.smoke)
+            Button {
+                showSetupGuide = true
+            } label: {
+                Text(L("bank_notif_open_guide_cta", "Configura con Comandi"))
+                    .font(DS.Typo.rowName.weight(.semibold))
+                    .foregroundStyle(DS.onAccent)
+                    .padding(.horizontal, DS.Space.m)
+                    .padding(.vertical, DS.Space.s)
+                    .background(DS.accent, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, DS.Space.xs)
+        }
+        .padding(DS.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var confirmAllButton: some View {
+        Button {
+            FullAccessGate.run { showConfirmAllAlert = true }
+        } label: {
+            HStack {
+                Image(systemName: "checkmark.circle.fill")
+                Text(String.localizedStringWithFormat(
+                    L("bank_notif_confirm_all_btn", "Conferma tutti (%lld)"),
+                    Int64(readyDrafts.count)
+                ))
+                .font(DS.Typo.rowName.weight(.semibold))
+            }
+            .foregroundStyle(DS.onAccent)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(DS.accent, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func draftCard(_ draft: BankDraftItem) -> some View {
+        let account = resolvedAccount(for: draft)
+        let canQuickConfirm = draft.status == .pending &&
+            draft.direction != .unknown &&
+            (draft.decimalAmount ?? 0) > 0 &&
+            account != nil &&
+            draft.possibleDuplicateOfId == nil
+
+        return VStack(alignment: .leading, spacing: DS.Space.s) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(draft.displayName)
+                        .font(DS.Typo.rowName.weight(.semibold))
+                        .foregroundStyle(DS.ink)
+                    HStack(spacing: 6) {
+                        Label(
+                            directionLabel(draft.direction),
+                            systemImage: draft.direction == .in ? "arrow.down.left" : (draft.direction == .out ? "arrow.up.right" : "questionmark.circle")
+                        )
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(draft.direction == .in ? DS.accent : (draft.direction == .out ? DS.ink : DS.plannedText))
+                        Text("· \(draft.sourceLabel)")
+                            .font(DS.Typo.caption)
+                            .foregroundStyle(DS.smoke)
+                        if let l4 = draft.last4 {
+                            Text("••\(l4)")
+                                .font(DS.Typo.caption)
+                                .foregroundStyle(DS.smoke)
+                        }
+                    }
+                }
+                Spacer()
+                if let amt = draft.decimalAmount {
+                    Text(amt.currencyFormatted)
+                        .font(DS.Typo.rowAmount)
+                        .foregroundStyle(draft.direction == .in ? DS.accent : DS.ink)
+                } else {
+                    Text(L("bank_notif_amount_missing", "Importo mancante"))
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.plannedText)
+                }
+            }
+
+            if draft.preauthSuspect {
+                warningPill(L("bank_notif_preauth_warning", "Preautorizzazione: l'importo potrebbe non essere definitivo"))
+            }
+            if let fx = draft.foreignCurrencyNotice {
+                warningPill(String(format: L("bank_notif_fx_notice", "%@: inserisci l'importo addebitato nella tua valuta"), fx))
+            }
+            if draft.isFromSms {
+                warningPill(L("bank_notif_sms_notice", "Da SMS: verifica mittente e importo"))
+            }
+            if draft.possibleDuplicateOfId != nil {
+                warningPill(L("bank_notif_possible_dup", "Possibile doppione di un'altra notifica"))
+            }
+            if account == nil {
+                Text(L("bank_notif_select_account_hint", "Tocca Modifica per scegliere il conto."))
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.smoke)
+            }
+
+            HStack(spacing: DS.Space.s) {
+                if draft.possibleDuplicateOfId != nil {
+                    Button(L("bank_notif_is_duplicate", "È lo stesso")) {
+                        Task { await vm.dismissDraft(draft.id) }
+                    }
+                    .font(DS.Typo.caption.weight(.semibold))
+                    .foregroundStyle(DS.ink)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(DS.fog, in: Capsule())
+
+                    Button(L("bank_notif_is_separate", "Sono due spese")) {
+                        Task { await vm.clearPossibleDuplicate(draft.id) }
+                    }
+                    .font(DS.Typo.caption.weight(.semibold))
+                    .foregroundStyle(DS.onAccent)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(DS.accent, in: Capsule())
+                } else {
+                    if canQuickConfirm, let amt = draft.decimalAmount {
+                        Button(L("bank_notif_confirm_cta", "Conferma")) {
+                            Task {
+                                _ = await BankDraftConfirmationService.confirmDraft(
+                                    draft,
+                                    name: draft.displayName,
+                                    amount: amt,
+                                    direction: draft.direction,
+                                    categoryName: draft.suggestedCategory ?? "Altro",
+                                    date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)),
+                                    account: account,
+                                    rememberAccount: false,
+                                    rememberMerchant: false,
+                                    categories: categories,
+                                    context: context
+                                )
+                            }
+                        }
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.onAccent)
+                        .padding(.horizontal, 14).padding(.vertical, 7)
+                        .background(DS.accent, in: Capsule())
+                        .buttonStyle(.plain)
+                    }
+
+                    Button(NSLocalizedString("Modifica", comment: "")) {
+                        editingDraft = draft
+                    }
+                    .font(DS.Typo.caption.weight(.semibold))
+                    .foregroundStyle(DS.ink)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(DS.fog, in: Capsule())
+                    .buttonStyle(.plain)
+
+                    Button(L("bank_notif_dismiss_cta", "Scarta")) {
+                        Task { await vm.dismissDraft(draft.id) }
+                    }
+                    .font(DS.Typo.caption.weight(.medium))
+                    .foregroundStyle(DS.smoke)
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(DS.Space.m)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+    }
+
+    private func warningPill(_ text: String) -> some View {
+        Text(text)
+            .font(DS.Typo.caption.weight(.medium))
+            .foregroundStyle(DS.plannedText)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(DS.plannedSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private var teachSection: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            SectionLabel(text: LocalizedStringKey(L("bank_notif_teach_section", "Notifiche non riconosciute (7 giorni)")))
+            ForEach(vm.snapshot.teachItems) { item in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.sourceLabel).font(DS.Typo.caption.weight(.semibold)).foregroundStyle(DS.ink)
+                    Text(item.maskedText).font(DS.Typo.caption).foregroundStyle(DS.smoke)
+                    Button(L("bank_notif_dismiss_cta", "Scarta")) {
+                        Task { await vm.dismissTeachItem(item.id) }
+                    }
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.accent)
+                }
+                .padding(DS.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(DS.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+        }
+    }
+
+    private var demoSimulateCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Text(L("bank_notif_sim_title", "Simulatore locale (Debug / Demo)"))
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(DS.smoke)
+            Button {
+                Task {
+                    await vm.setEnabled(true)
+                    await vm.injectDemoNotification(
+                        title: "Pagamento carta",
+                        body: "Pagamento di 4,50 € carta ***2813 presso BAR NNAO MM"
+                    )
+                }
+            } label: {
+                Text(L("bank_notif_sim_btn", "Simula notifica UniCredit (4,50 €)"))
+                    .font(DS.Typo.secondary.weight(.semibold))
+                    .foregroundStyle(DS.accent)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("bank_btn_simulate")
+        }
+        .padding(DS.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.fog.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func resolvedAccount(for draft: BankDraftItem) -> Account? {
+        guard let id = draft.suggestedAccountId else { return nil }
+        return activeAccounts.first { $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
+    }
+
+    private func confirmAllReady() async {
+        for draft in readyDrafts {
+            guard let amt = draft.decimalAmount, let acc = resolvedAccount(for: draft) else { continue }
+            _ = await BankDraftConfirmationService.confirmDraft(
+                draft,
+                name: draft.displayName,
+                amount: amt,
+                direction: draft.direction,
+                categoryName: draft.suggestedCategory ?? "Altro",
+                date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)),
+                account: acc,
+                rememberAccount: false,
+                rememberMerchant: false,
+                categories: categories,
+                context: context
+            )
+        }
+    }
+
+    private func directionLabel(_ d: BankMovementDirection) -> String {
+        switch d {
+        case .in: return NSLocalizedString("Entrata", comment: "")
+        case .out: return NSLocalizedString("Uscita", comment: "")
+        case .unknown: return L("bank_notif_direction_unknown", "Entrata o uscita?")
+        }
+    }
+
+    private func L(_ key: String, _ fallback: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
+    }
+}
+
+/// Editor bozza bancaria con supporto S-83n (ricorda nome + categoria per esercente).
+struct BankDraftEditorSheet: View {
+    let draft: BankDraftItem
+    let accounts: [Account]
+    let categories: [Category]
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+
+    @State private var name: String
+    @State private var amountText: String
+    @State private var direction: BankMovementDirection
+    @State private var selectedAccountID: UUID?
+    @State private var selectedCategory: String
+    @State private var date: Date
+    @State private var rememberAccount = true
+    @State private var rememberMerchant = true
+
+    init(draft: BankDraftItem, accounts: [Account], categories: [Category]) {
+        self.draft = draft
+        self.accounts = accounts
+        self.categories = categories
+        _name = State(initialValue: draft.displayName)
+        if let cents = draft.amountCents {
+            let dec = Decimal(cents) / Decimal(100)
+            _amountText = State(initialValue: "\(dec)")
+        } else {
+            _amountText = State(initialValue: "")
+        }
+        _direction = State(initialValue: draft.direction == .unknown ? .out : draft.direction)
+        let matchedAcc = draft.suggestedAccountId.flatMap { id in
+            accounts.first { $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
+        }
+        _selectedAccountID = State(initialValue: matchedAcc?.id ?? accounts.first?.id)
+        _selectedCategory = State(initialValue: draft.suggestedCategory ?? "Altro")
+        _date = State(initialValue: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)))
+    }
+
+    private var parsedDecimal: Decimal? {
+        let normalized = amountText
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        guard let d = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")), d > 0 else {
+            return nil
+        }
+        return d
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let orig = draft.cleanedMerchant, !orig.isEmpty {
+                    Section {
+                        LabeledContent(L("bank_notif_original_merchant", "Esercente originale"), value: orig)
+                    }
+                }
+                Section {
+                    TextField(NSLocalizedString("Nome", comment: ""), text: $name)
+                    TextField(NSLocalizedString("Importo", comment: ""), text: $amountText)
+                        .keyboardType(.decimalPad)
+                    Picker(NSLocalizedString("Tipo", comment: ""), selection: $direction) {
+                        Text(NSLocalizedString("Uscita", comment: "")).tag(BankMovementDirection.out)
+                        Text(NSLocalizedString("Entrata", comment: "")).tag(BankMovementDirection.in)
+                    }
+                    .pickerStyle(.segmented)
+                    DatePicker(NSLocalizedString("Data", comment: ""), selection: $date, displayedComponents: [.date, .hourAndMinute])
+                }
+                Section {
+                    Picker(NSLocalizedString("Conto", comment: ""), selection: $selectedAccountID) {
+                        ForEach(accounts) { acc in
+                            Text(acc.name).tag(Optional(acc.id))
+                        }
+                    }
+                    Toggle(L("bank_notif_remember_account", "Ricorda questo conto per le prossime notifiche"), isOn: $rememberAccount)
+                    Picker(NSLocalizedString("Categoria", comment: ""), selection: $selectedCategory) {
+                        ForEach(categories.map(\.name), id: \.self) { cat in
+                            Text(cat).tag(cat)
+                        }
+                    }
+                    if draft.cleanedMerchant != nil {
+                        Toggle(L("bank_notif_remember_merchant", "Ricorda nome e categoria per questo esercente"), isOn: $rememberMerchant)
+                    }
+                }
+            }
+            .navigationTitle(L("bank_notif_edit_title", "Modifica bozza"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(NSLocalizedString("Annulla", comment: "")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("bank_notif_confirm_cta", "Conferma")) {
+                        guard let dec = parsedDecimal else { return }
+                        let acc = accounts.first { $0.id == selectedAccountID }
+                        Task {
+                            let tx = await BankDraftConfirmationService.confirmDraft(
+                                draft,
+                                name: name,
+                                amount: dec,
+                                direction: direction,
+                                categoryName: selectedCategory,
+                                date: date,
+                                account: acc,
+                                rememberAccount: rememberAccount,
+                                rememberMerchant: rememberMerchant,
+                                categories: categories,
+                                context: context
+                            )
+                            if tx != nil { dismiss() }
+                        }
+                    }
+                    .disabled(parsedDecimal == nil || selectedAccountID == nil)
+                }
+            }
+        }
+    }
+
+    private func L(_ key: String, _ fallback: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
+    }
+}
+
+/// Guida configurazione Comandi iOS (§10.5).
+struct BankSetupGuideSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Space.m) {
+                    Text(L("bank_notif_guide_intro", "Bucktrail legge solo il testo che gli invii tramite l'app Comandi di Apple, 100% sul tuo iPhone. Nessun testo bancario viene mai inviato online."))
+                        .font(DS.Typo.secondary)
+                        .foregroundStyle(DS.smoke)
+
+                    guideStep("1", L("bank_notif_step_1", "Attiva le notifiche di pagamento nell'app della tua banca (soglia minima 0 € o 1 €)."))
+                    guideStep("2", L("bank_notif_step_2", "Apri l'app Comandi → scheda Automazione → tocca «+»."))
+                    guideStep("3", L("bank_notif_step_3", "Scegli «Notifica» (o «Wallet» per Apple Pay), seleziona l'app della tua banca."))
+                    guideStep("4", L("bank_notif_step_4", "Seleziona «Esegui subito» e disattiva «Avvisa quando viene eseguita»."))
+                    guideStep("5", L("bank_notif_step_5", "Aggiungi l'azione Bucktrail «Registra da notifica» e inserisci la variabile «Notifica» nel campo Testo."))
+                    guideStep("6", L("bank_notif_step_6", "Fai una prova: la spesa apparirà come bozza da confermare in Home."))
+
+                    Button {
+                        if let url = URL(string: "shortcuts://") {
+                            UIApplication.shared.open(url)
+                        }
+                    } label: {
+                        Text(L("bank_notif_open_shortcuts", "Apri Comandi"))
+                            .font(DS.Typo.rowName.weight(.semibold))
+                            .foregroundStyle(DS.onAccent)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(DS.accent, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, DS.Space.s)
+                }
+                .padding(DS.Layout.margin)
+            }
+            .background(DS.paper)
+            .navigationTitle(L("bank_notif_guide_title", "Collega le notifiche"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(NSLocalizedString("Chiudi", comment: "")) { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func guideStep(_ num: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: DS.Space.m) {
+            Text(num)
+                .font(DS.Typo.caption.weight(.bold))
+                .foregroundStyle(DS.onAccent)
+                .frame(width: 24, height: 24)
+                .background(DS.accent, in: Circle())
+            Text(text)
+                .font(DS.Typo.rowName)
+                .foregroundStyle(DS.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(DS.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func L(_ key: String, _ fallback: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
+    }
+}
+
+/// Sezione «Movimenti dalla banca (Beta)» in `SettingsView` + lista S-83n «Nomi memorizzati».
+struct BankSettingsSection: View {
+    @State private var showInbox = false
+    @State private var showGuide = false
+    @State private var showMemoryList = false
+    @State private var showDisableConfirm = false
+    @State private var showClearAllConfirm = false
+
+    private var vm: BankInboxViewModel { BankInboxViewModel.shared }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            SectionLabel(text: LocalizedStringKey(L("bank_notif_settings_section", "Movimenti dalla banca (Beta)")))
+
+            Toggle(
+                L("bank_notif_enable_toggle", "Ricevi bozze dalle notifiche bancarie"),
+                isOn: Binding(
+                    get: { vm.snapshot.enabled },
+                    set: { next in
+                        if !next && !vm.snapshot.activeDrafts.isEmpty {
+                            showDisableConfirm = true
+                        } else {
+                            Task { await vm.setEnabled(next) }
+                        }
+                    }
+                )
+            )
+            .tint(DS.accent)
+
+            Button {
+                showInbox = true
+            } label: {
+                HStack {
+                    Text(L("bank_notif_open_inbox", "Cassetta bozze"))
+                        .font(DS.Typo.rowName)
+                    Spacer()
+                    Text("\(vm.snapshot.activeDrafts.count)")
+                        .font(DS.Typo.secondary)
+                        .foregroundStyle(DS.smoke)
+                    Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
+                }
+                .foregroundStyle(DS.ink)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showGuide = true
+            } label: {
+                HStack {
+                    Text(L("bank_notif_open_guide_cta", "Configura con Comandi"))
+                        .font(DS.Typo.rowName)
+                    Spacer()
+                    Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
+                }
+                .foregroundStyle(DS.ink)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showMemoryList = true
+            } label: {
+                HStack {
+                    Text(L("bank_notif_merchant_memory_row", "Nomi esercenti memorizzati"))
+                        .font(DS.Typo.rowName)
+                    Spacer()
+                    Text("\(vm.snapshot.merchantMemory.count)")
+                        .font(DS.Typo.secondary)
+                        .foregroundStyle(DS.smoke)
+                    Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
+                }
+                .foregroundStyle(DS.ink)
+            }
+            .buttonStyle(.plain)
+
+            if !vm.snapshot.drafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty {
+                Button(role: .destructive) {
+                    showClearAllConfirm = true
+                } label: {
+                    Text(L("bank_notif_clear_all", "Cancella tutte le bozze e le regole"))
+                        .font(DS.Typo.secondary.weight(.medium))
+                        .foregroundStyle(DS.danger)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .sheet(isPresented: $showInbox) { BankInboxSheet() }
+        .sheet(isPresented: $showGuide) { BankSetupGuideSheet() }
+        .sheet(isPresented: $showMemoryList) { BankMerchantMemorySheet() }
+        .alert(L("bank_notif_disable_title", "Disattivare le notifiche bancarie?"), isPresented: $showDisableConfirm) {
+            Button(L("bank_notif_keep_drafts", "Tieni le bozze")) {
+                Task { await vm.setEnabled(false, clearDraftsOnDisable: false) }
+            }
+            Button(L("bank_notif_delete_drafts", "Cancella le bozze"), role: .destructive) {
+                Task { await vm.setEnabled(false, clearDraftsOnDisable: true) }
+            }
+            Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {}
+        }
+        .alert(L("bank_notif_clear_all", "Cancella tutte le bozze e le regole"), isPresented: $showClearAllConfirm) {
+            Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {}
+            Button(NSLocalizedString("Elimina", comment: ""), role: .destructive) {
+                Task { await vm.clearAll() }
+            }
+        }
+        .task {
+            await vm.reload()
+        }
+    }
+
+    private func L(_ key: String, _ fallback: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
+    }
+}
+
+/// Lista S-83n «Nomi esercenti memorizzati» visibile e cancellabile da Impostazioni.
+struct BankMerchantMemorySheet: View {
+    @Environment(\.dismiss) private var dismiss
+    private var vm: BankInboxViewModel { BankInboxViewModel.shared }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if vm.snapshot.merchantMemory.isEmpty {
+                    Text(Bundle.main.localizedString(
+                        forKey: "bank_notif_merchant_memory_empty",
+                        value: "Quando rinomini un movimento arrivato dalla banca o ne cambi la categoria, Bucktrail lo ricorderà qui.",
+                        table: nil
+                    ))
+                    .font(DS.Typo.secondary)
+                    .foregroundStyle(DS.smoke)
+                } else {
+                    ForEach(vm.snapshot.merchantMemory) { rule in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(rule.customName).font(DS.Typo.rowName.weight(.semibold)).foregroundStyle(DS.ink)
+                                Text("\(rule.rawExample)\(rule.categoryName.map { " · \($0)" } ?? "")")
+                                    .font(DS.Typo.caption)
+                                    .foregroundStyle(DS.smoke)
+                            }
+                            Spacer()
+                            Button(role: .destructive) {
+                                Task { await vm.deleteMerchantMemory(rule.merchantKey) }
+                            } label: {
+                                Image(systemName: "trash").foregroundStyle(DS.danger)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(Bundle.main.localizedString(
+                forKey: "bank_notif_merchant_memory_row",
+                value: "Nomi esercenti memorizzati",
+                table: nil
+            ))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(NSLocalizedString("Chiudi", comment: "")) { dismiss() }
+                }
+            }
+        }
+    }
+}
