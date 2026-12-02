@@ -1104,4 +1104,8 @@
     <string name="account_sort_balance_asc">Saldo ↑</string>
     <string name="account_sort_name_asc">Nombre A–Z</string>
     <string name="account_sort_name_desc">Nombre Z–A</string>
+    <!-- R-16 -->
+    <string name="store_p2_title">Desbloquea Bucktrail completo</string>
+    <string name="store_p2_body">Tu prueba gratuita termina pronto. Paga una sola vez para seguir sin interrupciones, sin suscripción.</string>
+    <string name="bank_notif_home_banner_title_one">1 movimiento bancario por confirmar</string>
 </resources>

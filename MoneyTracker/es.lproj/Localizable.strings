@@ -1149,3 +1149,8 @@
 "account_sort_balance_asc" = "Saldo ↑";
 "account_sort_name_asc" = "Nombre A–Z";
 "account_sort_name_desc" = "Nombre Z–A";
+
+/* R-16 */
+"store_p2_title" = "Desbloquea Bucktrail completo";
+"store_p2_body" = "Tu prueba gratuita termina pronto. Paga una sola vez para seguir sin interrupciones, sin suscripción.";
+"bank_notif_home_banner_title_one" = "1 movimiento bancario por confirmar";

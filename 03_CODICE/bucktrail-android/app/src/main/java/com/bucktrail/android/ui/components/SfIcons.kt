@@ -1,12 +1,16 @@
 package com.bucktrail.android.ui.components
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -113,10 +117,10 @@ object SfIcons {
             "bolt.fill" to Icons.Filled.Bolt, "drop.fill" to Icons.Filled.WaterDrop,
             "flame.fill" to Icons.Filled.LocalFireDepartment, "wifi" to Icons.Outlined.Wifi, "phone.fill" to Icons.Filled.Call,
             "heart.fill" to Icons.Filled.Favorite, "cross.fill" to Icons.Filled.AddBox,
-            "dumbbell.fill" to Icons.Filled.FitnessCenter, "figure.run" to Icons.Outlined.DirectionsRun,
+            "dumbbell.fill" to Icons.Filled.FitnessCenter, "figure.run" to Icons.AutoMirrored.Outlined.DirectionsRun,
             "stethoscope" to Icons.Outlined.MedicalServices, "pills.fill" to Icons.Filled.Medication,
             "gamecontroller.fill" to Icons.Filled.SportsEsports, "film.fill" to Icons.Filled.Movie,
-            "music.note" to Icons.Outlined.MusicNote, "book.fill" to Icons.Filled.MenuBook,
+            "music.note" to Icons.Outlined.MusicNote, "book.fill" to Icons.AutoMirrored.Filled.MenuBook,
             "theatermasks.fill" to Icons.Filled.TheaterComedy, "ticket.fill" to Icons.Filled.ConfirmationNumber,
             "briefcase.fill" to Icons.Filled.Work, "laptopcomputer" to Icons.Outlined.LaptopMac,
             "graduationcap.fill" to Icons.Filled.School, "pencil.and.ruler.fill" to Icons.Filled.Architecture,
@@ -132,8 +136,8 @@ object SfIcons {
             "building.columns.fill" to Icons.Filled.AccountBalance, "building.columns" to Icons.Outlined.AccountBalance,
             // obiettivi
             "trophy.fill" to Icons.Filled.EmojiEvents, "star.fill" to Icons.Filled.Star, "flag.fill" to Icons.Filled.Flag,
-            "rosette" to Icons.Outlined.MilitaryTech, "figure.walk" to Icons.Outlined.DirectionsWalk,
-            "chart.line.uptrend.xyaxis" to Icons.Outlined.TrendingUp, "cart" to Icons.Outlined.ShoppingCart,
+            "rosette" to Icons.Outlined.MilitaryTech, "figure.walk" to Icons.AutoMirrored.Outlined.DirectionsWalk,
+            "chart.line.uptrend.xyaxis" to Icons.AutoMirrored.Outlined.TrendingUp, "cart" to Icons.Outlined.ShoppingCart,
             "iphone" to Icons.Outlined.Smartphone, "headphones" to Icons.Outlined.Headphones,
             "paintbrush.fill" to Icons.Filled.Brush, "leaf.fill" to Icons.Filled.Eco, "bed.double.fill" to Icons.Filled.Bed,
             "pawprint.fill" to Icons.Filled.Pets, "camera.fill" to Icons.Filled.PhotoCamera, "map.fill" to Icons.Filled.Map,

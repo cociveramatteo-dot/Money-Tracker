@@ -32,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -105,6 +104,7 @@ fun StorePaywallContent(
     val restoreSuccess by repository.restoreSuccess.collectAsState()
 
     val isFirstStart = paywallContext == PaywallContext.ONBOARDING || access == AccessState.NotStarted
+    val isTrialActive = !isFirstStart && access is AccessState.Trial
     val priceText = fullProduct?.formattedPrice
 
     LaunchedEffect(Unit) {
@@ -151,7 +151,13 @@ fun StorePaywallContent(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = stringResource(if (isFirstStart) R.string.store_p1_title else R.string.store_p3_title),
+                text = stringResource(
+                    when {
+                        isFirstStart -> R.string.store_p1_title
+                        isTrialActive -> R.string.store_p2_title
+                        else -> R.string.store_p3_title
+                    }
+                ),
                 style = Typo.screenTitle,
                 color = c.ink
             )
@@ -160,6 +166,12 @@ fun StorePaywallContent(
                 ValueBullet(stringResource(R.string.store_value_1))
                 ValueBullet(stringResource(R.string.store_value_2))
                 ValueBullet(stringResource(R.string.store_value_3))
+            } else if (isTrialActive) {
+                Text(
+                    text = stringResource(R.string.store_p2_body),
+                    style = Typo.rowName,
+                    color = c.smoke
+                )
             } else {
                 Text(
                     text = stringResource(R.string.store_p3_body),
@@ -400,13 +412,27 @@ private fun PillActionButton(
 ) {
     val c = Bt.colors
     val shape = RoundedCornerShape(999.dp)
+    val bgColor = when {
+        !enabled -> c.fog
+        primary -> c.accent
+        else -> c.surface
+    }
+    val borderColor = when {
+        !enabled -> c.divider
+        primary -> c.accent
+        else -> c.divider
+    }
+    val fgColor = when {
+        !enabled -> c.smoke
+        primary -> c.onAccent
+        else -> c.ink
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.55f)
             .clip(shape)
-            .background(if (primary) c.accent else c.surface)
-            .border(1.dp, if (primary) c.accent else c.divider, shape)
+            .background(bgColor)
+            .border(1.dp, borderColor, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 14.dp)
             .testTag(tag)
@@ -423,13 +449,13 @@ private fun PillActionButton(
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
                     strokeWidth = 2.dp,
-                    color = if (primary) c.onAccent else c.ink
+                    color = fgColor
                 )
             }
             Text(
                 text = text,
                 style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold),
-                color = if (primary) c.onAccent else c.ink,
+                color = fgColor,
                 textAlign = TextAlign.Center
             )
         }

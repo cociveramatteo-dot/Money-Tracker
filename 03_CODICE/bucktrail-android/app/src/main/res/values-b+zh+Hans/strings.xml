@@ -1076,4 +1076,8 @@
     <string name="account_sort_balance_asc">余额 ↑</string>
     <string name="account_sort_name_asc">名称 A–Z</string>
     <string name="account_sort_name_desc">名称 Z–A</string>
+    <!-- R-16 -->
+    <string name="store_p2_title">解锁完整版 Bucktrail</string>
+    <string name="store_p2_body">你的免费试用即将结束。一次性买断即可无缝继续使用，无需订阅。</string>
+    <string name="bank_notif_home_banner_title_one">有 1 条银行通知待确认</string>
 </resources>

@@ -14,10 +14,12 @@ struct BankHomeBannerView: View {
                     .scaledFont(size: 14, weight: .semibold)
                     .foregroundStyle(DS.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(String.localizedStringWithFormat(
-                        L("bank_notif_home_banner_title", "%lld movimenti dalla banca da confermare"),
-                        Int64(count)
-                    ))
+                    Text(count == 1
+                         ? L("bank_notif_home_banner_title_one", "1 movimento dalla banca da confermare")
+                         : String.localizedStringWithFormat(
+                             L("bank_notif_home_banner_title", "%lld movimenti dalla banca da confermare"),
+                             Int64(count)
+                         ))
                     .font(DS.Typo.secondary.weight(.semibold))
                     .foregroundStyle(DS.ink)
                     Text(L("bank_notif_beta_caption", "Notifiche sul dispositivo · Beta"))

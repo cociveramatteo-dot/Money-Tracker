@@ -1149,3 +1149,8 @@
 "account_sort_balance_asc" = "Saldo ↑";
 "account_sort_name_asc" = "Name A–Z";
 "account_sort_name_desc" = "Name Z–A";
+
+/* R-16 */
+"store_p2_title" = "Bucktrail vollständig freischalten";
+"store_p2_body" = "Deine kostenlose Testphase endet bald. Einmal zahlen und ohne Unterbrechung weiter nutzen – kein Abo.";
+"bank_notif_home_banner_title_one" = "1 Bankbuchung zu bestätigen";

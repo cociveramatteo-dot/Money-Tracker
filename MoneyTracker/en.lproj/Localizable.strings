@@ -1150,3 +1150,8 @@
 "account_sort_balance_asc" = "Balance ↑";
 "account_sort_name_asc" = "Name A–Z";
 "account_sort_name_desc" = "Name Z–A";
+
+/* R-16 */
+"store_p2_title" = "Unlock full Bucktrail";
+"store_p2_body" = "Your free trial is ending soon. Pay once to keep using Bucktrail without interruption — no subscription.";
+"bank_notif_home_banner_title_one" = "1 bank transaction to confirm";

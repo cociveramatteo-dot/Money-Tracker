@@ -79,7 +79,11 @@ fun BankHomeBanner(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = stringResource(R.string.bank_notif_home_banner_title, count),
+                text = if (count == 1) {
+                    stringResource(R.string.bank_notif_home_banner_title_one)
+                } else {
+                    stringResource(R.string.bank_notif_home_banner_title, count)
+                },
                 style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
                 color = c.ink
             )

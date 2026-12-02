@@ -1076,4 +1076,8 @@
     <string name="account_sort_balance_asc">残高 ↑</string>
     <string name="account_sort_name_asc">名前 A–Z</string>
     <string name="account_sort_name_desc">名前 Z–A</string>
+    <!-- R-16 -->
+    <string name="store_p2_title">Bucktrail フル版をアンロック</string>
+    <string name="store_p2_body">無料トライアルがまもなく終了します。買い切りで引き続きそのまま利用でき、サブスクリプションはありません。</string>
+    <string name="bank_notif_home_banner_title_one">確認待ちの銀行通知が 1 件あります</string>
 </resources>

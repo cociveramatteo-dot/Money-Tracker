@@ -17,6 +17,11 @@ struct StorePaywallSheet: View {
         context == .onboarding || store.access == .notStarted
     }
 
+    private var isTrialActive: Bool {
+        if case .trial = store.access { return !isFirstStart }
+        return false
+    }
+
     private var priceText: String? {
         store.fullProduct?.displayPrice
     }
@@ -92,7 +97,9 @@ struct StorePaywallSheet: View {
 
             Text(isFirstStart
                  ? L("store_p1_title", "Prova Bucktrail gratis per 7 giorni")
-                 : L("store_p3_title", "La prova è finita"))
+                 : (isTrialActive
+                    ? L("store_p2_title", "Sblocca Bucktrail completo")
+                    : L("store_p3_title", "La prova è finita")))
                 .font(DS.Typo.screenTitle)
                 .foregroundStyle(DS.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -103,6 +110,11 @@ struct StorePaywallSheet: View {
                     valueRow(L("store_value_2", "Paghi una volta sola, niente abbonamento."))
                     valueRow(L("store_value_3", "I tuoi dati restano tuoi ed esportabili sempre."))
                 }
+            } else if isTrialActive {
+                Text(L("store_p2_body", "La tua prova gratuita sta per scadere. Acquista una volta sola per continuare senza interruzioni, niente abbonamento."))
+                    .font(DS.Typo.rowName)
+                    .foregroundStyle(DS.smoke)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text(L("store_p3_body", "I tuoi dati sono al sicuro: puoi vederli ed esportarli quando vuoi. Per aggiungere o modificare movimenti sblocca Bucktrail completo."))
                     .font(DS.Typo.rowName)
@@ -194,17 +206,21 @@ struct StorePaywallSheet: View {
     private var actionButtons: some View {
         VStack(spacing: DS.Space.s) {
             if isFirstStart {
+                let startDisabled = store.isPurchasing || store.isRestoring || store.trialProduct == nil
                 Button {
                     Task { await store.startTrial(userID: auth.userID) }
                 } label: {
                     buttonLabel(L("store_start_trial_cta", "Inizia 7 giorni gratis"), loading: store.isPurchasing)
-                        .foregroundStyle(DS.onAccent)
+                        .foregroundStyle(startDisabled ? DS.smoke : DS.onAccent)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(DS.accent, in: Capsule())
+                        .background(startDisabled ? DS.fog : DS.accent, in: Capsule())
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(startDisabled ? DS.divider : Color.clear, lineWidth: 1)
+                        )
                 }
                 .buttonStyle(.plain)
-                .disabled(store.isPurchasing || store.isRestoring || store.trialProduct == nil)
-                .opacity((store.isPurchasing || store.trialProduct == nil) ? 0.55 : 1)
+                .disabled(startDisabled)
                 .accessibilityIdentifier("store_btn_startTrial")
 
                 buyNowButton(isPrimary: false)
@@ -239,21 +255,21 @@ struct StorePaywallSheet: View {
             return L("store_price_unavailable", "Prezzo non disponibile, riprova.")
         }()
 
+        let buyDisabled = store.isPurchasing || store.isRestoring || priceText == nil
         Button {
             Task { await store.purchaseFull(userID: auth.userID) }
         } label: {
             buttonLabel(title, loading: store.isPurchasing)
-                .foregroundStyle(isPrimary ? DS.onAccent : DS.ink)
+                .foregroundStyle(buyDisabled ? DS.smoke : (isPrimary ? DS.onAccent : DS.ink))
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .background(isPrimary ? DS.accent : DS.surface, in: Capsule())
+                .background(buyDisabled ? DS.fog : (isPrimary ? DS.accent : DS.surface), in: Capsule())
                 .overlay(
                     Capsule()
-                        .strokeBorder(isPrimary ? Color.clear : DS.divider, lineWidth: 1)
+                        .strokeBorder((buyDisabled || !isPrimary) ? DS.divider : Color.clear, lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
-        .disabled(store.isPurchasing || store.isRestoring || priceText == nil)
-        .opacity((store.isPurchasing || priceText == nil) ? 0.55 : 1)
+        .disabled(buyDisabled)
         .accessibilityLabel(priceText.map {
             String(format: L("store_buy_now_a11y", "Acquista ora, %@, acquisto unico"), $0)
         } ?? title)
@@ -315,11 +331,11 @@ struct StorePaywallSheet: View {
 
     private var legalFooter: some View {
         HStack(spacing: DS.Space.s) {
-            Button(L("auth_privacy", "Privacy")) {
+            Button(L("auth_legal_privacy", "Privacy")) {
                 safariURL = StoreConfig.privacyURL
             }
             Text("·")
-            Button(L("auth_terms", "Termini")) {
+            Button(L("auth_legal_terms", "Termini")) {
                 safariURL = StoreConfig.termsURL
             }
         }
