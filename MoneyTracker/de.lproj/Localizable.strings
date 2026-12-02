@@ -1038,3 +1038,21 @@
 "notif_month_start_title" = "%@ hat begonnen";
 "notif_month_start_body_one" = "1 geplante Ausgabe diesen Monat. Erste: %@, am %@";
 "notif_month_start_body_many" = "%d geplante Ausgaben diesen Monat. Erste: %@, am %@";
+
+/* Rifinitura localizzazione chiavi mancanti */
+"Account creato! Controlla la tua email e clicca il link di conferma per accedere." = "Konto erstellt! Prüfe deine E-Mails und klicke auf den Bestätigungslink, um dich anzumelden.";
+"Budget quasi esaurito" = "Budget fast aufgebraucht";
+"Budget sforato" = "Budget überschritten";
+"Hai superato il limite per \"%@\"" = "Du hast das Limit für „%@“ überschritten";
+"\"%@\" — %d%% utilizzato" = "„%@“ — %d%% verbraucht";
+"Obiettivo in scadenza" = "Ziel läuft bald ab";
+"\"%@\" scade tra 7 giorni" = "„%@“ läuft in 7 Tagen ab";
+"Saldo basso" = "Niedriger Kontostand";
+"Il conto \"%@\" è sceso sotto la soglia impostata." = "Das Konto „%@“ liegt unter dem eingestellten Schwellenwert.";
+"Hai 1 spesa fissa da segnare come pagata" = "Du hast 1 Fixkosten, die als bezahlt markiert werden sollten";
+"Hai %d spese fisse da segnare come pagate" = "Du hast %d Fixkosten, die als bezahlt markiert werden sollten";
+"Tutti i conti" = "Alle Konten";
+"1 transazione usa questa categoria. L'icona tornerà a quella predefinita. Continuare?" = "1 Buchung verwendet diese Kategorie. Das Symbol wird auf das Standardsymbol zurückgesetzt. Fortfahren?";
+"%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "%d Buchungen verwenden diese Kategorie. Die Symbole werden auf das Standardsymbol zurückgesetzt. Fortfahren?";
+"Sei sicuro di voler eliminare questa categoria?" = "Möchtest du diese Kategorie wirklich löschen?";
+"Impossibile eliminare l'account: %@" = "Das Konto konnte nicht gelöscht werden: %@";

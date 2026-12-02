@@ -1038,3 +1038,21 @@
 "notif_month_start_title" = "%@ ha empezado";
 "notif_month_start_body_one" = "1 gasto programado este mes. El primero: %@, el %@";
 "notif_month_start_body_many" = "%d gastos programados este mes. El primero: %@, el %@";
+
+/* Rifinitura localizzazione chiavi mancanti */
+"Account creato! Controlla la tua email e clicca il link di conferma per accedere." = "¡Cuenta creada! Revisa tu correo y pulsa el enlace de confirmación para iniciar sesión.";
+"Budget quasi esaurito" = "Presupuesto casi agotado";
+"Budget sforato" = "Presupuesto superado";
+"Hai superato il limite per \"%@\"" = "Has superado el límite de «%@»";
+"\"%@\" — %d%% utilizzato" = "«%@» — %d%% utilizado";
+"Obiettivo in scadenza" = "Objetivo por vencer";
+"\"%@\" scade tra 7 giorni" = "«%@» vence en 7 días";
+"Saldo basso" = "Saldo bajo";
+"Il conto \"%@\" è sceso sotto la soglia impostata." = "La cuenta «%@» ha bajado del umbral establecido.";
+"Hai 1 spesa fissa da segnare come pagata" = "Tienes 1 gasto fijo por marcar como pagado";
+"Hai %d spese fisse da segnare come pagate" = "Tienes %d gastos fijos por marcar como pagados";
+"Tutti i conti" = "Todas las cuentas";
+"1 transazione usa questa categoria. L'icona tornerà a quella predefinita. Continuare?" = "1 movimiento usa esta categoría. El icono volverá al predeterminado. ¿Continuar?";
+"%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "%d movimientos usan esta categoría. Los iconos volverán al predeterminado. ¿Continuar?";
+"Sei sicuro di voler eliminare questa categoria?" = "¿Seguro que quieres eliminar esta categoría?";
+"Impossibile eliminare l'account: %@" = "No se pudo eliminar la cuenta: %@";

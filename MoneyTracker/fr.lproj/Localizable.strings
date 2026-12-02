@@ -1040,3 +1040,21 @@
 "notif_month_start_title" = "%@ a commencé";
 "notif_month_start_body_one" = "1 dépense prévue ce mois-ci. La première : %@, le %@";
 "notif_month_start_body_many" = "%d dépenses prévues ce mois-ci. La première : %@, le %@";
+
+/* Rifinitura localizzazione chiavi mancanti */
+"Account creato! Controlla la tua email e clicca il link di conferma per accedere." = "Compte créé ! Vérifie tes e-mails et clique sur le lien de confirmation pour te connecter.";
+"Budget quasi esaurito" = "Budget presque épuisé";
+"Budget sforato" = "Budget dépassé";
+"Hai superato il limite per \"%@\"" = "Vous avez dépassé la limite pour « %@ »";
+"\"%@\" — %d%% utilizzato" = "« %@ » — %d%% utilisé";
+"Obiettivo in scadenza" = "Objectif bientôt échu";
+"\"%@\" scade tra 7 giorni" = "« %@ » arrive à échéance dans 7 jours";
+"Saldo basso" = "Solde bas";
+"Il conto \"%@\" è sceso sotto la soglia impostata." = "Le compte « %@ » est passé sous le seuil défini.";
+"Hai 1 spesa fissa da segnare come pagata" = "Vous avez 1 dépense fixe à marquer comme payée";
+"Hai %d spese fisse da segnare come pagate" = "Vous avez %d dépenses fixes à marquer comme payées";
+"Tutti i conti" = "Tous les comptes";
+"1 transazione usa questa categoria. L'icona tornerà a quella predefinita. Continuare?" = "1 transaction utilise cette catégorie. L'icône reviendra à celle par défaut. Continuer ?";
+"%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "%d transactions utilisent cette catégorie. Les icônes reviendront à celle par défaut. Continuer ?";
+"Sei sicuro di voler eliminare questa categoria?" = "Voulez-vous vraiment supprimer cette catégorie ?";
+"Impossibile eliminare l'account: %@" = "Impossible de supprimer le compte : %@";

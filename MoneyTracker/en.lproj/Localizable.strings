@@ -1039,3 +1039,21 @@
 "notif_month_start_title" = "%@ has started";
 "notif_month_start_body_one" = "1 expense planned this month. First up: %@, on %@";
 "notif_month_start_body_many" = "%d expenses planned this month. First up: %@, on %@";
+
+/* Rifinitura localizzazione chiavi mancanti */
+"Account creato! Controlla la tua email e clicca il link di conferma per accedere." = "Account created! Check your email and tap the confirmation link to sign in.";
+"Budget quasi esaurito" = "Budget almost used up";
+"Budget sforato" = "Budget exceeded";
+"Hai superato il limite per \"%@\"" = "You went over the limit for \"%@\"";
+"\"%@\" — %d%% utilizzato" = "\"%@\" — %d%% used";
+"Obiettivo in scadenza" = "Goal due soon";
+"\"%@\" scade tra 7 giorni" = "\"%@\" is due in 7 days";
+"Saldo basso" = "Low balance";
+"Il conto \"%@\" è sceso sotto la soglia impostata." = "The account \"%@\" dropped below the threshold you set.";
+"Hai 1 spesa fissa da segnare come pagata" = "You have 1 fixed expense to mark as paid";
+"Hai %d spese fisse da segnare come pagate" = "You have %d fixed expenses to mark as paid";
+"Tutti i conti" = "All accounts";
+"1 transazione usa questa categoria. L'icona tornerà a quella predefinita. Continuare?" = "1 transaction uses this category. Its icon will go back to the default one. Continue?";
+"%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "%d transactions use this category. Their icons will go back to the default one. Continue?";
+"Sei sicuro di voler eliminare questa categoria?" = "Are you sure you want to delete this category?";
+"Impossibile eliminare l'account: %@" = "Couldn't delete the account: %@";

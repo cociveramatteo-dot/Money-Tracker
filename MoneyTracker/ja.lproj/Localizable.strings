@@ -1038,3 +1038,21 @@
 "notif_month_start_title" = "%@が始まりました";
 "notif_month_start_body_one" = "今月の予定支出は1件です。最初は%@（%@）";
 "notif_month_start_body_many" = "今月の予定支出は%d件です。最初は%@（%@）";
+
+/* Rifinitura localizzazione chiavi mancanti */
+"Account creato! Controlla la tua email e clicca il link di conferma per accedere." = "アカウントを作成しました。メールを確認し、確認リンクをタップしてログインしてください。";
+"Budget quasi esaurito" = "予算がほぼ上限です";
+"Budget sforato" = "予算を超えました";
+"Hai superato il limite per \"%@\"" = "「%@」の上限を超えました";
+"\"%@\" — %d%% utilizzato" = "「%@」— %d%% 使用済み";
+"Obiettivo in scadenza" = "目標の期限が近づいています";
+"\"%@\" scade tra 7 giorni" = "「%@」の期限まであと 7 日です";
+"Saldo basso" = "残高が少なくなっています";
+"Il conto \"%@\" è sceso sotto la soglia impostata." = "口座「%@」が設定したしきい値を下回りました。";
+"Hai 1 spesa fissa da segnare come pagata" = "支払い済みにする固定費が 1 件あります";
+"Hai %d spese fisse da segnare come pagate" = "支払い済みにする固定費が %d 件あります";
+"Tutti i conti" = "すべての口座";
+"1 transazione usa questa categoria. L'icona tornerà a quella predefinita. Continuare?" = "1件の取引がこのカテゴリを使用しています。アイコンは既定のものに戻ります。続行しますか？";
+"%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "%d件の取引がこのカテゴリを使用しています。アイコンは既定のものに戻ります。続行しますか？";
+"Sei sicuro di voler eliminare questa categoria?" = "このカテゴリを削除してもよろしいですか？";
+"Impossibile eliminare l'account: %@" = "アカウントを削除できませんでした: %@";

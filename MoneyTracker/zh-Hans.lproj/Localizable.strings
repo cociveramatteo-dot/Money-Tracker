@@ -1041,3 +1041,21 @@
 "notif_month_start_title" = "%@开始了";
 "notif_month_start_body_one" = "本月有1笔计划支出。第一笔：%@（%@）";
 "notif_month_start_body_many" = "本月有%d笔计划支出。第一笔：%@（%@）";
+
+/* Rifinitura localizzazione chiavi mancanti */
+"Account creato! Controlla la tua email e clicca il link di conferma per accedere." = "账户已创建！请查看邮件并点击确认链接后登录。";
+"Budget quasi esaurito" = "预算快用完了";
+"Budget sforato" = "预算已超支";
+"Hai superato il limite per \"%@\"" = "你已超出“%@”的限额";
+"\"%@\" — %d%% utilizzato" = "“%@”— 已使用 %d%%";
+"Obiettivo in scadenza" = "目标即将到期";
+"\"%@\" scade tra 7 giorni" = "“%@”将在 7 天后到期";
+"Saldo basso" = "余额偏低";
+"Il conto \"%@\" è sceso sotto la soglia impostata." = "账户“%@”已低于你设置的阈值。";
+"Hai 1 spesa fissa da segnare come pagata" = "你有 1 笔固定支出待标记为已付";
+"Hai %d spese fisse da segnare come pagate" = "你有 %d 笔固定支出待标记为已付";
+"Tutti i conti" = "所有账户";
+"1 transazione usa questa categoria. L'icona tornerà a quella predefinita. Continuare?" = "有1笔交易使用此分类，其图标将恢复为默认图标。要继续吗？";
+"%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "有%d笔交易使用此分类，其图标将恢复为默认图标。要继续吗？";
+"Sei sicuro di voler eliminare questa categoria?" = "确定要删除此分类吗？";
+"Impossibile eliminare l'account: %@" = "无法删除账户：%@";
