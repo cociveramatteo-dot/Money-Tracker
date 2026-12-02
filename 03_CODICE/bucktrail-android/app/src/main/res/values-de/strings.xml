@@ -43,7 +43,7 @@
     <string name="avanti" formatted="false">Weiter</string>
     <string name="avvisi_automatici" formatted="false">Automatische Benachrichtigungen</string>
     <string name="avviso_all80" formatted="false">Warnung bei 80 %</string>
-    <string name="avviso_saldo_basso" formatted="false">Niedrigsaldo-Warnung</string>
+    <string name="avviso_saldo_basso" formatted="false">Warnung bei niedrigem Saldo</string>
     <string name="budget" formatted="false">Budget</string>
     <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Budget fast aufgebraucht, offene Fixkosten, Ziel-Fristen und Saldogrenzen</string>
     <string name="budget_usato" formatted="false">Budget verbraucht</string>

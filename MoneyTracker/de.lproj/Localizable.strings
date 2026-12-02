@@ -293,7 +293,7 @@
 "Nessun conto" = "Keine Konten";
 "Aggiungi un conto per iniziare a tracciare le tue finanze." = "Füge ein Konto hinzu, um deine Finanzen zu verfolgen.";
 "Aggiungi conto" = "Konto hinzufügen";
-"Avviso saldo basso" = "Niedrigsaldo-Warnung";
+"Avviso saldo basso" = "Warnung bei niedrigem Saldo";
 "Ricevi una notifica quando il saldo scende sotto questa soglia" = "Benachrichtigung erhalten, wenn der Saldo unter diese Schwelle fällt";
 
 /* ── Planning (additions) ────────────────── */
