@@ -49,4 +49,37 @@ class AuditLogTest {
         assertTrue(log.readAll().isEmpty())
         assertFalse(java.io.File(tmp.root, "audit-log.jsonl").exists())
     }
+
+    @Test fun detailedDiffCapturesPreviousSnapshotsAndExcludesTransfers() {
+        val transfer = TransactionEntity("tr", null, "Giroconto", 10_000, "Uscita", date = 3, isTransfer = true, transferGroupId = "G1")
+        val before = ledger(t1, transfer).auditItems()
+        val after = ledger(t1.copy(amountCents = 2_500)).auditItems()
+        val events = AuditDiff.diffDetailed(before, after)
+
+        val upd = events.first { it.action == "updated" }
+        assertTrue(upd.restoreJson != null)
+        val decodedUpd = AuditRestoreCodec.decode(upd.restoreJson) as AuditRestoreCodec.Snapshot.Tx
+        assertEquals(1_250L, decodedUpd.entity.amountCents)
+
+        val delTransfer = events.first { it.action == "deleted" }
+        assertEquals(null, delTransfer.restoreJson)
+    }
+
+    @Test fun restoreJsonRoundTripsAndLegacyEntriesRemainNonRestorable() {
+        val file = tmp.newFile("audit-r06.jsonl")
+        val log = AuditLog(file)
+        val snapJson = AuditRestoreCodec.encodeTransaction(t1)
+        log.appendDetailed(listOf(AuditDiff.DetailedEvent(AuditDiff.TRANSACTION, "deleted", "Pizza — 12.50 (Uscita)", snapJson)), now = 100)
+        log.append(listOf(AuditDiff.Event(AuditDiff.TRANSACTION, "deleted", "—")), now = 200)
+        log.appendRestored(AuditDiff.TRANSACTION, "Pizza — 12.50 (Uscita)", now = 300)
+
+        val all = log.readAll()
+        assertEquals(3, all.size)
+        assertEquals("restored", all[0].action)
+        assertFalse(all[0].isRestorable)
+        assertFalse(all[1].isRestorable)
+        assertTrue(all[2].isRestorable)
+        val decoded = AuditRestoreCodec.decode(all[2].restoreJson) as AuditRestoreCodec.Snapshot.Tx
+        assertEquals(t1, decoded.entity)
+    }
 }

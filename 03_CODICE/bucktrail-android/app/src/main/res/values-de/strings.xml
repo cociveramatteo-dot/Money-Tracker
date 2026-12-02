@@ -1020,4 +1020,14 @@
     <string name="notif_month_start_title">%1$s hat begonnen</string>
     <string name="notif_month_start_body_one">1 geplante Ausgabe diesen Monat. Erste: %1$s, am %2$s</string>
     <string name="notif_month_start_body_many">%1$d geplante Ausgaben diesen Monat. Erste: %2$s, am %3$s</string>
+    <string name="cronologia_ripristinato" formatted="false">Wiederhergestellt</string>
+    <string name="cronologia_ripristino_completato" formatted="false">Wiederherstellung abgeschlossen</string>
+    <string name="cronologia_ripristina_modifica_msg">Vorherige Werte von „%1$s“ wiederherstellen?</string>
+    <string name="cronologia_ripristina_elimina_msg">„%1$s“ wiederherstellen?</string>
+    <string name="cronologia_ripristina_err_titolo" formatted="false">Wiederherstellung nicht möglich</string>
+    <string name="cronologia_ripristina_err_generico" formatted="false">Dieser Eintrag kann nicht wiederhergestellt werden.</string>
+    <string name="cronologia_ripristina_err_esiste" formatted="false">Dieses Element ist bereits vorhanden.</string>
+    <string name="cronologia_ripristina_err_mancante" formatted="false">Dieses Element existiert nicht mehr. Stelle zuerst die Löschung wieder her.</string>
+    <string name="cronologia_ripristina_err_conto" formatted="false">Das verknüpfte Konto existiert nicht mehr.</string>
+    <string name="cronologia_ripristina_err_demo" formatted="false">Deaktiviere den Demomodus, um eine Änderung wiederherzustellen.</string>
 </resources>

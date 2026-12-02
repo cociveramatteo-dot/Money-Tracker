@@ -1005,4 +1005,14 @@
     <string name="notif_month_start_title">%1$s开始了</string>
     <string name="notif_month_start_body_one">本月有1笔计划支出。第一笔：%1$s（%2$s）</string>
     <string name="notif_month_start_body_many">本月有%1$d笔计划支出。第一笔：%2$s（%3$s）</string>
+    <string name="cronologia_ripristinato" formatted="false">已恢复</string>
+    <string name="cronologia_ripristino_completato" formatted="false">恢复完成</string>
+    <string name="cronologia_ripristina_modifica_msg">要恢复“%1$s”的先前值吗？</string>
+    <string name="cronologia_ripristina_elimina_msg">要重新创建“%1$s”吗？</string>
+    <string name="cronologia_ripristina_err_titolo" formatted="false">无法恢复</string>
+    <string name="cronologia_ripristina_err_generico" formatted="false">无法恢复此条目。</string>
+    <string name="cronologia_ripristina_err_esiste" formatted="false">此项目已存在。</string>
+    <string name="cronologia_ripristina_err_mancante" formatted="false">此项目已不存在。请先恢复其删除记录。</string>
+    <string name="cronologia_ripristina_err_conto" formatted="false">关联的账户已不存在。</string>
+    <string name="cronologia_ripristina_err_demo" formatted="false">请关闭演示模式以恢复更改。</string>
 </resources>

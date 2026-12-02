@@ -599,6 +599,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.dao.delete(g); scheduler.cancelGoal(g.id)
     }
 
+    enum class AuditRestoreResult { OK, NOT_RESTORABLE, ALREADY_EXISTS, ITEM_MISSING, MISSING_ACCOUNT, DEMO_BLOCKED, READ_ONLY, FAILED }
+
+    /** Ripristina in modo sicuro una voce `updated` o `deleted` della cronologia (R-06) e registra `"restored"`. */
+    suspend fun restoreAuditEntry(entry: com.bucktrail.android.data.AuditLog.Entry): AuditRestoreResult {
+        if (!fullAccessGate.allowWriteOrPrompt()) return AuditRestoreResult.READ_ONLY
+        if (repository.isDemo) return AuditRestoreResult.DEMO_BLOCKED
+        if (!entry.isRestorable) return AuditRestoreResult.NOT_RESTORABLE
+        val snap = com.bucktrail.android.data.AuditRestoreCodec.decode(entry.restoreJson)
+            ?: return AuditRestoreResult.NOT_RESTORABLE
+
+        val current = repository.snapshot()
+        val accountIds = current.accounts.map { it.id }.toSet()
+
+        val outcome: Pair<Boolean, String?> = when (snap) {
+            is com.bucktrail.android.data.AuditRestoreCodec.Snapshot.Tx -> {
+                val tx = snap.entity
+                if (tx.accountId != null && tx.accountId !in accountIds) return AuditRestoreResult.MISSING_ACCOUNT
+                val exists = current.transactions.any { it.id == tx.id }
+                if (entry.action == "updated" && !exists) return AuditRestoreResult.ITEM_MISSING
+                if (entry.action == "deleted" && exists) return AuditRestoreResult.ALREADY_EXISTS
+                application.auditTracker.suppressNextDiff()
+                val ok = runCatching { repository.dao.upsert(tx) }.isSuccess
+                ok to "${tx.name} — ${Amounts.fixedFractionString(Amounts.fromCents(tx.amountCents))} (${tx.type})"
+            }
+            is com.bucktrail.android.data.AuditRestoreCodec.Snapshot.Acc -> {
+                val acc = snap.entity
+                val exists = current.accounts.any { it.id == acc.id }
+                if (entry.action == "updated" && !exists) return AuditRestoreResult.ITEM_MISSING
+                if (entry.action == "deleted" && exists) return AuditRestoreResult.ALREADY_EXISTS
+                application.auditTracker.suppressNextDiff()
+                val ok = runCatching { repository.dao.upsert(acc) }.isSuccess
+                ok to "${acc.name} — saldo iniziale ${Amounts.fixedFractionString(Amounts.fromCents(acc.initialBalanceCents))}"
+            }
+            is com.bucktrail.android.data.AuditRestoreCodec.Snapshot.Bud -> {
+                val b = snap.entity
+                if (b.accountId != null && b.accountId !in accountIds) return AuditRestoreResult.MISSING_ACCOUNT
+                val exists = current.budgets.any { it.id == b.id }
+                if (entry.action == "updated" && !exists) return AuditRestoreResult.ITEM_MISSING
+                if (entry.action == "deleted" && exists) return AuditRestoreResult.ALREADY_EXISTS
+                application.auditTracker.suppressNextDiff()
+                val ok = runCatching { repository.dao.upsert(b) }.isSuccess
+                ok to "${b.category} — ${Amounts.fixedFractionString(Amounts.fromCents(b.monthlyLimitCents))}/mese"
+            }
+            is com.bucktrail.android.data.AuditRestoreCodec.Snapshot.G -> {
+                val g = snap.entity
+                val exists = current.goals.any { it.id == g.id }
+                if (entry.action == "updated" && !exists) return AuditRestoreResult.ITEM_MISSING
+                if (entry.action == "deleted" && exists) return AuditRestoreResult.ALREADY_EXISTS
+                application.auditTracker.suppressNextDiff()
+                val ok = runCatching { repository.dao.upsert(g) }.isSuccess
+                ok to "${g.name} — obiettivo ${Amounts.fixedFractionString(Amounts.fromCents(g.targetCents))}"
+            }
+        }
+        if (!outcome.first) return AuditRestoreResult.FAILED
+        application.auditLog.appendRestored(entry.entityType, outcome.second ?: entry.summary)
+        return AuditRestoreResult.OK
+    }
+
     /** Conferma una bozza bancaria (S-83g + S-83n) con importo esatto in centesimi (`Long`) e gate S-92. */
     suspend fun confirmBankDraft(
         draft: com.bucktrail.android.banknotif.BankDraftItem,

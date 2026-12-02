@@ -58,6 +58,7 @@ import com.bucktrail.android.domain.AuditDiff
 import com.bucktrail.android.export.ShareFiles
 import com.bucktrail.android.notifications.rememberNotificationPermission
 import com.bucktrail.android.security.Authenticator
+import com.bucktrail.android.ui.components.BtAlert
 import com.bucktrail.android.ui.components.EmptyState
 import com.bucktrail.android.ui.theme.Dim
 import kotlinx.coroutines.launch
@@ -417,32 +418,133 @@ private fun ExportButton(file: File?, busy: Boolean, generate: String, share: St
     }
 }
 
-/** Foglio «Cronologia modifiche» (§4.11): voci più recenti prima, o stato vuoto. */
+/** Foglio «Cronologia modifiche» (§4.11 + R-06): voci più recenti prima e «Ripristina» sulle voci ripristinabili. */
 @Composable
-fun AuditLogSheet(load: () -> List<AuditLog.Entry>, onClose: () -> Unit) {
+fun AuditLogSheet(
+    load: () -> List<AuditLog.Entry>,
+    onRestore: suspend (AuditLog.Entry) -> com.bucktrail.android.ui.AppViewModel.AuditRestoreResult = { com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.NOT_RESTORABLE },
+    onClose: () -> Unit,
+) {
     val c = Bt.colors
-    val entries = remember { load() }
+    val scope = rememberCoroutineScope()
+    var entries by remember { mutableStateOf(load()) }
+    var pendingRestore by remember { mutableStateOf<AuditLog.Entry?>(null) }
+    var restoredBanner by remember { mutableStateOf(false) }
+    var errorRes by remember { mutableStateOf<Int?>(null) }
     val locale = java.util.Locale.getDefault()
     val zone = java.time.ZoneId.systemDefault()
     val format = remember { java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT).withLocale(locale) }
+
     SheetPage(
         stringResource(R.string.cronologia_modifiche), onClose,
         trailing = { BarAction(stringResource(R.string.chiudi), onClose, Modifier.testTag("btn_closeAudit")) },
     ) {
+        if (restoredBanner) {
+            Row(
+                Modifier.fillMaxWidth().background(c.accentSoft).padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(SfIcons.forName("checkmark.circle.fill"), null, tint = c.positive, modifier = Modifier.size(16.dp))
+                Text(stringResource(R.string.cronologia_ripristino_completato), style = Typo.formOption.copy(fontSize = 13.sp), color = c.ink)
+            }
+            ThinDivider(color = c.fog)
+        }
         if (entries.isEmpty()) EmptyState(SfIcons.forName("clock.arrow.circlepath"), stringResource(R.string.cronologia_vuota_titolo), stringResource(R.string.cronologia_vuota_sottotitolo), modifier = Modifier.padding(top = 60.dp))
         entries.forEach { e ->
             Column {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dim.m.dp)) {
-                    Icon(SfIcons.forName(when (e.action) { "created" -> "plus.circle"; "deleted" -> "trash"; else -> "pencil.circle" }), null, tint = c.smoke, modifier = Modifier.size(20.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dim.m.dp),
+                ) {
+                    Icon(
+                        SfIcons.forName(when (e.action) {
+                            "created" -> "plus.circle"
+                            "deleted" -> "trash"
+                            "restored" -> "arrow.counterclockwise"
+                            else -> "pencil.circle"
+                        }),
+                        null,
+                        tint = if (e.action == "restored") c.positive else c.smoke,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(if (e.summary == AuditDiff.DELETED_SUMMARY) entityLabel(e.entityType) else e.summary, style = Typo.formOption.copy(fontSize = 14.sp), color = c.ink)
-                        val action = stringResource(when (e.action) { "created" -> R.string.cronologia_creato; "deleted" -> R.string.cronologia_eliminato; else -> R.string.cronologia_modificato })
+                        val action = stringResource(when (e.action) {
+                            "created" -> R.string.cronologia_creato
+                            "deleted" -> R.string.cronologia_eliminato
+                            "restored" -> R.string.cronologia_ripristinato
+                            else -> R.string.cronologia_modificato
+                        })
                         Text("$action · ${format.format(java.time.Instant.ofEpochMilli(e.timestamp).atZone(zone))}", style = Typo.formOptionSub, color = c.smoke)
+                    }
+                    if (e.isRestorable) {
+                        Row(
+                            Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(c.fog)
+                                .clickable { pendingRestore = e }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("audit_restore_${e.id}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(SfIcons.forName("arrow.uturn.left"), null, tint = c.ink, modifier = Modifier.size(13.dp))
+                            Text(stringResource(R.string.ripristina), style = Typo.caption.copy(fontWeight = FontWeight.Medium), color = c.ink)
+                        }
                     }
                 }
                 ThinDivider(color = c.fog)
             }
         }
+    }
+
+    pendingRestore?.let { entry ->
+        val label = if (entry.summary == AuditDiff.DELETED_SUMMARY) entityLabel(entry.entityType) else entry.summary
+        val msg = if (entry.action == "deleted") {
+            stringResource(R.string.cronologia_ripristina_elimina_msg, label)
+        } else {
+            stringResource(R.string.cronologia_ripristina_modifica_msg, label)
+        }
+        BtAlert(
+            title = stringResource(R.string.ripristina),
+            message = msg,
+            confirm = stringResource(R.string.ripristina),
+            dismissLabel = stringResource(R.string.annulla),
+            destructive = false,
+            onDismiss = { pendingRestore = null },
+            onConfirm = {
+                val target = entry
+                pendingRestore = null
+                scope.launch {
+                    when (onRestore(target)) {
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.OK -> {
+                            entries = load()
+                            restoredBanner = true
+                        }
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.READ_ONLY -> Unit
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.DEMO_BLOCKED -> errorRes = R.string.cronologia_ripristina_err_demo
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.ALREADY_EXISTS -> errorRes = R.string.cronologia_ripristina_err_esiste
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.ITEM_MISSING -> errorRes = R.string.cronologia_ripristina_err_mancante
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.MISSING_ACCOUNT -> errorRes = R.string.cronologia_ripristina_err_conto
+                        else -> errorRes = R.string.cronologia_ripristina_err_generico
+                    }
+                }
+            },
+        )
+    }
+
+    errorRes?.let { resId ->
+        BtAlert(
+            title = stringResource(R.string.cronologia_ripristina_err_titolo),
+            message = stringResource(resId),
+            confirm = stringResource(R.string.ok),
+            dismissLabel = "",
+            destructive = false,
+            onDismiss = { errorRes = null },
+            onConfirm = { errorRes = null },
+        )
     }
 }
 

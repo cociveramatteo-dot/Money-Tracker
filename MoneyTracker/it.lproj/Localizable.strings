@@ -634,3 +634,17 @@
 "Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON.";
 "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura";
 "Nessun metodo di sblocco configurato su questo dispositivo" = "Nessun metodo di sblocco configurato su questo dispositivo";
+"Ripristinato" = "Ripristinato";
+"Ripristino completato" = "Ripristino completato";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "Vuoi ripristinare i valori precedenti di «%@»?";
+"Vuoi ricreare «%@»?" = "Vuoi ricreare «%@»?";
+"Impossibile ripristinare" = "Impossibile ripristinare";
+"Questa voce non può essere ripristinata." = "Questa voce non può essere ripristinata.";
+"Questo elemento è già presente." = "Questo elemento è già presente.";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "L'elemento non esiste più. Ripristina prima la sua eliminazione.";
+"Il conto associato non esiste più." = "Il conto associato non esiste più.";
+"Disattiva la modalità demo per ripristinare una modifica." = "Disattiva la modalità demo per ripristinare una modifica.";
+"Creato" = "Creato";
+"Eliminato" = "Eliminato";
+"Modificato" = "Modificato";
+"Ripristina" = "Ripristina";

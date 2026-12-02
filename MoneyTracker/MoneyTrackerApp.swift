@@ -106,6 +106,7 @@ struct MoneyTrackerApp: App {
 
             let notifEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") == nil
             if !Self.isRunningUnitTests {
+                AuditLogger.shared.seed(context: ctx)
                 SystemNotificationManager.cleanupLegacyMonthlyReportIfNeeded()
                 if notifEnabled { SystemNotificationManager.shared.requestPermission() }
                 SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: ctx)
@@ -718,7 +719,8 @@ private struct RootView: View {
                     guard Thread.isMainThread else { return nil }
                     let shouldPush: Bool? = MainActor.assumeIsolated {
                         let context = realContainer.mainContext
-                        guard !demoModeEnabled, auth.isLoggedIn else { return nil }
+                        guard !demoModeEnabled else { return nil }
+                        guard auth.isLoggedIn else { return false }
                         let sync = SyncService.shared
                         let shouldPush = sync.shouldObserveSave(notification, context: context)
                         if shouldPush { sync.recordChanges(from: notification, context: context) }
@@ -729,16 +731,16 @@ private struct RootView: View {
                 }
                 .receive(on: RunLoop.main)
         ) { save in
-            guard !demoModeEnabled, auth.isLoggedIn,
+            guard !demoModeEnabled,
                   let context = save.notification.object as? ModelContext,
                   context === realContainer.mainContext else { return }
-            if save.shouldPush {
+            if auth.isLoggedIn && save.shouldPush {
                 AppSyncLifecycleCoordinator.shared.schedulePushIfAllowed(
                     syncService: SyncService.shared,
                     context: context
                 )
             }
-            // Registro immutabile di ogni creazione/modifica/cancellazione (PROP-02).
+            // Registro immutabile di ogni creazione/modifica/cancellazione (PROP-02 + R-06).
             AuditLogger.shared.record(from: save.notification, context: context)
         }
     }

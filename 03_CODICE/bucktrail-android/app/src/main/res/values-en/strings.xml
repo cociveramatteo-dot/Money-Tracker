@@ -1020,4 +1020,14 @@
     <string name="notif_month_start_title">%1$s has started</string>
     <string name="notif_month_start_body_one">1 expense planned this month. First up: %1$s, on %2$s</string>
     <string name="notif_month_start_body_many">%1$d expenses planned this month. First up: %2$s, on %3$s</string>
+    <string name="cronologia_ripristinato" formatted="false">Restored</string>
+    <string name="cronologia_ripristino_completato" formatted="false">Restore complete</string>
+    <string name="cronologia_ripristina_modifica_msg">Restore previous values of “%1$s”?</string>
+    <string name="cronologia_ripristina_elimina_msg">Recreate “%1$s”?</string>
+    <string name="cronologia_ripristina_err_titolo" formatted="false">Unable to restore</string>
+    <string name="cronologia_ripristina_err_generico" formatted="false">This entry cannot be restored.</string>
+    <string name="cronologia_ripristina_err_esiste" formatted="false">This item already exists.</string>
+    <string name="cronologia_ripristina_err_mancante" formatted="false">This item no longer exists. Restore its deletion first.</string>
+    <string name="cronologia_ripristina_err_conto" formatted="false">The linked account no longer exists.</string>
+    <string name="cronologia_ripristina_err_demo" formatted="false">Turn off demo mode to restore a change.</string>
 </resources>

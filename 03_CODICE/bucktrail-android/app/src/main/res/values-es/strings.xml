@@ -1031,4 +1031,14 @@
     <string name="notif_month_start_title">%1$s ha empezado</string>
     <string name="notif_month_start_body_one">1 gasto programado este mes. El primero: %1$s, el %2$s</string>
     <string name="notif_month_start_body_many">%1$d gastos programados este mes. El primero: %2$s, el %3$s</string>
+    <string name="cronologia_ripristinato" formatted="false">Restaurado</string>
+    <string name="cronologia_ripristino_completato" formatted="false">Restauración completada</string>
+    <string name="cronologia_ripristina_modifica_msg">¿Restaurar los valores anteriores de «%1$s»?</string>
+    <string name="cronologia_ripristina_elimina_msg">¿Volver a crear «%1$s»?</string>
+    <string name="cronologia_ripristina_err_titolo" formatted="false">No se puede restaurar</string>
+    <string name="cronologia_ripristina_err_generico" formatted="false">Esta entrada no se puede restaurar.</string>
+    <string name="cronologia_ripristina_err_esiste" formatted="false">Este elemento ya existe.</string>
+    <string name="cronologia_ripristina_err_mancante" formatted="false">Este elemento ya no existe. Restaura primero su eliminación.</string>
+    <string name="cronologia_ripristina_err_conto" formatted="false">La cuenta asociada ya no existe.</string>
+    <string name="cronologia_ripristina_err_demo" formatted="false">Desactiva el modo demo para restaurar un cambio.</string>
 </resources>

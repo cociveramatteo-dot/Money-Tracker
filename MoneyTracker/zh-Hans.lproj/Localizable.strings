@@ -1066,3 +1066,16 @@
 "Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "将你的全部数据（账户、交易、定期记录、预算、目标和分摊支出）导出为单个 JSON 文件。";
 "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "打开时需要面容 ID、触控 ID 或设备密码";
 "Nessun metodo di sblocco configurato su questo dispositivo" = "此设备未配置解锁方式";
+"Ripristinato" = "已恢复";
+"Ripristino completato" = "恢复完成";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "要恢复“%@”的先前值吗？";
+"Vuoi ricreare «%@»?" = "要重新创建“%@”吗？";
+"Impossibile ripristinare" = "无法恢复";
+"Questa voce non può essere ripristinata." = "无法恢复此条目。";
+"Questo elemento è già presente." = "此项目已存在。";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "此项目已不存在。请先恢复其删除记录。";
+"Il conto associato non esiste più." = "关联的账户已不存在。";
+"Disattiva la modalità demo per ripristinare una modifica." = "请关闭演示模式以恢复更改。";
+"Creato" = "已创建";
+"Eliminato" = "已删除";
+"Modificato" = "已修改";

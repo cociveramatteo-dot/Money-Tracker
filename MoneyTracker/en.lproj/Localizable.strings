@@ -1064,3 +1064,16 @@
 "Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "Export all your data (accounts, transactions, recurrences, budgets, goals, and shared expenses) in a single JSON file.";
 "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "Requires Face ID, Touch ID or device passcode on launch";
 "Nessun metodo di sblocco configurato su questo dispositivo" = "No unlock method configured on this device";
+"Ripristinato" = "Restored";
+"Ripristino completato" = "Restore complete";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "Restore previous values of “%@”?";
+"Vuoi ricreare «%@»?" = "Recreate “%@”?";
+"Impossibile ripristinare" = "Unable to restore";
+"Questa voce non può essere ripristinata." = "This entry cannot be restored.";
+"Questo elemento è già presente." = "This item already exists.";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "This item no longer exists. Restore its deletion first.";
+"Il conto associato non esiste più." = "The linked account no longer exists.";
+"Disattiva la modalità demo per ripristinare una modifica." = "Turn off demo mode to restore a change.";
+"Creato" = "Created";
+"Eliminato" = "Deleted";
+"Modificato" = "Modified";

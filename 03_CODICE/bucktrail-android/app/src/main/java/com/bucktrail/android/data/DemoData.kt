@@ -198,9 +198,9 @@ object DemoData {
 /** Elementi della cronologia modifiche per l'istantanea attuale (§4.11): testi italiani fissi, come iOS. */
 fun LedgerState.auditItems(): List<AuditDiff.Item> {
     val out = ArrayList<AuditDiff.Item>(transactions.size + accounts.size + budgets.size + goals.size)
-    for (t in transactions) out += AuditDiff.Item(AuditDiff.TRANSACTION, t.id, "${t.name} — ${Amounts.fixedFractionString(Amounts.fromCents(t.amountCents))} (${t.type})", t)
-    for (a in accounts) out += AuditDiff.Item(AuditDiff.ACCOUNT, a.id, "${a.name} — saldo iniziale ${Amounts.fixedFractionString(Amounts.fromCents(a.initialBalanceCents))}", a)
-    for (b in budgets) out += AuditDiff.Item(AuditDiff.BUDGET, b.id, "${b.category} — ${Amounts.fixedFractionString(Amounts.fromCents(b.monthlyLimitCents))}/mese", b)
-    for (g in goals) out += AuditDiff.Item(AuditDiff.GOAL, g.id, "${g.name} — obiettivo ${Amounts.fixedFractionString(Amounts.fromCents(g.targetCents))}", g)
+    for (t in transactions) out += AuditDiff.Item(AuditDiff.TRANSACTION, t.id, "${t.name} — ${Amounts.fixedFractionString(Amounts.fromCents(t.amountCents))} (${t.type})", t, AuditRestoreCodec.encodeTransaction(t))
+    for (a in accounts) out += AuditDiff.Item(AuditDiff.ACCOUNT, a.id, "${a.name} — saldo iniziale ${Amounts.fixedFractionString(Amounts.fromCents(a.initialBalanceCents))}", a, AuditRestoreCodec.encodeAccount(a))
+    for (b in budgets) out += AuditDiff.Item(AuditDiff.BUDGET, b.id, "${b.category} — ${Amounts.fixedFractionString(Amounts.fromCents(b.monthlyLimitCents))}/mese", b, AuditRestoreCodec.encodeBudget(b))
+    for (g in goals) out += AuditDiff.Item(AuditDiff.GOAL, g.id, "${g.name} — obiettivo ${Amounts.fixedFractionString(Amounts.fromCents(g.targetCents))}", g, AuditRestoreCodec.encodeGoal(g))
     return out
 }

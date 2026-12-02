@@ -1065,3 +1065,16 @@
 "Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "Exportez toutes vos données (comptes, opérations, récurrences, budgets, objectifs et dépenses partagées) dans un seul fichier JSON.";
 "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "Exige Face ID, Touch ID ou le code de l'appareil à l'ouverture";
 "Nessun metodo di sblocco configurato su questo dispositivo" = "Aucune méthode de déverrouillage configurée sur cet appareil";
+"Ripristinato" = "Restauré";
+"Ripristino completato" = "Restauration terminée";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "Restaurer les valeurs précédentes de « %@ » ?";
+"Vuoi ricreare «%@»?" = "Recréer « %@ » ?";
+"Impossibile ripristinare" = "Impossible de restaurer";
+"Questa voce non può essere ripristinata." = "Cette entrée ne peut pas être restaurée.";
+"Questo elemento è già presente." = "Cet élément existe déjà.";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "Cet élément n'existe plus. Restaurez d'abord sa suppression.";
+"Il conto associato non esiste più." = "Le compte associé n'existe plus.";
+"Disattiva la modalità demo per ripristinare una modifica." = "Désactivez le mode démo pour restaurer une modification.";
+"Creato" = "Créé";
+"Eliminato" = "Supprimé";
+"Modificato" = "Modifié";

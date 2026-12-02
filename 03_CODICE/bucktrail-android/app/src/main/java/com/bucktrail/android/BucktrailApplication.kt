@@ -51,6 +51,7 @@ class BucktrailApplication : Application() {
         Repository((if (demo) demoDatabase else database).dao(), demo)
     }
     val auditLog by lazy { AuditLog(File(filesDir, "audit-log.jsonl")) }
+    val auditTracker by lazy { AuditTracker(auditLog) }
     val notifications by lazy { NotificationScheduler(applicationContext, appScope) }
     val splitReminders by lazy { com.bucktrail.android.notifications.SplitReminderScheduler(applicationContext) }
 
@@ -222,7 +223,7 @@ class BucktrailApplication : Application() {
     fun startAudit() {
         if (auditStarted) return
         auditStarted = true
-        AuditTracker(auditLog).start(appScope, repository.state)
+        auditTracker.start(appScope, repository.state)
     }
 
     /** Testo localizzato di un dato demo (`demo.tx.gym` → risorsa `demo_tx_gym`). */

@@ -1063,3 +1063,16 @@
 "Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "Exportiere alle deine Daten (Konten, Buchungen, Serien, Budgets, Ziele und geteilte Ausgaben) in einer einzigen JSON-Datei.";
 "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "Erfordert beim Öffnen Face ID, Touch ID oder den Gerätecode";
 "Nessun metodo di sblocco configurato su questo dispositivo" = "Auf diesem Gerät ist keine Entsperrmethode eingerichtet";
+"Ripristinato" = "Wiederhergestellt";
+"Ripristino completato" = "Wiederherstellung abgeschlossen";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "Vorherige Werte von „%@“ wiederherstellen?";
+"Vuoi ricreare «%@»?" = "„%@“ wiederherstellen?";
+"Impossibile ripristinare" = "Wiederherstellung nicht möglich";
+"Questa voce non può essere ripristinata." = "Dieser Eintrag kann nicht wiederhergestellt werden.";
+"Questo elemento è già presente." = "Dieses Element ist bereits vorhanden.";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "Dieses Element existiert nicht mehr. Stelle zuerst die Löschung wieder her.";
+"Il conto associato non esiste più." = "Das verknüpfte Konto existiert nicht mehr.";
+"Disattiva la modalità demo per ripristinare una modifica." = "Deaktiviere den Demomodus, um eine Änderung wiederherzustellen.";
+"Creato" = "Erstellt";
+"Eliminato" = "Gelöscht";
+"Modificato" = "Geändert";

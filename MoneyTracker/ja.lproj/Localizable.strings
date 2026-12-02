@@ -1063,3 +1063,16 @@
 "Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "すべてのデータ（口座、取引、定期取引、予算、目標、割り勘）を1つのJSONファイルに書き出します。";
 "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "起動時にFace ID、Touch ID、またはパスコードを要求します";
 "Nessun metodo di sblocco configurato su questo dispositivo" = "このデバイスにはロック解除方法が設定されていません";
+"Ripristinato" = "復元済み";
+"Ripristino completato" = "復元が完了しました";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "「%@」の以前の値を復元しますか？";
+"Vuoi ricreare «%@»?" = "「%@」を再作成しますか？";
+"Impossibile ripristinare" = "復元できません";
+"Questa voce non può essere ripristinata." = "この項目は復元できません。";
+"Questo elemento è già presente." = "この項目はすでに存在します。";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "この項目はもう存在しません。先に削除を復元してください。";
+"Il conto associato non esiste più." = "関連付けられた口座はもう存在しません。";
+"Disattiva la modalità demo per ripristinare una modifica." = "変更を復元するにはデモモードをオフにしてください。";
+"Creato" = "作成済み";
+"Eliminato" = "削除済み";
+"Modificato" = "変更済み";

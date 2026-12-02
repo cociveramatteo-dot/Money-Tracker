@@ -142,7 +142,7 @@ fun BtAlert(
         confirmButton = {
             BarAction(confirm, onConfirm, enabled = confirmEnabled, modifier = Modifier.testTag("alertConfirm"), bold = true, pill = false, color = if (destructive) c.danger else null, wrap = confirmWrap)
         },
-        dismissButton = { BarAction(dismissLabel, onDismiss, pill = false) },
+        dismissButton = if (dismissLabel.isNotEmpty()) ({ BarAction(dismissLabel, onDismiss, pill = false) }) else null,
     )
 }
 

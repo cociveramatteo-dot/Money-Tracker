@@ -271,6 +271,7 @@ struct SettingsView: View {
                                     .scaledFont(size: 12)
                                     .foregroundStyle(DS.smoke)
                             }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }

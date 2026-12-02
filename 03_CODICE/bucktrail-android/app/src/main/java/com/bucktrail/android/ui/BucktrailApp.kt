@@ -538,7 +538,14 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             modifier = Modifier.testTag("alert_syncDeleteConfirmation"),
         )
     }
-    if (auditOpen) AuditLogSheet({ (context.applicationContext as com.bucktrail.android.BucktrailApplication).auditLog.readAll() }) { auditOpen = false }
+    if (auditOpen) {
+        val app = context.applicationContext as com.bucktrail.android.BucktrailApplication
+        AuditLogSheet(
+            load = { app.auditLog.readAll() },
+            onRestore = { entry -> vm.restoreAuditEntry(entry) },
+            onClose = { auditOpen = false },
+        )
+    }
     if (homeOrderOpen) {
         val balances = remember(ledger.accounts, ledger.transactions) {
             val txs = ledger.transactionData
