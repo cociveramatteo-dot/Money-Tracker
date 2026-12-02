@@ -485,6 +485,7 @@
     <string name="sicurezza" formatted="false">Sécurité</string>
     <string name="sposta_giu" formatted="false">Descendre</string>
     <string name="sposta_su" formatted="false">Monter</string>
+    <string name="statistics_range_months">%d mois</string>
     <string name="statistiche_riepilogo_mese">%1$s : revenus %2$s, dépenses %3$s</string>
     <string name="su_conto_suffisso">sur %1$s</string>
     <string name="sync_cancella_conferma" formatted="false">Supprimer du cloud</string>

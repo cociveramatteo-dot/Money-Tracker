@@ -485,6 +485,7 @@
     <string name="sicurezza" formatted="false">セキュリティ</string>
     <string name="sposta_giu" formatted="false">下へ移動</string>
     <string name="sposta_su" formatted="false">上へ移動</string>
+    <string name="statistics_range_months">%dか月</string>
     <string name="statistiche_riepilogo_mese">%1$s:収入 %2$s、支出 %3$s</string>
     <string name="su_conto_suffisso">%1$s に</string>
     <string name="sync_cancella_conferma" formatted="false">クラウドから削除</string>

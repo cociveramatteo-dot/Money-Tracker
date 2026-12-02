@@ -1171,3 +1171,7 @@
 "bank_notif_intent_text_help" = "Use the notification’s message.";
 "bank_notif_intent_app" = "App";
 "bank_notif_intent_app_help" = "Banking app name (optional).";
+
+/* R-19: statistics trend range and accessibility summary */
+"statistics_range_months" = "%lld mo";
+"statistiche_riepilogo_mese" = "%1$@: income %2$@, expenses %3$@";

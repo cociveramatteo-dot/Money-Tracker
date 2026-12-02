@@ -177,7 +177,9 @@ struct StatisticsView: View {
                         HStack(spacing: 3) {
                             ForEach([6, 12], id: \.self) { n in
                                 Button { trendMonths = n } label: {
-                                    Text(verbatim: "\(n)M")
+                                    Text(String.localizedStringWithFormat(
+                                        NSLocalizedString("statistics_range_months", comment: "Compact trend range"), n
+                                    ))
                                         .font(DS.Typo.caption)
                                         .foregroundStyle(trendMonths == n ? DS.ink : DS.smoke)
                                         .frame(minWidth: 44, minHeight: 44)
@@ -312,11 +314,12 @@ struct StatisticsView: View {
     // label il grafico a barre risulterebbe muto per un utente non vedente.
     @MainActor
     private func trendAccessibilitySummary(_ trend: [MonthStat]) -> String {
-        trend.map { stat in
+        let format = NSLocalizedString("statistiche_riepilogo_mese", comment: "VoiceOver trend summary for one month")
+        return trend.map { stat in
             // MonthStat è in Double (Swift Charts): oscurato con lo stesso segno delle altre cifre (S-86).
             let income = hideBalance ? money(0) : stat.income.currencyFormatted
             let expenses = hideBalance ? money(0) : stat.expenses.currencyFormatted
-            return "\(stat.label): \(String(localized: "entrate")) \(income), \(String(localized: "uscite")) \(expenses)"
+            return String(format: format, stat.label, income, expenses)
         }.joined(separator: ". ")
     }
 

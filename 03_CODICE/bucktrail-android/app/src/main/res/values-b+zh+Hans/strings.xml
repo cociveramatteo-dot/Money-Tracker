@@ -485,6 +485,7 @@
     <string name="sicurezza" formatted="false">安全</string>
     <string name="sposta_giu" formatted="false">下移</string>
     <string name="sposta_su" formatted="false">上移</string>
+    <string name="statistics_range_months">%d个月</string>
     <string name="statistiche_riepilogo_mese">%1$s:收入 %2$s,支出 %3$s</string>
     <string name="su_conto_suffisso">在 %1$s</string>
     <string name="sync_cancella_conferma" formatted="false">从云端删除</string>

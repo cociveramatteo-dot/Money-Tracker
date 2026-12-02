@@ -485,6 +485,7 @@
     <string name="sicurezza" formatted="false">Sicherheit</string>
     <string name="sposta_giu" formatted="false">Nach unten</string>
     <string name="sposta_su" formatted="false">Nach oben</string>
+    <string name="statistics_range_months">%d Mon.</string>
     <string name="statistiche_riepilogo_mese">%1$s: Einnahmen %2$s, Ausgaben %3$s</string>
     <string name="su_conto_suffisso">auf %1$s</string>
     <string name="sync_cancella_conferma" formatted="false">Aus Cloud löschen</string>

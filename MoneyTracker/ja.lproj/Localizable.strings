@@ -1170,3 +1170,7 @@
 "bank_notif_intent_text_help" = "通知メッセージを指定します。";
 "bank_notif_intent_app" = "アプリ";
 "bank_notif_intent_app_help" = "銀行アプリの名前（任意）。";
+
+/* R-19: statistics trend range and accessibility summary */
+"statistics_range_months" = "%lldか月";
+"statistiche_riepilogo_mese" = "%1$@:収入 %2$@、支出 %3$@";

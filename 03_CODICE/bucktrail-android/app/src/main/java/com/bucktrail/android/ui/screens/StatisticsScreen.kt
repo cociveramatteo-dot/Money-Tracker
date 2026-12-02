@@ -36,7 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -139,7 +139,9 @@ fun StatisticsScreen(
                             Modifier.widthIn(min = 44.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp)).background(if (on) c.surface else c.divider)
                                 .clickable(role = Role.Button) { range = n }.semantics { selected = on }.testTag("statistics_range_$n"),
                             contentAlignment = Alignment.Center,
-                        ) { Text("${n}M", style = Typo.caption, color = if (on) c.ink else c.smoke) }
+                        ) {
+                            Text(stringResource(R.string.statistics_range_months, n), style = Typo.caption, color = if (on) c.ink else c.smoke)
+                        }
                     }
                 }
             }
@@ -149,7 +151,7 @@ fun StatisticsScreen(
             if (trend.all { it.expenses.signum() == 0 && it.income.signum() == 0 }) {
                 Text(stringResource(R.string.nessun_dato_disponibile), style = Typo.secondary, color = c.smoke)
             } else {
-                val resources = LocalContext.current.resources
+                val resources = LocalResources.current
                 val summary = trend.joinToString(". ") {
                     resources.getString(R.string.statistiche_riepilogo_mese, Fmt.shortMonth(it.month, locale), money(it.income), money(it.expenses))
                 }

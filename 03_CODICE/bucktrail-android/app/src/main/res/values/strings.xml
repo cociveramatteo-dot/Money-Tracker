@@ -486,6 +486,7 @@
     <string name="sicurezza" formatted="false">Sicurezza</string>
     <string name="sposta_giu" formatted="false">Sposta giù</string>
     <string name="sposta_su" formatted="false">Sposta su</string>
+    <string name="statistics_range_months">%d mesi</string>
     <string name="statistiche_riepilogo_mese">%1$s: entrate %2$s, uscite %3$s</string>
     <string name="su_conto_suffisso">su %1$s</string>
     <string name="sync_cancella_conferma" formatted="false">Elimina dal cloud</string>
