@@ -147,41 +147,187 @@ final class SystemNotificationManager: NotificationScheduling {
         }
     }
 
-    // MARK: - Promemoria spese fisse (ogni 1° del mese alle 9:00)
+    // MARK: - Promemoria inizio mese (1° del mese alle 9:00, S-93)
 
-    /// Fetches pending fixed transactions for the current month and schedules the reminder.
-    /// STD-04: centralises the fetch+schedule logic so MoneyTrackerApp stays thin.
-    func scheduleFixedReminderIfNeeded(context: ModelContext) {
-        guard isEnabled else { return }
-        let now = Date()
-        let startOfMonth = Calendar.current.dateInterval(of: .month, for: now)?.start ?? now
-        let startOfNext  = Calendar.current.date(byAdding: .month, value: 1, to: startOfMonth) ?? now
-        let fixed = (try? context.fetch(FetchDescriptor<Transaction>(
-            predicate: #Predicate { $0.isFixed && !$0.isDone
-                                    && $0.date >= startOfMonth && $0.date < startOfNext }
-        ))) ?? []
-        scheduleFixedReminder(pendingCount: fixed.count)
+    /// Riepilogo puro delle spese in programma nel mese della prossima consegna (S-93).
+    struct MonthlyStartSummary: Equatable, Sendable {
+        let targetFireDate: Date
+        let targetMonthStart: Date
+        let count: Int
+        let firstExpenseName: String
+        let firstExpenseDate: Date
     }
 
+    /// Prossimo 1° del mese alle 09:00 strettamente successivo a `now`.
+    nonisolated static func nextFirstOfMonthAtNine(after now: Date, calendar: Calendar = .current) -> Date {
+        var comps = calendar.dateComponents([.year, .month], from: now)
+        comps.day = 1
+        comps.hour = 9
+        comps.minute = 0
+        comps.second = 0
+        if let thisMonth = calendar.date(from: comps), thisMonth > now {
+            return thisMonth
+        }
+        let nextMonth = calendar.date(byAdding: .month, value: 1, to: calendar.date(from: comps) ?? now) ?? now
+        var nextComps = calendar.dateComponents([.year, .month], from: nextMonth)
+        nextComps.day = 1
+        nextComps.hour = 9
+        nextComps.minute = 0
+        nextComps.second = 0
+        return calendar.date(from: nextComps) ?? nextMonth
+    }
+
+    /// Calcola conteggio e prima spesa del mese bersaglio (prossimo 1° del mese alle 09:00).
+    /// Include spese reali non ancora pagate (esclusi trasferimenti) + occorrenze ricorrenti non ancora materializzate.
+    /// Restituisce `nil` se nel mese bersaglio non ci sono spese in programma.
+    /// `monthOffset` 0 = prossimo 1° del mese, 1 = quello dopo (notifica «mese +2», S-93).
+    static func monthlyStartSummary(
+        context: ModelContext,
+        now: Date = Date(),
+        calendar: Calendar = .current,
+        monthOffset: Int = 0
+    ) -> MonthlyStartSummary? {
+        let firstFire = nextFirstOfMonthAtNine(after: now, calendar: calendar)
+        guard let targetFire = calendar.date(byAdding: .month, value: monthOffset, to: firstFire) else { return nil }
+        guard let monthInterval = calendar.dateInterval(of: .month, for: targetFire) else { return nil }
+        let monthStart = monthInterval.start
+        let nextMonthStart = monthInterval.end
+
+        let monthTxs = (try? context.fetch(FetchDescriptor<Transaction>(
+            predicate: #Predicate { $0.date >= monthStart && $0.date < nextMonthStart }
+        ))) ?? []
+
+        // Qualunque movimento già materializzato nel mese (anche già segnato pagato)
+        // evita di conteggiare due volte la stessa occorrenza ricorrente.
+        let materializedIDs = Set(monthTxs.map(\.id))
+
+        var planned: [(name: String, date: Date)] = monthTxs.compactMap { tx in
+            guard !tx.isDone, !tx.isTransfer, tx.transactionType == .uscita else { return nil }
+            return (name: tx.name, date: tx.date)
+        }
+
+        let rules = (try? context.fetch(FetchDescriptor<RecurringRule>())) ?? []
+        if !rules.isEmpty {
+            let calc = RecurrenceCalculator(timeZone: calendar.timeZone)
+            for rule in rules where rule.type == TransactionType.uscita.rawValue {
+                let snap = RecurringSeriesEditor.snapshot(rule)
+                for occ in calc.occurrences(rule: snap, in: monthInterval) {
+                    if !materializedIDs.contains(occ.id) {
+                        planned.append((name: occ.name, date: occ.date))
+                    }
+                }
+            }
+        }
+
+        guard !planned.isEmpty else { return nil }
+        planned.sort { lhs, rhs in
+            if lhs.date != rhs.date { return lhs.date < rhs.date }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+        }
+        let first = planned[0]
+        return MonthlyStartSummary(
+            targetFireDate: targetFire,
+            targetMonthStart: monthStart,
+            count: planned.count,
+            firstExpenseName: first.name,
+            firstExpenseDate: first.date
+        )
+    }
+
+    /// Costruisce titolo e corpo localizzati del messaggio del 1° del mese (S-93).
+    nonisolated static func monthlyStartContent(
+        summary: MonthlyStartSummary,
+        locale: Locale = .current,
+        bundle: Bundle = .main
+    ) -> (title: String, body: String) {
+        let monthFormatter = DateFormatter()
+        monthFormatter.locale = locale
+        monthFormatter.dateFormat = "LLLL"
+        let rawMonth = monthFormatter.string(from: summary.targetMonthStart)
+        let monthName = rawMonth.prefix(1).uppercased(with: locale) + rawMonth.dropFirst()
+
+        let dayFormatter = DateFormatter()
+        dayFormatter.locale = locale
+        dayFormatter.setLocalizedDateFormatFromTemplate("dMMMM")
+        let firstDateStr = dayFormatter.string(from: summary.firstExpenseDate)
+
+        let titleTemplate = NSLocalizedString("notif_month_start_title", bundle: bundle, comment: "Monthly start notification title")
+        let title = String(format: titleTemplate, locale: locale, monthName)
+
+        let body: String
+        if summary.count == 1 {
+            let tmpl = NSLocalizedString("notif_month_start_body_one", bundle: bundle, comment: "Monthly start body singular")
+            body = String(format: tmpl, locale: locale, summary.firstExpenseName, firstDateStr)
+        } else {
+            let tmpl = NSLocalizedString("notif_month_start_body_many", bundle: bundle, comment: "Monthly start body plural")
+            body = String(format: tmpl, locale: locale, summary.count, summary.firstExpenseName, firstDateStr)
+        }
+        return (title, body)
+    }
+
+    /// Identificatori delle due notifiche di inizio mese: prossimo mese e quello dopo (S-93).
+    /// La seconda evita che il promemoria sparisca se l'utente non riapre l'app per due mesi.
+    nonisolated static let monthlyStartIdentifiers = ["fixed_reminder", "fixed_reminder_m2"]
+
+    /// Riepiloghi da programmare, uno per identificatore (mesi senza spese in programma esclusi).
+    static func monthlyStartPlan(
+        context: ModelContext,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [(identifier: String, summary: MonthlyStartSummary)] {
+        monthlyStartIdentifiers.enumerated().compactMap { offset, identifier in
+            monthlyStartSummary(context: context, now: now, calendar: calendar, monthOffset: offset)
+                .map { (identifier: identifier, summary: $0) }
+        }
+    }
+
+    /// Programma le notifiche del 1° dei prossimi due mesi con i dati reali di ciascun mese (S-93).
+    /// Ogni riprogrammazione rimpiazza entrambe; se un mese non ha spese in programma la sua notifica non c'è.
+    func scheduleFixedReminderIfNeeded(context: ModelContext) {
+        UNUserNotificationCenter.current()
+            .removePendingNotificationRequests(withIdentifiers: Self.monthlyStartIdentifiers)
+        guard isEnabled else { return }
+
+        for (identifier, summary) in Self.monthlyStartPlan(context: context) {
+            let (title, body) = Self.monthlyStartContent(summary: summary)
+            let content   = UNMutableNotificationContent()
+            content.title = title
+            content.body  = body
+            content.sound = .default
+
+            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: summary.targetFireDate)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+            UNUserNotificationCenter.current().add(request) { error in
+                if let error { notifLog.error("\(identifier, privacy: .public) schedule failed: \(error, privacy: .public)") }
+                else         { notifLog.debug("\(identifier, privacy: .public) scheduled (count=\(summary.count, privacy: .private))") }
+            }
+        }
+    }
+
+    /// Overload legacy mantenuto per compatibilità del protocollo `NotificationScheduling`.
     func scheduleFixedReminder(pendingCount: Int) {
         guard isEnabled else { return }
         UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: ["fixed_reminder"])
+            .removePendingNotificationRequests(withIdentifiers: Self.monthlyStartIdentifiers)
         guard pendingCount > 0 else { return }
 
-        let content       = UNMutableNotificationContent()
-        content.title     = NSLocalizedString("Spese fisse del mese", comment: "Fixed expenses reminder title")
-        content.body      = pendingCount == 1
+        let fireDate = Self.nextFirstOfMonthAtNine(after: Date())
+        let monthFormatter = DateFormatter()
+        monthFormatter.locale = .current
+        monthFormatter.dateFormat = "LLLL"
+        let rawMonth = monthFormatter.string(from: fireDate)
+        let monthName = rawMonth.prefix(1).uppercased(with: .current) + rawMonth.dropFirst()
+
+        let content   = UNMutableNotificationContent()
+        content.title = String(format: NSLocalizedString("notif_month_start_title", comment: ""), monthName)
+        content.body  = pendingCount == 1
             ? NSLocalizedString("Hai 1 spesa fissa da segnare come pagata", comment: "Fixed expenses singular")
             : String(format: NSLocalizedString("Hai %d spese fisse da segnare come pagate", comment: "Fixed expenses plural"), pendingCount)
-        content.sound     = .default
+        content.sound = .default
 
-        var comps         = DateComponents()
-        comps.day         = 1
-        comps.hour        = 9
-        comps.minute      = 0
-
-        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
         let request = UNNotificationRequest(identifier: "fixed_reminder", content: content, trigger: trigger)
         UNUserNotificationCenter.current().add(request) { error in
             if let error { notifLog.error("fixed_reminder schedule failed: \(error, privacy: .public)") }

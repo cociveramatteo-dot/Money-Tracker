@@ -48,8 +48,9 @@ import kotlinx.coroutines.launch
 class AccountSettings(
     val email: String?, val configured: Boolean,
     val onSignIn: () -> Unit, val onSignOut: suspend () -> Unit,
-    /** Ritorna `null` se tutto è andato bene, altrimenti il dettaglio dell'errore. */
-    val onDelete: suspend () -> String?,
+    /** Ritorna `(errore?, hadAppleIdentity)` — §8.3: su Android se aveva Apple mostra le istruzioni di revoca manuale. */
+    val onDelete: suspend () -> Pair<String?, Boolean>,
+    val providers: List<String> = emptyList(),
 )
 
 @Composable
@@ -63,9 +64,20 @@ fun AccountSection(account: AccountSettings) {
     var typed by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf(false) }
     var deleteError by remember { mutableStateOf<String?>(null) }
+    var showAppleManualRevoke by remember { mutableStateOf(false) }
     val keyword = stringResource(R.string.auth_parola_conferma)
     val appName = stringResource(R.string.app_name)
     val lockReason = stringResource(R.string.blocco_motivo)
+    val emailProviderLabel = stringResource(R.string.auth_provider_email)
+    val providerSummary = remember(account.providers, emailProviderLabel) {
+        val norm = account.providers.map { it.lowercase() }.toSet()
+        buildList {
+            if ("apple" in norm) add("Apple")
+            if ("google" in norm) add("Google")
+            if ("email" in norm || isEmpty()) add(emailProviderLabel)
+        }.joinToString(" · ")
+    }
+    val isPrivateRelay = account.email?.trim()?.lowercase()?.endsWith("@privaterelay.appleid.com") == true
 
     Column(Modifier.padding(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SectionLabel(stringResource(R.string.auth_account))
@@ -82,9 +94,24 @@ fun AccountSection(account: AccountSettings) {
                 Text(stringResource(R.string.auth_accedi_o_crea), style = Typo.formOption.copy(fontFamily = Fonts.formMedium), color = c.ink)
             }
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(SfIcons.forName("person.circle"), null, tint = c.smoke, modifier = Modifier.size(20.dp))
-                Text(account.email, style = Typo.formOption, color = c.ink, modifier = Modifier.testTag("account_email"))
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(SfIcons.forName("person.circle"), null, tint = c.smoke, modifier = Modifier.padding(top = 2.dp).size(20.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(account.email, style = Typo.formOption, color = c.ink, modifier = Modifier.testTag("account_email"))
+                    Text(
+                        stringResource(R.string.auth_signed_in_with, providerSummary),
+                        style = Typo.caption,
+                        color = c.smoke,
+                        modifier = Modifier.testTag("account_providers"),
+                    )
+                    if (isPrivateRelay) {
+                        Text(
+                            stringResource(R.string.auth_apple_private_relay),
+                            style = Typo.caption,
+                            color = c.smoke,
+                        )
+                    }
+                }
             }
             ThinDivider(color = c.fog)
             Row(
@@ -129,7 +156,14 @@ fun AccountSection(account: AccountSettings) {
                 while (host is android.content.ContextWrapper && host !is FragmentActivity) host = host.baseContext
                 val activity = host as? FragmentActivity
                 val ok = !Authenticator.isAvailable(context) || activity == null || Authenticator.authenticate(activity, appName, lockReason)
-                if (ok) { deleting = true; deleteError = null; deleteError = account.onDelete(); deleting = false }
+                if (ok) {
+                    deleting = true
+                    deleteError = null
+                    val (err, hadApple) = account.onDelete()
+                    deleteError = err
+                    if (err == null && hadApple) showAppleManualRevoke = true
+                    deleting = false
+                }
             }
         },
         onDismiss = { confirmDelete = false; typed = "" }, dismissLabel = stringResource(R.string.annulla),
@@ -146,5 +180,19 @@ fun AccountSection(account: AccountSettings) {
                 },
             )
         },
+    )
+    if (showAppleManualRevoke) BtAlert(
+        title = stringResource(R.string.auth_apple_manual_revoke_title),
+        message = stringResource(R.string.auth_apple_manual_revoke_body),
+        confirm = stringResource(R.string.auth_apple_manual_revoke_open),
+        onConfirm = {
+            showAppleManualRevoke = false
+            runCatching {
+                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://support.apple.com/102571")))
+            }
+        },
+        onDismiss = { showAppleManualRevoke = false },
+        dismissLabel = stringResource(R.string.chiudi),
+        destructive = false,
     )
 }

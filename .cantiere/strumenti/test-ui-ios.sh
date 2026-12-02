@@ -8,7 +8,7 @@
 # Simulatore: SIM_ID (predefinito «iPhone 18 Pro B»; «iPhone 18 Pro» resta di Matteo).
 set -e
 SIM_ID=${SIM_ID:-0C1336D0-EDF4-4F7B-90F4-DE4EBE60A654}
-APP_ID=com.matteo.moneytracker.MoneyTracker
+APP_ID=com.bucktrail.app
 xcrun simctl boot "$SIM_ID" 2>/dev/null || true
 xcrun simctl uninstall "$SIM_ID" "$APP_ID" 2>/dev/null || true
 args=()

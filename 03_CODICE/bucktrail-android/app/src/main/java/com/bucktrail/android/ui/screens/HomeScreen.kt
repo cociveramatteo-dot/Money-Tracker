@@ -97,6 +97,7 @@ fun HomeScreen(
     onOpenReimbursements: () -> Unit = {},
     onOpenSplitPeople: () -> Unit = {},
     onMarkForReimbursement: (TransactionEntity) -> Unit = {},
+    topBanner: (@Composable () -> Unit)? = null,
 ) {
     val c = Bt.colors
     val ledger = data.ledger
@@ -224,6 +225,8 @@ fun HomeScreen(
                 RoundIconButton(SfIcons.forName("gearshape"), stringResource(R.string.impostazioni), onOpenSettings, Modifier.testTag("btn_openSettings"))
             }
         }
+
+        topBanner?.invoke()
 
         // Hero
         HeroCard(Modifier.padding(horizontal = Dim.cardMargin.dp), radius = 26.dp, padding = 20.dp) {

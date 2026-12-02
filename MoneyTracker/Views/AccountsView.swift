@@ -122,7 +122,7 @@ struct AccountsView: View {
                         title: "Nessun conto",
                         subtitle: "Aggiungi un conto per iniziare a tracciare le tue finanze.",
                         cta: "Aggiungi conto",
-                        ctaAction: { showAdd = true }
+                        ctaAction: { FullAccessGate.run { showAdd = true } }
                     )
                     .listRowBackground(DS.paper)
                     .listRowSeparator(.hidden)
@@ -149,26 +149,32 @@ struct AccountsView: View {
                                 )
                                     .contentShape(Rectangle())
                                     .accessibilityIdentifier("accountRow_\(acc.name)")
-                                    .onTapGesture { editing = acc }
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                        Button(role: .destructive) {
+                                    .onTapGesture { FullAccessGate.run { editing = acc } }
+                                    // S-91u: uniforme allo swipe di Movimenti (sinistra = Elimina con conferma, senza full swipe
+                                    // né role .destructive che rimuoverebbe ottimisticamente la riga se l'utente annulla; tint rosso
+                                    // esplicito contro l'ambient .tint(DS.ink) in tema scuro). Tap = Modifica, pressione lunga = menu.
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                        Button {
                                             haptic(.medium)
-                                            accountToDelete = acc
+                                            FullAccessGate.run { accountToDelete = acc }
                                         } label: {
                                             Label("Elimina", systemImage: "trash")
                                         }
+                                        .tint(.red)
                                         .accessibilityIdentifier("btn_deleteAccount")
                                     }
                                     .contextMenu {
                                         Button {
                                             haptic(.soft)
-                                            editing = acc
+                                            FullAccessGate.run { editing = acc }
                                         } label: {
                                             Label("Modifica", systemImage: "pencil")
                                         }.accessibilityIdentifier("account_edit")
                                         Button {
-                                            acc.isExcludedFromTotal.toggle()
-                                            context.safeSave()
+                                            FullAccessGate.run {
+                                                acc.isExcludedFromTotal.toggle()
+                                                context.safeSave()
+                                            }
                                         } label: {
                                             Label(
                                                 acc.isExcludedFromTotal
@@ -179,8 +185,10 @@ struct AccountsView: View {
                                             )
                                         }.accessibilityIdentifier("account_exclude")
                                         Button {
-                                            acc.isArchived = true
-                                            context.safeSave()
+                                            FullAccessGate.run {
+                                                acc.isArchived = true
+                                                context.safeSave()
+                                            }
                                         } label: {
                                             Label("Archivia", systemImage: "archivebox")
                                         }.accessibilityIdentifier("account_archive")
@@ -235,8 +243,10 @@ struct AccountsView: View {
                                 )
                                     .contextMenu {
                                         Button {
-                                            acc.isArchived = false
-                                            context.safeSave()
+                                            FullAccessGate.run {
+                                                acc.isArchived = false
+                                                context.safeSave()
+                                            }
                                         } label: {
                                             Label("Ripristina", systemImage: "arrow.uturn.left")
                                         }.accessibilityIdentifier("account_restore")
@@ -548,6 +558,7 @@ struct AddAccountView: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         let b = Decimal.parseAmount(balance) ?? 0
         let threshold = Decimal.parseAmount(alertThresholdStr) ?? 0
         if let a = editing {
@@ -585,6 +596,7 @@ struct AddAccountView: View {
     /// registra invece una transazione di rettifica per la sola differenza, datata
     /// oggi — così il conto riparte esattamente dal numero inserito.
     private func applyBalanceAdjustment(to account: Account, newBalance: Decimal) {
+        guard FullAccessGate.allowWrite() else { return }
         let delta = newBalance - account.currentBalance
         guard delta != 0 else { return }
 

@@ -891,4 +891,137 @@
     <string name="import_warning_splits_removed">Split expenses that will be removed: %1$d. They aren\'t in the file.</string>
     <string name="import_undo_splits_removed">Split expenses that will be removed: %1$d.</string>
     <string name="import_undo_split_payments_removed">Split expense payments that will be removed: %1$d.</string>
+
+    <!-- S-89 Social Auth -->
+    <string name="auth_welcome_subtitle" formatted="false">Your money, safe and always in order.</string>
+    <string name="auth_continue_google" formatted="false">Continue with Google</string>
+    <string name="auth_continue_email" formatted="false">Continue with email</string>
+    <string name="auth_last_used" formatted="false">Last used</string>
+    <string name="auth_legal_privacy" formatted="false">Privacy</string>
+    <string name="auth_legal_terms" formatted="false">Terms</string>
+    <string name="auth_google_unavailable" formatted="false">Sign in with Google is not available on this phone. Use \"Continue with email\".</string>
+    <string name="auth_google_not_configured" formatted="false">Sign in with Google is not configured yet. Use \"Continue with email\".</string>
+    <string name="auth_error_account_banned" formatted="false">This account is disabled. Contact ciao@bucktrailapp.com.</string>
+    <string name="auth_error_provider_disabled" formatted="false">This sign-in method is currently unavailable.</string>
+    <string name="auth_error_social_retry" formatted="false">Sign-in failed. Please try again.</string>
+    <string name="auth_signin_google_hint" formatted="false">If you signed up with Google, use \"Continue with Google\".</string>
+    <string name="auth_signup_google_hint" formatted="false">Not receiving it? You may have signed up with Google: use \"Continue with Google\".</string>
+    <string name="auth_apple_android_link" formatted="false">Signed up with Apple on iPhone?</string>
+    <string name="auth_apple_android_title" formatted="false">Sign in with Apple isn’t available on Android</string>
+    <string name="auth_apple_android_body" formatted="false">Your Bucktrail account still works here with email and password.\n\n• If you shared your real email with Apple: tap \"Continue with Google\" with the same email, or \"Continue with email\" → \"Forgot password?\".\n\n• If you chose \"Hide My Email\": on your iPhone open Bucktrail → Settings → Account → \"Use Bucktrail on Android\" and set a password. Then tap \"Continue with email\" here and sign in with the address shown on iPhone (ending in @privaterelay.appleid.com).</string>
+    <string name="auth_apple_android_ok" formatted="false">Got it</string>
+    <string name="auth_signed_in_with">Signed in with: %1$s</string>
+    <string name="auth_provider_email" formatted="false">Email</string>
+    <string name="auth_apple_private_relay" formatted="false">Email hidden by Apple</string>
+    <string name="auth_apple_manual_revoke_title" formatted="false">Disconnect Bucktrail from Apple</string>
+    <string name="auth_apple_manual_revoke_body" formatted="false">Your Bucktrail account has been deleted. To finish disconnecting Apple, remove Bucktrail from your Apple Account settings (support.apple.com/102571).</string>
+    <string name="auth_apple_manual_revoke_open" formatted="false">Open Apple instructions</string>
+    <!-- S-92 Store / Trial / Paywall -->
+    <string name="store_p1_title">Try Bucktrail free for 7 days</string>
+    <string name="store_p3_title">Your free trial has ended</string>
+    <string name="store_p3_body">Your data is safe: you can view and export it anytime. Unlock Bucktrail Full to add or edit entries.</string>
+    <string name="store_value_1">Accounts, budgets, goals and split expenses in one app.</string>
+    <string name="store_value_2">Pay once, no subscription ever.</string>
+    <string name="store_value_3">Your data stays yours and always exportable.</string>
+    <string name="store_p1_price_line">7 days free. Then %1$s once, no subscription.</string>
+    <string name="store_p3_price_line">%1$s once, no subscription.</string>
+    <string name="store_after_trial_disclosure">After 7 days you can always view and export your data; adding or editing requires the one-time purchase.</string>
+    <string name="store_price_unavailable">Price unavailable, please try again.</string>
+    <string name="store_start_trial_cta">Start 7 days free</string>
+    <string name="store_buy_now_cta">Buy now · %1$s</string>
+    <string name="store_buy_now_a11y">Buy now, %1$s, one-time purchase</string>
+    <string name="store_export_my_data">Export my data</string>
+    <string name="store_restore_cta">Restore purchases</string>
+    <string name="store_try_demo_cta">Explore demo</string>
+    <string name="store_not_now">Not now</string>
+    <string name="store_pending_message">Request sent. Once approved, Bucktrail will unlock automatically.</string>
+    <string name="store_pending_short">Request sent · awaiting approval</string>
+    <string name="store_banner_readonly">Read-only mode</string>
+    <string name="store_banner_unlock">Unlock</string>
+    <string name="store_banner_not_started">7-day free trial</string>
+    <string name="store_banner_start">Start</string>
+    <string name="store_banner_buy">Buy</string>
+    <string name="store_dismiss_banner">Dismiss notice</string>
+    <string name="store_trial_last_day">Last day of trial</string>
+    <string name="store_trial_less_than_day">Trial: less than a day left</string>
+    <string name="store_trial_days_remaining">Trial: %1$d days left</string>
+    <string name="store_p5_title">Thank you! Bucktrail is yours forever.</string>
+    <string name="store_p5_subtitle">All features are unlocked with no subscription.</string>
+    <string name="store_p5_subtitle_other_platform_android">Your iPhone purchase is active on this device too.</string>
+    <string name="store_p5_cta">Continue</string>
+    <string name="store_settings_section">Bucktrail Full</string>
+    <string name="store_settings_status_label">Status</string>
+    <string name="store_settings_unlock_cta">Unlock Bucktrail Full</string>
+    <string name="store_manage_google_play">Manage on Google Play</string>
+    <string name="store_status_loading">Checking…</string>
+    <string name="store_status_demo">Demo mode</string>
+    <string name="store_status_purchased">Purchased</string>
+    <string name="store_status_other_platform_android">Purchased on iPhone</string>
+    <string name="store_status_not_started">Trial not started</string>
+    <string name="store_status_expired">Trial ended (read-only)</string>
+    <string name="store_restore_success">Purchase restored.</string>
+    <string name="store_restore_not_found_android">No purchase found for this Google account. Bought on iPhone? Sign in with the same Bucktrail account.</string>
+    <string name="store_restore_failed">Could not restore purchases right now. Try again later.</string>
+    <string name="store_error_offline">An internet connection is needed to purchase. Your data stays safe here.</string>
+    <string name="store_error_unverified">Purchase could not be verified. Try again or use Restore purchases.</string>
+    <string name="store_error_generic">Purchase failed. Please try again shortly.</string>
+    <string name="store_not_configured">Google Play purchases are not configured on this build yet.</string>
+    <string name="store_delete_account_purchase_note">Your purchase remains valid on your Google account.</string>
+    <!-- S-83 Bank Notifications -->
+    <string name="bank_notif_home_banner_title">%1$d bank transactions to confirm</string>
+    <string name="bank_notif_beta_caption">On-device notifications · Beta</string>
+    <string name="bank_notif_review_cta">Review</string>
+    <string name="bank_notif_inbox_title">Bank notifications</string>
+    <string name="bank_notif_guide_short">Guide</string>
+    <string name="bank_notif_confirm_all_title">Confirm all transactions</string>
+    <string name="bank_notif_confirm_all_message">Record %1$d transactions totaling %2$s?</string>
+    <string name="bank_notif_confirm_all_btn">Confirm all (%1$d)</string>
+    <string name="bank_notif_confirm_cta">Confirm</string>
+    <string name="bank_notif_dismiss_cta">Dismiss</string>
+    <string name="bank_notif_empty_title">No pending drafts</string>
+    <string name="bank_notif_empty_body">When a notification arrives from your bank, it will appear here as a draft ready to confirm in one tap.</string>
+    <string name="bank_notif_open_guide_cta">Set up notifications</string>
+    <string name="bank_notif_amount_missing">Amount missing</string>
+    <string name="bank_notif_preauth_warning">Pre-authorization: final amount may change</string>
+    <string name="bank_notif_fx_notice">%1$s: enter the billed amount in your currency</string>
+    <string name="bank_notif_sms_notice">From SMS: verify sender and amount</string>
+    <string name="bank_notif_possible_dup">Possible duplicate of another notification</string>
+    <string name="bank_notif_select_account_hint">Tap Edit to choose an account.</string>
+    <string name="bank_notif_is_duplicate">Same transaction</string>
+    <string name="bank_notif_is_separate">Keep both</string>
+    <string name="bank_notif_dup_badge">You may have already logged this</string>
+    <string name="bank_notif_dup_is_this">It\'s this one</string>
+    <string name="bank_notif_dup_is_other">It\'s another</string>
+    <string name="bank_notif_teach_section">Unrecognized notifications (7 days)</string>
+    <string name="bank_notif_sim_title">Local simulator (Debug / Demo)</string>
+    <string name="bank_notif_sim_btn">Simulate UniCredit notification (€4.50)</string>
+    <string name="bank_notif_direction_unknown">Income or expense?</string>
+    <string name="bank_notif_original_merchant">Original merchant</string>
+    <string name="bank_notif_remember_account">Remember this account for future notifications</string>
+    <string name="bank_notif_remember_merchant">Remember name &amp; category for this merchant</string>
+    <string name="bank_notif_edit_title">Edit draft</string>
+    <string name="bank_notif_guide_title">Connect notifications</string>
+    <string name="bank_notif_guide_intro" formatted="false">Bucktrail only reads notifications from the banking apps you choose, 100% on-device. No bank text ever leaves your phone.</string>
+    <string name="bank_notif_open_shortcuts">Open Shortcuts</string>
+    <string name="bank_notif_settings_section">Bank notifications (Beta)</string>
+    <string name="bank_notif_enable_toggle">Create drafts from bank notifications</string>
+    <string name="bank_notif_open_inbox">Draft inbox</string>
+    <string name="bank_notif_merchant_memory_row">Remembered merchant names</string>
+    <string name="bank_notif_merchant_memory_empty">When you rename a bank draft or change its category, Bucktrail remembers it here.</string>
+    <string name="bank_notif_clear_all">Delete all drafts and rules</string>
+    <string name="bank_notif_disable_title">Turn off bank notifications?</string>
+    <string name="bank_notif_keep_drafts">Keep drafts</string>
+    <string name="bank_notif_delete_drafts">Delete drafts</string>
+    <string name="bank_notif_android_disclosure_title">Notification access</string>
+    <string name="bank_notif_android_disclosure_body">Bucktrail uses Notification Access solely to create local drafts from banking apps you select. All other notifications are ignored without reading them. No bank text ever leaves your device.</string>
+    <string name="bank_notif_android_open_access">Open Notification Access</string>
+    <string name="bank_notif_android_choose_apps">Choose banking apps</string>
+    <string name="bank_notif_android_dup_warning">You selected both a bank and Nexi/Wallet: you may see the same purchase twice.</string>
+    <string name="bank_notif_android_apk_hint">If installed via APK on Android 13+: Settings → Apps → Bucktrail → ⋮ menu → Allow restricted settings. Exclude from battery optimization for reliable delivery.</string>
+    <string name="bank_notif_access_granted">Access granted</string>
+    <string name="bank_notif_access_missing">Access not granted yet</string>
+    <!-- S-93: Notifica 1° del mese -->
+    <string name="notif_month_start_title">%1$s has started</string>
+    <string name="notif_month_start_body_one">1 expense planned this month. First up: %1$s, on %2$s</string>
+    <string name="notif_month_start_body_many">%1$d expenses planned this month. First up: %2$s, on %3$s</string>
 </resources>

@@ -20,18 +20,40 @@ import java.net.URI
 import java.net.URLEncoder
 
 /** Sessione GoTrue persistita (token + utente). */
-data class Session(val accessToken: String, val refreshToken: String, val expiresAt: Long, val userId: String, val email: String?) {
+data class Session(
+    val accessToken: String,
+    val refreshToken: String,
+    val expiresAt: Long,
+    val userId: String,
+    val email: String?,
+    val providers: List<String> = emptyList(),
+    val createdAt: String? = null,
+) {
     fun isExpiring(nowSeconds: Long, margin: Long = 60) = nowSeconds >= expiresAt - margin
+    val hasAppleIdentity: Boolean get() = providers.any { it.equals("apple", ignoreCase = true) }
 
     fun toJson(): String = buildJsonObject {
         put("a", JsonPrimitive(accessToken)); put("r", JsonPrimitive(refreshToken)); put("e", JsonPrimitive(expiresAt))
         put("u", JsonPrimitive(userId)); email?.let { put("m", JsonPrimitive(it)) }
+        if (providers.isNotEmpty()) put("p", JsonArray(providers.map { JsonPrimitive(it) }))
+        createdAt?.let { put("c", JsonPrimitive(it)) }
     }.toString()
 
     companion object {
+        // Limite noto: sessioni salvate prima dell'aggiunta di `providers` (chiave "p") non li contengono:
+        // restano con lista vuota finché il prossimo refresh del token non li ripopola.
         fun fromJson(text: String): Session? = runCatching {
             val o = Json.parseToJsonElement(text).jsonObject
-            Session(o["a"]!!.jsonPrimitive.content, o["r"]!!.jsonPrimitive.content, o["e"]!!.jsonPrimitive.longOrNull!!, o["u"]!!.jsonPrimitive.content, o["m"]?.jsonPrimitive?.contentOrNull)
+            val provs = (o["p"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
+            Session(
+                o["a"]!!.jsonPrimitive.content,
+                o["r"]!!.jsonPrimitive.content,
+                o["e"]!!.jsonPrimitive.longOrNull!!,
+                o["u"]!!.jsonPrimitive.content,
+                o["m"]?.jsonPrimitive?.contentOrNull,
+                provs,
+                o["c"]?.jsonPrimitive?.contentOrNull,
+            )
         }.getOrNull()
     }
 }
@@ -44,6 +66,9 @@ class ApiException(val kind: ErrorKind, val status: Int, message: String, val co
 /** Superficie minima di Supabase (GoTrue + PostgREST) usata dall'app. Implementata da `HttpSupabaseApi` e dai finti nei test. */
 interface SupabaseApi {
     suspend fun signIn(email: String, password: String): Session
+    /** Accesso nativo con ID token (S-89g, grant_type=id_token, nonce grezzo). */
+    suspend fun signInWithIdToken(provider: String, idToken: String, nonce: String): Session =
+        throw UnsupportedOperationException("signInWithIdToken not implemented")
     /** `null` = account creato ma serve la conferma via email (nessuna sessione). */
     suspend fun signUp(email: String, password: String): Session?
     suspend fun refresh(refreshToken: String): Session
@@ -142,13 +167,29 @@ class HttpSupabaseApi(
         val refresh = (o["refresh_token"] as? JsonPrimitive)?.contentOrNull ?: return null
         val user = o["user"]?.jsonObject ?: return null
         val expires = (o["expires_at"] as? JsonPrimitive)?.longOrNull ?: (nowSeconds + ((o["expires_in"] as? JsonPrimitive)?.longOrNull ?: 3600))
-        return Session(access, refresh, expires, user["id"]!!.jsonPrimitive.content.lowercase(), (user["email"] as? JsonPrimitive)?.contentOrNull)
+        val providers = (user["identities"] as? JsonArray)
+            ?.mapNotNull { (it as? JsonObject)?.get("provider")?.jsonPrimitive?.contentOrNull?.lowercase() }
+            ?.distinct()
+            ?.sorted()
+            ?: emptyList()
+        val createdAt = (user["created_at"] as? JsonPrimitive)?.contentOrNull
+        return Session(access, refresh, expires, user["id"]!!.jsonPrimitive.content.lowercase(), (user["email"] as? JsonPrimitive)?.contentOrNull, providers, createdAt)
     }
 
     private fun credentials(email: String, password: String) = buildJsonObject { put("email", JsonPrimitive(email)); put("password", JsonPrimitive(password)) }.toString()
 
     override suspend fun signIn(email: String, password: String): Session {
         val r = call("POST", "/auth/v1/token?grant_type=password", credentials(email, password))
+        return parseSession(r.body) ?: throw ApiException(ErrorKind.Server, r.status, "risposta di accesso non valida")
+    }
+
+    override suspend fun signInWithIdToken(provider: String, idToken: String, nonce: String): Session {
+        val payload = buildJsonObject {
+            put("provider", JsonPrimitive(provider))
+            put("id_token", JsonPrimitive(idToken))
+            put("nonce", JsonPrimitive(nonce))
+        }.toString()
+        val r = call("POST", "/auth/v1/token?grant_type=id_token", payload)
         return parseSession(r.body) ?: throw ApiException(ErrorKind.Server, r.status, "risposta di accesso non valida")
     }
 

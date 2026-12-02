@@ -45,6 +45,11 @@ class AuthManager(
 
     suspend fun signIn(email: String, password: String) { set(api.signIn(email, password)) }
 
+    /** Accesso nativo con ID token: finisce in `set(session)` esattamente come `signIn` (§10). */
+    suspend fun signInWithIdToken(provider: String, idToken: String, rawNonce: String) {
+        set(api.signInWithIdToken(provider, idToken, rawNonce))
+    }
+
     suspend fun signUp(email: String, password: String): SignUpResult {
         val s = api.signUp(email, password)
         return if (s != null) { set(s); SignUpResult.SignedIn } else SignUpResult.ConfirmationNeeded
@@ -109,6 +114,11 @@ sealed interface AuthMessage {
     data object AlreadyExists : AuthMessage
     data object PasswordTooShort : AuthMessage
     data object InvalidEmail : AuthMessage
+    data object GoogleUnavailable : AuthMessage
+    data object GoogleNotConfigured : AuthMessage
+    data object AccountBanned : AuthMessage
+    data object ProviderDisabled : AuthMessage
+    data object SocialRetry : AuthMessage
     data class Generic(val detail: String) : AuthMessage
 }
 
@@ -120,9 +130,36 @@ object AuthErrors {
         return when {
             r.contains("invalid login") || r.contains("invalid credentials") || r.contains("invalid email or password") -> AuthMessage.InvalidCredentials
             r.contains("email not confirmed") -> AuthMessage.EmailNotConfirmed
+            r.contains("user_banned") || r.contains("user is banned") -> AuthMessage.AccountBanned
             r.contains("rate limit") || r.contains("too many") -> AuthMessage.RateLimit
             r.contains("network") || r.contains("connection") -> AuthMessage.Offline
             else -> AuthMessage.Generic(raw(e))
+        }
+    }
+
+    /** Mappatura errori login social Android (§11.1, L13). Restituisce `null` se annullato dall'utente. */
+    fun social(e: Throwable): AuthMessage? {
+        if (e is com.bucktrail.android.auth.GoogleSignInFailure) {
+            return when (e) {
+                is com.bucktrail.android.auth.GoogleSignInFailure.Cancelled -> null
+                is com.bucktrail.android.auth.GoogleSignInFailure.Unavailable -> AuthMessage.GoogleUnavailable
+                is com.bucktrail.android.auth.GoogleSignInFailure.NotConfigured -> AuthMessage.GoogleNotConfigured
+                is com.bucktrail.android.auth.GoogleSignInFailure.Network -> AuthMessage.Offline
+                is com.bucktrail.android.auth.GoogleSignInFailure.NonceMismatch -> AuthMessage.SocialRetry
+                is com.bucktrail.android.auth.GoogleSignInFailure.Generic -> AuthMessage.SocialRetry
+            }
+        }
+        val r = raw(e).lowercase()
+        return when {
+            r.contains("cancel") -> null
+            r.contains("user_banned") || r.contains("user is banned") || r.contains("banned") -> AuthMessage.AccountBanned
+            r.contains("over_request_rate_limit") || r.contains("rate limit") || r.contains("too many") ||
+                (e is ApiException && e.kind == ErrorKind.RateLimit) -> AuthMessage.RateLimit
+            r.contains("provider is not enabled") || r.contains("unsupported provider") -> AuthMessage.ProviderDisabled
+            r.contains("network") || r.contains("connection") || r.contains("offline") ||
+                (e is ApiException && e.kind == ErrorKind.Network) -> AuthMessage.Offline
+            r.contains("nonce") || r.contains("invalid id token") || r.contains("token") -> AuthMessage.SocialRetry
+            else -> AuthMessage.SocialRetry
         }
     }
 

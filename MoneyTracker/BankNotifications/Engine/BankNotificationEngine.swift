@@ -1,0 +1,435 @@
+import Foundation
+
+/// Motore puro condiviso iOS/Android per parsing notifiche bancarie (S-83a + S-83n).
+/// Zero rete, zero DB, zero orologio implicito, zero `Double`.
+nonisolated enum BankNotificationEngine {
+    private static let inRules: [(BankMovementKind, [String])] = [
+        (.transferIn, ["ricevuto un bonifico", "bonifico ricevuto", "bonifico in entrata", "accredito", "accreditat", "a tuo favore", "received", "credited", "money in"]),
+        (.incomeOther, ["stipendio", "pensione", "hai ricevuto", "ti ha inviato", "ricarica ricevuta", "you received", "sent you"]),
+        (.refund, ["storno", "rimborso", "rimborsat", "refund", "reversal", "riaccredit"])
+    ]
+
+    private static let outRules: [(BankMovementKind, [String])] = [
+        (.transferOut, ["ordine di bonifico", "bonifico disposto", "disposto", "bonifico inviato", "hai inviato", "you sent", "transfer sent"]),
+        (.withdrawal, ["prelievo", "prelevat", "atm", "bancomat", "withdrawal", "cash withdrawal"]),
+        (.directDebit, ["addebito diretto", "sdd", "domiciliazione", "direct debit"]),
+        (.cardPayment, ["pagamento", "pagato", "acquisto", "autorizzat", "utilizzo carta", "speso", "spesa di", "addebit", "you spent", "you paid", "payment", "purchase", "card transaction"])
+    ]
+
+    private static let preauthMerchantTokens = [
+        "eni", "q8", "tamoil", "esso", "ip ", "agip", "carburant", "distribut", "self",
+        "hotel", "albergo", "autonoleggio", "rent", "hertz", "avis", "europcar", "noleggio"
+    ]
+    private static let preauthTextTokens = [
+        "preautorizz", "pre-autorizz", "blocco", "bloccat", "hold", "pending"
+    ]
+    private static let amountUpdateTokens = ["aggiornat", "updated", "importo definitivo", "final amount"]
+
+    private static let last4Regex = try! NSRegularExpression(
+        pattern: "(?:\\*{2,}|xx|•{2,}|…|\\*|carta\\s*\\*?|card\\s*\\*?|c/c\\s*n\\.?\\s*(?:xx)?|conto\\s*\\*?|ending\\s*(?:in\\s*)?|terminante\\s+con\\s*|finale\\s*)(\\d{3,4})(?!\\d)",
+        options: .caseInsensitive
+    )
+    private static let panRegex = try! NSRegularExpression(pattern: "\\d{12,}")
+    private static let merchantRegex = try! NSRegularExpression(
+        pattern: "(?:\\b(?:presso|per:|a favore di|beneficiario|ben\\.|ordinante|at|from|to|per|da)\\s+|(?:€|eur|usd|gbp|chf)\\s+a\\s+)([^\\n]+)",
+        options: .caseInsensitive
+    )
+    private static let dateTimeRegex = try! NSRegularExpression(
+        pattern: "\\b(\\d{1,2})[/.](\\d{1,2})[/.](\\d{2,4})\\s*[, ]*\\s*(?:alle\\s*(?:ore\\s*)?)?(\\d{1,2})[:.](\\d{2})\\b"
+    )
+    private static let timeOnlyRegex = try! NSRegularExpression(
+        pattern: "(?:alle\\s*(?:ore\\s*)?|ore\\s+)(\\d{1,2})[:.](\\d{2})\\b",
+        options: .caseInsensitive
+    )
+    private static let merchantStops: [NSRegularExpression] = [
+        try! NSRegularExpression(pattern: "\\b\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?\\b"),
+        try! NSRegularExpression(pattern: "\\b\\d{1,2}[:.]\\d{2}\\b"),
+        try! NSRegularExpression(pattern: "\\.\\s"),
+        try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond)\\b", options: .caseInsensitive)
+    ]
+
+    static func loadBundledProfiles() -> [BankProfile] {
+        guard let url = Bundle.main.url(forResource: "bank-profiles-v1", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(BankProfilesFile.self, from: data) else {
+            return []
+        }
+        return file.profiles
+    }
+
+    static func parse(
+        envelope: BankNotificationEnvelope,
+        profiles: [BankProfile] = [],
+        userRules: [UserBankRule] = [],
+        merchantMemory: [MerchantMemoryRule] = [],
+        appCurrency: String = "EUR",
+        timeZone: TimeZone = TimeZone(secondsFromGMT: 0)!
+    ) -> BankParseResult {
+        let working = BankTextNormalizer.normalizeWorkingText(
+            title: envelope.title,
+            subtitle: envelope.subtitle,
+            body: envelope.body
+        )
+        let folded = BankTextNormalizer.foldForMatch(working)
+        let foldedTitle = BankTextNormalizer.foldForMatch(
+            BankTextNormalizer.normalizeWorkingText(title: envelope.title, subtitle: "", body: "")
+        )
+        let foldedBody = BankTextNormalizer.foldForMatch(
+            BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body)
+        )
+
+        // 1. NoiseFilter sempre prima (§7.1)
+        if BankNoiseFilter.shouldDrop(foldedText: folded) {
+            return BankParseResult(outcome: .drop)
+        }
+
+        // 2. Profilo verificato (solo sorgente consentita, §7.6)
+        let matchedProfile = matchProfile(
+            envelope: envelope,
+            foldedTitle: foldedTitle,
+            foldedBody: foldedBody,
+            profiles: profiles
+        )
+
+        // 3. Regola utente (§13.2)
+        let matchedRule = userRules.first { rule in
+            rule.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame &&
+            folded.contains(BankTextNormalizer.foldForMatch(rule.containsKeyword))
+        }
+
+        // 4. Importo (Decimal)
+        let amountOutcome = BankAmountParser.extract(
+            normalizedText: working,
+            afterAnchor: matchedProfile?.amount?.after
+        )
+        let parsedAmount: BankParsedAmount?
+        switch amountOutcome {
+        case .found(let amt):
+            parsedAmount = amt
+        case .ambiguous, .invalidValue:
+            return BankParseResult(
+                outcome: .teach,
+                eventAtEpochSeconds: envelope.postedAtEpochSeconds,
+                maskedTextForTeach: BankTextNormalizer.maskForTeach(working)
+            )
+        case .none:
+            parsedAmount = nil
+        }
+
+        // 5. Direzione & Tipo
+        let (direction, kind) = resolveDirectionAndKind(
+            foldedTitle: foldedTitle,
+            foldedBody: foldedBody,
+            explicitSign: parsedAmount?.explicitSign ?? 0,
+            profile: matchedProfile,
+            rule: matchedRule
+        )
+
+        guard let parsedAmount else {
+            let hasMovement = BankNoiseFilter.movementKeywords.contains(where: { folded.contains($0) }) || matchedProfile != nil
+            if hasMovement {
+                return BankParseResult(
+                    outcome: .incomplete,
+                    direction: direction,
+                    kind: kind,
+                    displayName: fallbackDisplayName(kind: kind, sourceLabel: envelope.sourceLabel),
+                    eventAtEpochSeconds: envelope.postedAtEpochSeconds
+                )
+            } else {
+                return BankParseResult(
+                    outcome: .teach,
+                    eventAtEpochSeconds: envelope.postedAtEpochSeconds,
+                    maskedTextForTeach: BankTextNormalizer.maskForTeach(working)
+                )
+            }
+        }
+
+        // 6. Last4
+        let last4 = extractLast4(text: working, afterAnchor: matchedProfile?.last4?.after)
+
+        // 7. Merchant + Cleaner + S-83n Merchant Memory
+        let rawMerchant = extractMerchant(text: working, profile: matchedProfile)
+        let cleaned = rawMerchant.map(BankMerchantNameCleaner.clean).flatMap { $0.isEmpty ? nil : $0 }
+        let mKey = cleaned.flatMap(BankMerchantNameCleaner.memoryKey)
+        let memRule = mKey.flatMap { key in merchantMemory.first { $0.merchantKey == key } }
+
+        let displayName: String
+        if let memRule {
+            displayName = memRule.customName
+        } else if let cleaned {
+            displayName = (kind == .refund) ? "Storno · \(cleaned)" : cleaned
+        } else {
+            displayName = fallbackDisplayName(kind: kind, sourceLabel: envelope.sourceLabel)
+        }
+
+        // 8. Data evento
+        let eventAt = extractEventTimestamp(text: working, postedAt: envelope.postedAtEpochSeconds, timeZone: timeZone)
+
+        // 9. Preauth & Amount update
+        let foldedMerchant = BankTextNormalizer.foldForMatch(cleaned ?? "")
+        let preauth = kind == .cardPayment && (
+            preauthMerchantTokens.contains(where: { foldedMerchant.contains($0) }) ||
+            preauthTextTokens.contains(where: { folded.contains($0) })
+        )
+        let isAmountUpdate = amountUpdateTokens.contains(where: { folded.contains($0) })
+
+        // 10. Fingerprint
+        let fp = BankFingerprint.compute(
+            channel: envelope.channel,
+            sourceId: envelope.sourceId,
+            direction: direction,
+            amountCents: parsedAmount.cents,
+            currency: parsedAmount.currency,
+            last4: last4,
+            normalizedMerchant: mKey ?? "",
+            eventAtEpochSeconds: eventAt
+        )
+
+        // 11. Valuta estera -> incomplete (§8.6)
+        let isForeign = parsedAmount.currency.caseInsensitiveCompare(appCurrency) != .orderedSame
+        let outcome: BankParseOutcome = isForeign ? .incomplete : .draft
+        let foreignNotice = isForeign ? "\(parsedAmount.value) \(parsedAmount.currency)" : nil
+
+        return BankParseResult(
+            outcome: outcome,
+            direction: direction,
+            kind: kind,
+            amount: parsedAmount,
+            last4: last4,
+            rawMerchant: rawMerchant,
+            cleanedMerchant: cleaned,
+            merchantKey: mKey,
+            displayName: displayName,
+            memoryAppliedName: memRule?.customName,
+            memoryAppliedCategory: memRule?.categoryName,
+            ruleAppliedCategory: matchedRule?.categoryName,
+            eventAtEpochSeconds: eventAt,
+            preauthSuspect: preauth,
+            isAmountUpdate: isAmountUpdate,
+            matchedProfileId: matchedProfile?.id,
+            fingerprint: fp,
+            foreignCurrencyNotice: foreignNotice
+        )
+    }
+
+    static func findCrossSourceDuplicate(
+        candidate: DraftSnapshotForDedup,
+        existingPending: [DraftSnapshotForDedup]
+    ) -> String? {
+        for other in existingPending {
+            if other.id == candidate.id { continue }
+            if other.sourceId.caseInsensitiveCompare(candidate.sourceId) == .orderedSame { continue }
+            if other.direction != candidate.direction { continue }
+            if other.amountCents != candidate.amountCents { continue }
+            if other.currency.caseInsensitiveCompare(candidate.currency) != .orderedSame { continue }
+            if let l1 = candidate.last4, let l2 = other.last4, l1 != l2 { continue }
+            let isWalletPair = candidate.channel == .iosWallet || other.channel == .iosWallet
+            let window: Int64 = isWalletPair ? 6 * 3600 : 30 * 60
+            if abs(candidate.eventAtEpochSeconds - other.eventAtEpochSeconds) <= window {
+                return other.id
+            }
+        }
+        return nil
+    }
+
+    static func findExistingTransactionMatches(
+        direction: BankMovementDirection,
+        amountCents: Int64,
+        eventAtEpochSeconds: Int64,
+        accountId: String?,
+        cleanedMerchant: String?,
+        transactions: [ExistingTxForDedup]
+    ) -> [ExistingTxForDedup] {
+        let merchTokens = Set(
+            BankTextNormalizer.foldForMatch(cleanedMerchant ?? "")
+                .split(separator: " ").map(String.init).filter { $0.count >= 3 }
+        )
+        let matching = transactions.filter { tx in
+            if tx.isTransfer { return false }
+            if tx.direction != direction { return false }
+            if tx.amountCents != amountCents { return false }
+            if let a1 = accountId, let a2 = tx.accountId, a1 != a2 { return false }
+            let maxDays: Int64 = tx.isDone ? 2 : 7
+            return abs(tx.dateEpochSeconds - eventAtEpochSeconds) <= maxDays * 86_400
+        }
+        return Array(matching.sorted { lhs, rhs in
+            let dL = abs(lhs.dateEpochSeconds - eventAtEpochSeconds) / 86_400
+            let dR = abs(rhs.dateEpochSeconds - eventAtEpochSeconds) / 86_400
+            if dL != dR { return dL < dR }
+            let tL = Set(BankTextNormalizer.foldForMatch(BankMerchantNameCleaner.clean(lhs.name)).split(separator: " ").map(String.init).filter { $0.count >= 3 })
+            let tR = Set(BankTextNormalizer.foldForMatch(BankMerchantNameCleaner.clean(rhs.name)).split(separator: " ").map(String.init).filter { $0.count >= 3 })
+            return merchTokens.intersection(tL).count > merchTokens.intersection(tR).count
+        }.prefix(3))
+    }
+
+    // MARK: - Internals
+
+    private static func matchProfile(
+        envelope: BankNotificationEnvelope,
+        foldedTitle: String,
+        foldedBody: String,
+        profiles: [BankProfile]
+    ) -> BankProfile? {
+        let src = BankTextNormalizer.foldForMatch(envelope.sourceId)
+        let lbl = BankTextNormalizer.foldForMatch(envelope.sourceLabel)
+        return profiles.first { p in
+            let sourceOk = p.sources.androidPackages.contains(where: { BankTextNormalizer.foldForMatch($0) == src }) ||
+                p.sources.iosAppNames.contains(where: {
+                    let f = BankTextNormalizer.foldForMatch($0)
+                    return f == src || f == lbl
+                })
+            guard sourceOk else { return false }
+            let titleOk = (p.match.titleContainsAll ?? []).allSatisfy { foldedTitle.contains(BankTextNormalizer.foldForMatch($0)) }
+            let bodyOk = (p.match.bodyContainsAll ?? []).allSatisfy { foldedBody.contains(BankTextNormalizer.foldForMatch($0)) }
+            return titleOk && bodyOk
+        }
+    }
+
+    private static func resolveDirectionAndKind(
+        foldedTitle: String,
+        foldedBody: String,
+        explicitSign: Int,
+        profile: BankProfile?,
+        rule: UserBankRule?
+    ) -> (BankMovementDirection, BankMovementKind) {
+        if let profile { return (profile.direction, profile.kind) }
+        if let rule { return (rule.direction, rule.kind) }
+
+        let combined = "\(foldedTitle)\n\(foldedBody)"
+        let inMatch = inRules.first { _, words in words.contains { combined.contains($0) } }?.0
+        let outMatch = outRules.first { _, words in words.contains { combined.contains($0) } }?.0
+
+        if explicitSign > 0 { return (.in, inMatch ?? .incomeOther) }
+        if explicitSign < 0 { return (.out, outMatch ?? .cardPayment) }
+
+        let titleIn = inRules.first { _, words in words.contains { foldedTitle.contains($0) } }?.0
+        let titleOut = outRules.first { _, words in words.contains { foldedTitle.contains($0) } }?.0
+        if let titleIn, titleOut == nil, outMatch == nil { return (.in, titleIn) }
+        if let titleOut, titleIn == nil, inMatch == nil { return (.out, titleOut) }
+
+        if inMatch != nil && outMatch != nil { return (.unknown, .unknown) }
+        if let inMatch { return (.in, inMatch) }
+        if let outMatch { return (.out, outMatch) }
+        return (.unknown, .unknown)
+    }
+
+    private static func extractLast4(text: String, afterAnchor: String?) -> String? {
+        let sanitized = panRegex.stringByReplacingMatches(
+            in: text,
+            range: NSRange(text.startIndex..., in: text),
+            withTemplate: " "
+        )
+        let target: String
+        if let anchor = afterAnchor, !anchor.isEmpty {
+            let folded = BankTextNormalizer.foldForMatch(sanitized)
+            if let r = folded.range(of: BankTextNormalizer.foldForMatch(anchor)) {
+                let offset = folded.distance(from: folded.startIndex, to: r.lowerBound)
+                target = offset < sanitized.count ? String(sanitized[sanitized.index(sanitized.startIndex, offsetBy: offset)...]) : sanitized
+            } else {
+                target = sanitized
+            }
+        } else {
+            target = sanitized
+        }
+        let ns = target as NSString
+        guard let m = last4Regex.firstMatch(in: target, range: NSRange(location: 0, length: ns.length)) else {
+            return nil
+        }
+        return ns.substring(with: m.range(at: 1))
+    }
+
+    private static func extractMerchant(text: String, profile: BankProfile?) -> String? {
+        if let anchor = profile?.merchant?.after, !anchor.isEmpty {
+            let folded = BankTextNormalizer.foldForMatch(text)
+            let foldedAnchor = BankTextNormalizer.foldForMatch(anchor)
+            if let r = folded.range(of: foldedAnchor) {
+                let offset = folded.distance(from: folded.startIndex, to: r.upperBound)
+                if offset < text.count {
+                    let tail = String(text[text.index(text.startIndex, offsetBy: offset)...])
+                        .trimmingCharacters(in: .whitespaces)
+                    return trimMerchantTail(tail, extraUntil: profile?.merchant?.until ?? [])
+                }
+            }
+        }
+        let ns = text as NSString
+        guard let m = merchantRegex.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else {
+            return nil
+        }
+        return trimMerchantTail(ns.substring(with: m.range(at: 1)), extraUntil: [])
+    }
+
+    private static func trimMerchantTail(_ rawTail: String, extraUntil: [String]) -> String? {
+        let ns = rawTail as NSString
+        var cut = ns.length
+        let full = NSRange(location: 0, length: ns.length)
+        for rx in merchantStops {
+            if let m = rx.firstMatch(in: rawTail, range: full), m.range.location < cut {
+                cut = m.range.location
+            }
+        }
+        let folded = BankTextNormalizer.foldForMatch(rawTail)
+        for u in extraUntil where u != "<date>" && u != "<time>" && u != "<eol>" {
+            if let r = folded.range(of: BankTextNormalizer.foldForMatch(u)) {
+                let off = folded.distance(from: folded.startIndex, to: r.lowerBound)
+                if off < cut { cut = off }
+            }
+        }
+        let sub = ns.substring(with: NSRange(location: 0, length: cut))
+            .trimmingCharacters(in: CharacterSet(charactersIn: " .,;:"))
+        return sub.isEmpty ? nil : sub
+    }
+
+    private static func extractEventTimestamp(text: String, postedAt: Int64, timeZone: TimeZone) -> Int64 {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let ns = text as NSString
+        let full = NSRange(location: 0, length: ns.length)
+
+        if let m = dateTimeRegex.firstMatch(in: text, range: full),
+           let d = Int(ns.substring(with: m.range(at: 1))),
+           let mo = Int(ns.substring(with: m.range(at: 2))),
+           let yRaw = Int(ns.substring(with: m.range(at: 3))),
+           let hh = Int(ns.substring(with: m.range(at: 4))),
+           let mm = Int(ns.substring(with: m.range(at: 5))) {
+            let year = yRaw < 100 ? 2000 + yRaw : yRaw
+            var comps = DateComponents(year: year, month: mo, day: d, hour: hh, minute: mm)
+            comps.timeZone = timeZone
+            if let date = cal.date(from: comps) {
+                let candidate = Int64(date.timeIntervalSince1970)
+                if candidate >= postedAt - 3 * 86_400 && candidate <= postedAt + 300 {
+                    return candidate
+                }
+            }
+        }
+        if let m = timeOnlyRegex.firstMatch(in: text, range: full),
+           let hh = Int(ns.substring(with: m.range(at: 1))),
+           let mm = Int(ns.substring(with: m.range(at: 2))),
+           (0...23).contains(hh), (0...59).contains(mm) {
+            let postedDate = Date(timeIntervalSince1970: TimeInterval(postedAt))
+            var comps = cal.dateComponents([.year, .month, .day], from: postedDate)
+            comps.hour = hh
+            comps.minute = mm
+            comps.timeZone = timeZone
+            if let date = cal.date(from: comps) {
+                let candidate = Int64(date.timeIntervalSince1970)
+                if candidate >= postedAt - 12 * 3600 && candidate <= postedAt + 300 {
+                    return candidate
+                }
+            }
+        }
+        return postedAt
+    }
+
+    private static func fallbackDisplayName(kind: BankMovementKind, sourceLabel: String) -> String {
+        let base: String
+        switch kind {
+        case .cardPayment: base = "Pagamento con carta"
+        case .transferIn: base = "Bonifico ricevuto"
+        case .transferOut: base = "Bonifico inviato"
+        case .withdrawal: base = "Prelievo"
+        case .refund: base = "Rimborso"
+        default: base = "Movimento"
+        }
+        return sourceLabel.isEmpty ? base : "\(base) · \(sourceLabel)"
+    }
+}

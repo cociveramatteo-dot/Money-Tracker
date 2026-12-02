@@ -183,6 +183,8 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
+                    StoreHomeBannerView()
+                    BankHomeBannerView()
                     saldoHeroSection(appliedCredits: forecast.appliedCredits)
                     contiSection(plannedByAccount: projection.plannedByAccount)
                     fisseDelMeseSection(splitIndex: splitIndex)
@@ -480,6 +482,7 @@ struct DashboardView: View {
             onSeeAll: { goToTab(1) },
             onEdit: { editingTransaction = $0 },
             onConfirm: { t in
+                guard FullAccessGate.allowWrite() else { return }
                 haptic(.soft)
                 t.isDone = true
                 context.safeSave()
@@ -535,21 +538,23 @@ struct DashboardView: View {
                                     if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                                         selectedSplitId = splitId
                                     } else {
-                                        editingTransaction = t
+                                        FullAccessGate.run { editingTransaction = t }
                                     }
                                 }
                                 .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
                                     Button(role: needsConfirm ? nil : .destructive) {
                                         haptic(.medium)
-                                        SplitDeletion.requestOrDeleteTransaction(
-                                            t,
-                                            splits: splits,
-                                            payments: splitPayments,
-                                            transactions: transactions,
-                                            currencyCode: currencyCode,
-                                            context: context,
-                                            pendingConfirmation: $pendingSplitDeletion
-                                        )
+                                        FullAccessGate.run {
+                                            SplitDeletion.requestOrDeleteTransaction(
+                                                t,
+                                                splits: splits,
+                                                payments: splitPayments,
+                                                transactions: transactions,
+                                                currencyCode: currencyCode,
+                                                context: context,
+                                                pendingConfirmation: $pendingSplitDeletion
+                                            )
+                                        }
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
@@ -558,7 +563,7 @@ struct DashboardView: View {
                                 .contextMenu {
                                     Button {
                                         haptic(.soft)
-                                        editingTransaction = t
+                                        FullAccessGate.run { editingTransaction = t }
                                     } label: {
                                         Label("Modifica", systemImage: "pencil")
                                     }

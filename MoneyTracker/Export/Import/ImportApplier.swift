@@ -1522,6 +1522,8 @@ final class ImportApplier {
     /// Solo per i test: simula un errore nella scrittura del diario dopo il salvataggio.
     private let journalWriteHook: (@Sendable () throws -> Void)?
     private var isOperating = false
+    /// Cintura sola lettura (prova scaduta). Iniettabile nei test senza toccare lo stato globale.
+    private let canWrite: @MainActor () -> Bool
 
     init(
         modelContainer: ModelContainer,
@@ -1531,8 +1533,10 @@ final class ImportApplier {
         syncWaitTimeout: TimeInterval = 30.0,
         syncPollInterval: Duration = .milliseconds(50),
         beforeSaveHook: (@Sendable () throws -> Void)? = nil,
-        journalWriteHook: (@Sendable () throws -> Void)? = nil
+        journalWriteHook: (@Sendable () throws -> Void)? = nil,
+        canWrite: @escaping @MainActor () -> Bool = { FullAccessGate.allowWrite() }
     ) {
+        self.canWrite = canWrite
         self.storeActor = ImportStoreActor(modelContainer: modelContainer)
         self.storage = storage
         self.syncCoordinator = syncCoordinator ?? LiveImportSyncCoordinator(
@@ -1601,6 +1605,7 @@ final class ImportApplier {
         isOperating = true
         defer { isOperating = false }
 
+        guard canWrite() else { throw ImportApplyError.readOnlyAccess }
         try syncCoordinator.checkEligibility()
 
         // Caso 2/3: nessuna modifica da applicare → nessun backup, nessun save, nessun traffico di sync.
@@ -1743,6 +1748,7 @@ final class ImportApplier {
         isOperating = true
         defer { isOperating = false }
 
+        guard canWrite() else { throw ImportApplyError.readOnlyAccess }
         try syncCoordinator.checkEligibility()
 
         guard let journal = await loadJournalOffMainActor() else {

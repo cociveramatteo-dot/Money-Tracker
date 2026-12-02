@@ -99,6 +99,7 @@ fun SettingsSheet(
     protection: com.bucktrail.android.sync.e2e.E2EController.Status? = null,
     onProtection: () -> Unit = {},
     importFlow: com.bucktrail.android.ui.ImportFlowModel? = null,
+    storeSection: (@Composable () -> Unit)? = null,
 ) {
     val c = Bt.colors
     val context = LocalContext.current
@@ -126,6 +127,10 @@ fun SettingsSheet(
         largeTitle = true,
     ) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            if (storeSection != null) {
+                storeSection()
+                ThinDivider(color = c.fog)
+            }
             // Lingua
             SettingsSection {
                 SectionLabel(stringResource(R.string.lingua))

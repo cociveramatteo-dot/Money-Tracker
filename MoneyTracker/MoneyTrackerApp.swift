@@ -3,6 +3,7 @@ import SwiftData
 import Combine
 import OSLog
 import Auth
+import AuthenticationServices
 
 @main
 struct MoneyTrackerApp: App {
@@ -72,6 +73,10 @@ struct MoneyTrackerApp: App {
         }
 
         FormatterCache.registerLocaleObserver()
+        // S-92b: avvia subito il listener permanente di Transaction.updates (§8.1.1).
+        EntitlementStore.shared.startIfNeeded(
+            isDemo: UserDefaults.standard.bool(forKey: "demoModeEnabled") || Self.isUITesting
+        )
 
         do {
             realContainer = try ModelContainer(
@@ -181,6 +186,7 @@ struct MoneyTrackerApp: App {
                         recurrenceStatus.perform {
                             try RecurringMaterializer().materializeDue(context: container.mainContext)
                         }
+                        SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: container.mainContext)
                     }
                 )
                 return
@@ -383,6 +389,7 @@ private struct RootView: View {
     // Osserva lo stato di autenticazione per mostrare login / app.
     @ObservedObject private var auth = SupabaseManager.shared
     @ObservedObject private var syncService = SyncService.shared
+    @State private var showAppleRelayHintAlert = false
 
     var body: some View {
         Group {
@@ -393,7 +400,11 @@ private struct RootView: View {
                 // la sessione salvata nel Keychain (di solito < 0.5 s).
                 splashView
             } else if !auth.isLoggedIn {
-                LoginView()
+                if SocialLogin.isEnabledOnIOS {
+                    AuthWelcomeView()
+                } else {
+                    LoginView()
+                }
             } else {
                 // Face ID/Touch ID/passcode gate — applicato solo al contenuto
                 // autenticato: protegge i dati finanziari già caricati quando
@@ -403,12 +414,62 @@ private struct RootView: View {
             }
         }
         .recurrenceErrorAlert(recurrenceStatus)
+        .onOpenURL { url in
+            _ = GoogleSignInCoordinator.handleOpenURL(url)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
+            Task { await checkAppleCredentialStateIfNeeded() }
+        }
+        .alert(
+            Bundle.main.localizedString(
+                forKey: "auth_relay_hint_title",
+                value: "Hai già un account Bucktrail?",
+                table: nil
+            ),
+            isPresented: $showAppleRelayHintAlert
+        ) {
+            Button(NSLocalizedString("Esci", comment: ""), role: .destructive) {
+                Task {
+                    await SyncService.shared.signOutAndClear(
+                        context: realContainer.mainContext,
+                        pushPending: false
+                    )
+                }
+            }
+            Button(NSLocalizedString("OK", comment: ""), role: .cancel) { }
+        } message: {
+            Text(Bundle.main.localizedString(
+                forKey: "auth_relay_hint_message",
+                value: "Hai già un account Bucktrail con la tua email? Esci e usa «Continua con email».",
+                table: nil
+            ))
+        }
         .animation(.easeInOut(duration: 0.25), value: auth.isLoggedIn)
         // Login/restored session sync starts in mainAppView.task, after mounting
         // the active container. Logout never clears local data here.
         // Sync su lifecycle app (solo se loggato e non in demo).
         .onAppear {
             registerLifecycleReplayHandlers()
+            Task { await checkAppleCredentialStateIfNeeded() }
+            evaluateRelayHintIfNeeded()
+        }
+        .onChange(of: auth.isLoggedIn) { _, loggedIn in
+            if loggedIn {
+                evaluateRelayHintIfNeeded()
+                Task {
+                    await BankInboxViewModel.shared.reload()
+                    await EntitlementStore.shared.refresh(
+                        isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
+                        userID: auth.userID?.uuidString
+                    )
+                    if let uid = auth.userID?.uuidString, let jwt = auth.currentAccessToken {
+                        await EntitlementStore.shared.syncWithServer(userID: uid, jwt: jwt)
+                    }
+                }
+            } else {
+                EntitlementStore.shared.clearServerEntitlementCache()
+                Task { await BankInboxViewModel.shared.clearAll() }
+            }
         }
         .onChange(of: syncService.isMigrating) { wasMigrating, isMigrating in
             guard wasMigrating, !isMigrating else { return }
@@ -421,6 +482,7 @@ private struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
+                EntitlementStore.shared.persistClockOnBackground()
                 guard auth.isLoggedIn, !demoModeEnabled, !MoneyTrackerApp.isUITesting else { return }
                 // Push quando l'app va in background — garantisce che i dati
                 // siano su Supabase prima che l'utente chiuda l'app. Resiliente:
@@ -437,9 +499,48 @@ private struct RootView: View {
                 // Push resiliente (retry automatico con backoff se fallisce) e poi
                 // pull solo se il push è andato a buon fine — vedi SyncService.syncOnForeground.
                 scheduleRecurrenceRefresh(false)
+                Task { await checkAppleCredentialStateIfNeeded() }
+                Task {
+                    await BankInboxViewModel.shared.reload()
+                    await EntitlementStore.shared.refresh(
+                        isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
+                        userID: auth.userID?.uuidString
+                    )
+                    if let uid = auth.userID?.uuidString, let jwt = auth.currentAccessToken {
+                        await EntitlementStore.shared.syncWithServer(userID: uid, jwt: jwt)
+                    }
+                }
             default:
                 break
             }
+        }
+    }
+
+    private func checkAppleCredentialStateIfNeeded() async {
+        guard auth.isLoggedIn, !demoModeEnabled, !MoneyTrackerApp.isUITesting else { return }
+        let storedID = AppleNativeUserStore().get()
+        let hasApple = auth.hasAppleIdentity
+        guard AppleCredentialStatePolicy.shouldCheck(storedAppleUserID: storedID, currentUserHasAppleIdentity: hasApple),
+              let storedID else { return }
+        let state = await AppleSignInCoordinator.shared.checkCredentialState(userID: storedID)
+        if AppleCredentialStatePolicy.decide(storedAppleUserID: storedID, state: state, currentUserHasAppleIdentity: hasApple) == .signOut {
+            await SyncService.shared.signOutAndClear(context: realContainer.mainContext, pushPending: true)
+        }
+    }
+
+    private func evaluateRelayHintIfNeeded() {
+        guard auth.isLoggedIn, !demoModeEnabled, !MoneyTrackerApp.isUITesting,
+              let uid = auth.userID?.uuidString else { return }
+        let store = RelayHintStore()
+        let show = RelayHintPolicy.shouldShow(
+            email: auth.userEmail,
+            createdAt: auth.userCreatedAt,
+            identityCount: auth.userIdentityProviders.count,
+            alreadyShown: store.hasShown(forUserID: uid)
+        )
+        if show {
+            store.markShown(forUserID: uid)
+            showAppleRelayHintAlert = true
         }
     }
 
@@ -490,6 +591,8 @@ private struct RootView: View {
         #if DEBUG
         if E2EUITestHarness.isRequested {
             E2EUITestHarness()
+        } else if ProcessInfo.processInfo.arguments.contains("-UITestAuthWelcome") {
+            AuthWelcomeView(lastMethodStore: Self.uiTestLastLoginMethodStore())
         } else {
             mainAppView.appLockGate()
         }
@@ -497,6 +600,25 @@ private struct RootView: View {
         mainAppView.appLockGate()
         #endif
     }
+
+    #if DEBUG
+    private static func uiTestLastLoginMethodStore() -> LastLoginMethodStore {
+        let store = LastLoginMethodStore(defaults: .standard)
+        let args = ProcessInfo.processInfo.arguments
+        let rawFromArgs: String? = {
+            if let idx = args.firstIndex(of: "-UITestLastLoginMethod"), idx + 1 < args.count {
+                return args[idx + 1]
+            }
+            return UserDefaults.standard.string(forKey: "UITestLastLoginMethod")
+        }()
+        if let raw = rawFromArgs, let method = LoginMethod(rawValue: raw) {
+            store.set(method)
+        } else {
+            store.clear()
+        }
+        return store
+    }
+    #endif
 
     // MARK: - Splash
 
@@ -559,6 +681,10 @@ private struct RootView: View {
                 .animation(.spring(response: 0.4, dampingFraction: 0.75), value: syncService.status)
                 .task(id: demoModeEnabled) {
                     scheduleRecurrenceRefresh(true)
+                    await EntitlementStore.shared.refresh(
+                        isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
+                        userID: auth.userID?.uuidString
+                    )
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
                     scheduleRecurrenceRefresh(false)

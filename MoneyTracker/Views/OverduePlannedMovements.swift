@@ -320,12 +320,12 @@ struct OverduePlannedRow: View {
             isRecurring: !transaction.templateId.isEmpty
         )
         .contentShape(Rectangle())
-        .onTapGesture(perform: onEdit)
+        .onTapGesture { FullAccessGate.run { onEdit() } }
         .accessibilityValue(Text("Pianificato"))
     }
 
     private var confirmButton: some View {
-        Button(action: onConfirm) {
+        Button { FullAccessGate.run { onConfirm() } } label: {
             Image(systemName: "checkmark")
                 .scaledFont(size: 13, weight: .bold)
                 .foregroundStyle(DS.plannedText)

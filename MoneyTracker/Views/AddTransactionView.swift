@@ -740,6 +740,7 @@ struct AddTransactionView: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         let amt = Decimal.parseAmount(amount) ?? 0
         guard amt > 0, !isSaveDisabled else { return }
 
@@ -824,6 +825,9 @@ struct AddTransactionView: View {
 
         if type == .uscita && isDone {
             SystemNotificationManager.shared.checkBudgets(context: context, forMonth: date)
+        }
+        if !UserDefaults.standard.bool(forKey: "demoModeEnabled") {
+            SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: context)
         }
 
         // Check balance threshold for the affected account

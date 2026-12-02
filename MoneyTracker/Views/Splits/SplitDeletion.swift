@@ -321,6 +321,7 @@ enum SplitDeletion {
         context: ModelContext,
         pendingConfirmation: Binding<PendingConfirmation?>
     ) -> Bool {
+        guard FullAccessGate.allowWrite() else { return false }
         let plan = inspectTransactionDeletion(
             transaction: transaction,
             splits: splits,
@@ -401,6 +402,7 @@ enum SplitDeletion {
         transactions: [Transaction],
         context: ModelContext
     ) -> Bool {
+        guard FullAccessGate.allowWrite() else { return false }
         stageRemoveSplits(
             forExpenseId: expense.id,
             choice: choice,
@@ -420,6 +422,7 @@ enum SplitDeletion {
         payments: [SplitPayment],
         context: ModelContext
     ) -> Bool {
+        guard FullAccessGate.allowWrite() else { return false }
         let matchingPayments = payments.filter { $0.transactionId == transaction.id }
         matchingPayments.forEach(context.delete)
         context.delete(transaction)
@@ -436,6 +439,7 @@ enum SplitDeletion {
         transactions: [Transaction],
         context: ModelContext
     ) -> Bool {
+        guard FullAccessGate.allowWrite() else { return false }
         if payment.kind == SplitLimits.paymentKindMoney, let txId = payment.transactionId {
             let referencedElsewhere = allPayments.contains { $0.id != payment.id && $0.transactionId == txId }
             if !referencedElsewhere, let tx = transactions.first(where: { $0.id == txId }) {
@@ -454,6 +458,7 @@ enum SplitDeletion {
         payments: [SplitPayment],
         context: ModelContext
     ) -> Bool {
+        guard FullAccessGate.allowWrite() else { return false }
         let matchingPayments = payments.filter { $0.transactionId == transaction.id }
         guard !matchingPayments.isEmpty else { return true }
         matchingPayments.forEach(context.delete)
@@ -469,6 +474,7 @@ enum SplitDeletion {
         payments: [SplitPayment],
         context: ModelContext
     ) -> Bool {
+        guard FullAccessGate.allowWrite() else { return false }
         let duplicates = splits.filter { $0.expenseTransactionId == expenseId && $0.id != keepingSplitId }
         guard !duplicates.isEmpty else { return true }
         let duplicateIds = Set(duplicates.map(\.id))
@@ -485,6 +491,7 @@ enum SplitDeletion {
         allTransactions: [Transaction],
         context: ModelContext
     ) -> Bool {
+        guard FullAccessGate.allowWrite() else { return false }
         if transaction.isTransfer, !transaction.transferGroupId.isEmpty {
             if let pair = allTransactions.first(where: {
                 $0.isTransfer && $0.id != transaction.id && $0.transferGroupId == transaction.transferGroupId
@@ -551,6 +558,7 @@ enum SplitDeletion {
         payments: [SplitPayment],
         context: ModelContext
     ) {
+        guard FullAccessGate.allowWrite() else { return }
         stageSplitCleanupForAccountDeletion(account: account, splits: splits, payments: payments, context: context)
         SyncService.shared.deleteLedgerAccount(account, context: context)
     }

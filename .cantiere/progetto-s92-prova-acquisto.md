@@ -636,3 +636,18 @@ caricato.
 | **D8** | Contatti pubblici richiesti dall'UE (DSA) per chi vende | a) i tuoi dati personali · **b) prima chiedi al commercialista un indirizzo/telefono dedicati** | **b** |
 | **D9** | Avviso dei giorni rimasti in Home | **a) solo negli ultimi 2 giorni** (sempre visibile in Impostazioni) · b) tutti i giorni | **a** |
 | **S-92c** | Colori del paywall | 3 varianti nel mockup S-92m | dopo il mockup |
+
+
+---
+
+## 21. Esito verifiche documentali (S-92v · 2026-12-02)
+
+| Punto | Esito | Fonte / Note |
+|---|---|---|
+| **Acknowledge Google Play entro 3 giorni** | **Verificato** | Android Developers — *Integrate Google Play Billing Library / One-time purchase lifecycle*: obbligatorio confermare (`acknowledgePurchase`) entro **3 giorni**, altrimenti rimborso automatico e revoca. Per i **license tester** la finestra scende a **5 minuti**. |
+| **Policy Google Play su contenuti comprati su iOS (D2)** | **Verificato** | Google Play Payments Policy: gli utenti possono accedere da Android a contenuti/sblocchi acquistati su altra piattaforma tramite login account, a condizione che l'app Android offra l'acquisto anche via Google Play Billing e non includa link/inviti ad acquistare fuori da Google Play. |
+| **Apple Offer Codes su non-consumabili (D5 / R11)** | **Verificato (con nota)** | Documentazione Apple StoreKit 2: supportati su tutti i tipi IAP inclusi Non-Consumable da iOS 16.3+ (`offerCodeRedemption`, `Transaction.OfferType.code`, server `offerType = 3`). Resta comunque prudente provarli in S-92t; ripiego `grant` per account interni confermato. |
+| **Prezzo minimo Google Play in EUR (Italia)** | **Verificato** | Google Play Console Help: fascia minima EUR intorno a 0,50–0,99 € (IVA inclusa); 4,99 € è ampiamente sopra la soglia. Verifica finale del tier esatto in Console durante S-92q2. |
+| **Compatibilità `@apple/app-store-server-library` su Deno Edge Runtime (R7)** | **Mitigato / resta rischio minore** | Non provabile senza deploy Supabase/Deno live; in S-92h è stato implementato il piano B (`npm:jose@5.9.6` ES256 + `x5c`) testato con 8/8 test automatici. Validazione catena completa Apple Root CA G3 in S-92t. |
+| **Requisito test chiuso Play (12 tester × 14 giorni, R3) & commissione 10 %/15 % EEA** | **Resta rischio** | Dipende dall'interfaccia attuale di Google Play Console al momento di S-92q2. |
+| **Obblighi fiscali privati Italia / W-8BEN / DAC7 / DSA contatti (R8, R9)** | **Resta rischio** | Richiede conferma del commercialista (S-92q5) prima della prima vendita pubblica. |

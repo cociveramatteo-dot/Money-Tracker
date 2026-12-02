@@ -120,6 +120,9 @@ struct AddMovementIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard SharedWriteAccessFlag.canWrite() else {
+            return .result(dialog: IntentDialog(stringLiteral: FullAccessGate.intentBlockedMessage))
+        }
         guard IntentAmount.isValid(amount) else {
             throw $amount.needsValueError(IntentDialog(stringLiteral:
                 String(localized: "L'importo deve essere un numero positivo (max 1 miliardo)")))

@@ -1,0 +1,503 @@
+{
+  "version": 1,
+  "policy": [
+    {
+      "id": "P01_demo_overrides_expired",
+      "isDemo": true,
+      "storePurchase": "revoked",
+      "cachedPurchase": false,
+      "serverGrant": "revoked",
+      "trialStarts": [
+        1795255200
+      ],
+      "now": 1796119200,
+      "expectedState": "full",
+      "expectedReason": "demo",
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": false
+    },
+    {
+      "id": "P02_demo_overrides_pending",
+      "isDemo": true,
+      "storePurchase": "pending",
+      "cachedPurchase": false,
+      "serverGrant": "none",
+      "trialStarts": [],
+      "now": 1796119200,
+      "expectedState": "full",
+      "expectedReason": "demo",
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": false
+    },
+    {
+      "id": "P03_owned_unlocks_and_caches",
+      "isDemo": false,
+      "storePurchase": "owned",
+      "cachedPurchase": false,
+      "serverGrant": "none",
+      "trialStarts": [
+        1794391200
+      ],
+      "now": 1796119200,
+      "expectedState": "full",
+      "expectedReason": "purchased",
+      "expectedPending": false,
+      "expectedUpdateCache": true,
+      "expectedClearCache": false
+    },
+    {
+      "id": "P04_owned_beats_server_revoked",
+      "isDemo": false,
+      "storePurchase": "owned",
+      "cachedPurchase": true,
+      "serverGrant": "revoked",
+      "trialStarts": [],
+      "now": 1796119200,
+      "expectedState": "full",
+      "expectedReason": "purchased",
+      "expectedPending": false,
+      "expectedUpdateCache": true,
+      "expectedClearCache": false
+    },
+    {
+      "id": "P05_revoked_clears_cache_falls_to_expired",
+      "isDemo": false,
+      "storePurchase": "revoked",
+      "cachedPurchase": true,
+      "serverGrant": "none",
+      "trialStarts": [
+        1795428000
+      ],
+      "now": 1796119200,
+      "expectedState": "expired",
+      "expectedReason": null,
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true
+    },
+    {
+      "id": "P06_revoked_falls_to_other_platform",
+      "isDemo": false,
+      "storePurchase": "revoked",
+      "cachedPurchase": true,
+      "serverGrant": "otherPlatform",
+      "trialStarts": [
+        1795428000
+      ],
+      "now": 1796119200,
+      "expectedState": "full",
+      "expectedReason": "otherPlatform",
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true
+    },
+    {
+      "id": "P07_revoked_falls_to_active_trial",
+      "isDemo": false,
+      "storePurchase": "revoked",
+      "cachedPurchase": true,
+      "serverGrant": "none",
+      "trialStarts": [
+        1795946400
+      ],
+      "now": 1796119200,
+      "expectedState": "trial",
+      "expectedReason": null,
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true
+    },
+    {
+      "id": "P08_unknown_with_cache_unlocks_E6",
+      "isDemo": false,
+      "storePurchase": "unknown",
+      "cachedPurchase": true,
+      "serverGrant": "none",
+      "trialStarts": [
+        1794823200
+      ],
+      "now": 1796119200,
+      "expectedState": "full",
+      "expectedReason": "cached",
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": false
+    },
+    {
+      "id": "P09_unknown_no_cache_falls_to_notStarted",
+      "isDemo": false,
+      "storePurchase": "unknown",
+      "cachedPurchase": false,
+      "serverGrant": "none",
+      "trialStarts": [],
+      "now": 1796119200,
+      "expectedState": "notStarted",
+      "expectedReason": null,
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": false
+    },
+    {
+      "id": "P10_none_clears_stale_cache",
+      "isDemo": false,
+      "storePurchase": "none",
+      "cachedPurchase": true,
+      "serverGrant": "none",
+      "trialStarts": [],
+      "now": 1796119200,
+      "expectedState": "notStarted",
+      "expectedReason": null,
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true
+    },
+    {
+      "id": "P11_server_other_platform",
+      "isDemo": false,
+      "storePurchase": "none",
+      "cachedPurchase": false,
+      "serverGrant": "otherPlatform",
+      "trialStarts": [
+        1793527200
+      ],
+      "now": 1796119200,
+      "expectedState": "full",
+      "expectedReason": "otherPlatform",
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true
+    },
+    {
+      "id": "P12_server_internal_grant",
+      "isDemo": false,
+      "storePurchase": "none",
+      "cachedPurchase": false,
+      "serverGrant": "grant",
+      "trialStarts": [],
+      "now": 1796119200,
+      "expectedState": "full",
+      "expectedReason": "grant",
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true
+    },
+    {
+      "id": "P13_server_revoked_does_not_unlock",
+      "isDemo": false,
+      "storePurchase": "none",
+      "cachedPurchase": false,
+      "serverGrant": "revoked",
+      "trialStarts": [
+        1795255200
+      ],
+      "now": 1796119200,
+      "expectedState": "expired",
+      "expectedReason": null,
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true
+    },
+    {
+      "id": "P14_trial_167h59m_active",
+      "isDemo": false,
+      "storePurchase": "none",
+      "cachedPurchase": false,
+      "serverGrant": "none",
+      "trialStarts": [
+        1796119200
+      ],
+      "now": 1796723940,
+      "expectedState": "trial",
+      "expectedReason": null,
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true,
+      "expectedRemainingSeconds": 60,
+      "expectedRemainingDisplay": "lessThanOneDay"
+    },
+    {
+      "id": "P15_trial_exact_168h_expired",
+      "isDemo": false,
+      "storePurchase": "none",
+      "cachedPurchase": false,
+      "serverGrant": "none",
+      "trialStarts": [
+        1796119200
+      ],
+      "now": 1796724000,
+      "expectedState": "expired",
+      "expectedReason": null,
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true
+    },
+    {
+      "id": "P16_now_before_trial_start_clamps_7d",
+      "isDemo": false,
+      "storePurchase": "none",
+      "cachedPurchase": false,
+      "serverGrant": "none",
+      "trialStarts": [
+        1796292000
+      ],
+      "now": 1796119200,
+      "expectedState": "trial",
+      "expectedReason": null,
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true,
+      "expectedRemainingSeconds": 604800,
+      "expectedRemainingDisplay": "days:7"
+    },
+    {
+      "id": "P17_min_of_multiple_trial_starts_wins",
+      "isDemo": false,
+      "storePurchase": "none",
+      "cachedPurchase": false,
+      "serverGrant": "none",
+      "trialStarts": [
+        1795946400,
+        1795428000,
+        1796032800
+      ],
+      "now": 1796119200,
+      "expectedState": "expired",
+      "expectedReason": null,
+      "expectedPending": false,
+      "expectedUpdateCache": false,
+      "expectedClearCache": true
+    },
+    {
+      "id": "P18_pending_during_expired_sets_flag_only",
+      "isDemo": false,
+      "storePurchase": "pending",
+      "cachedPurchase": false,
+      "serverGrant": "none",
+      "trialStarts": [
+        1795341600
+      ],
+      "now": 1796119200,
+      "expectedState": "expired",
+      "expectedReason": null,
+      "expectedPending": true,
+      "expectedUpdateCache": false,
+      "expectedClearCache": false
+    },
+    {
+      "id": "P19_pending_during_trial_keeps_trial_and_flag",
+      "isDemo": false,
+      "storePurchase": "pending",
+      "cachedPurchase": false,
+      "serverGrant": "none",
+      "trialStarts": [
+        1796032800
+      ],
+      "now": 1796119200,
+      "expectedState": "trial",
+      "expectedReason": null,
+      "expectedPending": true,
+      "expectedUpdateCache": false,
+      "expectedClearCache": false
+    }
+  ],
+  "remainingDisplay": [
+    {
+      "id": "R01_one_second",
+      "remainingSeconds": 1,
+      "expected": "lessThanOneDay",
+      "showHomeBanner": true
+    },
+    {
+      "id": "R02_23h59m59s",
+      "remainingSeconds": 86399,
+      "expected": "lessThanOneDay",
+      "showHomeBanner": true
+    },
+    {
+      "id": "R03_exact_24h",
+      "remainingSeconds": 86400,
+      "expected": "days:1",
+      "showHomeBanner": true
+    },
+    {
+      "id": "R04_24h01s",
+      "remainingSeconds": 86401,
+      "expected": "days:2",
+      "showHomeBanner": true
+    },
+    {
+      "id": "R05_exact_48h",
+      "remainingSeconds": 172800,
+      "expected": "days:2",
+      "showHomeBanner": true
+    },
+    {
+      "id": "R06_48h01s_no_home_banner",
+      "remainingSeconds": 172801,
+      "expected": "days:3",
+      "showHomeBanner": false
+    },
+    {
+      "id": "R07_exact_7d",
+      "remainingSeconds": 604800,
+      "expected": "days:7",
+      "showHomeBanner": false
+    }
+  ],
+  "trustedClock": [
+    {
+      "id": "C01_fresh_state_uses_device",
+      "state": {},
+      "device": 1796119200,
+      "uptime": 100,
+      "bootId": "b1",
+      "expectedNow": 1796119200,
+      "expectedHwm": 1796119200
+    },
+    {
+      "id": "C02_clock_moved_back_same_boot_uses_hwm_plus_uptime",
+      "state": {
+        "hwm": 1796119200,
+        "uptimeAtHwm": 100,
+        "bootId": "b1"
+      },
+      "device": 1795860000,
+      "uptime": 460,
+      "bootId": "b1",
+      "expectedNow": 1796119560,
+      "expectedHwm": 1796119560
+    },
+    {
+      "id": "C03_clock_moved_back_after_reboot_holds_hwm",
+      "state": {
+        "hwm": 1796119200,
+        "uptimeAtHwm": 500,
+        "bootId": "b1"
+      },
+      "device": 1795946400,
+      "uptime": 50,
+      "bootId": "b2",
+      "expectedNow": 1796119200,
+      "expectedHwm": 1796119200
+    },
+    {
+      "id": "C04_clock_moved_forward_advances_hwm",
+      "state": {
+        "hwm": 1796119200,
+        "uptimeAtHwm": 100,
+        "bootId": "b1"
+      },
+      "device": 1796137200,
+      "uptime": 200,
+      "bootId": "b1",
+      "expectedNow": 1796137200,
+      "expectedHwm": 1796137200
+    },
+    {
+      "id": "C05_with_positive_server_offset",
+      "state": {
+        "hwm": 1796119200,
+        "offset": 3600,
+        "offsetUpdatedAt": 1796119200,
+        "uptimeAtHwm": 100,
+        "bootId": "b1"
+      },
+      "device": 1796117400,
+      "uptime": 200,
+      "bootId": "b1",
+      "expectedNow": 1796121000,
+      "expectedHwm": 1796121000
+    },
+    {
+      "id": "C06_server_corrects_ahead_hwm",
+      "action": "applyServer",
+      "state": {
+        "hwm": 1796983200,
+        "uptimeAtHwm": 100,
+        "bootId": "b1"
+      },
+      "server": 1796120200,
+      "device": 1796983200,
+      "uptime": 200,
+      "bootId": "b1",
+      "expectedOffset": -863000,
+      "expectedHwm": 1796120200
+    },
+    {
+      "id": "C07_reconcile_unverified_same_boot",
+      "action": "reconcile",
+      "anchor": {
+        "start": 1796551200,
+        "verified": false,
+        "uptimeAtStart": 1000,
+        "bootId": "b1"
+      },
+      "server": 1796119800,
+      "uptime": 1300,
+      "bootId": "b1",
+      "expectedStart": 1796119500,
+      "expectedVerified": true
+    },
+    {
+      "id": "C08_reconcile_unverified_diff_boot",
+      "action": "reconcile",
+      "anchor": {
+        "start": 1796551200,
+        "verified": false,
+        "uptimeAtStart": 1000,
+        "bootId": "b1"
+      },
+      "server": 1796119800,
+      "uptime": 100,
+      "bootId": "b2",
+      "expectedStart": 1796119800,
+      "expectedVerified": true
+    },
+    {
+      "id": "C09_reconcile_already_verified_unchanged",
+      "action": "reconcile",
+      "anchor": {
+        "start": 1796119100,
+        "verified": true,
+        "uptimeAtStart": 1000,
+        "bootId": "b1"
+      },
+      "server": 1796119800,
+      "uptime": 1300,
+      "bootId": "b1",
+      "expectedStart": 1796119100,
+      "expectedVerified": true
+    }
+  ],
+  "sha256": [
+    {
+      "id": "H01_uuid_lower",
+      "input": "550e8400-e29b-41d4-a716-446655440000",
+      "expected": "a3a9e1ed9732cab28868127be00f1ce921acaefdd5c3b23a6e9e0072bd9c1a34"
+    },
+    {
+      "id": "H02_empty",
+      "input": "",
+      "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "H03_unicode",
+      "input": "utente-prova-\u00e8",
+      "expected": "8ee54705d066b7771620b7fd1fbd0704691c30d1bba55ca40b7b4b65f5dffc5a"
+    }
+  ],
+  "httpDate": [
+    {
+      "id": "D01_valid",
+      "header": "Tue, 01 Dec 2026 10:00:00 GMT",
+      "expected": 1796119200
+    },
+    {
+      "id": "D02_invalid",
+      "header": "not-a-date",
+      "expected": null
+    }
+  ]
+}

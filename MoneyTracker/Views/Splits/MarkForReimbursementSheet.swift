@@ -158,6 +158,7 @@ struct MarkForReimbursementSheet: View {
     }
 
     private func save() {
+        guard FullAccessGate.allowWrite() else { return }
         guard !isSaveDisabled else { return }
         guard isStillEligible else {
             showSaveError = true

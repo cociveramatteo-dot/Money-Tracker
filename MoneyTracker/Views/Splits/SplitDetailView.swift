@@ -67,7 +67,7 @@ struct SplitDetailView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Modifica") {
                         haptic(.soft)
-                        showEditExpense = true
+                        FullAccessGate.run { showEditExpense = true }
                     }
                     .font(DS.Typo.rowName.weight(.semibold))
                     .foregroundStyle(DS.accent)
@@ -310,7 +310,7 @@ struct SplitDetailView: View {
                         if !result.isReadOnlyFuture {
                             Button {
                                 haptic(.medium)
-                                paymentToDelete = payment
+                                FullAccessGate.run { paymentToDelete = payment }
                             } label: {
                                 Label("Elimina", systemImage: "trash")
                             }
@@ -322,7 +322,7 @@ struct SplitDetailView: View {
                         if !result.isReadOnlyFuture {
                             Button(role: .destructive) {
                                 haptic(.medium)
-                                paymentToDelete = payment
+                                FullAccessGate.run { paymentToDelete = payment }
                             } label: {
                                 Label("Elimina", systemImage: "trash")
                             }
@@ -679,7 +679,7 @@ struct SplitDetailView: View {
         if !participant.isSettled {
             let recordButton = Button {
                 haptic(.soft)
-                paymentSheetParticipant = PaymentSheetTarget(participantId: participant.id)
+                FullAccessGate.run { paymentSheetParticipant = PaymentSheetTarget(participantId: participant.id) }
             } label: {
                 Text("Registra incasso")
                     .font(DS.Typo.tabLabelActive)
@@ -863,7 +863,7 @@ struct SplitDetailView: View {
         if !result.isValid {
             Button {
                 haptic(.soft)
-                showEditExpense = true
+                FullAccessGate.run { showEditExpense = true }
             } label: {
                 Text("Sistema")
                     .font(DS.Typo.rowName.weight(.semibold))
@@ -883,7 +883,7 @@ struct SplitDetailView: View {
                 border: DS.fog,
                 identifier: "btn_splitDetail_edit"
             ) {
-                showEditExpense = true
+                FullAccessGate.run { showEditExpense = true }
             }
 
             let buttons: [AnyView] = {
@@ -908,8 +908,7 @@ struct SplitDetailView: View {
                             border: DS.fog,
                             identifier: "btn_splitDetail_archive"
                         ) {
-                            split.archivedAt = Date()
-                            context.safeSave()
+                            setArchived(true, on: split)
                         }),
                         AnyView(editBtn)
                     ]
@@ -935,8 +934,7 @@ struct SplitDetailView: View {
                         border: DS.fog,
                         identifier: "btn_splitDetail_archive"
                     ) {
-                        split.archivedAt = Date()
-                        context.safeSave()
+                        setArchived(true, on: split)
                     }))
                     list.append(AnyView(editBtn))
                     return list
@@ -950,8 +948,7 @@ struct SplitDetailView: View {
                             border: nil,
                             identifier: "btn_splitDetail_restore"
                         ) {
-                            split.archivedAt = nil
-                            context.safeSave()
+                            setArchived(false, on: split)
                         }),
                         AnyView(editBtn)
                     ]
@@ -1101,7 +1098,7 @@ struct SplitDetailView: View {
             }
             Button {
                 haptic(.soft)
-                showEditExpense = true
+                FullAccessGate.run { showEditExpense = true }
             } label: {
                 Text("Sistema")
                     .font(DS.Typo.caption.weight(.semibold))
@@ -1122,7 +1119,14 @@ struct SplitDetailView: View {
 
     // MARK: - Mutations (§5)
 
+    private func setArchived(_ archived: Bool, on split: Split) {
+        guard FullAccessGate.allowWrite() else { return }
+        split.archivedAt = archived ? Date() : nil
+        context.safeSave()
+    }
+
     private func setParticipantSettled(_ participantId: UUID, settledAt: Date?, on split: Split) {
+        guard FullAccessGate.allowWrite() else { return }
         guard var list = split.decodedParticipants,
               let idx = list.firstIndex(where: { $0.id == participantId }) else { return }
         list[idx].settledAt = settledAt
@@ -1131,6 +1135,7 @@ struct SplitDetailView: View {
     }
 
     private func markAllRemainingSettled(on split: Split, result: SplitResult) {
+        guard FullAccessGate.allowWrite() else { return }
         guard var list = split.decodedParticipants else { return }
         let remainingIds = Set(result.participants.filter { $0.remaining > 0 }.map(\.id))
         let now = Date()
@@ -1142,6 +1147,7 @@ struct SplitDetailView: View {
     }
 
     private func reopenAllManualSettled(on split: Split) {
+        guard FullAccessGate.allowWrite() else { return }
         guard var list = split.decodedParticipants else { return }
         for idx in list.indices where list[idx].settledAt != nil {
             list[idx].settledAt = nil

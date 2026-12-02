@@ -3,6 +3,7 @@ package com.bucktrail.android.domain
 import java.math.BigDecimal
 import java.math.MathContext
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -74,5 +75,63 @@ object NotificationRules {
     fun nextMonthly(now: ZonedDateTime, hour: Int): ZonedDateTime {
         val thisMonth = now.toLocalDate().withDayOfMonth(1).atTime(hour, 0).atZone(now.zone)
         return if (thisMonth.isAfter(now)) thisMonth else thisMonth.plusMonths(1)
+    }
+
+    /** Riepilogo delle spese in programma nel mese del prossimo 1° del mese alle 09:00 (S-93). */
+    data class MonthlyStartSummary(
+        val fireAt: ZonedDateTime,
+        val targetMonth: YearMonth,
+        val count: Int,
+        val firstExpenseName: String,
+        val firstExpenseDate: LocalDate,
+    )
+
+    /**
+     * Calcola conteggio e prima spesa in programma per il mese bersaglio (il mese di `nextMonthly(now, FIXED_HOUR)`).
+     * Include spese reali non ancora pagate (`!isDone && !isTransfer && type == "Uscita"`) e occorrenze
+     * di `RecurringRule` dello stesso mese non ancora materializzate. Restituisce `null` se 0 spese.
+     */
+    fun monthlyStartSummary(
+        transactions: List<TransactionData>,
+        rules: List<RuleSnapshot>,
+        now: ZonedDateTime,
+    ): MonthlyStartSummary? {
+        val fireAt = nextMonthly(now, FIXED_HOUR)
+        val targetMonth = YearMonth.from(fireAt)
+        val zone = now.zone
+        val monthStart = targetMonth.atDay(1).atStartOfDay(zone).toInstant()
+        val nextMonthStart = targetMonth.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant()
+
+        val monthTxs = transactions.filter { !it.date.isBefore(monthStart) && it.date.isBefore(nextMonthStart) }
+        val materializedIds = monthTxs.mapTo(HashSet()) { it.id.lowercase() }
+
+        val planned = ArrayList<Pair<Instant, String>>()
+        for (tx in monthTxs) {
+            if (!tx.isDone && !tx.isTransfer && tx.type == "Uscita") {
+                planned.add(tx.date to tx.name)
+            }
+        }
+        if (rules.isNotEmpty()) {
+            val calc = RecurrenceCalculator(zone)
+            for (rule in rules) {
+                if (rule.type != "Uscita") continue
+                for (occ in calc.occurrences(rule, monthStart, nextMonthStart)) {
+                    if (occ.id.toString().lowercase() !in materializedIds) {
+                        planned.add(occ.date to occ.name)
+                    }
+                }
+            }
+        }
+
+        if (planned.isEmpty()) return null
+        planned.sortWith(compareBy<Pair<Instant, String>>({ it.first }, { it.second.lowercase() }))
+        val first = planned.first()
+        return MonthlyStartSummary(
+            fireAt = fireAt,
+            targetMonth = targetMonth,
+            count = planned.size,
+            firstExpenseName = first.second,
+            firstExpenseDate = first.first.atZone(zone).toLocalDate(),
+        )
     }
 }

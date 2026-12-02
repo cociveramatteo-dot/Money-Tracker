@@ -157,7 +157,16 @@ struct SignUpView: View {
             // Se la conferma email è attiva su Supabase, session sarà ancora nil
             // e l'utente vedrà il messaggio sotto. Altrimenti viene loggato automaticamente.
             if !auth.isLoggedIn {
-                successMessage = "Account creato! Controlla la tua email e clicca il link di conferma per accedere."
+                let base = NSLocalizedString(
+                    "Account creato! Controlla la tua email e clicca il link di conferma per accedere.",
+                    comment: ""
+                )
+                let hint = Bundle.main.localizedString(
+                    forKey: "auth_signup_social_hint",
+                    value: "Non arriva? Forse ti sei registrato con Apple o Google: usa quei pulsanti.",
+                    table: nil
+                )
+                successMessage = "\(base)\n\n\(hint)"
             }
             // Se isLoggedIn è già true, MoneyTrackerApp mostrerà automaticamente l'app.
         } catch {

@@ -1,0 +1,120 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "8A4F2C10-9B7E-4D3A-A1C5-6E8F0B2D4A91",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "B7000001",
+      "localizations" : [
+        {
+          "description" : "Sblocca per sempre tutte le funzioni. Nessun abbonamento.",
+          "displayName" : "Bucktrail completo",
+          "locale" : "it"
+        },
+        {
+          "description" : "Unlock all features forever. One-time purchase, no subscription.",
+          "displayName" : "Bucktrail Full",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "bucktrail.full",
+      "referenceName" : "Bucktrail Full",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.00",
+      "familyShareable" : false,
+      "internalID" : "B7000002",
+      "localizations" : [
+        {
+          "description" : "Prova gratuita di tutte le funzioni per 7 giorni, senza rinnovo.",
+          "displayName" : "Prova di 7 giorni",
+          "locale" : "it"
+        },
+        {
+          "description" : "Try all features free for 7 days. Never auto-renews.",
+          "displayName" : "7-Day Free Trial",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "bucktrail.trial7d",
+      "referenceName" : "7-day Trial",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6700000001",
+    "_developerTeamID" : "0000000000",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 786326400.0,
+    "_locale" : "it_IT",
+    "_storefront" : "ITA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

@@ -876,4 +876,137 @@
     <string name="import_warning_splits_removed">将被移除的分摊支出：%1$d。文件中没有这些内容。</string>
     <string name="import_undo_splits_removed">将被移除的分摊支出：%1$d。</string>
     <string name="import_undo_split_payments_removed">将被移除的分摊收款：%1$d。</string>
+
+    <!-- S-89 Social Auth -->
+    <string name="auth_welcome_subtitle" formatted="false">安全管理你的资金，清晰井然。</string>
+    <string name="auth_continue_google" formatted="false">使用 Google 继续</string>
+    <string name="auth_continue_email" formatted="false">使用邮箱继续</string>
+    <string name="auth_last_used" formatted="false">上次使用</string>
+    <string name="auth_legal_privacy" formatted="false">隐私政策</string>
+    <string name="auth_legal_terms" formatted="false">服务条款</string>
+    <string name="auth_google_unavailable" formatted="false">此手机不支持使用 Google 登录。请使用「使用邮箱继续」。</string>
+    <string name="auth_google_not_configured" formatted="false">Google 登录尚未配置。请使用「使用邮箱继续」。</string>
+    <string name="auth_error_account_banned" formatted="false">此账户已被停用。请联系 ciao@bucktrailapp.com。</string>
+    <string name="auth_error_provider_disabled" formatted="false">此登录方式目前不可用。</string>
+    <string name="auth_error_social_retry" formatted="false">登录失败，请重试。</string>
+    <string name="auth_signin_google_hint" formatted="false">如果你是通过 Google 注册的，请点击「使用 Google 继续」。</string>
+    <string name="auth_signup_google_hint" formatted="false">没收到邮件？你可能曾通过 Google 注册：请点击「使用 Google 继续」。</string>
+    <string name="auth_apple_android_link" formatted="false">在 iPhone 上用 Apple 注册的？</string>
+    <string name="auth_apple_android_title" formatted="false">Android 不支持通过 Apple 登录</string>
+    <string name="auth_apple_android_body" formatted="false">你的 Bucktrail 账户仍可在 Android 上使用邮箱和密码登录。\n\n• 如果你通过 Apple 共享了真实邮箱：请用同一邮箱点击「使用 Google 继续」，或点击「使用邮箱继续」→「忘记密码？」。\n\n• 如果你选择了「隐藏邮件地址」：请在 iPhone 上打开 Bucktrail → 设置 → 账户 →「在 Android 上也使用 Bucktrail」设置密码。然后在此点击「使用邮箱继续」，使用 iPhone 上显示的邮箱（以 @privaterelay.appleid.com 结尾）登录。</string>
+    <string name="auth_apple_android_ok" formatted="false">知道了</string>
+    <string name="auth_signed_in_with">登录方式：%1$s</string>
+    <string name="auth_provider_email" formatted="false">邮箱</string>
+    <string name="auth_apple_private_relay" formatted="false">Apple 隐藏的邮箱</string>
+    <string name="auth_apple_manual_revoke_title" formatted="false">取消与 Apple 的关联</string>
+    <string name="auth_apple_manual_revoke_body" formatted="false">你的 Bucktrail 账户已删除。若要彻底解除与 Apple 的关联，请在 Apple 账户设置中移除 Bucktrail（support.apple.com/102571）。</string>
+    <string name="auth_apple_manual_revoke_open" formatted="false">打开 Apple 说明</string>
+    <!-- S-92 Store / Trial / Paywall -->
+    <string name="store_p1_title">免费试用 Bucktrail 7 天</string>
+    <string name="store_p3_title">免费试用已结束</string>
+    <string name="store_p3_body">您的数据安全无忧，随时可查看和导出。解锁 Bucktrail 完整版以继续添加或编辑记录。</string>
+    <string name="store_value_1">账户、预算、目标与分账尽在一个应用。</string>
+    <string name="store_value_2">一次性买断，绝无订阅。</string>
+    <string name="store_value_3">数据始终归您所有，随时可导出。</string>
+    <string name="store_p1_price_line">免费试用 7 天，之后一次性 %1$s，无订阅。</string>
+    <string name="store_p3_price_line">一次性 %1$s，无订阅。</string>
+    <string name="store_after_trial_disclosure">7 天后您仍可随时查看和导出数据；添加或编辑需要一次性购买。</string>
+    <string name="store_price_unavailable">价格暂不可用，请重试。</string>
+    <string name="store_start_trial_cta">开始 7 天免费试用</string>
+    <string name="store_buy_now_cta">立即购买 · %1$s</string>
+    <string name="store_buy_now_a11y">立即购买，%1$s，一次性买断</string>
+    <string name="store_export_my_data">导出我的数据</string>
+    <string name="store_restore_cta">恢复购买</string>
+    <string name="store_try_demo_cta">体验演示</string>
+    <string name="store_not_now">暂不</string>
+    <string name="store_pending_message">请求已发送。批准后 Bucktrail 将自动解锁。</string>
+    <string name="store_pending_short">已发送请求 · 等待批准</string>
+    <string name="store_banner_readonly">只读模式</string>
+    <string name="store_banner_unlock">解锁</string>
+    <string name="store_banner_not_started">7 天免费试用</string>
+    <string name="store_banner_start">开始</string>
+    <string name="store_banner_buy">购买</string>
+    <string name="store_dismiss_banner">关闭提示</string>
+    <string name="store_trial_last_day">试用最后一天</string>
+    <string name="store_trial_less_than_day">试用：剩余不足 1 天</string>
+    <string name="store_trial_days_remaining">试用：剩余 %1$d 天</string>
+    <string name="store_p5_title">感谢支持！Bucktrail 永久属于您。</string>
+    <string name="store_p5_subtitle">所有功能已永久解锁，无需订阅。</string>
+    <string name="store_p5_subtitle_other_platform_android">您在 iPhone 上的购买也已在此设备生效。</string>
+    <string name="store_p5_cta">继续</string>
+    <string name="store_settings_section">Bucktrail 完整版</string>
+    <string name="store_settings_status_label">状态</string>
+    <string name="store_settings_unlock_cta">解锁 Bucktrail 完整版</string>
+    <string name="store_manage_google_play">在 Google Play 中管理</string>
+    <string name="store_status_loading">检查中…</string>
+    <string name="store_status_demo">演示模式</string>
+    <string name="store_status_purchased">已购买</string>
+    <string name="store_status_other_platform_android">已在 iPhone 购买</string>
+    <string name="store_status_not_started">试用未开始</string>
+    <string name="store_status_expired">试用已结束（只读）</string>
+    <string name="store_restore_success">已恢复购买。</string>
+    <string name="store_restore_not_found_android">未在此 Google 账号中找到购买记录。如在 iPhone 上购买，请使用同一 Bucktrail 账号登录。</string>
+    <string name="store_restore_failed">暂时无法恢复购买，请稍后重试。</string>
+    <string name="store_error_offline">购买需要网络连接，您的数据会安全留在本地。</string>
+    <string name="store_error_unverified">无法验证购买，请重试或点击恢复购买。</string>
+    <string name="store_error_generic">购买未成功，请稍后再试。</string>
+    <string name="store_not_configured">此版本尚未配置 Google Play 应用内购买。</string>
+    <string name="store_delete_account_purchase_note">您的购买记录仍保留在您的 Google 账号中。</string>
+    <!-- S-83 Bank Notifications -->
+    <string name="bank_notif_home_banner_title">有 %1$d 条银行通知待确认</string>
+    <string name="bank_notif_beta_caption">设备本地解析 · 测试版</string>
+    <string name="bank_notif_review_cta">查看</string>
+    <string name="bank_notif_inbox_title">银行通知草稿</string>
+    <string name="bank_notif_guide_short">指南</string>
+    <string name="bank_notif_confirm_all_title">确认全部记录</string>
+    <string name="bank_notif_confirm_all_message">记录 %1$d 笔交易，共 %2$s？</string>
+    <string name="bank_notif_confirm_all_btn">全部确认 (%1$d)</string>
+    <string name="bank_notif_confirm_cta">确认</string>
+    <string name="bank_notif_dismiss_cta">忽略</string>
+    <string name="bank_notif_empty_title">暂无待确认草稿</string>
+    <string name="bank_notif_empty_body">收到银行交易通知后，会在这里生成草稿，一键确认即可入账。</string>
+    <string name="bank_notif_open_guide_cta">配置通知</string>
+    <string name="bank_notif_amount_missing">缺少金额</string>
+    <string name="bank_notif_preauth_warning">预授权：最终扣款金额可能会变动</string>
+    <string name="bank_notif_fx_notice">%1$s：请输入您本币的实际入账金额</string>
+    <string name="bank_notif_sms_notice">来自短信：请核对发送者与金额</string>
+    <string name="bank_notif_possible_dup">可能与另一条通知重复</string>
+    <string name="bank_notif_select_account_hint">点按“编辑”以选择账户。</string>
+    <string name="bank_notif_is_duplicate">同一笔交易</string>
+    <string name="bank_notif_is_separate">分别保留</string>
+    <string name="bank_notif_dup_badge">可能已经记录过</string>
+    <string name="bank_notif_dup_is_this">就是这笔</string>
+    <string name="bank_notif_dup_is_other">是另一笔</string>
+    <string name="bank_notif_teach_section">未识别通知（保留 7 天）</string>
+    <string name="bank_notif_sim_title">本地模拟器 (Debug / Demo)</string>
+    <string name="bank_notif_sim_btn">模拟 UniCredit 通知 (4,50 €)</string>
+    <string name="bank_notif_direction_unknown">收入还是支出？</string>
+    <string name="bank_notif_original_merchant">原始商户名称</string>
+    <string name="bank_notif_remember_account">记住此账户用于后续通知</string>
+    <string name="bank_notif_remember_merchant">记住此商户的名称和分类</string>
+    <string name="bank_notif_edit_title">编辑草稿</string>
+    <string name="bank_notif_guide_title">连接银行通知</string>
+    <string name="bank_notif_guide_intro" formatted="false">Bucktrail 仅在设备本地读取您所选银行应用的通知，绝不上传任何通知文本。</string>
+    <string name="bank_notif_open_shortcuts">打开快捷指令</string>
+    <string name="bank_notif_settings_section">银行通知（测试版）</string>
+    <string name="bank_notif_enable_toggle">从银行通知生成草稿</string>
+    <string name="bank_notif_open_inbox">草稿箱</string>
+    <string name="bank_notif_merchant_memory_row">已记住的商户名称</string>
+    <string name="bank_notif_merchant_memory_empty">当您重命名银行草稿或更改分类后，Bucktrail 会在这里记住。</string>
+    <string name="bank_notif_clear_all">删除全部草稿和规则</string>
+    <string name="bank_notif_disable_title">关闭银行通知？</string>
+    <string name="bank_notif_keep_drafts">保留草稿</string>
+    <string name="bank_notif_delete_drafts">删除草稿</string>
+    <string name="bank_notif_android_disclosure_title">通知使用权</string>
+    <string name="bank_notif_android_disclosure_body">Bucktrail 仅使用通知访问权限为您选中的银行应用生成本地草稿，其余通知会被直接忽略。不会上传任何银行文本。</string>
+    <string name="bank_notif_android_open_access">打开通知使用权</string>
+    <string name="bank_notif_android_choose_apps">选择银行应用</string>
+    <string name="bank_notif_android_dup_warning">同时选择了银行与 Nexi/Wallet：同一笔消费可能出现两次。</string>
+    <string name="bank_notif_android_apk_hint">Android 13+ 通过 APK 安装时：设置 → 应用 → Bucktrail → ⋮ → 允许受限设置。</string>
+    <string name="bank_notif_access_granted">已授权</string>
+    <string name="bank_notif_access_missing">尚未授权</string>
+    <!-- S-93: Notifica 1° del mese -->
+    <string name="notif_month_start_title">%1$s开始了</string>
+    <string name="notif_month_start_body_one">本月有1笔计划支出。第一笔：%1$s（%2$s）</string>
+    <string name="notif_month_start_body_many">本月有%1$d笔计划支出。第一笔：%2$s（%3$s）</string>
 </resources>

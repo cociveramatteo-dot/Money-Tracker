@@ -558,9 +558,9 @@ Colonna **Android** = confronto con `03_CODICE/bucktrail-android` al 2026-11-21 
 | F-082 | Aggiungi/modifica trasferimento | sì (B3, `AddTransferForm`) |
 | F-083 | Statistiche: header, PDF, MonthBar | sì (B7, titolo, pulsante PDF con spinner, MonthBar indipendente, ingranaggio) |
 | F-084 | Statistiche: 3 tile Uscite/Entrate/Netto | sì (B7, tile Uscite/Entrate/Netto hero, `FitText` .65) |
-| F-085 | Statistiche: Andamento barre 6M/12M + medie | sì (B7, barre affiancate in Canvas 6M/12M, legenda, etichette mese/iniziale, «Uscite medie», riepilogo a11y) |
-| F-086 | Statistiche: Per categoria + confronto mese scorso | sì (B7, Per categoria con %, importo, barra in tinta; variazione vs mese scorso) |
-| F-087 | Statistiche: media 12 mesi + anno vs anno | sì (B7, media su soli mesi >0 + Anno vs Anno con ↑/↓ e %) |
+| F-085 | Statistiche: Andamento barre 6M/12M | sì (B7/S-72e, barre affiancate in Canvas 6M/12M, legenda, etichette mese/iniziale, riepilogo a11y; footer medie rimosso in S-72e) |
+| F-086 | Statistiche: Per categoria | sì (B7/S-72e, Per categoria con %, importo, barra in tinta; confronto mese scorso rimosso dalla UI in S-72e, resta solo nel PDF) |
+| F-087 | Statistiche: Abitudini (ex media 12 mesi + anno vs anno) | sì (S-72d/e: media 12 mesi e anno vs anno rimossi dalla UI su iOS+Android; pagina «Abitudini» collegata da Statistiche) |
 | F-088 | Pianifica: segmented Budget/Obiettivi, header | sì (B6) |
 | F-089 | Budget: hero «Budget usato» + tacca 80% + giorni (plurale) | sì (B6) |
 | F-090 | Budget: card per budget + stato (NN%/Soglia 80%/Sforato) | sì (B6) |
@@ -607,7 +607,7 @@ Colonna **Android** = confronto con `03_CODICE/bucktrail-android` al 2026-11-21 
 | F-130 | Isolamento multi-utente + clearLocalData | sì (B9: `lastUserId`, pulizia con altro utente, `clearLocalData` al logout; in più la scelta «usa i dati del cloud» se il dispositivo ha dati creati senza account) |
 | F-131 | Elimina account (RPC) | sì (B9: RPC `delete_own_account` poi pulizia e uscita; se la RPC fallisce non si tocca nulla) |
 | F-132 | Compatibilità dati cross-platform (UUID maiuscoli, UUIDv5, exceptions) | sì (B9: `SyncMapper`: UUID MAIUSCOLI, `template_id`/`transfer_group_id` MAIUSCOLI, `exceptions` stringa con `skip` e `date` in secondi dal 2001, date ISO-8601 UTC .SSS, importi numerici; `SyncMapperTest` su payload iOS) |
-| F-133 | Notifiche locali (budget, fisse, obiettivi, soglia, report) | sì (B8, budget/soglia immediati; fisse 1° 09:00, report 1° 10:00, obiettivo −7 giorni con `AlarmManager.setAndAllowWhileIdle`; ripianificate all'avvio e dopo il riavvio; test `NotificationRulesTest`) |
+| F-133 | Notifiche locali (budget, inizio mese S-93, obiettivi, soglia, report) | sì (B8/S-93: budget/soglia immediati; notifica 1° del mese 09:00 con conteggio reale + prima spesa del mese successivo, report 1° 10:00, obiettivo −7 giorni con `AlarmManager.setAndAllowWhileIdle`; ripianificate all'avvio, al salvataggio e dopo il riavvio; test `NotificationRulesTest` + `MonthlyStartNotificationTest`) |
 | F-134 | Permesso notifiche (Android 13+) + canale | sì (B8, `POST_NOTIFICATIONS` runtime, richiesto al primo avvio e attivando il toggle; canale «Avvisi Bucktrail») |
 | F-135 | Export PDF mensile | sì (B7, `PdfDocument` A4 con le misure iOS, valuta scelta; impaginazione pura testata in `PdfReportTest`) |
 | F-136 | Share sheet / FileProvider | sì (B7, `FileProvider` + `ACTION_SEND` da cache privata, svuotata alla chiusura delle Impostazioni) |
@@ -620,6 +620,9 @@ Colonna **Android** = confronto con `03_CODICE/bucktrail-android` al 2026-11-21 
 | F-143 | Test: porting test dominio iOS + UI test principali | parziale (B9-B10: +57 test JVM su mapper/merge/engine/HTTP/auth/watcher/scorciatoie/widget) |
 | F-144 | Icona app Bucktrail | sì |
 | F-145 | Persistenza locale offline | sì |
+| F-146 | Login social (S-89: benvenuto, badge «Ultimo usato», Google Credential Manager) | sì (S-89g/h: `AuthWelcomeScreen` a 2 pulsanti Google + Email, badge `auth.lastMethod`, Credential Manager con nonce hash/raw, Impostazioni «Accesso con», istruzioni revoca Apple dopo eliminazione. **Differenza voluta D1 b:** niente «Continua con Apple» su Android; presente link e foglio «Ti sei registrato con Apple su iPhone?») |
+| F-147 | Prova 7 giorni + acquisto 4,99 € una tantum (S-92: Play Billing 9.1.0, sola lettura, paywall P1–P5, banner Home D9, Impostazioni) | sì (S-92f/g: `PlayBillingGateway` 9.1.0 con firma RSA + acknowledge retry, `TrustedClock` + prova locale `store_trial`, `FullAccessGate` + seconda cintura su tutti i metodi di scrittura di `AppViewModel`, `QuickAddActivity` redirect al paywall, `StorePaywallModal` P1–P5, `StoreHomeBanner`, `StoreSettingsSection` + «Gestisci su Google Play»; widget saldo sempre visibile) |
+| F-148 | Lettura notifiche bancarie sul dispositivo + memoria esercenti (S-83 + S-83n) | sì (S-83a/f/g/n: motore puro condiviso 145 vettori + 2 profili UniCredit, `BankNotificationListener` senza `QUERY_ALL_PACKAGES`, `BankInboxStore` in `noBackupFilesDir`, divulgazione prominente + selettore app con avviso doppioni Nexi/Wallet + guida APK/batteria, `BankInboxModal`, editor bozza con auto-learn S-83n, banner Home, sezione Impostazioni + gestione «Nomi esercenti memorizzati») |
 
 ---
 

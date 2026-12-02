@@ -876,4 +876,137 @@
     <string name="import_warning_splits_removed">削除される割り勘の支出：%1$d。ファイルに含まれていません。</string>
     <string name="import_undo_splits_removed">削除される割り勘の支出：%1$d。</string>
     <string name="import_undo_split_payments_removed">削除される割り勘の受取：%1$d。</string>
+
+    <!-- S-89 Social Auth -->
+    <string name="auth_welcome_subtitle" formatted="false">大切なお金を、安全にわかりやすく管理。</string>
+    <string name="auth_continue_google" formatted="false">Googleで続ける</string>
+    <string name="auth_continue_email" formatted="false">メールで続ける</string>
+    <string name="auth_last_used" formatted="false">前回使用</string>
+    <string name="auth_legal_privacy" formatted="false">プライバシー</string>
+    <string name="auth_legal_terms" formatted="false">利用規約</string>
+    <string name="auth_google_unavailable" formatted="false">この端末ではGoogleログインを利用できません。「メールで続ける」をご利用ください。</string>
+    <string name="auth_google_not_configured" formatted="false">Googleログインはまだ設定されていません。「メールで続ける」をご利用ください。</string>
+    <string name="auth_error_account_banned" formatted="false">このアカウントは無効化されています。ciao@bucktrailapp.com までご連絡ください。</string>
+    <string name="auth_error_provider_disabled" formatted="false">このログイン方法は現在利用できません。</string>
+    <string name="auth_error_social_retry" formatted="false">ログインできませんでした。もう一度お試しください。</string>
+    <string name="auth_signin_google_hint" formatted="false">Googleで登録した場合は「Googleで続ける」をご利用ください。</string>
+    <string name="auth_signup_google_hint" formatted="false">メールが届きませんか？Googleで登録した可能性があります。「Googleで続ける」をお試しください。</string>
+    <string name="auth_apple_android_link" formatted="false">iPhoneでAppleを使って登録しましたか？</string>
+    <string name="auth_apple_android_title" formatted="false">AndroidではAppleでのサインインは利用できません</string>
+    <string name="auth_apple_android_body" formatted="false">BucktrailアカウントはAndroidでもメールとパスワードで利用できます。\n\n• Appleで実際のメールアドレスを共有した場合：同じメールで「Googleで続ける」、または「メールで続ける」→「パスワードを忘れた場合」をタップしてください。\n\n• 「メールを非公開」を選んだ場合：iPhoneでBucktrail → 設定 → アカウント →「AndroidでもBucktrailを使う」からパスワードを設定し、ここで「メールで続ける」をタップしてiPhoneに表示されたアドレス（@privaterelay.appleid.com）でログインしてください。</string>
+    <string name="auth_apple_android_ok" formatted="false">了解しました</string>
+    <string name="auth_signed_in_with">ログイン方法: %1$s</string>
+    <string name="auth_provider_email" formatted="false">メール</string>
+    <string name="auth_apple_private_relay" formatted="false">Appleの非公開メール</string>
+    <string name="auth_apple_manual_revoke_title" formatted="false">Appleとの連携を解除</string>
+    <string name="auth_apple_manual_revoke_body" formatted="false">Bucktrailアカウントを削除しました。Appleとの連携解除を完了するには、Apple Accountの設定からBucktrailを削除してください（support.apple.com/102571）。</string>
+    <string name="auth_apple_manual_revoke_open" formatted="false">Appleの手順を開く</string>
+    <!-- S-92 Store / Trial / Paywall -->
+    <string name="store_p1_title">Bucktrailを7日間無料で試す</string>
+    <string name="store_p3_title">無料トライアルが終了しました</string>
+    <string name="store_p3_body">データは安全に保護されており、いつでも閲覧・エクスポートできます。追加や編集にはフル版の購入が必要です。</string>
+    <string name="store_value_1">口座・予算・目標・割り勘を1つのアプリで管理。</string>
+    <string name="store_value_2">買い切り一度きり、サブスクリプションなし。</string>
+    <string name="store_value_3">データは常にあなたのもの、いつでもエクスポート可能。</string>
+    <string name="store_p1_price_line">7日間無料。その後は買い切り %1$s のみ、定期課金なし。</string>
+    <string name="store_p3_price_line">買い切り %1$s、サブスクリプションなし。</string>
+    <string name="store_after_trial_disclosure">7日後もデータの閲覧とエクスポートは常に可能です。追加・編集には購入が必要です。</string>
+    <string name="store_price_unavailable">価格を取得できません。再試行してください。</string>
+    <string name="store_start_trial_cta">7日間無料で始める</string>
+    <string name="store_buy_now_cta">今すぐ購入 · %1$s</string>
+    <string name="store_buy_now_a11y">今すぐ購入、%1$s、買い切り</string>
+    <string name="store_export_my_data">データをエクスポート</string>
+    <string name="store_restore_cta">購入を復元</string>
+    <string name="store_try_demo_cta">デモを見る</string>
+    <string name="store_not_now">今はしない</string>
+    <string name="store_pending_message">リクエストを送信しました。承認されると自動的にロックが解除されます。</string>
+    <string name="store_pending_short">承認待ちの購入リクエスト</string>
+    <string name="store_banner_readonly">閲覧のみ</string>
+    <string name="store_banner_unlock">解除</string>
+    <string name="store_banner_not_started">7日間無料トライアル</string>
+    <string name="store_banner_start">開始</string>
+    <string name="store_banner_buy">購入</string>
+    <string name="store_dismiss_banner">閉じる</string>
+    <string name="store_trial_last_day">トライアル最終日</string>
+    <string name="store_trial_less_than_day">トライアル：残り1日未満</string>
+    <string name="store_trial_days_remaining">トライアル：残り%1$d日</string>
+    <string name="store_p5_title">ありがとうございます！Bucktrailは永久にあなたのものです。</string>
+    <string name="store_p5_subtitle">サブスクリプションなしですべての機能が利用できます。</string>
+    <string name="store_p5_subtitle_other_platform_android">iPhoneでの購入がこの端末でも有効です。</string>
+    <string name="store_p5_cta">続ける</string>
+    <string name="store_settings_section">Bucktrail フル版</string>
+    <string name="store_settings_status_label">状態</string>
+    <string name="store_settings_unlock_cta">Bucktrail フル版を解除</string>
+    <string name="store_manage_google_play">Google Playで管理</string>
+    <string name="store_status_loading">確認中…</string>
+    <string name="store_status_demo">デモモード</string>
+    <string name="store_status_purchased">購入済み</string>
+    <string name="store_status_other_platform_android">iPhoneで購入済み</string>
+    <string name="store_status_not_started">トライアル未開始</string>
+    <string name="store_status_expired">トライアル終了（閲覧のみ）</string>
+    <string name="store_restore_success">購入を復元しました。</string>
+    <string name="store_restore_not_found_android">このGoogleアカウントで購入が見つかりません。iPhoneで購入した場合は同じBucktrailアカウントでログインしてください。</string>
+    <string name="store_restore_failed">現在購入を復元できません。後でお試しください。</string>
+    <string name="store_error_offline">購入にはインターネット接続が必要です。データは端末に残ります。</string>
+    <string name="store_error_unverified">購入を確認できませんでした。再試行または復元をお試しください。</string>
+    <string name="store_error_generic">購入に失敗しました。しばらくして再試行してください。</string>
+    <string name="store_not_configured">このビルドではGoogle Play購入がまだ設定されていません。</string>
+    <string name="store_delete_account_purchase_note">購入履歴はGoogleアカウントに保持されます。</string>
+    <!-- S-83 Bank Notifications -->
+    <string name="bank_notif_home_banner_title">確認待ちの銀行通知が %1$d 件あります</string>
+    <string name="bank_notif_beta_caption">端末内通知読み取り · ベータ</string>
+    <string name="bank_notif_review_cta">確認</string>
+    <string name="bank_notif_inbox_title">銀行通知の下書き</string>
+    <string name="bank_notif_guide_short">ガイド</string>
+    <string name="bank_notif_confirm_all_title">すべて確定</string>
+    <string name="bank_notif_confirm_all_message">%1$d 件（合計 %2$s）を登録しますか？</string>
+    <string name="bank_notif_confirm_all_btn">すべて確定 (%1$d)</string>
+    <string name="bank_notif_confirm_cta">確定</string>
+    <string name="bank_notif_dismiss_cta">破棄</string>
+    <string name="bank_notif_empty_title">確認待ちの下書きはありません</string>
+    <string name="bank_notif_empty_body">銀行アプリから通知が届くと、ワンタップで確定できる下書きとしてここに表示されます。</string>
+    <string name="bank_notif_open_guide_cta">通知を設定</string>
+    <string name="bank_notif_amount_missing">金額なし</string>
+    <string name="bank_notif_preauth_warning">仮承認：最終金額が変わる可能性があります</string>
+    <string name="bank_notif_fx_notice">%1$s：実際の請求金額を入力してください</string>
+    <string name="bank_notif_sms_notice">SMS受信：送信元と金額を確認してください</string>
+    <string name="bank_notif_possible_dup">別の通知と重複している可能性があります</string>
+    <string name="bank_notif_select_account_hint">編集をタップして口座を選択してください。</string>
+    <string name="bank_notif_is_duplicate">同じ取引</string>
+    <string name="bank_notif_is_separate">別の取引</string>
+    <string name="bank_notif_dup_badge">すでに記録済みかもしれません</string>
+    <string name="bank_notif_dup_is_this">これです</string>
+    <string name="bank_notif_dup_is_other">別のものです</string>
+    <string name="bank_notif_teach_section">未認識の通知（7日間）</string>
+    <string name="bank_notif_sim_title">ローカルシミュレーター (Debug / Demo)</string>
+    <string name="bank_notif_sim_btn">UniCredit通知をシミュレート (4,50 €)</string>
+    <string name="bank_notif_direction_unknown">収入か支出か選択</string>
+    <string name="bank_notif_original_merchant">元の加盟店名</string>
+    <string name="bank_notif_remember_account">次回もこの口座を使う</string>
+    <string name="bank_notif_remember_merchant">この加盟店の名前とカテゴリを記憶</string>
+    <string name="bank_notif_edit_title">下書きを編集</string>
+    <string name="bank_notif_guide_title">通知を連携</string>
+    <string name="bank_notif_guide_intro" formatted="false">Bucktrailは選択した銀行アプリの通知のみを端末内で読み取ります。外部送信は一切ありません。</string>
+    <string name="bank_notif_open_shortcuts">ショートカットを開く</string>
+    <string name="bank_notif_settings_section">銀行通知（ベータ）</string>
+    <string name="bank_notif_enable_toggle">銀行通知から下書きを作成</string>
+    <string name="bank_notif_open_inbox">下書きボックス</string>
+    <string name="bank_notif_merchant_memory_row">記憶した加盟店名</string>
+    <string name="bank_notif_merchant_memory_empty">下書きの名前やカテゴリを変更すると、ここに記憶されます。</string>
+    <string name="bank_notif_clear_all">すべての下書きとルールを削除</string>
+    <string name="bank_notif_disable_title">銀行通知をオフにしますか？</string>
+    <string name="bank_notif_keep_drafts">下書きを残す</string>
+    <string name="bank_notif_delete_drafts">下書きを削除</string>
+    <string name="bank_notif_android_disclosure_title">通知へのアクセス</string>
+    <string name="bank_notif_android_disclosure_body">Bucktrailは選択した銀行アプリの通知からローカル下書きを作成するためだけに通知アクセスを使用します。他の通知は読み取らず無視されます。</string>
+    <string name="bank_notif_android_open_access">通知アクセスを開く</string>
+    <string name="bank_notif_android_choose_apps">銀行アプリを選択</string>
+    <string name="bank_notif_android_dup_warning">銀行とNexi/Walletを両方選択中：同じ支出が重複する場合があります。</string>
+    <string name="bank_notif_android_apk_hint">Android 13以降でAPKから入れた場合：設定 → アプリ → Bucktrail → ⋮ → 制限付き設定を許可。</string>
+    <string name="bank_notif_access_granted">アクセス許可済み</string>
+    <string name="bank_notif_access_missing">未許可</string>
+    <!-- S-93: Notifica 1° del mese -->
+    <string name="notif_month_start_title">%1$sが始まりました</string>
+    <string name="notif_month_start_body_one">今月の予定支出は1件です。最初は%1$s（%2$s）</string>
+    <string name="notif_month_start_body_many">今月の予定支出は%1$d件です。最初は%2$s（%3$s）</string>
 </resources>

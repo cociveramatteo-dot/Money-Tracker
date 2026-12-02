@@ -60,7 +60,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import java.time.LocalDate
 import java.time.ZoneId
 import androidx.compose.ui.text.style.TextOverflow
@@ -266,8 +269,14 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
     val below = !hidden && AccountEditing.isBelowThreshold(current, threshold)
     var menu by remember { mutableStateOf(false) }
     val smoke = archivedRow
+    val labelRestore = stringResource(R.string.ripristina)
+    val labelDeleteForever = stringResource(R.string.elimina_definitivamente)
+    val labelEdit = stringResource(R.string.modifica)
+    val labelArchive = stringResource(R.string.archivia)
+    val labelDelete = stringResource(R.string.elimina)
+    // S-91u: swipe uniforme a Movimenti (sinistra = Elimina con conferma; nessuno swipe destra; tap = Modifica; menu lungo = azioni).
     SwipeableRow(
-        deleteAction = if (archivedRow) null else SwipeAction(stringResource(R.string.elimina), SfIcons.forName("trash"), c.danger, c.onAccent),
+        deleteAction = if (archivedRow) null else SwipeAction(labelDelete, SfIcons.forName("trash"), c.danger, c.onAccent),
         onDelete = { ctx.requestDelete(account); false },
         toggleAction = null, onToggle = {},
         modifier = Modifier.testTag("accountRow_${account.name}"),
@@ -275,6 +284,20 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
         Box {
             Row(
                 Modifier.fillMaxWidth().combinedClickable(onClick = { ctx.actions.onEdit(account) }, onLongClick = { menu = true })
+                    .semantics {
+                        customActions = if (archivedRow) {
+                            listOf(
+                                CustomAccessibilityAction(labelRestore) { ctx.actions.onArchive(account, false); true },
+                                CustomAccessibilityAction(labelDeleteForever) { ctx.requestDelete(account); true },
+                            )
+                        } else {
+                            listOf(
+                                CustomAccessibilityAction(labelEdit) { ctx.actions.onEdit(account); true },
+                                CustomAccessibilityAction(labelArchive) { ctx.actions.onArchive(account, true); true },
+                                CustomAccessibilityAction(labelDelete) { ctx.requestDelete(account); true },
+                            )
+                        }
+                    }
                     .padding(horizontal = 14.dp, vertical = Dim.rowVPad.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -311,11 +334,3 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
     }
 }
 
-/** Pagina senza ancora contenuti (Statistiche e Pianifica arrivano nei blocchi B7 e B6). */
-@Composable
-fun PlaceholderScreen(title: String, icon: String, emptyTitle: String, emptySubtitle: String?) {
-    Column(Modifier.fillMaxWidth()) {
-        PageHeader(title)
-        EmptyState(SfIcons.forName(icon), emptyTitle, emptySubtitle)
-    }
-}

@@ -17,7 +17,7 @@ import OSLog
 //
 // ⚠️ Passo manuale richiesto in Xcode (non automatizzabile da qui): aprire il progetto →
 // target "MoneyTracker" → Signing & Capabilities → "+ Capability" → "App Groups" →
-// aggiungere `group.com.matteo.moneytracker.shared` (deve combaciare esattamente con
+// aggiungere `group.com.bucktrail.app` (deve combaciare esattamente con
 // `SharedStore.appGroupId` sotto). Xcode registra il gruppo sul portale sviluppatore
 // automaticamente se si è loggati con un Apple ID/Team. Finché questo passo non viene
 // fatto, `containerURL` resta nil e l'app ripiega sul comportamento precedente (store
@@ -25,7 +25,7 @@ import OSLog
 // finché la capability non viene attivata.
 enum SharedStore {
 
-    static let appGroupId = "group.com.matteo.moneytracker.shared"
+    static let appGroupId = "group.com.bucktrail.app"
 
     static var containerURL: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId)

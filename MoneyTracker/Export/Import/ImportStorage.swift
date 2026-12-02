@@ -28,6 +28,8 @@ nonisolated enum ImportStorageConstants {
 nonisolated enum ImportApplyError: Error, Equatable, Sendable {
     /// Caso 22: import non disponibile in modalità demo.
     case demoModeNotAllowed
+    /// Prova scaduta (sola lettura): niente scritture, nemmeno da import.
+    case readOnlyAccess
     /// Store effimero in-memory di emergenza.
     case volatileStoreNotAllowed
     /// Caso 21: Protezione avanzata bloccata (serve sblocco / chiave).

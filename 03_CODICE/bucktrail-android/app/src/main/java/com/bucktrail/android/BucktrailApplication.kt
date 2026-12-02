@@ -59,6 +59,33 @@ class BucktrailApplication : Application() {
     val syncConfigured: Boolean get() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
     private val supabaseApi by lazy { HttpSupabaseApi(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY) }
     val auth by lazy { AuthManager(supabaseApi, KeystoreSessionStore(applicationContext)).also { it.bootstrap() } }
+    val lastLoginMethodStore by lazy { com.bucktrail.android.auth.SharedPrefsLastLoginMethodStore(applicationContext) }
+    val googleSignInGateway by lazy { com.bucktrail.android.auth.CredentialManagerGoogleSignInGateway(applicationContext) }
+    val socialAuth by lazy { com.bucktrail.android.auth.SocialSignInCoordinator(auth, googleSignInGateway, lastLoginMethodStore) }
+    val entitlements by lazy {
+        com.bucktrail.android.store.EntitlementRepository(
+            gateway = com.bucktrail.android.store.PlayBillingGateway(applicationContext),
+            persistence = com.bucktrail.android.store.AndroidStorePersistence(applicationContext),
+            clockProvider = com.bucktrail.android.store.LiveAndroidClockProvider(applicationContext),
+            serverTimeFetcher = com.bucktrail.android.store.HttpServerTimeFetcher(),
+            scope = appScope
+        ).also { repo ->
+            repo.onLocalEntitlementChanged = {
+                val s = auth.session.value
+                if (syncConfigured && s != null && !repository.isDemo) {
+                    appScope.launch { serverEntitlements.syncWithRepository(repo, s.userId, s.accessToken) }
+                }
+            }
+        }
+    }
+    val serverEntitlements by lazy { com.bucktrail.android.store.ServerEntitlementsClient() }
+    val fullAccessGate by lazy { com.bucktrail.android.store.FullAccessGate(entitlements) }
+    val bankInboxStore by lazy {
+        com.bucktrail.android.banknotif.BankInboxStore(
+            file = com.bucktrail.android.banknotif.BankInboxStore.defaultFile(applicationContext),
+            profilesProvider = { com.bucktrail.android.banknotif.BankInboxStore.loadBundledProfiles(applicationContext) }
+        )
+    }
     private val syncState by lazy { SharedPrefsSyncState(applicationContext) }
     private val localStore by lazy { RoomLocalStore { database.dao() } }
     private val e2e by lazy {
@@ -120,10 +147,19 @@ class BucktrailApplication : Application() {
             private var started = 0
             private var firstStart = true
             override fun onActivityStarted(activity: android.app.Activity) {
-                if (started++ == 0) { if (firstStart) firstStart = false else appScope.launch { syncService.syncOnForeground() } }
+                if (started++ == 0) {
+                    entitlements.startIfNeeded(isDemo = repository.isDemo, userId = auth.session.value?.userId)
+                    if (firstStart) firstStart = false else appScope.launch {
+                        syncService.syncOnForeground()
+                        entitlements.refresh(isDemo = repository.isDemo, userId = auth.session.value?.userId)
+                    }
+                }
             }
             override fun onActivityStopped(activity: android.app.Activity) {
-                if (--started == 0 && !activity.isChangingConfigurations) appScope.launch { syncService.pushOnBackground() }
+                if (--started == 0 && !activity.isChangingConfigurations) {
+                    entitlements.persistClockOnBackground()
+                    appScope.launch { syncService.pushOnBackground() }
+                }
                 else if (started < 0) started = 0
             }
             override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) = Unit

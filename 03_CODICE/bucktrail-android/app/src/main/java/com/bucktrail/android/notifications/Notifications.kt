@@ -19,6 +19,7 @@ import com.bucktrail.android.MainActivity
 import com.bucktrail.android.R
 import com.bucktrail.android.data.LedgerState
 import com.bucktrail.android.data.toData
+import com.bucktrail.android.data.toSnapshot
 import com.bucktrail.android.domain.NotificationRules
 import com.bucktrail.android.ui.categoryLabel
 import kotlinx.coroutines.CoroutineScope
@@ -27,8 +28,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 
 /** Testo localizzato di ogni avviso (§5.5); costruito alla consegna, quindi segue la lingua del momento. */
 object NotificationTexts {
@@ -47,6 +53,44 @@ object NotificationTexts {
         Kind.Balance -> Content(context.getString(R.string.notif_balance_title), context.getString(R.string.notif_balance_body, name))
         Kind.Report -> Content(context.getString(R.string.notif_report_title), context.getString(R.string.notif_report_body))
     }
+
+    /** Formatta il nome del mese con iniziale maiuscola nella lingua corrente (es. «Dicembre»). */
+    fun formatMonthName(month: YearMonth, locale: Locale = Locale.getDefault()): String {
+        val raw = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+        return raw.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+    }
+
+    /** Formatta giorno e mese nella lingua corrente (es. «5 dicembre», «December 5», «5. Dezember»). */
+    fun formatDayMonth(date: LocalDate, locale: Locale = Locale.getDefault()): String {
+        val pattern = when (locale.language) {
+            "ja", "zh" -> "M月d日"
+            "en" -> "MMMM d"
+            "de" -> "d. MMMM"
+            "es" -> "d 'de' MMMM"
+            else -> "d MMMM"
+        }
+        return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+    }
+
+    /** Costruisce il messaggio del 1° del mese (S-93): titolo «<Mese> è iniziato», corpo singolare/plurale. */
+    fun buildMonthlyStart(
+        context: Context,
+        targetMonth: YearMonth,
+        count: Int,
+        firstName: String,
+        firstDate: LocalDate,
+        locale: Locale = Locale.getDefault(),
+    ): Content {
+        val monthName = formatMonthName(targetMonth, locale)
+        val dayStr = formatDayMonth(firstDate, locale)
+        val title = context.getString(R.string.notif_month_start_title, monthName)
+        val body = if (count == 1) {
+            context.getString(R.string.notif_month_start_body_one, firstName, dayStr)
+        } else {
+            context.getString(R.string.notif_month_start_body_many, count, firstName, dayStr)
+        }
+        return Content(title, body)
+    }
 }
 
 object Notifier {
@@ -54,7 +98,6 @@ object Notifier {
 
     /** Canale «Avvisi» (importanza predefinita). */
     fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < 26) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notif_channel_name), NotificationManager.IMPORTANCE_DEFAULT))
     }
@@ -90,11 +133,19 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
     private val alarms get() = app.getSystemService(AlarmManager::class.java)
     private val pending = HashMap<String, Job>()
 
-    private fun pendingIntent(id: String, kind: String, name: String = "", number: Int = 0): PendingIntent =
+    private fun pendingIntent(
+        id: String,
+        kind: String,
+        name: String = "",
+        number: Int = 0,
+        targetMonth: String = "",
+        firstDateIso: String = "",
+    ): PendingIntent =
         PendingIntent.getBroadcast(
             app, 0,
             Intent(app, ReminderReceiver::class.java).setData(Uri.parse("bucktrail://alarm/$id")).putExtra(ReminderReceiver.EXTRA_ID, id)
-                .putExtra(ReminderReceiver.EXTRA_KIND, kind).putExtra(ReminderReceiver.EXTRA_NAME, name).putExtra(ReminderReceiver.EXTRA_NUMBER, number),
+                .putExtra(ReminderReceiver.EXTRA_KIND, kind).putExtra(ReminderReceiver.EXTRA_NAME, name).putExtra(ReminderReceiver.EXTRA_NUMBER, number)
+                .putExtra(ReminderReceiver.EXTRA_TARGET_MONTH, targetMonth).putExtra(ReminderReceiver.EXTRA_FIRST_DATE, firstDateIso),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
@@ -106,8 +157,16 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
         alarms.cancel(pi); pi.cancel()
     }
 
-    private fun setAlarm(id: String, at: Instant, kind: String, name: String = "", number: Int = 0) {
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pendingIntent(id, kind, name, number))
+    private fun setAlarm(
+        id: String,
+        at: Instant,
+        kind: String,
+        name: String = "",
+        number: Int = 0,
+        targetMonth: String = "",
+        firstDateIso: String = "",
+    ) {
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pendingIntent(id, kind, name, number, targetMonth, firstDateIso))
     }
 
     /** Tutti gli avvisi pendenti (ordine di iOS `cancelAll`): immediati, fisse, report e obiettivi con scadenza. */
@@ -149,13 +208,32 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
         if (below) postLater(id, NotificationRules.BALANCE_DELAY_MS) { NotificationTexts.build(app, NotificationTexts.Kind.Balance, accountName) }
     }
 
-    fun scheduleFixed(pendingCount: Int, now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()) {
+    /** Programma la notifica del 1° del mese successivo con i dati reali di quel mese (S-93). */
+    fun scheduleMonthlyStart(ledger: LedgerState, now: ZonedDateTime = ZonedDateTime.now()) {
+        cancelAlarm(NotificationRules.ID_FIXED)
+        val summary = NotificationRules.monthlyStartSummary(
+            transactions = ledger.transactionData,
+            rules = ledger.rules.map { it.toSnapshot() },
+            now = now,
+        ) ?: return
+        setAlarm(
+            id = NotificationRules.ID_FIXED,
+            at = summary.fireAt.toInstant(),
+            kind = "fixed",
+            name = summary.firstExpenseName,
+            number = summary.count,
+            targetMonth = summary.targetMonth.toString(),
+            firstDateIso = summary.firstExpenseDate.toString(),
+        )
+    }
+
+    fun scheduleFixed(pendingCount: Int, now: ZonedDateTime = ZonedDateTime.now()) {
         cancelAlarm(NotificationRules.ID_FIXED)
         if (pendingCount <= 0) return
         setAlarm(NotificationRules.ID_FIXED, NotificationRules.nextMonthly(now, NotificationRules.FIXED_HOUR).toInstant(), "fixed", number = pendingCount)
     }
 
-    fun scheduleMonthlyReport(enabled: Boolean, now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()) {
+    fun scheduleMonthlyReport(enabled: Boolean, now: ZonedDateTime = ZonedDateTime.now()) {
         cancelAlarm(NotificationRules.ID_MONTHLY_REPORT)
         if (!enabled) return
         setAlarm(NotificationRules.ID_MONTHLY_REPORT, NotificationRules.nextMonthly(now, NotificationRules.REPORT_HOUR).toInstant(), "report")
@@ -172,13 +250,13 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
 
     /** Riallinea le sveglie programmate ai dati attuali (avvio app, riavvio telefono). */
     fun rescheduleAll(ledger: LedgerState, monthlyReport: Boolean, zone: ZoneId = ZoneId.systemDefault()) {
-        scheduleFixed(NotificationRules.fixedPending(ledger.transactionData, YearMonth.now(zone), zone))
+        scheduleMonthlyStart(ledger, ZonedDateTime.now(zone))
         scheduleMonthlyReport(monthlyReport)
         ledger.goals.forEach { g -> if (g.deadline != null) scheduleGoal(g.id, g.name, g.deadline) else cancelGoal(g.id) }
     }
 }
 
-/** Consegna dell'avviso all'ora programmata; per i ricorrenti ripianifica il prossimo 1° del mese. */
+/** Consegna dell'avviso all'ora programmata; per i ricorrenti ripianifica il prossimo 1° del mese con i dati del mese successivo. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(EXTRA_ID) ?: return
@@ -186,20 +264,49 @@ class ReminderReceiver : BroadcastReceiver() {
         val number = intent.getIntExtra(EXTRA_NUMBER, 0)
         val app = context.applicationContext as BucktrailApplication
         when (intent.getStringExtra(EXTRA_KIND)) {
-            "fixed" -> { Notifier.post(context, id, NotificationTexts.build(context, NotificationTexts.Kind.Fixed, number = number)); app.notifications.scheduleFixed(number) }
+            "fixed" -> {
+                val targetMonthRaw = intent.getStringExtra(EXTRA_TARGET_MONTH).orEmpty()
+                val firstDateRaw = intent.getStringExtra(EXTRA_FIRST_DATE).orEmpty()
+                val parsedMonth = runCatching { YearMonth.parse(targetMonthRaw) }.getOrNull()
+                val parsedDate = runCatching { LocalDate.parse(firstDateRaw) }.getOrNull()
+                if (parsedMonth != null && parsedDate != null && number > 0 && name.isNotBlank()) {
+                    Notifier.post(context, id, NotificationTexts.buildMonthlyStart(context, parsedMonth, number, name, parsedDate))
+                } else if (number > 0) {
+                    Notifier.post(context, id, NotificationTexts.build(context, NotificationTexts.Kind.Fixed, number = number))
+                }
+                // Ricalcola dal DB la notifica per il mese successivo invece di riciclare il conteggio vecchio (S-93).
+                val pendingResult = goAsync()
+                app.appScope.launch {
+                    try {
+                        val prefs = app.prefs.state.first()
+                        if (prefs.notificationsEnabled && !app.repository.isDemo) {
+                            app.notifications.scheduleMonthlyStart(app.repository.snapshot())
+                        }
+                    } finally {
+                        pendingResult.finish()
+                    }
+                }
+            }
             "report" -> { Notifier.post(context, id, NotificationTexts.build(context, NotificationTexts.Kind.Report)); app.notifications.scheduleMonthlyReport(true) }
             "goal" -> Notifier.post(context, id, NotificationTexts.build(context, NotificationTexts.Kind.Goal, name))
         }
     }
 
     companion object {
-        const val EXTRA_ID = "id"; const val EXTRA_KIND = "kind"; const val EXTRA_NAME = "name"; const val EXTRA_NUMBER = "number"
+        const val EXTRA_ID = "id"
+        const val EXTRA_KIND = "kind"
+        const val EXTRA_NAME = "name"
+        const val EXTRA_NUMBER = "number"
+        const val EXTRA_TARGET_MONTH = "target_month"
+        const val EXTRA_FIRST_DATE = "first_date"
     }
 }
 
 /** Dopo il riavvio le sveglie sono perse: le ricrea dai dati e dalle preferenze. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Receiver esportato (necessario per BOOT_COMPLETED): ignora intent espliciti con altre azioni.
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val app = context.applicationContext as BucktrailApplication
         val result = goAsync()
         app.appScope.launch {
