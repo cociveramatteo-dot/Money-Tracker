@@ -163,7 +163,10 @@ struct StatisticsView: View {
                     .frame(minHeight: 44)
                     .padding(.horizontal, DS.Layout.margin)
 
-                HStack(spacing: 8) {
+                let summaryLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: DS.Space.s))
+                    : AnyLayout(HStackLayout(spacing: DS.Space.s))
+                summaryLayout {
                     summaryTile("Uscite", amount: monthSpent, color: DS.ink)
                     summaryTile("Entrate", amount: monthIncome, color: DS.accent)
                     summaryTile("Netto", amount: monthIncome - monthSpent, color: DS.heroAccent, hero: true)
@@ -171,9 +174,13 @@ struct StatisticsView: View {
                 .padding(.horizontal, 16)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("Andamento").font(DS.Typo.rowName)
-                        Spacer()
+                    let headerLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s))
+                        : AnyLayout(HStackLayout(spacing: DS.Space.s))
+                    headerLayout {
+                        Text("Andamento")
+                            .font(DS.Typo.rowName)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 3) {
                             ForEach([6, 12], id: \.self) { n in
                                 Button { trendMonths = n } label: {
@@ -181,6 +188,7 @@ struct StatisticsView: View {
                                         NSLocalizedString("statistics_range_months", comment: "Compact trend range"), n
                                     ))
                                         .font(DS.Typo.caption)
+                                        .fixedSize(horizontal: true, vertical: false)
                                         .foregroundStyle(trendMonths == n ? DS.ink : DS.smoke)
                                         .padding(.horizontal, DS.Space.xs)
                                         .frame(minWidth: 44, minHeight: 44)
@@ -219,6 +227,7 @@ struct StatisticsView: View {
                                         Text(trendMonths == 12 ? String(label.prefix(1)) : label).font(DS.Typo.tabLabel)
                                             .fontWeight(label == trend.last?.label ? .bold : .regular)
                                             .foregroundStyle(DS.smoke)
+                                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                     }
                                 }
                             }
