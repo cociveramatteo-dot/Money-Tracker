@@ -1072,6 +1072,7 @@
     <string name="overdue_delay_next_day">Le lendemain</string>
     <string name="overdue_delay_three_days">Après 3 jours</string>
     <string name="overdue_delay_one_week">Après 1 semaine</string>
+    <string name="overdue_delay_end_of_month">En fin de mois</string>
     <string name="overdue_delay_next_month">Le mois suivant</string>
     <string name="overdue_delay_title">Frais fixes à confirmer</string>
     <string name="overdue_delay_subtitle">Quand une opération planifiée non confirmée apparaît dans « À confirmer ».</string>

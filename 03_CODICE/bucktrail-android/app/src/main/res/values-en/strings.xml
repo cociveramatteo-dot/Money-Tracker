@@ -1061,6 +1061,7 @@
     <string name="overdue_delay_next_day">Next day</string>
     <string name="overdue_delay_three_days">After 3 days</string>
     <string name="overdue_delay_one_week">After 1 week</string>
+    <string name="overdue_delay_end_of_month">At month end</string>
     <string name="overdue_delay_next_month">Next month</string>
     <string name="overdue_delay_title">Unconfirmed fixed expenses</string>
     <string name="overdue_delay_subtitle">When an unconfirmed planned movement appears in \"To confirm\".</string>

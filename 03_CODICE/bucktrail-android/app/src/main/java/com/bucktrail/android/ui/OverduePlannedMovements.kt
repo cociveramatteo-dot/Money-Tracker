@@ -56,12 +56,14 @@ enum class OverdueConfirmDelay(val raw: String, val labelRes: Int) {
     NEXT_DAY("next_day", R.string.overdue_delay_next_day),
     THREE_DAYS("three_days", R.string.overdue_delay_three_days),
     ONE_WEEK("one_week", R.string.overdue_delay_one_week),
+    END_OF_MONTH("end_of_month", R.string.overdue_delay_end_of_month),
     NEXT_MONTH("next_month", R.string.overdue_delay_next_month);
 
     fun isOverdue(txDate: LocalDate, today: LocalDate): Boolean = when (this) {
         NEXT_DAY -> !today.isBefore(txDate.plusDays(1))
         THREE_DAYS -> !today.isBefore(txDate.plusDays(3))
         ONE_WEEK -> !today.isBefore(txDate.plusDays(7))
+        END_OF_MONTH -> !today.isBefore(maxOf(YearMonth.from(txDate).atEndOfMonth(), txDate.plusDays(1)))
         NEXT_MONTH -> YearMonth.from(txDate).isBefore(YearMonth.from(today))
     }
 

@@ -679,6 +679,7 @@
 "overdue_delay_next_day" = "Il giorno dopo";
 "overdue_delay_three_days" = "Dopo 3 giorni";
 "overdue_delay_one_week" = "Dopo 1 settimana";
+"overdue_delay_end_of_month" = "A fine mese";
 "overdue_delay_next_month" = "Il mese dopo";
 "postpone_alert_message" = "Cosa vuoi fare con «%@»?";
 "reschedule_pick_date_hint" = "Seleziona una data dal calendario";

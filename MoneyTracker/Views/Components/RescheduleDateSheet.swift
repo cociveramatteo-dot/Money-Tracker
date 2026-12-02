@@ -6,6 +6,7 @@ enum OverdueConfirmDelay: String, CaseIterable, Identifiable {
     case nextDay   = "next_day"
     case threeDays = "three_days"
     case oneWeek   = "one_week"
+    case endOfMonth = "end_of_month"
     case nextMonth = "next_month"
 
     static let appStorageKey = "overdueConfirmDelay"
@@ -17,6 +18,7 @@ enum OverdueConfirmDelay: String, CaseIterable, Identifiable {
         case .nextDay:   return NSLocalizedString("overdue_delay_next_day", value: "Il giorno dopo", comment: "Overdue delay: next day at midnight")
         case .threeDays: return NSLocalizedString("overdue_delay_three_days", value: "Dopo 3 giorni", comment: "Overdue delay: after 3 days")
         case .oneWeek:   return NSLocalizedString("overdue_delay_one_week", value: "Dopo 1 settimana", comment: "Overdue delay: after 1 week")
+        case .endOfMonth: return NSLocalizedString("overdue_delay_end_of_month", value: "A fine mese", comment: "Overdue delay: on the last day of the month")
         case .nextMonth: return NSLocalizedString("overdue_delay_next_month", value: "Il mese dopo", comment: "Overdue delay: next month")
         }
     }
@@ -40,6 +42,12 @@ enum OverdueConfirmDelay: String, CaseIterable, Identifiable {
         case .oneWeek:
             guard let threshold = calendar.date(byAdding: .day, value: 7, to: txDay) else { return false }
             return refDay >= threshold
+        case .endOfMonth:
+            // La soglia è l'ultimo giorno locale, con almeno un giorno dopo la spesa.
+            guard let month = calendar.dateInterval(of: .month, for: txDay),
+                  let lastDay = calendar.date(byAdding: .day, value: -1, to: month.end),
+                  let nextDay = calendar.date(byAdding: .day, value: 1, to: txDay) else { return false }
+            return refDay >= max(calendar.startOfDay(for: lastDay), calendar.startOfDay(for: nextDay))
         case .nextMonth:
             return calendar.compare(transactionDate, to: today, toGranularity: .month) == .orderedAscending
         }

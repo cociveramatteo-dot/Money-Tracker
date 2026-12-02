@@ -1044,6 +1044,7 @@
     <string name="overdue_delay_next_day">翌日</string>
     <string name="overdue_delay_three_days">3日後</string>
     <string name="overdue_delay_one_week">1週間後</string>
+    <string name="overdue_delay_end_of_month">月末</string>
     <string name="overdue_delay_next_month">翌月</string>
     <string name="overdue_delay_title">未確認の固定費</string>
     <string name="overdue_delay_subtitle">未確認の予定明細が「確認待ち」に表示されるタイミング。</string>

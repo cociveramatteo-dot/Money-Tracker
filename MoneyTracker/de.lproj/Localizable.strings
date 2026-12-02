@@ -1103,6 +1103,7 @@
 "overdue_delay_next_day" = "Am nächsten Tag";
 "overdue_delay_three_days" = "Nach 3 Tagen";
 "overdue_delay_one_week" = "Nach 1 Woche";
+"overdue_delay_end_of_month" = "Am Monatsende";
 "overdue_delay_next_month" = "Im nächsten Monat";
 "postpone_alert_message" = "Was möchtest du mit „%@“ tun?";
 "reschedule_pick_date_hint" = "Datum im Kalender auswählen";

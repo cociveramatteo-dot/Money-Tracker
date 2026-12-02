@@ -1073,6 +1073,7 @@
     <string name="overdue_delay_next_day">Il giorno dopo</string>
     <string name="overdue_delay_three_days">Dopo 3 giorni</string>
     <string name="overdue_delay_one_week">Dopo 1 settimana</string>
+    <string name="overdue_delay_end_of_month">A fine mese</string>
     <string name="overdue_delay_next_month">Il mese dopo</string>
     <string name="overdue_delay_title">Spese fisse da confermare</string>
     <string name="overdue_delay_subtitle">Quando un movimento pianificato non confermato compare in «Da confermare».</string>

@@ -1106,6 +1106,7 @@
 "overdue_delay_next_day" = "次日";
 "overdue_delay_three_days" = "3天后";
 "overdue_delay_one_week" = "1周后";
+"overdue_delay_end_of_month" = "月底";
 "overdue_delay_next_month" = "次月";
 "postpone_alert_message" = "您想如何处理“%@”？";
 "reschedule_pick_date_hint" = "请从日历中选择日期";
