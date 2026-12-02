@@ -55,6 +55,13 @@ final class SentieroAccountsUITests: MoneyTrackerUITestCase {
         archived.tap()
         app.swipeUp()
         XCTAssertTrue(account.waitForExistence(timeout: 5))
+        // R-03: spazio minimo tra la casella «Archiviati» e il primo conto archiviato (come tra «Liquidità» e i conti)
+        let archivedRow = app.descendants(matching: .any)["accountRow_Conto Corrente"].firstMatch
+        if archivedRow.exists && archived.exists {
+            let gap = archivedRow.frame.minY - archived.frame.maxY
+            XCTAssertGreaterThanOrEqual(gap, 0)
+            XCTAssertLessThanOrEqual(gap, 24, "Troppo spazio tra casella Archiviati e conti archiviati: \(gap)")
+        }
         save("S8-archived-expanded-XL")
         account.press(forDuration: 1)
         XCTAssertTrue(app.buttons["account_restore"].waitForExistence(timeout: 3))

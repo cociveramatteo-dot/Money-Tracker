@@ -232,41 +232,44 @@ struct AccountsView: View {
                     .buttonStyle(.plain).accessibilityIdentifier("accounts_archived")
                     .accessibilityValue(showArchived ? Text("Archiviati") : Text(archived.count, format: .number))
                     .listRowSeparator(.hidden).listRowBackground(DS.paper)
-                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 0, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: showArchived ? 8 : 0, trailing: 16))
                     if showArchived {
-                        Section {
-                            ForEach(archived) { acc in
-                                AccountRow(
-                                    account: acc,
-                                    expectedBalance: expectedByID[acc.persistentModelID],
-                                    hidden: hideBalance
-                                )
-                                    .contextMenu {
-                                        Button {
-                                            FullAccessGate.run {
-                                                acc.isArchived = false
-                                                context.safeSave()
-                                            }
-                                        } label: {
-                                            Label("Ripristina", systemImage: "arrow.uturn.left")
-                                        }.accessibilityIdentifier("account_restore")
-                                        Divider()
-                                        Button(role: .destructive) {
-                                            accountToDelete = acc
-                                        } label: {
-                                            Label("Elimina definitivamente", systemImage: "trash")
+                        ForEach(Array(archived.enumerated()), id: \.element.id) { index, acc in
+                            AccountRow(
+                                account: acc,
+                                expectedBalance: expectedByID[acc.persistentModelID],
+                                hidden: hideBalance
+                            )
+                                .contentShape(Rectangle())
+                                .accessibilityIdentifier("accountRow_\(acc.name)")
+                                .contextMenu {
+                                    Button {
+                                        FullAccessGate.run {
+                                            acc.isArchived = false
+                                            context.safeSave()
                                         }
+                                    } label: {
+                                        Label("Ripristina", systemImage: "arrow.uturn.left")
+                                    }.accessibilityIdentifier("account_restore")
+                                    Divider()
+                                    Button(role: .destructive) {
+                                        accountToDelete = acc
+                                    } label: {
+                                        Label("Elimina definitivamente", systemImage: "trash")
                                     }
-                                    .listRowBackground(DS.paper)
-                                    .listRowSeparatorTint(DS.fog)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: DS.Layout.margin, bottom: 0, trailing: DS.Layout.margin))
-                            }
-                        } header: {
-                            SectionLabel(text: "Archiviati")
-                                .padding(.top, DS.Space.xl)
-                                .textCase(nil)
+                                }
+                                .listRowBackground(
+                                    UnevenRoundedRectangle(
+                                        topLeadingRadius: index == 0 ? 20 : 0,
+                                        bottomLeadingRadius: index == archived.count - 1 ? 20 : 0,
+                                        bottomTrailingRadius: index == archived.count - 1 ? 20 : 0,
+                                        topTrailingRadius: index == 0 ? 20 : 0
+                                    ).fill(DS.surface).padding(.horizontal, 16)
+                                )
+                                .listRowSeparator(index == archived.count - 1 ? .hidden : .visible)
+                                .listRowSeparatorTint(DS.divider)
+                                .listRowInsets(EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30))
                         }
-                        .listRowBackground(DS.paper)
                     }
                 }
                 Color.clear.frame(height: 100)

@@ -163,13 +163,15 @@ fun AccountsScreen(
                 AccountGroup(stringResource(R.string.liquidita), active.filter { AccountType.from(it.type) in setOf(AccountType.Cash, AccountType.Card, AccountType.Checking) }, ctx)
                 AccountGroup(stringResource(R.string.risparmio_e_investimenti), active.filter { AccountType.from(it.type) in setOf(AccountType.Savings, AccountType.Investment) }, ctx)
                 if (archived.isNotEmpty()) {
-                    ArchivedToggle(archived.size, showArchived, { showArchived = !showArchived })
-                    if (showArchived) {
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface)) {
-                            archived.forEachIndexed { i, acc ->
-                                key(acc.id) {
-                                    if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
-                                    AccountRow(acc, ctx, archivedRow = true)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ArchivedToggle(archived.size, showArchived, { showArchived = !showArchived })
+                        if (showArchived) {
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface)) {
+                                archived.forEachIndexed { i, acc ->
+                                    key(acc.id) {
+                                        if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
+                                        AccountRow(acc, ctx, archivedRow = true)
+                                    }
                                 }
                             }
                         }
