@@ -38,6 +38,9 @@ data class PrefsState(
     val overdueConfirmDelay: String = "next_day",
     /** R-13: ID dei conti collegati alle notifiche bancarie. */
     val accountBankNotifIds: Set<String> = emptySet(),
+    /** R-14: Modalità ordinamento Home + JSON ordinamento Conti. */
+    val homeAccountSortMode: String = "custom",
+    val accountsTabOrderJson: String = "",
 ) {
     val homeAccountIds: List<String> get() = homeAccountOrderedShown.split(",").filter { it.isNotBlank() }
 }
@@ -60,6 +63,8 @@ class AppPrefs(private val context: Context) {
         val filterMax = stringPreferencesKey("txFilterMax")
         val filterDates = booleanPreferencesKey("txFilterUseDates")
         val overdueConfirmDelay = stringPreferencesKey("overdueConfirmDelay")
+        val homeAccountSortMode = stringPreferencesKey("homeAccountSortMode")
+        val accountsTabOrderJson = stringPreferencesKey("accountsTabOrderStateV5")
         const val THRESHOLD = "balanceThreshold_"
         const val BANK_NOTIF_ACCOUNT = "accountBankNotif_"
     }
@@ -89,6 +94,8 @@ class AppPrefs(private val context: Context) {
                 .filter { it.key.name.startsWith(K.BANK_NOTIF_ACCOUNT) && it.value == true }
                 .map { it.key.name.removePrefix(K.BANK_NOTIF_ACCOUNT) }
                 .toSet(),
+            homeAccountSortMode = p[K.homeAccountSortMode] ?: "custom",
+            accountsTabOrderJson = p[K.accountsTabOrderJson] ?: "",
         )
     }
 
@@ -118,4 +125,8 @@ class AppPrefs(private val context: Context) {
             val key = booleanPreferencesKey(K.BANK_NOTIF_ACCOUNT + accountId)
             if (enabled) it[key] = true else it.remove(key)
         }
+    suspend fun setHomeAccountSortMode(raw: String) =
+        context.dataStore.edit { it[K.homeAccountSortMode] = raw }
+    suspend fun setAccountsTabOrderJson(json: String) =
+        context.dataStore.edit { it[K.accountsTabOrderJson] = json }
 }

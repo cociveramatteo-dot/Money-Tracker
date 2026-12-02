@@ -1092,4 +1092,16 @@
     <string name="account_bank_notif_step1">Activez les notifications de dépenses dans l\'app de votre banque (paiements par carte, virements, prélèvements).</string>
     <string name="attiva">Activer</string>
     <string name="account_bank_notif_step2_android">Autorisez l\'accès local de Bucktrail aux notifications : les brouillons apparaîtront sur l\'accueil prêts à confirmer.</string>
+    <string name="account_group_savings">Épargne</string>
+    <string name="account_group_investments">Placements</string>
+    <string name="account_order_title">Trier les comptes</string>
+    <string name="account_order_by_category">Par catégorie</string>
+    <string name="account_order_without_categories">Sans catégories</string>
+    <string name="account_order_category_hint">Déplacez les catégories dans l\'ordre souhaité. Les comptes restent toujours dans leur catégorie.</string>
+    <string name="account_order_empty_category">Aucun compte dans cette catégorie</string>
+    <string name="account_sort_custom">Personnalisé</string>
+    <string name="account_sort_balance_desc">Solde ↓</string>
+    <string name="account_sort_balance_asc">Solde ↑</string>
+    <string name="account_sort_name_asc">Nom A–Z</string>
+    <string name="account_sort_name_desc">Nom Z–A</string>
 </resources>

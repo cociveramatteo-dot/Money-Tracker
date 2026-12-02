@@ -1092,4 +1092,16 @@
     <string name="account_bank_notif_step1">Activa las notificaciones de gastos en la app de tu banco (pagos con tarjeta, transferencias, cargos).</string>
     <string name="attiva">Activar</string>
     <string name="account_bank_notif_step2_android">Permite a Bucktrail el acceso local a notificaciones: los borradores aparecerán en Inicio listos para confirmar.</string>
+    <string name="account_group_savings">Ahorros</string>
+    <string name="account_group_investments">Inversiones</string>
+    <string name="account_order_title">Ordenar cuentas</string>
+    <string name="account_order_by_category">Por categoría</string>
+    <string name="account_order_without_categories">Sin categorías</string>
+    <string name="account_order_category_hint">Mueve las categorías en el orden que prefieras. Las cuentas permanecen siempre en su categoría.</string>
+    <string name="account_order_empty_category">No hay cuentas en esta categoría</string>
+    <string name="account_sort_custom">Personalizado</string>
+    <string name="account_sort_balance_desc">Saldo ↓</string>
+    <string name="account_sort_balance_asc">Saldo ↑</string>
+    <string name="account_sort_name_asc">Nombre A–Z</string>
+    <string name="account_sort_name_desc">Nombre Z–A</string>
 </resources>

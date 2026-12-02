@@ -1136,3 +1136,17 @@
 "account_bank_notif_subtitle" = "Create automatic drafts from your banking app notifications";
 "account_bank_notif_step1" = "Enable spending notifications in your banking app (card payments, transfers, charges).";
 "account_bank_notif_step2_ios" = "Enable the automation in Shortcuts to send notifications to Bucktrail — drafts will appear on Home ready to confirm.";
+
+/* R-14 */
+"account_group_savings" = "Savings";
+"account_group_investments" = "Investments";
+"account_order_title" = "Order accounts";
+"account_order_by_category" = "By category";
+"account_order_without_categories" = "Without categories";
+"account_order_category_hint" = "Move categories into your preferred order. Accounts always stay inside their category.";
+"account_order_empty_category" = "No accounts in this category";
+"account_sort_custom" = "Custom";
+"account_sort_balance_desc" = "Balance ↓";
+"account_sort_balance_asc" = "Balance ↑";
+"account_sort_name_asc" = "Name A–Z";
+"account_sort_name_desc" = "Name Z–A";

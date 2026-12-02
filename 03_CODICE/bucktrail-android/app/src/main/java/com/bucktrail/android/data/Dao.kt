@@ -23,6 +23,11 @@ interface BucktrailDao {
 
     @Query("SELECT * FROM accounts ORDER BY createdAt, id") suspend fun accounts(): List<AccountEntity>
 
+    // R-14: Configurazione ordinamento conti (Room v5)
+    @Upsert suspend fun upsertAccountOrderConfig(config: AccountOrderConfigEntity)
+    @Query("SELECT * FROM account_order_configs WHERE `key` = :key LIMIT 1")
+    suspend fun accountOrderConfig(key: String): AccountOrderConfigEntity?
+
     // Movimenti
     @Query("SELECT * FROM transactions ORDER BY date(date / 1000, 'unixepoch', 'localtime') DESC, createdAt DESC, id")
     suspend fun transactions(): List<TransactionEntity>

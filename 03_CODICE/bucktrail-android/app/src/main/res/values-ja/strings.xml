@@ -1064,4 +1064,16 @@
     <string name="account_bank_notif_step1">銀行アプリで支出通知（カード決済・振込・引き落とし）をオンにしてください。</string>
     <string name="attiva">有効にする</string>
     <string name="account_bank_notif_step2_android">Bucktrailに端末内の通知アクセスを許可すると、ホームに確認待ちの下書きが表示されます。</string>
+    <string name="account_group_savings">貯蓄</string>
+    <string name="account_group_investments">投資</string>
+    <string name="account_order_title">口座を並び替え</string>
+    <string name="account_order_by_category">カテゴリ別</string>
+    <string name="account_order_without_categories">カテゴリなし</string>
+    <string name="account_order_category_hint">カテゴリを好みの順序に移動できます。口座は常に所属カテゴリ内に留まります。</string>
+    <string name="account_order_empty_category">このカテゴリに口座はありません</string>
+    <string name="account_sort_custom">カスタム</string>
+    <string name="account_sort_balance_desc">残高 ↓</string>
+    <string name="account_sort_balance_asc">残高 ↑</string>
+    <string name="account_sort_name_asc">名前 A–Z</string>
+    <string name="account_sort_name_desc">名前 Z–A</string>
 </resources>

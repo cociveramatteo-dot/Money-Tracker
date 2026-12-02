@@ -1081,4 +1081,16 @@
     <string name="account_bank_notif_step1">Aktiviere Ausgaben-Mitteilungen in deiner Banking-App (Kartenzahlungen, Überweisungen, Abbuchungen).</string>
     <string name="attiva">Aktivieren</string>
     <string name="account_bank_notif_step2_android">Erlaube Bucktrail den lokalen Benachrichtigungszugriff: Entwürfe erscheinen auf der Startseite zur Bestätigung.</string>
+    <string name="account_group_savings">Ersparnisse</string>
+    <string name="account_group_investments">Anlagen</string>
+    <string name="account_order_title">Konten sortieren</string>
+    <string name="account_order_by_category">Nach Kategorie</string>
+    <string name="account_order_without_categories">Ohne Kategorien</string>
+    <string name="account_order_category_hint">Verschiebe die Kategorien in deine Wunschreihenfolge. Konten bleiben immer in ihrer Kategorie.</string>
+    <string name="account_order_empty_category">Keine Konten in dieser Kategorie</string>
+    <string name="account_sort_custom">Benutzerdefiniert</string>
+    <string name="account_sort_balance_desc">Saldo ↓</string>
+    <string name="account_sort_balance_asc">Saldo ↑</string>
+    <string name="account_sort_name_asc">Name A–Z</string>
+    <string name="account_sort_name_desc">Name Z–A</string>
 </resources>

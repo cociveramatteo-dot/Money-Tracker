@@ -1135,3 +1135,17 @@
 "account_bank_notif_subtitle" = "Erstellt automatische Entwürfe aus Mitteilungen deiner Banking-App";
 "account_bank_notif_step1" = "Aktiviere Ausgaben-Mitteilungen in deiner Banking-App (Kartenzahlungen, Überweisungen, Abbuchungen).";
 "account_bank_notif_step2_ios" = "Aktiviere die Automation in Kurzbefehle für Bucktrail – Entwürfe erscheinen auf der Startseite zur Bestätigung.";
+
+/* R-14 */
+"account_group_savings" = "Ersparnisse";
+"account_group_investments" = "Anlagen";
+"account_order_title" = "Konten sortieren";
+"account_order_by_category" = "Nach Kategorie";
+"account_order_without_categories" = "Ohne Kategorien";
+"account_order_category_hint" = "Verschiebe die Kategorien in deine Wunschreihenfolge. Konten bleiben immer in ihrer Kategorie.";
+"account_order_empty_category" = "Keine Konten in dieser Kategorie";
+"account_sort_custom" = "Benutzerdefiniert";
+"account_sort_balance_desc" = "Saldo ↓";
+"account_sort_balance_asc" = "Saldo ↑";
+"account_sort_name_asc" = "Name A–Z";
+"account_sort_name_desc" = "Name Z–A";

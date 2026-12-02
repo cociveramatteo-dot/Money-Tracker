@@ -368,6 +368,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     onAdd = { editor = "account:new" }, onEdit = { editor = "account:${it.id}" }, onDelete = { vm.deleteAccount(it) },
                     onArchive = { a, v -> vm.setAccountArchived(a, v) }, onExclude = { a, v -> vm.setAccountExcluded(a, v) },
                     onSettings = { settingsOpen = true },
+                    onSaveOrderJson = vm::setAccountsTabOrderJson,
                 ),
                 today = today,
                 zone = zone,
@@ -613,6 +614,10 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         HomeAccountOrderSheet(
             ledger.accounts.filter { it.id in balances }.sortedByDescending { balances[it.id] }, data.prefs.homeAccountIds,
             onSave = vm::setHomeAccounts, onClose = { homeOrderOpen = false },
+            balances = balances,
+            currency = data.prefs.currencyCode,
+            initialSortMode = data.prefs.homeAccountSortMode,
+            onSaveSortMode = vm::setHomeAccountSortMode,
         )
     }
     if (whatIfOpen) {

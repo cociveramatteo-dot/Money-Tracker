@@ -137,11 +137,17 @@ fun HomeScreen(
         val txs = ledger.transactionData
         Balance.included(ledger.accountData).associate { it.id to Balance.current(it, txs) }
     }
-    val topAccounts = remember(ledger.accounts, balances, data.prefs.homeAccountOrderedShown) {
+    val topAccounts = remember(ledger.accounts, balances, data.prefs.homeAccountOrderedShown, data.prefs.homeAccountSortMode) {
         val included = ledger.accounts.filter { it.id in balances }
-        val saved = data.prefs.homeAccountIds
-        if (saved.isEmpty()) included.sortedByDescending { balances[it.id] }.take(3)
-        else saved.mapNotNull { id -> included.firstOrNull { it.id == id } }
+        val mode = com.bucktrail.android.domain.HomeAccountSortMode.fromRaw(data.prefs.homeAccountSortMode)
+        com.bucktrail.android.domain.AccountOrdering.orderHome(
+            accounts = included,
+            savedIds = data.prefs.homeAccountIds,
+            mode = mode,
+            id = { it.id },
+            name = { it.name },
+            balance = { balances[it.id] ?: BigDecimal.ZERO },
+        )
     }
     val fixed = remember(ledger.transactions, ledger.splits, ledger.splitPayments, today, zone, splitIndex) {
         val totals = com.bucktrail.android.domain.Statistics.fixedTotals(ledger.transactionData, month, zone, splitIndex)

@@ -12,8 +12,10 @@ struct AccountsView: View {
     @AppStorage("hideBalance") private var hideBalance: Bool = false
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
     @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
+    @AppStorage(AccountsTabOrderState.storageKey) private var accountsOrderJSON: String = ""
     @State private var editing: Account?           = nil
     @State private var showSettings               = false
+    @State private var showOrderSheet             = false
     @State private var accountToDelete: Account?  = nil
     @State private var showArchived = false
     @State private var projectionDay = Calendar.current.startOfDay(for: Date())
@@ -40,12 +42,75 @@ struct AccountsView: View {
         projectionDay = Calendar.current.startOfDay(for: Date())
     }
 
-    // Raggruppamento esclusivamente di presentazione, senza modificare ordine o modelli.
-    private func isSavings(_ account: Account) -> Bool {
-        switch account.accountType {
-        case .risparmio, .investimento: return true
-        default: return false
+    @ViewBuilder
+    private func activeAccountListRow(
+        _ acc: Account,
+        index: Int,
+        count: Int,
+        expectedByID: [PersistentIdentifier: Decimal]
+    ) -> some View {
+        AccountRow(
+            account: acc,
+            expectedBalance: expectedByID[acc.persistentModelID],
+            hidden: hideBalance
+        )
+        .contentShape(Rectangle())
+        .accessibilityIdentifier("accountRow_\(acc.name)")
+        .onTapGesture { FullAccessGate.run { editing = acc } }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button {
+                haptic(.medium)
+                FullAccessGate.run { accountToDelete = acc }
+            } label: {
+                Label("Elimina", systemImage: "trash")
+            }
+            .tint(.red)
+            .accessibilityIdentifier("btn_deleteAccount")
         }
+        .contextMenu {
+            Button {
+                haptic(.soft)
+                FullAccessGate.run { editing = acc }
+            } label: {
+                Label("Modifica", systemImage: "pencil")
+            }.accessibilityIdentifier("account_edit")
+            Button {
+                FullAccessGate.run {
+                    acc.isExcludedFromTotal.toggle()
+                    context.safeSave()
+                }
+            } label: {
+                Label(
+                    acc.isExcludedFromTotal ? "Includi nel totale" : "Escludi dal totale",
+                    systemImage: acc.isExcludedFromTotal ? "eye" : "eye.slash"
+                )
+            }.accessibilityIdentifier("account_exclude")
+            Button {
+                FullAccessGate.run {
+                    acc.isArchived = true
+                    context.safeSave()
+                }
+            } label: {
+                Label("Archivia", systemImage: "archivebox")
+            }.accessibilityIdentifier("account_archive")
+            Divider()
+            Button(role: .destructive) {
+                accountToDelete = acc
+            } label: {
+                Label("Elimina", systemImage: "trash")
+            }
+        }
+        .listRowBackground(
+            UnevenRoundedRectangle(
+                topLeadingRadius: index == 0 ? 20 : 0,
+                bottomLeadingRadius: index == count - 1 ? 20 : 0,
+                bottomTrailingRadius: index == count - 1 ? 20 : 0,
+                topTrailingRadius: index == 0 ? 20 : 0
+            ).fill(DS.surface).padding(.horizontal, 16)
+        )
+        .listRowSeparator(index == count - 1 ? .hidden : .visible)
+        .listRowSeparatorTint(DS.divider)
+        .listRowInsets(EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30))
     }
 
     var body: some View {
@@ -71,6 +136,14 @@ struct AccountsView: View {
                 HStack {
                     Text("Conti").font(DS.Typo.screenTitle).tracking(DS.Typo.screenTitleTracking)
                     Spacer()
+                    if !active.isEmpty || !archived.isEmpty {
+                        Button { showOrderSheet = true } label: {
+                            Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(NSLocalizedString("account_order_title", value: "Ordina conti", comment: "Order accounts")))
+                        .accessibilityIdentifier("btn_accountsOrder")
+                    }
                     Button { showSettings = true } label: {
                         Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel("Impostazioni")
@@ -128,99 +201,68 @@ struct AccountsView: View {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: DS.Space.xl, leading: DS.Layout.margin, bottom: 0, trailing: DS.Layout.margin))
                 } else {
-                    ForEach([false, true], id: \.self) { savings in
-                        let groupAccounts = (included + excluded).filter { isSavings($0) == savings }
-                        if !groupAccounts.isEmpty {
+                    let orderState = AccountsTabOrderState.decode(from: accountsOrderJSON)
+                    if orderState.mode == .flat {
+                        let flatOrdered = AccountOrdering.orderList(
+                            accounts: active,
+                            sortMode: orderState.flatSortMode,
+                            customIds: orderState.flatCustomIds,
+                            id: { $0.id.uuidString },
+                            name: { $0.name },
+                            balance: { $0.currentBalance },
+                            isExcluded: { $0.isExcludedFromTotal }
+                        )
+                        Color.clear.frame(height: 14)
+                            .listRowBackground(DS.paper).listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets())
+                        ForEach(Array(flatOrdered.enumerated()), id: \.element.id) { index, acc in
+                            activeAccountListRow(acc, index: index, count: flatOrdered.count, expectedByID: expectedByID)
+                        }
+                    } else {
+                        let groups = AccountOrdering.orderedGroups(
+                            activeAccounts: active,
+                            state: orderState,
+                            id: { $0.id.uuidString },
+                            name: { $0.name },
+                            group: { AccountCategoryGroup.group(for: $0.accountType) },
+                            balance: { $0.currentBalance },
+                            isExcluded: { $0.isExcludedFromTotal }
+                        )
+                        ForEach(groups, id: \.group.id) { item in
                             HStack(alignment: .firstTextBaseline) {
-                                Text(savings ? "Risparmio e investimenti" : "Liquidità")
+                                Text(item.group.localizedTitle)
                                 Spacer(minLength: 8)
-                                Text(hideBalance ? "• • •" : groupAccounts.filter { !$0.isExcludedFromTotal }
+                                Text(hideBalance ? "• • •" : item.accounts.filter { !$0.isExcludedFromTotal }
                                     .reduce(Decimal(0)) { $0 + $1.currentBalance }.currencyFormatted)
                                     .monospacedDigit().fixedSize(horizontal: true, vertical: false)
                             }
                             .font(DS.Typo.secondary).fontWeight(.semibold).foregroundStyle(DS.smoke)
                             .listRowBackground(DS.paper).listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 18, leading: 20, bottom: 8, trailing: 20))
-                            ForEach(Array(groupAccounts.enumerated()), id: \.element.id) { index, acc in
-                                AccountRow(
-                                    account: acc,
-                                    expectedBalance: expectedByID[acc.persistentModelID],
-                                    hidden: hideBalance
-                                )
-                                    .contentShape(Rectangle())
-                                    .accessibilityIdentifier("accountRow_\(acc.name)")
-                                    .onTapGesture { FullAccessGate.run { editing = acc } }
-                                    // S-91u: uniforme allo swipe di Movimenti (sinistra = Elimina con conferma, senza full swipe
-                                    // né role .destructive che rimuoverebbe ottimisticamente la riga se l'utente annulla; tint rosso
-                                    // esplicito contro l'ambient .tint(DS.ink) in tema scuro). Tap = Modifica, pressione lunga = menu.
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                        Button {
-                                            haptic(.medium)
-                                            FullAccessGate.run { accountToDelete = acc }
-                                        } label: {
-                                            Label("Elimina", systemImage: "trash")
-                                        }
-                                        .tint(.red)
-                                        .accessibilityIdentifier("btn_deleteAccount")
-                                    }
-                                    .contextMenu {
-                                        Button {
-                                            haptic(.soft)
-                                            FullAccessGate.run { editing = acc }
-                                        } label: {
-                                            Label("Modifica", systemImage: "pencil")
-                                        }.accessibilityIdentifier("account_edit")
-                                        Button {
-                                            FullAccessGate.run {
-                                                acc.isExcludedFromTotal.toggle()
-                                                context.safeSave()
-                                            }
-                                        } label: {
-                                            Label(
-                                                acc.isExcludedFromTotal
-                                                    ? "Includi nel totale"
-                                                    : "Escludi dal totale",
-                                                systemImage: acc.isExcludedFromTotal
-                                                    ? "eye" : "eye.slash"
-                                            )
-                                        }.accessibilityIdentifier("account_exclude")
-                                        Button {
-                                            FullAccessGate.run {
-                                                acc.isArchived = true
-                                                context.safeSave()
-                                            }
-                                        } label: {
-                                            Label("Archivia", systemImage: "archivebox")
-                                        }.accessibilityIdentifier("account_archive")
-                                        Divider()
-                                        Button(role: .destructive) {
-                                            accountToDelete = acc
-                                        } label: {
-                                            Label("Elimina", systemImage: "trash")
-                                        }
-                                    }
-                                    .listRowBackground(
-                                        UnevenRoundedRectangle(
-                                            topLeadingRadius: index == 0 ? 20 : 0,
-                                            bottomLeadingRadius: index == groupAccounts.count - 1 ? 20 : 0,
-                                            bottomTrailingRadius: index == groupAccounts.count - 1 ? 20 : 0,
-                                            topTrailingRadius: index == 0 ? 20 : 0
-                                        ).fill(DS.surface).padding(.horizontal, 16)
-                                    )
-                                    .listRowSeparator(index == groupAccounts.count - 1 ? .hidden : .visible)
-                                    .listRowSeparatorTint(DS.divider)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30))
+                            .accessibilityIdentifier("accountGroupHeader_\(item.group.rawValue)")
+                            ForEach(Array(item.accounts.enumerated()), id: \.element.id) { index, acc in
+                                activeAccountListRow(acc, index: index, count: item.accounts.count, expectedByID: expectedByID)
                             }
                         }
                     }
                 }
 
                 if !archived.isEmpty {
+                    let orderState = AccountsTabOrderState.decode(from: accountsOrderJSON)
+                    let orderedArchived = AccountOrdering.orderList(
+                        accounts: archived,
+                        sortMode: orderState.archivedSortMode,
+                        customIds: orderState.archivedCustomIds,
+                        id: { $0.id.uuidString },
+                        name: { $0.name },
+                        balance: { $0.currentBalance },
+                        isExcluded: { $0.isExcludedFromTotal }
+                    )
                     Button { showArchived.toggle() } label: {
                         HStack {
                             Text("Archiviati")
                             Spacer()
-                            Text(archived.count, format: .number).monospacedDigit()
+                            Text(orderedArchived.count, format: .number).monospacedDigit()
                             Image(systemName: showArchived ? "chevron.down" : "chevron.right")
                         }
                         .font(DS.Typo.secondary).foregroundStyle(DS.smoke)
@@ -230,11 +272,11 @@ struct AccountsView: View {
                             .strokeBorder(DS.filterBorder, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                     }
                     .buttonStyle(.plain).accessibilityIdentifier("accounts_archived")
-                    .accessibilityValue(showArchived ? Text("Archiviati") : Text(archived.count, format: .number))
+                    .accessibilityValue(showArchived ? Text("Archiviati") : Text(orderedArchived.count, format: .number))
                     .listRowSeparator(.hidden).listRowBackground(DS.paper)
                     .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: showArchived ? 8 : 0, trailing: 16))
                     if showArchived {
-                        ForEach(Array(archived.enumerated()), id: \.element.id) { index, acc in
+                        ForEach(Array(orderedArchived.enumerated()), id: \.element.id) { index, acc in
                             AccountRow(
                                 account: acc,
                                 expectedBalance: expectedByID[acc.persistentModelID],
@@ -261,12 +303,12 @@ struct AccountsView: View {
                                 .listRowBackground(
                                     UnevenRoundedRectangle(
                                         topLeadingRadius: index == 0 ? 20 : 0,
-                                        bottomLeadingRadius: index == archived.count - 1 ? 20 : 0,
-                                        bottomTrailingRadius: index == archived.count - 1 ? 20 : 0,
+                                        bottomLeadingRadius: index == orderedArchived.count - 1 ? 20 : 0,
+                                        bottomTrailingRadius: index == orderedArchived.count - 1 ? 20 : 0,
                                         topTrailingRadius: index == 0 ? 20 : 0
                                     ).fill(DS.surface).padding(.horizontal, 16)
                                 )
-                                .listRowSeparator(index == archived.count - 1 ? .hidden : .visible)
+                                .listRowSeparator(index == orderedArchived.count - 1 ? .hidden : .visible)
                                 .listRowSeparatorTint(DS.divider)
                                 .listRowInsets(EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30))
                         }
@@ -294,6 +336,14 @@ struct AccountsView: View {
                 refreshProjectionDay()
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $showOrderSheet) {
+                AccountsOrderSheet(
+                    activeAccounts: active,
+                    archivedAccounts: archived,
+                    hideBalance: hideBalance,
+                    storedJSON: $accountsOrderJSON
+                )
+            }
             .deleteConfirmationAlert(Binding(
                 get: {
                     guard let acc = accountToDelete else { return nil }

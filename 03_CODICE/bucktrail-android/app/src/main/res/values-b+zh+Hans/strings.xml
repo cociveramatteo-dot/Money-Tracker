@@ -1064,4 +1064,16 @@
     <string name="account_bank_notif_step1">在银行 App 中开启消费通知（刷卡支付、转账、扣款）。</string>
     <string name="attiva">启用</string>
     <string name="account_bank_notif_step2_android">允许 Bucktrail 访问本机通知，草稿将显示在首页等待确认。</string>
+    <string name="account_group_savings">储蓄</string>
+    <string name="account_group_investments">投资</string>
+    <string name="account_order_title">排序账户</string>
+    <string name="account_order_by_category">按分类</string>
+    <string name="account_order_without_categories">不按分类</string>
+    <string name="account_order_category_hint">按喜好调整分类顺序，账户始终保留在所属分类内。</string>
+    <string name="account_order_empty_category">此分类下暂无账户</string>
+    <string name="account_sort_custom">自定义</string>
+    <string name="account_sort_balance_desc">余额 ↓</string>
+    <string name="account_sort_balance_asc">余额 ↑</string>
+    <string name="account_sort_name_asc">名称 A–Z</string>
+    <string name="account_sort_name_desc">名称 Z–A</string>
 </resources>

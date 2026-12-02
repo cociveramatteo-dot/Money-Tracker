@@ -9,6 +9,8 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -624,12 +626,22 @@ private fun SettingsSection(content: @Composable () -> Unit) {
     Column(Modifier.padding(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
-/** «Conti in home» (`HomeAccountOrderSheet`): scelta e ordine (trascina la maniglia) dei conti nel carosello della Home. */
+/** «Conti in home» (`HomeAccountOrderSheet` + R-14): scelta, modalità di ordinamento, pallini colorati e trascinamento. */
 @Composable
-fun HomeAccountOrderSheet(accounts: List<AccountEntity>, saved: List<String>, onSave: (List<String>) -> Unit, onClose: () -> Unit) {
+fun HomeAccountOrderSheet(
+    accounts: List<AccountEntity>,
+    saved: List<String>,
+    onSave: (List<String>) -> Unit,
+    onClose: () -> Unit,
+    balances: Map<String, java.math.BigDecimal> = emptyMap(),
+    currency: String = "EUR",
+    initialSortMode: String = "custom",
+    onSaveSortMode: (String) -> Unit = {},
+) {
     val c = Bt.colors
     val ids = remember(accounts) { accounts.map { it.id } }
     var state by remember { mutableStateOf(HomeAccountOrder.load(saved, ids)) }
+    var sortMode by remember(initialSortMode) { mutableStateOf(com.bucktrail.android.domain.HomeAccountSortMode.fromRaw(initialSortMode)) }
     var dragId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val byId = remember(accounts) { accounts.associateBy { it.id } }
@@ -639,60 +651,142 @@ fun HomeAccountOrderSheet(accounts: List<AccountEntity>, saved: List<String>, on
     val upLabel = stringResource(R.string.sposta_su)
     val downLabel = stringResource(R.string.sposta_giu)
 
+    val displayedIds = remember(state.items, sortMode, balances, byId) {
+        val list = state.items.mapNotNull { byId[it] }
+        when (sortMode) {
+            com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM -> state.items
+            com.bucktrail.android.domain.HomeAccountSortMode.BALANCE_DESC ->
+                list.sortedWith(compareByDescending<AccountEntity> { balances[it.id] ?: java.math.BigDecimal.ZERO }.thenBy { it.name.lowercase() }).map { it.id }
+            com.bucktrail.android.domain.HomeAccountSortMode.BALANCE_ASC ->
+                list.sortedWith(compareBy<AccountEntity> { balances[it.id] ?: java.math.BigDecimal.ZERO }.thenBy { it.name.lowercase() }).map { it.id }
+            com.bucktrail.android.domain.HomeAccountSortMode.NAME_ASC ->
+                list.sortedBy { it.name.lowercase() }.map { it.id }
+            com.bucktrail.android.domain.HomeAccountSortMode.NAME_DESC ->
+                list.sortedByDescending { it.name.lowercase() }.map { it.id }
+        }
+    }
+
     SheetPage(
         stringResource(R.string.conti_in_home), onClose,
         leading = { BarAction(stringResource(R.string.annulla), onClose) },
-        trailing = { BarAction(stringResource(R.string.fine), { onSave(HomeAccountOrder.save(state)); onClose() }, Modifier.testTag("btn_doneHomeAccounts"), bold = true) },
+        trailing = {
+            BarAction(
+                stringResource(R.string.fine),
+                {
+                    onSaveSortMode(sortMode.raw)
+                    val finalOrder = if (sortMode == com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM) {
+                        HomeAccountOrder.save(state)
+                    } else {
+                        displayedIds.filter { it in state.shown }
+                    }
+                    onSave(finalOrder)
+                    onClose()
+                },
+                Modifier.testTag("btn_doneHomeAccounts"),
+                bold = true,
+            )
+        },
     ) {
-        state.items.forEachIndexed { index, id ->
+        // R-14: Selettore modalità ordinamento Home
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            com.bucktrail.android.domain.HomeAccountSortMode.entries.forEach { mode ->
+                val active = sortMode == mode
+                val labelRes = when (mode) {
+                    com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM -> R.string.account_sort_custom
+                    com.bucktrail.android.domain.HomeAccountSortMode.BALANCE_DESC -> R.string.account_sort_balance_desc
+                    com.bucktrail.android.domain.HomeAccountSortMode.BALANCE_ASC -> R.string.account_sort_balance_asc
+                    com.bucktrail.android.domain.HomeAccountSortMode.NAME_ASC -> R.string.account_sort_name_asc
+                    com.bucktrail.android.domain.HomeAccountSortMode.NAME_DESC -> R.string.account_sort_name_desc
+                }
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (active) c.accent else c.fog)
+                        .clickable(role = Role.Button) { sortMode = mode }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("homeSort_${mode.raw}"),
+                ) {
+                    Text(
+                        stringResource(labelRes),
+                        style = Typo.caption.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (active) c.onAccent else c.ink,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        ThinDivider(color = c.fog)
+
+        displayedIds.forEachIndexed { index, id ->
             val acc = byId[id] ?: return@forEachIndexed
             key(id) {
                 val checked = id in state.shown
                 val dragging = dragId == id
+                val dotColor = com.bucktrail.android.ui.components.accountGroupDotColor(
+                    com.bucktrail.android.domain.AccountCategoryGroup.groupForRawType(acc.type),
+                )
                 Column(Modifier.graphicsLayer { translationY = if (dragging) dragOffset else 0f; shadowElevation = if (dragging) 12f else 0f }.background(c.paper)) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 20.dp).testTag("homeAccountRow_${acc.name}")
                             .semantics {
                                 customActions = listOf(
-                                    CustomAccessibilityAction(upLabel) { state = state.copy(items = HomeAccountOrder.move(state.items, index, index - 1)); true },
-                                    CustomAccessibilityAction(downLabel) { state = state.copy(items = HomeAccountOrder.move(state.items, index, index + 1)); true },
+                                    CustomAccessibilityAction(upLabel) {
+                                        sortMode = com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM
+                                        state = state.copy(items = HomeAccountOrder.move(displayedIds, index, index - 1)); true
+                                    },
+                                    CustomAccessibilityAction(downLabel) {
+                                        sortMode = com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM
+                                        state = state.copy(items = HomeAccountOrder.move(displayedIds, index, index + 1)); true
+                                    },
                                 )
                             },
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(
-                            Modifier.size(48.dp).clickable(role = Role.Checkbox) { state = HomeAccountOrder.toggle(state, id) }
+                            Modifier.size(44.dp).clickable(role = Role.Checkbox) { state = HomeAccountOrder.toggle(state, id) }
                                 .semantics { stateDescription = if (checked) shownDesc else hiddenDesc },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(SfIcons.forName(if (checked) "checkmark.circle.fill" else "circle"), null, tint = if (checked) c.ink else c.smoke, modifier = Modifier.size(22.dp))
                         }
+                        Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(dotColor))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(acc.name, style = Typo.rowName, color = c.ink, maxLines = 1)
                             Text(stringResource(accountTypeRes(AccountType.from(acc.type))), style = Typo.caption, color = c.smoke)
                         }
-                        Box(
-                            Modifier.size(44.dp).pointerInput(id) {
-                                detectDragGestures(
-                                    onDragStart = { dragId = id; dragOffset = 0f },
-                                    onDragEnd = { dragId = null; dragOffset = 0f }, onDragCancel = { dragId = null; dragOffset = 0f },
-                                ) { change, amount ->
-                                    change.consume()
-                                    dragOffset += amount.y
-                                    val from = state.items.indexOf(id)
-                                    val target = when {
-                                        dragOffset > rowPx / 2 -> from + 1
-                                        dragOffset < -rowPx / 2 -> from - 1
-                                        else -> from
+                        balances[acc.id]?.let { bal ->
+                            Text(Fmt.currency(bal, currency), style = Typo.secondary.copy(fontFeatureSettings = "tnum"), color = c.smoke)
+                        }
+                        if (sortMode == com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM) {
+                            Box(
+                                Modifier.size(44.dp).pointerInput(id) {
+                                    detectDragGestures(
+                                        onDragStart = { dragId = id; dragOffset = 0f },
+                                        onDragEnd = { dragId = null; dragOffset = 0f }, onDragCancel = { dragId = null; dragOffset = 0f },
+                                    ) { change, amount ->
+                                        change.consume()
+                                        dragOffset += amount.y
+                                        val from = state.items.indexOf(id)
+                                        val target = when {
+                                            dragOffset > rowPx / 2 -> from + 1
+                                            dragOffset < -rowPx / 2 -> from - 1
+                                            else -> from
+                                        }
+                                        if (target != from && target in state.items.indices) {
+                                            state = state.copy(items = HomeAccountOrder.move(state.items, from, target))
+                                            dragOffset -= (target - from) * rowPx
+                                        }
                                     }
-                                    if (target != from && target in state.items.indices) {
-                                        state = state.copy(items = HomeAccountOrder.move(state.items, from, target))
-                                        dragOffset -= (target - from) * rowPx
-                                    }
-                                }
-                            },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(SfIcons.forName("line.3.horizontal"), null, tint = c.smoke, modifier = Modifier.size(22.dp)) }
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(SfIcons.forName("line.3.horizontal"), null, tint = c.smoke, modifier = Modifier.size(22.dp)) }
+                        }
                     }
                     ThinDivider(Modifier.padding(horizontal = 20.dp), c.fog)
                 }

@@ -34,6 +34,14 @@ data class AccountEntity(
     val isExcludedFromTotal: Boolean = false,
 )
 
+/** R-14 (Room v5): Configurazione persistente dell'ordinamento dei conti (additiva e opzionale per il sync). */
+@Entity(tableName = "account_order_configs")
+data class AccountOrderConfigEntity(
+    @PrimaryKey val key: String,
+    val payloadJson: String,
+    val updatedAt: Long = System.currentTimeMillis(),
+)
+
 @Entity(
     tableName = "transactions",
     foreignKeys = [ForeignKey(AccountEntity::class, ["id"], ["accountId"], onDelete = ForeignKey.CASCADE)],

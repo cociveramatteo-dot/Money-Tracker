@@ -1093,4 +1093,16 @@
     <string name="account_bank_notif_step1">Attiva le notifiche di spesa nell\'app della tua banca (pagamenti con carta, bonifici e addebiti).</string>
     <string name="attiva">Attiva</string>
     <string name="account_bank_notif_step2_android">Consenti a Bucktrail l\'accesso alle notifiche bancarie sul dispositivo: le bozze compariranno in Home pronte da confermare.</string>
+    <string name="account_group_savings">Risparmi</string>
+    <string name="account_group_investments">Investimenti</string>
+    <string name="account_order_title">Ordina conti</string>
+    <string name="account_order_by_category">Per categoria</string>
+    <string name="account_order_without_categories">Senza categorie</string>
+    <string name="account_order_category_hint">Sposta le categorie nell\'ordine che preferisci. I conti restano sempre dentro la propria categoria.</string>
+    <string name="account_order_empty_category">Nessun conto in questa categoria</string>
+    <string name="account_sort_custom">Personalizzato</string>
+    <string name="account_sort_balance_desc">Saldo ↓</string>
+    <string name="account_sort_balance_asc">Saldo ↑</string>
+    <string name="account_sort_name_asc">Nome A–Z</string>
+    <string name="account_sort_name_desc">Nome Z–A</string>
 </resources>

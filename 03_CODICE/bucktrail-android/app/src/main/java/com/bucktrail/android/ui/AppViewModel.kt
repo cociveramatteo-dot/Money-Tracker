@@ -715,6 +715,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Preferenze
     fun setHomeAccounts(ids: List<String>) = viewModelScope.launch { prefs.setHomeAccounts(ids) }
+    fun setHomeAccountSortMode(raw: String) = viewModelScope.launch { prefs.setHomeAccountSortMode(raw) }
+    fun setAccountsTabOrderJson(json: String) = viewModelScope.launch {
+        prefs.setAccountsTabOrderJson(json)
+        runCatching {
+            repository.dao.upsertAccountOrderConfig(
+                com.bucktrail.android.data.AccountOrderConfigEntity(
+                    key = com.bucktrail.android.domain.AccountsTabOrderState.STORAGE_KEY,
+                    payloadJson = json,
+                ),
+            )
+        }
+    }
     fun setCurrency(code: String) = viewModelScope.launch { prefs.setCurrency(code) }
     fun setShowFixedExpenses(v: Boolean) = viewModelScope.launch { prefs.setShowFixedExpenses(v) }
     fun setShowFixedIncome(v: Boolean) = viewModelScope.launch { prefs.setShowFixedIncome(v) }

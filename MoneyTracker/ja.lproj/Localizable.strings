@@ -1135,3 +1135,17 @@
 "account_bank_notif_subtitle" = "銀行アプリの通知から自動で下書きを作成します";
 "account_bank_notif_step1" = "銀行アプリで支出通知（カード決済・振込・引き落とし）をオンにしてください。";
 "account_bank_notif_step2_ios" = "ショートカットAppでBucktrailへのオートメーションを有効にすると、ホームに確認待ちの下書きが表示されます。";
+
+/* R-14 */
+"account_group_savings" = "貯蓄";
+"account_group_investments" = "投資";
+"account_order_title" = "口座を並び替え";
+"account_order_by_category" = "カテゴリ別";
+"account_order_without_categories" = "カテゴリなし";
+"account_order_category_hint" = "カテゴリを好みの順序に移動できます。口座は常に所属カテゴリ内に留まります。";
+"account_order_empty_category" = "このカテゴリに口座はありません";
+"account_sort_custom" = "カスタム";
+"account_sort_balance_desc" = "残高 ↓";
+"account_sort_balance_asc" = "残高 ↑";
+"account_sort_name_asc" = "名前 A–Z";
+"account_sort_name_desc" = "名前 Z–A";

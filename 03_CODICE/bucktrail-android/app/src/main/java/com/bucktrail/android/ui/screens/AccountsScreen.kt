@@ -79,6 +79,7 @@ class AccountActions(
     val onAdd: () -> Unit, val onEdit: (AccountEntity) -> Unit, val onDelete: (AccountEntity) -> Unit,
     val onArchive: (AccountEntity, Boolean) -> Unit, val onExclude: (AccountEntity, Boolean) -> Unit,
     val onSettings: () -> Unit,
+    val onSaveOrderJson: (String) -> Unit = {},
 )
 
 /** Conti (§4.7): hero «Patrimonio totale / A conti fatti», gruppi Liquidità e Risparmio e investimenti, archiviati. */
@@ -121,11 +122,23 @@ fun AccountsScreen(
     val active = ledger.accounts.filter { !it.isArchived }
     val archived = ledger.accounts.filter { it.isArchived }
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    var showOrderSheet by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<AccountEntity?>(null) }
+    val orderState = remember(data.prefs.accountsTabOrderJson) {
+        com.bucktrail.android.domain.AccountsTabOrderState.decode(data.prefs.accountsTabOrderJson)
+    }
     val ctx = AccountRowContext(calc.current, calc.futureBy, currency, hidden, data.prefs.balanceThresholds, data.prefs.accountBankNotifIds, actions) { toDelete = it }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.conti)) {
+            if (active.isNotEmpty() || archived.isNotEmpty()) {
+                PlainIconButton(
+                    "arrow.up.arrow.down",
+                    stringResource(R.string.account_order_title),
+                    { showOrderSheet = true },
+                    Modifier.testTag("btn_accountsOrder"),
+                )
+            }
             PlainIconButton("gearshape", stringResource(R.string.impostazioni), actions.onSettings, Modifier.testTag("btn_openSettings"))
         }
         Column(Modifier.padding(horizontal = Dim.cardMargin.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -160,14 +173,60 @@ fun AccountsScreen(
                 EmptyState(SfIcons.forName("creditcard"), stringResource(R.string.nessun_conto), stringResource(R.string.aggiungi_un_conto_per_iniziare_a_traccia),
                     stringResource(R.string.aggiungi_conto_73e3ed), actions.onAdd)
             } else {
-                AccountGroup(stringResource(R.string.liquidita), active.filter { AccountType.from(it.type) in setOf(AccountType.Cash, AccountType.Card, AccountType.Checking) }, ctx)
-                AccountGroup(stringResource(R.string.risparmio_e_investimenti), active.filter { AccountType.from(it.type) in setOf(AccountType.Savings, AccountType.Investment) }, ctx)
+                if (orderState.mode == com.bucktrail.android.domain.AccountsDisplayMode.FLAT) {
+                    val flatOrdered = com.bucktrail.android.domain.AccountOrdering.orderList(
+                        accounts = active,
+                        sortMode = orderState.flatSortMode,
+                        customIds = orderState.flatCustomIds,
+                        id = { it.id },
+                        name = { it.name },
+                        balance = { calc.current[it.id] ?: BigDecimal.ZERO },
+                        isExcluded = { it.isExcludedFromTotal },
+                    )
+                    if (flatOrdered.isNotEmpty()) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface)) {
+                            flatOrdered.forEachIndexed { i, acc ->
+                                key(acc.id) {
+                                    if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
+                                    AccountRow(acc, ctx, archivedRow = false)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    val groups = com.bucktrail.android.domain.AccountOrdering.orderedGroups(
+                        activeAccounts = active,
+                        state = orderState,
+                        id = { it.id },
+                        name = { it.name },
+                        group = { com.bucktrail.android.domain.AccountCategoryGroup.groupForRawType(it.type) },
+                        balance = { calc.current[it.id] ?: BigDecimal.ZERO },
+                        isExcluded = { it.isExcludedFromTotal },
+                    )
+                    groups.forEach { (group, groupAccounts) ->
+                        AccountGroup(
+                            title = com.bucktrail.android.ui.components.accountGroupLabel(group),
+                            accounts = groupAccounts,
+                            ctx = ctx,
+                            preOrdered = true,
+                        )
+                    }
+                }
                 if (archived.isNotEmpty()) {
+                    val orderedArchived = com.bucktrail.android.domain.AccountOrdering.orderList(
+                        accounts = archived,
+                        sortMode = orderState.archivedSortMode,
+                        customIds = orderState.archivedCustomIds,
+                        id = { it.id },
+                        name = { it.name },
+                        balance = { calc.current[it.id] ?: BigDecimal.ZERO },
+                        isExcluded = { it.isExcludedFromTotal },
+                    )
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ArchivedToggle(archived.size, showArchived, { showArchived = !showArchived })
+                        ArchivedToggle(orderedArchived.size, showArchived, { showArchived = !showArchived })
                         if (showArchived) {
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface)) {
-                                archived.forEachIndexed { i, acc ->
+                                orderedArchived.forEachIndexed { i, acc ->
                                     key(acc.id) {
                                         if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
                                         AccountRow(acc, ctx, archivedRow = true)
@@ -179,6 +238,19 @@ fun AccountsScreen(
                 }
             }
         }
+    }
+
+    if (showOrderSheet) {
+        com.bucktrail.android.ui.components.AccountsOrderSheet(
+            activeAccounts = active,
+            archivedAccounts = archived,
+            balances = calc.current,
+            currency = currency,
+            hidden = hidden,
+            initialJson = data.prefs.accountsTabOrderJson,
+            onSave = actions.onSaveOrderJson,
+            onClose = { showOrderSheet = false },
+        )
     }
 
     toDelete?.let { acc ->
@@ -243,10 +315,10 @@ private fun ArchivedToggle(count: Int, expanded: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AccountGroup(title: String, accounts: List<AccountEntity>, ctx: AccountRowContext) {
+private fun AccountGroup(title: String, accounts: List<AccountEntity>, ctx: AccountRowContext, preOrdered: Boolean = false) {
     if (accounts.isEmpty()) return
     val c = Bt.colors
-    val ordered = AccountEditing.includedFirst(accounts) { it.isExcludedFromTotal }
+    val ordered = if (preOrdered) accounts else AccountEditing.includedFirst(accounts) { it.isExcludedFromTotal }
     val total = accounts.filter { !it.isExcludedFromTotal }.fold(BigDecimal.ZERO) { a, acc -> a + (ctx.current[acc.id] ?: BigDecimal.ZERO) }
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {

@@ -58,15 +58,17 @@ struct DashboardView: View {
 
     private var topAccounts: [Account] {
         let ids = homeAccountOrderedShown.split(separator: ",").map { String($0) }
-        if ids.isEmpty {
-            return Array(includedAccounts.sorted { $0.currentBalance > $1.currentBalance }.prefix(3))
-        }
-        let ordered = ids.compactMap { id in includedAccounts.first { $0.id.uuidString == id } }
-        // Fallback: se nessun UUID corrisponde (es. in modalità demo i conti hanno UUID diversi
-        // da quelli salvati in homeAccountOrderedShown), mostra i conti disponibili.
-        return ordered.isEmpty
-            ? Array(includedAccounts.sorted { $0.currentBalance > $1.currentBalance }.prefix(3))
-            : ordered
+        let matched = ids.compactMap { id in includedAccounts.first { $0.id.uuidString == id } }
+        let effectiveIds = matched.isEmpty ? [] : ids
+        let mode = HomeAccountSortMode.from(raw: homeAccountSortRaw)
+        return AccountOrdering.orderHome(
+            accounts: includedAccounts,
+            savedIds: effectiveIds,
+            mode: mode,
+            id: { $0.id.uuidString },
+            name: { $0.name },
+            balance: { $0.currentBalance }
+        )
     }
 
     // MARK: - Totals
@@ -78,6 +80,7 @@ struct DashboardView: View {
     @State private var postponingTransaction: Transaction? = nil
     @State private var reschedulingTransaction: Transaction? = nil
     @AppStorage(OverdueConfirmDelay.appStorageKey) private var overdueDelayRaw = OverdueConfirmDelay.nextDay.rawValue
+    @AppStorage(HomeAccountSortMode.appStorageKey) private var homeAccountSortRaw = HomeAccountSortMode.custom.rawValue
 
     private var recentNormal: [Transaction] {
         let latest = Array(transactions.filter { !$0.isFixed && !$0.isTransfer && $0.recurringFrequency.isEmpty }.sortedForDisplay().prefix(4))
@@ -851,55 +854,127 @@ struct HomeAccountOrderSheet: View {
     @Binding var orderedShown: String
     let allAccounts: [Account]
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(HomeAccountSortMode.appStorageKey) private var sortModeRaw = HomeAccountSortMode.custom.rawValue
 
     @State private var items: [Account] = []
     @State private var shown: Set<String> = []
+    @State private var selectedSort: HomeAccountSortMode = .custom
+
+    private var displayedItems: [Account] {
+        switch selectedSort {
+        case .custom:
+            return items
+        case .balanceDesc:
+            return items.sorted {
+                if $0.currentBalance != $1.currentBalance { return $0.currentBalance > $1.currentBalance }
+                return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+        case .balanceAsc:
+            return items.sorted {
+                if $0.currentBalance != $1.currentBalance { return $0.currentBalance < $1.currentBalance }
+                return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+        case .nameAsc:
+            return items.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        case .nameDesc:
+            return items.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedDescending }
+        }
+    }
 
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(items) { acc in
-                    HStack(spacing: DS.Space.m) {
-                        Button {
-                            let id = acc.id.uuidString
-                            if shown.contains(id) {
-                                if shown.count > 1 { shown.remove(id) }
-                            } else {
-                                shown.insert(id)
-                                if let fromIdx = items.firstIndex(where: { $0.id.uuidString == id }) {
-                                    let item = items.remove(at: fromIdx)
-                                    let insertAt = (items.lastIndex(where: { shown.contains($0.id.uuidString) }).map { $0 + 1 }) ?? 0
-                                    items.insert(item, at: insertAt)
+            VStack(spacing: 0) {
+                // R-14: Modalità ordinamento Home (Personalizzato / Saldo ↓↑ / Nome A–Z / Z–A)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(HomeAccountSortMode.allCases) { mode in
+                            let active = selectedSort == mode
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    selectedSort = mode
                                 }
+                            } label: {
+                                Text(mode.localizedTitle)
+                                    .font(DS.Typo.caption.weight(.semibold))
+                                    .foregroundStyle(active ? DS.onAccent : DS.ink)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(active ? DS.accent : DS.fog, in: Capsule())
                             }
-                        } label: {
-                            Image(systemName: shown.contains(acc.id.uuidString)
-                                  ? "checkmark.circle.fill" : "circle")
-                                .scaledFont(size: 20)
-                                .foregroundStyle(shown.contains(acc.id.uuidString) ? DS.ink : DS.smoke)
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("homeSort_\(mode.rawValue)")
                         }
-                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, DS.Layout.margin)
+                    .padding(.vertical, 10)
+                }
+                ThinDivider()
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(acc.name)
-                                .scaledFont(size: 15, weight: .medium)
-                                .foregroundStyle(DS.ink)
-                            Text(acc.accountType.localizedName)
-                                .scaledFont(size: 12)
+                List {
+                    ForEach(displayedItems) { acc in
+                        let group = AccountCategoryGroup.group(for: acc.accountType)
+                        let dotColor: Color = switch group {
+                        case .liquidity:   DS.accent
+                        case .savings:     DS.positive
+                        case .investments: DS.planned
+                        }
+                        HStack(spacing: DS.Space.m) {
+                            Button {
+                                let id = acc.id.uuidString
+                                if shown.contains(id) {
+                                    if shown.count > 1 { shown.remove(id) }
+                                } else {
+                                    shown.insert(id)
+                                    if let fromIdx = items.firstIndex(where: { $0.id.uuidString == id }) {
+                                        let item = items.remove(at: fromIdx)
+                                        let insertAt = (items.lastIndex(where: { shown.contains($0.id.uuidString) }).map { $0 + 1 }) ?? 0
+                                        items.insert(item, at: insertAt)
+                                    }
+                                }
+                            } label: {
+                                Image(systemName: shown.contains(acc.id.uuidString)
+                                      ? "checkmark.circle.fill" : "circle")
+                                    .scaledFont(size: 20)
+                                    .foregroundStyle(shown.contains(acc.id.uuidString) ? DS.ink : DS.smoke)
+                            }
+                            .buttonStyle(.plain)
+
+                            Circle()
+                                .fill(dotColor)
+                                .frame(width: 9, height: 9)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(acc.name)
+                                    .scaledFont(size: 15, weight: .medium)
+                                    .foregroundStyle(DS.ink)
+                                Text(acc.accountType.localizedName)
+                                    .scaledFont(size: 12)
+                                    .foregroundStyle(DS.smoke)
+                            }
+                            Spacer()
+                            Text(acc.currentBalance.currencyFormatted)
+                                .font(DS.Typo.secondary)
+                                .monospacedDigit()
                                 .foregroundStyle(DS.smoke)
                         }
-                        Spacer()
+                        .padding(.vertical, 4)
+                        .listRowBackground(DS.paper)
+                        .listRowSeparatorTint(DS.fog)
                     }
-                    .padding(.vertical, 4)
-                    .listRowBackground(DS.paper)
-                    .listRowSeparatorTint(DS.fog)
+                    .onMove { from, to in
+                        if selectedSort != .custom {
+                            items = displayedItems
+                            selectedSort = .custom
+                        }
+                        items.move(fromOffsets: from, toOffset: to)
+                    }
                 }
-                .onMove { from, to in items.move(fromOffsets: from, toOffset: to) }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .background(DS.paper)
+                .environment(\.editMode, .constant(selectedSort == .custom ? .active : .inactive))
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
             .background(DS.paper)
-            .environment(\.editMode, .constant(.active))
             .navigationTitle("Conti in home")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -910,6 +985,7 @@ struct HomeAccountOrderSheet: View {
                     Button("Fine") { save(); dismiss() }
                         .scaledFont(size: 15, weight: .medium)
                         .foregroundStyle(DS.ink)
+                        .accessibilityIdentifier("btn_doneHomeAccounts")
                 }
             }
             .onAppear { loadOrder() }
@@ -918,6 +994,7 @@ struct HomeAccountOrderSheet: View {
     }
 
     private func loadOrder() {
+        selectedSort = HomeAccountSortMode.from(raw: sortModeRaw)
         let ids = orderedShown.split(separator: ",").map { String($0) }
         if ids.isEmpty {
             items = allAccounts
@@ -932,7 +1009,9 @@ struct HomeAccountOrderSheet: View {
     }
 
     private func save() {
-        let visibleIds = items
+        sortModeRaw = selectedSort.rawValue
+        let source = selectedSort == .custom ? items : displayedItems
+        let visibleIds = source
             .filter { shown.contains($0.id.uuidString) }
             .map { $0.id.uuidString }
         orderedShown = visibleIds.joined(separator: ",")

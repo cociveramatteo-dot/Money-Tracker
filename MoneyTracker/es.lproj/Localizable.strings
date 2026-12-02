@@ -1135,3 +1135,17 @@
 "account_bank_notif_subtitle" = "Crea borradores automáticos desde las notificaciones de tu banco";
 "account_bank_notif_step1" = "Activa las notificaciones de gastos en la app de tu banco (pagos con tarjeta, transferencias, cargos).";
 "account_bank_notif_step2_ios" = "Activa la automatización en Atajos hacia Bucktrail: los borradores aparecerán en Inicio listos para confirmar.";
+
+/* R-14 */
+"account_group_savings" = "Ahorros";
+"account_group_investments" = "Inversiones";
+"account_order_title" = "Ordenar cuentas";
+"account_order_by_category" = "Por categoría";
+"account_order_without_categories" = "Sin categorías";
+"account_order_category_hint" = "Mueve las categorías en el orden que prefieras. Las cuentas permanecen siempre en su categoría.";
+"account_order_empty_category" = "No hay cuentas en esta categoría";
+"account_sort_custom" = "Personalizado";
+"account_sort_balance_desc" = "Saldo ↓";
+"account_sort_balance_asc" = "Saldo ↑";
+"account_sort_name_asc" = "Nombre A–Z";
+"account_sort_name_desc" = "Nombre Z–A";

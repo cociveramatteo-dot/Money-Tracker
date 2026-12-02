@@ -1081,4 +1081,16 @@
     <string name="account_bank_notif_step1">Enable spending notifications in your banking app (card payments, transfers, charges).</string>
     <string name="attiva">Activate</string>
     <string name="account_bank_notif_step2_android">Allow Bucktrail on-device notification access: drafts will appear on Home ready to confirm.</string>
+    <string name="account_group_savings">Savings</string>
+    <string name="account_group_investments">Investments</string>
+    <string name="account_order_title">Order accounts</string>
+    <string name="account_order_by_category">By category</string>
+    <string name="account_order_without_categories">Without categories</string>
+    <string name="account_order_category_hint">Move categories into your preferred order. Accounts always stay inside their category.</string>
+    <string name="account_order_empty_category">No accounts in this category</string>
+    <string name="account_sort_custom">Custom</string>
+    <string name="account_sort_balance_desc">Balance ↓</string>
+    <string name="account_sort_balance_asc">Balance ↑</string>
+    <string name="account_sort_name_asc">Name A–Z</string>
+    <string name="account_sort_name_desc">Name Z–A</string>
 </resources>

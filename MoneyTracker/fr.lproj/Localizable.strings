@@ -1137,3 +1137,17 @@
 "account_bank_notif_subtitle" = "Crée des brouillons automatiques depuis les notifications de votre banque";
 "account_bank_notif_step1" = "Activez les notifications de dépenses dans l'app de votre banque (paiements par carte, virements, prélèvements).";
 "account_bank_notif_step2_ios" = "Activez l'automatisation dans Raccourcis vers Bucktrail : les brouillons apparaîtront sur l'accueil prêts à confirmer.";
+
+/* R-14 */
+"account_group_savings" = "Épargne";
+"account_group_investments" = "Placements";
+"account_order_title" = "Trier les comptes";
+"account_order_by_category" = "Par catégorie";
+"account_order_without_categories" = "Sans catégories";
+"account_order_category_hint" = "Déplacez les catégories dans l'ordre souhaité. Les comptes restent toujours dans leur catégorie.";
+"account_order_empty_category" = "Aucun compte dans cette catégorie";
+"account_sort_custom" = "Personnalisé";
+"account_sort_balance_desc" = "Solde ↓";
+"account_sort_balance_asc" = "Solde ↑";
+"account_sort_name_asc" = "Nom A–Z";
+"account_sort_name_desc" = "Nom Z–A";

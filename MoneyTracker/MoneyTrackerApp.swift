@@ -49,7 +49,7 @@ struct MoneyTrackerApp: App {
     init() {
         if Self.isUITesting {
             // Persisted advanced filters must not leak between UI test launches.
-            for key in ["txFilterMin", "txFilterMax", "txFilterUseDates"] {
+            for key in ["txFilterMin", "txFilterMax", "txFilterUseDates", AccountsTabOrderState.storageKey, HomeAccountSortMode.appStorageKey] {
                 UserDefaults.standard.removeObject(forKey: key)
             }
             UserDefaults.standard.set(true, forKey: "demoModeEnabled")
@@ -62,9 +62,9 @@ struct MoneyTrackerApp: App {
 
         // Schema(versionedSchema:) invece di Schema([...]): necessario perché
         // MoneyTrackerMigrationPlan sappia riconoscere/convertire uno store SchemaV1
-        // (importi Double) verso V2 (Decimal), V3 (RecurringRule) e V4 (Split/SplitPayment, solo aggiunta).
+        // (importi Double) verso V2 (Decimal), V3 (RecurringRule), V4 (Split/SplitPayment) e V5 (AccountOrderConfig, R-14).
         // Vedi Persistence/SchemaMigration.swift.
-        let schema = Schema(versionedSchema: SchemaV4.self)
+        let schema = Schema(versionedSchema: SchemaV5.self)
 
         // Store reale nel container App Group condiviso con l'estensione Intents
         // (Tocco posteriore/Siri/Shortcuts, vedi Persistence/SharedStore.swift) — senza
@@ -107,6 +107,7 @@ struct MoneyTrackerApp: App {
 
             let ctx = realContainer.mainContext
             Category.seedIfNeeded(context: ctx)
+            MoneyTrackerMigrationPlan.normalizeLegacyAccountTypes(in: ctx)
 
             let notifEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") == nil
             if !Self.isRunningUnitTests {

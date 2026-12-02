@@ -711,3 +711,17 @@
 "account_bank_notif_subtitle" = "Crea bozze automatiche dalle notifiche dell'app della tua banca";
 "account_bank_notif_step1" = "Attiva le notifiche di spesa nell'app della tua banca (pagamenti con carta, bonifici e addebiti).";
 "account_bank_notif_step2_ios" = "Attiva l'automazione in Comandi rapidi verso Bucktrail: le bozze compariranno in Home pronte da confermare.";
+
+/* R-14 */
+"account_group_savings" = "Risparmi";
+"account_group_investments" = "Investimenti";
+"account_order_title" = "Ordina conti";
+"account_order_by_category" = "Per categoria";
+"account_order_without_categories" = "Senza categorie";
+"account_order_category_hint" = "Sposta le categorie nell'ordine che preferisci. I conti restano sempre dentro la propria categoria.";
+"account_order_empty_category" = "Nessun conto in questa categoria";
+"account_sort_custom" = "Personalizzato";
+"account_sort_balance_desc" = "Saldo ↓";
+"account_sort_balance_asc" = "Saldo ↑";
+"account_sort_name_asc" = "Nome A–Z";
+"account_sort_name_desc" = "Nome Z–A";
