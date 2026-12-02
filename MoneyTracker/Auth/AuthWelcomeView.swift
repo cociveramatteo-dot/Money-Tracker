@@ -245,6 +245,7 @@ struct AuthWelcomeView: View {
     // MARK: - Actions
 
     private func handleAppleSignIn() async {
+        guard loadingMethod == nil else { return } // doppio tap: un solo login alla volta
         errorMessage = nil
         loadingMethod = .apple
         defer { loadingMethod = nil }
@@ -257,6 +258,7 @@ struct AuthWelcomeView: View {
     }
 
     private func handleGoogleSignIn() async {
+        guard loadingMethod == nil else { return } // doppio tap: un solo login alla volta
         errorMessage = nil
         loadingMethod = .google
         defer { loadingMethod = nil }
