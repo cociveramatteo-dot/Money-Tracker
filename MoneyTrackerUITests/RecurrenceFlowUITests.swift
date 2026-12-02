@@ -37,7 +37,7 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
                 app.swipeUp()
             }
             app.buttons["Elimina"].tap()
-            let confirmDel = app.alerts.buttons["Elimina"]
+            let confirmDel = app.alerts.buttons["btn_confirmDeleteRecurrence"].firstMatch
             XCTAssertTrue(confirmDel.waitForExistence(timeout: 5), "Alert Elimina ricorrenza non apparso")
             confirmDel.tap()
             XCTAssertTrue(app.buttons["fabButton"].waitForExistence(timeout: 5))
@@ -80,13 +80,13 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
             if app.buttons["Salta mese"].isHittable { break }
             app.swipeUp()
         }
-        // 1) Annulla: il dialogo è ancorato (popover) e si chiude toccando fuori; l'editor resta aperto.
+        // 1) Annulla: dopo R-09 la conferma è un alert centrato; «Annulla» lo chiude e l'editor resta aperto.
         app.buttons["Salta mese"].tap()
         let confirm = app.alerts.buttons["Salta mese"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "«Salta mese» deve chiedere conferma")
-        let outside = app.otherElements["PopoverDismissRegion"]
-        XCTAssertTrue(outside.exists)
-        outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        let cancel = app.alerts.buttons["Annulla"]
+        XCTAssertTrue(cancel.exists, "L'alert «Salta mese» deve offrire Annulla")
+        cancel.tap()
         XCTAssertTrue(NSPredicate(format: "exists == false").evaluate(with: confirm) ||
             XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: confirm)], timeout: 5) == .completed)
         XCTAssertTrue(app.buttons["recurrence_scope"].exists, "Dopo aver annullato l'editor resta aperto")
@@ -205,7 +205,7 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
             app.swipeUp()
         }
         app.buttons["Elimina"].tap()
-        let confirmDel2 = app.alerts.buttons["Elimina"]
+        let confirmDel2 = app.alerts.buttons["btn_confirmDeleteRecurrence"].firstMatch
         XCTAssertTrue(confirmDel2.waitForExistence(timeout: 5), "Alert Elimina ricorrenza non apparso")
         confirmDel2.tap()
         // Deletion preserves completed history, but the surviving copy has no active series.
