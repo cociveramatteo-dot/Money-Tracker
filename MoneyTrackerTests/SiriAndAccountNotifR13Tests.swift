@@ -31,7 +31,7 @@ struct SiriAndAccountNotifR13Tests {
         #expect(MoneyTrackerShortcuts.appShortcuts.count == 4)
     }
 
-    @Test("Chiavi R-13 presenti in tutte le 7 lingue")
+    @Test("Chiavi della sezione Siri e notifiche presenti in tutte le 7 lingue")
     func localizationKeysPresent() {
         let keys = [
             "Attiva",
@@ -42,10 +42,13 @@ struct SiriAndAccountNotifR13Tests {
             "siri_phrase_add_income",
             "siri_shortcut_balance",
             "siri_phrase_balance",
-            "siri_open_shortcuts_cta",
+            "siri_backtap_title",
+            "siri_backtap_create",
+            "siri_backtap_try",
             "siri_bank_automation_title",
             "siri_bank_automation_subtitle",
-            "siri_backtap_tip",
+            "siri_backtap_step_create",
+            "siri_backtap_step_assign",
             "account_bank_notif_linked_badge",
             "account_bank_notif_toggle",
             "account_bank_notif_subtitle",
