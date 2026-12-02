@@ -26,7 +26,7 @@ final class OverdueEndOfMonthUITests: MoneyTrackerUITestCase {
         app.launchArguments = [
             "--uitesting", "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
             "-UIPreferredContentSizeCategoryName",
-            darkXL ? "UICTContentSizeCategoryAccessibilityLarge" : "UICTContentSizeCategoryL",
+            darkXL ? "UICTContentSizeCategoryAccessibilityXL" : "UICTContentSizeCategoryL",
         ]
         app.launch()
 

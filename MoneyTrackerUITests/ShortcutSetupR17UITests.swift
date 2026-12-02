@@ -24,7 +24,7 @@ final class ShortcutSetupR17UITests: MoneyTrackerUITestCase {
         app.launchArguments = [
             "--uitesting", "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
             "-UIPreferredContentSizeCategoryName",
-            darkXL ? "UICTContentSizeCategoryAccessibilityLarge" : "UICTContentSizeCategoryL",
+            darkXL ? "UICTContentSizeCategoryAccessibilityXL" : "UICTContentSizeCategoryL",
         ]
         app.launch()
         let settingsButton = app.buttons[settings].firstMatch
