@@ -150,6 +150,7 @@ fun TransactionRow(
                 planned = planned,
                 recurring = recurring,
                 compact = compact,
+                compactSplitFooter = homeMeta,
                 splitPresentation = splitPresentation,
                 onClick = {
                     if (splitTargetId != null && onOpenSplit != null) onOpenSplit(splitTargetId) else onEdit(t)

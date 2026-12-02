@@ -317,6 +317,7 @@ enum class MovementKind { Expense, Income, Transfer }
 fun MovementRow(
     title: String, meta: String, amount: String, kind: MovementKind, categoryName: String, categoryIcon: String,
     modifier: Modifier = Modifier, planned: Boolean = false, recurring: Boolean = false, compact: Boolean = false,
+    compactSplitFooter: Boolean = false,
     metaTail: String? = null, horizontalPadding: Dp = 14.dp,
     splitPresentation: com.bucktrail.android.ui.splits.SplitRowPresentation? = null,
     onClick: (() -> Unit)? = null, onLongClick: (() -> Unit)? = null,
@@ -407,7 +408,7 @@ fun MovementRow(
         modifier.fillMaxWidth()
             .then(if (onClick != null || onLongClick != null) Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick) else Modifier)
             .padding(horizontal = horizontalPadding, vertical = if (compact) 10.dp else Dim.rowVPad.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compactSplitFooter && splitPresentation != null) 5.dp else 8.dp),
     ) {
         if (largeFont) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -438,12 +439,72 @@ fun MovementRow(
         }
 
         if (splitPresentation != null && role !is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Reimbursement) {
-            SplitRowFooter(
-                presentation = splitPresentation,
-                largeFont = largeFont,
-                modifier = Modifier.padding(start = if (largeFont) 0.dp else 50.dp),
-            )
+            if (compactSplitFooter) {
+                CompactSplitRowBar(
+                    presentation = splitPresentation,
+                    modifier = Modifier.padding(start = if (largeFont) 0.dp else 50.dp),
+                )
+            } else {
+                SplitRowFooter(
+                    presentation = splitPresentation,
+                    largeFont = largeFont,
+                    modifier = Modifier.padding(start = if (largeFont) 0.dp else 50.dp),
+                )
+            }
         }
+    }
+}
+
+/** R-07: barra percentuale sottile (3 dp) integrata per «Ultimi movimenti» in Home. */
+@Composable
+private fun CompactSplitRowBar(
+    presentation: com.bucktrail.android.ui.splits.SplitRowPresentation,
+    modifier: Modifier = Modifier,
+) {
+    val c = Bt.colors
+    when (val role = presentation.role) {
+        is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Open -> {
+            Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                com.bucktrail.android.ui.splits.SplitProgressBar(
+                    style = com.bucktrail.android.ui.splits.SplitProgressBarStyle.Open(role.receivedFraction),
+                    height = 3.dp,
+                    accessibilityText = presentation.barAccessibilityLabel,
+                )
+                if (role.hasDuplicate) NeedsAttentionPill()
+            }
+        }
+        is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Settled -> {
+            Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                com.bucktrail.android.ui.splits.SplitProgressBar(
+                    style = com.bucktrail.android.ui.splits.SplitProgressBarStyle.Settled,
+                    height = 3.dp,
+                    accessibilityText = presentation.barAccessibilityLabel,
+                )
+                if (role.hasDuplicate) NeedsAttentionPill()
+            }
+        }
+        is com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Archived -> {
+            Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                com.bucktrail.android.ui.splits.SplitProgressBar(
+                    style = com.bucktrail.android.ui.splits.SplitProgressBarStyle.Archived,
+                    height = 3.dp,
+                    accessibilityText = presentation.barAccessibilityLabel,
+                )
+                if (role.hasDuplicate) NeedsAttentionPill()
+            }
+        }
+        com.bucktrail.android.ui.splits.SplitRowPresentation.Role.ReadOnlyFuture -> {
+            Row(
+                modifier.clip(CircleShape).background(c.divider).padding(horizontal = 9.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(SfIcons.forName("lock.fill"), null, tint = c.smoke, modifier = Modifier.size(11.dp))
+                Text(stringResource(com.bucktrail.android.R.string.split_future_readonly_title), style = Typo.caption.copy(fontWeight = FontWeight.Medium), color = c.smoke, maxLines = 1)
+            }
+        }
+        com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Invalid -> Box(modifier) { NeedsAttentionPill() }
+        com.bucktrail.android.ui.splits.SplitRowPresentation.Role.Reimbursement -> Unit
     }
 }
 

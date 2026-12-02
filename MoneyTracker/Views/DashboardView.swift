@@ -780,6 +780,7 @@ struct DashboardView: View {
             categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: t),
             kind: t.transactionType == .entrata ? .income : .expense,
             isPlanned: !t.isDone,
+            compactSplitFooter: true,
             isRecurring: isRecurring,
             splitPresentation: splitPresentation
         )

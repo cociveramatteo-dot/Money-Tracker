@@ -107,6 +107,7 @@ struct MovementRow: View {
     var kind: Kind = .expense
     var isPlanned = false
     var compact = false
+    var compactSplitFooter = false
     var isRecurring = false
     var splitPresentation: SplitPresentation? = nil
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -144,7 +145,7 @@ struct MovementRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: (compactSplitFooter && splitPresentation != nil) ? 5 : 8) {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: DS.Space.s) {
                     movementTitle
@@ -159,8 +160,13 @@ struct MovementRow: View {
             }
 
             if let splitPresentation {
-                splitFooter(splitPresentation)
-                    .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : 50)
+                if compactSplitFooter {
+                    compactSplitBar(splitPresentation)
+                        .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : 50)
+                } else {
+                    splitFooter(splitPresentation)
+                        .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : 50)
+                }
             }
         }
         .padding(.vertical, compact ? 10 : DS.Layout.rowVPad)
@@ -294,6 +300,47 @@ struct MovementRow: View {
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
+        }
+    }
+
+    /// R-07: versione compatta per «Ultimi movimenti» in Home — mantiene l'altezza
+    /// coerente con le altre righe integrando una barra percentuale sottile (3 pt).
+    @ViewBuilder
+    private func compactSplitBar(_ presentation: SplitPresentation) -> some View {
+        switch presentation.role {
+        case .open(let fraction, _, _, let hasDuplicate):
+            VStack(alignment: .leading, spacing: 4) {
+                SplitProgressBar(
+                    style: .open(receivedFraction: fraction),
+                    height: 3,
+                    accessibilityText: presentation.barAccessibilityLabel
+                )
+                if hasDuplicate { needsAttentionPill }
+            }
+        case .settled(_, let hasDuplicate):
+            VStack(alignment: .leading, spacing: 4) {
+                SplitProgressBar(
+                    style: .settled,
+                    height: 3,
+                    accessibilityText: presentation.barAccessibilityLabel
+                )
+                if hasDuplicate { needsAttentionPill }
+            }
+        case .archived(let hasDuplicate):
+            VStack(alignment: .leading, spacing: 4) {
+                SplitProgressBar(
+                    style: .archived,
+                    height: 3,
+                    accessibilityText: presentation.barAccessibilityLabel
+                )
+                if hasDuplicate { needsAttentionPill }
+            }
+        case .readOnlyFuture:
+            readOnlyFuturePill
+        case .invalid:
+            needsAttentionPill
+        case .reimbursement:
+            EmptyView()
         }
     }
 
