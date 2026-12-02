@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "notes": "Campioni reali mascherati raccolti per S-83b. Aggiungere qui i nuovi campioni di S-83q1 prima di scrivere nuovi profili.",
+  "samples": [
+    {
+      "id": "S83-UC-001",
+      "bank": "UniCredit",
+      "channel": "iosNotification",
+      "sourceLabel": "UniCredit",
+      "sourceId": "unicredit",
+      "title": "Bonifico istantaneo",
+      "subtitle": "",
+      "body": "Hai appena ricevuto un bonifico istantaneo di 10 EUR alle ore 14.03",
+      "postedAtEpochSeconds": 1796047500,
+      "expected": {
+        "outcome": "draft",
+        "profileId": "unicredit.transfer_in.v1",
+        "direction": "in",
+        "kind": "transferIn",
+        "amountCents": 1000,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "S83-UC-002",
+      "bank": "UniCredit",
+      "channel": "iosNotification",
+      "sourceLabel": "UniCredit",
+      "sourceId": "unicredit",
+      "title": "Ordine di bonifico",
+      "subtitle": "",
+      "body": "UniCredit  c/c n.xx1234  bonifico  di  EUR 10.00  disposto sul conto ben.  TRADE REPUBBLIC  30/11/26 , 14:08",
+      "postedAtEpochSeconds": 1796047740,
+      "expected": {
+        "outcome": "draft",
+        "profileId": "unicredit.transfer_out.v1",
+        "direction": "out",
+        "kind": "transferOut",
+        "amountCents": 1000,
+        "currency": "EUR",
+        "last4": "1234",
+        "merchantContains": "Trade"
+      }
+    },
+    {
+      "id": "S83-FN-001",
+      "bank": "Fineco (SMS terza parte)",
+      "channel": "iosSms",
+      "sourceLabel": "SMS Fineco",
+      "sourceId": "sms:fineco",
+      "title": "Fineco",
+      "subtitle": "",
+      "body": "Autorizzato utilizzo Carta ***2813 Importo: 9,6 EUR, per: PEPCO 220135 MONZA.",
+      "postedAtEpochSeconds": 1796048000,
+      "expected": {
+        "outcome": "draft",
+        "direction": "out",
+        "kind": "cardPayment",
+        "amountCents": 960,
+        "currency": "EUR",
+        "last4": "2813",
+        "merchantContains": "Pepco"
+      }
+    }
+  ]
+}
