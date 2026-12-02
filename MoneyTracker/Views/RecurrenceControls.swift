@@ -146,7 +146,7 @@ struct RecurrenceEditorView: View {
                 let scopeLabel: String = {
                     switch scope {
                     case 0: return NSLocalizedString("Solo questa", comment: "")
-                    case 1: return NSLocalizedString("Da questa in poi", comment: "")
+                    case 1: return NSLocalizedString("Questa e le successive", comment: "")
                     default: return NSLocalizedString("Tutte", comment: "")
                     }
                 }()
