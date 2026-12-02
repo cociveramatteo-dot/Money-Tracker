@@ -709,8 +709,11 @@ struct BankSettingsSection: View {
                     Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
                 }
                 .foregroundStyle(DS.ink)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("btn_bankOpenInbox")
 
             Button {
                 showGuide = true
@@ -722,8 +725,11 @@ struct BankSettingsSection: View {
                     Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
                 }
                 .foregroundStyle(DS.ink)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("btn_bankOpenGuide")
 
             Button {
                 showMemoryList = true
@@ -738,8 +744,11 @@ struct BankSettingsSection: View {
                     Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
                 }
                 .foregroundStyle(DS.ink)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("btn_bankOpenMemory")
 
             if !vm.snapshot.drafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty {
                 Button(role: .destructive) {
