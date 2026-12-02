@@ -80,6 +80,7 @@ final class EntitlementStore {
     private let cacheStore: StoreCacheStoring
     private let clockProvider: SystemClockProviding
     private let serverTimeClient: ServerTimeFetching
+    private let serverEntitlements: ServerEntitlementsClient
     private let sharedDefaults: UserDefaults?
 
     private var cache: StorePersistedCache
@@ -106,12 +107,17 @@ final class EntitlementStore {
             baseURL: SupabaseConfig.url,
             anonKey: SupabaseConfig.anonKey
         ),
+        serverEntitlements: ServerEntitlementsClient = ServerEntitlementsClient(
+            baseURL: SupabaseConfig.url,
+            anonKey: SupabaseConfig.anonKey
+        ),
         sharedDefaults: UserDefaults? = UserDefaults(suiteName: SharedStore.appGroupId)
     ) {
         self.gateway = gateway
         self.cacheStore = cacheStore
         self.clockProvider = clockProvider
         self.serverTimeClient = serverTimeClient
+        self.serverEntitlements = serverEntitlements
         self.sharedDefaults = sharedDefaults
         self.cache = cacheStore.load()
 
@@ -354,8 +360,29 @@ final class EntitlementStore {
     func clearServerEntitlementCache() {
         currentUserID = nil
         cache.serverEntitlement = nil
+        serverEntitlements.clearPendingQueue()
         cacheStore.save(cache)
         recomputeAccess()
+    }
+
+    /// Sincronizza stato prova/acquisto col server Supabase (S-92i: report_trial_start, verify-purchase, mt_entitlements).
+    func syncWithServer(userID: String, jwt: String) async {
+        guard StoreConfig.isPaywallEnabled, !currentIsDemo else { return }
+        // Family-shared transactions sbloccano il dispositivo ma NON si legano sul server (§8.3 D4)
+        if let jws = latestVerifiedFullJWS, !latestFullIsFamilyShared {
+            serverEntitlements.enqueueApplePurchase(jws: jws)
+        }
+        _ = await serverEntitlements.flushPendingVerificationIfNeeded(jwt: jwt)
+        if let trialStart = effectiveTrialStartEpochSeconds {
+            _ = await serverEntitlements.reportTrialStart(startedAtEpochSeconds: trialStart, jwt: jwt)
+        }
+        if let remote = await serverEntitlements.fetchServerEntitlement(jwt: jwt) {
+            applyServerEntitlement(
+                userID: userID,
+                grantState: remote.grantState,
+                trialStartedAtEpochSeconds: remote.trialStartedAtEpochSeconds
+            )
+        }
     }
 
     func persistClockOnBackground() {

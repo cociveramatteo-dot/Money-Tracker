@@ -460,6 +460,9 @@ private struct RootView: View {
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
                     )
+                    if let uid = auth.userID?.uuidString, let jwt = auth.currentAccessToken {
+                        await EntitlementStore.shared.syncWithServer(userID: uid, jwt: jwt)
+                    }
                 }
             } else {
                 EntitlementStore.shared.clearServerEntitlementCache()
@@ -499,6 +502,9 @@ private struct RootView: View {
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
                     )
+                    if let uid = auth.userID?.uuidString, let jwt = auth.currentAccessToken {
+                        await EntitlementStore.shared.syncWithServer(userID: uid, jwt: jwt)
+                    }
                 }
             default:
                 break

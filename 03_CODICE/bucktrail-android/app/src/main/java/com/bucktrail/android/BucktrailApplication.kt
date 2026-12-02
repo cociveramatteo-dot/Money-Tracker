@@ -69,8 +69,16 @@ class BucktrailApplication : Application() {
             clockProvider = com.bucktrail.android.store.LiveAndroidClockProvider(applicationContext),
             serverTimeFetcher = com.bucktrail.android.store.HttpServerTimeFetcher(),
             scope = appScope
-        )
+        ).also { repo ->
+            repo.onLocalEntitlementChanged = {
+                val s = auth.session.value
+                if (syncConfigured && s != null && !repository.isDemo) {
+                    appScope.launch { serverEntitlements.syncWithRepository(repo, s.userId, s.accessToken) }
+                }
+            }
+        }
     }
+    val serverEntitlements by lazy { com.bucktrail.android.store.ServerEntitlementsClient() }
     val fullAccessGate by lazy { com.bucktrail.android.store.FullAccessGate(entitlements) }
     private val syncState by lazy { SharedPrefsSyncState(applicationContext) }
     private val localStore by lazy { RoomLocalStore { database.dao() } }
