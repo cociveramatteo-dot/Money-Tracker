@@ -29,6 +29,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.accountModelContext) private var accountContext
     @Environment(\.dismiss)      private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // PERF-04: replaced @Query (keeps all rows in memory) with lazy fetch for count + CSV
     @State private var transactionCount: Int = 0
@@ -215,7 +216,10 @@ struct SettingsView: View {
 
                         ThinDivider()
 
-                        HStack(alignment: .center, spacing: DS.Space.m) {
+                        let overdueLayout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s))
+                            : AnyLayout(HStackLayout(spacing: DS.Space.m))
+                        overdueLayout {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(NSLocalizedString("overdue_delay_title", value: "Spese fisse da confermare", comment: ""))
                                     .scaledFont(size: 15)
@@ -224,7 +228,9 @@ struct SettingsView: View {
                                     .scaledFont(size: 11)
                                     .foregroundStyle(DS.smoke)
                             }
-                            Spacer(minLength: DS.Space.s)
+                            if !dynamicTypeSize.isAccessibilitySize {
+                                Spacer(minLength: DS.Space.s)
+                            }
                             Menu {
                                 ForEach(OverdueConfirmDelay.allCases) { option in
                                     Button {
