@@ -1036,4 +1036,24 @@
     <string name="progresso" formatted="false">Progress</string>
     <string name="ordine_crescente" formatted="false">Ascending</string>
     <string name="ordine_decrescente" formatted="false">Descending</string>
+    <string name="delete_status_done" formatted="false">already completed</string>
+    <string name="delete_status_pending" formatted="false">not yet completed</string>
+    <string name="delete_confirm_transaction">You are about to delete “%1$s” of %2$s, on %3$s, %4$s.</string>
+    <string name="delete_confirm_transfer">You are about to delete this transfer of %1$s from %2$s to %3$s, on %4$s, %5$s.</string>
+    <string name="delete_confirm_budget">You are about to delete the “%1$s” budget of %2$s for %3$s.</string>
+    <string name="delete_confirm_goal">You are about to delete the goal “%1$s” (%2$s of %3$s).</string>
+    <string name="delete_confirm_account_empty">You are about to delete the account “%1$s”.</string>
+    <string name="delete_confirm_category_empty">You are about to delete the category “%1$s”.</string>
+    <string name="delete_confirm_recurrence">You are about to delete the recurrence “%1$s” (%2$s).</string>
+    <string name="delete_confirm_bank_draft_amount">You are about to delete the bank draft “%1$s” of %2$s.</string>
+    <string name="delete_confirm_bank_draft">You are about to delete the bank draft “%1$s”.</string>
+    <string name="delete_confirm_merchant_rule">You are about to delete the merchant rule “%1$s”.</string>
+    <plurals name="delete_confirm_account_with_txs">
+        <item quantity="one">You are about to delete the account “%1$s” along with %2$d linked transaction.</item>
+        <item quantity="other">You are about to delete the account “%1$s” along with %2$d linked transactions.</item>
+    </plurals>
+    <plurals name="delete_confirm_category_used">
+        <item quantity="one">You are about to delete the category “%1$s”. %2$d transaction will revert to the default icon.</item>
+        <item quantity="other">You are about to delete the category “%1$s”. %2$d transactions will revert to the default icon.</item>
+    </plurals>
 </resources>

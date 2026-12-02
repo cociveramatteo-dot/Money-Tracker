@@ -140,13 +140,14 @@ fun CategoryManagementSheet(
     )
     toDelete?.let { cat ->
         val count = usageCount(cat.name)
+        val msg = if (count == 0) {
+            stringResource(R.string.delete_confirm_category_empty, cat.name)
+        } else {
+            androidx.compose.ui.res.pluralStringResource(R.plurals.delete_confirm_category_used, count, cat.name, count)
+        }
         BtAlert(
-            stringResource(R.string.elimina_categoria_titolo, cat.name),
-            when (CategoryEditing.deleteMessage(count)) {
-                CategoryEditing.DeleteMessage.None -> stringResource(R.string.elimina_categoria_0)
-                CategoryEditing.DeleteMessage.One -> stringResource(R.string.elimina_categoria_1)
-                CategoryEditing.DeleteMessage.Many -> stringResource(R.string.elimina_categoria_n, count)
-            },
+            stringResource(R.string.elimina),
+            msg,
             stringResource(R.string.elimina), { toDelete = null; if (editing?.id == cat.id) editing = null; onDelete(cat) }, { toDelete = null }, stringResource(R.string.annulla),
         )
     }

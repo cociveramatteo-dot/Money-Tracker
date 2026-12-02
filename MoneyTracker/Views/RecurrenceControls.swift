@@ -138,13 +138,27 @@ struct RecurrenceEditorView: View {
                         .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (Decimal.parseAmount(amount) ?? 0) <= 0 || (Decimal.parseAmount(amount) ?? 0) > 1_000_000_000)
                 }
             }
-            .confirmationDialog("Eliminare le occorrenze selezionate?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            .alert(NSLocalizedString("Elimina", comment: "Delete alert title"), isPresented: $confirmDelete) {
                 Button("Elimina", role: .destructive) { apply(.delete(editorScope)) }
+                    .accessibilityIdentifier("btn_confirmDeleteRecurrence")
                 Button("Annulla", role: .cancel) { }
+            } message: {
+                let scopeLabel: String = {
+                    switch scope {
+                    case 0: return NSLocalizedString("Solo questa", comment: "")
+                    case 1: return NSLocalizedString("Da questa in poi", comment: "")
+                    default: return NSLocalizedString("Tutte", comment: "")
+                    }
+                }()
+                Text(String(
+                    format: NSLocalizedString("delete_confirm_recurrence", value: "Stai per eliminare la ricorrenza «%@» (%@).", comment: ""),
+                    name.isEmpty ? selection.rule.name : name,
+                    scopeLabel
+                ))
             }
-            .confirmationDialog(pendingAction?.title ?? "", isPresented: Binding(
+            .alert(pendingAction?.title ?? "", isPresented: Binding(
                 get: { pendingAction != nil }, set: { if !$0 { pendingAction = nil } }
-            ), titleVisibility: .visible) {
+            )) {
                 Button(pendingAction?.title ?? "", role: .destructive) {
                     if let action = pendingAction?.action { apply(action) }
                     pendingAction = nil

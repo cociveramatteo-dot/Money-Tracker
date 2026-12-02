@@ -1082,3 +1082,17 @@
 "Progresso" = "進捗";
 "Ordine crescente" = "昇順";
 "Ordine decrescente" = "降順";
+"delete_status_done" = "実行済み";
+"delete_status_pending" = "未実行";
+"delete_confirm_transaction" = "%3$@の「%1$@」（%2$@・%4$@）を削除します。";
+"delete_confirm_transfer" = "%4$@の%2$@から%3$@への振替（%1$@・%5$@）を削除します。";
+"delete_confirm_budget" = "%3$@の予算「%1$@」（%2$@）を削除します。";
+"delete_confirm_goal" = "目標「%@」（%@ / %@）を削除します。";
+"delete_confirm_account_empty" = "口座「%@」を削除します。";
+"delete_confirm_account_with_txs" = "口座「%@」と関連する%lld件の取引を削除します。";
+"delete_confirm_category_empty" = "カテゴリ「%@」を削除します。";
+"delete_confirm_category_used" = "カテゴリ「%@」を削除します。%lld件の取引はデフォルトのアイコンに戻ります。";
+"delete_confirm_recurrence" = "定期項目「%@」（%@）を削除します。";
+"delete_confirm_bank_draft_amount" = "銀行下書き「%@」（%@）を削除します。";
+"delete_confirm_bank_draft" = "銀行下書き「%@」を削除します。";
+"delete_confirm_merchant_rule" = "店舗ルール「%@」を削除します。";

@@ -184,13 +184,36 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             }
         }
     }
-    // Elimina: trasferimenti e spese divise/rimborsi passano dal proprio percorso di conferma (A9 / caso 13).
+    var pendingDelete by remember { mutableStateOf<com.bucktrail.android.ui.components.DeleteConfirmation?>(null) }
+    val res = context.resources
+    // R-09: OGNI eliminazione passa per l'alert nativo con titolo «Elimina», descrizione specifica e tasto rosso.
     val requestDelete: (TransactionEntity) -> Unit = { t ->
         if (t.isTransfer && t.transferGroupId.isNotEmpty()) {
-            pendingTransferDelete = t
+            pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.transfer(
+                t = t,
+                allTransactions = ledger.transactions,
+                accounts = ledger.accounts,
+                currency = data.prefs.currencyCode,
+                hidden = data.prefs.hideBalance,
+                zone = zone,
+                res = res,
+            ) {
+                vm.deleteTransactions(listOf(t) + TransactionOps.twinsOf(t, ledger.transactions))
+            }
         } else {
-            when (val plan = vm.inspectTransactionDeletion(t)) {
-                SplitDeletion.TransactionDeletionPlan.Standard -> vm.deleteTransactions(listOf(t))
+            val resolvedRule = com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)
+            if (resolvedRule != null) {
+                recurrence = resolvedRule
+            } else when (val plan = vm.inspectTransactionDeletion(t)) {
+                SplitDeletion.TransactionDeletionPlan.Standard -> {
+                    pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.transaction(
+                        t = t,
+                        currency = data.prefs.currencyCode,
+                        hidden = data.prefs.hideBalance,
+                        zone = zone,
+                        res = res,
+                    ) { vm.deleteTransactions(listOf(t)) }
+                }
                 is SplitDeletion.TransactionDeletionPlan.SplitExpenseWithReimbursements -> {
                     pendingSplitDeletion = PendingSplitDeletion.SplitExpenseWithReimbursements(
                         expenseId = plan.expenseId,
@@ -200,13 +223,21 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     )
                 }
                 is SplitDeletion.TransactionDeletionPlan.SplitExpenseWithoutMoneyReimbursements -> {
-                    vm.deleteSplitExpense(
-                        expenseId = plan.expenseId,
-                        splitIds = plan.splitIds,
-                        paymentIds = plan.paymentIds,
-                        linkedReimbursementTxIds = emptyList(),
-                        choice = SplitDeletion.ExpenseDeletionChoice.KEEP_REIMBURSEMENTS,
-                    )
+                    pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.transaction(
+                        t = t,
+                        currency = data.prefs.currencyCode,
+                        hidden = data.prefs.hideBalance,
+                        zone = zone,
+                        res = res,
+                    ) {
+                        vm.deleteSplitExpense(
+                            expenseId = plan.expenseId,
+                            splitIds = plan.splitIds,
+                            paymentIds = plan.paymentIds,
+                            linkedReimbursementTxIds = emptyList(),
+                            choice = SplitDeletion.ExpenseDeletionChoice.KEEP_REIMBURSEMENTS,
+                        )
+                    }
                 }
                 is SplitDeletion.TransactionDeletionPlan.Reimbursement -> {
                     pendingSplitDeletion = PendingSplitDeletion.Reimbursement(
@@ -218,7 +249,13 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     )
                 }
                 is SplitDeletion.TransactionDeletionPlan.OrphanReimbursement -> {
-                    vm.deleteReimbursementTransaction(plan.transactionId, plan.paymentIds)
+                    pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.transaction(
+                        t = t,
+                        currency = data.prefs.currencyCode,
+                        hidden = data.prefs.hideBalance,
+                        zone = zone,
+                        res = res,
+                    ) { vm.deleteReimbursementTransaction(plan.transactionId, plan.paymentIds) }
                 }
             }
         }
@@ -304,7 +341,22 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             )
             Tab.Plan -> PlanScreen(
                 data, today, zone, planSegment, { planSegment = it }, planMonth, { planMonth = it },
-                PlanActions({ settingsOpen = true }, { editor = "budget:new" }, { editor = "goal:new" }, { editor = "goal:${it.id}" }, { vm.deleteBudget(it) }, { vm.deleteGoal(it) }),
+                PlanActions(
+                    onSettings = { settingsOpen = true },
+                    onAddBudget = { editor = "budget:new" },
+                    onAddGoal = { editor = "goal:new" },
+                    onEditGoal = { editor = "goal:${it.id}" },
+                    onDeleteBudget = { b ->
+                        pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.budget(
+                            b = b, accounts = ledger.accounts, currency = data.prefs.currencyCode, hidden = data.prefs.hideBalance, res = res
+                        ) { vm.deleteBudget(b) }
+                    },
+                    onDeleteGoal = { g ->
+                        pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.goal(
+                            g = g, currency = data.prefs.currencyCode, hidden = data.prefs.hideBalance, res = res
+                        ) { vm.deleteGoal(g) }
+                    },
+                ),
                 onHistory = { historyOpen = true },
             )
             Tab.Accounts -> AccountsScreen(
@@ -593,15 +645,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         ledger.categories, usageCount = { name -> ledger.transactions.count { it.category == name } },
         onSave = { cat, name, icon -> vm.saveCategory(cat, name, icon) }, onDelete = { vm.deleteCategory(it) }, onClose = { categoriesOpen = false },
     )
-    pendingTransferDelete?.let { t ->
-        BtAlert(
-            stringResource(R.string.elimina_trasferimento), stringResource(R.string.questo_trasferimento_e_composto_da_due_m),
-            stringResource(R.string.elimina_entrambi_i_movimenti),
-            onConfirm = { pendingTransferDelete = null; vm.deleteTransactions(listOf(t) + TransactionOps.twinsOf(t, ledger.transactions)) },
-            onDismiss = { pendingTransferDelete = null }, dismissLabel = stringResource(R.string.annulla),
-            modifier = Modifier.testTag("alert_deleteTransfer"),
-        )
-    }
+    com.bucktrail.android.ui.components.DeleteConfirmationDialog(pendingDelete) { pendingDelete = null }
     SplitDeletionDialogs(
         pending = pendingSplitDeletion,
         currencyCode = data.prefs.currencyCode,

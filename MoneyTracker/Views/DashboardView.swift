@@ -74,6 +74,7 @@ struct DashboardView: View {
     private var totalCurrent: Decimal { includedAccounts.reduce(0) { $0 + $1.currentBalance } }
 
     @State private var recentSortSpec: SortSpec<MovementSortKey> = .default
+    @State private var pendingDelete: DeleteConfirmationItem? = nil
 
     private var recentNormal: [Transaction] {
         let latest = Array(transactions.filter { !$0.isFixed && !$0.isTransfer && $0.recurringFrequency.isEmpty }.sortedForDisplay().prefix(4))
@@ -228,6 +229,7 @@ struct DashboardView: View {
                 transactions: transactions,
                 hideBalance: hideBalance
             )
+            .deleteConfirmationAlert($pendingDelete)
             .onChange(of: projection.trailInput, initial: true) { _, input in
                 trail = BalanceTrail.make(currentBalance: input.currentBalance, entries: input.entries, now: input.day)
             }
@@ -488,6 +490,39 @@ struct DashboardView: View {
         }
     }
 
+    private func requestDeleteTransaction(_ t: Transaction, rowLookup: SplitDeletion.RowLookup) {
+        if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+            recurrenceSelection = selection
+            return
+        }
+        if rowLookup.requiresConfirmation(for: t.id) {
+            SplitDeletion.requestOrDeleteTransaction(
+                t,
+                splits: splits,
+                payments: splitPayments,
+                transactions: transactions,
+                currencyCode: currencyCode,
+                context: context,
+                pendingConfirmation: $pendingSplitDeletion
+            )
+            return
+        }
+        let execute: () -> Void = {
+            SplitDeletion.requestOrDeleteTransaction(
+                t,
+                splits: splits,
+                payments: splitPayments,
+                transactions: transactions,
+                currencyCode: currencyCode,
+                context: context,
+                pendingConfirmation: $pendingSplitDeletion
+            )
+        }
+        pendingDelete = t.isTransfer
+            ? .transfer(t, allTransactions: transactions, hideBalance: hideBalance, onConfirm: execute)
+            : .transaction(t, hideBalance: hideBalance, onConfirm: execute)
+    }
+
     @ViewBuilder
     private func daConfermareSection(_ items: [Transaction]) -> some View {
         OverduePlannedSection(
@@ -548,7 +583,6 @@ struct DashboardView: View {
                     // which varies with wrapped metadata and Dynamic Type.
                     List {
                         ForEach(recentNormal) { t in
-                            let needsConfirm = rowLookup.requiresConfirmation(for: t.id)
                             movementRow(t, splitIndex: splitIndex)
                                 .padding(.horizontal, DS.Space.l)
                                 .listRowInsets(EdgeInsets())
@@ -563,24 +597,10 @@ struct DashboardView: View {
                                         FullAccessGate.run { openTransactionEditor(t) }
                                     }
                                 }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm && t.templateId.isEmpty) {
-                                    Button(role: (needsConfirm || !t.templateId.isEmpty) ? nil : .destructive) {
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button {
                                         haptic(.medium)
-                                        FullAccessGate.run {
-                                            if let selection = RecurrenceSelection.resolve(t, rules: rules) {
-                                                recurrenceSelection = selection
-                                            } else {
-                                                SplitDeletion.requestOrDeleteTransaction(
-                                                    t,
-                                                    splits: splits,
-                                                    payments: splitPayments,
-                                                    transactions: transactions,
-                                                    currencyCode: currencyCode,
-                                                    context: context,
-                                                    pendingConfirmation: $pendingSplitDeletion
-                                                )
-                                            }
-                                        }
+                                        FullAccessGate.run { requestDeleteTransaction(t, rowLookup: rowLookup) }
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
@@ -607,21 +627,7 @@ struct DashboardView: View {
                                         FullAccessGate.run { recurrenceSelection = selection }
                                     }) {
                                         haptic(.medium)
-                                        FullAccessGate.run {
-                                            if let selection = RecurrenceSelection.resolve(t, rules: rules) {
-                                                recurrenceSelection = selection
-                                            } else {
-                                                SplitDeletion.requestOrDeleteTransaction(
-                                                    t,
-                                                    splits: splits,
-                                                    payments: splitPayments,
-                                                    transactions: transactions,
-                                                    currencyCode: currencyCode,
-                                                    context: context,
-                                                    pendingConfirmation: $pendingSplitDeletion
-                                                )
-                                            }
-                                        }
+                                        FullAccessGate.run { requestDeleteTransaction(t, rowLookup: rowLookup) }
                                     }
                                 }
                         }

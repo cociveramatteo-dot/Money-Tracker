@@ -1047,4 +1047,24 @@
     <string name="progresso" formatted="false">Progreso</string>
     <string name="ordine_crescente" formatted="false">Ascendente</string>
     <string name="ordine_decrescente" formatted="false">Descendente</string>
+    <string name="delete_status_done" formatted="false">ya realizado</string>
+    <string name="delete_status_pending" formatted="false">aún no realizado</string>
+    <string name="delete_confirm_transaction">Vas a eliminar «%1$s» de %2$s, con fecha %3$s, %4$s.</string>
+    <string name="delete_confirm_transfer">Vas a eliminar esta transferencia de %1$s de %2$s a %3$s, con fecha %4$s, %5$s.</string>
+    <string name="delete_confirm_budget">Vas a eliminar el presupuesto «%1$s» de %2$s para %3$s.</string>
+    <string name="delete_confirm_goal">Vas a eliminar el objetivo «%1$s» (%2$s de %3$s).</string>
+    <string name="delete_confirm_account_empty">Vas a eliminar la cuenta «%1$s».</string>
+    <string name="delete_confirm_category_empty">Vas a eliminar la categoría «%1$s».</string>
+    <string name="delete_confirm_recurrence">Vas a eliminar la recurrencia «%1$s» (%2$s).</string>
+    <string name="delete_confirm_bank_draft_amount">Vas a eliminar el borrador bancario «%1$s» de %2$s.</string>
+    <string name="delete_confirm_bank_draft">Vas a eliminar el borrador bancario «%1$s».</string>
+    <string name="delete_confirm_merchant_rule">Vas a eliminar la regla de comercio «%1$s».</string>
+    <plurals name="delete_confirm_account_with_txs">
+        <item quantity="one">Vas a eliminar la cuenta «%1$s» junto con %2$d movimiento asociado.</item>
+        <item quantity="other">Vas a eliminar la cuenta «%1$s» junto con %2$d movimientos asociados.</item>
+    </plurals>
+    <plurals name="delete_confirm_category_used">
+        <item quantity="one">Vas a eliminar la categoría «%1$s». %2$d movimiento volverá al icono predeterminado.</item>
+        <item quantity="other">Vas a eliminar la categoría «%1$s». %2$d movimientos volverán al icono predeterminado.</item>
+    </plurals>
 </resources>

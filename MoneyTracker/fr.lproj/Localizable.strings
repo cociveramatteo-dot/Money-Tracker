@@ -1084,3 +1084,17 @@
 "Progresso" = "Progression";
 "Ordine crescente" = "Croissant";
 "Ordine decrescente" = "Décroissant";
+"delete_status_done" = "déjà effectué";
+"delete_status_pending" = "pas encore effectué";
+"delete_confirm_transaction" = "Vous allez supprimer « %@ » de %@, en date du %@, %@.";
+"delete_confirm_transfer" = "Vous allez supprimer ce virement de %@ de %@ vers %@, en date du %@, %@.";
+"delete_confirm_budget" = "Vous allez supprimer le budget « %@ » de %@ pour %@.";
+"delete_confirm_goal" = "Vous allez supprimer l'objectif « %@ » (%@ sur %@).";
+"delete_confirm_account_empty" = "Vous allez supprimer le compte « %@ ».";
+"delete_confirm_account_with_txs" = "Vous allez supprimer le compte « %@ » ainsi que %lld opérations associées.";
+"delete_confirm_category_empty" = "Vous allez supprimer la catégorie « %@ ».";
+"delete_confirm_category_used" = "Vous allez supprimer la catégorie « %@ ». %lld opérations reviendront à l'icône par défaut.";
+"delete_confirm_recurrence" = "Vous allez supprimer la récurrence « %@ » (%@).";
+"delete_confirm_bank_draft_amount" = "Vous allez supprimer le brouillon bancaire « %@ » de %@.";
+"delete_confirm_bank_draft" = "Vous allez supprimer le brouillon bancaire « %@ ».";
+"delete_confirm_merchant_rule" = "Vous allez supprimer la règle de commerçant « %@ ».";

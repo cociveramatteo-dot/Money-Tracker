@@ -37,7 +37,9 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
                 app.swipeUp()
             }
             app.buttons["Elimina"].tap()
-            app.sheets.buttons["Elimina"].tap()
+            let confirmDel = app.alerts.buttons["Elimina"]
+            XCTAssertTrue(confirmDel.waitForExistence(timeout: 5), "Alert Elimina ricorrenza non apparso")
+            confirmDel.tap()
             XCTAssertTrue(app.buttons["fabButton"].waitForExistence(timeout: 5))
             XCTAssertTrue(NSPredicate(format: "exists == false").evaluate(with: row) ||
                 XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: row)], timeout: 5) == .completed, "Scope \(scope): selected planned copy must disappear")
@@ -80,7 +82,7 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         }
         // 1) Annulla: il dialogo è ancorato (popover) e si chiude toccando fuori; l'editor resta aperto.
         app.buttons["Salta mese"].tap()
-        let confirm = app.sheets.buttons["Salta mese"]
+        let confirm = app.alerts.buttons["Salta mese"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "«Salta mese» deve chiedere conferma")
         let outside = app.otherElements["PopoverDismissRegion"]
         XCTAssertTrue(outside.exists)
@@ -203,7 +205,9 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
             app.swipeUp()
         }
         app.buttons["Elimina"].tap()
-        app.sheets.buttons["Elimina"].tap()
+        let confirmDel2 = app.alerts.buttons["Elimina"]
+        XCTAssertTrue(confirmDel2.waitForExistence(timeout: 5), "Alert Elimina ricorrenza non apparso")
+        confirmDel2.tap()
         // Deletion preserves completed history, but the surviving copy has no active series.
         XCTAssertTrue(scrollToStaticText(beginningWith: name + "Updated").waitForExistence(timeout: 5))
         XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(

@@ -385,11 +385,15 @@ fun RecurrenceEditorSheet(
         }
     }
     if (categoryPicker) CategoryPickerSheet(categories, category, onSelect = { category = it; categoryPicker = false }, onManage = {}, onClose = { categoryPicker = false })
-    if (confirmDelete) BtAlert(
-        stringResource(R.string.eliminare_le_occorrenze_selezionate), stringResource(R.string.le_occorrenze_gia_effettuate_restano_inv),
-        stringResource(R.string.elimina), { confirmDelete = false; run(RecurringOps.Action.Delete(editorScope)) }, { confirmDelete = false }, stringResource(R.string.annulla),
-        modifier = Modifier.testTag("alert_deleteRecurrence"),
-    )
+    if (confirmDelete) {
+        val scopeLabel = scopeLabels.getOrElse(scopeIndex) { scopeLabels.last() }
+        BtAlert(
+            stringResource(R.string.elimina),
+            stringResource(R.string.delete_confirm_recurrence, name.ifBlank { selection.rule.name }, scopeLabel),
+            stringResource(R.string.elimina), { confirmDelete = false; run(RecurringOps.Action.Delete(editorScope)) }, { confirmDelete = false }, stringResource(R.string.annulla),
+            modifier = Modifier.testTag("alert_deleteRecurrence"),
+        )
+    }
     error?.let { msg ->
         BtAlert(stringResource(R.string.ricorrenze), msg, stringResource(R.string.ok), { error = null }, { error = null }, stringResource(R.string.annulla), destructive = false)
     }

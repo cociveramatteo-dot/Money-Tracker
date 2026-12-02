@@ -81,10 +81,7 @@ struct TransactionsView: View {
     @State private var showSettings             = false
     @State private var showAdvancedFilter       = false
     @FocusState private var searchFocused: Bool
-    // Pending transfer delete — shows confirmationDialog before removing both legs.
-    @State private var transferToDelete: Transaction? = nil
-    // Tap su un trasferimento: apre AddTransferView in modalità modifica, che
-    // aggiorna entrambe le gambe collegate in modo sincronizzato.
+    @State private var pendingDelete: DeleteConfirmationItem? = nil
     @State private var transferEditing: Transaction? = nil
     @State private var selectedSplitId: UUID? = nil
     @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
@@ -296,7 +293,7 @@ struct TransactionsView: View {
                 requestedFilter?.wrappedValue = nil
             }
             .sheet(item: $markingTransaction) { MarkForReimbursementSheet(transaction: $0) }
-            .transferDeleteConfirmation(pending: $transferToDelete, onConfirm: deleteTransactionOrPair)
+            .deleteConfirmationAlert($pendingDelete)
             .splitDeletionDialogs(
                 pending: $pendingSplitDeletion,
                 splits: splits,
@@ -560,11 +557,11 @@ struct TransactionsView: View {
             }
             .tint(DS.accent)
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
-            Button(role: needsConfirm ? nil : .destructive) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button {
                 haptic(.medium)
                 FullAccessGate.run {
-                    deleteTransactionOrPair(t)
+                    requestDelete(t, rowLookup: rowLookup)
                 }
             } label: {
                 Label("Elimina", systemImage: "trash")
@@ -752,10 +749,8 @@ struct TransactionsView: View {
             }
             RecurrenceContextMenu(transaction: t, rules: rules, onSelect: { recurrenceSelection = $0 }) {
                 haptic(.medium)
-                if t.isTransfer && !t.transferGroupId.isEmpty {
-                    transferToDelete = t
-                } else {
-                    deleteTransactionOrPair(t)
+                FullAccessGate.run {
+                    requestDelete(t, rowLookup: rowLookup)
                 }
             }
         }
@@ -808,16 +803,12 @@ struct TransactionsView: View {
                     .accessibilityIdentifier("btn_swipeMarkForReimbursement")
                 }
             }
-            .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
-                // A destructive swipe removes the row optimistically, even if the user cancels the dialog/editor.
-                Button(role: needsConfirm ? nil : .destructive) {
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                // R-09: ogni eliminazione passa per l'alert di conferma (niente role: .destructive sullo swipe).
+                Button {
                     haptic(.medium)
                     FullAccessGate.run {
-                        if t.isTransfer && !t.transferGroupId.isEmpty {
-                            transferToDelete = t
-                        } else {
-                            deleteTransactionOrPair(t)
-                        }
+                        requestDelete(t, rowLookup: rowLookup)
                     }
                 } label: {
                     Label("Elimina", systemImage: "trash")
@@ -845,6 +836,26 @@ struct TransactionsView: View {
         context.safeSave()
     }
 
+    private func requestDelete(_ t: Transaction, rowLookup: SplitDeletion.RowLookup) {
+        if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+            recurrenceSelection = selection
+            return
+        }
+        if t.isTransfer && !t.transferGroupId.isEmpty {
+            pendingDelete = .transfer(t, allTransactions: all, hideBalance: hideBalance) {
+                deleteTransactionOrPair(t)
+            }
+            return
+        }
+        if rowLookup.requiresConfirmation(for: t.id) {
+            deleteTransactionOrPair(t)
+            return
+        }
+        pendingDelete = .transaction(t, hideBalance: hideBalance) {
+            deleteTransactionOrPair(t)
+        }
+    }
+
     private func deleteTransactionOrPair(_ t: Transaction) {
         if let selection = RecurrenceSelection.resolve(t, rules: rules) {
             recurrenceSelection = selection
@@ -859,33 +870,5 @@ struct TransactionsView: View {
             context: context,
             pendingConfirmation: $pendingSplitDeletion
         )
-    }
-}
-
-// MARK: - Transfer delete confirmation (condivisa tra hub e sezione)
-
-private extension View {
-    /// Chiede conferma prima di eliminare entrambe le gambe di un trasferimento.
-    /// Va applicata su ogni vista che può diventare quella in primo piano nello
-    /// stack di navigazione da cui può partire l'eliminazione (hub e sezione
-    /// "Trasf."), altrimenti il dialog resta "in sospeso" finché quella vista
-    /// non torna in primo piano — vedi commenti in `TransactionsView.body`.
-    func transferDeleteConfirmation(pending: Binding<Transaction?>, onConfirm: @escaping (Transaction) -> Void) -> some View {
-        confirmationDialog(
-            "Elimina trasferimento",
-            isPresented: Binding(
-                get: { pending.wrappedValue != nil },
-                set: { if !$0 { pending.wrappedValue = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Elimina entrambi i movimenti", role: .destructive) {
-                if let t = pending.wrappedValue { onConfirm(t) }
-                pending.wrappedValue = nil
-            }
-            Button("Annulla", role: .cancel) { pending.wrappedValue = nil }
-        } message: {
-            Text("Questo trasferimento è composto da due movimenti collegati. Verranno eliminati entrambi.")
-        }
     }
 }

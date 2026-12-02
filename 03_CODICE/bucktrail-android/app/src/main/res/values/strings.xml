@@ -1048,4 +1048,24 @@
     <string name="progresso" formatted="false">Progresso</string>
     <string name="ordine_crescente" formatted="false">Ordine crescente</string>
     <string name="ordine_decrescente" formatted="false">Ordine decrescente</string>
+    <string name="delete_status_done" formatted="false">già avvenuto</string>
+    <string name="delete_status_pending" formatted="false">non ancora avvenuto</string>
+    <string name="delete_confirm_transaction">Stai per eliminare «%1$s» di %2$s, in data %3$s, %4$s.</string>
+    <string name="delete_confirm_transfer">Stai per eliminare questo trasferimento di %1$s da %2$s a %3$s, in data %4$s, %5$s.</string>
+    <string name="delete_confirm_budget">Stai per eliminare il budget «%1$s» di %2$s per %3$s.</string>
+    <string name="delete_confirm_goal">Stai per eliminare l\'obiettivo «%1$s» (%2$s su %3$s).</string>
+    <string name="delete_confirm_account_empty">Stai per eliminare il conto «%1$s».</string>
+    <string name="delete_confirm_category_empty">Stai per eliminare la categoria «%1$s».</string>
+    <string name="delete_confirm_recurrence">Stai per eliminare la ricorrenza «%1$s» (%2$s).</string>
+    <string name="delete_confirm_bank_draft_amount">Stai per eliminare la bozza bancaria «%1$s» di %2$s.</string>
+    <string name="delete_confirm_bank_draft">Stai per eliminare la bozza bancaria «%1$s».</string>
+    <string name="delete_confirm_merchant_rule">Stai per eliminare la regola esercente «%1$s».</string>
+    <plurals name="delete_confirm_account_with_txs">
+        <item quantity="one">Stai per eliminare il conto «%1$s» insieme a %2$d movimento collegato.</item>
+        <item quantity="other">Stai per eliminare il conto «%1$s» insieme a %2$d movimenti collegati.</item>
+    </plurals>
+    <plurals name="delete_confirm_category_used">
+        <item quantity="one">Stai per eliminare la categoria «%1$s». %2$d movimento tornerà all\'icona predefinita.</item>
+        <item quantity="other">Stai per eliminare la categoria «%1$s». %2$d movimenti torneranno all\'icona predefinita.</item>
+    </plurals>
 </resources>

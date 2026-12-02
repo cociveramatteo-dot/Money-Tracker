@@ -294,36 +294,17 @@ struct AccountsView: View {
                 refreshProjectionDay()
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
-            .alert(
-                accountToDelete.map { String(format: NSLocalizedString("Eliminare \"%@\"?", comment: "Delete account alert title"), $0.name) } ?? "",
-                isPresented: Binding(
-                    get: { accountToDelete != nil },
-                    set: { if !$0 { accountToDelete = nil } }
-                )
-            ) {
-                if let acc = accountToDelete {
-                    let txCount = acc.transactions.count
-                    Button("Elimina\(txCount > 0 ? " (\(txCount) moviment\(txCount == 1 ? "o" : "i"))" : "")", role: .destructive) {
+            .deleteConfirmationAlert(Binding(
+                get: {
+                    guard let acc = accountToDelete else { return nil }
+                    let impact = SplitDeletion.accountDeletionImpact(account: acc, splits: splits, payments: splitPayments)
+                    return DeleteConfirmationItem.account(acc, splitImpact: impact) {
                         SplitDeletion.deleteAccount(acc, splits: splits, payments: splitPayments, context: context)
                         accountToDelete = nil
                     }
-                    .accessibilityIdentifier("btn_confirmDeleteAccount")
-                    Button("Annulla", role: .cancel) { accountToDelete = nil }
-                }
-            } message: {
-                if let acc = accountToDelete {
-                    let impact = SplitDeletion.accountDeletionImpact(account: acc, splits: splits, payments: splitPayments)
-                    if impact.hasSplitImpact {
-                        Text(
-                            String.localizedStringWithFormat(
-                                NSLocalizedString("split_account_delete_impact", comment: "Account contains N split expenses and M reimbursements"),
-                                impact.splitExpenseCount,
-                                impact.reimbursementCount
-                            )
-                        )
-                    }
-                }
-            }
+                },
+                set: { if $0 == nil { accountToDelete = nil } }
+            ))
         }
     }
 }

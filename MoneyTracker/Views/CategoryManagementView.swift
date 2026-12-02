@@ -109,45 +109,20 @@ struct CategoryManagementView: View {
             } message: {
                 Text("Le categorie predefinite non possono essere modificate o eliminate.")
             }
-            .alert(
-                deleteAlertTitle,
-                isPresented: Binding(
-                    get: { categoryToDelete != nil },
-                    set: { if !$0 { categoryToDelete = nil } }
-                )
-            ) {
-                Button("Annulla", role: .cancel) { categoryToDelete = nil }
-                Button("Elimina", role: .destructive) {
-                    if let cat = categoryToDelete {
+            .deleteConfirmationAlert(Binding(
+                get: {
+                    guard let cat = categoryToDelete else { return nil }
+                    return DeleteConfirmationItem.category(cat, usageCount: txCount(for: cat)) {
                         for tx in allTransactions where tx.category == cat.name {
                             tx.categoryIcon = DS.categoryIcon(for: tx.category)
                         }
                         context.delete(cat)
                         context.safeSave()
+                        categoryToDelete = nil
                     }
-                    categoryToDelete = nil
-                }
-                .accessibilityIdentifier("btn_confirmDeleteCategory")
-            } message: {
-                Text(deleteAlertMessage)
-            }
-        }
-    }
-
-    private var deleteAlertTitle: String {
-        guard let cat = categoryToDelete else { return "Elimina categoria" }
-        return NSLocalizedString("Elimina", comment: "") + " \"\(cat.name)\""
-    }
-
-    private var deleteAlertMessage: String {
-        guard let cat = categoryToDelete else { return "" }
-        let count = txCount(for: cat)
-        if count == 0 {
-            return NSLocalizedString("Sei sicuro di voler eliminare questa categoria?", comment: "")
-        } else if count == 1 {
-            return NSLocalizedString("1 transazione usa questa categoria. L'icona tornerà a quella predefinita. Continuare?", comment: "")
-        } else {
-            return String(format: NSLocalizedString("%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?", comment: ""), count)
+                },
+                set: { if $0 == nil { categoryToDelete = nil } }
+            ))
         }
     }
 }

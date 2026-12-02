@@ -1047,4 +1047,24 @@
     <string name="progresso" formatted="false">Progression</string>
     <string name="ordine_crescente" formatted="false">Croissant</string>
     <string name="ordine_decrescente" formatted="false">Décroissant</string>
+    <string name="delete_status_done" formatted="false">déjà effectué</string>
+    <string name="delete_status_pending" formatted="false">pas encore effectué</string>
+    <string name="delete_confirm_transaction">Vous allez supprimer « %1$s » de %2$s, en date du %3$s, %4$s.</string>
+    <string name="delete_confirm_transfer">Vous allez supprimer ce virement de %1$s de %2$s vers %3$s, en date du %4$s, %5$s.</string>
+    <string name="delete_confirm_budget">Vous allez supprimer le budget « %1$s » de %2$s pour %3$s.</string>
+    <string name="delete_confirm_goal">Vous allez supprimer l\'objectif « %1$s » (%2$s sur %3$s).</string>
+    <string name="delete_confirm_account_empty">Vous allez supprimer le compte « %1$s ».</string>
+    <string name="delete_confirm_category_empty">Vous allez supprimer la catégorie « %1$s ».</string>
+    <string name="delete_confirm_recurrence">Vous allez supprimer la récurrence « %1$s » (%2$s).</string>
+    <string name="delete_confirm_bank_draft_amount">Vous allez supprimer le brouillon bancaire « %1$s » de %2$s.</string>
+    <string name="delete_confirm_bank_draft">Vous allez supprimer le brouillon bancaire « %1$s ».</string>
+    <string name="delete_confirm_merchant_rule">Vous allez supprimer la règle de commerçant « %1$s ».</string>
+    <plurals name="delete_confirm_account_with_txs">
+        <item quantity="one">Vous allez supprimer le compte « %1$s » ainsi que %2$d opération associée.</item>
+        <item quantity="other">Vous allez supprimer le compte « %1$s » ainsi que %2$d opérations associées.</item>
+    </plurals>
+    <plurals name="delete_confirm_category_used">
+        <item quantity="one">Vous allez supprimer la catégorie « %1$s ». %2$d opération reviendra à l\'icône par défaut.</item>
+        <item quantity="other">Vous allez supprimer la catégorie « %1$s ». %2$d opérations reviendront à l\'icône par défaut.</item>
+    </plurals>
 </resources>

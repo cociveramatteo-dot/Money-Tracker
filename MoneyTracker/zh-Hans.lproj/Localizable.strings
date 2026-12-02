@@ -1085,3 +1085,17 @@
 "Progresso" = "进度";
 "Ordine crescente" = "升序";
 "Ordine decrescente" = "降序";
+"delete_status_done" = "已完成";
+"delete_status_pending" = "尚未完成";
+"delete_confirm_transaction" = "即将删除 %3$@ 的“%1$@”（%2$@，%4$@）。";
+"delete_confirm_transfer" = "即将删除 %4$@ 从 %2$@ 到 %3$@ 的转账（%1$@，%5$@）。";
+"delete_confirm_budget" = "即将删除 %3$@ 的预算“%1$@”（%2$@）。";
+"delete_confirm_goal" = "即将删除目标“%@”（%@ / %@）。";
+"delete_confirm_account_empty" = "即将删除账户“%@”。";
+"delete_confirm_account_with_txs" = "即将删除账户“%@”以及关联的 %lld 笔记录。";
+"delete_confirm_category_empty" = "即将删除分类“%@”。";
+"delete_confirm_category_used" = "即将删除分类“%@”。%lld 笔记录将恢复为默认图标。";
+"delete_confirm_recurrence" = "即将删除定期记录“%@”（%@）。";
+"delete_confirm_bank_draft_amount" = "即将删除银行草稿“%@”（%@）。";
+"delete_confirm_bank_draft" = "即将删除银行草稿“%@”。";
+"delete_confirm_merchant_rule" = "即将删除商户规则“%@”。";

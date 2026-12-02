@@ -603,13 +603,12 @@ private struct SplitDeletionDialogsModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog(
-                dialogTitle,
+            .alert(
+                NSLocalizedString("Elimina", comment: "Delete alert title"),
                 isPresented: Binding(
                     get: { pending != nil },
                     set: { if !$0 { pending = nil } }
-                ),
-                titleVisibility: .visible
+                )
             ) {
                 switch pending {
                 case .splitExpenseWithReimbursements(let expense, _, _, _):

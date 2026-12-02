@@ -739,10 +739,9 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .disabled(isDeletingAccount)
-            .confirmationDialog(
-                "Eliminare l'account?",
-                isPresented: $showDeleteAccountWarning,
-                titleVisibility: .visible
+            .alert(
+                NSLocalizedString("Elimina", comment: "Delete alert title"),
+                isPresented: $showDeleteAccountWarning
             ) {
                 Button("Continua", role: .destructive) {
                     deleteAccountConfirmText = ""

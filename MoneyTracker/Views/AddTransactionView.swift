@@ -504,10 +504,9 @@ struct AddTransactionView: View {
                 }
             }
             .recurrenceErrorAlert(recurrenceStatus)
-            .confirmationDialog(
+            .alert(
                 "split_remove_confirmation",
-                isPresented: $showSplitRemovalConfirmation,
-                titleVisibility: .visible
+                isPresented: $showSplitRemovalConfirmation
             ) {
                 Button("split_keep_reimbursements") {
                     pendingSplitRemoval = .keepReimbursements

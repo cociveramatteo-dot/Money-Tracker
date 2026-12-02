@@ -1082,3 +1082,17 @@
 "Progresso" = "Fortschritt";
 "Ordine crescente" = "Aufsteigend";
 "Ordine decrescente" = "Absteigend";
+"delete_status_done" = "bereits erfolgt";
+"delete_status_pending" = "noch nicht erfolgt";
+"delete_confirm_transaction" = "Du bist dabei, „%@“ über %@ vom %@ (%@) zu löschen.";
+"delete_confirm_transfer" = "Du bist dabei, diese Umbuchung über %@ von %@ nach %@ vom %@ (%@) zu löschen.";
+"delete_confirm_budget" = "Du bist dabei, das Budget „%@“ über %@ für %@ zu löschen.";
+"delete_confirm_goal" = "Du bist dabei, das Sparziel „%@“ (%@ von %@) zu löschen.";
+"delete_confirm_account_empty" = "Du bist dabei, das Konto „%@“ zu löschen.";
+"delete_confirm_account_with_txs" = "Du bist dabei, das Konto „%@“ zusammen mit %lld verknüpften Buchungen zu löschen.";
+"delete_confirm_category_empty" = "Du bist dabei, die Kategorie „%@“ zu löschen.";
+"delete_confirm_category_used" = "Du bist dabei, die Kategorie „%@“ zu löschen. %lld Buchungen erhalten wieder das Standardsymbol.";
+"delete_confirm_recurrence" = "Du bist dabei, die Wiederholung „%@“ (%@) zu löschen.";
+"delete_confirm_bank_draft_amount" = "Du bist dabei, den Bank-Entwurf „%@“ über %@ zu löschen.";
+"delete_confirm_bank_draft" = "Du bist dabei, den Bank-Entwurf „%@“ zu löschen.";
+"delete_confirm_merchant_rule" = "Du bist dabei, die Händlerregel „%@“ zu löschen.";

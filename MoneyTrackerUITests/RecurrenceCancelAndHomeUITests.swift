@@ -18,7 +18,7 @@ final class RecurrenceCancelAndHomeUITests: MoneyTrackerUITestCase {
         for _ in 0..<3 where !delete.isHittable { app.swipeUp() }
         XCTAssertTrue(delete.isHittable)
         delete.tap()
-        let confirmation = app.sheets.firstMatch
+        let confirmation = app.alerts.firstMatch
         XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
         capture("series-delete-confirmation")
         let cancelConfirmation = confirmation.buttons["Annulla"]

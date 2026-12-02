@@ -658,3 +658,17 @@
 "Importo" = "Importo";
 "Nome" = "Nome";
 "Scadenza" = "Scadenza";
+"delete_status_done" = "già avvenuto";
+"delete_status_pending" = "non ancora avvenuto";
+"delete_confirm_transaction" = "Stai per eliminare «%@» di %@, in data %@, %@.";
+"delete_confirm_transfer" = "Stai per eliminare questo trasferimento di %@ da %@ a %@, in data %@, %@.";
+"delete_confirm_budget" = "Stai per eliminare il budget «%@» di %@ per %@.";
+"delete_confirm_goal" = "Stai per eliminare l'obiettivo «%@» (%@ su %@).";
+"delete_confirm_account_empty" = "Stai per eliminare il conto «%@».";
+"delete_confirm_account_with_txs" = "Stai per eliminare il conto «%@» insieme a %lld movimenti collegati.";
+"delete_confirm_category_empty" = "Stai per eliminare la categoria «%@».";
+"delete_confirm_category_used" = "Stai per eliminare la categoria «%@». %lld movimenti torneranno all'icona predefinita.";
+"delete_confirm_recurrence" = "Stai per eliminare la ricorrenza «%@» (%@).";
+"delete_confirm_bank_draft_amount" = "Stai per eliminare la bozza bancaria «%@» di %@.";
+"delete_confirm_bank_draft" = "Stai per eliminare la bozza bancaria «%@».";
+"delete_confirm_merchant_rule" = "Stai per eliminare la regola esercente «%@».";

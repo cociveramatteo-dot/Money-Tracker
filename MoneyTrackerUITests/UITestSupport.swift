@@ -160,6 +160,10 @@ class MoneyTrackerUITestCase: XCTestCase {
         }
         XCTAssertTrue(deleteButton.exists, "Bottone elimina non apparso dopo lo swipe", file: file, line: line)
         deleteButton.tap()
+        let confirm = app.alerts.buttons["btn_confirmDeleteTransaction"].firstMatch
+        if confirm.waitForExistence(timeout: 3) {
+            confirm.tap()
+        }
     }
 
     /// Ritorna alla schermata precedente tramite il back button standard della nav bar.

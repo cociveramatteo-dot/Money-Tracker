@@ -68,6 +68,7 @@ struct BankInboxSheet: View {
     @State private var editingDraft: BankDraftItem?
     @State private var showSetupGuide = false
     @State private var showConfirmAllAlert = false
+    @State private var pendingDelete: DeleteConfirmationItem?
 
     init() {
         let cutoff = Calendar.current.date(
@@ -162,6 +163,7 @@ struct BankInboxSheet: View {
                     total.currencyFormatted
                 ))
             }
+            .deleteConfirmationAlert($pendingDelete)
             .task {
                 await vm.reload()
             }
@@ -332,7 +334,12 @@ struct BankInboxSheet: View {
                     .buttonStyle(.plain)
 
                     Button(L("bank_notif_dismiss_cta", "Scarta")) {
-                        Task { await vm.dismissDraft(draft.id) }
+                        pendingDelete = .bankDraft(
+                            merchant: draft.displayName,
+                            amountText: draft.decimalAmount?.currencyFormatted
+                        ) {
+                            Task { await vm.dismissDraft(draft.id) }
+                        }
                     }
                     .font(DS.Typo.caption.weight(.medium))
                     .foregroundStyle(DS.smoke)
@@ -757,11 +764,13 @@ struct BankSettingsSection: View {
             }
             Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {}
         }
-        .alert(L("bank_notif_clear_all", "Cancella tutte le bozze e le regole"), isPresented: $showClearAllConfirm) {
+        .alert(NSLocalizedString("Elimina", comment: ""), isPresented: $showClearAllConfirm) {
             Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {}
             Button(NSLocalizedString("Elimina", comment: ""), role: .destructive) {
                 Task { await vm.clearAll() }
             }
+        } message: {
+            Text(L("bank_notif_clear_all", "Cancella tutte le bozze e le regole"))
         }
         .task {
             await vm.reload()
@@ -776,6 +785,7 @@ struct BankSettingsSection: View {
 /// Lista S-83n «Nomi esercenti memorizzati» visibile e cancellabile da Impostazioni.
 struct BankMerchantMemorySheet: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var pendingDelete: DeleteConfirmationItem?
     private var vm: BankInboxViewModel { BankInboxViewModel.shared }
 
     var body: some View {
@@ -800,7 +810,9 @@ struct BankMerchantMemorySheet: View {
                             }
                             Spacer()
                             Button(role: .destructive) {
-                                Task { await vm.deleteMerchantMemory(rule.merchantKey) }
+                                pendingDelete = .merchantRule(name: rule.customName) {
+                                    Task { await vm.deleteMerchantMemory(rule.merchantKey) }
+                                }
                             } label: {
                                 Image(systemName: "trash").foregroundStyle(DS.danger)
                             }
@@ -809,6 +821,7 @@ struct BankMerchantMemorySheet: View {
                     }
                 }
             }
+            .deleteConfirmationAlert($pendingDelete)
             .navigationTitle(Bundle.main.localizedString(
                 forKey: "bank_notif_merchant_memory_row",
                 value: "Nomi esercenti memorizzati",

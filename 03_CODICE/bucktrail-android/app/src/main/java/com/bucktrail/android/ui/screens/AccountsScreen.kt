@@ -207,10 +207,16 @@ fun AccountsScreen(
             )
             stringResource(R.string.split_account_delete_impact, splitsText, reimbText)
         } else null
+        val baseMessage = if (count == 0) {
+            stringResource(R.string.delete_confirm_account_empty, acc.name)
+        } else {
+            pluralStringResource(R.plurals.delete_confirm_account_with_txs, count, acc.name, count)
+        }
+        val fullMessage = listOfNotNull(baseMessage, impactMessage).joinToString(" ")
         BtAlert(
-            title = stringResource(R.string.eliminare, acc.name),
-            message = impactMessage,
-            confirm = when { count == 0 -> stringResource(R.string.elimina); count == 1 -> stringResource(R.string.elimina_con_1_movimento); else -> stringResource(R.string.elimina_con_n_movimenti, count) },
+            title = stringResource(R.string.elimina),
+            message = fullMessage,
+            confirm = stringResource(R.string.elimina),
             onConfirm = { toDelete = null; actions.onDelete(acc) }, onDismiss = { toDelete = null }, dismissLabel = stringResource(R.string.annulla),
             modifier = Modifier.testTag("alert_deleteAccount"),
         )

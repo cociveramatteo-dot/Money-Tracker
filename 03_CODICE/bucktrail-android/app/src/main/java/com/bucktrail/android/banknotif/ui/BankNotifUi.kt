@@ -272,6 +272,8 @@ fun BankInboxModal(
     val c = Bt.colors
     val scope = rememberCoroutineScope()
     val snap by store.state.collectAsStateWithLifecycle()
+    val res = LocalContext.current.resources
+    var pendingDelete by remember { mutableStateOf<com.bucktrail.android.ui.components.DeleteConfirmation?>(null) }
     val activeAccounts = remember(accounts) { accounts.filter { !it.isArchived } }
     var editingDraft by remember { mutableStateOf<BankDraftItem?>(null) }
 
@@ -397,7 +399,12 @@ fun BankInboxModal(
                                     editingDraft = draft
                                 }
                                 SmallPill(stringResource(R.string.bank_notif_dismiss_cta), primary = false) {
-                                    scope.launch { store.dismissDraft(draft.id) }
+                                    val amtText = draft.amountCents?.let { Fmt.currency(Amounts.fromCents(it), currencyCode) }
+                                    pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.bankDraft(
+                                        merchant = draft.displayName,
+                                        amountText = amtText,
+                                        res = res,
+                                    ) { scope.launch { store.dismissDraft(draft.id) } }
                                 }
                             }
                         }
@@ -442,6 +449,7 @@ fun BankInboxModal(
         }
     }
 
+    com.bucktrail.android.ui.components.DeleteConfirmationDialog(pendingDelete) { pendingDelete = null }
     editingDraft?.let { draft ->
         BankDraftEditorDialog(
             draft = draft,
@@ -652,6 +660,8 @@ fun BankMerchantMemoryModal(
     val c = Bt.colors
     val scope = rememberCoroutineScope()
     val snap by store.state.collectAsStateWithLifecycle()
+    val res = LocalContext.current.resources
+    var pendingDelete by remember { mutableStateOf<com.bucktrail.android.ui.components.DeleteConfirmation?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -693,7 +703,10 @@ fun BankMerchantMemoryModal(
                             style = Typo.caption.copy(fontWeight = FontWeight.SemiBold),
                             color = c.danger,
                             modifier = Modifier.clickable {
-                                scope.launch { store.deleteMerchantMemory(rule.merchantKey) }
+                                pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.merchantRule(
+                                    name = rule.customName,
+                                    res = res,
+                                ) { scope.launch { store.deleteMerchantMemory(rule.merchantKey) } }
                             }
                         )
                     }
@@ -701,6 +714,7 @@ fun BankMerchantMemoryModal(
             }
             Spacer(Modifier.height(12.dp))
         }
+        com.bucktrail.android.ui.components.DeleteConfirmationDialog(pendingDelete) { pendingDelete = null }
     }
 }
 

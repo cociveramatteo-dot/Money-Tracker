@@ -31,6 +31,8 @@ struct PianificaView: View {
     @State private var splitIndexCache = SplitIndexCache()
     @State private var budgetSortSpec: SortSpec<BudgetSortKey> = .default
     @State private var goalSortSpec: SortSpec<GoalSortKey> = .default
+    @State private var pendingDelete: DeleteConfirmationItem? = nil
+    @AppStorage("hideBalance") private var hideBalance: Bool = false
 
     // MARK: - Budget computed
 
@@ -136,6 +138,7 @@ struct PianificaView: View {
             }
             .themedNavBar()
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .deleteConfirmationAlert($pendingDelete)
         }
     }
 
@@ -211,8 +214,10 @@ struct PianificaView: View {
                         .contextMenu {
                             Button(role: .destructive) {
                                 FullAccessGate.run {
-                                    context.delete(budget)
-                                    context.safeSave()
+                                    pendingDelete = .budget(budget, hideBalance: hideBalance) {
+                                        context.delete(budget)
+                                        context.safeSave()
+                                    }
                                 }
                             } label: {
                                 Label("Elimina", systemImage: "trash")
@@ -284,8 +289,10 @@ struct PianificaView: View {
                             .accessibilityIdentifier("btn_editGoal")
                             Button(role: .destructive) {
                                 FullAccessGate.run {
-                                    context.delete(goal)
-                                    context.safeSave()
+                                    pendingDelete = .goal(goal, hideBalance: hideBalance) {
+                                        context.delete(goal)
+                                        context.safeSave()
+                                    }
                                 }
                             } label: {
                                 Label("Elimina", systemImage: "trash")

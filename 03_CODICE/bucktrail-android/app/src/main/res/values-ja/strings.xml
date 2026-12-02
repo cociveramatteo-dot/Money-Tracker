@@ -1021,4 +1021,22 @@
     <string name="progresso" formatted="false">進捗</string>
     <string name="ordine_crescente" formatted="false">昇順</string>
     <string name="ordine_decrescente" formatted="false">降順</string>
+    <string name="delete_status_done" formatted="false">実行済み</string>
+    <string name="delete_status_pending" formatted="false">未実行</string>
+    <string name="delete_confirm_transaction">%3$sの「%1$s」（%2$s・%4$s）を削除します。</string>
+    <string name="delete_confirm_transfer">%4$sの%2$sから%3$sへの振替（%1$s・%5$s）を削除します。</string>
+    <string name="delete_confirm_budget">%3$sの予算「%1$s」（%2$s）を削除します。</string>
+    <string name="delete_confirm_goal">目標「%1$s」（%2$s / %3$s）を削除します。</string>
+    <string name="delete_confirm_account_empty">口座「%1$s」を削除します。</string>
+    <string name="delete_confirm_category_empty">カテゴリ「%1$s」を削除します。</string>
+    <string name="delete_confirm_recurrence">定期項目「%1$s」（%2$s）を削除します。</string>
+    <string name="delete_confirm_bank_draft_amount">銀行下書き「%1$s」（%2$s）を削除します。</string>
+    <string name="delete_confirm_bank_draft">銀行下書き「%1$s」を削除します。</string>
+    <string name="delete_confirm_merchant_rule">店舗ルール「%1$s」を削除します。</string>
+    <plurals name="delete_confirm_account_with_txs">
+        <item quantity="other">口座「%1$s」と関連する%2$d件の取引を削除します。</item>
+    </plurals>
+    <plurals name="delete_confirm_category_used">
+        <item quantity="other">カテゴリ「%1$s」を削除します。%2$d件の取引はデフォルトのアイコンに戻ります。</item>
+    </plurals>
 </resources>

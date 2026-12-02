@@ -22,6 +22,7 @@ struct RecurringSeriesDetailView: View {
     @State private var editing: Transaction? = nil
     @State private var recurrenceSelection: RecurrenceSelection? = nil
     @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
+    @State private var pendingDelete: DeleteConfirmationItem? = nil
     @State private var splitIndexCache = SplitIndexCache()
 
     private var series: RecurringSeries? {
@@ -83,10 +84,20 @@ struct RecurringSeriesDetailView: View {
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
-                                    Button(role: needsConfirm ? nil : .destructive) {
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button {
                                         haptic(.medium)
-                                        FullAccessGate.run { deleteTransaction(t) }
+                                        FullAccessGate.run {
+                                            if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+                                                recurrenceSelection = selection
+                                            } else if rowLookup.requiresConfirmation(for: t.id) {
+                                                deleteTransaction(t)
+                                            } else {
+                                                pendingDelete = .transaction(t, hideBalance: hideBalance) {
+                                                    deleteTransaction(t)
+                                                }
+                                            }
+                                        }
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
@@ -133,6 +144,7 @@ struct RecurringSeriesDetailView: View {
                 transactions: all,
                 hideBalance: hideBalance
             )
+            .deleteConfirmationAlert($pendingDelete)
         }
     }
 

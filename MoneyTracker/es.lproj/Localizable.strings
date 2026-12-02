@@ -1082,3 +1082,17 @@
 "Progresso" = "Progreso";
 "Ordine crescente" = "Ascendente";
 "Ordine decrescente" = "Descendente";
+"delete_status_done" = "ya realizado";
+"delete_status_pending" = "aún no realizado";
+"delete_confirm_transaction" = "Vas a eliminar «%@» de %@, con fecha %@, %@.";
+"delete_confirm_transfer" = "Vas a eliminar esta transferencia de %@ de %@ a %@, con fecha %@, %@.";
+"delete_confirm_budget" = "Vas a eliminar el presupuesto «%@» de %@ para %@.";
+"delete_confirm_goal" = "Vas a eliminar el objetivo «%@» (%@ de %@).";
+"delete_confirm_account_empty" = "Vas a eliminar la cuenta «%@».";
+"delete_confirm_account_with_txs" = "Vas a eliminar la cuenta «%@» junto con %lld movimientos asociados.";
+"delete_confirm_category_empty" = "Vas a eliminar la categoría «%@».";
+"delete_confirm_category_used" = "Vas a eliminar la categoría «%@». %lld movimientos volverán al icono predeterminado.";
+"delete_confirm_recurrence" = "Vas a eliminar la recurrencia «%@» (%@).";
+"delete_confirm_bank_draft_amount" = "Vas a eliminar el borrador bancario «%@» de %@.";
+"delete_confirm_bank_draft" = "Vas a eliminar el borrador bancario «%@».";
+"delete_confirm_merchant_rule" = "Vas a eliminar la regla de comercio «%@».";

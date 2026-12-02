@@ -1083,3 +1083,17 @@
 "Progresso" = "Progress";
 "Ordine crescente" = "Ascending";
 "Ordine decrescente" = "Descending";
+"delete_status_done" = "already completed";
+"delete_status_pending" = "not yet completed";
+"delete_confirm_transaction" = "You are about to delete “%@” of %@, on %@, %@.";
+"delete_confirm_transfer" = "You are about to delete this transfer of %@ from %@ to %@, on %@, %@.";
+"delete_confirm_budget" = "You are about to delete the “%@” budget of %@ for %@.";
+"delete_confirm_goal" = "You are about to delete the goal “%@” (%@ of %@).";
+"delete_confirm_account_empty" = "You are about to delete the account “%@”.";
+"delete_confirm_account_with_txs" = "You are about to delete the account “%@” along with %lld linked transactions.";
+"delete_confirm_category_empty" = "You are about to delete the category “%@”.";
+"delete_confirm_category_used" = "You are about to delete the category “%@”. %lld transactions will revert to the default icon.";
+"delete_confirm_recurrence" = "You are about to delete the recurrence “%@” (%@).";
+"delete_confirm_bank_draft_amount" = "You are about to delete the bank draft “%@” of %@.";
+"delete_confirm_bank_draft" = "You are about to delete the bank draft “%@”.";
+"delete_confirm_merchant_rule" = "You are about to delete the merchant rule “%@”.";

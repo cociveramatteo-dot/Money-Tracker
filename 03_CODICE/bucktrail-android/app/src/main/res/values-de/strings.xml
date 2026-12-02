@@ -1036,4 +1036,24 @@
     <string name="progresso" formatted="false">Fortschritt</string>
     <string name="ordine_crescente" formatted="false">Aufsteigend</string>
     <string name="ordine_decrescente" formatted="false">Absteigend</string>
+    <string name="delete_status_done" formatted="false">bereits erfolgt</string>
+    <string name="delete_status_pending" formatted="false">noch nicht erfolgt</string>
+    <string name="delete_confirm_transaction">Du bist dabei, „%1$s“ über %2$s vom %3$s (%4$s) zu löschen.</string>
+    <string name="delete_confirm_transfer">Du bist dabei, diese Umbuchung über %1$s von %2$s nach %3$s vom %4$s (%5$s) zu löschen.</string>
+    <string name="delete_confirm_budget">Du bist dabei, das Budget „%1$s“ über %2$s für %3$s zu löschen.</string>
+    <string name="delete_confirm_goal">Du bist dabei, das Sparziel „%1$s“ (%2$s von %3$s) zu löschen.</string>
+    <string name="delete_confirm_account_empty">Du bist dabei, das Konto „%1$s“ zu löschen.</string>
+    <string name="delete_confirm_category_empty">Du bist dabei, die Kategorie „%1$s“ zu löschen.</string>
+    <string name="delete_confirm_recurrence">Du bist dabei, die Wiederholung „%1$s“ (%2$s) zu löschen.</string>
+    <string name="delete_confirm_bank_draft_amount">Du bist dabei, den Bank-Entwurf „%1$s“ über %2$s zu löschen.</string>
+    <string name="delete_confirm_bank_draft">Du bist dabei, den Bank-Entwurf „%1$s“ zu löschen.</string>
+    <string name="delete_confirm_merchant_rule">Du bist dabei, die Händlerregel „%1$s“ zu löschen.</string>
+    <plurals name="delete_confirm_account_with_txs">
+        <item quantity="one">Du bist dabei, das Konto „%1$s“ zusammen mit %2$d verknüpften Buchung zu löschen.</item>
+        <item quantity="other">Du bist dabei, das Konto „%1$s“ zusammen mit %2$d verknüpften Buchungen zu löschen.</item>
+    </plurals>
+    <plurals name="delete_confirm_category_used">
+        <item quantity="one">Du bist dabei, die Kategorie „%1$s“ zu löschen. %2$d Buchung erhält wieder das Standardsymbol.</item>
+        <item quantity="other">Du bist dabei, die Kategorie „%1$s“ zu löschen. %2$d Buchungen erhalten wieder das Standardsymbol.</item>
+    </plurals>
 </resources>
