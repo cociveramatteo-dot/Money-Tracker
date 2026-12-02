@@ -123,6 +123,19 @@ try {
     assert.equal(verifyAppleJwsPayload("abc", optsFor(good)), null);
     assert.equal(verifyAppleJwsPayload("", optsFor(good)), null);
   });
+  test("apple-jws: stress, x5c troppo lungo / non stringhe / header spazzatura / input enorme rifiutati senza eccezioni", () => {
+    const mk = (hdr: unknown) => `${Buffer.from(JSON.stringify(hdr)).toString("base64url")}.e30.AAAA`;
+    const chain = [good.leafDer, good.interDer, good.rootDer];
+    assert.equal(verifyAppleJwsPayload(mk({ alg: "ES256", x5c: [...chain, ...chain] }), optsFor(good)), null);
+    assert.equal(verifyAppleJwsPayload(mk({ alg: "ES256", x5c: [1, 2, 3] }), optsFor(good)), null);
+    assert.equal(verifyAppleJwsPayload(mk({ alg: "ES256", x5c: ["", "", ""] }), optsFor(good)), null);
+    assert.equal(verifyAppleJwsPayload(mk({ alg: "ES256", x5c: ["not-base64!!", "@@"] }), optsFor(good)), null);
+    assert.equal(verifyAppleJwsPayload(mk(null), optsFor(good)), null);
+    assert.equal(verifyAppleJwsPayload(mk([]), optsFor(good)), null);
+    assert.equal(verifyAppleJwsPayload("a.b.c.d", optsFor(good)), null);
+    assert.equal(verifyAppleJwsPayload("x".repeat(2_000_000), optsFor(good)), null);
+    assert.equal(verifyAppleJwsPayload("\u0000.\u{1F600}.\uFFFF", optsFor(good)), null);
+  });
   console.log("ALL APPLE-JWS TESTS PASSED");
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
