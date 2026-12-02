@@ -1074,4 +1074,11 @@
     <string name="budget_hero_no_account_budgets">Keine Konto-Budgets</string>
     <string name="budget_hero_flip_hint_accounts">Konten</string>
     <string name="budget_hero_flip_hint_categories">Kategorien</string>
+    <string name="siri_bank_automation_title">Automatische Bank-Mitteilungen</string>
+    <string name="account_bank_notif_linked_badge">Über Mitteilungen verbunden</string>
+    <string name="account_bank_notif_toggle">Konto über Mitteilungen verbinden</string>
+    <string name="account_bank_notif_subtitle">Erstellt automatische Entwürfe aus Mitteilungen deiner Banking-App</string>
+    <string name="account_bank_notif_step1">Aktiviere Ausgaben-Mitteilungen in deiner Banking-App (Kartenzahlungen, Überweisungen, Abbuchungen).</string>
+    <string name="attiva">Aktivieren</string>
+    <string name="account_bank_notif_step2_android">Erlaube Bucktrail den lokalen Benachrichtigungszugriff: Entwürfe erscheinen auf der Startseite zur Bestätigung.</string>
 </resources>

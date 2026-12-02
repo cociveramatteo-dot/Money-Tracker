@@ -36,6 +36,8 @@ data class PrefsState(
     val balanceThresholds: Map<String, String> = emptyMap(),
     val demoSeedVersion: Int = 0,
     val overdueConfirmDelay: String = "next_day",
+    /** R-13: ID dei conti collegati alle notifiche bancarie. */
+    val accountBankNotifIds: Set<String> = emptySet(),
 ) {
     val homeAccountIds: List<String> get() = homeAccountOrderedShown.split(",").filter { it.isNotBlank() }
 }
@@ -59,6 +61,7 @@ class AppPrefs(private val context: Context) {
         val filterDates = booleanPreferencesKey("txFilterUseDates")
         val overdueConfirmDelay = stringPreferencesKey("overdueConfirmDelay")
         const val THRESHOLD = "balanceThreshold_"
+        const val BANK_NOTIF_ACCOUNT = "accountBankNotif_"
     }
 
     val state: Flow<PrefsState> = context.dataStore.data.map { p ->
@@ -82,6 +85,10 @@ class AppPrefs(private val context: Context) {
                 .associate { it.key.name.removePrefix(K.THRESHOLD) to it.value.toString() },
             demoSeedVersion = p[K.demoSeed] ?: 0,
             overdueConfirmDelay = p[K.overdueConfirmDelay] ?: "next_day",
+            accountBankNotifIds = p.asMap().entries
+                .filter { it.key.name.startsWith(K.BANK_NOTIF_ACCOUNT) && it.value == true }
+                .map { it.key.name.removePrefix(K.BANK_NOTIF_ACCOUNT) }
+                .toSet(),
         )
     }
 
@@ -106,4 +113,9 @@ class AppPrefs(private val context: Context) {
         context.dataStore.edit { it.remove(stringPreferencesKey(K.THRESHOLD + accountId)) }
     suspend fun setOverdueConfirmDelay(raw: String) =
         context.dataStore.edit { it[K.overdueConfirmDelay] = raw }
+    suspend fun setAccountBankNotif(accountId: String, enabled: Boolean) =
+        context.dataStore.edit {
+            val key = booleanPreferencesKey(K.BANK_NOTIF_ACCOUNT + accountId)
+            if (enabled) it[key] = true else it.remove(key)
+        }
 }

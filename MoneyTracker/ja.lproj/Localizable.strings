@@ -1116,3 +1116,22 @@
 "budget_hero_no_account_budgets" = "口座予算はありません";
 "budget_hero_flip_hint_accounts" = "口座";
 "budget_hero_flip_hint_categories" = "カテゴリ";
+
+/* R-13 */
+"Attiva" = "有効にする";
+"siri_section_intro" = "BucktrailのショートカットはSiriとショートカットAppにすでに用意されています。手動作成は不要です。";
+"siri_shortcut_add_expense" = "支出を追加";
+"siri_phrase_add_expense" = "「Hey Siri、Bucktrailで支出を追加」";
+"siri_shortcut_add_income" = "収入を追加";
+"siri_phrase_add_income" = "「Hey Siri、Bucktrailで収入を追加」";
+"siri_shortcut_balance" = "口座残高";
+"siri_phrase_balance" = "「Hey Siri、Bucktrailの残高を確認」";
+"siri_open_shortcuts_cta" = "ショートカットを開く";
+"siri_bank_automation_title" = "銀行通知の自動取り込み";
+"siri_bank_automation_subtitle" = "iOSではショートカットAppで一度だけ個人用オートメーションを有効にする必要があります。";
+"siri_backtap_tip" = "背面タップやアクションボタン：iOS設定 → アクセシビリティ → タッチ → 背面タップからBucktrailの「支出を追加」を直接選択できます。";
+"account_bank_notif_linked_badge" = "通知連携済み";
+"account_bank_notif_toggle" = "通知で口座を連携";
+"account_bank_notif_subtitle" = "銀行アプリの通知から自動で下書きを作成します";
+"account_bank_notif_step1" = "銀行アプリで支出通知（カード決済・振込・引き落とし）をオンにしてください。";
+"account_bank_notif_step2_ios" = "ショートカットAppでBucktrailへのオートメーションを有効にすると、ホームに確認待ちの下書きが表示されます。";

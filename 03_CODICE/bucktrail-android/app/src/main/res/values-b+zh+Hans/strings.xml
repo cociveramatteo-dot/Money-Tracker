@@ -1057,4 +1057,11 @@
     <string name="budget_hero_no_account_budgets">暂无账户预算</string>
     <string name="budget_hero_flip_hint_accounts">账户</string>
     <string name="budget_hero_flip_hint_categories">分类</string>
+    <string name="siri_bank_automation_title">自动银行通知</string>
+    <string name="account_bank_notif_linked_badge">已通过通知关联</string>
+    <string name="account_bank_notif_toggle">通过通知关联账户</string>
+    <string name="account_bank_notif_subtitle">根据银行 App 通知自动创建待确认草稿</string>
+    <string name="account_bank_notif_step1">在银行 App 中开启消费通知（刷卡支付、转账、扣款）。</string>
+    <string name="attiva">启用</string>
+    <string name="account_bank_notif_step2_android">允许 Bucktrail 访问本机通知，草稿将显示在首页等待确认。</string>
 </resources>

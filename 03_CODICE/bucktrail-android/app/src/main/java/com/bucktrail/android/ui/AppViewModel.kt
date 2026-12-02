@@ -519,13 +519,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Conti
     /** Salva il conto con l'eventuale rettifica; soglia in prefs (`null` = invariata, "" = disattivata). */
-    suspend fun saveAccount(account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean): Boolean {
+    suspend fun saveAccount(account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean, bankNotifLinked: Boolean = false): Boolean {
         if (!fullAccessGate.allowWriteOrPrompt()) return false
         val ok = runCatching { repository.dao.saveAccountWithAdjustment(account, adjustment) }.isSuccess
         if (!ok) return false
         if (threshold != null) {
             val value = AccountEditing.threshold(threshold)
             if (value == null) prefs.removeBalanceThreshold(account.id) else prefs.setBalanceThreshold(account.id, Amounts.fixedFractionString(value))
+        }
+        prefs.setAccountBankNotif(account.id, bankNotifLinked)
+        if (bankNotifLinked) {
+            runCatching { bankInboxStore.setEnabled(true) }
         }
         if (addToHome) {
             val saved = data.value.prefs.homeAccountIds

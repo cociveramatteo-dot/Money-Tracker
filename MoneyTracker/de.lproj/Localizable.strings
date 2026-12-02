@@ -1116,3 +1116,22 @@
 "budget_hero_no_account_budgets" = "Keine Konto-Budgets";
 "budget_hero_flip_hint_accounts" = "Konten";
 "budget_hero_flip_hint_categories" = "Kategorien";
+
+/* R-13 */
+"Attiva" = "Aktivieren";
+"siri_section_intro" = "Bucktrail-Kurzbefehle sind in Siri und in der Kurzbefehle-App sofort bereit – keine manuelle Erstellung nötig.";
+"siri_shortcut_add_expense" = "Ausgabe hinzufügen";
+"siri_phrase_add_expense" = "„Hey Siri, Ausgabe in Bucktrail hinzufügen“";
+"siri_shortcut_add_income" = "Einnahme hinzufügen";
+"siri_phrase_add_income" = "„Hey Siri, Einnahme in Bucktrail hinzufügen“";
+"siri_shortcut_balance" = "Kontostand prüfen";
+"siri_phrase_balance" = "„Hey Siri, Bucktrail-Kontostand prüfen“";
+"siri_open_shortcuts_cta" = "Kurzbefehle öffnen";
+"siri_bank_automation_title" = "Automatische Bank-Mitteilungen";
+"siri_bank_automation_subtitle" = "Unter iOS verlangt Apple eine einmalige Aktivierung der Automation in Kurzbefehle.";
+"siri_backtap_tip" = "Für Auf Rückseite tippen oder Aktionstaste: iOS-Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen und direkt „Ausgabe hinzufügen“ von Bucktrail wählen.";
+"account_bank_notif_linked_badge" = "Über Mitteilungen verbunden";
+"account_bank_notif_toggle" = "Konto über Mitteilungen verbinden";
+"account_bank_notif_subtitle" = "Erstellt automatische Entwürfe aus Mitteilungen deiner Banking-App";
+"account_bank_notif_step1" = "Aktiviere Ausgaben-Mitteilungen in deiner Banking-App (Kartenzahlungen, Überweisungen, Abbuchungen).";
+"account_bank_notif_step2_ios" = "Aktiviere die Automation in Kurzbefehle für Bucktrail – Entwürfe erscheinen auf der Startseite zur Bestätigung.";

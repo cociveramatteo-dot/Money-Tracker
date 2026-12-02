@@ -1117,3 +1117,22 @@
 "budget_hero_no_account_budgets" = "No account budgets";
 "budget_hero_flip_hint_accounts" = "Accounts";
 "budget_hero_flip_hint_categories" = "Categories";
+
+/* R-13 */
+"Attiva" = "Activate";
+"siri_section_intro" = "Bucktrail shortcuts are already ready in Siri and the Shortcuts app — no manual setup needed.";
+"siri_shortcut_add_expense" = "Add expense";
+"siri_phrase_add_expense" = "\"Hey Siri, add expense on Bucktrail\"";
+"siri_shortcut_add_income" = "Add income";
+"siri_phrase_add_income" = "\"Hey Siri, add income on Bucktrail\"";
+"siri_shortcut_balance" = "Account balances";
+"siri_phrase_balance" = "\"Hey Siri, check Bucktrail balance\"";
+"siri_open_shortcuts_cta" = "Open Shortcuts";
+"siri_bank_automation_title" = "Automatic bank notifications";
+"siri_bank_automation_subtitle" = "On iOS, Apple requires enabling the personal automation once in Shortcuts.";
+"siri_backtap_tip" = "For Back Tap or Action Button: iOS Settings → Accessibility → Touch → Back Tap and pick Bucktrail's \"Add expense\" directly.";
+"account_bank_notif_linked_badge" = "Linked via notifications";
+"account_bank_notif_toggle" = "Link account via notifications";
+"account_bank_notif_subtitle" = "Create automatic drafts from your banking app notifications";
+"account_bank_notif_step1" = "Enable spending notifications in your banking app (card payments, transfers, charges).";
+"account_bank_notif_step2_ios" = "Enable the automation in Shortcuts to send notifications to Bucktrail — drafts will appear on Home ready to confirm.";

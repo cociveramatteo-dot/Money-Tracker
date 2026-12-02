@@ -1085,4 +1085,11 @@
     <string name="budget_hero_no_account_budgets">Sin presupuestos por cuenta</string>
     <string name="budget_hero_flip_hint_accounts">Cuentas</string>
     <string name="budget_hero_flip_hint_categories">Categorías</string>
+    <string name="siri_bank_automation_title">Notificaciones bancarias automáticas</string>
+    <string name="account_bank_notif_linked_badge">Vinculada por notificaciones</string>
+    <string name="account_bank_notif_toggle">Vincular cuenta por notificaciones</string>
+    <string name="account_bank_notif_subtitle">Crea borradores automáticos desde las notificaciones de tu banco</string>
+    <string name="account_bank_notif_step1">Activa las notificaciones de gastos en la app de tu banco (pagos con tarjeta, transferencias, cargos).</string>
+    <string name="attiva">Activar</string>
+    <string name="account_bank_notif_step2_android">Permite a Bucktrail el acceso local a notificaciones: los borradores aparecerán en Inicio listos para confirmar.</string>
 </resources>

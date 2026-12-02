@@ -351,7 +351,15 @@ struct AccountRow: View {
                 .background(tint.background, in: RoundedRectangle(cornerRadius: 13))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(account.name).font(DS.Typo.rowName).foregroundStyle(account.isArchived ? DS.smoke : DS.ink)
+                HStack(spacing: 5) {
+                    Text(account.name).font(DS.Typo.rowName).foregroundStyle(account.isArchived ? DS.smoke : DS.ink)
+                    if AccountNotificationLinkStore.isLinked(accountId: account.id) {
+                        Image(systemName: "bell.badge.fill")
+                            .scaledFont(size: 11)
+                            .foregroundStyle(account.isArchived ? DS.smoke : DS.accent)
+                            .accessibilityLabel(Text(NSLocalizedString("account_bank_notif_linked_badge", value: "Collegato tramite notifiche", comment: "Linked bank notifications badge")))
+                    }
+                }
                 if account.isExcludedFromTotal {
                     Text("Escluso dal totale").font(DS.Typo.caption).foregroundStyle(DS.smoke)
                 } else if belowThreshold {
@@ -396,6 +404,8 @@ struct AddAccountView: View {
     @State private var balance:            String     = ""
     @State private var excludeFromTotal:   Bool       = false
     @State private var alertThresholdStr:  String     = ""   // soglia saldo basso (vuota = disabilitata)
+    @State private var bankNotifLinked:    Bool       = false
+    @State private var showBankSetupGuide: Bool       = false
 
     var body: some View {
         NavigationStack {
@@ -499,6 +509,75 @@ struct AddAccountView: View {
                             }
                         }
                         ThinDivider()
+
+                        // R-13: Collega il conto tramite notifiche bancarie (espandibile per ogni conto)
+                        VStack(alignment: .leading, spacing: DS.Space.m) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(NSLocalizedString("account_bank_notif_toggle", value: "Collega il conto tramite notifiche", comment: "Link account via bank notifications toggle"))
+                                        .scaledFont(size: 15)
+                                        .foregroundStyle(DS.ink)
+                                    Text(NSLocalizedString("account_bank_notif_subtitle", value: "Crea bozze automatiche dalle notifiche dell'app della tua banca", comment: "Link account via bank notifications subtitle"))
+                                        .scaledFont(size: 11)
+                                        .foregroundStyle(DS.smoke)
+                                }
+                                Spacer()
+                                Toggle("", isOn: $bankNotifLinked.animation(.easeInOut(duration: 0.2)))
+                                    .tint(DS.accent)
+                                    .labelsHidden()
+                                    .accessibilityIdentifier("toggle_accountBankNotif")
+                            }
+
+                            if bankNotifLinked {
+                                VStack(alignment: .leading, spacing: DS.Space.s) {
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Text("1")
+                                            .font(DS.Typo.caption.weight(.bold))
+                                            .foregroundStyle(DS.onAccent)
+                                            .frame(width: 20, height: 20)
+                                            .background(DS.accent, in: Circle())
+                                        Text(NSLocalizedString("account_bank_notif_step1", value: "Attiva le notifiche di spesa nell'app della tua banca (pagamenti con carta, bonifici e addebiti).", comment: "Bank notif step 1"))
+                                            .font(DS.Typo.caption)
+                                            .foregroundStyle(DS.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Text("2")
+                                            .font(DS.Typo.caption.weight(.bold))
+                                            .foregroundStyle(DS.onAccent)
+                                            .frame(width: 20, height: 20)
+                                            .background(DS.accent, in: Circle())
+                                        Text(NSLocalizedString("account_bank_notif_step2_ios", value: "Attiva l'automazione in Comandi rapidi verso Bucktrail: le bozze compariranno in Home pronte da confermare.", comment: "Bank notif step 2 iOS"))
+                                            .font(DS.Typo.caption)
+                                            .foregroundStyle(DS.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    Button {
+                                        Task { await BankInboxViewModel.shared.setEnabled(true) }
+                                        showBankSetupGuide = true
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "bolt.fill")
+                                                .scaledFont(size: 12, weight: .semibold)
+                                            Text(NSLocalizedString("Attiva", comment: "Activate CTA"))
+                                                .font(DS.Typo.secondary.weight(.semibold))
+                                        }
+                                        .foregroundStyle(DS.onAccent)
+                                        .frame(maxWidth: .infinity, minHeight: 40)
+                                        .background(DS.accent, in: RoundedRectangle(cornerRadius: 12))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .padding(.top, 4)
+                                    .accessibilityIdentifier("btn_accountBankNotifActivate")
+                                }
+                                .padding(DS.Space.m)
+                                .background(DS.surface, in: RoundedRectangle(cornerRadius: 14))
+                                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(DS.divider, lineWidth: 1))
+                                .accessibilityElement(children: .contain)
+                                .accessibilityIdentifier("account_bankNotifCard")
+                            }
+                        }
+                        ThinDivider()
                     }
 
                     PrimaryButton(title: editing == nil ? "Aggiungi" : "Salva") { save() }
@@ -518,6 +597,9 @@ struct AddAccountView: View {
                 }
             }
             .onAppear { load() }
+            .sheet(isPresented: $showBankSetupGuide) {
+                BankSetupGuideSheet()
+            }
         }
     }
 
@@ -528,6 +610,7 @@ struct AddAccountView: View {
             balance          = ""
             excludeFromTotal = false
             alertThresholdStr = ""
+            bankNotifLinked  = false
             return
         }
         name             = a.name
@@ -539,6 +622,7 @@ struct AddAccountView: View {
         let raw = UserDefaults.standard.string(forKey: "balanceThreshold_\(a.id.uuidString)")
         let t = raw.flatMap { Decimal.parseAmount($0) } ?? 0
         alertThresholdStr = t > 0 ? t.editableString : ""
+        bankNotifLinked  = AccountNotificationLinkStore.isLinked(accountId: a.id)
     }
 
     private func save() {
@@ -557,6 +641,7 @@ struct AddAccountView: View {
                 applyBalanceAdjustment(to: a, newBalance: b)
             }
             UserDefaults.standard.set(threshold.fixedFractionString, forKey: "balanceThreshold_\(a.id.uuidString)")
+            AccountNotificationLinkStore.setLinked(bankNotifLinked, for: a.id)
         } else {
             let newAcc = Account(
                 name: name, type: type, initialBalance: b,
@@ -564,10 +649,14 @@ struct AddAccountView: View {
             )
             context.insert(newAcc)
             UserDefaults.standard.set(threshold.fixedFractionString, forKey: "balanceThreshold_\(newAcc.id.uuidString)")
+            AccountNotificationLinkStore.setLinked(bankNotifLinked, for: newAcc.id)
             if !excludeFromTotal {
                 let existing = homeAccountOrderedShown.isEmpty ? [] : homeAccountOrderedShown.split(separator: ",").map { String($0) }
                 homeAccountOrderedShown = ([newAcc.id.uuidString] + existing).joined(separator: ",")
             }
+        }
+        if bankNotifLinked {
+            Task { await BankInboxViewModel.shared.setEnabled(true) }
         }
         context.safeSave()
         dismiss()

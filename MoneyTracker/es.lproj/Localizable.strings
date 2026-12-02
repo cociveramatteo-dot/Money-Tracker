@@ -1116,3 +1116,22 @@
 "budget_hero_no_account_budgets" = "Sin presupuestos por cuenta";
 "budget_hero_flip_hint_accounts" = "Cuentas";
 "budget_hero_flip_hint_categories" = "Categorías";
+
+/* R-13 */
+"Attiva" = "Activar";
+"siri_section_intro" = "Los atajos de Bucktrail ya están listos en Siri y en la app Atajos: no necesitas crearlos desde cero.";
+"siri_shortcut_add_expense" = "Añadir gasto";
+"siri_phrase_add_expense" = "«Oye Siri, añade gasto en Bucktrail»";
+"siri_shortcut_add_income" = "Añadir ingreso";
+"siri_phrase_add_income" = "«Oye Siri, añade ingreso en Bucktrail»";
+"siri_shortcut_balance" = "Saldo de cuentas";
+"siri_phrase_balance" = "«Oye Siri, consulta el saldo en Bucktrail»";
+"siri_open_shortcuts_cta" = "Abrir Atajos";
+"siri_bank_automation_title" = "Notificaciones bancarias automáticas";
+"siri_bank_automation_subtitle" = "En iOS, Apple requiere activar la automatización una sola vez en Atajos.";
+"siri_backtap_tip" = "Para Tocar atrás o Botón Acción: Ajustes de iOS → Accesibilidad → Tocar → Tocar atrás y elige directamente «Añadir gasto» de Bucktrail.";
+"account_bank_notif_linked_badge" = "Vinculada por notificaciones";
+"account_bank_notif_toggle" = "Vincular cuenta por notificaciones";
+"account_bank_notif_subtitle" = "Crea borradores automáticos desde las notificaciones de tu banco";
+"account_bank_notif_step1" = "Activa las notificaciones de gastos en la app de tu banco (pagos con tarjeta, transferencias, cargos).";
+"account_bank_notif_step2_ios" = "Activa la automatización en Atajos hacia Bucktrail: los borradores aparecerán en Inicio listos para confirmar.";

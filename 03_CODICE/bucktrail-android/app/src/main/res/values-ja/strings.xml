@@ -1057,4 +1057,11 @@
     <string name="budget_hero_no_account_budgets">口座予算はありません</string>
     <string name="budget_hero_flip_hint_accounts">口座</string>
     <string name="budget_hero_flip_hint_categories">カテゴリ</string>
+    <string name="siri_bank_automation_title">銀行通知の自動取り込み</string>
+    <string name="account_bank_notif_linked_badge">通知連携済み</string>
+    <string name="account_bank_notif_toggle">通知で口座を連携</string>
+    <string name="account_bank_notif_subtitle">銀行アプリの通知から自動で下書きを作成します</string>
+    <string name="account_bank_notif_step1">銀行アプリで支出通知（カード決済・振込・引き落とし）をオンにしてください。</string>
+    <string name="attiva">有効にする</string>
+    <string name="account_bank_notif_step2_android">Bucktrailに端末内の通知アクセスを許可すると、ホームに確認待ちの下書きが表示されます。</string>
 </resources>

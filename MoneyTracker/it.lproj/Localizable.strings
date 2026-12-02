@@ -692,3 +692,22 @@
 "budget_hero_no_account_budgets" = "Nessun budget per conto";
 "budget_hero_flip_hint_accounts" = "Conti";
 "budget_hero_flip_hint_categories" = "Categorie";
+
+/* R-13 */
+"Attiva" = "Attiva";
+"siri_section_intro" = "I comandi Bucktrail sono già pronti in Siri e nell'app Comandi: non devi crearli da zero.";
+"siri_shortcut_add_expense" = "Aggiungi spesa";
+"siri_phrase_add_expense" = "«Ehi Siri, aggiungi spesa su Bucktrail»";
+"siri_shortcut_add_income" = "Aggiungi entrata";
+"siri_phrase_add_income" = "«Ehi Siri, aggiungi entrata su Bucktrail»";
+"siri_shortcut_balance" = "Saldo conti";
+"siri_phrase_balance" = "«Ehi Siri, controlla saldo Bucktrail»";
+"siri_open_shortcuts_cta" = "Apri Comandi rapidi";
+"siri_bank_automation_title" = "Notifiche bancarie automatiche";
+"siri_bank_automation_subtitle" = "Su iOS Apple richiede l'attivazione una sola volta nell'app Comandi.";
+"siri_backtap_tip" = "Per il Tocco sul retro o il Tasto Azione: Impostazioni iOS → Accessibilità → Tocco → Tocco sul retro e scegli direttamente «Aggiungi spesa» di Bucktrail.";
+"account_bank_notif_linked_badge" = "Collegato tramite notifiche";
+"account_bank_notif_toggle" = "Collega il conto tramite notifiche";
+"account_bank_notif_subtitle" = "Crea bozze automatiche dalle notifiche dell'app della tua banca";
+"account_bank_notif_step1" = "Attiva le notifiche di spesa nell'app della tua banca (pagamenti con carta, bonifici e addebiti).";
+"account_bank_notif_step2_ios" = "Attiva l'automazione in Comandi rapidi verso Bucktrail: le bozze compariranno in Home pronte da confermare.";

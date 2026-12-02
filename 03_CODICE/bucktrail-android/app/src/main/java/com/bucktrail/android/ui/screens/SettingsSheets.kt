@@ -91,6 +91,7 @@ class SettingsActions(
     val onSetSplitsIncludeInForecast: (Boolean) -> Unit,
     val onSetSplitsReminderDays: (Int) -> Unit = {},
     val onSetOverdueConfirmDelay: (String) -> Unit = {},
+    val onOpenBankSetup: () -> Unit = {},
     val onOpenAudit: () -> Unit, val onClose: () -> Unit,
 )
 
@@ -370,7 +371,7 @@ fun SettingsSheet(
                 }
             }
             ThinDivider(color = c.fog)
-            // Scorciatoie (equivalente Android di «Siri & Shortcut»)
+            // Scorciatoie (equivalente Android di «Siri & Comandi rapidi», R-13)
             SettingsSection {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     SectionLabel(stringResource(R.string.scorciatoie_sezione))
@@ -378,8 +379,15 @@ fun SettingsSheet(
                 }
                 Text(stringResource(R.string.scorciatoie_testo), style = Typo.formOption.copy(fontSize = 13.sp), color = c.smoke)
                 val pinWidget = remember { com.bucktrail.android.shortcuts.ShortcutSetup.canPinWidget(context) }
-                if (pinWidget) ShortcutRow(stringResource(R.string.scorciatoie_aggiungi_widget), "btn_pinWidget") { com.bucktrail.android.shortcuts.ShortcutSetup.pinWidget(context) }
-                if (Build.VERSION.SDK_INT >= 33) ShortcutRow(stringResource(R.string.scorciatoie_aggiungi_tile), "btn_addTile") { com.bucktrail.android.shortcuts.ShortcutSetup.requestTile(context) }
+                if (pinWidget) ShortcutActivateRow(stringResource(R.string.scorciatoie_aggiungi_widget), "btn_pinWidget") {
+                    com.bucktrail.android.shortcuts.ShortcutSetup.pinWidget(context)
+                }
+                if (Build.VERSION.SDK_INT >= 33) ShortcutActivateRow(stringResource(R.string.scorciatoie_aggiungi_tile), "btn_addTile") {
+                    com.bucktrail.android.shortcuts.ShortcutSetup.requestTile(context)
+                }
+                ShortcutActivateRow(stringResource(R.string.siri_bank_automation_title), "btn_shortcutsBankNotif") {
+                    actions.onOpenBankSetup()
+                }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.fog.copy(alpha = 0.5f)).padding(12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(SfIcons.forName("lightbulb.fill"), null, tint = c.ink.copy(alpha = 0.5f), modifier = Modifier.size(14.dp).padding(top = 2.dp))
                     Text(stringResource(R.string.scorciatoie_suggerimento), style = Typo.caption, color = c.smoke)
@@ -417,14 +425,22 @@ fun SettingsSheet(
 }
 
 @Composable
-private fun ShortcutRow(label: String, tag: String, onClick: () -> Unit) {
+private fun ShortcutActivateRow(label: String, tag: String, onClick: () -> Unit) {
     val c = Bt.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(label, style = Typo.formOption.copy(fontFamily = Fonts.formMedium), color = c.ink)
-        Icon(SfIcons.forName("arrow.up"), null, tint = c.smoke, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = 45f })
+        Text(label, style = Typo.formOption.copy(fontFamily = Fonts.formMedium), color = c.ink, modifier = Modifier.weight(1f))
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(c.accent)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(stringResource(R.string.attiva), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.onAccent)
+        }
     }
 }
 

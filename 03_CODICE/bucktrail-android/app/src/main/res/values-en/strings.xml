@@ -1074,4 +1074,11 @@
     <string name="budget_hero_no_account_budgets">No account budgets</string>
     <string name="budget_hero_flip_hint_accounts">Accounts</string>
     <string name="budget_hero_flip_hint_categories">Categories</string>
+    <string name="siri_bank_automation_title">Automatic bank notifications</string>
+    <string name="account_bank_notif_linked_badge">Linked via notifications</string>
+    <string name="account_bank_notif_toggle">Link account via notifications</string>
+    <string name="account_bank_notif_subtitle">Create automatic drafts from your banking app notifications</string>
+    <string name="account_bank_notif_step1">Enable spending notifications in your banking app (card payments, transfers, charges).</string>
+    <string name="attiva">Activate</string>
+    <string name="account_bank_notif_step2_android">Allow Bucktrail on-device notification access: drafts will appear on Home ready to confirm.</string>
 </resources>

@@ -1118,3 +1118,22 @@
 "budget_hero_no_account_budgets" = "Aucun budget par compte";
 "budget_hero_flip_hint_accounts" = "Comptes";
 "budget_hero_flip_hint_categories" = "Catégories";
+
+/* R-13 */
+"Attiva" = "Activer";
+"siri_section_intro" = "Les raccourcis Bucktrail sont déjà prêts dans Siri et l'app Raccourcis : inutile de les créer de zéro.";
+"siri_shortcut_add_expense" = "Ajouter une dépense";
+"siri_phrase_add_expense" = "« Dis Siri, ajoute une dépense sur Bucktrail »";
+"siri_shortcut_add_income" = "Ajouter un revenu";
+"siri_phrase_add_income" = "« Dis Siri, ajoute un revenu sur Bucktrail »";
+"siri_shortcut_balance" = "Solde des comptes";
+"siri_phrase_balance" = "« Dis Siri, vérifie le solde Bucktrail »";
+"siri_open_shortcuts_cta" = "Ouvrir Raccourcis";
+"siri_bank_automation_title" = "Notifications bancaires automatiques";
+"siri_bank_automation_subtitle" = "Sur iOS, Apple demande d'activer l'automatisation une seule fois dans Raccourcis.";
+"siri_backtap_tip" = "Pour Toucher le dos ou le bouton Action : Réglages iOS → Accessibilité → Toucher → Toucher le dos et choisissez directement « Ajouter une dépense » de Bucktrail.";
+"account_bank_notif_linked_badge" = "Lié par notifications";
+"account_bank_notif_toggle" = "Lier le compte par notifications";
+"account_bank_notif_subtitle" = "Crée des brouillons automatiques depuis les notifications de votre banque";
+"account_bank_notif_step1" = "Activez les notifications de dépenses dans l'app de votre banque (paiements par carte, virements, prélèvements).";
+"account_bank_notif_step2_ios" = "Activez l'automatisation dans Raccourcis vers Bucktrail : les brouillons apparaîtront sur l'accueil prêts à confirmer.";

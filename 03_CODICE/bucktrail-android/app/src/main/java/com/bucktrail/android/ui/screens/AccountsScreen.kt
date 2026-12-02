@@ -122,7 +122,7 @@ fun AccountsScreen(
     val archived = ledger.accounts.filter { it.isArchived }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<AccountEntity?>(null) }
-    val ctx = AccountRowContext(calc.current, calc.futureBy, currency, hidden, data.prefs.balanceThresholds, actions) { toDelete = it }
+    val ctx = AccountRowContext(calc.current, calc.futureBy, currency, hidden, data.prefs.balanceThresholds, data.prefs.accountBankNotifIds, actions) { toDelete = it }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.conti)) {
@@ -225,7 +225,7 @@ fun AccountsScreen(
 
 private class AccountRowContext(
     val current: Map<String, BigDecimal>, val future: Map<String, BigDecimal>, val currency: String, val hidden: Boolean,
-    val thresholds: Map<String, String>, val actions: AccountActions, val requestDelete: (AccountEntity) -> Unit,
+    val thresholds: Map<String, String>, val bankNotifIds: Set<String>, val actions: AccountActions, val requestDelete: (AccountEntity) -> Unit,
 )
 
 @Composable
@@ -311,7 +311,17 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
             ) {
                 CategoryIconBox(accountTypeIcon(type), accountTypeCategoryProxy(type), radius = 13.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(account.name, style = Typo.rowName, color = if (smoke) c.smoke else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(account.name, style = Typo.rowName, color = if (smoke) c.smoke else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (account.id in ctx.bankNotifIds) {
+                            Icon(
+                                SfIcons.forName("bell.fill"),
+                                contentDescription = stringResource(R.string.account_bank_notif_linked_badge),
+                                tint = if (smoke) c.smoke else c.accent,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                    }
                     when {
                         excluded -> Text(stringResource(R.string.escluso_dal_totale), style = Typo.caption, color = c.smoke, maxLines = 1)
                         below -> Text(stringResource(R.string.sotto_la_soglia_di, Fmt.currency(checkNotNull(threshold), ctx.currency)),

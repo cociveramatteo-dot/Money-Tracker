@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import AppIntents
 import Combine
 import OSLog
 import Auth
@@ -54,6 +55,9 @@ struct MoneyTrackerApp: App {
             UserDefaults.standard.set(true, forKey: "demoModeEnabled")
             UserDefaults.standard.set(false, forKey: "appLockEnabled")
             UserDefaults.standard.set(true, forKey: "notificationsEnabled")
+        } else if !Self.isRunningUnitTests {
+            // R-13: registra subito le App Shortcuts pronte per Siri e Comandi rapidi.
+            MoneyTrackerShortcuts.updateAppShortcutParameters()
         }
 
         // Schema(versionedSchema:) invece di Schema([...]): necessario perché
