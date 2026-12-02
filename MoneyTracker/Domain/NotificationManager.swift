@@ -180,12 +180,15 @@ final class SystemNotificationManager: NotificationScheduling {
     /// Calcola conteggio e prima spesa del mese bersaglio (prossimo 1° del mese alle 09:00).
     /// Include spese reali non ancora pagate (esclusi trasferimenti) + occorrenze ricorrenti non ancora materializzate.
     /// Restituisce `nil` se nel mese bersaglio non ci sono spese in programma.
+    /// `monthOffset` 0 = prossimo 1° del mese, 1 = quello dopo (notifica «mese +2», S-93).
     static func monthlyStartSummary(
         context: ModelContext,
         now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        monthOffset: Int = 0
     ) -> MonthlyStartSummary? {
-        let targetFire = nextFirstOfMonthAtNine(after: now, calendar: calendar)
+        let firstFire = nextFirstOfMonthAtNine(after: now, calendar: calendar)
+        guard let targetFire = calendar.date(byAdding: .month, value: monthOffset, to: firstFire) else { return nil }
         guard let monthInterval = calendar.dateInterval(of: .month, for: targetFire) else { return nil }
         let monthStart = monthInterval.start
         let nextMonthStart = monthInterval.end
@@ -262,26 +265,43 @@ final class SystemNotificationManager: NotificationScheduling {
         return (title, body)
     }
 
-    /// Programma la notifica del 1° del mese successivo con i dati reali di quel mese (S-93).
-    /// Se nel mese successivo non ci sono spese in programma, cancella ogni notifica pendente.
+    /// Identificatori delle due notifiche di inizio mese: prossimo mese e quello dopo (S-93).
+    /// La seconda evita che il promemoria sparisca se l'utente non riapre l'app per due mesi.
+    nonisolated static let monthlyStartIdentifiers = ["fixed_reminder", "fixed_reminder_m2"]
+
+    /// Riepiloghi da programmare, uno per identificatore (mesi senza spese in programma esclusi).
+    static func monthlyStartPlan(
+        context: ModelContext,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [(identifier: String, summary: MonthlyStartSummary)] {
+        monthlyStartIdentifiers.enumerated().compactMap { offset, identifier in
+            monthlyStartSummary(context: context, now: now, calendar: calendar, monthOffset: offset)
+                .map { (identifier: identifier, summary: $0) }
+        }
+    }
+
+    /// Programma le notifiche del 1° dei prossimi due mesi con i dati reali di ciascun mese (S-93).
+    /// Ogni riprogrammazione rimpiazza entrambe; se un mese non ha spese in programma la sua notifica non c'è.
     func scheduleFixedReminderIfNeeded(context: ModelContext) {
         UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: ["fixed_reminder"])
+            .removePendingNotificationRequests(withIdentifiers: Self.monthlyStartIdentifiers)
         guard isEnabled else { return }
-        guard let summary = Self.monthlyStartSummary(context: context) else { return }
 
-        let (title, body) = Self.monthlyStartContent(summary: summary)
-        let content   = UNMutableNotificationContent()
-        content.title = title
-        content.body  = body
-        content.sound = .default
+        for (identifier, summary) in Self.monthlyStartPlan(context: context) {
+            let (title, body) = Self.monthlyStartContent(summary: summary)
+            let content   = UNMutableNotificationContent()
+            content.title = title
+            content.body  = body
+            content.sound = .default
 
-        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: summary.targetFireDate)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-        let request = UNNotificationRequest(identifier: "fixed_reminder", content: content, trigger: trigger)
-        UNUserNotificationCenter.current().add(request) { error in
-            if let error { notifLog.error("fixed_reminder schedule failed: \(error, privacy: .public)") }
-            else         { notifLog.debug("fixed_reminder scheduled for next month (count=\(summary.count, privacy: .private))") }
+            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: summary.targetFireDate)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+            UNUserNotificationCenter.current().add(request) { error in
+                if let error { notifLog.error("\(identifier, privacy: .public) schedule failed: \(error, privacy: .public)") }
+                else         { notifLog.debug("\(identifier, privacy: .public) scheduled (count=\(summary.count, privacy: .private))") }
+            }
         }
     }
 
@@ -289,7 +309,7 @@ final class SystemNotificationManager: NotificationScheduling {
     func scheduleFixedReminder(pendingCount: Int) {
         guard isEnabled else { return }
         UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: ["fixed_reminder"])
+            .removePendingNotificationRequests(withIdentifiers: Self.monthlyStartIdentifiers)
         guard pendingCount > 0 else { return }
 
         let fireDate = Self.nextFirstOfMonthAtNine(after: Date())

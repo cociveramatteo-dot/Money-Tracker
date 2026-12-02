@@ -167,4 +167,42 @@ struct MonthlyStartNotificationTests {
             }
         }
     }
+
+    @Test("Plan has two notifications (next month and the one after) with distinct identifiers")
+    func planCoversTwoMonths() throws {
+        let cal = makeCalendar()
+        let container = try makeContainer()
+        let ctx = container.mainContext
+        let now = date(2026, 11, 15, 10, 0, cal: cal) // targets: December and January
+        ctx.insert(RecurringRule(
+            name: "Affitto",
+            amount: 700,
+            type: TransactionType.uscita.rawValue,
+            isFixed: true,
+            frequency: "mensile",
+            startDate: date(2026, 11, 5, cal: cal)
+        ))
+        try ctx.save()
+
+        let plan = SystemNotificationManager.monthlyStartPlan(context: ctx, now: now, calendar: cal)
+        #expect(plan.map(\.identifier) == ["fixed_reminder", "fixed_reminder_m2"])
+        #expect(Set(plan.map(\.identifier)).count == 2)
+        #expect(plan[0].summary.targetFireDate == date(2026, 12, 1, 9, 0, cal: cal))
+        #expect(plan[1].summary.targetFireDate == date(2027, 1, 1, 9, 0, cal: cal))
+        #expect(plan[1].summary.firstExpenseName == "Affitto")
+        #expect(cal.component(.month, from: plan[1].summary.firstExpenseDate) == 1)
+    }
+
+    @Test("Second month without planned expenses is skipped, first still scheduled")
+    func planSkipsEmptyMonth() throws {
+        let cal = makeCalendar()
+        let container = try makeContainer()
+        let ctx = container.mainContext
+        let now = date(2026, 11, 15, 10, 0, cal: cal)
+        ctx.insert(Transaction(name: "Bolletta", amount: 80, type: .uscita, date: date(2026, 12, 10, cal: cal), isDone: false))
+        try ctx.save()
+
+        let plan = SystemNotificationManager.monthlyStartPlan(context: ctx, now: now, calendar: cal)
+        #expect(plan.map(\.identifier) == ["fixed_reminder"])
+    }
 }
