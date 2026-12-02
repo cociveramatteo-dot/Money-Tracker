@@ -150,13 +150,17 @@ struct AccountsView: View {
                                     .contentShape(Rectangle())
                                     .accessibilityIdentifier("accountRow_\(acc.name)")
                                     .onTapGesture { FullAccessGate.run { editing = acc } }
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                        Button(role: .destructive) {
+                                    // S-91u: uniforme allo swipe di Movimenti (sinistra = Elimina con conferma, senza full swipe
+                                    // né role .destructive che rimuoverebbe ottimisticamente la riga se l'utente annulla; tint rosso
+                                    // esplicito contro l'ambient .tint(DS.ink) in tema scuro). Tap = Modifica, pressione lunga = menu.
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                        Button {
                                             haptic(.medium)
                                             FullAccessGate.run { accountToDelete = acc }
                                         } label: {
                                             Label("Elimina", systemImage: "trash")
                                         }
+                                        .tint(.red)
                                         .accessibilityIdentifier("btn_deleteAccount")
                                     }
                                     .contextMenu {
