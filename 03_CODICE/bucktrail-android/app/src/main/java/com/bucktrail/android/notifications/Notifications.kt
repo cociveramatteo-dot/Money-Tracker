@@ -98,7 +98,6 @@ object Notifier {
 
     /** Canale «Avvisi» (importanza predefinita). */
     fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < 26) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notif_channel_name), NotificationManager.IMPORTANCE_DEFAULT))
     }
@@ -306,6 +305,8 @@ class ReminderReceiver : BroadcastReceiver() {
 /** Dopo il riavvio le sveglie sono perse: le ricrea dai dati e dalle preferenze. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Receiver esportato (necessario per BOOT_COMPLETED): ignora intent espliciti con altre azioni.
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val app = context.applicationContext as BucktrailApplication
         val result = goAsync()
         app.appScope.launch {

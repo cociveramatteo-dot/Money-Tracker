@@ -334,11 +334,3 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
     }
 }
 
-/** Pagina senza ancora contenuti (Statistiche e Pianifica arrivano nei blocchi B7 e B6). */
-@Composable
-fun PlaceholderScreen(title: String, icon: String, emptyTitle: String, emptySubtitle: String?) {
-    Column(Modifier.fillMaxWidth()) {
-        PageHeader(title)
-        EmptyState(SfIcons.forName(icon), emptyTitle, emptySubtitle)
-    }
-}

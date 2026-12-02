@@ -78,7 +78,6 @@ import com.bucktrail.android.domain.Balance
 import com.bucktrail.android.data.TransactionOps
 import com.bucktrail.android.ui.screens.HomeScreen
 import com.bucktrail.android.ui.screens.MovementsScreen
-import com.bucktrail.android.ui.screens.PlaceholderScreen
 import com.bucktrail.android.domain.SplitDeletion
 import com.bucktrail.android.ui.splits.AddSplitPaymentSheet
 import com.bucktrail.android.ui.splits.MarkForReimbursementSheet
