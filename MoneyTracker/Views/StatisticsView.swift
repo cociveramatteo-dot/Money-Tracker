@@ -182,6 +182,7 @@ struct StatisticsView: View {
                                     ))
                                         .font(DS.Typo.caption)
                                         .foregroundStyle(trendMonths == n ? DS.ink : DS.smoke)
+                                        .padding(.horizontal, DS.Space.xs)
                                         .frame(minWidth: 44, minHeight: 44)
                                         .background(trendMonths == n ? DS.surface : DS.divider,
                                                     in: RoundedRectangle(cornerRadius: 8))

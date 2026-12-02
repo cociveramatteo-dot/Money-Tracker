@@ -140,7 +140,12 @@ fun StatisticsScreen(
                                 .clickable(role = Role.Button) { range = n }.semantics { selected = on }.testTag("statistics_range_$n"),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(stringResource(R.string.statistics_range_months, n), style = Typo.caption, color = if (on) c.ink else c.smoke)
+                            Text(
+                                stringResource(R.string.statistics_range_months, n),
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                                style = Typo.caption,
+                                color = if (on) c.ink else c.smoke,
+                            )
                         }
                     }
                 }
@@ -242,7 +247,7 @@ private fun SummaryTile(label: String, value: String, color: androidx.compose.ui
         modifier.clip(RoundedCornerShape(16.dp)).background(if (hero) c.hero else c.surface).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(label, style = Typo.caption, color = if (hero) c.heroSecondary else c.smoke, maxLines = 1)
+        FitText(label, Typo.caption, if (hero) c.heroSecondary else c.smoke, minScale = 0.75f)
         FitText(value, Typo.rowAmount, color, minScale = 0.65f)
     }
 }
