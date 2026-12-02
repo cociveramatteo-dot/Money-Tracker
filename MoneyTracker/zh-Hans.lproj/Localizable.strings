@@ -1059,3 +1059,10 @@
 "%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "有%d笔交易使用此分类，其图标将恢复为默认图标。要继续吗？";
 "Sei sicuro di voler eliminare questa categoria?" = "确定要删除此分类吗？";
 "Impossibile eliminare l'account: %@" = "无法删除账户：%@";
+
+/* S-83 anti-doppioni con movimenti esistenti + titoli App Intent banca */
+"Registra da notifica" = "从通知记录";
+"Registra pagamento Wallet" = "记录钱包付款";
+"bank_notif_maybe_registered" = "你可能已经记录过了";
+"bank_notif_is_this" = "就是这笔";
+"bank_notif_is_other" = "是另一笔";

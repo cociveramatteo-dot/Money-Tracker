@@ -62,13 +62,26 @@ struct BankInboxSheet: View {
     @Environment(\.modelContext) private var context
     @Query private var accounts: [Account]
     @Query private var categories: [Category]
+    @Query private var recentTransactions: [Transaction]
     @AppStorage("demoModeEnabled") private var demoModeEnabled = false
 
     @State private var editingDraft: BankDraftItem?
     @State private var showSetupGuide = false
     @State private var showConfirmAllAlert = false
 
+    init() {
+        let cutoff = Calendar.current.date(
+            byAdding: .day,
+            value: -BankExistingTransactionMatcher.lookbackDays,
+            to: Date()
+        ) ?? .distantPast
+        _recentTransactions = Query(filter: #Predicate<Transaction> { $0.date >= cutoff })
+    }
+
     private var vm: BankInboxViewModel { BankInboxViewModel.shared }
+    private func existingMatches(for draft: BankDraftItem) -> [Transaction] {
+        BankExistingTransactionMatcher.matches(for: draft, in: recentTransactions)
+    }
     private var activeAccounts: [Account] { accounts.filter { !$0.isArchived } }
 
     private var readyDrafts: [BankDraftItem] {
@@ -77,6 +90,7 @@ struct BankInboxSheet: View {
             d.direction != .unknown &&
             (d.amountCents ?? 0) > 0 &&
             d.possibleDuplicateOfId == nil &&
+            existingMatches(for: d).isEmpty &&
             resolvedAccount(for: d) != nil
         }
     }
@@ -201,11 +215,13 @@ struct BankInboxSheet: View {
 
     private func draftCard(_ draft: BankDraftItem) -> some View {
         let account = resolvedAccount(for: draft)
+        let existing = existingMatches(for: draft)
         let canQuickConfirm = draft.status == .pending &&
             draft.direction != .unknown &&
             (draft.decimalAmount ?? 0) > 0 &&
             account != nil &&
-            draft.possibleDuplicateOfId == nil
+            draft.possibleDuplicateOfId == nil &&
+            existing.isEmpty
 
         return VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(alignment: .firstTextBaseline) {
@@ -253,6 +269,9 @@ struct BankInboxSheet: View {
             }
             if draft.possibleDuplicateOfId != nil {
                 warningPill(L("bank_notif_possible_dup", "Possibile doppione di un'altra notifica"))
+            }
+            if draft.possibleDuplicateOfId == nil, let match = existing.first {
+                existingMatchBanner(draft: draft, match: match)
             }
             if account == nil {
                 Text(L("bank_notif_select_account_hint", "Tocca Modifica per scegliere il conto."))
@@ -325,6 +344,38 @@ struct BankInboxSheet: View {
         .padding(DS.Space.m)
         .background(DS.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+    }
+
+    /// Badge «Forse l'hai già registrato» con le azioni «È questo» / «È un altro» (anti-doppioni S-83).
+    private func existingMatchBanner(draft: BankDraftItem, match: Transaction) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.xs) {
+            warningPill(L("bank_notif_maybe_registered", "Forse l'hai già registrato"))
+            Text("\(match.name) · \(match.amount.currencyFormatted) · \(match.date.dayMonthFormatted)")
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.smoke)
+                .lineLimit(2)
+            HStack(spacing: DS.Space.s) {
+                Button(L("bank_notif_is_this", "È questo")) {
+                    Task { await vm.linkToExistingTransaction(draftId: draft.id, transactionId: match.id.uuidString) }
+                }
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(DS.ink)
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(DS.fog, in: Capsule())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bank_btn_existing_is_this")
+
+                Button(L("bank_notif_is_other", "È un altro")) {
+                    Task { await vm.dismissExistingMatch(draft.id) }
+                }
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(DS.onAccent)
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(DS.accent, in: Capsule())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bank_btn_existing_is_other")
+            }
+        }
     }
 
     private func warningPill(_ text: String) -> some View {

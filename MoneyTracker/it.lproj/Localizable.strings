@@ -620,3 +620,10 @@
 "notif_month_start_title" = "%@ è iniziato";
 "notif_month_start_body_one" = "1 spesa in programma questo mese. La prima: %@, il %@";
 "notif_month_start_body_many" = "%d spese in programma questo mese. La prima: %@, il %@";
+
+/* S-83 anti-doppioni con movimenti esistenti + titoli App Intent banca */
+"Registra da notifica" = "Registra da notifica";
+"Registra pagamento Wallet" = "Registra pagamento Wallet";
+"bank_notif_maybe_registered" = "Forse l'hai già registrato";
+"bank_notif_is_this" = "È questo";
+"bank_notif_is_other" = "È un altro";

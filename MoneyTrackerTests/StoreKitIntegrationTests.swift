@@ -70,6 +70,8 @@ struct StoreKitIntegrationTests {
         session.resetToDefaultState()
         session.disableDialogs = true
         session.clearTransactions()
+        // Lascia al daemon StoreKit il tempo di applicare lo stato pulito prima di leggere i prodotti.
+        try? await Task.sleep(nanoseconds: 500_000_000)
 
         let cache = InMemoryStoreCache()
         let store = EntitlementStore(
@@ -81,10 +83,13 @@ struct StoreKitIntegrationTests {
         )
 
         // 1. Products load with dynamic displayPrice (never hardcoded)
-        for _ in 0..<10 {
+        // Nella suite completa lo StoreKit locale può rispondere in ritardo: si interroga fino a 15 s
+        // (poll, non una pausa fissa); il significato del test non cambia, i prodotti devono comunque arrivare.
+        let deadline = Date().addingTimeInterval(15)
+        while Date() < deadline {
             await store.loadProducts()
             if store.fullProduct != nil && store.trialProduct != nil { break }
-            try? await Task.sleep(nanoseconds: 150_000_000)
+            try? await Task.sleep(nanoseconds: 250_000_000)
         }
         #expect(store.fullProduct?.id == StoreConfig.fullProductID)
         #expect(store.fullProduct?.displayPrice.isEmpty == false)

@@ -1056,3 +1056,10 @@
 "%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "%d Buchungen verwenden diese Kategorie. Die Symbole werden auf das Standardsymbol zurückgesetzt. Fortfahren?";
 "Sei sicuro di voler eliminare questa categoria?" = "Möchtest du diese Kategorie wirklich löschen?";
 "Impossibile eliminare l'account: %@" = "Das Konto konnte nicht gelöscht werden: %@";
+
+/* S-83 anti-doppioni con movimenti esistenti + titoli App Intent banca */
+"Registra da notifica" = "Aus Mitteilung erfassen";
+"Registra pagamento Wallet" = "Wallet-Zahlung erfassen";
+"bank_notif_maybe_registered" = "Vielleicht schon erfasst";
+"bank_notif_is_this" = "Das ist sie";
+"bank_notif_is_other" = "Das ist eine andere";

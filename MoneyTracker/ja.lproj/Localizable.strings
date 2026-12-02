@@ -1056,3 +1056,10 @@
 "%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "%d件の取引がこのカテゴリを使用しています。アイコンは既定のものに戻ります。続行しますか？";
 "Sei sicuro di voler eliminare questa categoria?" = "このカテゴリを削除してもよろしいですか？";
 "Impossibile eliminare l'account: %@" = "アカウントを削除できませんでした: %@";
+
+/* S-83 anti-doppioni con movimenti esistenti + titoli App Intent banca */
+"Registra da notifica" = "通知から記録";
+"Registra pagamento Wallet" = "Wallet の支払いを記録";
+"bank_notif_maybe_registered" = "すでに記録済みかもしれません";
+"bank_notif_is_this" = "これです";
+"bank_notif_is_other" = "別の取引です";

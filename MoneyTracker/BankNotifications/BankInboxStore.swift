@@ -35,6 +35,9 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     var duplicateCount: Int
     var possibleDuplicateOfId: String?
     var linkedTransactionId: String?
+    /// `true` quando l'utente ha risposto «È un altro» al sospetto doppione con un movimento già registrato.
+    /// Opzionale per restare compatibile con i file già su disco.
+    var existingMatchDismissed: Bool?
 
     var decimalAmount: Decimal? {
         guard let amountCents else { return nil }
@@ -62,6 +65,29 @@ nonisolated struct BankSourceHealth: Codable, Equatable, Sendable, Identifiable 
     let sourceLabel: String
     var lastReceivedEpochSeconds: Int64
     var errorCount: Int
+    /// Voci scartate perché la sorgente ha superato il limite orario/giornaliero (§12.4).
+    var ignoredCount: Int = 0
+
+    init(sourceId: String, sourceLabel: String, lastReceivedEpochSeconds: Int64, errorCount: Int, ignoredCount: Int = 0) {
+        self.sourceId = sourceId
+        self.sourceLabel = sourceLabel
+        self.lastReceivedEpochSeconds = lastReceivedEpochSeconds
+        self.errorCount = errorCount
+        self.ignoredCount = ignoredCount
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case sourceId, sourceLabel, lastReceivedEpochSeconds, errorCount, ignoredCount
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sourceId = try c.decode(String.self, forKey: .sourceId)
+        sourceLabel = try c.decode(String.self, forKey: .sourceLabel)
+        lastReceivedEpochSeconds = try c.decode(Int64.self, forKey: .lastReceivedEpochSeconds)
+        errorCount = try c.decode(Int.self, forKey: .errorCount)
+        ignoredCount = try c.decodeIfPresent(Int.self, forKey: .ignoredCount) ?? 0
+    }
 }
 
 nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
@@ -93,6 +119,11 @@ actor BankInboxStore {
     private static let maxMerchantMemory = 500
     private static let confirmedTTLSeconds: Int64 = 35 * 86_400
     private static let teachTTLSeconds: Int64 = 7 * 86_400
+    /// Bozze in attesa mai risolte: scadono dopo 60 giorni (§12.4).
+    private static let pendingTTLSeconds: Int64 = 60 * 86_400
+    /// Limiti per sorgente (§12.4): oltre, la voce viene ignorata e conteggiata in `sourceHealth.ignoredCount`.
+    static let maxEntriesPerSourcePerHour = 30
+    static let maxEntriesPerSourcePerDay = 200
 
     private let fileURL: URL
     private let profilesProvider: @Sendable () -> [BankProfile]
@@ -187,12 +218,14 @@ actor BankInboxStore {
             appCurrency: appCurrency
         )
 
+        let previousIgnored = snapshot.sourceHealth.first { $0.sourceId == envelope.sourceId }?.ignoredCount ?? 0
         snapshot.sourceHealth.removeAll { $0.sourceId == envelope.sourceId }
         snapshot.sourceHealth.append(BankSourceHealth(
             sourceId: envelope.sourceId,
             sourceLabel: envelope.sourceLabel,
             lastReceivedEpochSeconds: nowEpochSeconds,
-            errorCount: 0
+            errorCount: 0,
+            ignoredCount: previousIgnored
         ))
 
         switch parsed.outcome {
@@ -200,6 +233,11 @@ actor BankInboxStore {
             persist()
             return nil
         case .teach:
+            if isOverSourceLimit(sourceId: envelope.sourceId, nowEpochSeconds: nowEpochSeconds) {
+                registerIgnored(sourceId: envelope.sourceId)
+                persist()
+                return nil
+            }
             let item = BankTeachItem(
                 id: UUID().uuidString,
                 sourceId: envelope.sourceId,
@@ -233,6 +271,12 @@ actor BankInboxStore {
                     persist()
                     return nil
                 }
+            }
+
+            if isOverSourceLimit(sourceId: envelope.sourceId, nowEpochSeconds: nowEpochSeconds) {
+                registerIgnored(sourceId: envelope.sourceId)
+                persist()
+                return nil
             }
 
             let linkedAccountId = snapshot.cardLinks.first(where: {
@@ -317,6 +361,7 @@ actor BankInboxStore {
         learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)? = nil,
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
     ) {
+        snapshot = Self.loadFromDisk(url: fileURL)
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].status = .confirmed
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
@@ -348,6 +393,7 @@ actor BankInboxStore {
     }
 
     func dismissDraft(draftId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) {
+        snapshot = Self.loadFromDisk(url: fileURL)
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].status = .dismissed
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
@@ -356,18 +402,46 @@ actor BankInboxStore {
     }
 
     func clearPossibleDuplicateFlag(draftId: String) {
+        snapshot = Self.loadFromDisk(url: fileURL)
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].possibleDuplicateOfId = nil
         }
         persist()
     }
 
+    /// «È questo»: la bozza coincide con un movimento già registrato. La bozza viene scartata
+    /// e collegata a quel movimento (nessun nuovo movimento).
+    func linkDraftToExistingTransaction(
+        draftId: String,
+        transactionId: String,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) {
+        snapshot = Self.loadFromDisk(url: fileURL)
+        if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
+            snapshot.drafts[idx].status = .dismissed
+            snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
+            snapshot.drafts[idx].linkedTransactionId = transactionId
+        }
+        persist()
+    }
+
+    /// «È un altro»: azzera il sospetto di doppione con i movimenti esistenti.
+    func dismissExistingMatchFlag(draftId: String) {
+        snapshot = Self.loadFromDisk(url: fileURL)
+        if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
+            snapshot.drafts[idx].existingMatchDismissed = true
+        }
+        persist()
+    }
+
     func deleteMerchantMemory(merchantKey: String) {
+        snapshot = Self.loadFromDisk(url: fileURL)
         snapshot.merchantMemory.removeAll { $0.merchantKey == merchantKey }
         persist()
     }
 
     func dismissTeachItem(id: String) {
+        snapshot = Self.loadFromDisk(url: fileURL)
         snapshot.teachItems.removeAll { $0.id == id }
         persist()
     }
@@ -378,7 +452,26 @@ actor BankInboxStore {
         persist()
     }
 
+    /// Conta le voci (bozze + non riconosciute) create dalla sorgente nell'ultima ora e nell'ultimo giorno.
+    private func isOverSourceLimit(sourceId: String, nowEpochSeconds: Int64) -> Bool {
+        let createdTimes =
+            snapshot.drafts.filter { $0.sourceId.caseInsensitiveCompare(sourceId) == .orderedSame }.map(\.createdAtEpochSeconds)
+            + snapshot.teachItems.filter { $0.sourceId.caseInsensitiveCompare(sourceId) == .orderedSame }.map(\.createdAtEpochSeconds)
+        let lastHour = createdTimes.filter { nowEpochSeconds - $0 < 3_600 }.count
+        let lastDay = createdTimes.filter { nowEpochSeconds - $0 < 86_400 }.count
+        return lastHour >= Self.maxEntriesPerSourcePerHour || lastDay >= Self.maxEntriesPerSourcePerDay
+    }
+
+    private func registerIgnored(sourceId: String) {
+        guard let idx = snapshot.sourceHealth.firstIndex(where: { $0.sourceId == sourceId }) else { return }
+        snapshot.sourceHealth[idx].ignoredCount += 1
+    }
+
     private func prune(nowEpochSeconds: Int64) {
+        snapshot.drafts.removeAll { d in
+            guard d.status == .pending || d.status == .incomplete else { return false }
+            return (nowEpochSeconds - d.createdAtEpochSeconds) > Self.pendingTTLSeconds
+        }
         snapshot.drafts.removeAll { d in
             guard d.status == .confirmed || d.status == .dismissed else { return false }
             let ref = d.resolvedAtEpochSeconds ?? d.createdAtEpochSeconds
@@ -420,6 +513,16 @@ final class BankInboxViewModel {
         snapshot = await store.currentSnapshot()
     }
 
+    func linkToExistingTransaction(draftId: String, transactionId: String) async {
+        await store.linkDraftToExistingTransaction(draftId: draftId, transactionId: transactionId)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func dismissExistingMatch(_ id: String) async {
+        await store.dismissExistingMatchFlag(draftId: id)
+        snapshot = await store.currentSnapshot()
+    }
+
     func deleteMerchantMemory(_ key: String) async {
         await store.deleteMerchantMemory(merchantKey: key)
         snapshot = await store.currentSnapshot()
@@ -447,23 +550,6 @@ final class BankInboxViewModel {
         )
         _ = await store.ingest(envelope: env)
         snapshot = await store.currentSnapshot()
-    }
-
-    func confirm(
-        draft: BankDraftItem,
-        name: String,
-        amount: Decimal,
-        direction: BankMovementDirection,
-        categoryName: String,
-        categoryIcon: String,
-        date: Date,
-        account: Account?,
-        rememberAccount: Bool,
-        rememberMerchant: Bool,
-        in context: AnyObject // SwiftData ModelContext passed by caller service
-    ) async {
-        // Delegato a BankDraftConfirmationService
-        _ = (draft, name, amount, direction, categoryName, categoryIcon, date, account, rememberAccount, rememberMerchant, context)
     }
 
     func markConfirmed(

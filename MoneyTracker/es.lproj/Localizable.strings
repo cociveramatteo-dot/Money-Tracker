@@ -1056,3 +1056,10 @@
 "%d transazioni usano questa categoria. Le icone torneranno a quella predefinita. Continuare?" = "%d movimientos usan esta categoría. Los iconos volverán al predeterminado. ¿Continuar?";
 "Sei sicuro di voler eliminare questa categoria?" = "¿Seguro que quieres eliminar esta categoría?";
 "Impossibile eliminare l'account: %@" = "No se pudo eliminar la cuenta: %@";
+
+/* S-83 anti-doppioni con movimenti esistenti + titoli App Intent banca */
+"Registra da notifica" = "Registrar desde notificación";
+"Registra pagamento Wallet" = "Registrar pago de Wallet";
+"bank_notif_maybe_registered" = "Quizá ya lo registraste";
+"bank_notif_is_this" = "Es este";
+"bank_notif_is_other" = "Es otro";
