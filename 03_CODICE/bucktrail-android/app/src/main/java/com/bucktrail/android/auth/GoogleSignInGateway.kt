@@ -82,6 +82,8 @@ class CredentialManagerGoogleSignInGateway(
             throw GoogleSignInFailure.Network(e.message ?: "network")
         } catch (e: GoogleSignInFailure) {
             throw e
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             val msg = (e.message ?: "").lowercase()
             when {

@@ -1000,6 +1000,9 @@
     <string name="bank_notif_select_account_hint">Touchez Modifier pour choisir un compte.</string>
     <string name="bank_notif_is_duplicate">C\'est la même</string>
     <string name="bank_notif_is_separate">Garder les deux</string>
+    <string name="bank_notif_dup_badge">Peut-être déjà enregistré</string>
+    <string name="bank_notif_dup_is_this">C\'est celui-ci</string>
+    <string name="bank_notif_dup_is_other">C\'est un autre</string>
     <string name="bank_notif_teach_section">Notifications non reconnues (7 jours)</string>
     <string name="bank_notif_sim_title">Simulateur local (Debug / Démo)</string>
     <string name="bank_notif_sim_btn">Simuler notification UniCredit (4,50 €)</string>

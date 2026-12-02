@@ -974,6 +974,9 @@
     <string name="bank_notif_select_account_hint">点按“编辑”以选择账户。</string>
     <string name="bank_notif_is_duplicate">同一笔交易</string>
     <string name="bank_notif_is_separate">分别保留</string>
+    <string name="bank_notif_dup_badge">可能已经记录过</string>
+    <string name="bank_notif_dup_is_this">就是这笔</string>
+    <string name="bank_notif_dup_is_other">是另一笔</string>
     <string name="bank_notif_teach_section">未识别通知（保留 7 天）</string>
     <string name="bank_notif_sim_title">本地模拟器 (Debug / Demo)</string>
     <string name="bank_notif_sim_btn">模拟 UniCredit 通知 (4,50 €)</string>

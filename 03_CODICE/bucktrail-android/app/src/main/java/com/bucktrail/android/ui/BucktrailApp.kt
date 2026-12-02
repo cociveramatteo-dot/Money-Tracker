@@ -638,6 +638,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             categories = ledger.categories,
             currencyCode = data.prefs.currencyCode,
             isDemo = ledger.demo,
+            transactions = ledger.transactions,
             onConfirmDraft = vm::confirmBankDraft,
             onOpenSetup = { bankInboxOpen = false; bankSetupOpen = true },
             onDismiss = { bankInboxOpen = false },

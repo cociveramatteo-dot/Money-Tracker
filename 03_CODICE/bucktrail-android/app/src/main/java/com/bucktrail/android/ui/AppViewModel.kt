@@ -141,6 +141,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return try {
             sync.deleteAccountAndClear()
             application.auditLog.clearAll()
+            runCatching { application.bankInboxStore.clearAll() }
             runCatching { application.socialAuth.onAccountDeleted() }
             null to hadApple
         } catch (e: Exception) {

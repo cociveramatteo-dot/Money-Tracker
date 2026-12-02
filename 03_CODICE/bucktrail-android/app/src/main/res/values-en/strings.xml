@@ -989,6 +989,9 @@
     <string name="bank_notif_select_account_hint">Tap Edit to choose an account.</string>
     <string name="bank_notif_is_duplicate">Same transaction</string>
     <string name="bank_notif_is_separate">Keep both</string>
+    <string name="bank_notif_dup_badge">You may have already logged this</string>
+    <string name="bank_notif_dup_is_this">It\'s this one</string>
+    <string name="bank_notif_dup_is_other">It\'s another</string>
     <string name="bank_notif_teach_section">Unrecognized notifications (7 days)</string>
     <string name="bank_notif_sim_title">Local simulator (Debug / Demo)</string>
     <string name="bank_notif_sim_btn">Simulate UniCredit notification (€4.50)</string>

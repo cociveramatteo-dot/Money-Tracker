@@ -989,6 +989,9 @@
     <string name="bank_notif_select_account_hint">Tippe auf Bearbeiten, um ein Konto zu wählen.</string>
     <string name="bank_notif_is_duplicate">Gleiche Buchung</string>
     <string name="bank_notif_is_separate">Beide behalten</string>
+    <string name="bank_notif_dup_badge">Vielleicht schon erfasst</string>
+    <string name="bank_notif_dup_is_this">Das ist es</string>
+    <string name="bank_notif_dup_is_other">Ein anderer</string>
     <string name="bank_notif_teach_section">Nicht erkannte Meldungen (7 Tage)</string>
     <string name="bank_notif_sim_title">Lokaler Simulator (Debug / Demo)</string>
     <string name="bank_notif_sim_btn">UniCredit-Meldung simulieren (4,50 €)</string>

@@ -255,6 +255,7 @@ fun BankInboxModal(
     categories: List<CategoryEntity>,
     currencyCode: String,
     isDemo: Boolean,
+    transactions: List<com.bucktrail.android.data.TransactionEntity> = emptyList(),
     onConfirmDraft: suspend (
         draft: BankDraftItem,
         name: String,
@@ -312,11 +313,14 @@ fun BankInboxModal(
             } else {
                 for (draft in snap.activeDrafts) {
                     val linkedAcc = activeAccounts.firstOrNull { it.id.equals(draft.suggestedAccountId, ignoreCase = true) }
+                    val txMatch = if (draft.txMatchDismissed || draft.status != BankDraftStatus.PENDING) null
+                        else remember(draft.id, transactions) { findTransactionMatch(draft, transactions) }
                     val canQuickConfirm = draft.status == BankDraftStatus.PENDING &&
                         draft.direction != "unknown" &&
                         (draft.amountCents ?: 0L) > 0L &&
                         linkedAcc != null &&
-                        draft.possibleDuplicateOfId == null
+                        draft.possibleDuplicateOfId == null &&
+                        txMatch == null
 
                     Column(
                         Modifier
@@ -359,8 +363,19 @@ fun BankInboxModal(
                             WarningBadge(stringResource(R.string.bank_notif_possible_dup))
                         }
 
+                        if (txMatch != null) {
+                            WarningBadge(stringResource(R.string.bank_notif_dup_badge) + " · " + txMatch.name)
+                        }
+
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (draft.possibleDuplicateOfId != null) {
+                            if (txMatch != null) {
+                                SmallPill(stringResource(R.string.bank_notif_dup_is_this), primary = false) {
+                                    scope.launch { store.markConfirmed(draft.id, txMatch.id) }
+                                }
+                                SmallPill(stringResource(R.string.bank_notif_dup_is_other), primary = true) {
+                                    scope.launch { store.dismissTransactionMatch(draft.id) }
+                                }
+                            } else if (draft.possibleDuplicateOfId != null) {
                                 SmallPill(stringResource(R.string.bank_notif_is_duplicate), primary = false) {
                                     scope.launch { store.dismissDraft(draft.id) }
                                 }
@@ -718,4 +733,38 @@ private fun SmallPill(text: String, primary: Boolean, onClick: () -> Unit) {
             color = if (primary) c.onAccent else c.ink
         )
     }
+}
+
+/** Possibile doppione di una bozza con i movimenti già registrati (§8.3); `null` se nessuno combacia. */
+internal fun findTransactionMatch(
+    draft: BankDraftItem,
+    transactions: List<com.bucktrail.android.data.TransactionEntity>
+): com.bucktrail.android.data.TransactionEntity? {
+    val cents = draft.amountCents ?: return null
+    val dir = com.bucktrail.android.banknotif.engine.MovementDirection.entries
+        .firstOrNull { it.wireName == draft.direction } ?: return null
+    if (dir == com.bucktrail.android.banknotif.engine.MovementDirection.UNKNOWN) return null
+    val byId = transactions.associateBy { it.id }
+    val matches = com.bucktrail.android.banknotif.engine.BankNotificationEngine.findExistingTransactionMatches(
+        direction = dir,
+        amountCents = cents,
+        eventAtEpochSeconds = draft.eventAtEpochSeconds,
+        accountId = draft.suggestedAccountId,
+        cleanedMerchant = draft.cleanedMerchant,
+        transactions = transactions.map {
+            com.bucktrail.android.banknotif.engine.ExistingTxForDedup(
+                id = it.id,
+                name = it.name,
+                direction = if (it.type == com.bucktrail.android.domain.Amounts.TYPE_INCOME)
+                    com.bucktrail.android.banknotif.engine.MovementDirection.IN
+                else com.bucktrail.android.banknotif.engine.MovementDirection.OUT,
+                amountCents = it.amountCents,
+                accountId = it.accountId,
+                dateEpochSeconds = it.date / 1000L,
+                isDone = it.isDone,
+                isTransfer = it.isTransfer
+            )
+        }
+    )
+    return matches.firstOrNull()?.let { byId[it.id] }
 }

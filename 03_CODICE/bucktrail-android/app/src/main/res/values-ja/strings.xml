@@ -974,6 +974,9 @@
     <string name="bank_notif_select_account_hint">編集をタップして口座を選択してください。</string>
     <string name="bank_notif_is_duplicate">同じ取引</string>
     <string name="bank_notif_is_separate">別の取引</string>
+    <string name="bank_notif_dup_badge">すでに記録済みかもしれません</string>
+    <string name="bank_notif_dup_is_this">これです</string>
+    <string name="bank_notif_dup_is_other">別のものです</string>
     <string name="bank_notif_teach_section">未認識の通知（7日間）</string>
     <string name="bank_notif_sim_title">ローカルシミュレーター (Debug / Demo)</string>
     <string name="bank_notif_sim_btn">UniCredit通知をシミュレート (4,50 €)</string>

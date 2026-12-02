@@ -52,7 +52,9 @@ data class BankDraftItem(
     val fingerprint: String? = null,
     val duplicateCount: Int = 0,
     val possibleDuplicateOfId: String? = null,
-    val linkedTransactionId: String? = null
+    val linkedTransactionId: String? = null,
+    /** Vero se l'utente ha detto «È un altro» al confronto con i movimenti già registrati (§8.3). */
+    val txMatchDismissed: Boolean = false
 )
 
 data class BankTeachItem(
@@ -90,7 +92,9 @@ data class SourceHealth(
     val sourceId: String,
     val sourceLabel: String,
     val lastReceivedEpochSeconds: Long,
-    val errorCount: Int = 0
+    val errorCount: Int = 0,
+    /** Notifiche scartate perché la fonte ha superato i limiti orario/giornaliero (§12.4). */
+    val ignored: Int = 0
 )
 
 data class BankInboxSnapshot(
@@ -120,6 +124,8 @@ class BankInboxStore(
     private val profilesProvider: () -> List<BankProfile>
 ) {
     private val mutex = Mutex()
+    /** Istanti delle notifiche accettate per fonte (solo in memoria, ultime 24 h). */
+    private val acceptedBySource = HashMap<String, ArrayDeque<Long>>()
     private val _state = MutableStateFlow(loadInitial())
     val state: StateFlow<BankInboxSnapshot> = _state.asStateFlow()
 
@@ -129,6 +135,10 @@ class BankInboxStore(
         private const val MAX_MERCHANT_MEMORY = 500
         private const val CONFIRMED_TTL_SEC = 35L * 86_400L
         private const val TEACH_TTL_SEC = 7L * 86_400L
+        private const val PENDING_TTL_SEC = 60L * 86_400L
+        /** Limiti anti-inondazione per fonte (§12.4). */
+        const val MAX_PER_HOUR = 30
+        const val MAX_PER_DAY = 200
 
         fun defaultFile(context: Context): File = File(context.noBackupFilesDir, "bank-inbox-v1.json")
 
@@ -186,6 +196,17 @@ class BankInboxStore(
         nowEpochSeconds: Long = System.currentTimeMillis() / 1000L
     ): BankDraftItem? = mutex.withLock {
         val cur = pruneLocked(_state.value, nowEpochSeconds)
+        if (!acceptWithinLimits(envelope.sourceId, nowEpochSeconds)) {
+            val prev = cur.sourceHealth.firstOrNull { it.sourceId == envelope.sourceId }
+            val health = cur.sourceHealth.filterNot { it.sourceId == envelope.sourceId } +
+                SourceHealth(
+                    envelope.sourceId, envelope.sourceLabel,
+                    prev?.lastReceivedEpochSeconds ?: nowEpochSeconds,
+                    prev?.errorCount ?: 0, (prev?.ignored ?: 0) + 1
+                )
+            writeLocked(cur.copy(sourceHealth = health))
+            return@withLock null
+        }
         val profiles = profilesProvider()
         val rules = cur.userRules.map {
             UserBankRule(
@@ -209,8 +230,9 @@ class BankInboxStore(
             appCurrency = appCurrency
         )
 
+        val prevHealth = cur.sourceHealth.firstOrNull { it.sourceId == envelope.sourceId }
         val updatedHealth = cur.sourceHealth.filterNot { it.sourceId == envelope.sourceId } +
-            SourceHealth(envelope.sourceId, envelope.sourceLabel, nowEpochSeconds)
+            SourceHealth(envelope.sourceId, envelope.sourceLabel, nowEpochSeconds, prevHealth?.errorCount ?: 0, prevHealth?.ignored ?: 0)
 
         when (parsed.outcome) {
             ParseOutcome.DROP -> {
@@ -373,6 +395,12 @@ class BankInboxStore(
         writeLocked(cur.copy(drafts = updated))
     }
 
+    /** «È un altro»: l'utente esclude il confronto con i movimenti già registrati (§8.3). */
+    suspend fun dismissTransactionMatch(draftId: String) = mutex.withLock {
+        val cur = _state.value
+        writeLocked(cur.copy(drafts = cur.drafts.map { if (it.id == draftId) it.copy(txMatchDismissed = true) else it }))
+    }
+
     suspend fun clearPossibleDuplicateFlag(draftId: String) = mutex.withLock {
         val cur = _state.value
         val updated = cur.drafts.map {
@@ -393,12 +421,23 @@ class BankInboxStore(
 
     /** Svuota completamente la cassetta (logout, elimina account, «Cancella tutto», §6.3). */
     suspend fun clearAll() = mutex.withLock {
+        acceptedBySource.clear()
         writeLocked(BankInboxSnapshot())
+    }
+
+    /** §12.4: max [MAX_PER_HOUR]/ora e [MAX_PER_DAY]/giorno per fonte; registra l'istante se accettata. */
+    private fun acceptWithinLimits(sourceId: String, now: Long): Boolean {
+        val q = acceptedBySource.getOrPut(sourceId) { ArrayDeque() }
+        while (q.isNotEmpty() && now - q.first() >= 86_400L) q.removeFirst()
+        if (q.size >= MAX_PER_DAY) return false
+        if (q.count { now - it < 3_600L } >= MAX_PER_HOUR) return false
+        q.addLast(now)
+        return true
     }
 
     private fun pruneLocked(snap: BankInboxSnapshot, nowEpoch: Long): BankInboxSnapshot {
         val keptDrafts = snap.drafts.filter { d ->
-            if (d.status == BankDraftStatus.PENDING || d.status == BankDraftStatus.INCOMPLETE) true
+            if (d.status == BankDraftStatus.PENDING || d.status == BankDraftStatus.INCOMPLETE) (nowEpoch - d.createdAtEpochSeconds) <= PENDING_TTL_SEC
             else (nowEpoch - (d.resolvedAtEpochSeconds ?: d.createdAtEpochSeconds)) <= CONFIRMED_TTL_SEC
         }
         val keptTeach = snap.teachItems.filter { (nowEpoch - it.createdAtEpochSeconds) <= TEACH_TTL_SEC }

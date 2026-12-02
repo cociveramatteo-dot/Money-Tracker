@@ -40,6 +40,8 @@ data class Session(
     }.toString()
 
     companion object {
+        // Limite noto: sessioni salvate prima dell'aggiunta di `providers` (chiave "p") non li contengono:
+        // restano con lista vuota finché il prossimo refresh del token non li ripopola.
         fun fromJson(text: String): Session? = runCatching {
             val o = Json.parseToJsonElement(text).jsonObject
             val provs = (o["p"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()

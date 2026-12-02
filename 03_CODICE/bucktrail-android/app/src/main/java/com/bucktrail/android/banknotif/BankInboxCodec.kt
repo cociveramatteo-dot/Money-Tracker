@@ -52,6 +52,7 @@ internal object BankInboxCodec {
                     put("duplicateCount", d.duplicateCount)
                     d.possibleDuplicateOfId?.let { put("possibleDuplicateOfId", it) }
                     d.linkedTransactionId?.let { put("linkedTransactionId", it) }
+                    put("txMatchDismissed", d.txMatchDismissed)
                 })
             }
         })
@@ -105,6 +106,7 @@ internal object BankInboxCodec {
                     put("sourceLabel", h.sourceLabel)
                     put("lastReceivedEpochSeconds", h.lastReceivedEpochSeconds)
                     put("errorCount", h.errorCount)
+                    put("ignored", h.ignored)
                 })
             }
         })
@@ -146,7 +148,8 @@ internal object BankInboxCodec {
                     fingerprint = d.str("fingerprint"),
                     duplicateCount = d["duplicateCount"]?.jsonPrimitive?.intOrNull ?: 0,
                     possibleDuplicateOfId = d.str("possibleDuplicateOfId"),
-                    linkedTransactionId = d.str("linkedTransactionId")
+                    linkedTransactionId = d.str("linkedTransactionId"),
+                    txMatchDismissed = d["txMatchDismissed"]?.jsonPrimitive?.booleanOrNull ?: false
                 )
             }.orEmpty(),
             teachItems = o["teachItems"]?.jsonArray?.map { el ->
@@ -190,7 +193,8 @@ internal object BankInboxCodec {
                     sourceId = h.str("sourceId") ?: "",
                     sourceLabel = h.str("sourceLabel") ?: "",
                     lastReceivedEpochSeconds = h["lastReceivedEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
-                    errorCount = h["errorCount"]?.jsonPrimitive?.intOrNull ?: 0
+                    errorCount = h["errorCount"]?.jsonPrimitive?.intOrNull ?: 0,
+                    ignored = h["ignored"]?.jsonPrimitive?.intOrNull ?: 0
                 )
             }.orEmpty()
         )

@@ -26,7 +26,8 @@ class BankNotifStringsTest {
         "bank_notif_keep_drafts", "bank_notif_delete_drafts", "bank_notif_android_disclosure_title",
         "bank_notif_android_disclosure_body", "bank_notif_android_open_access",
         "bank_notif_android_choose_apps", "bank_notif_android_dup_warning",
-        "bank_notif_android_apk_hint", "bank_notif_access_granted", "bank_notif_access_missing"
+        "bank_notif_android_apk_hint", "bank_notif_access_granted", "bank_notif_access_missing",
+        "bank_notif_dup_badge", "bank_notif_dup_is_this", "bank_notif_dup_is_other"
     )
 
     @Test

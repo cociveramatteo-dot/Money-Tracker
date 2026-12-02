@@ -136,7 +136,11 @@ class ServerEntitlementsClient(
     ): VerifyPurchaseResult {
         if (baseUrl.isBlank()) return VerifyPurchaseResult.RetryableError
         val url = "${baseUrl.trimEnd('/')}/functions/v1/verify-purchase"
-        val body = """{"platform":"google","productId":"${purchase.productId}","purchaseToken":"${purchase.purchaseToken}"}"""
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("platform", kotlinx.serialization.json.JsonPrimitive("google"))
+            put("productId", kotlinx.serialization.json.JsonPrimitive(purchase.productId))
+            put("purchaseToken", kotlinx.serialization.json.JsonPrimitive(purchase.purchaseToken))
+        }.toString()
         val res = runCatching {
             transport.send("POST", url, authHeaders(jwt), body)
         }.getOrNull() ?: run {

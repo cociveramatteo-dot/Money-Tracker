@@ -29,6 +29,8 @@ class SocialSignInCoordinator(
         auth.signInWithIdToken("google", idToken, pair.raw)
         lastMethodStore.set(LoginMethod.GOOGLE)
         null
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         AuthErrors.social(e)
     }
