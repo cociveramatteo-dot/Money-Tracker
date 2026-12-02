@@ -1,12 +1,13 @@
 # CHECKPOINT — MoneyTracker
 
-**Data:** 2026-12-02 09:55 · **Tag:** `checkpoint-2026-12-02-0955` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (7°: il prossimo DEVE essere COMPLETO, con collaudo e Commissione)
+**Data:** 2026-12-02 13:15 · **Tag:** `checkpoint-2026-12-02-1315` · **Ramo:** `main` · **Fatto da:** capocantiere (Claude Code · Sonnet), checkpoint VELOCE (8°: il prossimo DEVE essere COMPLETO, sempre prima di una consegna)
 
 ## Siamo qui
 
-- **2026-12-02 09:55 (veloce).** Ramo `main` (b848777), pulito. La notte-lancio (S-89 login, S-92 prova+acquisto, S-83 notifiche banca, S-93) è unita in `main` (314b7eb) ma **NON pushata**: il push aspetta l'ok di Matteo (prompt in `.cantiere/tmp/rifiniture/prompt-merge-push.md`). Worktree `MoneyTracker-notte` rimosso.
-- **REPARTO IN CORSO:** `../MoneyTracker-rifiniture` · ramo `rifiniture-1` · Antigravity lanciato da Matteo alle 09:52 con `caffeinate -dimsu .cantiere/tmp/rifiniture/loop.sh` (rilancia `agy` finché non esiste il file `FINITO`, nessun orario). Lavora in autonomia su R-00a (test rotti: 8 UI SplitFlow/TransactionFlow + StoreKit nella suite completa), R-00b (contatori notifiche banca Android persistenti), poi R-01…R-14 (testo in `prompt-rifiniture.md`). Primo segno visto: ramo allineato a `main`. Avanzamento riga per riga in `../MoneyTracker-rifiniture/.cantiere/tmp/rifiniture/AVANZAMENTO.md`; esito finale in `FINITO` o `BLOCCATO`.
-- **Alla ripresa:** guardare AVANZAMENTO/FINITO e `git log main..rifiniture-1`; se finito → collaudo del diff (chiedere a Matteo chi rifà i test), riunione su `main`, poi push con ok di Matteo.
+- **2026-12-02 13:15 (veloce).** Ramo `main` (1d156c3), NON pushato (notte-lancio unita ma ferma in attesa dell'ok di Matteo: `prompt-merge-push.md`).
+- **DOMANI 2026-12-03: meet con Startup Geeks.** Matteo mostra l'app dallo schermo del telefono. Fatto oggi: (1) PDF scheda colloquio in `04_CONSEGNE/presentazione-startup-geeks-2026-12-03.pdf` (+ .html sorgente, 9 pagine, ricerca su Startup Geeks inclusa); (2) build stabile per la demo: `../MoneyTracker-demo` · ramo `demo-presentazione` @c4abb36 (main prima della notte: niente login Apple/Google né acquisto; ha split, E2E, import) compilata in Release e **installata sull'iPhone di Matteo («iPhone di matthew», stesso bundle com.matteo.moneytracker.MoneyTracker, dati conservati)**. Da verificare da Matteo: app si apre coi suoi dati; la Protezione avanzata si vede SOLO con accesso a un account (non in modalità demo): prova con l'account di prova (backup prima!). Mai attivarla sull'account vero.
+- **REPARTO IN CORSO:** `../MoneyTracker-rifiniture` · `rifiniture-1` · Antigravity (loop.sh, lanciato 09:52). Alle 13:08 ancora su R-00a: nessun commit, AVANZAMENTO.md assente, 8 file di test e `MoneyTrackerApp.swift` modificati non committati; sta lanciando la suite `MoneyTrackerTests` per verificare StoreKit. Se a ripresa ancora nessun commit di R-00a: proporre a Matteo di chiudere R-00a e passare a R-01.
+- Reparto `../MoneyTracker-demo`: resta aperto (non rimuovere senza chiedere).
 - Social: post 18 pronto in Drive, da pubblicare da Matteo.
 
 ## Fatto dall'ultimo checkpoint (21:11)
@@ -44,9 +45,9 @@
 
 ## Domani si riparte così
 
-1. Sessione nuova → «riprendiamo»: leggo AVANZAMENTO/FINITO del reparto `rifiniture-1` e ti dico a che punto è (cartellino se ha finito).
-2. Se finito: collaudo del diff (ti chiedo chi rifà i test), riunione su `main`, poi push con il tuo ok (`prompt-merge-push.md`).
-3. Poi S-91, S-90; S-89i2 trasloco dati (guidato). Il prossimo checkpoint è COMPLETO.
+1. Sessione nuova → «riprendiamo» (o «riguarda agy»): leggo AVANZAMENTO/FINITO di `rifiniture-1` e ti dico a che punto è.
+2. Se agy ha finito: collaudo del diff (ti chiedo chi rifà i test), riunione su `main`, push con il tuo ok (`prompt-merge-push.md`). Chiedi anche: la versione nuova va sul telefono al posto di quella stabile di `demo-presentazione`?
+3. Dopo il meet Startup Geeks: portami la risposta di Enable Banking (aspettata), cosa hanno detto/offerto, e aggiorniamo il PDF. Poi S-91, S-90, S-89i2. Il prossimo checkpoint è COMPLETO.
 
 ## Cose che deve fare Matteo
 
