@@ -728,7 +728,7 @@
     <string name="split_state_open" formatted="false">開いています</string>
     <string name="split_state_closed" formatted="false">閉じています</string>
     <string name="split_to_reimburse" formatted="false">立替中</string>
-    <string name="split_mark_for_reimbursement" formatted="false">立替として記録</string>
+    <string name="split_mark_for_reimbursement" formatted="false">立替</string>
     <string name="split_per_person_summary" formatted="false">人別</string>
     <string name="split_segment_open" formatted="false">未精算</string>
     <string name="split_segment_settled" formatted="false">精算済み</string>

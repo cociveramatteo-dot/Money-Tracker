@@ -729,7 +729,7 @@
     <string name="split_state_open" formatted="false">Open</string>
     <string name="split_state_closed" formatted="false">Closed</string>
     <string name="split_to_reimburse" formatted="false">To be repaid</string>
-    <string name="split_mark_for_reimbursement" formatted="false">Mark as to be repaid</string>
+    <string name="split_mark_for_reimbursement" formatted="false">To Be Repaid</string>
     <string name="split_per_person_summary" formatted="false">By person</string>
     <string name="split_segment_open" formatted="false">Open</string>
     <string name="split_segment_settled" formatted="false">Settled</string>

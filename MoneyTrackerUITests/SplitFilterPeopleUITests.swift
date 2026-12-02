@@ -104,8 +104,8 @@ final class SplitFilterPeopleUITests: MoneyTrackerUITestCase {
 
         let row = scrollToTransactionRow(named: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Spesa appena creata non trovata")
-        let mark = openContextMenuItem("Segna come da rimborsare", on: row)
-        XCTAssertTrue(mark.exists && mark.isHittable, "Voce «Segna come da rimborsare» assente nel menu")
+        let mark = openContextMenuItem("Da Rimborsare", on: row)
+        XCTAssertTrue(mark.exists && mark.isHittable, "Voce «Da Rimborsare» assente nel menu")
         mark.tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["markReimbursement_sheet"].waitForExistence(timeout: 5))
@@ -131,7 +131,7 @@ final class SplitFilterPeopleUITests: MoneyTrackerUITestCase {
                       "Tua quota 10,00 non visibile dopo la divisione")
         transactionRow(named: name).press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Modifica"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Segna come da rimborsare"].exists, "Una spesa già divisa non si segna di nuovo")
+        XCTAssertFalse(app.buttons["Da Rimborsare"].exists, "Una spesa già divisa non si segna di nuovo")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
 
         // Compare nel filtro, il totale include i 20,00 (26,66 + 20,00 = 46,66).
@@ -149,7 +149,7 @@ final class SplitFilterPeopleUITests: MoneyTrackerUITestCase {
         XCTAssertTrue(firstIncome.waitForExistence(timeout: 5))
         firstIncome.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Modifica"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Segna come da rimborsare"].exists, "Le entrate non si possono dividere")
+        XCTAssertFalse(app.buttons["Da Rimborsare"].exists, "Le entrate non si possono dividere")
     }
 
     // MARK: - Schermate 04 · 06 · 09 · 10 (chiaro/scuro da simctl, tedesco AX-XL)

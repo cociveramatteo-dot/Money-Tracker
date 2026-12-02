@@ -763,7 +763,7 @@
 
 /* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
 "Da rimborsare" = "立替中";
-"Segna come da rimborsare" = "立替として記録";
+"Segna come da rimborsare" = "立替";
 "Per persona" = "人別";
 "Aperti" = "未精算";
 "Saldati" = "精算済み";

@@ -729,7 +729,7 @@
     <string name="split_state_open" formatted="false">Abierto</string>
     <string name="split_state_closed" formatted="false">Cerrado</string>
     <string name="split_to_reimburse" formatted="false">Por reembolsar</string>
-    <string name="split_mark_for_reimbursement" formatted="false">Marcar para reembolso</string>
+    <string name="split_mark_for_reimbursement" formatted="false">Por Reembolsar</string>
     <string name="split_per_person_summary" formatted="false">Por persona</string>
     <string name="split_segment_open" formatted="false">Abiertos</string>
     <string name="split_segment_settled" formatted="false">Saldados</string>

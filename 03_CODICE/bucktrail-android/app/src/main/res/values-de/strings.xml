@@ -729,7 +729,7 @@
     <string name="split_state_open" formatted="false">Offen</string>
     <string name="split_state_closed" formatted="false">Geschlossen</string>
     <string name="split_to_reimburse" formatted="false">Geteilt</string>
-    <string name="split_mark_for_reimbursement" formatted="false">Mit anderen teilen</string>
+    <string name="split_mark_for_reimbursement" formatted="false">Zu erstatten</string>
     <string name="split_per_person_summary" formatted="false">Pro Kopf</string>
     <string name="split_segment_open" formatted="false">Offen</string>
     <string name="split_segment_settled" formatted="false">Beglichen</string>

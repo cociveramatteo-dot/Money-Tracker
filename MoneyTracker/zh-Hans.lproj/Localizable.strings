@@ -766,7 +766,7 @@
 
 /* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
 "Da rimborsare" = "待收回";
-"Segna come da rimborsare" = "标记为待收回";
+"Segna come da rimborsare" = "待收回";
 "Per persona" = "按人员";
 "Aperti" = "未结清";
 "Saldati" = "已结清";
