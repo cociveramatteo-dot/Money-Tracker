@@ -35,17 +35,24 @@ enum BankExistingTransactionMatcher {
         guard draft.status == .pending,
               draft.existingMatchDismissed != true,
               draft.direction != .unknown,
-              let cents = draft.amountCents, cents > 0 else { return [] }
+              let draftCents = draft.amountCents, draftCents > 0 else { return [] }
+        // Prefiltro economico (stessa regola del motore: ±7 giorni al massimo, stesso importo) prima di convertire:
+        // con molte bozze e molti movimenti evita migliaia di allocazioni a ogni ridisegno della schermata.
+        let window = TimeInterval(7 * 86_400)
+        let event = TimeInterval(draft.eventAtEpochSeconds)
+        let candidates = transactions.filter {
+            abs($0.date.timeIntervalSince1970 - event) <= window && cents($0.amount) == draftCents
+        }
         let found = BankNotificationEngine.findExistingTransactionMatches(
             direction: draft.direction,
-            amountCents: cents,
+            amountCents: draftCents,
             eventAtEpochSeconds: draft.eventAtEpochSeconds,
             accountId: draft.suggestedAccountId?.uppercased(),
             cleanedMerchant: draft.cleanedMerchant,
-            transactions: transactions.map(existing(from:))
+            transactions: candidates.map(existing(from:))
         )
         let ids = found.map(\.id)
-        let byId = Dictionary(transactions.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
+        let byId = Dictionary(candidates.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
         return ids.compactMap { byId[$0] }
     }
 }
