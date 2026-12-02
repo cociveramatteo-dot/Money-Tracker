@@ -520,8 +520,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CHECKPOINT.md": {
-    "mtime": 1796155921.0778658,
-    "ast_hash": "95d3c0e516db42be4cb834dd71f65385",
+    "mtime": 1796201703.869313,
+    "ast_hash": "14c7bd7ca7633417415db615946f9621",
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796200821.2242792,
-    "ast_hash": "a414f5b62d9db23f5b080665c01603f3",
+    "mtime": 1796201703.8763235,
+    "ast_hash": "3c460ef9d845b3e5b0f9cd009ca73d0f",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -545,8 +545,8 @@
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
-    "mtime": 1796155902.0566254,
-    "ast_hash": "f0c2cf5af379e703ae27575545451c87",
+    "mtime": 1796201688.4681556,
+    "ast_hash": "d0788b1a92b246e24244c239118ec7ce",
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796200821.225727,
-    "ast_hash": "58ea9d91f659bdd6d1e4dad99f16cdeb",
+    "mtime": 1796212817.4265416,
+    "ast_hash": "a885a6550de9edd9a6c575aa4ade3723",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
