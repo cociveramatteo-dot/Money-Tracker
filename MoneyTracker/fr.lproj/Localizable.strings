@@ -1129,10 +1129,8 @@
 "siri_phrase_add_income" = "« Dis Siri, ajoute un revenu sur Bucktrail »";
 "siri_shortcut_balance" = "Solde des comptes";
 "siri_phrase_balance" = "« Dis Siri, vérifie le solde Bucktrail »";
-"siri_open_shortcuts_cta" = "Ouvrir Raccourcis";
 "siri_bank_automation_title" = "Notifications bancaires automatiques";
 "siri_bank_automation_subtitle" = "Sur iOS, Apple demande d'activer l'automatisation une seule fois dans Raccourcis.";
-"siri_backtap_tip" = "Pour Toucher le dos ou le bouton Action : Réglages iOS → Accessibilité → Toucher → Toucher le dos et choisissez directement « Ajouter une dépense » de Bucktrail.";
 "account_bank_notif_linked_badge" = "Lié par notifications";
 "account_bank_notif_toggle" = "Lier le compte par notifications";
 "account_bank_notif_subtitle" = "Crée des brouillons automatiques depuis les notifications de votre banque";

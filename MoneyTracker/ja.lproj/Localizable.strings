@@ -1127,10 +1127,8 @@
 "siri_phrase_add_income" = "「Hey Siri、Bucktrailで収入を追加」";
 "siri_shortcut_balance" = "口座残高";
 "siri_phrase_balance" = "「Hey Siri、Bucktrailの残高を確認」";
-"siri_open_shortcuts_cta" = "ショートカットを開く";
 "siri_bank_automation_title" = "銀行通知の自動取り込み";
 "siri_bank_automation_subtitle" = "iOSではショートカットAppで一度だけ個人用オートメーションを有効にする必要があります。";
-"siri_backtap_tip" = "背面タップやアクションボタン：iOS設定 → アクセシビリティ → タッチ → 背面タップからBucktrailの「支出を追加」を直接選択できます。";
 "account_bank_notif_linked_badge" = "通知連携済み";
 "account_bank_notif_toggle" = "通知で口座を連携";
 "account_bank_notif_subtitle" = "銀行アプリの通知から自動で下書きを作成します";
