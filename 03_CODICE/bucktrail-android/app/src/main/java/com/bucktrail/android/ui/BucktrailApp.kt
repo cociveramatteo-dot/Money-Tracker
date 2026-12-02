@@ -3,6 +3,7 @@ package com.bucktrail.android.ui
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -110,6 +111,9 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     // "tx:new" | "tx:<id>" | "transfer:new" | "transfer:<id>" | "account:new" | "account:<id>" | null
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var bankInboxOpen by rememberSaveable { mutableStateOf(false) }
+    var bankSetupOpen by rememberSaveable { mutableStateOf(false) }
+    var bankMemoryOpen by rememberSaveable { mutableStateOf(false) }
     var homeOrderOpen by rememberSaveable { mutableStateOf(false) }
     var whatIfOpen by rememberSaveable { mutableStateOf(false) }
     var categoriesOpen by rememberSaveable { mutableStateOf(false) }
@@ -241,11 +245,18 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 onOpenSplitPeople = { splitPeopleOpen = true },
                 onMarkForReimbursement = openMarkForReimbursement,
                 topBanner = {
-                    com.bucktrail.android.store.ui.StoreHomeBanner(
-                        repository = vm.entitlements,
-                        onOpenPaywall = { vm.fullAccessGate.openPaywall(it) },
-                        modifier = Modifier.padding(horizontal = Dim.screenMargin.dp),
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.bucktrail.android.store.ui.StoreHomeBanner(
+                            repository = vm.entitlements,
+                            onOpenPaywall = { vm.fullAccessGate.openPaywall(it) },
+                            modifier = Modifier.padding(horizontal = Dim.screenMargin.dp),
+                        )
+                        com.bucktrail.android.banknotif.ui.BankHomeBanner(
+                            store = vm.bankInboxStore,
+                            onOpenInbox = { bankInboxOpen = true },
+                            modifier = Modifier.padding(horizontal = Dim.screenMargin.dp),
+                        )
+                    }
                 })
             Tab.Movements -> MovementsScreen(
                 data, today, zone,
@@ -469,13 +480,21 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         ),
         protection = protection, onProtection = { protectionOpen = true }, importFlow = vm.importFlow,
         storeSection = {
-            com.bucktrail.android.store.ui.StoreSettingsSection(
-                repository = vm.entitlements,
-                onOpenPaywall = {
-                    settingsOpen = false
-                    vm.fullAccessGate.openPaywall(com.bucktrail.android.store.PaywallContext.SETTINGS_UPGRADE)
-                },
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                com.bucktrail.android.store.ui.StoreSettingsSection(
+                    repository = vm.entitlements,
+                    onOpenPaywall = {
+                        settingsOpen = false
+                        vm.fullAccessGate.openPaywall(com.bucktrail.android.store.PaywallContext.SETTINGS_UPGRADE)
+                    },
+                )
+                com.bucktrail.android.banknotif.ui.BankSettingsSection(
+                    store = vm.bankInboxStore,
+                    onOpenInbox = { settingsOpen = false; bankInboxOpen = true },
+                    onOpenSetup = { settingsOpen = false; bankSetupOpen = true },
+                    onOpenMemory = { settingsOpen = false; bankMemoryOpen = true },
+                )
+            }
         },
     )
     if ((protectionOpen || unlockOpen) && protectionSync != null && protectionUser != null) {
@@ -611,6 +630,30 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         com.bucktrail.android.store.ui.StoreThankYouDialog(
             reason = reason,
             onDismiss = { vm.entitlements.consumeThankYou() },
+        )
+    }
+    if (bankInboxOpen) {
+        com.bucktrail.android.banknotif.ui.BankInboxModal(
+            store = vm.bankInboxStore,
+            accounts = ledger.accounts,
+            categories = ledger.categories,
+            currencyCode = data.prefs.currencyCode,
+            isDemo = ledger.demo,
+            onConfirmDraft = vm::confirmBankDraft,
+            onOpenSetup = { bankInboxOpen = false; bankSetupOpen = true },
+            onDismiss = { bankInboxOpen = false },
+        )
+    }
+    if (bankSetupOpen) {
+        com.bucktrail.android.banknotif.ui.BankAndroidSetupModal(
+            store = vm.bankInboxStore,
+            onDismiss = { bankSetupOpen = false },
+        )
+    }
+    if (bankMemoryOpen) {
+        com.bucktrail.android.banknotif.ui.BankMerchantMemoryModal(
+            store = vm.bankInboxStore,
+            onDismiss = { bankMemoryOpen = false },
         )
     }
 }

@@ -89,6 +89,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val syncConfigured: Boolean get() = application.syncConfigured
     val entitlements get() = application.entitlements
     val fullAccessGate get() = application.fullAccessGate
+    val bankInboxStore get() = application.bankInboxStore
     private val auth get() = application.auth
     private val sync get() = application.syncService
     internal val protectionSync get() = if (com.bucktrail.android.BuildConfig.E2E_ENABLED) sync else null
@@ -591,6 +592,50 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteGoal(g: com.bucktrail.android.data.GoalEntity) = viewModelScope.launch {
         if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         repository.dao.delete(g); scheduler.cancelGoal(g.id)
+    }
+
+    /** Conferma una bozza bancaria (S-83g + S-83n) con importo esatto in centesimi (`Long`) e gate S-92. */
+    suspend fun confirmBankDraft(
+        draft: com.bucktrail.android.banknotif.BankDraftItem,
+        name: String,
+        amountCents: Long,
+        direction: String,
+        categoryName: String,
+        accountId: String?,
+        rememberAccount: Boolean,
+        rememberMerchant: Boolean,
+    ): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        if (amountCents <= 0L || direction == "unknown") return false
+        val finalName = name.trim().ifEmpty { draft.displayName }
+        val resolvedCat = categoryName.trim().ifEmpty { "Altro" }
+        val catIcon = data.value.ledger.categories.firstOrNull { it.name == resolvedCat }?.icon ?: "tag.fill"
+        val tx = TransactionEntity(
+            name = finalName,
+            amountCents = amountCents,
+            type = if (direction == "in") Amounts.TYPE_INCOME else Amounts.TYPE_EXPENSE,
+            category = resolvedCat,
+            categoryIcon = catIcon,
+            date = draft.eventAtEpochSeconds * 1000L,
+            isDone = true,
+            notes = "",
+            accountId = accountId,
+        )
+        val ok = saveTransaction(tx, isNew = true)
+        if (!ok) return false
+        val learn = if (rememberMerchant && !draft.cleanedMerchant.isNullOrBlank()) {
+            val changedName = !finalName.equals(draft.cleanedMerchant, ignoreCase = true)
+            val changedCat = resolvedCat != "Altro"
+            if (changedName || changedCat) Triple(draft.cleanedMerchant, finalName, resolvedCat) else null
+        } else null
+        bankInboxStore.markConfirmed(
+            draftId = draft.id,
+            linkedTransactionId = tx.id,
+            rememberAccountForSource = if (rememberAccount) (draft.sourceId to draft.last4) else null,
+            accountId = accountId,
+            learnMerchant = learn,
+        )
+        return true
     }
 
     // Preferenze
