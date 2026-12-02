@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.util.Locale
 import java.util.UUID
 
 enum class BankDraftStatus {
@@ -107,7 +108,9 @@ data class BankInboxSnapshot(
     val cardLinks: List<BankCardLink> = emptyList(),
     val userRules: List<StoredUserRule> = emptyList(),
     val merchantMemory: List<StoredMerchantMemory> = emptyList(),
-    val sourceHealth: List<SourceHealth> = emptyList()
+    val sourceHealth: List<SourceHealth> = emptyList(),
+    /** Istanti (epoch s) delle voci accettate nelle ultime 24 h per fonte (chiave lowercase), persistiti su disco (R-00b). */
+    val acceptedBySource: Map<String, List<Long>> = emptyMap()
 ) {
     val activeDrafts: List<BankDraftItem>
         get() = drafts.filter { it.status == BankDraftStatus.PENDING || it.status == BankDraftStatus.INCOMPLETE }
@@ -116,7 +119,7 @@ data class BankInboxSnapshot(
 
 /**
  * Cassetta locale Android per notifiche bancarie (S-83f + S-83n).
- * Salvata in `noBackupFilesDir/bank-inbox-v1.json` con `AtomicFile` + `Mutex`.
+ * Salvata in `noBackupFilesDir/bank-inbox-v1.json` con scrittura atomica + `Mutex`.
  * Mai in sync, mai nei backup (§6.3).
  */
 class BankInboxStore(
@@ -124,8 +127,6 @@ class BankInboxStore(
     private val profilesProvider: () -> List<BankProfile>
 ) {
     private val mutex = Mutex()
-    /** Istanti delle notifiche accettate per fonte (solo in memoria, ultime 24 h). */
-    private val acceptedBySource = HashMap<String, ArrayDeque<Long>>()
     private val _state = MutableStateFlow(loadInitial())
     val state: StateFlow<BankInboxSnapshot> = _state.asStateFlow()
 
@@ -196,17 +197,6 @@ class BankInboxStore(
         nowEpochSeconds: Long = System.currentTimeMillis() / 1000L
     ): BankDraftItem? = mutex.withLock {
         val cur = pruneLocked(_state.value, nowEpochSeconds)
-        if (!acceptWithinLimits(envelope.sourceId, nowEpochSeconds)) {
-            val prev = cur.sourceHealth.firstOrNull { it.sourceId == envelope.sourceId }
-            val health = cur.sourceHealth.filterNot { it.sourceId == envelope.sourceId } +
-                SourceHealth(
-                    envelope.sourceId, envelope.sourceLabel,
-                    prev?.lastReceivedEpochSeconds ?: nowEpochSeconds,
-                    prev?.errorCount ?: 0, (prev?.ignored ?: 0) + 1
-                )
-            writeLocked(cur.copy(sourceHealth = health))
-            return@withLock null
-        }
         val profiles = profilesProvider()
         val rules = cur.userRules.map {
             UserBankRule(
@@ -240,6 +230,10 @@ class BankInboxStore(
                 return@withLock null
             }
             ParseOutcome.TEACH -> {
+                if (isOverSourceLimit(cur, envelope.sourceId, nowEpochSeconds)) {
+                    writeLocked(cur.copy(sourceHealth = incrementIgnored(updatedHealth, envelope.sourceId)))
+                    return@withLock null
+                }
                 val teach = BankTeachItem(
                     sourceId = envelope.sourceId,
                     sourceLabel = envelope.sourceLabel,
@@ -247,7 +241,8 @@ class BankInboxStore(
                     createdAtEpochSeconds = nowEpochSeconds
                 )
                 val nextTeach = (listOf(teach) + cur.teachItems).take(MAX_TEACH_ITEMS)
-                writeLocked(cur.copy(teachItems = nextTeach, sourceHealth = updatedHealth))
+                val nextAccepted = recordAccepted(cur.acceptedBySource, envelope.sourceId, nowEpochSeconds)
+                writeLocked(cur.copy(teachItems = nextTeach, sourceHealth = updatedHealth, acceptedBySource = nextAccepted))
                 return@withLock null
             }
             ParseOutcome.DRAFT, ParseOutcome.INCOMPLETE -> {
@@ -274,6 +269,11 @@ class BankInboxStore(
                         writeLocked(cur.copy(drafts = updatedDrafts, sourceHealth = updatedHealth))
                         return@withLock null
                     }
+                }
+
+                if (isOverSourceLimit(cur, envelope.sourceId, nowEpochSeconds)) {
+                    writeLocked(cur.copy(sourceHealth = incrementIgnored(updatedHealth, envelope.sourceId)))
+                    return@withLock null
                 }
 
                 // Abbinamento conto via CardLink (§9.2)
@@ -347,7 +347,8 @@ class BankInboxStore(
                 } else {
                     cur.drafts + finalDraft
                 }
-                writeLocked(cur.copy(drafts = nextDrafts, sourceHealth = updatedHealth))
+                val nextAccepted = recordAccepted(cur.acceptedBySource, envelope.sourceId, nowEpochSeconds)
+                writeLocked(cur.copy(drafts = nextDrafts, sourceHealth = updatedHealth, acceptedBySource = nextAccepted))
                 return@withLock finalDraft
             }
         }
@@ -421,19 +422,34 @@ class BankInboxStore(
 
     /** Svuota completamente la cassetta (logout, elimina account, «Cancella tutto», §6.3). */
     suspend fun clearAll() = mutex.withLock {
-        acceptedBySource.clear()
         writeLocked(BankInboxSnapshot())
     }
 
-    /** §12.4: max [MAX_PER_HOUR]/ora e [MAX_PER_DAY]/giorno per fonte; registra l'istante se accettata. */
-    private fun acceptWithinLimits(sourceId: String, now: Long): Boolean {
-        val q = acceptedBySource.getOrPut(sourceId) { ArrayDeque() }
-        while (q.isNotEmpty() && now - q.first() >= 86_400L) q.removeFirst()
-        if (q.size >= MAX_PER_DAY) return false
-        if (q.count { now - it < 3_600L } >= MAX_PER_HOUR) return false
-        q.addLast(now)
-        return true
+    private fun normalizeSourceKey(sourceId: String): String = sourceId.lowercase(Locale.ROOT)
+
+    /** §12.4: max [MAX_PER_HOUR]/ora e [MAX_PER_DAY]/giorno per fonte (stessa semantica di iOS, persistita su disco). */
+    private fun isOverSourceLimit(snap: BankInboxSnapshot, sourceId: String, now: Long): Boolean {
+        val key = normalizeSourceKey(sourceId)
+        val timestamps = snap.acceptedBySource[key].orEmpty()
+        val lastHour = timestamps.count { now - it < 3_600L }
+        val lastDay = timestamps.count { now - it < 86_400L }
+        return lastHour >= MAX_PER_HOUR || lastDay >= MAX_PER_DAY
     }
+
+    private fun recordAccepted(
+        current: Map<String, List<Long>>,
+        sourceId: String,
+        now: Long
+    ): Map<String, List<Long>> {
+        val key = normalizeSourceKey(sourceId)
+        val next = current.toMutableMap()
+        val kept = next[key].orEmpty().filter { now - it < 86_400L } + now
+        next[key] = kept
+        return next
+    }
+
+    private fun incrementIgnored(health: List<SourceHealth>, sourceId: String): List<SourceHealth> =
+        health.map { if (it.sourceId == sourceId) it.copy(ignored = it.ignored + 1) else it }
 
     private fun pruneLocked(snap: BankInboxSnapshot, nowEpoch: Long): BankInboxSnapshot {
         val keptDrafts = snap.drafts.filter { d ->
@@ -441,6 +457,10 @@ class BankInboxStore(
             else (nowEpoch - (d.resolvedAtEpochSeconds ?: d.createdAtEpochSeconds)) <= CONFIRMED_TTL_SEC
         }
         val keptTeach = snap.teachItems.filter { (nowEpoch - it.createdAtEpochSeconds) <= TEACH_TTL_SEC }
-        return snap.copy(drafts = keptDrafts, teachItems = keptTeach)
+        val keptAccepted = snap.acceptedBySource.mapNotNull { (k, list) ->
+            val fresh = list.filter { nowEpoch - it < 86_400L }
+            if (fresh.isEmpty()) null else k to fresh
+        }.toMap()
+        return snap.copy(drafts = keptDrafts, teachItems = keptTeach, acceptedBySource = keptAccepted)
     }
 }
