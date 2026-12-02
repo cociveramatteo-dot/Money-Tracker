@@ -73,4 +73,12 @@ struct CoreLocalizationAuditTests {
         SystemNotificationManager.cleanupLegacyMonthlyReportIfNeeded(defaults: defaults, cancelPending: false)
         #expect(defaults.object(forKey: "monthlyReportEnabled") == nil)
     }
+
+    @Test("R-05 app version is bumped to 1.1.0 (2)")
+    @MainActor
+    func appVersionIsUpdated() {
+        #expect(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String == "1.1.0")
+        #expect(Bundle.main.infoDictionary?["CFBundleVersion"] as? String == "2")
+        #expect(SettingsView.formattedAppVersion() == "1.1.0 (2)")
+    }
 }

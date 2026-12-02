@@ -105,7 +105,14 @@ fun SettingsSheet(
     val context = LocalContext.current
     var currencyMenu by remember { mutableStateOf(false) }
     var pendingCurrency by remember { mutableStateOf<String?>(null) }
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+    val version = remember {
+        val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        val name = info?.versionName?.takeIf { it.isNotBlank() } ?: com.bucktrail.android.BuildConfig.VERSION_NAME
+        val code = if (info != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+        } else com.bucktrail.android.BuildConfig.VERSION_CODE.toLong()
+        "$name ($code)"
+    }
     val prefs = data.prefs
     val scope = rememberCoroutineScope()
     val activity = remember(context) { context.findFragmentActivity() }

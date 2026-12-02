@@ -551,9 +551,11 @@ struct SettingsView: View {
                                 .scaledFont(size: 15)
                                 .foregroundStyle(DS.smoke)
                             Spacer()
-                            Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                            Text(Self.formattedAppVersion())
                                 .scaledFont(size: 15)
+                                .monospacedDigit()
                                 .foregroundStyle(DS.smoke)
+                                .accessibilityIdentifier("settings_appVersion")
                         }
                         ThinDivider()
                         HStack {
@@ -591,6 +593,14 @@ struct SettingsView: View {
                 transactionCount = (try? context.fetchCount(FetchDescriptor<Transaction>())) ?? 0
             }
         }
+    }
+
+    static func formattedAppVersion(bundle: Bundle = .main) -> String {
+        let short = (bundle.infoDictionary?["CFBundleShortVersionString"] as? String)
+            .flatMap { $0.isEmpty ? nil : $0 } ?? "1.1.0"
+        let build = (bundle.infoDictionary?["CFBundleVersion"] as? String)
+            .flatMap { $0.isEmpty ? nil : $0 } ?? "2"
+        return "\(short) (\(build))"
     }
 
     // MARK: - Account / Profilo
