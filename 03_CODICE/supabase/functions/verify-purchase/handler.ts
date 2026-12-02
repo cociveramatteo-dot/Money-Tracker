@@ -128,6 +128,10 @@ export async function handleVerifyPurchase(
     if (existing && existing.user_id !== userId) {
       return json(409, { error: "already_linked" });
     }
+    // Un acquisto rimborsato/revocato non si riattiva da qui: solo REFUND_REVERSED (apple-notifications).
+    if (existing && existing.revoked_at) {
+      return json(400, { error: "transaction_revoked" });
+    }
 
     const purchasedAt = claims.purchaseDate
       ? new Date(claims.purchaseDate).toISOString()
@@ -191,6 +195,9 @@ export async function handleVerifyPurchase(
     const existingTok = await deps.findByTokenSha(tokenSha);
     if (existingTok && existingTok.user_id !== userId) {
       return json(409, { error: "already_linked" });
+    }
+    if ((existingRef && existingRef.revoked_at) || (existingTok && existingTok.revoked_at)) {
+      return json(400, { error: "transaction_revoked" });
     }
 
     if (info.acknowledgementState === 0 && deps.acknowledgeGooglePurchase) {

@@ -5,9 +5,13 @@
 export interface DecodedAppleNotification {
   notificationType: string;
   originalTransactionId?: string | null;
+  bundleId?: string | null;
+  environment?: string | null; // "Production" | "Sandbox"
 }
 
 export interface AppleNotificationsDeps {
+  expectedBundleId: string;
+  allowSandbox: boolean;
   verifySignedPayload: (signedPayload: string) => Promise<DecodedAppleNotification | null>;
   setRevokedByPurchaseRef: (purchaseRef: string, revokedAtIso: string | null) => Promise<void>;
   nowIso: () => string;
@@ -51,6 +55,18 @@ export async function handleAppleNotification(
   const decoded = await deps.verifySignedPayload(signedPayload);
   if (!decoded) {
     return json(400, { error: "invalid_signature" });
+  }
+
+  // Se la notifica porta `data`, deve riguardare questa app e un ambiente ammesso.
+  if (decoded.bundleId != null && decoded.bundleId !== deps.expectedBundleId) {
+    return json(400, { error: "bundle_mismatch" });
+  }
+  if (decoded.environment === "Sandbox" && !deps.allowSandbox) {
+    return json(400, { error: "sandbox_not_allowed" });
+  }
+  // Una notifica che agisce su una transazione senza bundleId verificabile non è accettata.
+  if (decoded.originalTransactionId && decoded.bundleId == null) {
+    return json(400, { error: "bundle_mismatch" });
   }
 
   switch (decoded.notificationType) {

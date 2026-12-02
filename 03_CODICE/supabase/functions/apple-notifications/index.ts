@@ -2,40 +2,35 @@
 // Riceve App Store Server Notifications V2 e aggiorna `revoked_at` in `mt_entitlements`.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import * as jose from "npm:jose@5.9.6";
+import { verifyAppleJwsPayload } from "../_shared/apple-jws.ts";
 import { DecodedAppleNotification, handleAppleNotification } from "./handler.ts";
 
-async function verifyJwsPayload(jws: string): Promise<Record<string, unknown> | null> {
-  try {
-    const header = jose.decodeProtectedHeader(jws);
-    if (header.alg !== "ES256" || !Array.isArray(header.x5c) || header.x5c.length < 2) {
-      return null;
-    }
-    const leafPem = `-----BEGIN CERTIFICATE-----\n${header.x5c[0]}\n-----END CERTIFICATE-----`;
-    const publicKey = await jose.importX509(leafPem, "ES256");
-    const { payload } = await jose.jwtVerify(jws, publicKey, { algorithms: ["ES256"] });
-    return payload as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-}
-
 async function verifySignedPayload(signedPayload: string): Promise<DecodedAppleNotification | null> {
-  const outer = await verifyJwsPayload(signedPayload);
+  const outer = verifyAppleJwsPayload(signedPayload);
   if (!outer || typeof outer.notificationType !== "string") return null;
 
   let originalTransactionId: string | null = null;
+  let bundleId: string | null = null;
+  let environment: string | null = null;
   const data = outer.data as Record<string, unknown> | undefined;
-  if (data && typeof data.signedTransactionInfo === "string") {
-    const tx = await verifyJwsPayload(data.signedTransactionInfo);
-    if (!tx) return null;
-    originalTransactionId =
-      typeof tx.originalTransactionId === "string" ? tx.originalTransactionId : null;
+  if (data) {
+    bundleId = typeof data.bundleId === "string" ? data.bundleId : null;
+    environment = typeof data.environment === "string" ? data.environment : null;
+    if (typeof data.signedTransactionInfo === "string") {
+      const tx = verifyAppleJwsPayload(data.signedTransactionInfo);
+      if (!tx) return null;
+      // la transazione deve riferirsi alla stessa app
+      if (bundleId !== null && typeof tx.bundleId === "string" && tx.bundleId !== bundleId) return null;
+      originalTransactionId =
+        typeof tx.originalTransactionId === "string" ? tx.originalTransactionId : null;
+    }
   }
 
   return {
     notificationType: outer.notificationType,
     originalTransactionId,
+    bundleId,
+    environment,
   };
 }
 
@@ -44,7 +39,12 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const adminClient = createClient(supabaseUrl, serviceKey);
 
+  const expectedBundleId = Deno.env.get("APPLE_BUNDLE_ID") ?? "com.bucktrail.app";
+  const allowSandbox = (Deno.env.get("ALLOW_SANDBOX") ?? "false").toLowerCase() === "true";
+
   return handleAppleNotification(req, {
+    expectedBundleId,
+    allowSandbox,
     verifySignedPayload,
     nowIso: () => new Date().toISOString(),
     setRevokedByPurchaseRef: async (purchaseRef, revokedAtIso) => {

@@ -25,6 +25,7 @@ returns timestamptz language plpgsql security definer set search_path = '' as $$
 declare v timestamptz;
 begin
   if auth.uid() is null then raise exception 'not_authenticated'; end if;
+  if p_started is null then raise exception 'invalid'; end if;
   -- si accetta solo un inizio nel passato recente: un client può solo ACCORCIARE la propria prova
   p_started := least(greatest(p_started, now() - interval '400 days'), now());
   insert into public.mt_entitlements(user_id, trial_started_at) values (auth.uid(), p_started)

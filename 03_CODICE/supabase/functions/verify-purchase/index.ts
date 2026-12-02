@@ -1,12 +1,13 @@
 // S-92h · Edge Function `verify-purchase` (Deno, verify_jwt = true).
-// Verifica ricevute Apple (JWS x5c + ES256 con jose / OID Apple) e Google Play Developer API.
+// Verifica ricevute Apple (JWS x5c: catena completa fino ad Apple Root CA G3) e Google Play Developer API.
 // Segreti richiesti in Supabase Edge Functions -> Secrets (S-92q4):
 //   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (forniti da Supabase)
 //   APPLE_BUNDLE_ID (es. com.bucktrail.app), ALLOW_SANDBOX ("true" fino al lancio, poi "false")
 //   GOOGLE_PACKAGE_NAME (com.bucktrail.app), GOOGLE_SERVICE_ACCOUNT_JSON
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import * as jose from "npm:jose@5.9.6";
+import * as jose from "npm:jose@5.9.6"; // solo per il token OAuth Google
+import { verifyAppleJwsPayload } from "../_shared/apple-jws.ts";
 import {
   AppleTransactionClaims,
   GooglePurchaseInfo,
@@ -25,40 +26,26 @@ async function sha256Hex(input: string): Promise<string> {
 }
 
 /**
- * Verifica JWS StoreKit 2 tramite header x5c + ES256 (piano B con `jose` §9.3,
- * compatibile al 100% con Deno Edge Runtime senza dipendenze native Node).
- * Nota: verifica firma crittografica della foglia x5c e presenza catena >= 2 certificati
- * con issuer Apple Root CA - G3; per produzione stretta è supportato anche
- * `@apple/app-store-server-library` se abilitato in futuro.
+ * Verifica JWS StoreKit 2: catena x5c completa fino ad Apple Root CA - G3 (fissata per impronta SHA-256),
+ * OID Apple, validità, firma ES256. Vedi ../_shared/apple-jws.ts.
  */
 async function verifyAppleJws(
   jws: string,
   _allowSandbox: boolean,
 ): Promise<AppleTransactionClaims | null> {
-  try {
-    const header = jose.decodeProtectedHeader(jws);
-    if (header.alg !== "ES256" || !Array.isArray(header.x5c) || header.x5c.length < 2) {
-      return null;
-    }
-    const leafPem = `-----BEGIN CERTIFICATE-----\n${header.x5c[0]}\n-----END CERTIFICATE-----`;
-    const publicKey = await jose.importX509(leafPem, "ES256");
-    const { payload } = await jose.jwtVerify(jws, publicKey, { algorithms: ["ES256"] });
-    return {
-      bundleId: String(payload.bundleId ?? ""),
-      productId: String(payload.productId ?? ""),
-      originalTransactionId: String(payload.originalTransactionId ?? ""),
-      purchaseDate: typeof payload.purchaseDate === "number" ? payload.purchaseDate : undefined,
-      revocationDate:
-        typeof payload.revocationDate === "number" ? payload.revocationDate : null,
-      ownershipType:
-        typeof payload.inAppOwnershipType === "string" ? payload.inAppOwnershipType : undefined,
-      appAccountToken:
-        typeof payload.appAccountToken === "string" ? payload.appAccountToken : null,
-      environment: payload.environment === "Sandbox" ? "Sandbox" : "Production",
-    };
-  } catch {
-    return null;
-  }
+  const payload = verifyAppleJwsPayload(jws);
+  if (!payload) return null;
+  return {
+    bundleId: String(payload.bundleId ?? ""),
+    productId: String(payload.productId ?? ""),
+    originalTransactionId: String(payload.originalTransactionId ?? ""),
+    purchaseDate: typeof payload.purchaseDate === "number" ? payload.purchaseDate : undefined,
+    revocationDate: typeof payload.revocationDate === "number" ? payload.revocationDate : null,
+    ownershipType:
+      typeof payload.inAppOwnershipType === "string" ? payload.inAppOwnershipType : undefined,
+    appAccountToken: typeof payload.appAccountToken === "string" ? payload.appAccountToken : null,
+    environment: payload.environment === "Sandbox" ? "Sandbox" : "Production",
+  };
 }
 
 async function getGoogleAccessToken(serviceAccountJson: string): Promise<string | null> {

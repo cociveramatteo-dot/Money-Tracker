@@ -412,6 +412,8 @@ class H(BaseHTTPRequestHandler):
             uid = IDS[email].lower()
             body = self.body()
             raw_started = body.get("p_started")
+            if raw_started is None:
+                return self.send(400, {"message": "invalid"})
             now_dt = datetime.now(timezone.utc)
             try:
                 parsed = datetime.fromisoformat(str(raw_started).replace("Z", "+00:00"))

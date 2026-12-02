@@ -289,8 +289,20 @@ async function main() {
 
   await runTest("apple-notifications: TEST, REFUND, REFUND_REVERSED, REVOKE, invalid signature 400, GET 405", async () => {
     const revokedMap = new Map<string, string | null>();
-    const makeNotifDeps = (decoded: { notificationType: string; originalTransactionId?: string | null } | null) => ({
-      verifySignedPayload: async () => decoded,
+    const makeNotifDeps = (
+      decoded: {
+        notificationType: string;
+        originalTransactionId?: string | null;
+        bundleId?: string | null;
+        environment?: string | null;
+      } | null,
+    ) => ({
+      expectedBundleId: "com.bucktrail.app",
+      allowSandbox: false,
+      verifySignedPayload: async () =>
+        decoded && decoded.notificationType !== "TEST"
+          ? { bundleId: "com.bucktrail.app", environment: "Production", ...decoded }
+          : decoded,
       setRevokedByPurchaseRef: async (ref: string, iso: string | null) => {
         revokedMap.set(ref, iso);
       },
@@ -335,6 +347,72 @@ async function main() {
     );
     assert.equal(rRevoke.status, 200);
     assert.equal(revokedMap.get("orig-88"), "2026-12-02T00:00:00.000Z");
+  });
+
+  await runTest("apple-notifications: bundleId diverso, sandbox non ammesso, transazione senza bundleId rifiutati", async () => {
+    const calls: string[] = [];
+    const mk = (d: { notificationType: string; originalTransactionId?: string | null; bundleId?: string | null; environment?: string | null }, allowSandbox = false) => ({
+      expectedBundleId: "com.bucktrail.app",
+      allowSandbox,
+      verifySignedPayload: async () => d,
+      setRevokedByPurchaseRef: async (ref: string) => {
+        calls.push(ref);
+      },
+      nowIso: () => "2026-12-02T00:00:00.000Z",
+    });
+    const post = () => new Request("http://t", { method: "POST", body: JSON.stringify({ signedPayload: "ok" }) });
+    const r1 = await handleAppleNotification(post(), mk({ notificationType: "REFUND", originalTransactionId: "o1", bundleId: "com.altra.app", environment: "Production" }));
+    assert.equal(r1.status, 400);
+    const r2 = await handleAppleNotification(post(), mk({ notificationType: "REFUND", originalTransactionId: "o2", bundleId: "com.bucktrail.app", environment: "Sandbox" }));
+    assert.equal(r2.status, 400);
+    const r3 = await handleAppleNotification(post(), mk({ notificationType: "REFUND", originalTransactionId: "o3", bundleId: null }));
+    assert.equal(r3.status, 400);
+    assert.equal(calls.length, 0);
+    const r4 = await handleAppleNotification(post(), mk({ notificationType: "REFUND", originalTransactionId: "o4", bundleId: "com.bucktrail.app", environment: "Sandbox" }, true));
+    assert.equal(r4.status, 200);
+    assert.deepEqual(calls, ["o4"]);
+  });
+
+  await runTest("verify-purchase: acquisto già revocato non si riattiva (Apple e Google) -> 400 transaction_revoked", async () => {
+    const db = makeStoreDb();
+    const base: AppleTransactionClaims = {
+      bundleId: "com.bucktrail.app",
+      productId: "bucktrail.full",
+      originalTransactionId: "orig-rev",
+      ownershipType: "PURCHASED",
+      environment: "Production",
+      appAccountToken: "user-1",
+    };
+    const post = (body: Record<string, unknown>) =>
+      new Request("http://t", { method: "POST", headers: { authorization: "Bearer jwt-u1" }, body: JSON.stringify(body) });
+    const deps = makeDeps({ ...db, verifyAppleJws: async () => base });
+    assert.equal((await handleVerifyPurchase(post({ platform: "apple", jws: "j" }), deps)).status, 200);
+    // rimborso (come apple-notifications)
+    const row = db.rows.get("user-1")!;
+    db.rows.set("user-1", { ...row, revoked_at: "2026-12-02T00:00:00.000Z" });
+    const r = await handleVerifyPurchase(post({ platform: "apple", jws: "j" }), deps);
+    assert.equal(r.status, 400);
+    assert.equal((await r.json()).error, "transaction_revoked");
+    assert.equal(db.rows.get("user-1")!.revoked_at, "2026-12-02T00:00:00.000Z");
+    // ripristino legittimo (REFUND_REVERSED) -> di nuovo ok
+    db.rows.set("user-1", { ...db.rows.get("user-1")!, revoked_at: null });
+    assert.equal((await handleVerifyPurchase(post({ platform: "apple", jws: "j" }), deps)).status, 200);
+
+    // Google
+    const gdb = makeStoreDb();
+    const u1Hash = await sha256Hex("user-1");
+    const g: GooglePurchaseInfo = {
+      productId: "bucktrail.full", orderId: "GPA.REV", purchaseState: 0, acknowledgementState: 1,
+      purchaseType: null, obfuscatedExternalAccountId: u1Hash, purchaseTimeMillis: String(Date.UTC(2026, 11, 1)),
+    };
+    const gdeps = makeDeps({ ...gdb, fetchGooglePurchase: async () => ({ ok: true, data: g }) });
+    const gbody = { platform: "google", productId: "bucktrail.full", purchaseToken: "tok-rev" };
+    assert.equal((await handleVerifyPurchase(post(gbody), gdeps)).status, 200);
+    gdb.rows.set("user-1", { ...gdb.rows.get("user-1")!, revoked_at: "2026-12-02T00:00:00.000Z" });
+    const rg = await handleVerifyPurchase(post(gbody), gdeps);
+    assert.equal(rg.status, 400);
+    assert.equal((await rg.json()).error, "transaction_revoked");
+    assert.equal(gdb.rows.get("user-1")!.revoked_at, "2026-12-02T00:00:00.000Z");
   });
 
   await runTest("google-voided-sync: missing secret 401, GET 405, valid secret revokes voided orders", async () => {

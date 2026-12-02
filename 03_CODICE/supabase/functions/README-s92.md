@@ -20,5 +20,5 @@ select cron.schedule(
   );$$
 );
 ```
-5. **Nota Apple JWS:** usa `npm:jose@5.9.6` (ES256 + x5c) per piena compatibilità Deno Edge Runtime (§9.3 piano B).
-6. **Test locali:** `node --experimental-strip-types 03_CODICE/supabase/functions/s92-store.test.ts`.
+5. **Verifica JWS Apple:** `functions/_shared/apple-jws.ts` (solo `node:crypto`) controlla la catena x5c completa: ogni certificato firmato dal successivo, validità temporale, OID Apple (foglia 1.2.840.113635.100.6.11.1, intermedio 1.2.840.113635.100.6.2.1), radice = Apple Root CA G3 incorporata (impronta SHA-256 fissata `63343abf…3e9179`, verificata contro apple.com il 2026-12-02). `apple-notifications` controlla anche `data.bundleId` (`APPLE_BUNDLE_ID`) ed `environment` (Sandbox solo se `ALLOW_SANDBOX=true`). Un acquisto già revocato non si riattiva da `verify-purchase` (400 `transaction_revoked`): solo `REFUND_REVERSED`. Se la radice non coincide con l'impronta, tutto viene rifiutato (fallisce sicuro). `jose` resta solo per il token OAuth Google.
+6. **Test locali (serve `openssl` per la catena di prova):** `node --experimental-strip-types 03_CODICE/supabase/functions/s92-store.test.ts` e `.../apple-jws.test.ts`.
