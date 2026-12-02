@@ -59,7 +59,6 @@ struct RecurringSeriesDetailView: View {
                         )
                         Section {
                             ForEach(series.occurrences.sortedForDisplay()) { t in
-                                let needsConfirm = rowLookup.requiresConfirmation(for: t.id)
                                 MovementRow(
                                     name: t.name,
                                     metadata: [NSLocalizedString(t.category, comment: ""), t.account?.name ?? "", t.date.dayMonthFormatted]

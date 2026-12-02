@@ -806,9 +806,6 @@ struct TransactionsView: View {
 
     @ViewBuilder
     private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, isFirst: Bool, isLast: Bool) -> some View {
-        let needsConfirm = !t.templateId.isEmpty
-            || (t.isTransfer && !t.transferGroupId.isEmpty)
-            || rowLookup.requiresConfirmation(for: t.id)
         transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup)
             .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
             .listRowInsets(EdgeInsets())
