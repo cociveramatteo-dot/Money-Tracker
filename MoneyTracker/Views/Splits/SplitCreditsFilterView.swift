@@ -11,8 +11,16 @@ struct SplitCreditsFilterView: View {
     @Binding var segment: SplitCreditSegment
     let onSelectSplit: (UUID) -> Void
     let onShowPeople: () -> Void
+    var onEdit: ((Transaction) -> Void)? = nil
+    var onDelete: ((Transaction) -> Void)? = nil
+    var onToggleDone: ((Transaction) -> Void)? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// R-12: «Pianificato / Conferma» disponibile solo per spese NON fisse.
+    static func canTogglePlanned(isFixed: Bool) -> Bool {
+        !isFixed
+    }
 
     private func money(_ value: Decimal) -> String {
         hideBalance ? "•••• \(Decimal.currencySymbol)" : value.currencyFormatted
@@ -23,32 +31,149 @@ struct SplitCreditsFilterView: View {
             SplitCreditExpenseInfo(id: $0.id, name: $0.name, date: $0.date, createdAt: $0.createdAt)
         }
         let list = splitIndex.creditList(segment: segment, expenses: expenseInfo, query: query)
+        let rows: [(SplitResult, Transaction)] = list.results.compactMap { res in
+            guard let tx = expensesById[res.expenseTransactionId] else { return nil }
+            return (res, tx)
+        }
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: DS.Space.m) {
+        List {
+            Section {
                 segmentPicker(list: list)
+                    .listRowInsets(EdgeInsets(top: DS.Space.xs, leading: 16, bottom: DS.Space.m, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
 
                 if segment == .open, list.openTotal > 0 {
                     totalBanner(list.openTotal)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: DS.Space.m, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
 
-                if list.results.isEmpty {
+                if rows.isEmpty {
                     EmptyStateView(
                         icon: "person.2",
                         title: emptyTitle,
                         subtitle: "split_filter_empty_subtitle"
                     )
                     .padding(.top, DS.Space.xl)
-                } else {
-                    rowsCard(list.results)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, DS.Space.xs)
-            .padding(.bottom, 110)
+
+            if !rows.isEmpty {
+                Section {
+                    ForEach(Array(rows.enumerated()), id: \.element.0.splitId) { offset, pair in
+                        let result = pair.0
+                        let expense = pair.1
+                        let isFirst = offset == 0
+                        let isLast = offset == rows.count - 1
+                        let allowPlanToggle = Self.canTogglePlanned(isFixed: expense.isFixed) && onToggleDone != nil
+
+                        row(expense)
+                            .padding(.horizontal, 14)
+                            .contentShape(Rectangle())
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("splitFilter_row_\(expense.name)")
+                            .onTapGesture {
+                                haptic(.soft)
+                                onSelectSplit(result.splitId)
+                            }
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
+                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                            .listRowBackground(
+                                UnevenRoundedRectangle(
+                                    topLeadingRadius: isFirst ? 20 : 0,
+                                    bottomLeadingRadius: isLast ? 20 : 0,
+                                    bottomTrailingRadius: isLast ? 20 : 0,
+                                    topTrailingRadius: isFirst ? 20 : 0
+                                )
+                                .fill(DS.surface)
+                                .padding(.horizontal, 16)
+                            )
+                            .listRowSeparatorTint(DS.divider)
+                            .listRowSeparator(isLast ? .hidden : .visible, edges: .bottom)
+                            .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                                if allowPlanToggle, let onToggleDone {
+                                    Button {
+                                        haptic(.soft)
+                                        FullAccessGate.run { onToggleDone(expense) }
+                                    } label: {
+                                        Label(
+                                            expense.isDone ? "Pianificato" : "Conferma",
+                                            systemImage: expense.isDone ? "clock" : "checkmark.circle.fill"
+                                        )
+                                    }
+                                    .tint(expense.isDone ? DS.smoke : DS.accent)
+                                    .accessibilityIdentifier("btn_splitFilterToggleDone")
+                                }
+                                if let onEdit {
+                                    Button {
+                                        haptic(.soft)
+                                        FullAccessGate.run { onEdit(expense) }
+                                    } label: {
+                                        Label("Modifica", systemImage: "pencil")
+                                    }
+                                    .tint(DS.ink)
+                                    .accessibilityIdentifier("btn_splitFilterEdit")
+                                }
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                if let onDelete {
+                                    Button {
+                                        haptic(.medium)
+                                        FullAccessGate.run { onDelete(expense) }
+                                    } label: {
+                                        Label("Elimina", systemImage: "trash")
+                                    }
+                                    .tint(.red)
+                                    .accessibilityIdentifier("btn_splitFilterDelete")
+                                }
+                            }
+                            .contextMenu {
+                                if let onEdit {
+                                    Button {
+                                        haptic(.soft)
+                                        FullAccessGate.run { onEdit(expense) }
+                                    } label: {
+                                        Label("Modifica", systemImage: "pencil")
+                                    }
+                                    .accessibilityIdentifier("btn_splitFilterEdit")
+                                }
+                                if allowPlanToggle, let onToggleDone {
+                                    Button {
+                                        haptic(.soft)
+                                        FullAccessGate.run { onToggleDone(expense) }
+                                    } label: {
+                                        Label(
+                                            expense.isDone ? "Pianificato" : "Conferma",
+                                            systemImage: expense.isDone ? "clock" : "checkmark.circle.fill"
+                                        )
+                                    }
+                                    .accessibilityIdentifier("btn_splitFilterToggleDone")
+                                }
+                                if let onDelete {
+                                    Button(role: .destructive) {
+                                        haptic(.medium)
+                                        FullAccessGate.run { onDelete(expense) }
+                                    } label: {
+                                        Label("Elimina", systemImage: "trash")
+                                    }
+                                    .accessibilityIdentifier("btn_splitFilterDelete")
+                                }
+                            }
+                    }
+                }
+            }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(DS.paper)
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.immediately)
+        .contentMargins(.bottom, 110, for: .scrollContent)
         .accessibilityIdentifier("splitFilter_scroll")
     }
 
@@ -163,31 +288,6 @@ struct SplitCreditsFilterView: View {
     }
 
     // MARK: - Righe
-
-    private func rowsCard(_ results: [SplitResult]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(results.enumerated()), id: \.element.splitId) { offset, result in
-                if let expense = expensesById[result.expenseTransactionId] {
-                    if offset > 0 {
-                        Rectangle().fill(DS.divider).frame(height: 1).padding(.leading, 14)
-                    }
-                    // Stesso schema delle righe di Movimenti: elemento combinato con tratto pulsante.
-                    row(expense)
-                        .padding(.horizontal, 14)
-                        .contentShape(Rectangle())
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("splitFilter_row_\(expense.name)")
-                        .onTapGesture {
-                            haptic(.soft)
-                            onSelectSplit(result.splitId)
-                        }
-                }
-            }
-        }
-        .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("splitFilter_list")
-    }
 
     private func row(_ expense: Transaction) -> some View {
         MovementRow(

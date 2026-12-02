@@ -323,6 +323,9 @@ fun MovementsScreen(
                 onSegmentChange = { creditSegment = it },
                 onSelectSplit = actions.onOpenSplit,
                 onShowPeople = actions.onOpenSplitPeople,
+                onEdit = actions.onEdit,
+                onDelete = seriesDelete,
+                onToggleDone = actions.onToggleDone,
                 modifier = Modifier.weight(1f),
             )
         } else {

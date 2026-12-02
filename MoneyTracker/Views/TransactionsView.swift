@@ -390,6 +390,7 @@ struct TransactionsView: View {
             all.lazy.filter { expenseIds.contains($0.id) }.map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first }
         )
+        let rowLookup = SplitDeletion.makeRowLookup(splits: splits, payments: splitPayments, transactions: all)
         return SplitCreditsFilterView(
             splitIndex: splitIndex,
             expensesById: expensesById,
@@ -397,7 +398,14 @@ struct TransactionsView: View {
             hideBalance: hideBalance,
             segment: $creditSegment,
             onSelectSplit: { selectedSplitId = $0 },
-            onShowPeople: { showSplitPeople = true }
+            onShowPeople: { showSplitPeople = true },
+            onEdit: { editing = $0 },
+            onDelete: { requestDelete($0, rowLookup: rowLookup) },
+            onToggleDone: { tx in
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                    toggleTransferOrFixed(tx)
+                }
+            }
         )
     }
 
