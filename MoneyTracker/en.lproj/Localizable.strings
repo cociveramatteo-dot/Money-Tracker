@@ -1184,6 +1184,7 @@
 
 /* Impostazioni Automazioni */
 "automation_title" = "Automations";
+"automation_siri_title" = "Siri Automations";
 "automation_siri_subtitle" = "Log transactions and ask for your balance";
 "automation_bank_title" = "Bank notifications";
 "automation_bank_subtitle" = "Create drafts from your bank notifications";

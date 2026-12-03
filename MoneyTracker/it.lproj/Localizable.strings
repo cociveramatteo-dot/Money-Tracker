@@ -759,6 +759,7 @@
 
 /* Impostazioni Automazioni */
 "automation_title" = "Automazioni";
+"automation_siri_title" = "Automazioni Siri";
 "automation_siri_subtitle" = "Registra movimenti e chiedi il saldo con la voce";
 "automation_bank_title" = "Notifiche banca";
 "automation_bank_subtitle" = "Crea bozze dalle notifiche della tua banca";

@@ -2,7 +2,7 @@
 
 In turno: nessuno
 Ultimo checkpoint: 2026-12-03 08:35 (checkpoint-2026-12-03-0835, veloce)
-Fase: Bucktrail personale «2.0 COCI» con Automazioni S-83 aggiornata sull’iPhone di Matteo. Restano le prove reali di importazione, gesto e notifica.
+Fase: Bucktrail personale «2.0 COCI». Rifinitura S-83 di Siri e della guida Tocco posteriore pronta sul Mac.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
 S-41: competenza mensile delle spese fisse singole in Home, implementata e verificata con la suite BalanceTrailTests e una prova mirata; da collaudare in UI.
 S-42: annullamento eliminazione serie e layout Ultimi movimenti verificati in modalità demo su iPhone 18 Pro.
@@ -68,3 +68,5 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 2026-12-03 17:31: S-83 Automazioni iOS, 4 UI + 15 unit verdi; build «2.0 COCI» pronta sul Mac, anteprime dei due modelli aperte in Comandi sul simulatore. Prossimo: autorizzazione di Matteo e installazione sopra l’app.
 
 2026-12-03 17:36: «2.0 COCI» con Automazioni installata sopra Bucktrail sullo stesso iPhone, tramite `installa-coci.sh` e con via di Matteo. `devicectl` conferma `com.bucktrail.app` 2.0 (build 3).
+
+2026-12-03 18:09: S-83 rifinitura Automazioni completata sul Mac, test UI italiano e Release COCI verdi.

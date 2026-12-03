@@ -1183,6 +1183,7 @@
 
 /* Impostazioni Automazioni */
 "automation_title" = "オートメーション";
+"automation_siri_title" = "Siriオートメーション";
 "automation_siri_subtitle" = "音声で取引を記録し、残高を確認";
 "automation_bank_title" = "銀行の通知";
 "automation_bank_subtitle" = "銀行の通知から下書きを作成";

@@ -1,4 +1,3 @@
-import AppIntents
 import SwiftUI
 
 struct AutomationSettingsSection: View {
@@ -50,7 +49,7 @@ struct AutomationSettingsSection: View {
 
 private struct SiriAutomationPage: View {
     var body: some View {
-        AutomationPage("Siri") {
+        AutomationPage("automation_siri_title") {
             VStack(spacing: 0) {
                 AutomationRow(icon: "minus.circle.fill", title: "siri_shortcut_add_expense", subtitle: "siri_phrase_add_expense")
                 ThinDivider()
@@ -61,10 +60,6 @@ private struct SiriAutomationPage: View {
             .padding(.horizontal, DS.Space.m)
             .background(DS.surface, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(DS.divider, lineWidth: 1))
-
-            #if !targetEnvironment(simulator)
-            ShortcutsLink()
-            #endif
         }
     }
 }

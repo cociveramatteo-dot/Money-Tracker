@@ -1186,6 +1186,7 @@
 
 /* Impostazioni Automazioni */
 "automation_title" = "自动化";
+"automation_siri_title" = "Siri 自动化";
 "automation_siri_subtitle" = "用语音记录交易和查询余额";
 "automation_bank_title" = "银行通知";
 "automation_bank_subtitle" = "从银行通知创建草稿";

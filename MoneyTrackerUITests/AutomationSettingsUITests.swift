@@ -31,7 +31,7 @@ final class AutomationSettingsUITests: MoneyTrackerUITestCase {
         reveal(siri)
         attach("automations-\(language)")
         siri.tap()
-        let siriTitle = dark ? app.staticTexts["automationPageTitle"] : app.navigationBars["Siri"]
+        let siriTitle = dark ? app.staticTexts["automationPageTitle"] : app.navigationBars["Automazioni Siri"]
         XCTAssertTrue(siriTitle.waitForExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(app.scrollViews.firstMatch.staticTexts.count, 3)
         app.navigationBars.firstMatch.buttons.firstMatch.tap()

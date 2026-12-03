@@ -1185,6 +1185,7 @@
 
 /* Impostazioni Automazioni */
 "automation_title" = "Automatisations";
+"automation_siri_title" = "Automatisations Siri";
 "automation_siri_subtitle" = "Enregistrez des opérations et demandez le solde à la voix";
 "automation_bank_title" = "Notifications bancaires";
 "automation_bank_subtitle" = "Créez des brouillons à partir des notifications bancaires";

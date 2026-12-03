@@ -1183,6 +1183,7 @@
 
 /* Impostazioni Automazioni */
 "automation_title" = "Automationen";
+"automation_siri_title" = "Siri-Automationen";
 "automation_siri_subtitle" = "Buchungen und Kontostand per Sprachbefehl";
 "automation_bank_title" = "Bankmitteilungen";
 "automation_bank_subtitle" = "Entwürfe aus Bankmitteilungen erstellen";

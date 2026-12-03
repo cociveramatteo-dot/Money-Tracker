@@ -1183,6 +1183,7 @@
 
 /* Impostazioni Automazioni */
 "automation_title" = "Automatizaciones";
+"automation_siri_title" = "Automatizaciones de Siri";
 "automation_siri_subtitle" = "Registra movimientos y consulta el saldo por voz";
 "automation_bank_title" = "Notificaciones bancarias";
 "automation_bank_subtitle" = "Crea borradores a partir de avisos del banco";

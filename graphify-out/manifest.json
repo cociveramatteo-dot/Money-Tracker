@@ -525,8 +525,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796310270.9731612,
-    "ast_hash": "329b4581b88dd95b6d8866f79b26cce9",
+    "mtime": 1796315794.9620352,
+    "ast_hash": "91c80166b7fa935d912f7339b2fdd6e2",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796310270.9732068,
-    "ast_hash": "20574f3a95de02395b3750e930017f3f",
+    "mtime": 1796315794.9619634,
+    "ast_hash": "63b0c4a6da76db1a2d361019b50cd4c5",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -550,13 +550,13 @@
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796314618.7591693,
-    "ast_hash": "bfa3f1935dde349fcec39799ea933622",
+    "mtime": 1796315794.9634795,
+    "ast_hash": "40e3b36a2af69527e4dad5892d63ff45",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796315099.2484677,
-    "ast_hash": "5aa2d6ec4fafe1eb59bc7f1798a15685",
+    "mtime": 1796315794.9629638,
+    "ast_hash": "5b9cef6c2e63c32346b7db5e2adfaff5",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796310326.8245614,
-    "ast_hash": "7b37e9310aa26959bcf10ec2af97c07d",
+    "mtime": 1796317508.9342813,
+    "ast_hash": "aa20378857e3b71197f9d65cae7c030f",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -5450,58 +5450,58 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/automation-back-assign.imageset/Contents.json": {
-    "mtime": 1796314292.0003135,
+    "mtime": 1796315410.6696851,
     "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/automation-back-confirm.imageset/Contents.json": {
-    "mtime": 1796314292.0005,
+    "mtime": 1796315410.6698744,
     "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/automation-back-gesture.imageset/Contents.json": {
-    "mtime": 1796314292.0007808,
+    "mtime": 1796315410.670167,
     "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/automation-back-run.imageset/Contents.json": {
-    "mtime": 1796314292.0008483,
+    "mtime": 1796315410.6702375,
     "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/automation-back-search.imageset/Contents.json": {
-    "mtime": 1796314292.0009136,
+    "mtime": 1796315410.6703055,
     "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/automation-back-shortcuts.imageset/Contents.json": {
-    "mtime": 1796314292.0007143,
+    "mtime": 1796315410.6700978,
     "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/automation-bank-app.imageset/Contents.json": {
-    "mtime": 1796314292.0005717,
+    "mtime": 1796315410.6699483,
     "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/automation-bank-model.imageset/Contents.json": {
-    "mtime": 1796314292.0006404,
+    "mtime": 1796315410.6700227,
     "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
     "semantic_hash": ""
   },
   "MoneyTracker/Assets.xcassets/automation-movement.imageset/Contents.json": {
-    "mtime": 1796314292.0004196,
+    "mtime": 1796315410.6697917,
     "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AutomationSettingsSection.swift": {
-    "mtime": 1796315209.0119166,
-    "ast_hash": "2ea5df6963b6e509f91d2eecc0da0159",
+    "mtime": 1796317525.685416,
+    "ast_hash": "2ae5d5d23e6fe47ce3a5c2770f613e99",
     "semantic_hash": ""
   },
   "MoneyTrackerUITests/AutomationSettingsUITests.swift": {
-    "mtime": 1796314918.9942896,
-    "ast_hash": "92976f245f2f5175cae1d136b4fb9bad",
+    "mtime": 1796317525.690966,
+    "ast_hash": "2fa14199733d5c6db26e495f56e15d65",
     "semantic_hash": ""
   },
   ".cantiere/ARCHIVIO-PUBBLICAZIONE.md": {
