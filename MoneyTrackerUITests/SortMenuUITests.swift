@@ -6,7 +6,7 @@ final class SortMenuUITests: MoneyTrackerUITestCase {
         continueAfterFailure = false
     }
 
-    func testSortMenusAcrossHomeMovementsBudgetAndGoals() {
+    func testRecentHomeListAndSortMenusAcrossOtherTabs() {
         let prev = XCUIDevice.shared.appearance
         defer { XCUIDevice.shared.appearance = prev }
         XCUIDevice.shared.appearance = .light
@@ -15,17 +15,13 @@ final class SortMenuUITests: MoneyTrackerUITestCase {
         app.launchArguments = ["--uitesting"]
         app.launch()
 
-        // 1. Home → Ultimi movimenti sort menu
-        let homeSort = app.buttons["btn_homeRecentSort"]
-        for _ in 0..<8 where !homeSort.isHittable { app.swipeUp() }
-        XCTAssertTrue(homeSort.waitForExistence(timeout: 6), "Menu ordinamento Home non trovato")
-        homeSort.tap()
-        let importoOpt = app.buttons["Importo"]
-        XCTAssertTrue(importoOpt.waitForExistence(timeout: 4), "Opzione Importo non trovata nel menu")
-        importoOpt.tap()
+        let recent = app.staticTexts["Ultimi movimenti"]
+        for _ in 0..<8 where !recent.isHittable { app.swipeUp() }
+        XCTAssertTrue(recent.isHittable)
+        XCTAssertFalse(app.buttons["btn_homeRecentSort"].exists)
 
         let homeShot = XCTAttachment(screenshot: app.screenshot())
-        homeShot.name = "r08-home-sort-light"
+        homeShot.name = "r20-home-recent-light"
         homeShot.lifetime = .keepAlways
         add(homeShot)
 
