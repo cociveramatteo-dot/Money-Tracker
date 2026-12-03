@@ -7,7 +7,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
-2. 📍 iPhone, app Comandi → Automazione → «+». ▶️ «Quando ricevo una notifica» dalla tua banca → Esegui subito → azione di Bucktrail «Registra da notifica», con Testo = Notifica. Prima attiva la funzione in Bucktrail. ↩️ se la bozza compare, e se importo e nome sono giusti.
+2. 📍 iPhone, app Comandi → Automazione → «+». ▶️ «Quando ricevo una notifica» dalla tua banca → Esegui subito → azione di Bucktrail «Registra da notifica», con Testo = Notifica. Prima attiva la funzione in Bucktrail: scheda Conti, modifica il conto della banca, accendi l’interruttore delle notifiche e salva. ↩️ se la bozza compare, e se importo e nome sono giusti.
 3. 📍 In chat. ▶️ Mandami i testi veri delle notifiche delle tue banche (almeno un pagamento con carta e un prelievo), coprendo numeri di conto e dati personali. ↩️ testo o screenshot.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
