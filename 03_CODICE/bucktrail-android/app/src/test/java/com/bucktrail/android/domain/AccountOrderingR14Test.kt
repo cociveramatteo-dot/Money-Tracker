@@ -14,6 +14,16 @@ class AccountOrderingR14Test {
     )
 
     @Test
+    fun homeSortKeepsLegacyDirections() {
+        assertEquals(HomeAccountSortMode.CUSTOM, HomeAccountSortMode.fromRaw("custom"))
+        assertEquals(HomeAccountSortMode.BALANCE_DESC, HomeAccountSortMode.fromRaw("balance_desc"))
+        assertEquals(HomeAccountSortMode.BALANCE_ASC, HomeAccountSortMode.fromRaw("balance_asc"))
+        assertEquals(HomeAccountSortMode.NAME_ASC, HomeAccountSortMode.fromRaw("name_asc"))
+        assertEquals(HomeAccountSortMode.NAME_DESC, HomeAccountSortMode.fromRaw("name_desc"))
+        assertEquals(HomeAccountSortMode.CUSTOM, HomeAccountSortMode.fromRaw("unknown"))
+    }
+
+    @Test
     fun separatesSavingsAndInvestmentsOrdersCategoriesAndEnforcesCategoryContainment() {
         val a1 = MockAcc("1", "Conto B", AccountType.Checking, BigDecimal("500.00"), false)
         val a2 = MockAcc("2", "Carta A", AccountType.Card, BigDecimal("1200.00"), true)

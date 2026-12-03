@@ -79,6 +79,8 @@ fun RotatingAmountSortButton(
     isActive: Boolean,
     isAscending: Boolean,
     tag: String,
+    label: String = stringResource(R.string.importo),
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val c = Bt.colors
@@ -100,7 +102,7 @@ fun RotatingAmountSortButton(
     )
 
     Row(
-        Modifier
+        modifier
             .heightIn(min = 34.dp)
             .clip(CircleShape)
             .background(if (isActive) c.accent else c.fog)
@@ -114,7 +116,7 @@ fun RotatingAmountSortButton(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Text(
-            stringResource(R.string.importo),
+            label,
             style = Typo.caption.copy(fontWeight = FontWeight.SemiBold),
             color = if (isActive) c.onAccent else c.ink,
         )

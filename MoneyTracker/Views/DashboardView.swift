@@ -877,25 +877,32 @@ struct HomeAccountOrderSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // R-14: Modalità ordinamento Home (Personalizzato / Saldo ↓↑ / Nome A–Z / Z–A)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(HomeAccountSortMode.allCases) { mode in
-                            let active = selectedSort == mode
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.18)) {
-                                    selectedSort = mode
-                                }
-                            } label: {
-                                Text(mode.localizedTitle)
-                                    .font(DS.Typo.caption.weight(.semibold))
-                                    .foregroundStyle(active ? DS.onAccent : DS.ink)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(active ? DS.accent : DS.fog, in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("homeSort_\(mode.rawValue)")
+                    HStack(spacing: DS.Space.s) {
+                        sortPill(HomeAccountSortMode.custom.localizedTitle, id: "homeSort_custom", active: selectedSort == .custom) {
+                            selectedSort = .custom
+                        }
+
+                        let balanceActive = selectedSort == .balanceDesc || selectedSort == .balanceAsc
+                        RotatingAmountSortButton(
+                            isActive: balanceActive,
+                            isAscending: selectedSort == .balanceAsc,
+                            accessibilityId: "homeSort_balance",
+                            title: "Saldo"
+                        ) {
+                            selectedSort = selectedSort == .balanceDesc ? .balanceAsc : .balanceDesc
+                        }
+                        .accessibilityValue(balanceActive ? (selectedSort == .balanceAsc
+                            ? Text("Ordine crescente") : Text("Ordine decrescente")) : Text(""))
+                        .accessibilityAddTraits(balanceActive ? [.isSelected] : [])
+
+                        let nameActive = selectedSort == .nameAsc || selectedSort == .nameDesc
+                        sortPill(
+                            nameActive ? selectedSort.localizedTitle : String(localized: "Nome"),
+                            id: "homeSort_name",
+                            active: nameActive
+                        ) {
+                            selectedSort = selectedSort == .nameAsc ? .nameDesc : .nameAsc
                         }
                     }
                     .padding(.horizontal, DS.Layout.margin)
@@ -986,6 +993,22 @@ struct HomeAccountOrderSheet: View {
         .presentationBackground(DS.paper)
     }
 
+    private func sortPill(_ title: String, id: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.18), action)
+        } label: {
+            Text(title)
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(active ? DS.onAccent : DS.ink)
+                .padding(.horizontal, DS.Space.m)
+                .padding(.vertical, DS.Space.s)
+                .background(active ? DS.accent : DS.fog, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(active ? [.isSelected] : [])
+    }
+
     private func loadOrder() {
         selectedSort = HomeAccountSortMode.from(raw: sortModeRaw)
         let ids = orderedShown.split(separator: ",").map { String($0) }
@@ -1003,8 +1026,7 @@ struct HomeAccountOrderSheet: View {
 
     private func save() {
         sortModeRaw = selectedSort.rawValue
-        let source = selectedSort == .custom ? items : displayedItems
-        let visibleIds = source
+        let visibleIds = items
             .filter { shown.contains($0.id.uuidString) }
             .map { $0.id.uuidString }
         orderedShown = visibleIds.joined(separator: ",")

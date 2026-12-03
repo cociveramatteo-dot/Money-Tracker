@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -71,11 +73,13 @@ import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.domain.AccountType
 import com.bucktrail.android.domain.HomeAccountOrder
+import com.bucktrail.android.domain.HomeAccountSortMode
 import com.bucktrail.android.ui.AppData
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.accountTypeRes
 import com.bucktrail.android.ui.components.BarAction
 import com.bucktrail.android.ui.components.SectionLabel
+import com.bucktrail.android.ui.components.RotatingAmountSortButton
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.SheetPage
 import com.bucktrail.android.ui.components.ThinDivider
@@ -646,7 +650,7 @@ fun HomeAccountOrderSheet(
     val c = Bt.colors
     val ids = remember(accounts) { accounts.map { it.id } }
     var state by remember { mutableStateOf(HomeAccountOrder.load(saved, ids)) }
-    var sortMode by remember(initialSortMode) { mutableStateOf(com.bucktrail.android.domain.HomeAccountSortMode.fromRaw(initialSortMode)) }
+    var sortMode by remember(initialSortMode) { mutableStateOf(HomeAccountSortMode.fromRaw(initialSortMode)) }
     var dragId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val byId = remember(accounts) { accounts.associateBy { it.id } }
@@ -659,14 +663,14 @@ fun HomeAccountOrderSheet(
     val displayedIds = remember(state.items, sortMode, balances, byId) {
         val list = state.items.mapNotNull { byId[it] }
         when (sortMode) {
-            com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM -> state.items
-            com.bucktrail.android.domain.HomeAccountSortMode.BALANCE_DESC ->
+            HomeAccountSortMode.CUSTOM -> state.items
+            HomeAccountSortMode.BALANCE_DESC ->
                 list.sortedWith(compareByDescending<AccountEntity> { balances[it.id] ?: java.math.BigDecimal.ZERO }.thenBy { it.name.lowercase() }).map { it.id }
-            com.bucktrail.android.domain.HomeAccountSortMode.BALANCE_ASC ->
+            HomeAccountSortMode.BALANCE_ASC ->
                 list.sortedWith(compareBy<AccountEntity> { balances[it.id] ?: java.math.BigDecimal.ZERO }.thenBy { it.name.lowercase() }).map { it.id }
-            com.bucktrail.android.domain.HomeAccountSortMode.NAME_ASC ->
+            HomeAccountSortMode.NAME_ASC ->
                 list.sortedBy { it.name.lowercase() }.map { it.id }
-            com.bucktrail.android.domain.HomeAccountSortMode.NAME_DESC ->
+            HomeAccountSortMode.NAME_DESC ->
                 list.sortedByDescending { it.name.lowercase() }.map { it.id }
         }
     }
@@ -679,12 +683,7 @@ fun HomeAccountOrderSheet(
                 stringResource(R.string.fine),
                 {
                     onSaveSortMode(sortMode.raw)
-                    val finalOrder = if (sortMode == com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM) {
-                        HomeAccountOrder.save(state)
-                    } else {
-                        displayedIds.filter { it in state.shown }
-                    }
-                    onSave(finalOrder)
+                    onSave(HomeAccountOrder.save(state))
                     onClose()
                 },
                 Modifier.testTag("btn_doneHomeAccounts"),
@@ -700,30 +699,31 @@ fun HomeAccountOrderSheet(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            com.bucktrail.android.domain.HomeAccountSortMode.entries.forEach { mode ->
-                val active = sortMode == mode
-                val labelRes = when (mode) {
-                    com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM -> R.string.account_sort_custom
-                    com.bucktrail.android.domain.HomeAccountSortMode.BALANCE_DESC -> R.string.account_sort_balance_desc
-                    com.bucktrail.android.domain.HomeAccountSortMode.BALANCE_ASC -> R.string.account_sort_balance_asc
-                    com.bucktrail.android.domain.HomeAccountSortMode.NAME_ASC -> R.string.account_sort_name_asc
-                    com.bucktrail.android.domain.HomeAccountSortMode.NAME_DESC -> R.string.account_sort_name_desc
-                }
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(if (active) c.accent else c.fog)
-                        .clickable(role = Role.Button) { sortMode = mode }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .testTag("homeSort_${mode.raw}"),
-                ) {
-                    Text(
-                        stringResource(labelRes),
-                        style = Typo.caption.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (active) c.onAccent else c.ink,
-                        maxLines = 1,
-                    )
-                }
+            HomeSortPill(stringResource(R.string.account_sort_custom), "homeSort_custom", sortMode == HomeAccountSortMode.CUSTOM) {
+                sortMode = HomeAccountSortMode.CUSTOM
+            }
+            val balanceActive = sortMode == HomeAccountSortMode.BALANCE_ASC || sortMode == HomeAccountSortMode.BALANCE_DESC
+            val balanceAscending = sortMode == HomeAccountSortMode.BALANCE_ASC
+            val direction = stringResource(if (balanceAscending) R.string.ordine_crescente else R.string.ordine_decrescente)
+            RotatingAmountSortButton(
+                isActive = balanceActive,
+                isAscending = balanceAscending,
+                tag = "homeSort_balance",
+                label = stringResource(R.string.saldo),
+                modifier = Modifier.semantics {
+                    selected = balanceActive
+                    if (balanceActive) stateDescription = direction
+                },
+            ) {
+                sortMode = if (sortMode == HomeAccountSortMode.BALANCE_DESC) HomeAccountSortMode.BALANCE_ASC else HomeAccountSortMode.BALANCE_DESC
+            }
+            val nameLabel = stringResource(when (sortMode) {
+                HomeAccountSortMode.NAME_ASC -> R.string.account_sort_name_asc
+                HomeAccountSortMode.NAME_DESC -> R.string.account_sort_name_desc
+                else -> R.string.nome
+            })
+            HomeSortPill(nameLabel, "homeSort_name", sortMode == HomeAccountSortMode.NAME_ASC || sortMode == HomeAccountSortMode.NAME_DESC) {
+                sortMode = if (sortMode == HomeAccountSortMode.NAME_ASC) HomeAccountSortMode.NAME_DESC else HomeAccountSortMode.NAME_ASC
             }
         }
         ThinDivider(color = c.fog)
@@ -742,11 +742,11 @@ fun HomeAccountOrderSheet(
                             .semantics {
                                 customActions = listOf(
                                     CustomAccessibilityAction(upLabel) {
-                                        sortMode = com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM
+                                        sortMode = HomeAccountSortMode.CUSTOM
                                         state = state.copy(items = HomeAccountOrder.move(displayedIds, index, index - 1)); true
                                     },
                                     CustomAccessibilityAction(downLabel) {
-                                        sortMode = com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM
+                                        sortMode = HomeAccountSortMode.CUSTOM
                                         state = state.copy(items = HomeAccountOrder.move(displayedIds, index, index + 1)); true
                                     },
                                 )
@@ -768,7 +768,7 @@ fun HomeAccountOrderSheet(
                         balances[acc.id]?.let { bal ->
                             Text(Fmt.currency(bal, currency), style = Typo.secondary.copy(fontFeatureSettings = "tnum"), color = c.smoke)
                         }
-                        if (sortMode == com.bucktrail.android.domain.HomeAccountSortMode.CUSTOM) {
+                        if (sortMode == HomeAccountSortMode.CUSTOM) {
                             Box(
                                 Modifier.size(44.dp).pointerInput(id) {
                                     detectDragGestures(
@@ -797,5 +797,21 @@ fun HomeAccountOrderSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HomeSortPill(label: String, tag: String, active: Boolean, onClick: () -> Unit) {
+    val c = Bt.colors
+    Box(
+        Modifier
+            .clip(CircleShape)
+            .background(if (active) c.accent else c.fog)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { selected = active }
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .testTag(tag),
+    ) {
+        Text(label, style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = if (active) c.onAccent else c.ink)
     }
 }

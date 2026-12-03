@@ -6,6 +6,7 @@ struct RotatingAmountSortButton: View {
     let isActive: Bool
     let isAscending: Bool
     let accessibilityId: String
+    var title: LocalizedStringKey = "Importo"
     let onTap: () -> Void
 
     @State private var spinDegrees: Double = 0
@@ -21,7 +22,7 @@ struct RotatingAmountSortButton: View {
             onTap()
         } label: {
             HStack(spacing: 5) {
-                Text(NSLocalizedString("Importo", comment: "Amount sort label"))
+                Text(title)
                     .font(DS.Typo.caption.weight(.semibold))
                 Image(systemName: isAscending ? "arrow.up" : "arrow.down")
                     .scaledFont(size: 11, weight: .bold)

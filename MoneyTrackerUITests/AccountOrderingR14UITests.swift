@@ -33,14 +33,30 @@ final class AccountOrderingR14UITests: MoneyTrackerUITestCase {
 
         // 1) Home -> Gestisci / Ordina conti in Home con modalità di ordinamento + pallini colorati
         let homeOrderBtn = app.buttons["btn_homeAccountOrder"].firstMatch
-        if homeOrderBtn.waitForExistence(timeout: 5) {
-            homeOrderBtn.tap()
-            let balDesc = app.buttons["homeSort_balance_desc"].firstMatch
-            XCTAssertTrue(balDesc.waitForExistence(timeout: 5), "Pillola Saldo ↓ non trovata in Conti in home")
-            balDesc.tap()
-            saveShot("r14-home-order-it-light")
-            app.buttons["btn_doneHomeAccounts"].firstMatch.tap()
-        }
+        XCTAssertTrue(homeOrderBtn.waitForExistence(timeout: 5))
+        homeOrderBtn.tap()
+        let balance = app.buttons["homeSort_balance"].firstMatch
+        let name = app.buttons["homeSort_name"].firstMatch
+        XCTAssertTrue(balance.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["homeSort_custom"].exists)
+        XCTAssertFalse(app.buttons["homeSort_balance_asc"].exists)
+        XCTAssertFalse(app.buttons["homeSort_name_desc"].exists)
+        balance.tap()
+        XCTAssertEqual(balance.value as? String, "Ordine decrescente")
+        balance.tap()
+        XCTAssertEqual(balance.value as? String, "Ordine crescente")
+        saveShot("r26-home-balance-it-light")
+        name.tap()
+        XCTAssertEqual(name.label, "Nome A–Z")
+        name.tap()
+        XCTAssertEqual(name.label, "Nome Z–A")
+        saveShot("r26-home-name-it-light")
+        app.buttons["btn_doneHomeAccounts"].firstMatch.tap()
+
+        homeOrderBtn.tap()
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertEqual(name.label, "Nome Z–A")
+        app.buttons["btn_doneHomeAccounts"].firstMatch.tap()
 
         // 2) Tab Conti -> verifica separazione Liquidità / Risparmi (nessun "Risparmio e investimenti")
         goToTab("Conti")
@@ -81,6 +97,14 @@ final class AccountOrderingR14UITests: MoneyTrackerUITestCase {
         let prev = XCUIDevice.shared.appearance
         defer { XCUIDevice.shared.appearance = prev }
         launch(language: "de", locale: "de_DE", size: "UICTContentSizeCategoryAccessibilityLarge", dark: true)
+
+        let order = app.buttons["btn_homeAccountOrder"].firstMatch
+        XCTAssertTrue(order.waitForExistence(timeout: 8))
+        for _ in 0..<4 where !order.isHittable { app.swipeUp() }
+        order.tap()
+        XCTAssertTrue(app.buttons["homeSort_custom"].firstMatch.waitForExistence(timeout: 5))
+        saveShot("r26-home-de-dark-xl")
+        app.buttons["btn_doneHomeAccounts"].firstMatch.tap()
 
         goToTab("Conti")
         XCTAssertTrue(app.descendants(matching: .any)["accountGroupHeader_liquidity"].waitForExistence(timeout: 5))

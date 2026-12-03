@@ -98,6 +98,16 @@ struct AccountOrderingR14Tests {
         }
     }
 
+    @Test("Le preferenze precedenti conservano la direzione dell’ordinamento in Home")
+    func homeSortKeepsLegacyDirections() {
+        #expect(HomeAccountSortMode.from(raw: "custom") == .custom)
+        #expect(HomeAccountSortMode.from(raw: "balance_desc") == .balanceDesc)
+        #expect(HomeAccountSortMode.from(raw: "balance_asc") == .balanceAsc)
+        #expect(HomeAccountSortMode.from(raw: "name_asc") == .nameAsc)
+        #expect(HomeAccountSortMode.from(raw: "name_desc") == .nameDesc)
+        #expect(HomeAccountSortMode.from(raw: "unknown") == .custom)
+    }
+
     @Test("Separazione Risparmi/Investimenti, ordine categorie, vincolo dentro categoria, flat e Home")
     func orderingRulesAndCategoryContainment() {
         struct MockAcc {
