@@ -709,7 +709,7 @@ fun HomeAccountOrderSheet(
                 isActive = balanceActive,
                 isAscending = balanceAscending,
                 tag = "homeSort_balance",
-                label = stringResource(R.string.saldo),
+                label = stringResource(R.string.saldo).replaceFirstChar { it.titlecase() },
                 modifier = Modifier.semantics {
                     selected = balanceActive
                     if (balanceActive) stateDescription = direction
