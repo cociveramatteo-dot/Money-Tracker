@@ -251,7 +251,7 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
 
     private func checkDeletionAlert(name: String, detail: String, screenshot: String) -> XCUIElement {
         let alert = app.alerts.firstMatch
-        let confirm = alert.buttons["btn_confirmDeleteRecurrence"]
+        let confirm = alert.buttons["btn_confirmDeleteRecurrence"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         XCTAssertTrue(alert.staticTexts["Elimina"].exists)
         XCTAssertTrue(alert.buttons["Annulla"].exists)
@@ -268,7 +268,7 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
     }
 
     private func cancelDeletionAlert(_ confirm: XCUIElement) {
-        app.alerts.buttons["Annulla"].tap()
+        app.alerts.buttons["Annulla"].firstMatch.tap()
         XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"), object: confirm)], timeout: 5) == .completed)
         XCTAssertTrue(app.navigationBars["Ricorrenza"].waitForExistence(timeout: 5), "Dopo Annulla l’editor deve restare aperto")
