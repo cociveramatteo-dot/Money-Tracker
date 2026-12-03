@@ -128,7 +128,7 @@ struct SplitCreditsFilterView: View {
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
-                                    .tint(DS.danger)
+                                    .tint(.red)
                                     .accessibilityIdentifier("btn_splitFilterDelete")
                                 }
                                 if !expense.isFixed, let onEdit {
