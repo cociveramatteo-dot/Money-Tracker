@@ -202,18 +202,21 @@ struct PianificaView: View {
         )
         .padding(.horizontal, 16).padding(.top, 4)
 
-        // Lista budget
-        if currentBudgets.isEmpty {
+        let visibleBudgets = currentBudgets.filter {
+            BudgetHeroSummary.isAccountBudget(category: $0.category) == showAccountBudgetsHero
+        }
+        if visibleBudgets.isEmpty {
             EmptyStateView(
                 icon: "chart.bar",
-                title: "Nessun budget",
+                title: showAccountBudgetsHero ? "budget_hero_no_account_budgets" : "budget_hero_no_category_budgets",
                 subtitle: "Imposta un limite mensile per categoria o conto.",
                 cta: "Aggiungi budget",
                 ctaAction: { FullAccessGate.run { showAddBudget = true } }
             )
             .padding(.top, DS.Space.xl)
+            .accessibilityIdentifier("budget_list_empty")
         } else {
-            let sortedBudgets = ListSorting.sortBudgets(currentBudgets, spentMap: map, by: budgetSortSpec)
+            let sortedBudgets = ListSorting.sortBudgets(visibleBudgets, spentMap: map, by: budgetSortSpec)
             VStack(spacing: 8) {
                 ForEach(Array(sortedBudgets.enumerated()), id: \.element.id) { _, budget in
                     PlanningBudgetCard(budget: budget, spentAmount: map[budget.id] ?? 0)

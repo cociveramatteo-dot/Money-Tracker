@@ -37,6 +37,8 @@ final class BudgetHeroFlipR11UITests: MoneyTrackerUITestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5), "Titolo hero budget non trovato")
         XCTAssertEqual(title.label, "Budget categorie")
         let sideAAmount = app.staticTexts["budget_heroAmount"].firstMatch.label
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'budgetRow_'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         saveShot("r11-side-a-it-light")
 
         // Flip 180° su asse orizzontale verso Budget conti
@@ -50,6 +52,8 @@ final class BudgetHeroFlipR11UITests: MoneyTrackerUITestCase {
         )
         let sideBAmount = app.staticTexts["budget_heroAmount"].firstMatch.label
         XCTAssertNotEqual(sideAAmount, sideBAmount, "Budget conti e Budget categorie devono essere separati")
+        XCTAssertFalse(rows.firstMatch.exists, "Il lato conti non deve mostrare i budget per categoria")
+        XCTAssertTrue(app.descendants(matching: .any)["budget_list_empty"].exists)
         saveShot("r11-side-b-it-light")
 
         // Flip ritorno a Budget categorie
@@ -57,6 +61,7 @@ final class BudgetHeroFlipR11UITests: MoneyTrackerUITestCase {
         XCTAssertTrue(
             XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Budget categorie"), object: title)], timeout: 5) == .completed
         )
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor

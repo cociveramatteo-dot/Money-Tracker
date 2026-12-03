@@ -198,13 +198,19 @@ private fun BudgetContent(
         onToggle = { showAccountSide = !showAccountSide },
         modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp),
     )
-    if (budgets.isEmpty()) EmptyState(
-        SfIcons.forName("chart.bar"), stringResource(R.string.nessun_budget), stringResource(R.string.imposta_un_limite_mensile_per_categoria),
-        stringResource(R.string.aggiungi_budget_c8fecf), actions.onAddBudget, Modifier.padding(top = 24.dp),
+    val visibleBudgets = remember(budgets, showAccountSide) {
+        budgets.filter { Budgeting.isAccountBudget(it.category) == showAccountSide }
+    }
+    if (visibleBudgets.isEmpty()) EmptyState(
+        SfIcons.forName("chart.bar"),
+        stringResource(if (showAccountSide) R.string.budget_hero_no_account_budgets else R.string.budget_hero_no_category_budgets),
+        stringResource(R.string.imposta_un_limite_mensile_per_categoria),
+        stringResource(R.string.aggiungi_budget_c8fecf), actions.onAddBudget,
+        Modifier.padding(top = 24.dp).testTag("budget_list_empty"),
     ) else {
         val res = LocalContext.current.resources
-        val sortedBudgets = remember(budgets, spentMap, ledger.accounts, budgetSort) {
-            ListSorting.sortBudgets(budgets, spentMap, ledger.accounts, budgetSort) { categoryLabel(it, res) }
+        val sortedBudgets = remember(visibleBudgets, spentMap, ledger.accounts, budgetSort, res) {
+            ListSorting.sortBudgets(visibleBudgets, spentMap, ledger.accounts, budgetSort) { categoryLabel(it, res) }
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             sortedBudgets.forEach { b -> androidx.compose.runtime.key(b.id) { BudgetCard(b, spentMap[b.id] ?: BigDecimal.ZERO, ledger.accounts, currency, actions.onDeleteBudget) } }
