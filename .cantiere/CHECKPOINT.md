@@ -8,9 +8,9 @@
 - Oggi 14:15 meet Startup Geeks. Il ramo `demo-presentazione` resta in git finché serve.
 
 ## Domani si riparte così
-1. Chiedere a Matteo se «2.0 COCI» va (riga Versione e funzioni).
-2. S-98 → Codex solo se Matteo decide i crediti. Entro il 9/12: «reinstalla COCI».
-3. Lancio rimandato a data indefinita (vedi `ARCHIVIO-PUBBLICAZIONE.md`).
+1. Chiedere a Matteo se «2.0 COCI» va. Entro il 9/12: «reinstalla COCI».
+2. Notifiche banca (S-83): prova sul suo iPhone e testi veri.
+3. Lancio, social e landing fermi: non riproporli.
 
 ## Fatto dall'ultimo checkpoint (07:40)
 | Quando | Chi | Cosa |
@@ -32,7 +32,7 @@
 - Aperti: test UI instabili (S-97). Il crash dello swipe a destra visto da Matteo su Android non è stato riprodotto sulla build attuale: se ricapita, servono i passi esatti.
 
 ## Prossimi task (PIANO)
-1. S-98 stress test iOS + resto Android (ramo `stress-1-wip`) → Codex, quando Matteo decide i crediti. 2. S-99. 3. S-97.
+1. S-83 notifiche banca: prova reale di Matteo, poi correzioni sui testi veri.
 
 ## Cose che deve fare Matteo
-Vedi `PER-MATTEO.md` § BUCKTRAIL PERSONALE. Lancio rimandato (2026-12-03): le voci di pubblicazione sono in `ARCHIVIO-PUBBLICAZIONE.md`, non riproporle.
+Vedi `PER-MATTEO.md` § BUCKTRAIL PERSONALE.

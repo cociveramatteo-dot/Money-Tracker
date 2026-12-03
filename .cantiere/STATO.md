@@ -63,3 +63,4 @@ Mappa reparti 2026-12-03 01:20: ../MoneyTracker-rifiniture · rifiniture-1 · R-
 Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in main (1efba0d) e pushato; worktree rifiniture e demo rimossi. Rami tenuti: demo-presentazione (build del meet 3/12), stress-1-wip (lavoro non finito di Codex), feature-import.
 
 2026-12-03 15:59: lancio rimandato a data indefinita; voci di pubblicazione in `.cantiere/ARCHIVIO-PUBBLICAZIONE.md` (non riproporle).
+2026-12-03 16:02: social e landing in pausa; notifiche banca (S-83) da fare; stress test totale solo quando lo dice Matteo.

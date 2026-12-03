@@ -12,13 +12,13 @@
 - Google Cloud per il login Google (S-89q).
 - Supabase: login Apple/Google, tabella degli acquisti, funzioni server (S-89s, S-92q4).
 - App Store Connect e Play Console: prodotti «prova 7 giorni» (solo Apple) e «Bucktrail completo» 4,99 € (S-92q1, S-92q2).
-- Colori e grafica di login, pagamento e bozze bancarie (S-89c, S-92c, S-83c).
+- Colori e grafica di login e pagamento (S-89c, S-92c).
 - Testi per gli store.
 - Termini d'uso: parte `[DA COMPLETARE]` da far vedere a un professionista, poi ripubblicare il sito.
 - Tour nuovo della demo (S-91).
 - Firma Android di pubblicazione.
 - Pagine degli store: schermate, descrizioni, moduli privacy, note per i revisori.
-- Login, acquisti, rimborso e notifiche banca su telefoni veri con account di prova (S-89t, S-92t, S-83t).
+- Login, acquisti e rimborso su telefoni veri con account di prova (S-89t, S-92t).
 - TestFlight, test chiuso Google, accensione dei due interruttori (`SocialAuthConfig`, `StoreConfig`) e invio in revisione.
 
 ## Aggiunte dal capocantiere (servono solo per vendere; Matteo può rimetterle fra i lavori)
