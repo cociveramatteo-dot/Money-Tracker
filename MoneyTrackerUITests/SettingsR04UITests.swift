@@ -32,10 +32,10 @@ final class SettingsR04UITests: MoneyTrackerUITestCase {
         let version = app.staticTexts["settings_appVersion"]
         for _ in 0..<12 where !version.isHittable { scroll.swipeUp() }
         XCTAssertTrue(version.waitForExistence(timeout: 5), "Versione app non trovata in Impostazioni")
-        XCTAssertEqual(version.label, "1.1.0 (2)")
+        XCTAssertEqual(version.label, "2.0 (3)")
 
         let versionShot = XCTAttachment(screenshot: app.screenshot())
-        versionShot.name = "r05-settings-version-it-light"
+        versionShot.name = "r25-settings-version-it-light"
         versionShot.lifetime = .keepAlways
         add(versionShot)
     }

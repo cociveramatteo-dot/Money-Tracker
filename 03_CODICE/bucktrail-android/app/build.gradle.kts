@@ -22,8 +22,8 @@ android {
         applicationId = "com.bucktrail.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "2.0"
         // `-PsupabaseUrl=http://10.0.2.2:PORT -PsupabaseKey=...` (debug) punta a un server finto locale (prove sull'emulatore, mai il cloud reale)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Il debug NON punta mai al cloud reale: URL finto (non risolvibile) salvo -PsupabaseUrl/-PsupabaseKey espliciti.
