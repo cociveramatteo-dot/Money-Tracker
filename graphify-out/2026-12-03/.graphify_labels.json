@@ -811,6 +811,5 @@
   "809": "SplitCreditsActionsR12Test",
   "810": ".observeTransactionUpdates",
   "811": ".testLiveSync",
-  "812": "sortedForDisplay",
-  "813": "SocialAuthStringsTest"
+  "812": "sortedForDisplay"
 }

@@ -235,8 +235,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/SettingsView.swift": {
-    "mtime": 1796279567.054857,
-    "ast_hash": "5c1eddaad11bce5ec37393919f1e8aca",
+    "mtime": 1796282987.909562,
+    "ast_hash": "e8aec78ac6add521ca120f276c9cf571",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/StatisticsView.swift": {
@@ -525,8 +525,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796280053.309051,
-    "ast_hash": "2ab2bb2fbb6f3cbd54e1f51ff9ae01c0",
+    "mtime": 1796282898.6952207,
+    "ast_hash": "02587eefbaf482c18de8459d4260e779",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796280037.4491885,
-    "ast_hash": "143178b1da8399d71ccc85221261b3a2",
+    "mtime": 1796282898.6948726,
+    "ast_hash": "53b7cf19d03698d46ede338464194b67",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -550,8 +550,8 @@
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796280037.4482353,
-    "ast_hash": "02f7ddf9261a5f180c080defdd23052f",
+    "mtime": 1796282898.6943913,
+    "ast_hash": "053a26d2139800d3e5d78183021680c8",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
@@ -5442,6 +5442,11 @@
   "SOCIAL/caroselli/v2/err.txt": {
     "mtime": 1795435346.0931957,
     "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  ".cantiere/strumenti/installa-coci.sh": {
+    "mtime": 1796282987.9097319,
+    "ast_hash": "c457a99d6d42a8f611aa027dee4a182c",
     "semantic_hash": ""
   }
 }
