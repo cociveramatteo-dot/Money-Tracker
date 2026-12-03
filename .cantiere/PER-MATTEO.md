@@ -6,7 +6,6 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 ## Da fare
 
 ### BUCKTRAIL PERSONALE (2026-12-03)
-- **Automazioni pronta sul Mac.** 📍 Collega l’iPhone al Mac. ▶️ Scrivi in chat «installala sul mio telefono». Codex userà lo script COCI sopra l’app esistente. ↩️ Dopo l’installazione, conferma che in Bucktrail → Impostazioni vedi «2.0 COCI» e la sezione Automazioni.
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
 2. 📍 iPhone con iOS 27, Bucktrail → Impostazioni → Automazioni → Notifiche banca. ▶️ Attiva «Ricevi bozze dalle notifiche bancarie», poi apri «Configura con Comandi» → «Aggiungi in Comandi». Aggiungi il modello, seleziona l’app della banca nel riquadro «Quando ricevo una notifica» e sostituisci `BANK_NAME` con il nome della banca in «Registra da notifica». Salva e consenti l’esecuzione automatica se richiesta. Alla prossima notifica di spesa, apri la cassetta dalla Home o dalle Impostazioni. ↩️ Dimmi se appare la bozza e se importo ed esercente sono corretti. Puoi lasciarla in cassetta durante la prova.
 3. 📍 In chat. ▶️ Mandami i testi veri delle notifiche delle tue banche (almeno un pagamento con carta e un prelievo), coprendo numeri di conto e dati personali. ↩️ testo o screenshot.
@@ -19,6 +18,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 
 ## Fatte
+- 2026-12-03 17:36 · S-83: aggiornata «2.0 COCI» con Automazioni sopra Bucktrail sull’iPhone con `installa-coci.sh`.
 - 2026-12-01 17:10 · Decisioni della notte (S-89, S-92, S-83, S-91) approvate in chat: vedi `.cantiere/da-approvare-2026-12-01.md`.
 
 - 2026-11-29 16:50 · S-80d2: SQL spese divise eseguito da Matteo su Supabase, controllo 19 righe ok.
