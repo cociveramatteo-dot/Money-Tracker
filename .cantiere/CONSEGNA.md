@@ -1,13 +1,17 @@
 # CONSEGNA — MoneyTracker
 
-- **Ultimo turno:** capocantiere (Claude Code · Sonnet) + architetto (Opus) · 2026-12-01 17:10 → 17:20 · ramo `main`
-- **Task:** approvazione decisioni della notte (S-89z, S-92z, S-83z, S-91z), S-89p, nuovi S-83n e S-93, checkpoint veloce
+- **Ultimo turno:** capocantiere (Claude Code · Opus) · 2026-12-02 18:40 → 2026-12-03 01:22 · ramo `main` (codice solo su `rifiniture-1`)
+- **Task:** collaudo e chiusura rifiniture (R-00a…R-19), build di prova sul telefono, correzioni R-20…R-28 a Codex, checkpoint completo
 
-## Fatto (nessun codice toccato)
-1. Matteo ha approvato le decisioni (`.cantiere/da-approvare-2026-12-01.md`, DECISIONI 2026-12-01).
-2. S-89p (architetto, `6d9d9e2`): progetto login aggiornato, nuovo id `com.bucktrail.app`, sotto-task S-89i e S-89i2.
-3. Ok di Matteo a cambiare la riga `appGroupId` in `Persistence/SharedStore.swift` (solo per S-89i).
-4. Nuovi task S-83n e S-93 in PIANO.
+## Fatto
+1. Rifiniture-2 (Codex, R-17…R-19) chiuse dal capocantiere: unit iOS 560, UI 46/47, Android 616; `RecurrenceFlowUITests` aggiornato agli alert di R-09 (`310346b`); CARTELLINO in `../MoneyTracker-rifiniture/.cantiere/tmp/rifiniture-2/`.
+2. Build di prova 1.1.0 (`com.bucktrail.app`, senza Sign in with Apple) su «iPhone di matthew»: Matteo ha provato tutto e chiesto R-20…R-28.
+3. Codex lanciato su R-20…R-28 (`loop-codex-3.sh`), prompt in `.cantiere/tmp/rifiniture/prompt-rifiniture-3-codex.md`.
+
+## Aperto
+- `SplitFlowUITests` instabile (già prima delle rifiniture): task da creare.
+- Push e merge `rifiniture-1` → `main`: aspettano l'ok di Matteo.
+- File non in git modificati da altri: nessuno.
 
 ## Prossimo
-S-89i → Copilot e S-93 → Antigravity, in cartelle clonate separate (prompt da preparare dal capocantiere).
+Collaudo del CARTELLINO di Codex (`rifiniture-3`), reinstallazione 2.0 sul telefono di Matteo, poi riunione su `main` con il suo ok.

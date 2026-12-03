@@ -5,6 +5,13 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### LANCIO · prima di tutto (2026-12-03)
+1. 📍 Sul telefono, dopo il meet. ▶️ Prova la Bucktrail **2.0** (quando il capocantiere la installa) con l'elenco R-20…R-28. ↩️ «rifiniture approvate: merge in main» oppure cosa non va.
+2. 📍 In chat. ▶️ Dai l'ok al push su GitHub (56+ commit della notte-lancio + rifiniture). ↩️ «ok push».
+3. 📍 play.google.com/console. ▶️ Apri l'account sviluppatore Google (25 $ una tantum): con account personale servono 12 tester per 14 giorni prima di pubblicare, quindi prima si apre meglio è. ↩️ «Play Console aperto» (le istruzioni passo passo le prepara il capocantiere).
+4. 📍 developer.apple.com, dal 6/12. ▶️ Iscrizione Apple Developer (99 €/anno). Prima chiedi al capocantiere Individual o Organization (app finanziarie: linea guida 5.1.1(ix)). ↩️ tipo di account scelto.
+5. 📍 Commercialista. ▶️ Chiedi se puoi vendere l'app (4,99 €) da privato o serve la P.IVA. ↩️ la risposta in 2 righe.
+
 ### BANCA · modello economico — cosa resta a te (tutto spiegato in `.cantiere/banca-modello-economico.md`, copia su Drive `02_RISORSE/lavorate/banca-modello-economico-2026-11-25.md`)
 1. ✅ Fatto 2026-11-25: nessun account Apple Developer ancora (si sceglie «Individual» all'iscrizione, dopo il gate del 6/12; la banca resta in coda e si chiede ad Apple prima di costruirla). Dettagli nel §10 del documento.
 2. 📍 La tua casella email. ▶️ Invia a info@enablebanking.com la mail del §9 del documento (oggetto e corpo già pronti; cambia la stima del volume se vuoi). ↩️ Incollami la risposta: con costo per conto e fattura minima rifaccio le tabelle e fissiamo i prezzi.
