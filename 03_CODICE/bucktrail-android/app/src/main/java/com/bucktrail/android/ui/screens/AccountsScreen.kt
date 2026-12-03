@@ -80,6 +80,7 @@ class AccountActions(
     val onArchive: (AccountEntity, Boolean) -> Unit, val onExclude: (AccountEntity, Boolean) -> Unit,
     val onSettings: () -> Unit,
     val onSaveOrderJson: (String) -> Unit = {},
+    val allowDelete: () -> Boolean = { true },
 )
 
 /** Conti (§4.7): hero «Patrimonio totale / A conti fatti», gruppi Liquidità e Risparmio e investimenti, archiviati. */
@@ -127,7 +128,9 @@ fun AccountsScreen(
     val orderState = remember(data.prefs.accountsTabOrderJson) {
         com.bucktrail.android.domain.AccountsTabOrderState.decode(data.prefs.accountsTabOrderJson)
     }
-    val ctx = AccountRowContext(calc.current, calc.futureBy, currency, hidden, data.prefs.balanceThresholds, data.prefs.accountBankNotifIds, actions) { toDelete = it }
+    val ctx = AccountRowContext(calc.current, calc.futureBy, currency, hidden, data.prefs.balanceThresholds, data.prefs.accountBankNotifIds, actions) {
+        if (actions.allowDelete()) toDelete = it
+    }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.conti)) {
