@@ -51,28 +51,7 @@ struct RecurrenceEditorView: View {
     @State private var category = "Altro"
     @State private var accountID: UUID?
     @State private var fixed = false
-    @State private var confirmDelete = false
-    @State private var pendingAction: PendingAction?
-
-    /// Azioni che cambiano la serie senza passare da «Salva»: chiedono conferma.
-    private enum PendingAction: Identifiable {
-        case skip, terminateHere, terminateAfter
-        var id: Self { self }
-        var title: LocalizedStringKey {
-            switch self {
-            case .skip: "Salta mese"
-            case .terminateHere: "Termina da qui"
-            case .terminateAfter: "Termina dopo questa"
-            }
-        }
-        var action: RecurringSeriesEditor.Action {
-            switch self {
-            case .skip: .skipMonth
-            case .terminateHere: .terminate(afterThis: false)
-            case .terminateAfter: .terminate(afterThis: true)
-            }
-        }
-    }
+    @State private var pendingDelete: DeleteConfirmationItem?
 
     private var editorScope: RecurringSeriesEditor.Scope { scope == 0 ? .onlyThis : scope == 1 ? .following : .all }
     var body: some View {
@@ -121,10 +100,14 @@ struct RecurrenceEditorView: View {
                     }
                 }
                 Section {
-                    Button("Salta mese") { pendingAction = .skip }
-                    Button("Termina da qui", role: .destructive) { pendingAction = .terminateHere }
-                    Button("Termina dopo questa", role: .destructive) { pendingAction = .terminateAfter }
-                    Button("Elimina", role: .destructive) { confirmDelete = true }
+                    Button("Salta mese") { requestDeletion(.skipMonth) }
+                        .accessibilityIdentifier("btn_skipMonth")
+                    Button("Termina da qui", role: .destructive) { requestDeletion(.terminate(afterThis: false)) }
+                        .accessibilityIdentifier("btn_terminateFrom")
+                    Button("Termina dopo questa", role: .destructive) { requestDeletion(.terminate(afterThis: true)) }
+                        .accessibilityIdentifier("btn_terminateAfter")
+                    Button("Elimina", role: .destructive) { requestDeletion(.delete(editorScope)) }
+                        .accessibilityIdentifier("btn_deleteRecurrence")
                 }
             }
             .scrollContentBackground(.hidden)
@@ -138,33 +121,7 @@ struct RecurrenceEditorView: View {
                         .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (Decimal.parseAmount(amount) ?? 0) <= 0 || (Decimal.parseAmount(amount) ?? 0) > 1_000_000_000)
                 }
             }
-            .alert(NSLocalizedString("Elimina", comment: "Delete alert title"), isPresented: $confirmDelete) {
-                Button("Elimina", role: .destructive) { apply(.delete(editorScope)) }
-                    .accessibilityIdentifier("btn_confirmDeleteRecurrence")
-                Button("Annulla", role: .cancel) { }
-            } message: {
-                let scopeLabel: String = {
-                    switch scope {
-                    case 0: return NSLocalizedString("Solo questa", comment: "")
-                    case 1: return NSLocalizedString("Questa e le successive", comment: "")
-                    default: return NSLocalizedString("Tutte", comment: "")
-                    }
-                }()
-                Text(String(
-                    format: NSLocalizedString("delete_confirm_recurrence", value: "Stai per eliminare la ricorrenza «%@» (%@).", comment: ""),
-                    name.isEmpty ? selection.rule.name : name,
-                    scopeLabel
-                ))
-            }
-            .alert(pendingAction?.title ?? "", isPresented: Binding(
-                get: { pendingAction != nil }, set: { if !$0 { pendingAction = nil } }
-            )) {
-                Button(pendingAction?.title ?? "", role: .destructive) {
-                    if let action = pendingAction?.action { apply(action) }
-                    pendingAction = nil
-                }
-                Button("Annulla", role: .cancel) { pendingAction = nil }
-            }
+            .deleteConfirmationAlert($pendingDelete)
             .recurrenceErrorAlert(status)
             .onAppear { load() }
             .onChange(of: scope) { _, _ in load() }
@@ -192,6 +149,10 @@ struct RecurrenceEditorView: View {
         values.accountId = accountID; values.isFixed = fixed
         apply(.edit(editorScope, values))
     }
+    private func requestDeletion(_ action: RecurringSeriesEditor.Action) {
+        pendingDelete = .recurrence(selection, action: action) { apply(action) }
+    }
+
     private func apply(_ action: RecurringSeriesEditor.Action) {
         guard FullAccessGate.allowWrite() else { return }
         if status.perform({

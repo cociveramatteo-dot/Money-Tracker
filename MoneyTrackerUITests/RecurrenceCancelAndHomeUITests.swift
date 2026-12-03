@@ -14,7 +14,7 @@ final class RecurrenceCancelAndHomeUITests: MoneyTrackerUITestCase {
         XCTAssertTrue(scope.waitForExistence(timeout: 5))
         scope.tap()
         app.buttons["Tutte"].tap()
-        let delete = app.buttons["Elimina"].firstMatch
+        let delete = app.buttons["btn_deleteRecurrence"].firstMatch
         for _ in 0..<3 where !delete.isHittable { app.swipeUp() }
         XCTAssertTrue(delete.isHittable)
         delete.tap()
@@ -22,12 +22,8 @@ final class RecurrenceCancelAndHomeUITests: MoneyTrackerUITestCase {
         XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
         capture("series-delete-confirmation")
         let cancelConfirmation = confirmation.buttons["Annulla"]
-        if cancelConfirmation.exists {
-            cancelConfirmation.tap()
-        } else {
-            // A popover may expose only the destructive button; tap outside to cancel.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
-        }
+        XCTAssertTrue(cancelConfirmation.exists)
+        cancelConfirmation.tap()
         XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"), object: confirmation)], timeout: 5) == .completed)
         let editor = app.navigationBars["Ricorrenza"]

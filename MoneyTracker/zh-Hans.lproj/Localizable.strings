@@ -1096,6 +1096,12 @@
 "delete_confirm_category_empty" = "即将删除分类“%@”。";
 "delete_confirm_category_used" = "即将删除分类“%@”。%lld 笔记录将恢复为默认图标。";
 "delete_confirm_recurrence" = "即将删除定期记录“%@”（%@）。";
+"delete_recurrence_occurrence" = "仅跳过「%1$@」系列在%2$@的这一次吗？";
+"delete_recurrence_from" = "从%2$@起终止「%1$@」系列，包括当天吗？";
+"delete_recurrence_after" = "在%2$@之后终止「%1$@」系列，并保留这一次吗？";
+"delete_recurrence_all" = "删除「%1$@」系列及自%2$@起的所有计划记录吗？";
+"delete_recurrence_month" = "跳过「%1$@」系列在%2$@的所有计划记录吗？";
+"delete_recurrence_keep_history" = "已完成的交易会保留在历史记录中。";
 "delete_confirm_bank_draft_amount" = "即将删除银行草稿“%@”（%@）。";
 "delete_confirm_bank_draft" = "即将删除银行草稿“%@”。";
 "delete_confirm_merchant_rule" = "即将删除商户规则“%@”。";

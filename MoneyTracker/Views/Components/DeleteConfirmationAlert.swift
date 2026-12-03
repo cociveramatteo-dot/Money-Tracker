@@ -230,20 +230,39 @@ struct DeleteConfirmationItem: Identifiable {
     }
 
     static func recurrence(
-        name: String,
-        scopeDescription: String,
+        _ selection: RecurrenceSelection,
+        action: RecurringSeriesEditor.Action,
         onConfirm: @escaping () -> Void
-    ) -> DeleteConfirmationItem {
-        let msg = String(
-            format: NSLocalizedString(
-                "delete_confirm_recurrence",
-                value: "Stai per eliminare la ricorrenza «%@» (%@).",
-                comment: "Delete recurrence description"
-            ),
-            name,
-            scopeDescription
+    ) -> DeleteConfirmationItem? {
+        let originalDate = selection.occurrence.originalDate
+        let key: String
+        let dateText: String
+        switch action {
+        case .edit:
+            return nil
+        case .delete(.onlyThis):
+            key = "delete_recurrence_occurrence"
+            dateText = formattedDate(selection.occurrence.date)
+        case .delete(.following), .terminate(afterThis: false):
+            key = "delete_recurrence_from"
+            dateText = formattedDate(originalDate)
+        case .terminate(afterThis: true):
+            key = "delete_recurrence_after"
+            dateText = formattedDate(originalDate)
+        case .delete(.all):
+            key = "delete_recurrence_all"
+            dateText = formattedDate(selection.rule.startDate)
+        case .skipMonth:
+            key = "delete_recurrence_month"
+            dateText = originalDate.formatted(.dateTime.month(.wide).year())
+        }
+        let message = String.localizedStringWithFormat(NSLocalizedString(key, comment: "Recurrence deletion scope"), selection.rule.name, dateText)
+        let history = NSLocalizedString("delete_recurrence_keep_history", comment: "Completed occurrences stay in history")
+        return DeleteConfirmationItem(
+            message: "\(message) \(history)",
+            confirmIdentifier: "btn_confirmDeleteRecurrence",
+            onConfirm: onConfirm
         )
-        return DeleteConfirmationItem(message: msg, confirmIdentifier: "btn_confirmDeleteRecurrence", onConfirm: onConfirm)
     }
 
     static func bankDraft(

@@ -1093,6 +1093,12 @@
 "delete_confirm_category_empty" = "カテゴリ「%@」を削除します。";
 "delete_confirm_category_used" = "カテゴリ「%@」を削除します。%lld件の取引はデフォルトのアイコンに戻ります。";
 "delete_confirm_recurrence" = "定期項目「%@」（%@）を削除します。";
+"delete_recurrence_occurrence" = "「%1$@」シリーズの%2$@の予定だけをスキップしますか？";
+"delete_recurrence_from" = "「%1$@」シリーズを%2$@以降（当日を含む）終了しますか？";
+"delete_recurrence_after" = "「%1$@」シリーズを%2$@の予定を残して、その後終了しますか？";
+"delete_recurrence_all" = "「%1$@」シリーズと%2$@からのすべての予定を削除しますか？";
+"delete_recurrence_month" = "「%1$@」シリーズの%2$@の予定をすべてスキップしますか？";
+"delete_recurrence_keep_history" = "実行済みの取引は履歴に残ります。";
 "delete_confirm_bank_draft_amount" = "銀行下書き「%@」（%@）を削除します。";
 "delete_confirm_bank_draft" = "銀行下書き「%@」を削除します。";
 "delete_confirm_merchant_rule" = "店舗ルール「%@」を削除します。";

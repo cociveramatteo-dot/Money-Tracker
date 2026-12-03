@@ -1093,6 +1093,12 @@
 "delete_confirm_category_empty" = "Vas a eliminar la categoría «%@».";
 "delete_confirm_category_used" = "Vas a eliminar la categoría «%@». %lld movimientos volverán al icono predeterminado.";
 "delete_confirm_recurrence" = "Vas a eliminar la recurrencia «%@» (%@).";
+"delete_recurrence_occurrence" = "¿Omitir solo la ocurrencia del %2$@ de la serie «%1$@»?";
+"delete_recurrence_from" = "¿Terminar la serie «%1$@» a partir del %2$@ inclusive?";
+"delete_recurrence_after" = "¿Terminar la serie «%1$@» después del %2$@ y conservar esta ocurrencia?";
+"delete_recurrence_all" = "¿Eliminar la serie «%1$@» y todas sus ocurrencias planificadas desde el %2$@?";
+"delete_recurrence_month" = "¿Omitir las ocurrencias de la serie «%1$@» durante %2$@?";
+"delete_recurrence_keep_history" = "Los movimientos ya realizados se conservan en el historial.";
 "delete_confirm_bank_draft_amount" = "Vas a eliminar el borrador bancario «%@» de %@.";
 "delete_confirm_bank_draft" = "Vas a eliminar el borrador bancario «%@».";
 "delete_confirm_merchant_rule" = "Vas a eliminar la regla de comercio «%@».";

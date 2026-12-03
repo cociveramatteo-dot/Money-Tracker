@@ -1046,6 +1046,12 @@
     <string name="delete_confirm_account_empty">You are about to delete the account “%1$s”.</string>
     <string name="delete_confirm_category_empty">You are about to delete the category “%1$s”.</string>
     <string name="delete_confirm_recurrence">You are about to delete the recurrence “%1$s” (%2$s).</string>
+    <string name="delete_recurrence_occurrence">Skip only the %2$s occurrence of “%1$s”?</string>
+    <string name="delete_recurrence_from">End “%1$s” starting on %2$s, including that date?</string>
+    <string name="delete_recurrence_after">End “%1$s” after %2$s, keeping this occurrence?</string>
+    <string name="delete_recurrence_all">Delete “%1$s” and all its planned occurrences from %2$s?</string>
+    <string name="delete_recurrence_month">Skip the occurrences of “%1$s” for %2$s?</string>
+    <string name="delete_recurrence_keep_history">Completed transactions remain in your history.</string>
     <string name="delete_confirm_bank_draft_amount">You are about to delete the bank draft “%1$s” of %2$s.</string>
     <string name="delete_confirm_bank_draft">You are about to delete the bank draft “%1$s”.</string>
     <string name="delete_confirm_merchant_rule">You are about to delete the merchant rule “%1$s”.</string>

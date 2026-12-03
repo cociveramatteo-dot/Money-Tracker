@@ -669,6 +669,12 @@
 "delete_confirm_category_empty" = "Stai per eliminare la categoria «%@».";
 "delete_confirm_category_used" = "Stai per eliminare la categoria «%@». %lld movimenti torneranno all'icona predefinita.";
 "delete_confirm_recurrence" = "Stai per eliminare la ricorrenza «%@» (%@).";
+"delete_recurrence_occurrence" = "Saltare solo l’occorrenza del %2$@ della serie «%1$@»?";
+"delete_recurrence_from" = "Terminare la serie «%1$@» a partire dal %2$@ incluso?";
+"delete_recurrence_after" = "Terminare la serie «%1$@» dopo il %2$@, mantenendo questa occorrenza?";
+"delete_recurrence_all" = "Eliminare la serie «%1$@» e tutte le sue occorrenze pianificate dal %2$@?";
+"delete_recurrence_month" = "Saltare le occorrenze della serie «%1$@» per %2$@?";
+"delete_recurrence_keep_history" = "I movimenti già avvenuti restano nello storico.";
 "delete_confirm_bank_draft_amount" = "Stai per eliminare la bozza bancaria «%@» di %@.";
 "delete_confirm_bank_draft" = "Stai per eliminare la bozza bancaria «%@».";
 "delete_confirm_merchant_rule" = "Stai per eliminare la regola esercente «%@».";

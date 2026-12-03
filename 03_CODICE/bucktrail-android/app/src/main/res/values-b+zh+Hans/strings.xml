@@ -1031,6 +1031,12 @@
     <string name="delete_confirm_account_empty">即将删除账户“%1$s”。</string>
     <string name="delete_confirm_category_empty">即将删除分类“%1$s”。</string>
     <string name="delete_confirm_recurrence">即将删除定期记录“%1$s”（%2$s）。</string>
+    <string name="delete_recurrence_occurrence">仅跳过「%1$s」系列在%2$s的这一次吗？</string>
+    <string name="delete_recurrence_from">从%2$s起终止「%1$s」系列，包括当天吗？</string>
+    <string name="delete_recurrence_after">在%2$s之后终止「%1$s」系列，并保留这一次吗？</string>
+    <string name="delete_recurrence_all">删除「%1$s」系列及自%2$s起的所有计划记录吗？</string>
+    <string name="delete_recurrence_month">跳过「%1$s」系列在%2$s的所有计划记录吗？</string>
+    <string name="delete_recurrence_keep_history">已完成的交易会保留在历史记录中。</string>
     <string name="delete_confirm_bank_draft_amount">即将删除银行草稿“%1$s”（%2$s）。</string>
     <string name="delete_confirm_bank_draft">即将删除银行草稿“%1$s”。</string>
     <string name="delete_confirm_merchant_rule">即将删除商户规则“%1$s”。</string>

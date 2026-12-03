@@ -1057,6 +1057,12 @@
     <string name="delete_confirm_account_empty">Vas a eliminar la cuenta «%1$s».</string>
     <string name="delete_confirm_category_empty">Vas a eliminar la categoría «%1$s».</string>
     <string name="delete_confirm_recurrence">Vas a eliminar la recurrencia «%1$s» (%2$s).</string>
+    <string name="delete_recurrence_occurrence">¿Omitir solo la ocurrencia del %2$s de la serie «%1$s»?</string>
+    <string name="delete_recurrence_from">¿Terminar la serie «%1$s» a partir del %2$s inclusive?</string>
+    <string name="delete_recurrence_after">¿Terminar la serie «%1$s» después del %2$s y conservar esta ocurrencia?</string>
+    <string name="delete_recurrence_all">¿Eliminar la serie «%1$s» y todas sus ocurrencias planificadas desde el %2$s?</string>
+    <string name="delete_recurrence_month">¿Omitir las ocurrencias de la serie «%1$s» durante %2$s?</string>
+    <string name="delete_recurrence_keep_history">Los movimientos ya realizados se conservan en el historial.</string>
     <string name="delete_confirm_bank_draft_amount">Vas a eliminar el borrador bancario «%1$s» de %2$s.</string>
     <string name="delete_confirm_bank_draft">Vas a eliminar el borrador bancario «%1$s».</string>
     <string name="delete_confirm_merchant_rule">Vas a eliminar la regla de comercio «%1$s».</string>

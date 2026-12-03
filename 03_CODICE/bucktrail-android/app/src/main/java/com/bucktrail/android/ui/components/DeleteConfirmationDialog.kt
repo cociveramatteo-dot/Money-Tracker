@@ -9,6 +9,7 @@ import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.BudgetEntity
 import com.bucktrail.android.data.GoalEntity
+import com.bucktrail.android.data.RecurringOps
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.ui.Fmt
@@ -152,6 +153,38 @@ object DeleteConfirmationBuilder {
         tag = "alert_deleteGoal",
         onConfirm = onConfirm,
     )
+
+    fun recurrence(
+        selection: RecurringOps.Selection,
+        action: RecurringOps.Action,
+        zone: ZoneId,
+        res: Resources,
+        onConfirm: () -> Unit,
+    ): DeleteConfirmation? {
+        val locale = res.configuration.locales[0]
+        val originalDate = selection.occurrence.originalDate.atZone(zone).toLocalDate()
+        val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        val (key, date) = when (action) {
+            is RecurringOps.Action.Edit -> return null
+            is RecurringOps.Action.Delete -> when (action.scope) {
+                RecurringOps.Scope.OnlyThis ->
+                    R.string.delete_recurrence_occurrence to format.format(selection.occurrence.date.atZone(zone).toLocalDate())
+                RecurringOps.Scope.Following -> R.string.delete_recurrence_from to format.format(originalDate)
+                RecurringOps.Scope.All ->
+                    R.string.delete_recurrence_all to format.format(Instant.ofEpochMilli(selection.rule.startDate).atZone(zone).toLocalDate())
+            }
+            is RecurringOps.Action.Terminate ->
+                (if (action.afterThis) R.string.delete_recurrence_after else R.string.delete_recurrence_from) to format.format(originalDate)
+            RecurringOps.Action.SkipMonth ->
+                R.string.delete_recurrence_month to Fmt.monthYear(YearMonth.from(originalDate), locale)
+        }
+        val message = res.getString(key, selection.rule.name, date)
+        return DeleteConfirmation(
+            message = "$message ${res.getString(R.string.delete_recurrence_keep_history)}",
+            tag = "alert_deleteRecurrence",
+            onConfirm = onConfirm,
+        )
+    }
 
     fun bankDraft(
         merchant: String,

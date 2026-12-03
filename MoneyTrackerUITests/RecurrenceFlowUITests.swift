@@ -2,7 +2,11 @@ import XCTest
 
 final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
     func testDeleteMonthlyFixedSeriesFromMovementMenuAllScopes() throws {
-        for (index, scope) in ["Tutte", "Solo questa", "Questa e le successive"].enumerated() {
+        let scopes = [("Tutte", "tutte le sue occorrenze pianificate"),
+                      ("Solo questa", "solo l’occorrenza"),
+                      ("Questa e le successive", "incluso")]
+        for (index, pair) in scopes.enumerated() {
+            let (scope, detail) = pair
             goToTab("Movimenti")
             tapFAB(menuItem: "fabMenu_addTransaction")
             let name = uniqueName("DeleteFixed")
@@ -32,13 +36,8 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
             XCTAssertTrue(app.buttons["recurrence_scope"].waitForExistence(timeout: 5))
             app.buttons["recurrence_scope"].tap()
             app.buttons[scope].tap()
-            for _ in 0..<5 {
-                if app.buttons["Elimina"].isHittable { break }
-                app.swipeUp()
-            }
-            app.buttons["Elimina"].tap()
-            let confirmDel = app.alerts.buttons["btn_confirmDeleteRecurrence"].firstMatch
-            XCTAssertTrue(confirmDel.waitForExistence(timeout: 5), "Alert Elimina ricorrenza non apparso")
+            tapRecurrenceAction("btn_deleteRecurrence")
+            let confirmDel = checkDeletionAlert(name: name, detail: detail, screenshot: "r28-delete-\(index)")
             confirmDel.tap()
             XCTAssertTrue(app.buttons["fabButton"].waitForExistence(timeout: 5))
             XCTAssertTrue(NSPredicate(format: "exists == false").evaluate(with: row) ||
@@ -76,28 +75,36 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         row.press(forDuration: 1.2)
         app.buttons["Ricorrenza"].tap()
         XCTAssertTrue(app.buttons["recurrence_scope"].waitForExistence(timeout: 5))
-        for _ in 0..<5 {
-            if app.buttons["Salta mese"].isHittable { break }
-            app.swipeUp()
-        }
-        // 1) Annulla: dopo R-09 la conferma è un alert centrato; «Annulla» lo chiude e l'editor resta aperto.
-        app.buttons["Salta mese"].tap()
-        let confirm = app.alerts.buttons["Salta mese"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "«Salta mese» deve chiedere conferma")
-        let cancel = app.alerts.buttons["Annulla"]
-        XCTAssertTrue(cancel.exists, "L'alert «Salta mese» deve offrire Annulla")
-        cancel.tap()
-        XCTAssertTrue(NSPredicate(format: "exists == false").evaluate(with: confirm) ||
-            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: confirm)], timeout: 5) == .completed)
-        XCTAssertTrue(app.buttons["recurrence_scope"].exists, "Dopo aver annullato l'editor resta aperto")
-        // 2) Conferma: l'editor si chiude.
-        app.buttons["Salta mese"].tap()
+        tapRecurrenceAction("btn_skipMonth")
+        let confirm = checkDeletionAlert(name: name, detail: "Saltare le occorrenze", screenshot: "r28-skip-month")
+        cancelDeletionAlert(confirm)
+        tapRecurrenceAction("btn_skipMonth")
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
         XCTAssertTrue(app.buttons["fabButton"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["recurrence_scope"].exists)
         goToTab("Home")
         goToTab("Movimenti")
+    }
+
+    func testTerminationAlertsDescribeInclusiveAndExclusiveDate() {
+        goToTab("Movimenti")
+        openTransactionsSection("Ricorrenti")
+        enterTransactionField("tf_searchTransactions", text: "Bolletta Enel\n")
+        let series = app.buttons["editRecurrence_Bolletta Enel"]
+        XCTAssertTrue(series.waitForExistence(timeout: 5))
+        series.tap()
+        XCTAssertTrue(app.buttons["recurrence_scope"].waitForExistence(timeout: 5))
+
+        tapRecurrenceAction("btn_terminateFrom")
+        let from = checkDeletionAlert(name: "Bolletta Enel", detail: "incluso", screenshot: "r28-terminate-from")
+        cancelDeletionAlert(from)
+
+        tapRecurrenceAction("btn_terminateAfter")
+        let after = checkDeletionAlert(name: "Bolletta Enel", detail: "mantenendo questa occorrenza", screenshot: "r28-terminate-after")
+        cancelDeletionAlert(after)
+        app.navigationBars.buttons["Annulla"].tap()
+        XCTAssertTrue(series.waitForExistence(timeout: 5))
     }
 
     func testNonRecurringEditCannotCreateSeries() throws {
@@ -200,11 +207,7 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         app.buttons["recurrence_scope"].tap()
         app.buttons["Tutte"].tap()
         XCTAssertTrue(app.buttons["recurrence_category"].label.contains("Salute"))
-        for _ in 0..<4 {
-            if app.buttons["Elimina"].exists && app.buttons["Elimina"].isHittable { break }
-            app.swipeUp()
-        }
-        app.buttons["Elimina"].tap()
+        tapRecurrenceAction("btn_deleteRecurrence")
         let confirmDel2 = app.alerts.buttons["btn_confirmDeleteRecurrence"].firstMatch
         XCTAssertTrue(confirmDel2.waitForExistence(timeout: 5), "Alert Elimina ricorrenza non apparso")
         confirmDel2.tap()
@@ -215,8 +218,7 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         goToTab("Home")
     }
 
-    /// R-01 regressione: toccando una ricorrenza recente anche dalla Home si apre l'editor ricorrenze.
-    func testTapRecurringMovementFromHomeOpensRecurrenceEditor() throws {
+    func testRecentHomeExcludesRecurringCopyStillEditableFromMovements() throws {
         goToTab("Home")
         let name = uniqueName("HomeRecur")
         tapFAB(menuItem: "fabMenu_addTransaction")
@@ -229,10 +231,47 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         recurringSegment.tap()
         saveTransactionForm()
 
-        let homeRow = scrollToStaticText(beginningWith: name)
-        XCTAssertTrue(homeRow.waitForExistence(timeout: 5), "La ricorrenza creata deve comparire in Ultimi movimenti")
-        homeRow.tap()
-        XCTAssertTrue(app.buttons["recurrence_scope"].waitForExistence(timeout: 5), "Il tocco da Home su una ricorrenza deve aprire RecurrenceEditorView")
+        let recent = app.staticTexts["Ultimi movimenti"]
+        for _ in 0..<6 where !recent.isHittable { app.swipeUp() }
+        XCTAssertTrue(recent.isHittable)
+        XCTAssertFalse(transactionRow(named: name).exists, "Ultimi movimenti deve escludere le occorrenze")
+        goToTab("Movimenti")
+        let row = scrollToStaticText(beginningWith: name)
+        XCTAssertTrue(row.isHittable)
+        row.tap()
+        XCTAssertTrue(app.buttons["recurrence_scope"].waitForExistence(timeout: 5))
         app.navigationBars.buttons["Annulla"].tap()
     }
+    private func tapRecurrenceAction(_ id: String) {
+        let button = app.buttons[id].firstMatch
+        for _ in 0..<6 where !button.isHittable { app.swipeUp() }
+        XCTAssertTrue(button.isHittable)
+        button.tap()
+    }
+
+    private func checkDeletionAlert(name: String, detail: String, screenshot: String) -> XCUIElement {
+        let alert = app.alerts.firstMatch
+        let confirm = alert.buttons["btn_confirmDeleteRecurrence"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts["Elimina"].exists)
+        XCTAssertTrue(alert.buttons["Annulla"].exists)
+        let message = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(message.exists)
+        XCTAssertTrue(message.label.contains(detail))
+        XCTAssertNotNil(message.label.rangeOfCharacter(from: .decimalDigits))
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = screenshot
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        return confirm
+    }
+
+    private func cancelDeletionAlert(_ confirm: XCUIElement) {
+        app.alerts.buttons["Annulla"].tap()
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"), object: confirm)], timeout: 5) == .completed)
+        XCTAssertTrue(app.buttons["recurrence_scope"].exists, "Dopo Annulla l’editor deve restare aperto")
+    }
+
 }

@@ -1094,6 +1094,12 @@
 "delete_confirm_category_empty" = "You are about to delete the category “%@”.";
 "delete_confirm_category_used" = "You are about to delete the category “%@”. %lld transactions will revert to the default icon.";
 "delete_confirm_recurrence" = "You are about to delete the recurrence “%@” (%@).";
+"delete_recurrence_occurrence" = "Skip only the %2$@ occurrence of “%1$@”?";
+"delete_recurrence_from" = "End “%1$@” starting on %2$@, including that date?";
+"delete_recurrence_after" = "End “%1$@” after %2$@, keeping this occurrence?";
+"delete_recurrence_all" = "Delete “%1$@” and all its planned occurrences from %2$@?";
+"delete_recurrence_month" = "Skip the occurrences of “%1$@” for %2$@?";
+"delete_recurrence_keep_history" = "Completed transactions remain in your history.";
 "delete_confirm_bank_draft_amount" = "You are about to delete the bank draft “%@” of %@.";
 "delete_confirm_bank_draft" = "You are about to delete the bank draft “%@”.";
 "delete_confirm_merchant_rule" = "You are about to delete the merchant rule “%@”.";

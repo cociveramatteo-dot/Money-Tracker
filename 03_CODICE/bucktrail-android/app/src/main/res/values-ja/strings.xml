@@ -1031,6 +1031,12 @@
     <string name="delete_confirm_account_empty">口座「%1$s」を削除します。</string>
     <string name="delete_confirm_category_empty">カテゴリ「%1$s」を削除します。</string>
     <string name="delete_confirm_recurrence">定期項目「%1$s」（%2$s）を削除します。</string>
+    <string name="delete_recurrence_occurrence">「%1$s」シリーズの%2$sの予定だけをスキップしますか？</string>
+    <string name="delete_recurrence_from">「%1$s」シリーズを%2$s以降（当日を含む）終了しますか？</string>
+    <string name="delete_recurrence_after">「%1$s」シリーズを%2$sの予定を残して、その後終了しますか？</string>
+    <string name="delete_recurrence_all">「%1$s」シリーズと%2$sからのすべての予定を削除しますか？</string>
+    <string name="delete_recurrence_month">「%1$s」シリーズの%2$sの予定をすべてスキップしますか？</string>
+    <string name="delete_recurrence_keep_history">実行済みの取引は履歴に残ります。</string>
     <string name="delete_confirm_bank_draft_amount">銀行下書き「%1$s」（%2$s）を削除します。</string>
     <string name="delete_confirm_bank_draft">銀行下書き「%1$s」を削除します。</string>
     <string name="delete_confirm_merchant_rule">店舗ルール「%1$s」を削除します。</string>
