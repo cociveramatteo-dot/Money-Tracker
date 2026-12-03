@@ -12,6 +12,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -636,6 +639,7 @@ private fun SettingsSection(content: @Composable () -> Unit) {
 }
 
 /** «Conti in home» (`HomeAccountOrderSheet` + R-14): scelta, modalità di ordinamento, pallini colorati e trascinamento. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeAccountOrderSheet(
     accounts: List<AccountEntity>,
@@ -677,6 +681,7 @@ fun HomeAccountOrderSheet(
 
     SheetPage(
         stringResource(R.string.conti_in_home), onClose,
+        largeTitle = LocalDensity.current.fontScale >= 1.5f,
         leading = { BarAction(stringResource(R.string.annulla), onClose) },
         trailing = {
             BarAction(
@@ -691,13 +696,10 @@ fun HomeAccountOrderSheet(
             )
         },
     ) {
-        // R-14: Selettore modalità ordinamento Home
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             HomeSortPill(stringResource(R.string.account_sort_custom), "homeSort_custom", sortMode == HomeAccountSortMode.CUSTOM) {
                 sortMode = HomeAccountSortMode.CUSTOM

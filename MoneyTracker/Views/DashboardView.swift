@@ -891,37 +891,14 @@ struct HomeAccountOrderSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: DS.Space.s) {
-                        sortPill(HomeAccountSortMode.custom.localizedTitle, id: "homeSort_custom", active: selectedSort == .custom) {
-                            selectedSort = .custom
-                        }
-
-                        let balanceActive = selectedSort == .balanceDesc || selectedSort == .balanceAsc
-                        RotatingAmountSortButton(
-                            isActive: balanceActive,
-                            isAscending: selectedSort == .balanceAsc,
-                            accessibilityId: "homeSort_balance",
-                            title: "Saldo"
-                        ) {
-                            selectedSort = selectedSort == .balanceDesc ? .balanceAsc : .balanceDesc
-                        }
-                        .accessibilityValue(balanceActive ? (selectedSort == .balanceAsc
-                            ? Text("Ordine crescente") : Text("Ordine decrescente")) : Text(""))
-                        .accessibilityAddTraits(balanceActive ? [.isSelected] : [])
-
-                        let nameActive = selectedSort == .nameAsc || selectedSort == .nameDesc
-                        sortPill(
-                            nameActive ? selectedSort.localizedTitle : String(localized: "Nome"),
-                            id: "homeSort_name",
-                            active: nameActive
-                        ) {
-                            selectedSort = selectedSort == .nameAsc ? .nameDesc : .nameAsc
-                        }
-                    }
-                    .padding(.horizontal, DS.Layout.margin)
-                    .padding(.vertical, 10)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DS.Space.s) { sortControls }
+                        .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: DS.Space.s) { sortControls }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, DS.Layout.margin)
+                .padding(.vertical, 10)
                 ThinDivider()
 
                 List {
@@ -1005,6 +982,35 @@ struct HomeAccountOrderSheet: View {
             .onAppear { loadOrder() }
         }
         .presentationBackground(DS.paper)
+    }
+
+    @ViewBuilder
+    private var sortControls: some View {
+        sortPill(HomeAccountSortMode.custom.localizedTitle, id: "homeSort_custom", active: selectedSort == .custom) {
+            selectedSort = .custom
+        }
+
+        let balanceActive = selectedSort == .balanceDesc || selectedSort == .balanceAsc
+        RotatingAmountSortButton(
+            isActive: balanceActive,
+            isAscending: selectedSort == .balanceAsc,
+            accessibilityId: "homeSort_balance",
+            title: "Saldo"
+        ) {
+            selectedSort = selectedSort == .balanceDesc ? .balanceAsc : .balanceDesc
+        }
+        .accessibilityValue(balanceActive ? (selectedSort == .balanceAsc
+            ? Text("Ordine crescente") : Text("Ordine decrescente")) : Text(""))
+        .accessibilityAddTraits(balanceActive ? [.isSelected] : [])
+
+        let nameActive = selectedSort == .nameAsc || selectedSort == .nameDesc
+        sortPill(
+            nameActive ? selectedSort.localizedTitle : String(localized: "Nome"),
+            id: "homeSort_name",
+            active: nameActive
+        ) {
+            selectedSort = selectedSort == .nameAsc ? .nameDesc : .nameAsc
+        }
     }
 
     private func sortPill(_ title: String, id: String, active: Bool, action: @escaping () -> Void) -> some View {

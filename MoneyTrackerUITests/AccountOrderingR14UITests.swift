@@ -103,6 +103,8 @@ final class AccountOrderingR14UITests: MoneyTrackerUITestCase {
         for _ in 0..<4 where !order.isHittable { app.swipeUp() }
         order.tap()
         XCTAssertTrue(app.buttons["homeSort_custom"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["homeSort_balance"].firstMatch.isHittable)
+        XCTAssertTrue(app.buttons["homeSort_name"].firstMatch.isHittable)
         saveShot("r26-home-de-dark-xl")
         app.buttons["btn_doneHomeAccounts"].firstMatch.tap()
 
