@@ -3,6 +3,7 @@ package com.bucktrail.android.ui
 import android.content.res.Resources
 import com.bucktrail.android.R
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
@@ -29,6 +30,12 @@ object Fmt {
 
     fun currencySymbol(code: String = "EUR", locale: Locale = Locale.getDefault()): String =
         runCatching { Currency.getInstance(code).getSymbol(locale) }.getOrDefault("€")
+
+    fun wholePercent(value: Double, locale: Locale = Locale.getDefault()): String =
+        NumberFormat.getPercentInstance(locale).apply {
+            maximumFractionDigits = 0
+            roundingMode = RoundingMode.HALF_EVEN
+        }.format(BigDecimal.valueOf(if (value.isFinite()) value else 0.0))
 
     /** `MMMM yyyy` con iniziale maiuscola («Novembre 2026»). */
     fun monthYear(month: YearMonth, locale: Locale = Locale.getDefault()): String =

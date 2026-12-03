@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bucktrail.android.domain.CategoryTint
+import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -122,7 +123,7 @@ fun BudgetStatus(progress: Double, over: String, threshold: String, modifier: Mo
     val (bg, fg, text) = when {
         progress >= 1.0 -> Triple(c.dangerSoft, c.danger, over)
         progress >= 0.8 -> Triple(c.plannedSoft, c.plannedText, threshold)
-        else -> Triple(c.accentSoft, c.accent, "${(progress * 100).toInt()}%")
+        else -> Triple(c.accentSoft, c.accent, Fmt.wholePercent(progress.coerceAtLeast(0.0)))
     }
     Text(text, style = Typo.caption, color = fg, modifier = modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 4.dp))
 }

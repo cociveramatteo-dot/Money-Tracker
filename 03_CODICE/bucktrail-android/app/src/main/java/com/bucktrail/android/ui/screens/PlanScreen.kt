@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -283,7 +283,7 @@ private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: Local
             ProgressRing(overall)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.progresso_complessivo), style = Typo.secondary, color = c.heroSecondary)
-                Text("${Math.round(overall * 100)}%", style = Typo.screenTitle, color = c.heroAccent)
+                Text(Fmt.wholePercent(overall), style = Typo.screenTitle, color = c.heroAccent)
                 FitText(Fmt.currency(current, currency) + " / " + Fmt.currency(target, currency), Typo.secondary.copy(fontFeatureSettings = "tnum"), c.heroText)
             }
         }
@@ -359,7 +359,7 @@ fun GoalCard(g: GoalEntity, currency: String, today: LocalDate, actions: PlanAct
                     },
                     style = Typo.secondary.copy(fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false,
                 )
-                Text("${Math.round(progress * 100)}%", style = Typo.rowAmount, color = c.accent)
+                Text(Fmt.wholePercent(progress), style = Typo.rowAmount, color = c.accent)
             }
             if (g.isCompleted) Text(stringResource(R.string.obiettivo_raggiunto), style = Typo.caption, color = c.accent)
         }
@@ -396,7 +396,7 @@ fun BudgetHistorySheet(data: AppData, today: LocalDate, zone: ZoneId, onClose: (
                         Icon(SfIcons.forName(b.categoryIcon.ifEmpty { "circle.dotted" }), null, tint = c.smoke, modifier = Modifier.size(16.dp))
                         Text(budgetName(b, ledger.accounts, " + "), style = Typo.rowName.copy(fontWeight = FontWeight.Normal), color = c.ink, modifier = Modifier.weight(1f))
                         Text(Fmt.currency(spent, currency) + " / " + Fmt.currency(limit, currency), style = Typo.caption, color = c.smoke)
-                        Text("${Math.round(p * 100)}%", style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = if (over) c.danger else c.smoke, modifier = Modifier.width(36.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        Text(Fmt.wholePercent(p), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = if (over) c.danger else c.smoke, modifier = Modifier.widthIn(min = 36.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     }
                     Box(Modifier.fillMaxWidth().height(2.dp).background(c.fog)) { Box(Modifier.fillMaxWidth(p.toFloat().coerceIn(0f, 1f)).height(2.dp).background(if (over) c.danger else c.smoke)) }
                 }
@@ -527,7 +527,7 @@ private fun BudgetHeroFace(
                     }
                 }
                 Text(
-                    "${Math.round(pct * 100)}%",
+                    Fmt.wholePercent(pct),
                     style = Typo.screenTitle.copy(fontFeatureSettings = "tnum"),
                     color = c.heroPlanned,
                     modifier = Modifier.testTag("budget_heroPct"),
