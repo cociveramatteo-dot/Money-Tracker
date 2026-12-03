@@ -697,11 +697,16 @@ struct SettingsView: View {
     }
 
     static func formattedAppVersion(bundle: Bundle = .main) -> String {
+        #if COCI
+        // Build personale di Matteo (.cantiere/strumenti/installa-coci.sh).
+        return "2.0 COCI"
+        #else
         let short = (bundle.infoDictionary?["CFBundleShortVersionString"] as? String)
             .flatMap { $0.isEmpty ? nil : $0 } ?? "2.0"
         let build = (bundle.infoDictionary?["CFBundleVersion"] as? String)
             .flatMap { $0.isEmpty ? nil : $0 } ?? "3"
         return "\(short) (\(build))"
+        #endif
     }
 
     // MARK: - Account / Profilo

@@ -6,7 +6,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 ## Da fare
 
 ### LANCIO · prima di tutto (2026-12-03)
-1. 📍 iPhone. ▶️ Usa e prova «2.0 COCI» (installata il 03/12). NON premere Run in Xcode: metterebbe sopra la versione di sviluppo, col pagamento. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano). ↩️ cosa non va.
+1. 📍 iPhone. ▶️ Usa e prova Bucktrail «2.0 COCI» (installata il 03/12; in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode: metterebbe sopra la versione di sviluppo, col pagamento. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano). ↩️ cosa non va.
 2. 📍 In chat. ▶️ Decidi quanti crediti dare a Codex per finire lo stress test (S-98: iOS + resto di Android). ↩️ «lancia S-98» oppure «più avanti».
 3. 📍 play.google.com/console. ▶️ Apri l'account sviluppatore Google (25 $ una tantum): con account personale servono 12 tester per 14 giorni prima di pubblicare, quindi prima si apre meglio è. ↩️ «Play Console aperto» (le istruzioni passo passo le prepara il capocantiere).
 4. 📍 developer.apple.com, dal 6/12. ▶️ Iscrizione Apple Developer (99 €/anno). Prima chiedi al capocantiere Individual o Organization (app finanziarie: linea guida 5.1.1(ix)). ↩️ tipo di account scelto.
