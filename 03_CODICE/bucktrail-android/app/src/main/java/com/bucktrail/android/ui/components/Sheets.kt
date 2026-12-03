@@ -44,14 +44,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.bucktrail.android.R
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Typo
 import kotlinx.coroutines.delay
@@ -215,8 +219,13 @@ fun SwipeableRow(
             content = { Box(Modifier.background(Bt.colors.surface)) { content() } },
         )
         if (trailingRevealed && deleteAction != null && extraTrailingAction != null) {
+            val closeLabel = stringResource(R.string.chiudi)
             Row(Modifier.matchParentSize()) {
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { trailingRevealed = false })
+                Box(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clickable(role = Role.Button) { trailingRevealed = false }
+                        .semantics { contentDescription = closeLabel },
+                )
                 SwipeRevealButton(extraTrailingAction) {
                     trailingRevealed = false
                     onExtraTrailingAction()
@@ -239,7 +248,9 @@ private fun SwipeRevealButton(action: SwipeAction, onClick: (() -> Unit)? = null
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(action.icon, null, tint = action.foreground, modifier = Modifier.size(18.dp))
+        if (LocalDensity.current.fontScale < 1.5f) {
+            Icon(action.icon, null, tint = action.foreground, modifier = Modifier.size(18.dp))
+        }
         Text(action.label, style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = action.foreground, textAlign = TextAlign.Center)
     }
 }
