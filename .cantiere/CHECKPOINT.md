@@ -1,38 +1,34 @@
 # CHECKPOINT — MoneyTracker (Bucktrail)
-**Data:** 2026-12-03 08:35 · **Tag:** checkpoint-2026-12-03-0835 · **Fatto da:** capocantiere (Claude Code · Sonnet) · **veloce**
+**Data:** 2026-12-03 18:19 · **Tag:** `checkpoint-2026-12-03-1819` · **Fatto da:** seconda impresa (Codex · GPT-6) · checkpoint locale
 
 ## Siamo qui
-- **Bucktrail 2.0 (build 3)** su `main`. Nessun reparto aperto.
-- **Sul telefono di Matteo:** Bucktrail versione **«2.0 COCI»** (Release, senza pagamento né prova di 7 giorni), per i suoi conti veri. La 1.0 non c'è più.
-- **Reinstallare/aggiornare:** `.cantiere/strumenti/installa-coci.sh`, sopra l'app senza cancellarla. Mai Run da Xcode sul suo telefono. La firma gratuita scade al più tardi il 10/12: rinnovare entro il 9/12.
-- Oggi 14:15 meet Startup Geeks. Il ramo `demo-presentazione` resta in git finché serve.
+- **2.0 COCI** con la rifinitura S-83 è stata installata sopra Bucktrail sull’iPhone di Matteo. La release installata deriva da `4da4f06`. Esito sul dispositivo registrato in `4de49f6`.
+- Ramo di lavoro `redesign-sentiero`. Nessun reparto aperto. `main` resta alla sua base precedente. Il lavoro e le guide sono salvati in Git.
+- In **Impostazioni → Automazioni** ci sono Siri, Notifiche banca e Comando rapido. La schermata Siri si intitola «Automazioni Siri». I passi 5 e 6 della guida Tocco posteriore usano le ultime due immagini fornite da Matteo.
 
-## Domani si riparte così
-1. Chiedere a Matteo se «2.0 COCI» va. Entro il 9/12: «reinstalla COCI».
-2. Notifiche banca (S-83): prova sul suo iPhone e testi veri.
-3. Lancio, social e landing fermi: non riproporli.
-
-## Fatto dall'ultimo checkpoint (07:40)
+## Fatto dall’ultimo checkpoint
 | Quando | Chi | Cosa |
 |---|---|---|
-| 08:28–08:32 | capocantiere | build personale «2.0 COCI» installata sul telefono; script di reinstallazione; 5 righe in `SettingsView` dietro il flag `-D COCI` |
+| 17:31 | Codex | Automazioni, due modelli Comandi e guide illustrate (`03723af`) |
+| 17:36 | Codex | Prima installazione personale sopra Bucktrail (`92f41ae`) |
+| 18:09 | Codex | Titolo Siri, rimozione pulsante Comandi e sostituzione delle immagini 5–6 (`4da4f06`) |
+| 18:14 | Codex | Rifinitura installata sopra Bucktrail con `installa-coci.sh` (`4de49f6`) |
 
 ## Stato di salute
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test | 🟢 | Release iOS compilata, installata e avviata sul telefono. Test non rilanciati (modifica di 5 righe attiva solo col flag) |
-| Commissione Suprema | 🟡 | non rifatta (checkpoint veloce); resta 56/60, rilievi in S-99 |
-| Pagella (misurata) | 🟡 | 92/100 (sito: velocità 60, lingue 61); mancano i giudici |
-| Ordine e spazio | 🟡 | 35 GB liberi; il controllo magazzino segnala cartelle generate di build Android/Xcode |
-| Grafo | 🟢 | aggiornato |
-| Bibliotecario | 🟢 | notebook allineato |
+| Build e installazione | 🟢 | Release `-D COCI` firmata, installazione confermata sullo stesso iPhone, schema dati invariato. |
+| Collaudo mirato | 🟢 | 4 UI e 15 unit verdi sul primo giro. Dopo la rifinitura, percorso UI in italiano verde sulla revisione installata. Controlli statici Swift senza errori o avvisi. |
+| Lingue e grafo | 🟢 | 22 chiavi complete nelle 7 lingue. Grafo aggiornato. |
+| Guardiano e pagella | — | Disponibile la misura storica del sito (92/100), fuori dal perimetro del collaudo iOS. |
+| Spazio e magazzino | 🟢 | Circa 34 GiB liberi al controllo. Area da smistare vuota. Nessuna fonte da aggiornare nel notebook. |
+| Backup | 📦 | Copia ripristinabile prevista in `backup/moneytracker-checkpoint-2026-12-03-1819.bundle` nel magazzino Drive, con una cartella accanto per le catture di collaudo. |
 
-## Bug
-- Risolti: ST-01…ST-07 (Android), percentuali PDF non localizzate.
-- Aperti: test UI instabili (S-97). Il crash dello swipe a destra visto da Matteo su Android non è stato riprodotto sulla build attuale: se ricapita, servono i passi esatti.
+## Aperto
+- S-83 resta `[~]`. Importazione, tocco posteriore e prima notifica bancaria sono da provare sul telefono. Le anteprime d’importazione dei due modelli si sono aperte in Comandi sul simulatore.
+- Il collaudo è circoscritto alle modifiche. Il giro in tedesco AX-XL ha prodotto catture chiare anche con il simulatore impostato sul tema scuro. I test UI storici che puntano al percorso precedente restano fuori dal giro mirato.
 
-## Prossimi task (PIANO)
-1. S-83 notifiche banca: prova reale di Matteo, poi correzioni sui testi veri.
-
-## Cose che deve fare Matteo
-Vedi `PER-MATTEO.md` § BUCKTRAIL PERSONALE.
+## Domani si riparte così
+1. Aprire il cantiere e scrivere `riprendiamo`. Leggere questo checkpoint e aspettare le modifiche che indica Matteo.
+2. Per un eventuale aggiornamento su iPhone, aspettare il suo via e usare `.cantiere/strumenti/installa-coci.sh` sopra Bucktrail. Se cambia lo schema dati, provare la migrazione e far esportare prima un backup a Matteo.
+3. Tenere il lavoro in locale fino a un suo ok esplicito al push. Nessuno stress test totale finché non lo richiede.

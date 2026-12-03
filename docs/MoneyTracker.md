@@ -1,8 +1,8 @@
 # MoneyTracker — Documento Completo
 
-*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.33 (app 2.0)*
+*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.34 (app 2.0 COCI)*
 
-> **Nome visualizzato:** l'app compare sotto l'icona come **"Bucktrail"** (`INFOPLIST_KEY_CFBundleDisplayName`). Il nome tecnico del progetto — cartella, target Xcode, bundle identifier (`com.matteo.moneytracker.MoneyTracker`) — resta `MoneyTracker` e non cambia: questo documento e il codice continuano a riferirsi al progetto con quel nome.
+> **Nome visualizzato:** l'app compare sotto l'icona come **"Bucktrail"** (`INFOPLIST_KEY_CFBundleDisplayName`). La cartella e il target Xcode si chiamano `MoneyTracker`. Il bundle identifier iOS è `com.bucktrail.app`.
 
 ---
 
@@ -26,7 +26,7 @@ Una singola app, pagamento una tantum, che sostituisce carta e penna, fogli Exce
 
 ### Modello di business
 
-**Attuale:** distribuzione TestFlight con Apple ID personale (certificato 7 giorni).
+**Attuale:** build iOS 2.0 COCI per uso personale di Matteo. Lancio rimandato a data indefinita.
 
 **Al lancio App Store:** acquisto una tantum **€4,99** — accesso completo, nessun abbonamento, nessuna pubblicità.
 
@@ -392,6 +392,7 @@ Il tab Pianifica ha un selettore a pillola Budget / Obiettivi, con hero ad anell
 - Nessuna selezione del tema: l'app segue il sistema chiaro/scuro (mai `preferredColorScheme`)
 - Toggle "Report mensile PDF" — notifica locale il 1° di ogni mese alle 10:00
 - Avviso saldo basso per conto (persistito in UserDefaults)
+- **Automazioni (iOS):** «Siri» apre «Automazioni Siri», con le frasi per aggiungere una spesa, aggiungere un’entrata e chiedere il saldo. «Notifiche banca» raccoglie la configurazione, la cassetta delle bozze e gli esercenti memorizzati. «Comando rapido» importa «Aggiungi movimento» e guida al tocco posteriore doppio o triplo. Le guide usano schermate ingrandibili.
 - Sezione "Home": toggle indipendenti per mostrare/nascondere le mini-card "Spese fisse mensili"/"Entrate fisse mensili"
 - Sezione "Dati": «Importa dati…» (backup JSON o CSV esportato dall'app, con anteprima) e «Annulla ultima importazione» per 7 giorni. Limiti noti di import/export:
   - **File oltre 50 MB:** l'import rifiuta i file sopra 50 MB, anche quando il sistema non ne dichiara la dimensione (lettura a blocchi). Il backup JSON esportato supera i 50 MB oltre circa 90.000 movimenti: sopra questa soglia l'export non si può reimportare.
@@ -561,12 +562,15 @@ Investimenti automatici (Directa/Fineco API), Crypto wallet tracker, FIRE Calcul
 
 ### Requisiti
 
-- Mac con macOS 13+
-- Xcode (gratuito dall'App Store del Mac, ~7 GB)
-- iPhone con iOS 17+
+- Mac con Xcode e SDK iOS compatibili con il progetto
+- iPhone con iOS 26.5 o successivo. Il modello di automazione «Notifiche Banca» richiede iOS 27.
 - Cavo USB (prima volta)
 
-### Installazione da sorgente
+### Build personale 2.0 COCI
+
+La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di Matteo si aggiorna sopra Bucktrail con `.cantiere/strumenti/installa-coci.sh`, dopo il suo via. Se cambia lo schema dati, prima si prova la migrazione e Matteo esporta un backup. Lo stesso script rinnova la firma personale.
+
+### Installazione da sorgente su dispositivi di sviluppo
 
 1. Apri `MoneyTracker.xcodeproj` in Xcode
 2. Signing & Capabilities → seleziona il tuo Team (Apple ID)
@@ -584,7 +588,7 @@ Investimenti automatici (Directa/Fineco API), Crypto wallet tracker, FIRE Calcul
 
 ### Note
 
-- **Certificato:** con Apple ID gratuito scade ogni 7 giorni. Ricollegare il telefono e premere Play per rinnovarlo.
+- **Firma personale:** con Apple ID gratuito dura fino a 7 giorni. Per la versione COCI si rinnova con `installa-coci.sh`.
 - **Dati al sicuro:** SwiftData non cancella i dati durante gli aggiornamenti.
 - **Trasferimento:** richiede almeno 2 conti non archiviati.
 
@@ -594,7 +598,7 @@ Investimenti automatici (Directa/Fineco API), Crypto wallet tracker, FIRE Calcul
 |---|---|
 | "Signing failed" | Xcode → Signing & Capabilities → Team → seleziona Apple ID |
 | App non si apre | Impostazioni → Privacy → App per sviluppatori → Autorizza |
-| Certificato scaduto (7 giorni) | Ricollega iPhone, premi Play in Xcode |
+| Firma personale COCI scaduta | Ricollega l’iPhone e rinnova con `installa-coci.sh` |
 | "Personal teams do not support iCloud" | Non aggiungere iCloud/Push con Apple ID gratuito |
 
 ---
@@ -602,6 +606,12 @@ Investimenti automatici (Directa/Fineco API), Crypto wallet tracker, FIRE Calcul
 ## 10. Changelog
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
+
+### v3.34 (3 dicembre 2026) — Automazioni iOS e build personale 2.0 COCI (S-83)
+
+- **Automazioni:** una sezione con Siri, Notifiche banca e Comando rapido. La schermata «Automazioni Siri» mostra le frasi vocali. I passaggi della guida Tocco posteriore usano schermate iPhone intere con anteprima ingrandibile.
+- **Comandi:** «Aggiungi movimento» conserva le richieste «Quanto hai speso?» e «Per cosa hai speso?». Il modello «Notifiche Banca» su iOS 27 contiene l’evento e le variabili Corpo, Titolo e Data. In Comandi si scelgono l’app della banca e il nome della sorgente.
+- **Verifica:** build 2.0 COCI firmata e installata sopra Bucktrail. Passati i test mirati iOS sul simulatore. Restano le prove di gesto e notifica sul telefono.
 
 ### v3.33 (3 dicembre 2026) — Bucktrail 2.0 (3): rifiniture R-00…R-28 e collaudo Android ST-01…ST-07
 

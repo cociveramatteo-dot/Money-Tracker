@@ -1,7 +1,7 @@
 # STATO DEL CANTIERE
 
 In turno: nessuno
-Ultimo checkpoint: 2026-12-03 08:35 (checkpoint-2026-12-03-0835, veloce)
+Ultimo checkpoint: 2026-12-03 18:19 (checkpoint-2026-12-03-1819, locale)
 Fase: Bucktrail personale «2.0 COCI» aggiornata sull’iPhone di Matteo con la rifinitura S-83 di Siri e del Tocco posteriore.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
 S-41: competenza mensile delle spese fisse singole in Home, implementata e verificata con la suite BalanceTrailTests e una prova mirata; da collaudare in UI.
