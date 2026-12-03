@@ -1,6 +1,6 @@
 # MoneyTracker — Documento Completo
 
-*App iOS finanza personale per il mercato italiano · Aggiornato: novembre 2026 · Versione 3.32*
+*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.33 (app 2.0)*
 
 > **Nome visualizzato:** l'app compare sotto l'icona come **"Bucktrail"** (`INFOPLIST_KEY_CFBundleDisplayName`). Il nome tecnico del progetto — cartella, target Xcode, bundle identifier (`com.matteo.moneytracker.MoneyTracker`) — resta `MoneyTracker` e non cambia: questo documento e il codice continuano a riferirsi al progetto con quel nome.
 
@@ -602,6 +602,18 @@ Investimenti automatici (Directa/Fineco API), Crypto wallet tracker, FIRE Calcul
 ## 10. Changelog
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
+
+### v3.33 (3 dicembre 2026) — Bucktrail 2.0 (3): rifiniture R-00…R-28 e collaudo Android ST-01…ST-07
+
+- **Versione app 2.0 (build 3)** su iOS e Android, fissa fino al lancio. Identificativo `com.bucktrail.app`, gruppo `group.com.bucktrail.app`.
+- **Home · Ultimi movimenti:** niente ordinamento, ordine per data decrescente, solo movimenti normali (escluse spese fisse, ricorrenze e trasferimenti), spese divise compatte. Un movimento con data futura compare **dalla mezzanotte del suo giorno**.
+- **Home · conti:** tre pulsanti di ordinamento (Personalizzato, Saldo, Nome); ritoccando Saldo o Nome si inverte la direzione.
+- **Movimenti:** ordinamento per Data, Importo, Nome (tolta Categoria). **Da rimborsare:** swipe con Modifica ed Elimina anche per le spese non fisse.
+- **Budget e Obiettivi:** pulsanti in alto come nella tab Conti (Budget: ordinamento · storico · impostazioni). L'elenco sotto la card Budget segue il lato visibile (categorie o conti).
+- **Ricorrenze:** alert di conferma per ogni ambito di eliminazione o termine (solo questa, da qui in poi, dalla prossima, tutte) da ogni punto dell'app.
+- **Impostazioni:** «Movimenti dalla banca (beta)» subito sopra Siri & Comandi rapidi; opzione «A fine mese» per «Da confermare»; guida ai Comandi rapidi iOS 27 e riquadro rapido Android.
+- **Android (collaudo):** conferma con swipe e riprogrammazione aggiornano solo il campo toccato (niente movimenti ricreati o note perse), Movimenti fluido con 2.000 righe, percentuali Budget allineate a iOS, sola lettura bloccata già all'apertura degli editor, migrazione Room di test corretta, percentuali localizzate anche nel PDF.
+- **Sviluppo:** in Debug l'app si firma senza «Accedi con Apple» (`MoneyTrackerDebug.entitlements`) così il team personale può installarla con Run; la Release mantiene tutte le capacità.
 
 ### v3.32 (30 novembre 2026) — Import dei dati, spese divise su ramo in collaudo, spese automatiche dalle notifiche della banca (S-71, S-80, S-83)
 

@@ -87,7 +87,7 @@ object PdfReport {
             val pct = if (uscite.signum() > 0) minOf(cat.value.toDouble() / uscite.toDouble(), 1.0) else 0.0
             if (y + 28 > PAGE_H - MARGIN) { newPage(); y = MARGIN }
             ops += Text(labels.category(cat.key), MARGIN, y, 13f, Weight.Regular, Tone.Ink)
-            ops += Text(money(cat.value) + "  ${Math.round(pct * 100)}%", PAGE_W - MARGIN, y + 2, 11f, Weight.Medium, Tone.Smoke, alignRight = true)
+            ops += Text(money(cat.value) + "  " + java.text.NumberFormat.getPercentInstance().apply { maximumFractionDigits = 0; roundingMode = java.math.RoundingMode.HALF_EVEN }.format(BigDecimal.valueOf(if (pct.isFinite()) pct else 0.0)), PAGE_W - MARGIN, y + 2, 11f, Weight.Medium, Tone.Smoke, alignRight = true)
             y += 16
             ops += Bar(MARGIN, y, CONTENT_W, 2f, Tone.Fog)
             if (pct > 0) ops += Bar(MARGIN, y, (CONTENT_W * pct).toFloat(), 2f, Tone.Ink)

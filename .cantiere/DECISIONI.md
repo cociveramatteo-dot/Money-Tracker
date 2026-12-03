@@ -439,3 +439,10 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Perché:** post decisivo per far venire voglia di scaricare l'app; la ricondivisione personale amplia il pubblico.
 - **Scartato:** storia 9:16 separata (Matteo: basta il post ricondiviso).
 - **Chi ha deciso:** Matteo
+
+## 2026-12-03 07:40 · In Debug l'app si firma senza «Accedi con Apple»
+- **Cosa:** la configurazione Debug usa `MoneyTracker/MoneyTrackerDebug.entitlements` (solo App Group); la Release resta su `MoneyTracker.entitlements` con Sign in with Apple.
+- **Perché:** il team personale di Matteo non può firmare Sign in with Apple, quindi Run su iPhone falliva. Matteo vuole installare la 2.0 con Run da Xcode.
+- **Effetto:** in Debug sul telefono il pulsante «Accedi con Apple» non funziona; login Google/email e tutto il resto sì. Da riallineare quando arriva l'account Apple Developer (dal 6/12).
+- **Scartato:** cambiare l'id dell'app o togliere la capacità anche in Release.
+- **Chi ha deciso:** capocantiere, su richiesta di Matteo.

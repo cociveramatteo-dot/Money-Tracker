@@ -255,8 +255,8 @@
     "semantic_hash": ""
   },
   "docs/MoneyTracker.md": {
-    "mtime": 1796077629.9470031,
-    "ast_hash": "acac3412eadc7605c228344a53a0c93b",
+    "mtime": 1796279784.2977743,
+    "ast_hash": "0cc37c55f053444c2e9de27770d9a77c",
     "semantic_hash": ""
   },
   "docs/MoneyTracker.pdf": {
@@ -520,23 +520,23 @@
     "semantic_hash": ""
   },
   ".cantiere/CHECKPOINT.md": {
-    "mtime": 1796257012.4937413,
-    "ast_hash": "e5ebcdcfd6f5b9f288b78691eebd3ad1",
+    "mtime": 1796280053.30171,
+    "ast_hash": "cf8b697df9e1a75ab551bff6e37f38ca",
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796257026.6720586,
-    "ast_hash": "d2c2ab269cfc0d783967410fea4543af",
+    "mtime": 1796280053.309051,
+    "ast_hash": "2ab2bb2fbb6f3cbd54e1f51ff9ae01c0",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1796147060.1843493,
-    "ast_hash": "bda55f02513996e84bc6eaf044c485c2",
+    "mtime": 1796280037.4488626,
+    "ast_hash": "4db51df99fae6b9f89ba9b876e85885e",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796257026.6688178,
-    "ast_hash": "12bb728cbcc9a8a3483b7eabd9ddc8ec",
+    "mtime": 1796280037.4491885,
+    "ast_hash": "143178b1da8399d71ccc85221261b3a2",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -545,18 +545,18 @@
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
-    "mtime": 1796256758.90134,
-    "ast_hash": "94c761c7ded82b3d2a8345aee6581711",
+    "mtime": 1796279806.3769696,
+    "ast_hash": "c9ea4995a41dc20773ff8f5444101e78",
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796257039.4741943,
-    "ast_hash": "ace5945c4c077e8c4e5502a663382a13",
+    "mtime": 1796280037.4482353,
+    "ast_hash": "02f7ddf9261a5f180c080defdd23052f",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796257039.47284,
-    "ast_hash": "bb1afbc95b9a03c857a98f0faf436794",
+    "mtime": 1796280037.4478128,
+    "ast_hash": "fd94a6a31b93b9e197ecafb7348946d9",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796257026.676798,
-    "ast_hash": "33e1de00bbff4854ea4593ac4fc85aca",
+    "mtime": 1796280037.4466383,
+    "ast_hash": "22687376fb9cfd61428b3acba5d9754b",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -1200,8 +1200,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/PdfReport.kt": {
-    "mtime": 1796077630.4012585,
-    "ast_hash": "09a35e434db56c6c86ad65cb789377bc",
+    "mtime": 1796279761.5624743,
+    "ast_hash": "d138ebb2f03226fa0e598f2f4cc15954",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/QuickAdd.kt": {

@@ -1,7 +1,7 @@
 # STATO DEL CANTIERE
 
 In turno: nessuno
-Ultimo checkpoint: 2026-12-03 01:20 (checkpoint-2026-12-03-0120, completo)
+Ultimo checkpoint: 2026-12-03 07:40 (checkpoint-2026-12-03-0740, completo)
 Fase: progetto SOCIAL, post 1 pubblicato il 19/11 su Instagram e TikTok, primo rilevamento registrato; post 2 F13 pubblicato su Instagram e TikTok, formato faceless. Ramo redesign-sentiero (da portare su main con l'ok di Matteo). Fix curva Home S-36 da chiudere.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
 S-41: competenza mensile delle spese fisse singole in Home, implementata e verificata con la suite BalanceTrailTests e una prova mirata; da collaudare in UI.
@@ -60,3 +60,4 @@ Mappa reparti 2026-12-02 09:40: ../MoneyTracker-rifiniture · ramo rifiniture-1 
 Mappa reparti 2026-12-02 09:55: ../MoneyTracker-rifiniture · rifiniture-1 · R-00a/b, R-01..R-14 · Antigravity (loop.sh, lanciato 09:52) · IN CORSO. Controllare AVANZAMENTO.md e FINITO.
 Mappa reparti 2026-12-02 13:05: ../MoneyTracker-demo · ramo demo-presentazione @c4abb36 (main prima della notte, senza login Apple/Google) · build per il meet startup del 3/12 · Claude Code · build Release ok, da installare sul telefono di Matteo.
 Mappa reparti 2026-12-03 01:20: ../MoneyTracker-rifiniture · rifiniture-1 · R-20…R-28 (correzioni di Matteo) · Codex (loop-codex-3.sh, lanciato 00:55) · IN CORSO, FINITO in .cantiere/tmp/rifiniture-3/ · ../MoneyTracker-demo · demo-presentazione @c4abb36 · build del meet 3/12 · da tenere fino a dopo il meet.
+Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in main (1efba0d) e pushato; worktree rifiniture e demo rimossi. Rami tenuti: demo-presentazione (build del meet 3/12), stress-1-wip (lavoro non finito di Codex), feature-import.
