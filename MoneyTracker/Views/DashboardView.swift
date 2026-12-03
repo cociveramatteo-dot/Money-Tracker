@@ -423,6 +423,7 @@ struct DashboardView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Conti in home")
+                .accessibilityIdentifier("btn_homeAccountOrder")
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: DS.Space.s) {
