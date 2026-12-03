@@ -446,3 +446,7 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Effetto:** in Debug sul telefono il pulsante «Accedi con Apple» non funziona; login Google/email e tutto il resto sì. Da riallineare quando arriva l'account Apple Developer (dal 6/12).
 - **Scartato:** cambiare l'id dell'app o togliere la capacità anche in Release.
 - **Chi ha deciso:** capocantiere, su richiesta di Matteo.
+
+## 2026-12-03 · Lancio rimandato a data indefinita
+- **Cosa:** dopo il meet Startup Geeks Matteo rimanda il lancio; l'app resta sua. Le voci di pubblicazione vanno in `.cantiere/ARCHIVIO-PUBBLICAZIONE.md` e non si ripropongono.
+- **Alternative scartate:** lancio il 12/01/2027.

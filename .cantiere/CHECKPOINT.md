@@ -10,6 +10,7 @@
 ## Domani si riparte così
 1. Chiedere a Matteo se «2.0 COCI» va (riga Versione e funzioni).
 2. S-98 → Codex solo se Matteo decide i crediti. Entro il 9/12: «reinstalla COCI».
+3. Lancio rimandato a data indefinita (vedi `ARCHIVIO-PUBBLICAZIONE.md`).
 
 ## Fatto dall'ultimo checkpoint (07:40)
 | Quando | Chi | Cosa |
@@ -31,8 +32,7 @@
 - Aperti: test UI instabili (S-97). Il crash dello swipe a destra visto da Matteo su Android non è stato riprodotto sulla build attuale: se ricapita, servono i passi esatti.
 
 ## Prossimi task (PIANO)
-1. S-98 stress test iOS + resto Android (ramo `stress-1-wip` con il lavoro a metà) → Codex, quando Matteo decide i crediti.
-2. S-99 rilievi Commissione → Codex. 3. S-97 test instabili → Codex. 4. S-91 tour, S-83n.
+1. S-98 stress test iOS + resto Android (ramo `stress-1-wip`) → Codex, quando Matteo decide i crediti. 2. S-99. 3. S-97.
 
 ## Cose che deve fare Matteo
-Vedi `PER-MATTEO.md` § LANCIO: provare «2.0 COCI», rinnovo entro il 9/12, crediti per S-98, Play Console, Apple Developer dal 6/12, commercialista.
+Vedi `PER-MATTEO.md` § BUCKTRAIL PERSONALE. Lancio rimandato (2026-12-03): le voci di pubblicazione sono in `ARCHIVIO-PUBBLICAZIONE.md`, non riproporle.

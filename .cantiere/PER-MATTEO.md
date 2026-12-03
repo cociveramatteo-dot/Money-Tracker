@@ -5,23 +5,9 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
-### LANCIO · prima di tutto (2026-12-03)
-1. 📍 iPhone. ▶️ Usa e prova Bucktrail «2.0 COCI» (installata il 03/12; in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode: metterebbe sopra la versione di sviluppo, col pagamento. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano). ↩️ cosa non va.
-2. 📍 In chat. ▶️ Decidi quanti crediti dare a Codex per finire lo stress test (S-98: iOS + resto di Android). ↩️ «lancia S-98» oppure «più avanti».
-3. 📍 play.google.com/console. ▶️ Apri l'account sviluppatore Google (25 $ una tantum): con account personale servono 12 tester per 14 giorni prima di pubblicare, quindi prima si apre meglio è. ↩️ «Play Console aperto» (le istruzioni passo passo le prepara il capocantiere).
-4. 📍 developer.apple.com, dal 6/12. ▶️ Iscrizione Apple Developer (99 €/anno). Prima chiedi al capocantiere Individual o Organization (app finanziarie: linea guida 5.1.1(ix)). ↩️ tipo di account scelto.
-5. 📍 Commercialista. ▶️ Chiedi se puoi vendere l'app (4,99 €) da privato o serve la P.IVA. ↩️ la risposta in 2 righe.
-
-### BANCA · modello economico — cosa resta a te (tutto spiegato in `.cantiere/banca-modello-economico.md`, copia su Drive `02_RISORSE/lavorate/banca-modello-economico-2026-11-25.md`)
-1. ✅ Fatto 2026-11-25: nessun account Apple Developer ancora (si sceglie «Individual» all'iscrizione, dopo il gate del 6/12; la banca resta in coda e si chiede ad Apple prima di costruirla). Dettagli nel §10 del documento.
-2. 📍 La tua casella email. ▶️ Invia a info@enablebanking.com la mail del §9 del documento (oggetto e corpo già pronti; cambia la stima del volume se vuoi). ↩️ Incollami la risposta: con costo per conto e fattura minima rifaccio le tabelle e fissiamo i prezzi.
-3. 📍 Un avvocato o commercialista. ▶️ Le 4 domande del §8 (Banca d'Italia, GDPR, P.IVA per vendere via store, P.IVA per essere cliente di Enable Banking). ↩️ La risposta in poche righe.
-
-### BANCA · S-60t — tre verifiche prima del collegamento bancario (si può fare quando vuoi, non blocca il lavoro dell'IA)
-1. 📍 Browser → developer.apple.com/account → «Membership details». ▶️ Guarda il tipo di account. ↩️ «Individual» o «Organization» (le app finanziarie di account individuali rischiano il rifiuto: linea guida 5.1.1(ix)).
-2. 📍 Email a info@enablebanking.com. ▶️ Incolla il messaggio in inglese del §11.4 S-60t di `.cantiere/progetto-banca.md` (te lo copio io se vuoi). ↩️ Incollami la risposta.
-3. 📍 Un avvocato o consulente fintech/privacy. ▶️ La domanda della riga L2 del §9 dello stesso file (registrazione presso Banca d'Italia) e il registro dei trattamenti. ↩️ La risposta in 3 righe.
-
+### BUCKTRAIL PERSONALE (2026-12-03)
+1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
+2. 📍 In chat. ▶️ Decidi quanti crediti dare a Codex per finire lo stress test (S-98). ↩️ «lancia S-98» oppure «più avanti».
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.

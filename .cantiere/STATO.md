@@ -61,3 +61,5 @@ Mappa reparti 2026-12-02 09:55: ../MoneyTracker-rifiniture · rifiniture-1 · R-
 Mappa reparti 2026-12-02 13:05: ../MoneyTracker-demo · ramo demo-presentazione @c4abb36 (main prima della notte, senza login Apple/Google) · build per il meet startup del 3/12 · Claude Code · build Release ok, da installare sul telefono di Matteo.
 Mappa reparti 2026-12-03 01:20: ../MoneyTracker-rifiniture · rifiniture-1 · R-20…R-28 (correzioni di Matteo) · Codex (loop-codex-3.sh, lanciato 00:55) · IN CORSO, FINITO in .cantiere/tmp/rifiniture-3/ · ../MoneyTracker-demo · demo-presentazione @c4abb36 · build del meet 3/12 · da tenere fino a dopo il meet.
 Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in main (1efba0d) e pushato; worktree rifiniture e demo rimossi. Rami tenuti: demo-presentazione (build del meet 3/12), stress-1-wip (lavoro non finito di Codex), feature-import.
+
+2026-12-03 15:59: lancio rimandato a data indefinita; voci di pubblicazione in `.cantiere/ARCHIVIO-PUBBLICAZIONE.md` (non riproporle).

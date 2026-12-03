@@ -114,3 +114,9 @@ ramo fa fallire i test UI («unknown model version») senza che l'app sia rotta.
   simulatore di prova «iPhone 18 Pro B» e poi esegue i test;
 - se si usa `xcodebuild` a mano: prima `xcrun simctl uninstall 0C1336D0-EDF4-4F7B-90F4-DE4EBE60A654 com.bucktrail.app`;
 - il simulatore «iPhone 18 Pro» (senza B) è di Matteo: non si tocca.
+
+## Lancio rimandato: archivio pubblicazione (decisione di Matteo, 2026-12-03)
+
+Il lancio è rimandato a data indefinita e l'app è per uso di Matteo. Le voci in `.cantiere/ARCHIVIO-PUBBLICAZIONE.md`
+sono **congelate**: nessuno le propone, le ricorda o le mette fra le cose da fare, finché Matteo non dice di voler pubblicare.
+Il codice di login Apple/Google e acquisto resta dov'è, spento in Release: non si toglie e non si accende.
