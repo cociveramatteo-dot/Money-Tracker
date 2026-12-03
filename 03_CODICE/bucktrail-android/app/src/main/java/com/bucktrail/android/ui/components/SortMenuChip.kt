@@ -36,6 +36,7 @@ fun <K> SortMenuChip(
     defaultAscFor: (K) -> Boolean,
     onChange: (SortSpec<K>) -> Unit,
     tag: String = "btn_sortMenu",
+    iconOnly: Boolean = false,
 ) {
     val c = Bt.colors
     var expanded by remember { mutableStateOf(false) }
@@ -45,15 +46,19 @@ fun <K> SortMenuChip(
     val arrow = if (spec.ascending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward
 
     Box {
-        SecondaryChip(
-            label = activeLabel,
-            onClick = { expanded = true },
-            modifier = Modifier
-                .testTag(tag)
-                .semantics { contentDescription = "$sortWord: $activeLabel, $dirDesc" },
-            active = !spec.isDefault,
-            trailing = arrow,
-        )
+        if (iconOnly) {
+            PlainIconButton("arrow.up.arrow.down", "$sortWord: $activeLabel, $dirDesc", { expanded = true }, Modifier.testTag(tag))
+        } else {
+            SecondaryChip(
+                label = activeLabel,
+                onClick = { expanded = true },
+                modifier = Modifier
+                    .testTag(tag)
+                    .semantics { contentDescription = "$sortWord: $activeLabel, $dirDesc" },
+                active = !spec.isDefault,
+                trailing = arrow,
+            )
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { opt ->
                 val optLabel = labelFor(opt)

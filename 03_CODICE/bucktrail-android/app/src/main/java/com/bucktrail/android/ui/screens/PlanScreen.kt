@@ -57,6 +57,10 @@ import com.bucktrail.android.data.GoalEntity
 import com.bucktrail.android.data.toData
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Budgeting
+import com.bucktrail.android.domain.SortSpec
+import com.bucktrail.android.domain.ListSorting
+import com.bucktrail.android.domain.GoalSortKey
+import com.bucktrail.android.domain.BudgetSortKey
 import com.bucktrail.android.ui.AppData
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.categoryLabel
@@ -71,6 +75,7 @@ import com.bucktrail.android.ui.components.SegmentedPill
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.SheetPage
 import com.bucktrail.android.ui.components.PlainIconButton
+import com.bucktrail.android.ui.components.SortMenuChip
 import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.components.budgetColor
 import com.bucktrail.android.ui.theme.Bt
@@ -105,7 +110,8 @@ fun PlanScreen(
     data: AppData, today: LocalDate, zone: ZoneId, segment: Int, onSegment: (Int) -> Unit, monthOffset: Int, onMonthOffset: (Int) -> Unit,
     actions: PlanActions, onHistory: () -> Unit,
 ) {
-    val c = Bt.colors
+    var budgetSort by remember { mutableStateOf(SortSpec.defaultBudgets()) }
+    var goalSort by remember { mutableStateOf(SortSpec.defaultGoals()) }
     val ledger = data.ledger
     val currency = data.prefs.currencyCode
     val locale = Locale.getDefault()
@@ -113,15 +119,49 @@ fun PlanScreen(
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.pianifica)) {
-            if (segment == 0) PlainIconButton("clock.arrow.circlepath", stringResource(R.string.storico_budget), onHistory, Modifier.testTag("btn_budgetHistory"))
+            if (segment == 0) {
+                SortMenuChip(
+                    spec = budgetSort,
+                    options = BudgetSortKey.entries,
+                    labelFor = { k ->
+                        stringResource(when (k) {
+                            BudgetSortKey.USAGE -> R.string.utilizzo
+                            BudgetSortKey.LIMIT -> R.string.limite
+                            BudgetSortKey.NAME -> R.string.nome
+                        })
+                    },
+                    defaultAscFor = { it.defaultAscending },
+                    onChange = { budgetSort = it },
+                    tag = "btn_budgetSort",
+                    iconOnly = true,
+                )
+                PlainIconButton("clock.arrow.circlepath", stringResource(R.string.storico_budget), onHistory, Modifier.testTag("btn_budgetHistory"))
+            } else {
+                SortMenuChip(
+                    spec = goalSort,
+                    options = GoalSortKey.entries,
+                    labelFor = { k ->
+                        stringResource(when (k) {
+                            GoalSortKey.DEADLINE -> R.string.scadenza
+                            GoalSortKey.PROGRESS -> R.string.progresso
+                            GoalSortKey.TARGET -> R.string.importo
+                            GoalSortKey.NAME -> R.string.nome
+                        })
+                    },
+                    defaultAscFor = { it.defaultAscending },
+                    onChange = { goalSort = it },
+                    tag = "btn_goalSort",
+                    iconOnly = true,
+                )
+            }
             PlainIconButton("gearshape", stringResource(R.string.impostazioni), actions.onSettings, Modifier.testTag("btn_openSettings"))
         }
         SegmentedPill(
             listOf(stringResource(R.string.budget), stringResource(R.string.obiettivi)), segment, onSegment,
             Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), tags = listOf("planning_budget", "planning_goals"),
         )
-        if (segment == 0) BudgetContent(data, month, today, zone, currency, locale, onMonthOffset, monthOffset, actions)
-        else GoalsContent(ledger.goals, currency, today, actions)
+        if (segment == 0) BudgetContent(data, month, today, zone, currency, locale, onMonthOffset, monthOffset, actions, budgetSort)
+        else GoalsContent(ledger.goals, currency, today, actions, goalSort)
     }
 }
 
@@ -129,7 +169,7 @@ fun PlanScreen(
 @Composable
 private fun BudgetContent(
     data: AppData, month: YearMonth, today: LocalDate, zone: ZoneId, currency: String, locale: Locale,
-    onMonthOffset: (Int) -> Unit, monthOffset: Int, actions: PlanActions,
+    onMonthOffset: (Int) -> Unit, monthOffset: Int, actions: PlanActions, budgetSort: SortSpec<BudgetSortKey>,
 ) {
     val c = Bt.colors
     val ledger = data.ledger
@@ -163,25 +203,8 @@ private fun BudgetContent(
         stringResource(R.string.aggiungi_budget_c8fecf), actions.onAddBudget, Modifier.padding(top = 24.dp),
     ) else {
         val res = LocalContext.current.resources
-        var budgetSort by remember { mutableStateOf(com.bucktrail.android.domain.SortSpec.defaultBudgets()) }
         val sortedBudgets = remember(budgets, spentMap, ledger.accounts, budgetSort) {
-            com.bucktrail.android.domain.ListSorting.sortBudgets(budgets, spentMap, ledger.accounts, budgetSort) { categoryLabel(it, res) }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
-            com.bucktrail.android.ui.components.SortMenuChip(
-                spec = budgetSort,
-                options = com.bucktrail.android.domain.BudgetSortKey.entries,
-                labelFor = { k ->
-                    stringResource(when (k) {
-                        com.bucktrail.android.domain.BudgetSortKey.USAGE -> R.string.utilizzo
-                        com.bucktrail.android.domain.BudgetSortKey.LIMIT -> R.string.limite
-                        com.bucktrail.android.domain.BudgetSortKey.NAME -> R.string.nome
-                    })
-                },
-                defaultAscFor = { it.defaultAscending },
-                onChange = { budgetSort = it },
-                tag = "btn_budgetSort",
-            )
+            ListSorting.sortBudgets(budgets, spentMap, ledger.accounts, budgetSort) { categoryLabel(it, res) }
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             sortedBudgets.forEach { b -> androidx.compose.runtime.key(b.id) { BudgetCard(b, spentMap[b.id] ?: BigDecimal.ZERO, ledger.accounts, currency, actions.onDeleteBudget) } }
@@ -243,7 +266,7 @@ fun BudgetCard(b: BudgetEntity, spent: BigDecimal, accounts: List<AccountEntity>
 }
 
 @Composable
-private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: LocalDate, actions: PlanActions) {
+private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: LocalDate, actions: PlanActions, goalSort: SortSpec<GoalSortKey>) {
     val c = Bt.colors
     val data = goals.map { it.toData() }
     val overall = Budgeting.overallGoalProgress(data)
@@ -263,26 +286,8 @@ private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: Local
         SfIcons.forName("target"), stringResource(R.string.nessun_obiettivo), stringResource(R.string.imposta_un_obiettivo_di_risparmio_e_tien),
         stringResource(R.string.aggiungi_obiettivo_f27d65), actions.onAddGoal, Modifier.padding(top = 24.dp),
     ) else {
-        var goalSort by remember { mutableStateOf(com.bucktrail.android.domain.SortSpec.defaultGoals()) }
         val sortedGoals = remember(goals, goalSort) {
-            com.bucktrail.android.domain.ListSorting.sortGoals(goals, goalSort)
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
-            com.bucktrail.android.ui.components.SortMenuChip(
-                spec = goalSort,
-                options = com.bucktrail.android.domain.GoalSortKey.entries,
-                labelFor = { k ->
-                    stringResource(when (k) {
-                        com.bucktrail.android.domain.GoalSortKey.DEADLINE -> R.string.scadenza
-                        com.bucktrail.android.domain.GoalSortKey.PROGRESS -> R.string.progresso
-                        com.bucktrail.android.domain.GoalSortKey.TARGET -> R.string.importo
-                        com.bucktrail.android.domain.GoalSortKey.NAME -> R.string.nome
-                    })
-                },
-                defaultAscFor = { it.defaultAscending },
-                onChange = { goalSort = it },
-                tag = "btn_goalSort",
-            )
+            ListSorting.sortGoals(goals, goalSort)
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             sortedGoals.forEach { g -> androidx.compose.runtime.key(g.id) { GoalCard(g, currency, today, actions) } }

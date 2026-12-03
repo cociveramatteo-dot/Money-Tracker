@@ -89,18 +89,22 @@ struct PianificaView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
 
-                    HStack {
-                        Text("Pianifica").font(DS.Typo.screenTitle).tracking(DS.Typo.screenTitleTracking)
-                        Spacer()
-                        if segment == 0 {
-                            Button { showHistory = true } label: {
-                                Image(systemName: "clock.arrow.circlepath").frame(width: 44, height: 44)
-                            }.accessibilityLabel("Storico Budget")
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            screenTitle.fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: DS.Space.s)
+                            headerActions
                         }
-                        Button { showSettings = true } label: {
-                            Image(systemName: "gearshape").frame(width: 44, height: 44)
-                        }.accessibilityLabel("Impostazioni")
-                    }.foregroundStyle(DS.ink).padding(.horizontal, 20)
+                        VStack(alignment: .leading, spacing: DS.Space.xs) {
+                            screenTitle
+                            HStack {
+                                Spacer()
+                                headerActions
+                            }
+                        }
+                    }
+                    .foregroundStyle(DS.ink)
+                    .padding(.horizontal, DS.Layout.margin)
                     HStack(spacing: 4) {
                         segButton("Budget", tag: 0)
                         segButton("Obiettivi", tag: 1)
@@ -133,6 +137,32 @@ struct PianificaView: View {
             .themedNavBar()
             .sheet(isPresented: $showSettings) { SettingsView() }
             .deleteConfirmationAlert($pendingDelete)
+        }
+    }
+
+    private var screenTitle: some View {
+        Text("Pianifica").font(DS.Typo.screenTitle).tracking(DS.Typo.screenTitleTracking)
+    }
+
+    private var headerActions: some View {
+        HStack(spacing: DS.Space.s) {
+            if segment == 0 {
+                SortMenuButton(spec: $budgetSortSpec, accessibilityId: "btn_budgetSort", iconOnly: true)
+                Button { showHistory = true } label: {
+                    Image(systemName: "clock.arrow.circlepath").frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Storico Budget")
+                .accessibilityIdentifier("btn_budgetHistory")
+            } else {
+                SortMenuButton(spec: $goalSortSpec, accessibilityId: "btn_goalSort", iconOnly: true)
+            }
+            Button { showSettings = true } label: {
+                Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Impostazioni")
+            .accessibilityIdentifier("btn_openSettings")
         }
     }
 
@@ -184,11 +214,6 @@ struct PianificaView: View {
             .padding(.top, DS.Space.xl)
         } else {
             let sortedBudgets = ListSorting.sortBudgets(currentBudgets, spentMap: map, by: budgetSortSpec)
-            HStack {
-                Spacer()
-                SortMenuButton(spec: $budgetSortSpec, minHeight: 30, accessibilityId: "btn_budgetSort")
-            }
-            .padding(.horizontal, 18).padding(.top, 10)
             VStack(spacing: 8) {
                 ForEach(Array(sortedBudgets.enumerated()), id: \.element.id) { _, budget in
                     PlanningBudgetCard(budget: budget, spentAmount: map[budget.id] ?? 0)
@@ -252,11 +277,6 @@ struct PianificaView: View {
             .padding(.top, DS.Space.xl)
         } else {
             let sortedGoals = ListSorting.sortGoals(goals, by: goalSortSpec)
-            HStack {
-                Spacer()
-                SortMenuButton(spec: $goalSortSpec, minHeight: 30, accessibilityId: "btn_goalSort")
-            }
-            .padding(.horizontal, 18).padding(.top, 10)
             VStack(spacing: 8) {
                 ForEach(Array(sortedGoals.enumerated()), id: \.element.id) { _, goal in
                     PlanningGoalCard(goal: goal, addProgress: { FullAccessGate.run { editingGoal = goal } })

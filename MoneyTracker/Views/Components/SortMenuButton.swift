@@ -237,6 +237,7 @@ struct SortMenuButton<Key: SortOptionKey>: View {
     @Binding var spec: SortSpec<Key>
     var minHeight: CGFloat = 32
     var accessibilityId: String = "btn_sortMenu"
+    var iconOnly = false
 
     var body: some View {
         Menu {
@@ -255,26 +256,33 @@ struct SortMenuButton<Key: SortOptionKey>: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
-                Text(spec.key.localizedTitle)
-                    .lineLimit(1)
-                Image(systemName: spec.ascending ? "arrow.up" : "arrow.down")
-                    .scaledFont(size: 10, weight: .semibold)
+            if iconOnly {
+                Image(systemName: "arrow.up.arrow.down")
+                    .foregroundStyle(DS.ink)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            } else {
+                HStack(spacing: 4) {
+                    Text(spec.key.localizedTitle)
+                        .lineLimit(1)
+                    Image(systemName: spec.ascending ? "arrow.up" : "arrow.down")
+                        .scaledFont(size: 10, weight: .semibold)
+                }
+                .font(DS.Typo.secondary)
+                .fontWeight(spec.isDefault ? .regular : .semibold)
+                .foregroundStyle(spec.isDefault ? DS.ink : DS.accent)
+                .padding(.horizontal, 11)
+                .frame(minHeight: minHeight)
+                .background(spec.isDefault ? Color.clear : DS.accentSoft)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(
+                            spec.isDefault ? DS.filterBorder : Color.clear,
+                            style: StrokeStyle(lineWidth: 1, dash: [3, 3])
+                        )
+                )
             }
-            .font(DS.Typo.secondary)
-            .fontWeight(spec.isDefault ? .regular : .semibold)
-            .foregroundStyle(spec.isDefault ? DS.ink : DS.accent)
-            .padding(.horizontal, 11)
-            .frame(minHeight: minHeight)
-            .background(spec.isDefault ? Color.clear : DS.accentSoft)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(
-                        spec.isDefault ? DS.filterBorder : Color.clear,
-                        style: StrokeStyle(lineWidth: 1, dash: [3, 3])
-                    )
-            )
         }
         .accessibilityIdentifier(accessibilityId)
         .accessibilityLabel(Text("\(NSLocalizedString("Ordina", comment: "Sort")): \(spec.key.localizedTitle), \(NSLocalizedString(spec.ascending ? "Ordine crescente" : "Ordine decrescente", comment: "Sort direction"))"))
