@@ -3,6 +3,7 @@ package com.bucktrail.android.ui
 import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -67,6 +68,10 @@ class PlannedExpenseSwipeUiTest {
                 row.performTouchInput { swipe(Offset(width * 0.10f, centerY), Offset(width * 0.90f, centerY), 360) }
                 rule.waitUntil(5_000) {
                     runBlocking { dao.transactions().singleOrNull { it.id == expense.id }?.isDone == done }
+                }
+                val state = rule.activity.getString(if (done) R.string.fatto else R.string.pianificato)
+                rule.waitUntil(5_000) {
+                    rule.onAllNodes(hasContentDescription("${expense.name}, $state")).fetchSemanticsNodes().isNotEmpty()
                 }
                 row.assertIsDisplayed()
                 assertEquals(expense.copy(isDone = done), runBlocking {
