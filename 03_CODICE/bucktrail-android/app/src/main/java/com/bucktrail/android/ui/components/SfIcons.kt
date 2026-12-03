@@ -130,6 +130,7 @@ object SfIcons {
             "scissors" to Icons.Outlined.ContentCut, "eurosign.circle.fill" to Icons.Filled.Euro, "eurosign.circle" to Icons.Outlined.Euro,
             "creditcard.fill" to Icons.Filled.CreditCard, "creditcard" to Icons.Outlined.CreditCard,
             "gift.fill" to Icons.Filled.Redeem, "arrow.left.arrow.right" to Icons.Outlined.SwapHoriz,
+            "arrow.up.arrow.down" to Icons.Outlined.SwapVert,
             "repeat.circle.fill" to Icons.Filled.Autorenew, "circle.dotted" to dotted,
             "banknote" to Icons.Outlined.Payments, "tray.fill" to Icons.Filled.Inbox, "tray" to Icons.Outlined.Inbox,
             "arrow.triangle.2.circlepath" to Icons.Outlined.Sync, "target" to target, "scope" to scope,
