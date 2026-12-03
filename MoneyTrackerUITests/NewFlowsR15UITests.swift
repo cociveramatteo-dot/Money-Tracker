@@ -199,11 +199,12 @@ final class NewFlowsR15UITests: MoneyTrackerUITestCase {
 
         let scroll = app.scrollViews.firstMatch
         let inboxRow = app.buttons["btn_bankOpenInbox"].firstMatch
-        for _ in 0..<6 {
-            if inboxRow.exists && inboxRow.isHittable { break }
-            scroll.swipeUp()
-        }
-        XCTAssertTrue(inboxRow.waitForExistence(timeout: 5), "Riga Cassetta bozze non trovata in Impostazioni")
+        for _ in 0..<18 where !inboxRow.isHittable { scroll.swipeUp() }
+        XCTAssertTrue(inboxRow.isHittable, "Riga Cassetta bozze non raggiungibile in Impostazioni")
+        let siri = app.buttons["btn_siriOpenShortcuts"].firstMatch
+        XCTAssertTrue(siri.exists)
+        XCTAssertLessThan(inboxRow.frame.midY, siri.frame.midY)
+        saveShot("r24-settings-bank-it-light")
         inboxRow.tap()
 
         // Simula 1ª notifica UniCredit (4,50 €) -> appare il match esistente «È questo» / «È un altro»

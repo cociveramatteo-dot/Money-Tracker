@@ -105,6 +105,7 @@ fun SettingsSheet(
     onProtection: () -> Unit = {},
     importFlow: com.bucktrail.android.ui.ImportFlowModel? = null,
     storeSection: (@Composable () -> Unit)? = null,
+    bankSection: (@Composable () -> Unit)? = null,
 ) {
     val c = Bt.colors
     val context = LocalContext.current
@@ -373,6 +374,10 @@ fun SettingsSheet(
                 }
             }
             ThinDivider(color = c.fog)
+            if (bankSection != null) {
+                bankSection()
+                ThinDivider(color = c.fog)
+            }
             // Scorciatoie (equivalente Android di «Siri & Comandi rapidi», R-13)
             SettingsSection {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {

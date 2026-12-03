@@ -552,21 +552,21 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         ),
         protection = protection, onProtection = { protectionOpen = true }, importFlow = vm.importFlow,
         storeSection = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                com.bucktrail.android.store.ui.StoreSettingsSection(
-                    repository = vm.entitlements,
-                    onOpenPaywall = {
-                        settingsOpen = false
-                        vm.fullAccessGate.openPaywall(com.bucktrail.android.store.PaywallContext.SETTINGS_UPGRADE)
-                    },
-                )
-                com.bucktrail.android.banknotif.ui.BankSettingsSection(
-                    store = vm.bankInboxStore,
-                    onOpenInbox = { settingsOpen = false; bankInboxOpen = true },
-                    onOpenSetup = { settingsOpen = false; bankSetupOpen = true },
-                    onOpenMemory = { settingsOpen = false; bankMemoryOpen = true },
-                )
-            }
+            com.bucktrail.android.store.ui.StoreSettingsSection(
+                repository = vm.entitlements,
+                onOpenPaywall = {
+                    settingsOpen = false
+                    vm.fullAccessGate.openPaywall(com.bucktrail.android.store.PaywallContext.SETTINGS_UPGRADE)
+                },
+            )
+        },
+        bankSection = {
+            com.bucktrail.android.banknotif.ui.BankSettingsSection(
+                store = vm.bankInboxStore,
+                onOpenInbox = { settingsOpen = false; bankInboxOpen = true },
+                onOpenSetup = { settingsOpen = false; bankSetupOpen = true },
+                onOpenMemory = { settingsOpen = false; bankMemoryOpen = true },
+            )
         },
     )
     if ((protectionOpen || unlockOpen) && protectionSync != null && protectionUser != null) {

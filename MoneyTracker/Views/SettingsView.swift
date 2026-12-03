@@ -119,9 +119,6 @@ struct SettingsView: View {
                         ThinDivider()
                     }
 
-                    BankSettingsSection()
-                    ThinDivider()
-
                     VStack(alignment: .leading, spacing: DS.Space.l) {
                         SectionLabel(text: "Lingua")
                         Text("La lingua dell'app segue le preferenze di sistema.")
@@ -551,6 +548,9 @@ struct SettingsView: View {
                     }
                     .animation(.spring(response: 0.3, dampingFraction: 0.8), value: demoModeEnabled)
 
+                    ThinDivider()
+
+                    BankSettingsSection()
                     ThinDivider()
 
                     // ── Siri & Comandi rapidi (R-13) ──────────────────────
