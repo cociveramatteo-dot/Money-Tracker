@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -324,6 +325,7 @@ fun RecurrenceEditorSheet(
         stringResource(R.string.ricorrenza), onClose,
         leading = { BarAction(stringResource(R.string.annulla), onClose, Modifier.testTag("btn_cancelRecurrence")) },
         trailing = { BarAction(stringResource(R.string.salva), { save() }, Modifier.testTag("btn_saveRecurrence"), bold = true, enabled = valid && !busy) },
+        largeTitle = LocalDensity.current.fontScale >= 1.5f,
     ) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Box {

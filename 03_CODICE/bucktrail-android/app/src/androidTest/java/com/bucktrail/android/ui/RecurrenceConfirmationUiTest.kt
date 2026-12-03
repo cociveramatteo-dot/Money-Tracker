@@ -102,6 +102,8 @@ class RecurrenceConfirmationUiTest {
         val mode = InstrumentationRegistry.getArguments().getString("r28Mode") ?: return
         rule.waitForIdle()
         instrumentation.waitForIdleSync()
+        // The native dialog window transitions outside the Compose test clock.
+        Thread.sleep(350)
         val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
         val directory = File(instrumentation.targetContext.cacheDir, "r28").apply { mkdirs() }
         File(directory, "android-$name-$mode.png").outputStream().use {
