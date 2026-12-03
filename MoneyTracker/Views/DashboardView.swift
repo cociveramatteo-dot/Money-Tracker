@@ -81,9 +81,14 @@ struct DashboardView: View {
     @AppStorage(OverdueConfirmDelay.appStorageKey) private var overdueDelayRaw = OverdueConfirmDelay.nextDay.rawValue
     @AppStorage(HomeAccountSortMode.appStorageKey) private var homeAccountSortRaw = HomeAccountSortMode.custom.rawValue
 
+    /// Ultimi movimenti: solo movimenti normali con data fino a oggi compreso.
+    /// Un movimento datato nel futuro compare dalla mezzanotte del suo giorno.
     private var recentNormal: [Transaction] {
-        Array(transactions
+        let calendar = Calendar.current
+        let endOfToday = calendar.date(byAdding: .day, value: 1, to: projectionDay) ?? projectionDay
+        return Array(transactions
             .filter { !$0.isFixed && !$0.isTransfer && $0.recurringFrequency.isEmpty && $0.templateId.isEmpty }
+            .filter { $0.date < endOfToday }
             .sortedForDisplay()
             .prefix(4))
     }

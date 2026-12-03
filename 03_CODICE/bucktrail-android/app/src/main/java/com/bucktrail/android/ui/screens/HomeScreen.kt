@@ -153,9 +153,12 @@ fun HomeScreen(
         val totals = com.bucktrail.android.domain.Statistics.fixedTotals(ledger.transactionData, month, zone, splitIndex)
         totals.expenses to totals.income
     }
-    val latest = remember(ledger.transactions, zone) {
+    // Ultimi movimenti: solo fino a oggi compreso; un movimento futuro compare dalla mezzanotte del suo giorno.
+    val latest = remember(ledger.transactions, today, zone) {
+        val endOfToday = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
         ledger.transactions
             .filter { !it.isFixed && !it.isTransfer && it.recurringFrequency.isEmpty() && it.templateId.isEmpty() }
+            .filter { it.date < endOfToday }
             .sortedForDisplay(zone)
             .take(4)
     }
