@@ -49,7 +49,7 @@ final class RecurrenceAppearanceUITests: MoneyTrackerUITestCase {
         XCTAssertTrue(alert.staticTexts["Löschen"].exists)
         saveCapture("r28-terminate-after-de-dark-axxl")
         alert.buttons["Abbrechen"].tap()
-        XCTAssertTrue(app.buttons["recurrence_scope"].exists)
+        XCTAssertTrue(app.navigationBars["Wiederholung"].waitForExistence(timeout: 5))
     }
 
     @MainActor private func saveCapture(_ name: String) {

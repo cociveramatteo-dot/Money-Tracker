@@ -271,7 +271,7 @@ final class RecurrenceFlowUITests: MoneyTrackerUITestCase {
         app.alerts.buttons["Annulla"].tap()
         XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"), object: confirm)], timeout: 5) == .completed)
-        XCTAssertTrue(app.buttons["recurrence_scope"].exists, "Dopo Annulla l’editor deve restare aperto")
+        XCTAssertTrue(app.navigationBars["Ricorrenza"].waitForExistence(timeout: 5), "Dopo Annulla l’editor deve restare aperto")
     }
 
 }
