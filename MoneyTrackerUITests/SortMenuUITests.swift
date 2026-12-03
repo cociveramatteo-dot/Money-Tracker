@@ -32,12 +32,15 @@ final class SortMenuUITests: MoneyTrackerUITestCase {
         txSort.tap()
         let nameOpt = app.buttons["Nome"]
         XCTAssertTrue(nameOpt.waitForExistence(timeout: 4), "Opzione Nome non trovata nel menu Movimenti")
-        nameOpt.tap()
+        XCTAssertTrue(app.buttons["Data"].exists)
+        XCTAssertTrue(app.buttons["Importo"].exists)
+        XCTAssertFalse(app.buttons["Categoria"].exists)
 
         let txShot = XCTAttachment(screenshot: app.screenshot())
         txShot.name = "r08-movements-sort-light"
         txShot.lifetime = .keepAlways
         add(txShot)
+        nameOpt.tap()
 
         // 3. Pianifica → Budget + Obiettivi sort menus
         goToTab("Pianifica")

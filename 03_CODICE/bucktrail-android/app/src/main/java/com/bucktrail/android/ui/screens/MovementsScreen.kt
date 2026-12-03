@@ -365,7 +365,6 @@ fun MovementsScreen(
                         com.bucktrail.android.domain.MovementSortKey.DATE -> R.string.data
                         com.bucktrail.android.domain.MovementSortKey.AMOUNT -> R.string.importo
                         com.bucktrail.android.domain.MovementSortKey.NAME -> R.string.nome
-                        com.bucktrail.android.domain.MovementSortKey.CATEGORY -> R.string.categoria
                     })
                 },
                 defaultAscFor = { it.defaultAscending },
@@ -472,13 +471,12 @@ fun MovementsScreen(
                     }
                 }
             } else {
-                val flatRows = com.bucktrail.android.domain.ListSorting.sortMovementItems(layout.days.flatMap { it.items }, sortSpec) { categoryLabel(it, res) }
+                val flatRows = com.bucktrail.android.domain.ListSorting.sortMovementItems(layout.days.flatMap { it.items }, sortSpec)
                 if (flatRows.isNotEmpty()) item("sorted_flat_${sortSpec.key}_${sortSpec.ascending}") {
                     val sortTitle = stringResource(when (sortSpec.key) {
                         com.bucktrail.android.domain.MovementSortKey.DATE -> R.string.data
                         com.bucktrail.android.domain.MovementSortKey.AMOUNT -> R.string.importo
                         com.bucktrail.android.domain.MovementSortKey.NAME -> R.string.nome
-                        com.bucktrail.android.domain.MovementSortKey.CATEGORY -> R.string.categoria
                     }) + if (sortSpec.ascending) " ↑" else " ↓"
                     Column {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {

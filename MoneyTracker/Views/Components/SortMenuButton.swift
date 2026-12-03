@@ -37,21 +37,19 @@ enum MovementSortKey: String, SortOptionKey {
     case date     = "date"
     case amount   = "amount"
     case name     = "name"
-    case category = "category"
 
     var localizedTitle: String {
         switch self {
         case .date:     return NSLocalizedString("Data", comment: "Sort by date")
         case .amount:   return NSLocalizedString("Importo", comment: "Sort by amount")
         case .name:     return NSLocalizedString("Nome", comment: "Sort by name")
-        case .category: return NSLocalizedString("Categoria", comment: "Sort by category")
         }
     }
 
     var defaultAscending: Bool {
         switch self {
         case .date, .amount:   return false
-        case .name, .category: return true
+        case .name:            return true
         }
     }
 
@@ -120,11 +118,6 @@ enum ListSorting {
                 cmp = compareDecimal(lhs.amount, rhs.amount)
             case .name:
                 cmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
-            case .category:
-                let lc = NSLocalizedString(lhs.category, comment: "")
-                let rc = NSLocalizedString(rhs.category, comment: "")
-                let c = lc.localizedCaseInsensitiveCompare(rc)
-                cmp = c != .orderedSame ? c : lhs.name.localizedCaseInsensitiveCompare(rhs.name)
             }
             if cmp != .orderedSame {
                 return spec.ascending ? (cmp == .orderedAscending) : (cmp == .orderedDescending)
@@ -145,11 +138,6 @@ enum ListSorting {
                 cmp = compareDecimal(lhs.amount, rhs.amount)
             case .name:
                 cmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
-            case .category:
-                let lc = NSLocalizedString(lhs.category, comment: "")
-                let rc = NSLocalizedString(rhs.category, comment: "")
-                let c = lc.localizedCaseInsensitiveCompare(rc)
-                cmp = c != .orderedSame ? c : lhs.name.localizedCaseInsensitiveCompare(rhs.name)
             }
             if cmp != .orderedSame {
                 return spec.ascending ? (cmp == .orderedAscending) : (cmp == .orderedDescending)

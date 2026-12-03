@@ -34,7 +34,7 @@ struct ListSortingTests {
         #expect(spec.ascending == false)
     }
 
-    @Test("Transactions sort accurately by date, amount, name, and category")
+    @Test("Transactions sort accurately by date, amount, and name")
     func sortTransactionsAllKeys() {
         let now = Date()
         let t1 = Transaction(name: "Zaino", amount: Decimal(string: "80.00")!, type: .uscita, category: "Shopping", date: now.addingTimeInterval(-3600))
@@ -56,8 +56,9 @@ struct ListSortingTests {
         let byAmountAsc = ListSorting.sortTransactions([t1, t2, t3], by: SortSpec(key: .amount, ascending: true))
         #expect(byAmountAsc.map(\.name) == ["Bar", "Zaino", "Affitto"])
 
-        let byCatAsc = ListSorting.sortTransactions([t1, t2, t3], by: SortSpec(key: .category, ascending: true))
-        #expect(byCatAsc.map(\.category) == ["Casa", "Cibo", "Shopping"])
+        let byNameDesc = ListSorting.sortTransactions([t1, t2, t3], by: SortSpec(key: .name, ascending: false))
+        #expect(byNameDesc.map(\.name) == ["Zaino", "Bar", "Affitto"])
+        #expect(MovementSortKey.allCases == [.date, .amount, .name])
     }
 
     @Test("Budgets sort by usage, limit, and name")

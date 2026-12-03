@@ -14,7 +14,6 @@ enum class MovementSortKey(val defaultAscending: Boolean) {
     DATE(false),
     AMOUNT(false),
     NAME(true),
-    CATEGORY(true),
 }
 
 enum class BudgetSortKey(val defaultAscending: Boolean) {
@@ -47,7 +46,6 @@ object ListSorting {
     fun sortTransactions(
         items: List<TransactionEntity>,
         spec: SortSpec<MovementSortKey>,
-        categoryLabel: (String) -> String = { it },
     ): List<TransactionEntity> = items.sortedWith { lhs, rhs ->
         val raw = when (spec.key) {
             MovementSortKey.DATE -> {
@@ -56,10 +54,6 @@ object ListSorting {
             }
             MovementSortKey.AMOUNT -> lhs.amountCents.compareTo(rhs.amountCents)
             MovementSortKey.NAME -> lhs.name.compareTo(rhs.name, ignoreCase = true)
-            MovementSortKey.CATEGORY -> {
-                val c = categoryLabel(lhs.category).compareTo(categoryLabel(rhs.category), ignoreCase = true)
-                if (c != 0) c else lhs.name.compareTo(rhs.name, ignoreCase = true)
-            }
         }
         val directed = if (spec.ascending) raw else -raw
         when {
@@ -72,12 +66,9 @@ object ListSorting {
     fun sortMovementItems(
         items: List<MovementItem>,
         spec: SortSpec<MovementSortKey>,
-        categoryLabel: (String) -> String = { it },
     ): List<MovementItem> = items.sortedWith { lhs, rhs ->
         val lName = when (lhs) { is MovementItem.Real -> lhs.tx.name; is MovementItem.Virtual -> lhs.occurrence.name }
         val rName = when (rhs) { is MovementItem.Real -> rhs.tx.name; is MovementItem.Virtual -> rhs.occurrence.name }
-        val lCat = when (lhs) { is MovementItem.Real -> lhs.tx.category; is MovementItem.Virtual -> lhs.occurrence.category }
-        val rCat = when (rhs) { is MovementItem.Real -> rhs.tx.category; is MovementItem.Virtual -> rhs.occurrence.category }
         val lAmt = when (lhs) { is MovementItem.Real -> lhs.tx.amountCents; is MovementItem.Virtual -> Amounts.toCents(lhs.occurrence.amount) }
         val rAmt = when (rhs) { is MovementItem.Real -> rhs.tx.amountCents; is MovementItem.Virtual -> Amounts.toCents(rhs.occurrence.amount) }
 
@@ -88,10 +79,6 @@ object ListSorting {
             }
             MovementSortKey.AMOUNT -> lAmt.compareTo(rAmt)
             MovementSortKey.NAME -> lName.compareTo(rName, ignoreCase = true)
-            MovementSortKey.CATEGORY -> {
-                val c = categoryLabel(lCat).compareTo(categoryLabel(rCat), ignoreCase = true)
-                if (c != 0) c else lName.compareTo(rName, ignoreCase = true)
-            }
         }
         val directed = if (spec.ascending) raw else -raw
         when {

@@ -40,7 +40,8 @@ class ListSortingTest {
         assertEquals(listOf("Affitto", "Zaino", "Bar"), ListSorting.sortTransactions(list, SortSpec.defaultMovements().copy(ascending = true)).map { it.name })
         assertEquals(listOf("Affitto", "Bar", "Zaino"), ListSorting.sortTransactions(list, SortSpec.defaultMovements().select(MovementSortKey.NAME, true)).map { it.name })
         assertEquals(listOf("Affitto", "Zaino", "Bar"), ListSorting.sortTransactions(list, SortSpec.defaultMovements().select(MovementSortKey.AMOUNT, false)).map { it.name })
-        assertEquals(listOf("Casa", "Cibo", "Shopping"), ListSorting.sortTransactions(list, SortSpec.defaultMovements().select(MovementSortKey.CATEGORY, true)).map { it.category })
+        assertEquals(listOf("Zaino", "Bar", "Affitto"), ListSorting.sortTransactions(list, SortSpec.defaultMovements().select(MovementSortKey.NAME, true).copy(ascending = false)).map { it.name })
+        assertEquals(listOf(MovementSortKey.DATE, MovementSortKey.AMOUNT, MovementSortKey.NAME), MovementSortKey.entries)
     }
 
     @Test
