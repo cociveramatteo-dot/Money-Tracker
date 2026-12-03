@@ -43,9 +43,9 @@
     <string name="avanti" formatted="false">Weiter</string>
     <string name="avvisi_automatici" formatted="false">Automatische Benachrichtigungen</string>
     <string name="avviso_all80" formatted="false">Warnung bei 80 %</string>
-    <string name="avviso_saldo_basso" formatted="false">Niedrigsaldo-Warnung</string>
+    <string name="avviso_saldo_basso" formatted="false">Warnung bei niedrigem Saldo</string>
     <string name="budget" formatted="false">Budget</string>
-    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Budget fast aufgebraucht, Fixkosten fällig, Ziele nah</string>
+    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Budget fast aufgebraucht, offene Fixkosten, Ziel-Fristen und Saldogrenzen</string>
     <string name="budget_usato" formatted="false">Budget verbraucht</string>
     <string name="cambia_emoji" formatted="false">Emoji ändern</string>
     <string name="cambia_icona" formatted="false">Symbol ändern</string>
@@ -137,7 +137,7 @@
     <string name="investimento" formatted="false">Investition</string>
     <string name="irregolare" formatted="false">Unregelmäßig</string>
     <string name="istruzione" formatted="false">Bildung</string>
-    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">Die App wird mit Demo-Daten neu gestartet. Um zu deinen Daten zurückzukehren, schalte die Option einfach aus.</string>
+    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">Du siehst Beispieldaten. Schalte den Schalter aus, um zu deinen echten Daten zurückzukehren.</string>
     <string name="l_importo_deve_essere_un_numero_positivo" formatted="false">Der Betrag muss eine positive Zahl sein (max. 1 Milliarde)</string>
     <string name="la_data_deve_restare_nello_stesso_mese" formatted="false">Das Datum muss im selben Monat bleiben.</string>
     <string name="la_lingua_dell_app_segue_le_preferenze_d" formatted="false">Die App-Sprache folgt den Systemeinstellungen.</string>
@@ -227,7 +227,6 @@
     <string name="premi_per_aggiungere_la_tua_prima_spesa" formatted="false">Tippe + um deine erste Ausgabe hinzuzufügen.</string>
     <string name="progresso_complessivo" formatted="false">Gesamtfortschritt</string>
     <string name="progresso_totale" formatted="false">Gesamtfortschritt</string>
-    <string name="promemoria_il_1_di_ogni_mese_per_generar" formatted="false">Erinnerung am 1. jeden Monats zur Erstellung des PDF-Berichts</string>
     <string name="quale_categoria_per_questa_spesa" formatted="false">Welche Kategorie für diese Ausgabe?</string>
     <string name="quale_conto_hai_usato" formatted="false">Welches Konto hast du verwendet?</string>
     <string name="quanto_hai_ricevuto" formatted="false">Wie viel hast du erhalten?</string>
@@ -236,7 +235,6 @@
     <string name="questo_mese" formatted="false">Dieser Monat</string>
     <string name="questo_trasferimento_e_composto_da_due_m" formatted="false">Diese Überweisung besteht aus zwei verknüpften Buchungen. Beide werden gelöscht.</string>
     <string name="regali" formatted="false">Geschenke</string>
-    <string name="report_mensile_pdf" formatted="false">Monatlicher PDF-Bericht</string>
     <string name="rettifica_saldo" formatted="false">Saldoberichtigung</string>
     <string name="ricevi_una_notifica_quando_il_saldo_scen" formatted="false">Benachrichtigung erhalten, wenn der Saldo unter diese Schwelle fällt</string>
     <string name="ricevuta" formatted="false">Erhalten</string>
@@ -453,7 +451,7 @@
     <string name="elimina_con_n_movimenti">Löschen (%1$d Buchungen)</string>
     <string name="esporta_errore" formatted="false">Die Datei konnte nicht erstellt werden. Versuche es erneut.</string>
     <string name="esporta_json_condividi" formatted="false">Alle Daten teilen (JSON)</string>
-    <string name="esporta_json_descrizione" formatted="false">Oder exportiere dein gesamtes Profil (inklusive Konten, Budgets und Ziele) in einer einzigen JSON-Datei.</string>
+    <string name="esporta_json_descrizione" formatted="false">Exportiere alle deine Daten (Konten, Buchungen, Serien, Budgets, Ziele und geteilte Ausgaben) in einer einzigen JSON-Datei.</string>
     <string name="esporta_json_genera" formatted="false">Alle Daten exportieren (JSON)</string>
     <string name="filtro_attivo_rimuovi" formatted="false">Erweiterte Filter entfernen</string>
     <string name="hidden_amount" formatted="false">Betrag verborgen</string>
@@ -473,8 +471,6 @@
     <string name="notif_fixed_title" formatted="false">Fixkosten des Monats</string>
     <string name="notif_goal_body">„%s“ läuft in 7 Tagen ab</string>
     <string name="notif_goal_title" formatted="false">Ziel läuft bald ab</string>
-    <string name="notif_report_body" formatted="false">Öffne Bucktrail, um das PDF des letzten Monats zu erstellen und zu teilen.</string>
-    <string name="notif_report_title" formatted="false">Dein Monatsbericht ist bereit</string>
     <string name="notifiche_permesso_negato" formatted="false">Benachrichtigungen sind in den Systemeinstellungen deaktiviert.</string>
     <string name="ok" formatted="false">OK</string>
     <string name="periodo" formatted="false">Zeitraum</string>
@@ -489,6 +485,7 @@
     <string name="sicurezza" formatted="false">Sicherheit</string>
     <string name="sposta_giu" formatted="false">Nach unten</string>
     <string name="sposta_su" formatted="false">Nach oben</string>
+    <string name="statistics_range_months">%d Mon.</string>
     <string name="statistiche_riepilogo_mese">%1$s: Einnahmen %2$s, Ausgaben %3$s</string>
     <string name="su_conto_suffisso">auf %1$s</string>
     <string name="sync_cancella_conferma" formatted="false">Aus Cloud löschen</string>
@@ -729,7 +726,7 @@
     <string name="split_state_open" formatted="false">Offen</string>
     <string name="split_state_closed" formatted="false">Geschlossen</string>
     <string name="split_to_reimburse" formatted="false">Geteilt</string>
-    <string name="split_mark_for_reimbursement" formatted="false">Mit anderen teilen</string>
+    <string name="split_mark_for_reimbursement" formatted="false">Zu erstatten</string>
     <string name="split_per_person_summary" formatted="false">Pro Kopf</string>
     <string name="split_segment_open" formatted="false">Offen</string>
     <string name="split_segment_settled" formatted="false">Beglichen</string>
@@ -1024,4 +1021,88 @@
     <string name="notif_month_start_title">%1$s hat begonnen</string>
     <string name="notif_month_start_body_one">1 geplante Ausgabe diesen Monat. Erste: %1$s, am %2$s</string>
     <string name="notif_month_start_body_many">%1$d geplante Ausgaben diesen Monat. Erste: %2$s, am %3$s</string>
+    <string name="cronologia_ripristinato" formatted="false">Wiederhergestellt</string>
+    <string name="cronologia_ripristino_completato" formatted="false">Wiederherstellung abgeschlossen</string>
+    <string name="cronologia_ripristina_modifica_msg">Vorherige Werte von „%1$s“ wiederherstellen?</string>
+    <string name="cronologia_ripristina_elimina_msg">„%1$s“ wiederherstellen?</string>
+    <string name="cronologia_ripristina_err_titolo" formatted="false">Wiederherstellung nicht möglich</string>
+    <string name="cronologia_ripristina_err_generico" formatted="false">Dieser Eintrag kann nicht wiederhergestellt werden.</string>
+    <string name="cronologia_ripristina_err_esiste" formatted="false">Dieses Element ist bereits vorhanden.</string>
+    <string name="cronologia_ripristina_err_mancante" formatted="false">Dieses Element existiert nicht mehr. Stelle zuerst die Löschung wieder her.</string>
+    <string name="cronologia_ripristina_err_conto" formatted="false">Das verknüpfte Konto existiert nicht mehr.</string>
+    <string name="cronologia_ripristina_err_demo" formatted="false">Deaktiviere den Demomodus, um eine Änderung wiederherzustellen.</string>
+    <string name="ordina" formatted="false">Sortieren</string>
+    <string name="utilizzo" formatted="false">Verbrauch</string>
+    <string name="limite" formatted="false">Limit</string>
+    <string name="progresso" formatted="false">Fortschritt</string>
+    <string name="ordine_crescente" formatted="false">Aufsteigend</string>
+    <string name="ordine_decrescente" formatted="false">Absteigend</string>
+    <string name="delete_status_done" formatted="false">bereits erfolgt</string>
+    <string name="delete_status_pending" formatted="false">noch nicht erfolgt</string>
+    <string name="delete_confirm_transaction">Du bist dabei, „%1$s“ über %2$s vom %3$s (%4$s) zu löschen.</string>
+    <string name="delete_confirm_transfer">Du bist dabei, diese Umbuchung über %1$s von %2$s nach %3$s vom %4$s (%5$s) zu löschen.</string>
+    <string name="delete_confirm_budget">Du bist dabei, das Budget „%1$s“ über %2$s für %3$s zu löschen.</string>
+    <string name="delete_confirm_goal">Du bist dabei, das Sparziel „%1$s“ (%2$s von %3$s) zu löschen.</string>
+    <string name="delete_confirm_account_empty">Du bist dabei, das Konto „%1$s“ zu löschen.</string>
+    <string name="delete_confirm_category_empty">Du bist dabei, die Kategorie „%1$s“ zu löschen.</string>
+    <string name="delete_confirm_recurrence">Du bist dabei, die Wiederholung „%1$s“ (%2$s) zu löschen.</string>
+    <string name="delete_recurrence_occurrence">Nur den Termin vom %2$s der Serie „%1$s“ überspringen?</string>
+    <string name="delete_recurrence_from">Die Serie „%1$s“ ab dem %2$s einschließlich beenden?</string>
+    <string name="delete_recurrence_after">Die Serie „%1$s“ nach dem %2$s beenden und diesen Termin beibehalten?</string>
+    <string name="delete_recurrence_all">Die Serie „%1$s“ und alle geplanten Termine seit dem %2$s löschen?</string>
+    <string name="delete_recurrence_month">Die Termine der Serie „%1$s“ im Monat %2$s überspringen?</string>
+    <string name="delete_recurrence_keep_history">Bereits erfolgte Buchungen bleiben im Verlauf.</string>
+    <string name="delete_confirm_bank_draft_amount">Du bist dabei, den Bank-Entwurf „%1$s“ über %2$s zu löschen.</string>
+    <string name="delete_confirm_bank_draft">Du bist dabei, den Bank-Entwurf „%1$s“ zu löschen.</string>
+    <string name="delete_confirm_merchant_rule">Du bist dabei, die Händlerregel „%1$s“ zu löschen.</string>
+    <plurals name="delete_confirm_account_with_txs">
+        <item quantity="one">Du bist dabei, das Konto „%1$s“ zusammen mit %2$d verknüpften Buchung zu löschen.</item>
+        <item quantity="other">Du bist dabei, das Konto „%1$s“ zusammen mit %2$d verknüpften Buchungen zu löschen.</item>
+    </plurals>
+    <plurals name="delete_confirm_category_used">
+        <item quantity="one">Du bist dabei, die Kategorie „%1$s“ zu löschen. %2$d Buchung erhält wieder das Standardsymbol.</item>
+        <item quantity="other">Du bist dabei, die Kategorie „%1$s“ zu löschen. %2$d Buchungen erhalten wieder das Standardsymbol.</item>
+    </plurals>
+    <string name="rimanda">Verschieben</string>
+    <string name="riprogramma">Neu planen</string>
+    <string name="overdue_delay_next_day">Am nächsten Tag</string>
+    <string name="overdue_delay_three_days">Nach 3 Tagen</string>
+    <string name="overdue_delay_one_week">Nach 1 Woche</string>
+    <string name="overdue_delay_end_of_month">Am Monatsende</string>
+    <string name="overdue_delay_next_month">Im nächsten Monat</string>
+    <string name="overdue_delay_title">Unbestätigte Fixkosten</string>
+    <string name="overdue_delay_subtitle">Wann eine unbestätigte geplante Buchung unter „Zu bestätigen“ erscheint.</string>
+    <string name="postpone_alert_message">Wähle, ob „%1$s“ auf ein neues Datum verschoben oder gelöscht werden soll.</string>
+    <string name="reschedule_pick_date_hint">Datum im Kalender auswählen</string>
+    <string name="budget_hero_categories">Kategorie-Budgets</string>
+    <string name="budget_hero_accounts">Konto-Budgets</string>
+    <string name="budget_hero_flip_to_accounts">Konto-Budgets anzeigen</string>
+    <string name="budget_hero_flip_to_categories">Kategorie-Budgets anzeigen</string>
+    <string name="budget_hero_no_category_budgets">Keine Kategorie-Budgets</string>
+    <string name="budget_hero_no_account_budgets">Keine Konto-Budgets</string>
+    <string name="budget_hero_flip_hint_accounts">Konten</string>
+    <string name="budget_hero_flip_hint_categories">Kategorien</string>
+    <string name="siri_bank_automation_title">Automatische Bank-Mitteilungen</string>
+    <string name="account_bank_notif_linked_badge">Über Mitteilungen verbunden</string>
+    <string name="account_bank_notif_toggle">Konto über Mitteilungen verbinden</string>
+    <string name="account_bank_notif_subtitle">Erstellt automatische Entwürfe aus Mitteilungen deiner Banking-App</string>
+    <string name="account_bank_notif_step1">Aktiviere Ausgaben-Mitteilungen in deiner Banking-App (Kartenzahlungen, Überweisungen, Abbuchungen).</string>
+    <string name="attiva">Aktivieren</string>
+    <string name="account_bank_notif_step2_android">Erlaube den Zugriff und wähle die Banking-App. Wähle im ersten Entwurf das Konto und speichere es für künftige Mitteilungen.</string>
+    <string name="account_group_savings">Ersparnisse</string>
+    <string name="account_group_investments">Anlagen</string>
+    <string name="account_order_title">Konten sortieren</string>
+    <string name="account_order_by_category">Nach Kategorie</string>
+    <string name="account_order_without_categories">Ohne Kategorien</string>
+    <string name="account_order_category_hint">Verschiebe die Kategorien in deine Wunschreihenfolge. Konten bleiben immer in ihrer Kategorie.</string>
+    <string name="account_order_empty_category">Keine Konten in dieser Kategorie</string>
+    <string name="account_sort_custom">Benutzerdefiniert</string>
+    <string name="account_sort_balance_desc">Saldo ↓</string>
+    <string name="account_sort_balance_asc">Saldo ↑</string>
+    <string name="account_sort_name_asc">Name A–Z</string>
+    <string name="account_sort_name_desc">Name Z–A</string>
+    <!-- R-16 -->
+    <string name="store_p2_title">Bucktrail vollständig freischalten</string>
+    <string name="store_p2_body">Deine kostenlose Testphase endet bald. Einmal zahlen und ohne Unterbrechung weiter nutzen – kein Abo.</string>
+    <string name="bank_notif_home_banner_title_one">1 Bankbuchung zu bestätigen</string>
 </resources>

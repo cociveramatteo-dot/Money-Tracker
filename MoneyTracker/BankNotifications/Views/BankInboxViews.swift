@@ -14,10 +14,12 @@ struct BankHomeBannerView: View {
                     .scaledFont(size: 14, weight: .semibold)
                     .foregroundStyle(DS.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(String.localizedStringWithFormat(
-                        L("bank_notif_home_banner_title", "%lld movimenti dalla banca da confermare"),
-                        Int64(count)
-                    ))
+                    Text(count == 1
+                         ? L("bank_notif_home_banner_title_one", "1 movimento dalla banca da confermare")
+                         : String.localizedStringWithFormat(
+                             L("bank_notif_home_banner_title", "%lld movimenti dalla banca da confermare"),
+                             Int64(count)
+                         ))
                     .font(DS.Typo.secondary.weight(.semibold))
                     .foregroundStyle(DS.ink)
                     Text(L("bank_notif_beta_caption", "Notifiche sul dispositivo · Beta"))
@@ -68,6 +70,7 @@ struct BankInboxSheet: View {
     @State private var editingDraft: BankDraftItem?
     @State private var showSetupGuide = false
     @State private var showConfirmAllAlert = false
+    @State private var pendingDelete: DeleteConfirmationItem?
 
     init() {
         let cutoff = Calendar.current.date(
@@ -162,6 +165,7 @@ struct BankInboxSheet: View {
                     total.currencyFormatted
                 ))
             }
+            .deleteConfirmationAlert($pendingDelete)
             .task {
                 await vm.reload()
             }
@@ -332,7 +336,12 @@ struct BankInboxSheet: View {
                     .buttonStyle(.plain)
 
                     Button(L("bank_notif_dismiss_cta", "Scarta")) {
-                        Task { await vm.dismissDraft(draft.id) }
+                        pendingDelete = .bankDraft(
+                            merchant: draft.displayName,
+                            amountText: draft.decimalAmount?.currencyFormatted
+                        ) {
+                            Task { await vm.dismissDraft(draft.id) }
+                        }
                     }
                     .font(DS.Typo.caption.weight(.medium))
                     .foregroundStyle(DS.smoke)
@@ -595,53 +604,76 @@ struct BankDraftEditorSheet: View {
 /// Guida configurazione Comandi iOS (§10.5).
 struct BankSetupGuideSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.m) {
-                    Text(L("bank_notif_guide_intro", "Bucktrail legge solo il testo che gli invii tramite l'app Comandi di Apple, 100% sul tuo iPhone. Nessun testo bancario viene mai inviato online."))
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Text("bank_notif_guide_title")
+                            .font(DS.Typo.sectionTitle)
+                            .foregroundStyle(DS.ink)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+
+                    Text("bank_notif_guide_ios_intro")
                         .font(DS.Typo.secondary)
                         .foregroundStyle(DS.smoke)
 
-                    guideStep("1", L("bank_notif_step_1", "Attiva le notifiche di pagamento nell'app della tua banca (soglia minima 0 € o 1 €)."))
-                    guideStep("2", L("bank_notif_step_2", "Apri l'app Comandi → scheda Automazione → tocca «+»."))
-                    guideStep("3", L("bank_notif_step_3", "Scegli «Notifica» (o «Wallet» per Apple Pay), seleziona l'app della tua banca."))
-                    guideStep("4", L("bank_notif_step_4", "Seleziona «Esegui subito» e disattiva «Avvisa quando viene eseguita»."))
-                    guideStep("5", L("bank_notif_step_5", "Aggiungi l'azione Bucktrail «Registra da notifica» e inserisci la variabile «Notifica» nel campo Testo."))
-                    guideStep("6", L("bank_notif_step_6", "Fai una prova: la spesa apparirà come bozza da confermare in Home."))
+                    guideStep("1", "account_bank_notif_step1")
+                    if #available(iOS 27, *) {
+                        guideStep("2", "bank_notif_guide_trigger")
+                        guideStep("3", "bank_notif_guide_action")
+                        guideStep("4", "bank_notif_guide_verify")
+                        Text("bank_notif_guide_other_triggers")
+                            .font(DS.Typo.secondary)
+                            .foregroundStyle(DS.smoke)
+                    } else {
+                        guideStep("2", "bank_notif_guide_legacy")
+                        guideStep("3", "bank_notif_guide_verify")
+                    }
 
                     Button {
-                        if let url = URL(string: "shortcuts://") {
-                            UIApplication.shared.open(url)
+                        Task {
+                            await BankInboxViewModel.shared.setEnabled(true)
+                            let destination: String
+                            if #available(iOS 27, *) {
+                                destination = "shortcuts://create-shortcut"
+                            } else {
+                                destination = "shortcuts://"
+                            }
+                            if let url = URL(string: destination) { _ = await UIApplication.shared.open(url) }
                         }
                     } label: {
-                        Text(L("bank_notif_open_shortcuts", "Apri Comandi"))
+                        Text("bank_notif_open_shortcuts")
                             .font(DS.Typo.rowName.weight(.semibold))
                             .foregroundStyle(DS.onAccent)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(DS.accent, in: Capsule())
                     }
+                    .accessibilityIdentifier("btn_bankGuideOpenShortcuts")
                     .buttonStyle(.plain)
                     .padding(.top, DS.Space.s)
                 }
                 .padding(DS.Layout.margin)
             }
             .background(DS.paper)
-            .navigationTitle(L("bank_notif_guide_title", "Collega le notifiche"))
+            .navigationTitle(dynamicTypeSize.isAccessibilitySize ? Text(verbatim: "") : Text("bank_notif_guide_title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(NSLocalizedString("Chiudi", comment: "")) { dismiss() }
+                    Button("Chiudi") { dismiss() }
                 }
             }
         }
     }
 
-    private func guideStep(_ num: String, _ text: String) -> some View {
+    private func guideStep(_ num: String, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: DS.Space.m) {
             Text(num)
                 .font(DS.Typo.caption.weight(.bold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(DS.onAccent)
                 .frame(width: 24, height: 24)
                 .background(DS.accent, in: Circle())
@@ -655,9 +687,6 @@ struct BankSetupGuideSheet: View {
         .background(DS.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private func L(_ key: String, _ fallback: String) -> String {
-        Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
-    }
 }
 
 /// Sezione «Movimenti dalla banca (Beta)» in `SettingsView` + lista S-83n «Nomi memorizzati».
@@ -702,8 +731,11 @@ struct BankSettingsSection: View {
                     Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
                 }
                 .foregroundStyle(DS.ink)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("btn_bankOpenInbox")
 
             Button {
                 showGuide = true
@@ -715,8 +747,11 @@ struct BankSettingsSection: View {
                     Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
                 }
                 .foregroundStyle(DS.ink)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("btn_bankOpenGuide")
 
             Button {
                 showMemoryList = true
@@ -731,8 +766,11 @@ struct BankSettingsSection: View {
                     Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
                 }
                 .foregroundStyle(DS.ink)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("btn_bankOpenMemory")
 
             if !vm.snapshot.drafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty {
                 Button(role: .destructive) {
@@ -757,11 +795,13 @@ struct BankSettingsSection: View {
             }
             Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {}
         }
-        .alert(L("bank_notif_clear_all", "Cancella tutte le bozze e le regole"), isPresented: $showClearAllConfirm) {
+        .alert(NSLocalizedString("Elimina", comment: ""), isPresented: $showClearAllConfirm) {
             Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {}
             Button(NSLocalizedString("Elimina", comment: ""), role: .destructive) {
                 Task { await vm.clearAll() }
             }
+        } message: {
+            Text(L("bank_notif_clear_all", "Cancella tutte le bozze e le regole"))
         }
         .task {
             await vm.reload()
@@ -776,6 +816,7 @@ struct BankSettingsSection: View {
 /// Lista S-83n «Nomi esercenti memorizzati» visibile e cancellabile da Impostazioni.
 struct BankMerchantMemorySheet: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var pendingDelete: DeleteConfirmationItem?
     private var vm: BankInboxViewModel { BankInboxViewModel.shared }
 
     var body: some View {
@@ -800,7 +841,9 @@ struct BankMerchantMemorySheet: View {
                             }
                             Spacer()
                             Button(role: .destructive) {
-                                Task { await vm.deleteMerchantMemory(rule.merchantKey) }
+                                pendingDelete = .merchantRule(name: rule.customName) {
+                                    Task { await vm.deleteMerchantMemory(rule.merchantKey) }
+                                }
                             } label: {
                                 Image(systemName: "trash").foregroundStyle(DS.danger)
                             }
@@ -809,6 +852,7 @@ struct BankMerchantMemorySheet: View {
                     }
                 }
             }
+            .deleteConfirmationAlert($pendingDelete)
             .navigationTitle(Bundle.main.localizedString(
                 forKey: "bank_notif_merchant_memory_row",
                 value: "Nomi esercenti memorizzati",

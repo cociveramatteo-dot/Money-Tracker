@@ -1,5 +1,7 @@
 package com.bucktrail.android.ui.forms
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,8 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -49,14 +54,22 @@ import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Typo
 import kotlinx.coroutines.launch
 
-/** Esito del modulo conto: conto, rettifica opzionale, soglia (`null` = invariata) e se aggiungerlo alla lista Home. */
-class AccountSaveRequest(val account: AccountEntity, val adjustment: TransactionEntity?, val threshold: String?, val addToHome: Boolean)
+/** Esito del modulo conto: conto, rettifica opzionale, soglia (`null` = invariata), aggiunta a Home e collegamento notifiche (R-13). */
+class AccountSaveRequest(
+    val account: AccountEntity,
+    val adjustment: TransactionEntity?,
+    val threshold: String?,
+    val addToHome: Boolean,
+    val bankNotifLinked: Boolean = false,
+)
 
-/** Nuovo / modifica conto (§4.7): tipo, nome, saldo attuale, esclusione dal totale, avviso saldo basso. */
+/** Nuovo / modifica conto (§4.7 + R-13): tipo, nome, saldo attuale, esclusione dal totale, avviso saldo basso, notifiche bancarie. */
 @Composable
 fun AddAccountForm(
     existing: AccountEntity?, currentBalance: BigDecimal, hasTransactions: Boolean, thresholdRaw: String?, categories: List<CategoryEntity>,
     currency: String, onSave: suspend (AccountSaveRequest) -> Boolean, onClose: () -> Unit,
+    onOpenBankSetup: () -> Unit,
+    initialBankNotifLinked: Boolean = false,
 ) {
     val c = Bt.colors
     val scope = rememberCoroutineScope()
@@ -67,6 +80,7 @@ fun AddAccountForm(
     var balance by rememberSaveable { mutableStateOf(if (existing != null && currentBalance.signum() != 0) Amounts.editableString(currentBalance) else "") }
     var excluded by rememberSaveable { mutableStateOf(existing?.isExcludedFromTotal ?: false) }
     var threshold by rememberSaveable { mutableStateOf(initialThreshold) }
+    var bankNotifLinked by rememberSaveable { mutableStateOf(initialBankNotifLinked) }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val value = if (balance.isBlank()) BigDecimal.ZERO else Amounts.parse(balance)
@@ -124,6 +138,39 @@ fun AddAccountForm(
                     }
                 }
             }
+            ThinDivider(color = c.fog)
+            // R-13: Collega il conto tramite notifiche bancarie (espandibile)
+            OptionRow(
+                stringResource(R.string.account_bank_notif_toggle),
+                stringResource(R.string.account_bank_notif_subtitle),
+            ) {
+                FormSwitch(
+                    bankNotifLinked,
+                    { bankNotifLinked = it },
+                    stringResource(R.string.account_bank_notif_toggle),
+                    Modifier.testTag("toggle_accountBankNotif"),
+                )
+            }
+            if (bankNotifLinked) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(c.surface)
+                        .border(1.dp, c.divider, RoundedCornerShape(14.dp))
+                        .padding(14.dp)
+                        .testTag("account_bankNotifCard"),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("1. " + stringResource(R.string.account_bank_notif_step1), style = Typo.caption, color = c.ink)
+                    Text("2. " + stringResource(R.string.account_bank_notif_step2_android), style = Typo.caption, color = c.ink)
+                    PrimaryButton(
+                        text = stringResource(R.string.attiva),
+                        modifier = Modifier.testTag("btn_accountBankNotifActivate"),
+                        onClick = onOpenBankSetup,
+                    )
+                }
+            }
         }
         if (failed) Text(stringResource(R.string.save_failed), style = Typo.formOption, color = c.danger)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -145,7 +192,7 @@ fun AddAccountForm(
                         }
                         existing.copy(name = name.trim(), type = type, initialBalanceCents = initial, isExcludedFromTotal = excluded)
                     }
-                    val ok = onSave(AccountSaveRequest(account, adjustment, threshold.trim(), addToHome = existing == null && !excluded))
+                    val ok = onSave(AccountSaveRequest(account, adjustment, threshold.trim(), addToHome = existing == null && !excluded, bankNotifLinked = bankNotifLinked))
                     saving = false
                     if (ok) onClose() else failed = true
                 }

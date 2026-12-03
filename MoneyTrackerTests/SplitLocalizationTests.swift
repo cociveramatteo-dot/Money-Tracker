@@ -209,6 +209,8 @@ struct SplitLocalizationTests {
             let refValue = try #require(reference[key], "Missing reference Italian key: \(key)")
             #expect(!refValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "Empty it/\(key)")
         }
+        // R-02: etichetta breve «Da Rimborsare» al posto di «Segna come da rimborsare»
+        #expect(reference["Segna come da rimborsare"] == "Da Rimborsare")
 
         for lang in Self.languages {
             let strings = try Self.loadStrings(language: lang)

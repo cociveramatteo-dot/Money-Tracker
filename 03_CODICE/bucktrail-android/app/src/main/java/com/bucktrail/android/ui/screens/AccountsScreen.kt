@@ -79,6 +79,8 @@ class AccountActions(
     val onAdd: () -> Unit, val onEdit: (AccountEntity) -> Unit, val onDelete: (AccountEntity) -> Unit,
     val onArchive: (AccountEntity, Boolean) -> Unit, val onExclude: (AccountEntity, Boolean) -> Unit,
     val onSettings: () -> Unit,
+    val onSaveOrderJson: (String) -> Unit = {},
+    val allowDelete: () -> Boolean = { true },
 )
 
 /** Conti (§4.7): hero «Patrimonio totale / A conti fatti», gruppi Liquidità e Risparmio e investimenti, archiviati. */
@@ -121,11 +123,25 @@ fun AccountsScreen(
     val active = ledger.accounts.filter { !it.isArchived }
     val archived = ledger.accounts.filter { it.isArchived }
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    var showOrderSheet by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<AccountEntity?>(null) }
-    val ctx = AccountRowContext(calc.current, calc.futureBy, currency, hidden, data.prefs.balanceThresholds, actions) { toDelete = it }
+    val orderState = remember(data.prefs.accountsTabOrderJson) {
+        com.bucktrail.android.domain.AccountsTabOrderState.decode(data.prefs.accountsTabOrderJson)
+    }
+    val ctx = AccountRowContext(calc.current, calc.futureBy, currency, hidden, data.prefs.balanceThresholds, data.prefs.accountBankNotifIds, actions) {
+        if (actions.allowDelete()) toDelete = it
+    }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.conti)) {
+            if (active.isNotEmpty() || archived.isNotEmpty()) {
+                PlainIconButton(
+                    "arrow.up.arrow.down",
+                    stringResource(R.string.account_order_title),
+                    { showOrderSheet = true },
+                    Modifier.testTag("btn_accountsOrder"),
+                )
+            }
             PlainIconButton("gearshape", stringResource(R.string.impostazioni), actions.onSettings, Modifier.testTag("btn_openSettings"))
         }
         Column(Modifier.padding(horizontal = Dim.cardMargin.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -160,16 +176,64 @@ fun AccountsScreen(
                 EmptyState(SfIcons.forName("creditcard"), stringResource(R.string.nessun_conto), stringResource(R.string.aggiungi_un_conto_per_iniziare_a_traccia),
                     stringResource(R.string.aggiungi_conto_73e3ed), actions.onAdd)
             } else {
-                AccountGroup(stringResource(R.string.liquidita), active.filter { AccountType.from(it.type) in setOf(AccountType.Cash, AccountType.Card, AccountType.Checking) }, ctx)
-                AccountGroup(stringResource(R.string.risparmio_e_investimenti), active.filter { AccountType.from(it.type) in setOf(AccountType.Savings, AccountType.Investment) }, ctx)
-                if (archived.isNotEmpty()) {
-                    ArchivedToggle(archived.size, showArchived, { showArchived = !showArchived })
-                    if (showArchived) {
+                if (orderState.mode == com.bucktrail.android.domain.AccountsDisplayMode.FLAT) {
+                    val flatOrdered = com.bucktrail.android.domain.AccountOrdering.orderList(
+                        accounts = active,
+                        sortMode = orderState.flatSortMode,
+                        customIds = orderState.flatCustomIds,
+                        id = { it.id },
+                        name = { it.name },
+                        balance = { calc.current[it.id] ?: BigDecimal.ZERO },
+                        isExcluded = { it.isExcludedFromTotal },
+                    )
+                    if (flatOrdered.isNotEmpty()) {
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface)) {
-                            archived.forEachIndexed { i, acc ->
+                            flatOrdered.forEachIndexed { i, acc ->
                                 key(acc.id) {
                                     if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
-                                    AccountRow(acc, ctx, archivedRow = true)
+                                    AccountRow(acc, ctx, archivedRow = false)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    val groups = com.bucktrail.android.domain.AccountOrdering.orderedGroups(
+                        activeAccounts = active,
+                        state = orderState,
+                        id = { it.id },
+                        name = { it.name },
+                        group = { com.bucktrail.android.domain.AccountCategoryGroup.groupForRawType(it.type) },
+                        balance = { calc.current[it.id] ?: BigDecimal.ZERO },
+                        isExcluded = { it.isExcludedFromTotal },
+                    )
+                    groups.forEach { (group, groupAccounts) ->
+                        AccountGroup(
+                            title = com.bucktrail.android.ui.components.accountGroupLabel(group),
+                            accounts = groupAccounts,
+                            ctx = ctx,
+                            preOrdered = true,
+                        )
+                    }
+                }
+                if (archived.isNotEmpty()) {
+                    val orderedArchived = com.bucktrail.android.domain.AccountOrdering.orderList(
+                        accounts = archived,
+                        sortMode = orderState.archivedSortMode,
+                        customIds = orderState.archivedCustomIds,
+                        id = { it.id },
+                        name = { it.name },
+                        balance = { calc.current[it.id] ?: BigDecimal.ZERO },
+                        isExcluded = { it.isExcludedFromTotal },
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ArchivedToggle(orderedArchived.size, showArchived, { showArchived = !showArchived })
+                        if (showArchived) {
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface)) {
+                                orderedArchived.forEachIndexed { i, acc ->
+                                    key(acc.id) {
+                                        if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
+                                        AccountRow(acc, ctx, archivedRow = true)
+                                    }
                                 }
                             }
                         }
@@ -177,6 +241,19 @@ fun AccountsScreen(
                 }
             }
         }
+    }
+
+    if (showOrderSheet) {
+        com.bucktrail.android.ui.components.AccountsOrderSheet(
+            activeAccounts = active,
+            archivedAccounts = archived,
+            balances = calc.current,
+            currency = currency,
+            hidden = hidden,
+            initialJson = data.prefs.accountsTabOrderJson,
+            onSave = actions.onSaveOrderJson,
+            onClose = { showOrderSheet = false },
+        )
     }
 
     toDelete?.let { acc ->
@@ -205,10 +282,16 @@ fun AccountsScreen(
             )
             stringResource(R.string.split_account_delete_impact, splitsText, reimbText)
         } else null
+        val baseMessage = if (count == 0) {
+            stringResource(R.string.delete_confirm_account_empty, acc.name)
+        } else {
+            pluralStringResource(R.plurals.delete_confirm_account_with_txs, count, acc.name, count)
+        }
+        val fullMessage = listOfNotNull(baseMessage, impactMessage).joinToString(" ")
         BtAlert(
-            title = stringResource(R.string.eliminare, acc.name),
-            message = impactMessage,
-            confirm = when { count == 0 -> stringResource(R.string.elimina); count == 1 -> stringResource(R.string.elimina_con_1_movimento); else -> stringResource(R.string.elimina_con_n_movimenti, count) },
+            title = stringResource(R.string.elimina),
+            message = fullMessage,
+            confirm = stringResource(R.string.elimina),
             onConfirm = { toDelete = null; actions.onDelete(acc) }, onDismiss = { toDelete = null }, dismissLabel = stringResource(R.string.annulla),
             modifier = Modifier.testTag("alert_deleteAccount"),
         )
@@ -217,7 +300,7 @@ fun AccountsScreen(
 
 private class AccountRowContext(
     val current: Map<String, BigDecimal>, val future: Map<String, BigDecimal>, val currency: String, val hidden: Boolean,
-    val thresholds: Map<String, String>, val actions: AccountActions, val requestDelete: (AccountEntity) -> Unit,
+    val thresholds: Map<String, String>, val bankNotifIds: Set<String>, val actions: AccountActions, val requestDelete: (AccountEntity) -> Unit,
 )
 
 @Composable
@@ -235,10 +318,10 @@ private fun ArchivedToggle(count: Int, expanded: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AccountGroup(title: String, accounts: List<AccountEntity>, ctx: AccountRowContext) {
+private fun AccountGroup(title: String, accounts: List<AccountEntity>, ctx: AccountRowContext, preOrdered: Boolean = false) {
     if (accounts.isEmpty()) return
     val c = Bt.colors
-    val ordered = AccountEditing.includedFirst(accounts) { it.isExcludedFromTotal }
+    val ordered = if (preOrdered) accounts else AccountEditing.includedFirst(accounts) { it.isExcludedFromTotal }
     val total = accounts.filter { !it.isExcludedFromTotal }.fold(BigDecimal.ZERO) { a, acc -> a + (ctx.current[acc.id] ?: BigDecimal.ZERO) }
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -303,7 +386,17 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
             ) {
                 CategoryIconBox(accountTypeIcon(type), accountTypeCategoryProxy(type), radius = 13.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(account.name, style = Typo.rowName, color = if (smoke) c.smoke else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(account.name, style = Typo.rowName, color = if (smoke) c.smoke else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (account.id in ctx.bankNotifIds) {
+                            Icon(
+                                SfIcons.forName("bell.fill"),
+                                contentDescription = stringResource(R.string.account_bank_notif_linked_badge),
+                                tint = if (smoke) c.smoke else c.accent,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                    }
                     when {
                         excluded -> Text(stringResource(R.string.escluso_dal_totale), style = Typo.caption, color = c.smoke, maxLines = 1)
                         below -> Text(stringResource(R.string.sotto_la_soglia_di, Fmt.currency(checkNotNull(threshold), ctx.currency)),

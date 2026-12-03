@@ -172,14 +172,57 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     } else if (protectionOpen || unlockOpen) {
         LaunchedEffect(Unit) { protectionOpen = false; unlockOpen = false }
     }
-    val edit: (TransactionEntity) -> Unit = { editor = if (it.isTransfer && it.transferGroupId.isNotEmpty()) "transfer:${it.id}" else "tx:${it.id}" }
-    // Elimina: trasferimenti e spese divise/rimborsi passano dal proprio percorso di conferma (A9 / caso 13).
-    val requestDelete: (TransactionEntity) -> Unit = { t ->
+    val writeGate = vm.fullAccessGate
+    val openEditor: (String) -> Unit = { target -> writeGate.guardWrite { editor = target } }
+    val selectRecurrence: (com.bucktrail.android.data.RecurringOps.Selection) -> Unit = { selection ->
+        writeGate.guardWrite { recurrence = selection }
+    }
+    val edit: (TransactionEntity) -> Unit = edit@ { t ->
+        if (!writeGate.allowWriteOrPrompt()) return@edit
         if (t.isTransfer && t.transferGroupId.isNotEmpty()) {
-            pendingTransferDelete = t
+            editor = "transfer:${t.id}"
         } else {
-            when (val plan = vm.inspectTransactionDeletion(t)) {
-                SplitDeletion.TransactionDeletionPlan.Standard -> vm.deleteTransactions(listOf(t))
+            val resolved = com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)
+            if (resolved != null) {
+                recurrence = resolved
+            } else {
+                editor = "tx:${t.id}"
+            }
+        }
+    }
+    var pendingDelete by remember { mutableStateOf<com.bucktrail.android.ui.components.DeleteConfirmation?>(null) }
+    var pendingPostpone by remember { mutableStateOf<TransactionEntity?>(null) }
+    var reschedulingTx by remember { mutableStateOf<TransactionEntity?>(null) }
+    val res = context.resources
+    // R-09: OGNI eliminazione passa per l'alert nativo con titolo «Elimina», descrizione specifica e tasto rosso.
+    val requestDelete: (TransactionEntity) -> Unit = delete@ { t ->
+        if (!writeGate.allowWriteOrPrompt()) return@delete
+        if (t.isTransfer && t.transferGroupId.isNotEmpty()) {
+            pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.transfer(
+                t = t,
+                allTransactions = ledger.transactions,
+                accounts = ledger.accounts,
+                currency = data.prefs.currencyCode,
+                hidden = data.prefs.hideBalance,
+                zone = zone,
+                res = res,
+            ) {
+                vm.deleteTransactions(listOf(t) + TransactionOps.twinsOf(t, ledger.transactions))
+            }
+        } else {
+            val resolvedRule = com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)
+            if (resolvedRule != null) {
+                recurrence = resolvedRule
+            } else when (val plan = vm.inspectTransactionDeletion(t)) {
+                SplitDeletion.TransactionDeletionPlan.Standard -> {
+                    pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.transaction(
+                        t = t,
+                        currency = data.prefs.currencyCode,
+                        hidden = data.prefs.hideBalance,
+                        zone = zone,
+                        res = res,
+                    ) { vm.deleteTransactions(listOf(t)) }
+                }
                 is SplitDeletion.TransactionDeletionPlan.SplitExpenseWithReimbursements -> {
                     pendingSplitDeletion = PendingSplitDeletion.SplitExpenseWithReimbursements(
                         expenseId = plan.expenseId,
@@ -189,13 +232,21 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     )
                 }
                 is SplitDeletion.TransactionDeletionPlan.SplitExpenseWithoutMoneyReimbursements -> {
-                    vm.deleteSplitExpense(
-                        expenseId = plan.expenseId,
-                        splitIds = plan.splitIds,
-                        paymentIds = plan.paymentIds,
-                        linkedReimbursementTxIds = emptyList(),
-                        choice = SplitDeletion.ExpenseDeletionChoice.KEEP_REIMBURSEMENTS,
-                    )
+                    pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.transaction(
+                        t = t,
+                        currency = data.prefs.currencyCode,
+                        hidden = data.prefs.hideBalance,
+                        zone = zone,
+                        res = res,
+                    ) {
+                        vm.deleteSplitExpense(
+                            expenseId = plan.expenseId,
+                            splitIds = plan.splitIds,
+                            paymentIds = plan.paymentIds,
+                            linkedReimbursementTxIds = emptyList(),
+                            choice = SplitDeletion.ExpenseDeletionChoice.KEEP_REIMBURSEMENTS,
+                        )
+                    }
                 }
                 is SplitDeletion.TransactionDeletionPlan.Reimbursement -> {
                     pendingSplitDeletion = PendingSplitDeletion.Reimbursement(
@@ -207,22 +258,31 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     )
                 }
                 is SplitDeletion.TransactionDeletionPlan.OrphanReimbursement -> {
-                    vm.deleteReimbursementTransaction(plan.transactionId, plan.paymentIds)
+                    pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.transaction(
+                        t = t,
+                        currency = data.prefs.currencyCode,
+                        hidden = data.prefs.hideBalance,
+                        zone = zone,
+                        res = res,
+                    ) { vm.deleteReimbursementTransaction(plan.transactionId, plan.paymentIds) }
                 }
             }
         }
     }
     val openSplit: (UUID) -> Unit = { selectedSplitId = it.toString() }
-    val openMarkForReimbursement: (TransactionEntity) -> Unit = { markingTxId = it.id }
-    val toggleDone: (TransactionEntity) -> Unit = { vm.toggleDone(it, ledger.transactions) }
-    val openRecurrence: (TransactionEntity) -> Unit = { t -> com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)?.let { recurrence = it } ?: requestDelete(t) }
+    val openMarkForReimbursement: (TransactionEntity) -> Unit = { t -> writeGate.guardWrite { markingTxId = t.id } }
+    val requestPostpone: (TransactionEntity) -> Unit = { t -> writeGate.guardWrite { pendingPostpone = t } }
+    val toggleDone: (TransactionEntity) -> Unit = { vm.toggleDone(it) }
+    val openRecurrence: (TransactionEntity) -> Unit = { t ->
+        com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)?.let(selectRecurrence) ?: requestDelete(t)
+    }
     // copie mancanti delle serie: all'avvio, a ogni cambio giorno e quando cambiano le regole
     LaunchedEffect(data.loaded, today, ledger.rules.size) { vm.materializeDue() }
 
     // Permesso notifiche al primo avvio (la preferenza non esiste ancora) e ripianificazione degli avvisi programmati.
     val askNotifications = rememberNotificationPermission { vm.setNotifications(it) }
     LaunchedEffect(data.loaded, data.prefs.notificationsDecided) { if (data.loaded && !data.prefs.notificationsDecided) askNotifications() }
-    LaunchedEffect(data.loaded, today, data.prefs.notificationsEnabled, data.prefs.monthlyReportEnabled, ledger.demo) { vm.refreshNotifications() }
+    LaunchedEffect(data.loaded, today, data.prefs.notificationsEnabled, ledger.demo) { vm.refreshNotifications() }
     LaunchedEffect(
         data.loaded, today, ledger.splits, ledger.splitPayments, ledger.transactions,
         data.prefs.notificationsEnabled, data.prefs.splitsReminderDays, data.prefs.hideBalance, data.prefs.currencyCode, ledger.demo,
@@ -238,6 +298,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 onOpenSettings = { settingsOpen = true }, onOpenAccountOrder = { homeOrderOpen = true },
                 onOpenWhatIf = { whatIfOpen = true },
                 onToggleDone = toggleDone,
+                onPostpone = requestPostpone,
                 onToggleOpenCreditsExpanded = vm::setHomeOpenCreditsExpanded,
                 onOpenSplit = openSplit,
                 onOpenReimbursements = { requestedMovementsSection = MovementSection.ToReimburse; tab = Tab.Movements },
@@ -266,10 +327,11 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     onSetFilters = vm::setTxFilters,
                     onSettings = { settingsOpen = true },
                     onRecurrence = openRecurrence,
-                    onSelectRule = { recurrence = it },
+                    onSelectRule = selectRecurrence,
                     onOpenSplit = openSplit,
                     onOpenSplitPeople = { splitPeopleOpen = true },
                     onMarkForReimbursement = openMarkForReimbursement,
+                    onPostpone = requestPostpone,
                 ),
                 onSearchActiveChange = { searching = it },
                 requestedSection = requestedMovementsSection,
@@ -293,14 +355,35 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             )
             Tab.Plan -> PlanScreen(
                 data, today, zone, planSegment, { planSegment = it }, planMonth, { planMonth = it },
-                PlanActions({ settingsOpen = true }, { editor = "budget:new" }, { editor = "goal:new" }, { editor = "goal:${it.id}" }, { vm.deleteBudget(it) }, { vm.deleteGoal(it) }),
+                PlanActions(
+                    onSettings = { settingsOpen = true },
+                    onAddBudget = { openEditor("budget:new") },
+                    onAddGoal = { openEditor("goal:new") },
+                    onEditGoal = { openEditor("goal:${it.id}") },
+                    onDeleteBudget = { b ->
+                        writeGate.guardWrite {
+                            pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.budget(
+                                b = b, accounts = ledger.accounts, currency = data.prefs.currencyCode, hidden = data.prefs.hideBalance, res = res
+                            ) { vm.deleteBudget(b) }
+                        }
+                    },
+                    onDeleteGoal = { g ->
+                        writeGate.guardWrite {
+                            pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.goal(
+                                g = g, currency = data.prefs.currencyCode, hidden = data.prefs.hideBalance, res = res
+                            ) { vm.deleteGoal(g) }
+                        }
+                    },
+                ),
                 onHistory = { historyOpen = true },
             )
             Tab.Accounts -> AccountsScreen(
                 data, AccountActions(
-                    onAdd = { editor = "account:new" }, onEdit = { editor = "account:${it.id}" }, onDelete = { vm.deleteAccount(it) },
+                    onAdd = { openEditor("account:new") }, onEdit = { openEditor("account:${it.id}") }, onDelete = { vm.deleteAccount(it) },
                     onArchive = { a, v -> vm.setAccountArchived(a, v) }, onExclude = { a, v -> vm.setAccountExcluded(a, v) },
                     onSettings = { settingsOpen = true },
+                    onSaveOrderJson = vm::setAccountsTabOrderJson,
+                    allowDelete = { writeGate.allowWriteOrPrompt() },
                 ),
                 today = today,
                 zone = zone,
@@ -318,17 +401,19 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         }
         Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = Dim.fabEnd.dp, bottom = Dim.fabBottom.dp)) {
             FabButton(fabDescription, fabVisible, onClick = {
-                when (tab) {
-                    Tab.Home, Tab.Movements -> if (ledger.accounts.none { !it.isArchived }) editor = "account:new" else fabMenu = true
-                    Tab.Accounts -> editor = "account:new"
-                    Tab.Plan -> editor = if (planSegment == 0) "budget:new" else "goal:new"
-                    else -> Unit
+                writeGate.guardWrite {
+                    when (tab) {
+                        Tab.Home, Tab.Movements -> if (ledger.accounts.none { !it.isArchived }) editor = "account:new" else fabMenu = true
+                        Tab.Accounts -> editor = "account:new"
+                        Tab.Plan -> editor = if (planSegment == 0) "budget:new" else "goal:new"
+                        else -> Unit
+                    }
                 }
             })
             DropdownMenu(fabMenu, { fabMenu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.spesa_entrata)) }, onClick = { fabMenu = false; editor = "tx:new" },
+                DropdownMenuItem(text = { Text(stringResource(R.string.spesa_entrata)) }, onClick = { fabMenu = false; openEditor("tx:new") },
                     leadingIcon = { Icon(com.bucktrail.android.ui.components.SfIcons.forName("plus.circle"), null) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.trasferimento_tra_conti)) }, onClick = { fabMenu = false; editor = "transfer:new" },
+                DropdownMenuItem(text = { Text(stringResource(R.string.trasferimento_tra_conti)) }, onClick = { fabMenu = false; openEditor("transfer:new") },
                     leadingIcon = { Icon(com.bucktrail.android.ui.components.SfIcons.forName("arrow.left.arrow.right"), null) })
             }
         }
@@ -357,7 +442,9 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 zone = zone,
                 actions = SplitDetailActions(
                     onEditExpense = edit,
-                    onRecordPayment = { s, exp, _, pid -> paymentTarget = Triple(s.id, exp.id, pid) },
+                    onRecordPayment = { s, exp, _, pid ->
+                        writeGate.guardWrite { paymentTarget = Triple(s.id, exp.id, pid) }
+                    },
                     onSetParticipantSettled = vm::setParticipantSettled,
                     onSettleAllRemaining = vm::settleAllRemaining,
                     onReopenAllManualSettled = vm::reopenAllManualSettled,
@@ -416,7 +503,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     when (val e = editor) {
         null -> Unit
         "account:new" -> AddAccountForm(null, java.math.BigDecimal.ZERO, false, null, ledger.categories, data.prefs.currencyCode,
-            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome) }, onClose = noopClose)
+            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankNotifLinked) }, onClose = noopClose,
+            onOpenBankSetup = { bankSetupOpen = true })
         "budget:new" -> AddBudgetForm(
             java.time.YearMonth.from(today).plusMonths(planMonth.toLong()), ledger.categories, ledger.accounts, data.prefs.currencyCode,
             onSave = { vm.saveBudget(it) }, onClose = noopClose,
@@ -437,7 +525,9 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     AddAccountForm(
                         account, Balance.current(account.toData(), txs), ledger.transactions.any { it.accountId == account.id },
                         data.prefs.balanceThresholds[account.id], ledger.categories, data.prefs.currencyCode,
-                        onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false) }, onClose = noopClose,
+                        onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankNotifLinked) }, onClose = noopClose,
+                        onOpenBankSetup = { bankSetupOpen = true },
+                        initialBankNotifLinked = account.id in data.prefs.accountBankNotifIds,
                     )
                 }
             }
@@ -463,10 +553,12 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     if (historyOpen) BudgetHistorySheet(data, today, zone) { historyOpen = false }
     if (settingsOpen) SettingsSheet(
         data, SettingsActions(
-            vm::setCurrency, vm::setShowFixedExpenses, vm::setShowFixedIncome, vm::setNotifications, vm::setMonthlyReport, vm::setAppLock,
+            vm::setCurrency, vm::setShowFixedExpenses, vm::setShowFixedIncome, vm::setNotifications, vm::setAppLock,
             vm::setDemoMode, { runCatching { vm.exportCsv() }.getOrNull() }, { runCatching { vm.exportJson() }.getOrNull() },
             onSetSplitsIncludeInForecast = vm::setSplitsIncludeInForecast,
             onSetSplitsReminderDays = vm::setSplitsReminderDays,
+            onSetOverdueConfirmDelay = vm::setOverdueConfirmDelay,
+            onOpenBankSetup = { settingsOpen = false; bankSetupOpen = true },
             onOpenAudit = { auditOpen = true }, onClose = { settingsOpen = false },
         ),
         AccountSettings(
@@ -479,21 +571,21 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         ),
         protection = protection, onProtection = { protectionOpen = true }, importFlow = vm.importFlow,
         storeSection = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                com.bucktrail.android.store.ui.StoreSettingsSection(
-                    repository = vm.entitlements,
-                    onOpenPaywall = {
-                        settingsOpen = false
-                        vm.fullAccessGate.openPaywall(com.bucktrail.android.store.PaywallContext.SETTINGS_UPGRADE)
-                    },
-                )
-                com.bucktrail.android.banknotif.ui.BankSettingsSection(
-                    store = vm.bankInboxStore,
-                    onOpenInbox = { settingsOpen = false; bankInboxOpen = true },
-                    onOpenSetup = { settingsOpen = false; bankSetupOpen = true },
-                    onOpenMemory = { settingsOpen = false; bankMemoryOpen = true },
-                )
-            }
+            com.bucktrail.android.store.ui.StoreSettingsSection(
+                repository = vm.entitlements,
+                onOpenPaywall = {
+                    settingsOpen = false
+                    vm.fullAccessGate.openPaywall(com.bucktrail.android.store.PaywallContext.SETTINGS_UPGRADE)
+                },
+            )
+        },
+        bankSection = {
+            com.bucktrail.android.banknotif.ui.BankSettingsSection(
+                store = vm.bankInboxStore,
+                onOpenInbox = { settingsOpen = false; bankInboxOpen = true },
+                onOpenSetup = { settingsOpen = false; bankSetupOpen = true },
+                onOpenMemory = { settingsOpen = false; bankMemoryOpen = true },
+            )
         },
     )
     if ((protectionOpen || unlockOpen) && protectionSync != null && protectionUser != null) {
@@ -527,7 +619,14 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             modifier = Modifier.testTag("alert_syncDeleteConfirmation"),
         )
     }
-    if (auditOpen) AuditLogSheet({ (context.applicationContext as com.bucktrail.android.BucktrailApplication).auditLog.readAll() }) { auditOpen = false }
+    if (auditOpen) {
+        val app = context.applicationContext as com.bucktrail.android.BucktrailApplication
+        AuditLogSheet(
+            load = { app.auditLog.readAll() },
+            onRestore = { entry -> vm.restoreAuditEntry(entry) },
+            onClose = { auditOpen = false },
+        )
+    }
     if (homeOrderOpen) {
         val balances = remember(ledger.accounts, ledger.transactions) {
             val txs = ledger.transactionData
@@ -536,6 +635,10 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         HomeAccountOrderSheet(
             ledger.accounts.filter { it.id in balances }.sortedByDescending { balances[it.id] }, data.prefs.homeAccountIds,
             onSave = vm::setHomeAccounts, onClose = { homeOrderOpen = false },
+            balances = balances,
+            currency = data.prefs.currencyCode,
+            initialSortMode = data.prefs.homeAccountSortMode,
+            onSaveSortMode = vm::setHomeAccountSortMode,
         )
     }
     if (whatIfOpen) {
@@ -575,15 +678,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         ledger.categories, usageCount = { name -> ledger.transactions.count { it.category == name } },
         onSave = { cat, name, icon -> vm.saveCategory(cat, name, icon) }, onDelete = { vm.deleteCategory(it) }, onClose = { categoriesOpen = false },
     )
-    pendingTransferDelete?.let { t ->
-        BtAlert(
-            stringResource(R.string.elimina_trasferimento), stringResource(R.string.questo_trasferimento_e_composto_da_due_m),
-            stringResource(R.string.elimina_entrambi_i_movimenti),
-            onConfirm = { pendingTransferDelete = null; vm.deleteTransactions(listOf(t) + TransactionOps.twinsOf(t, ledger.transactions)) },
-            onDismiss = { pendingTransferDelete = null }, dismissLabel = stringResource(R.string.annulla),
-            modifier = Modifier.testTag("alert_deleteTransfer"),
-        )
-    }
+    com.bucktrail.android.ui.components.DeleteConfirmationDialog(pendingDelete) { pendingDelete = null }
     SplitDeletionDialogs(
         pending = pendingSplitDeletion,
         currencyCode = data.prefs.currencyCode,
@@ -654,6 +749,29 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         com.bucktrail.android.banknotif.ui.BankMerchantMemoryModal(
             store = vm.bankInboxStore,
             onDismiss = { bankMemoryOpen = false },
+        )
+    }
+    pendingPostpone?.let { tx ->
+        com.bucktrail.android.ui.components.PostponeOverdueDialog(
+            transactionName = tx.name,
+            onReschedule = {
+                pendingPostpone = null
+                reschedulingTx = tx
+            },
+            onDelete = {
+                pendingPostpone = null
+                requestDelete(tx)
+            },
+            onDismiss = { pendingPostpone = null },
+        )
+    }
+    reschedulingTx?.let { tx ->
+        com.bucktrail.android.ui.components.RescheduleDateSheet(
+            transactionName = tx.name,
+            originalDate = java.time.Instant.ofEpochMilli(tx.date).atZone(zone).toLocalDate(),
+            today = today,
+            onSave = { newDate -> vm.rescheduleTransaction(tx, newDate, zone) },
+            onClose = { reschedulingTx = null },
         )
     }
 }

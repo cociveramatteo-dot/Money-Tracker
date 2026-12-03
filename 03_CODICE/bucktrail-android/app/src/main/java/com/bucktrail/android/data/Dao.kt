@@ -23,6 +23,11 @@ interface BucktrailDao {
 
     @Query("SELECT * FROM accounts ORDER BY createdAt, id") suspend fun accounts(): List<AccountEntity>
 
+    // R-14: Configurazione ordinamento conti (Room v5)
+    @Upsert suspend fun upsertAccountOrderConfig(config: AccountOrderConfigEntity)
+    @Query("SELECT * FROM account_order_configs WHERE `key` = :key LIMIT 1")
+    suspend fun accountOrderConfig(key: String): AccountOrderConfigEntity?
+
     // Movimenti
     @Query("SELECT * FROM transactions ORDER BY date(date / 1000, 'unixepoch', 'localtime') DESC, createdAt DESC, id")
     suspend fun transactions(): List<TransactionEntity>
@@ -32,6 +37,17 @@ interface BucktrailDao {
     suspend fun transactionsOfTemplate(templateId: String): List<TransactionEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(transaction: TransactionEntity)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertTransactions(transactions: List<TransactionEntity>)
+    /** Aggiorna solo lo stato. Una riga rimossa nel frattempo non va reinserita. */
+    @Query("""
+        UPDATE transactions SET isDone = :done
+        WHERE id = :id OR transferGroupId COLLATE NOCASE = (
+            SELECT transferGroupId FROM transactions
+            WHERE id = :id AND isTransfer = 1 AND transferGroupId != ''
+        )
+    """)
+    suspend fun setTransactionDone(id: String, done: Boolean)
+    @Query("UPDATE transactions SET date = :date WHERE id = :id AND isDone = 0")
+    suspend fun reschedulePlannedTransaction(id: String, date: Long)
     @Delete suspend fun delete(transaction: TransactionEntity)
     @Query("DELETE FROM transactions WHERE id IN (:ids)") suspend fun deleteTransactions(ids: List<String>)
     @Query("UPDATE transactions SET category = :newName WHERE category = :oldName") suspend fun renameTransactionCategory(oldName: String, newName: String)

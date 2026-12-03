@@ -268,6 +268,12 @@ class RecurringOpsTest {
         val sel = RecurringOps.resolve(w.txs.first(), w.rules, zone)!!
         assertEquals(date(3), sel.occurrence.originalDate); assertEquals(date(3, 15), sel.occurrence.date)
         assertNull(RecurringOps.resolve(w.txs.first().copy(templateId = ""), w.rules, zone))
+        // R-01: resolve case-insensitive su templateId (UUID maiuscolo da iOS o minuscolo da Android)
+        val upper = w.txs.first().copy(templateId = w.rule.id.uppercase())
+        val lower = w.txs.first().copy(templateId = w.rule.id.lowercase())
+        assertEquals(w.rule.id, RecurringOps.resolve(upper, w.rules, zone)?.rule?.id)
+        assertEquals(w.rule.id, RecurringOps.resolve(lower, w.rules, zone)?.rule?.id)
+        assertNull(RecurringOps.resolve(w.txs.first(), emptyList(), zone))
         assertFalse(Amounts.TYPE_INCOME == sel.occurrence.type)
     }
 }

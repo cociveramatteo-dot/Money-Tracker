@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -56,6 +57,10 @@ import com.bucktrail.android.data.GoalEntity
 import com.bucktrail.android.data.toData
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.Budgeting
+import com.bucktrail.android.domain.SortSpec
+import com.bucktrail.android.domain.ListSorting
+import com.bucktrail.android.domain.GoalSortKey
+import com.bucktrail.android.domain.BudgetSortKey
 import com.bucktrail.android.ui.AppData
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.categoryLabel
@@ -70,6 +75,7 @@ import com.bucktrail.android.ui.components.SegmentedPill
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.SheetPage
 import com.bucktrail.android.ui.components.PlainIconButton
+import com.bucktrail.android.ui.components.SortMenuChip
 import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.components.budgetColor
 import com.bucktrail.android.ui.theme.Bt
@@ -104,7 +110,8 @@ fun PlanScreen(
     data: AppData, today: LocalDate, zone: ZoneId, segment: Int, onSegment: (Int) -> Unit, monthOffset: Int, onMonthOffset: (Int) -> Unit,
     actions: PlanActions, onHistory: () -> Unit,
 ) {
-    val c = Bt.colors
+    var budgetSort by remember { mutableStateOf(SortSpec.defaultBudgets()) }
+    var goalSort by remember { mutableStateOf(SortSpec.defaultGoals()) }
     val ledger = data.ledger
     val currency = data.prefs.currencyCode
     val locale = Locale.getDefault()
@@ -112,15 +119,49 @@ fun PlanScreen(
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.pianifica)) {
-            if (segment == 0) PlainIconButton("clock.arrow.circlepath", stringResource(R.string.storico_budget), onHistory, Modifier.testTag("btn_budgetHistory"))
+            if (segment == 0) {
+                SortMenuChip(
+                    spec = budgetSort,
+                    options = BudgetSortKey.entries,
+                    labelFor = { k ->
+                        stringResource(when (k) {
+                            BudgetSortKey.USAGE -> R.string.utilizzo
+                            BudgetSortKey.LIMIT -> R.string.limite
+                            BudgetSortKey.NAME -> R.string.nome
+                        })
+                    },
+                    defaultAscFor = { it.defaultAscending },
+                    onChange = { budgetSort = it },
+                    tag = "btn_budgetSort",
+                    iconOnly = true,
+                )
+                PlainIconButton("clock.arrow.circlepath", stringResource(R.string.storico_budget), onHistory, Modifier.testTag("btn_budgetHistory"))
+            } else {
+                SortMenuChip(
+                    spec = goalSort,
+                    options = GoalSortKey.entries,
+                    labelFor = { k ->
+                        stringResource(when (k) {
+                            GoalSortKey.DEADLINE -> R.string.scadenza
+                            GoalSortKey.PROGRESS -> R.string.progresso
+                            GoalSortKey.TARGET -> R.string.importo
+                            GoalSortKey.NAME -> R.string.nome
+                        })
+                    },
+                    defaultAscFor = { it.defaultAscending },
+                    onChange = { goalSort = it },
+                    tag = "btn_goalSort",
+                    iconOnly = true,
+                )
+            }
             PlainIconButton("gearshape", stringResource(R.string.impostazioni), actions.onSettings, Modifier.testTag("btn_openSettings"))
         }
         SegmentedPill(
             listOf(stringResource(R.string.budget), stringResource(R.string.obiettivi)), segment, onSegment,
             Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), tags = listOf("planning_budget", "planning_goals"),
         )
-        if (segment == 0) BudgetContent(data, month, today, zone, currency, locale, onMonthOffset, monthOffset, actions)
-        else GoalsContent(ledger.goals, currency, today, actions)
+        if (segment == 0) BudgetContent(data, month, today, zone, currency, locale, onMonthOffset, monthOffset, actions, budgetSort)
+        else GoalsContent(ledger.goals, currency, today, actions, goalSort)
     }
 }
 
@@ -128,7 +169,7 @@ fun PlanScreen(
 @Composable
 private fun BudgetContent(
     data: AppData, month: YearMonth, today: LocalDate, zone: ZoneId, currency: String, locale: Locale,
-    onMonthOffset: (Int) -> Unit, monthOffset: Int, actions: PlanActions,
+    onMonthOffset: (Int) -> Unit, monthOffset: Int, actions: PlanActions, budgetSort: SortSpec<BudgetSortKey>,
 ) {
     val c = Bt.colors
     val ledger = data.ledger
@@ -138,9 +179,10 @@ private fun BudgetContent(
         val txs = ledger.transactionData
         budgets.associate { it.id to Budgeting.spent(it.toData(), month, txs, zone, splitIndex) }
     }
-    val total = budgets.fold(BigDecimal.ZERO) { a, b -> a + Amounts.fromCents(b.monthlyLimitCents) }
-    val used = spentMap.values.fold(BigDecimal.ZERO) { a, v -> a + v }
-    val pct = if (total.signum() > 0) minOf(used.divide(total, java.math.MathContext.DECIMAL64).toDouble(), 1.0) else 0.0
+    val heroSummary = remember(budgets, spentMap) {
+        Budgeting.heroSummary(budgets.map { it.toData() }, spentMap)
+    }
+    var showAccountSide by remember { mutableStateOf(false) }
     val end = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant()
     val days = Duration.between(Instant.now(), end).toDays().coerceAtLeast(0).toInt()
 
@@ -148,25 +190,31 @@ private fun BudgetContent(
         Fmt.monthYear(month, locale), { onMonthOffset(monthOffset - 1) }, { onMonthOffset(monthOffset + 1) },
         stringResource(R.string.mese_precedente), stringResource(R.string.mese_successivo), Modifier.padding(horizontal = 20.dp).padding(top = 8.dp),
     )
-    HeroCard(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp), radius = 24.dp, padding = 18.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.budget_usato), style = Typo.secondary, color = c.heroSecondary)
-                Text("${Math.round(pct * 100)}%", style = Typo.screenTitle, color = c.heroPlanned)
-            }
-            FitText(Fmt.currency(used, currency) + " / " + Fmt.currency(total, currency), Typo.rowAmount, c.heroText)
-            ProgressBar(pct.toFloat(), budgetColor(pct), onHero = true)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(pluralStringResource(R.plurals.plurale_mancano_lld_giorni, days, days), style = Typo.caption, color = c.heroSecondary, modifier = Modifier.weight(1f))
-                Text(stringResource(R.string.avviso_all80), style = Typo.caption, color = c.heroSecondary)
-            }
-        }
+    BudgetFlipHeroCard(
+        summary = heroSummary,
+        currency = currency,
+        daysRemaining = pluralStringResource(R.plurals.plurale_mancano_lld_giorni, days, days),
+        showAccountSide = showAccountSide,
+        onToggle = { showAccountSide = !showAccountSide },
+        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp),
+    )
+    val visibleBudgets = remember(budgets, showAccountSide) {
+        budgets.filter { Budgeting.isAccountBudget(it.category) == showAccountSide }
     }
-    if (budgets.isEmpty()) EmptyState(
-        SfIcons.forName("chart.bar"), stringResource(R.string.nessun_budget), stringResource(R.string.imposta_un_limite_mensile_per_categoria),
-        stringResource(R.string.aggiungi_budget_c8fecf), actions.onAddBudget, Modifier.padding(top = 24.dp),
-    ) else Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        budgets.forEach { b -> androidx.compose.runtime.key(b.id) { BudgetCard(b, spentMap[b.id] ?: BigDecimal.ZERO, ledger.accounts, currency, actions.onDeleteBudget) } }
+    if (visibleBudgets.isEmpty()) EmptyState(
+        SfIcons.forName("chart.bar"),
+        stringResource(if (showAccountSide) R.string.budget_hero_no_account_budgets else R.string.budget_hero_no_category_budgets),
+        stringResource(R.string.imposta_un_limite_mensile_per_categoria),
+        stringResource(R.string.aggiungi_budget_c8fecf), actions.onAddBudget,
+        Modifier.padding(top = 24.dp).testTag("budget_list_empty"),
+    ) else {
+        val res = LocalContext.current.resources
+        val sortedBudgets = remember(visibleBudgets, spentMap, ledger.accounts, budgetSort, res) {
+            ListSorting.sortBudgets(visibleBudgets, spentMap, ledger.accounts, budgetSort) { categoryLabel(it, res) }
+        }
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            sortedBudgets.forEach { b -> androidx.compose.runtime.key(b.id) { BudgetCard(b, spentMap[b.id] ?: BigDecimal.ZERO, ledger.accounts, currency, actions.onDeleteBudget) } }
+        }
     }
 }
 
@@ -224,7 +272,7 @@ fun BudgetCard(b: BudgetEntity, spent: BigDecimal, accounts: List<AccountEntity>
 }
 
 @Composable
-private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: LocalDate, actions: PlanActions) {
+private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: LocalDate, actions: PlanActions, goalSort: SortSpec<GoalSortKey>) {
     val c = Bt.colors
     val data = goals.map { it.toData() }
     val overall = Budgeting.overallGoalProgress(data)
@@ -235,7 +283,7 @@ private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: Local
             ProgressRing(overall)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.progresso_complessivo), style = Typo.secondary, color = c.heroSecondary)
-                Text("${Math.round(overall * 100)}%", style = Typo.screenTitle, color = c.heroAccent)
+                Text(Fmt.wholePercent(overall), style = Typo.screenTitle, color = c.heroAccent)
                 FitText(Fmt.currency(current, currency) + " / " + Fmt.currency(target, currency), Typo.secondary.copy(fontFeatureSettings = "tnum"), c.heroText)
             }
         }
@@ -243,8 +291,13 @@ private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: Local
     if (goals.isEmpty()) EmptyState(
         SfIcons.forName("target"), stringResource(R.string.nessun_obiettivo), stringResource(R.string.imposta_un_obiettivo_di_risparmio_e_tien),
         stringResource(R.string.aggiungi_obiettivo_f27d65), actions.onAddGoal, Modifier.padding(top = 24.dp),
-    ) else Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        goals.forEach { g -> androidx.compose.runtime.key(g.id) { GoalCard(g, currency, today, actions) } }
+    ) else {
+        val sortedGoals = remember(goals, goalSort) {
+            ListSorting.sortGoals(goals, goalSort)
+        }
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            sortedGoals.forEach { g -> androidx.compose.runtime.key(g.id) { GoalCard(g, currency, today, actions) } }
+        }
     }
 }
 
@@ -306,7 +359,7 @@ fun GoalCard(g: GoalEntity, currency: String, today: LocalDate, actions: PlanAct
                     },
                     style = Typo.secondary.copy(fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false,
                 )
-                Text("${Math.round(progress * 100)}%", style = Typo.rowAmount, color = c.accent)
+                Text(Fmt.wholePercent(progress), style = Typo.rowAmount, color = c.accent)
             }
             if (g.isCompleted) Text(stringResource(R.string.obiettivo_raggiunto), style = Typo.caption, color = c.accent)
         }
@@ -343,7 +396,7 @@ fun BudgetHistorySheet(data: AppData, today: LocalDate, zone: ZoneId, onClose: (
                         Icon(SfIcons.forName(b.categoryIcon.ifEmpty { "circle.dotted" }), null, tint = c.smoke, modifier = Modifier.size(16.dp))
                         Text(budgetName(b, ledger.accounts, " + "), style = Typo.rowName.copy(fontWeight = FontWeight.Normal), color = c.ink, modifier = Modifier.weight(1f))
                         Text(Fmt.currency(spent, currency) + " / " + Fmt.currency(limit, currency), style = Typo.caption, color = c.smoke)
-                        Text("${Math.round(p * 100)}%", style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = if (over) c.danger else c.smoke, modifier = Modifier.width(36.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        Text(Fmt.wholePercent(p), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = if (over) c.danger else c.smoke, modifier = Modifier.widthIn(min = 36.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     }
                     Box(Modifier.fillMaxWidth().height(2.dp).background(c.fog)) { Box(Modifier.fillMaxWidth(p.toFloat().coerceIn(0f, 1f)).height(2.dp).background(if (over) c.danger else c.smoke)) }
                 }
@@ -352,5 +405,154 @@ fun BudgetHistorySheet(data: AppData, today: LocalDate, zone: ZoneId, onClose: (
             ThinDivider(color = c.fog)
         }
         Spacer(Modifier.height(60.dp))
+    }
+}
+
+/** R-11: Hero card scura ribaltabile di 180° su asse orizzontale (Budget categorie ↔ Budget conti), con Reduce Motion. */
+@Composable
+private fun BudgetFlipHeroCard(
+    summary: Budgeting.HeroSummary,
+    currency: String,
+    daysRemaining: String,
+    showAccountSide: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val reduceMotion = remember(context) {
+        val scale = runCatching {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }.getOrDefault(1f)
+        scale == 0f
+    }
+
+    if (reduceMotion) {
+        androidx.compose.animation.Crossfade(
+            targetState = showAccountSide,
+            modifier = modifier.testTag("budget_heroCard"),
+            label = "budgetHeroCrossfade",
+        ) { isAccounts ->
+            BudgetHeroFace(
+                isAccounts = isAccounts,
+                totals = if (isAccounts) summary.accounts else summary.categories,
+                currency = currency,
+                daysRemaining = daysRemaining,
+                onToggle = onToggle,
+            )
+        }
+    } else {
+        val rotation by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (showAccountSide) 180f else 0f,
+            animationSpec = androidx.compose.animation.core.spring(
+                dampingRatio = 0.78f,
+                stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+            ),
+            label = "budgetHeroFlip",
+        )
+        val showingBack = rotation >= 90f
+        Box(
+            modifier = modifier
+                .testTag("budget_heroCard")
+                .graphicsLayer {
+                    rotationX = rotation
+                    cameraDistance = 12f * density
+                },
+        ) {
+            Box(
+                Modifier.graphicsLayer {
+                    if (showingBack) rotationX = 180f
+                },
+            ) {
+                BudgetHeroFace(
+                    isAccounts = showingBack,
+                    totals = if (showingBack) summary.accounts else summary.categories,
+                    currency = currency,
+                    daysRemaining = daysRemaining,
+                    onToggle = onToggle,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BudgetHeroFace(
+    isAccounts: Boolean,
+    totals: Budgeting.HeroSideTotals,
+    currency: String,
+    daysRemaining: String,
+    onToggle: () -> Unit,
+) {
+    val c = Bt.colors
+    val title = stringResource(if (isAccounts) R.string.budget_hero_accounts else R.string.budget_hero_categories)
+    val hint = stringResource(if (isAccounts) R.string.budget_hero_flip_hint_categories else R.string.budget_hero_flip_hint_accounts)
+    val flipDesc = stringResource(if (isAccounts) R.string.budget_hero_flip_to_categories else R.string.budget_hero_flip_to_accounts)
+    val emptyText = stringResource(if (isAccounts) R.string.budget_hero_no_account_budgets else R.string.budget_hero_no_category_budgets)
+    val pct = totals.progress
+
+    HeroCard(
+        modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(onClick = onToggle),
+        radius = 24.dp,
+        padding = 18.dp,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        title,
+                        style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
+                        color = c.heroSecondary,
+                        modifier = Modifier.testTag("budget_heroTitle"),
+                    )
+                    Row(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(c.heroText.copy(alpha = 0.14f))
+                            .clickable(role = Role.Button, onClick = onToggle)
+                            .semantics { contentDescription = "$title. $flipDesc" }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .testTag("btn_budgetHeroFlip"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(SfIcons.forName("arrow.triangle.2.circlepath"), null, tint = c.heroText, modifier = Modifier.size(12.dp))
+                        Text(hint, style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.heroText, maxLines = 1)
+                    }
+                }
+                Text(
+                    Fmt.wholePercent(pct),
+                    style = Typo.screenTitle.copy(fontFeatureSettings = "tnum"),
+                    color = c.heroPlanned,
+                    modifier = Modifier.testTag("budget_heroPct"),
+                )
+            }
+            if (totals.count == 0) {
+                Text(
+                    emptyText,
+                    style = Typo.rowAmount,
+                    color = c.heroSecondary,
+                    modifier = Modifier.testTag("budget_heroAmount"),
+                )
+            } else {
+                FitText(
+                    Fmt.currency(totals.used, currency) + " / " + Fmt.currency(totals.total, currency),
+                    Typo.rowAmount.copy(fontFeatureSettings = "tnum"),
+                    c.heroText,
+                    Modifier.testTag("budget_heroAmount"),
+                )
+            }
+            ProgressBar(pct.toFloat(), budgetColor(pct), onHero = true)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(daysRemaining, style = Typo.caption, color = c.heroSecondary, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.avviso_all80), style = Typo.caption, color = c.heroSecondary)
+            }
+        }
     }
 }

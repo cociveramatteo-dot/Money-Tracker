@@ -9,7 +9,11 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -41,11 +46,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +65,7 @@ import com.bucktrail.android.domain.AuditDiff
 import com.bucktrail.android.export.ShareFiles
 import com.bucktrail.android.notifications.rememberNotificationPermission
 import com.bucktrail.android.security.Authenticator
+import com.bucktrail.android.ui.components.BtAlert
 import com.bucktrail.android.ui.components.EmptyState
 import com.bucktrail.android.ui.theme.Dim
 import kotlinx.coroutines.launch
@@ -68,11 +76,13 @@ import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.domain.AccountType
 import com.bucktrail.android.domain.HomeAccountOrder
+import com.bucktrail.android.domain.HomeAccountSortMode
 import com.bucktrail.android.ui.AppData
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.accountTypeRes
 import com.bucktrail.android.ui.components.BarAction
 import com.bucktrail.android.ui.components.SectionLabel
+import com.bucktrail.android.ui.components.RotatingAmountSortButton
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.SheetPage
 import com.bucktrail.android.ui.components.ThinDivider
@@ -85,10 +95,12 @@ import java.util.Currency
 
 class SettingsActions(
     val onSetCurrency: (String) -> Unit, val onSetFixedExpenses: (Boolean) -> Unit, val onSetFixedIncome: (Boolean) -> Unit,
-    val onSetNotifications: (Boolean) -> Unit, val onSetMonthlyReport: (Boolean) -> Unit, val onSetAppLock: (Boolean) -> Unit,
+    val onSetNotifications: (Boolean) -> Unit, val onSetAppLock: (Boolean) -> Unit,
     val onSetDemo: (Boolean) -> Unit, val onExportCsv: suspend () -> File?, val onExportJson: suspend () -> File?,
     val onSetSplitsIncludeInForecast: (Boolean) -> Unit,
     val onSetSplitsReminderDays: (Int) -> Unit = {},
+    val onSetOverdueConfirmDelay: (String) -> Unit = {},
+    val onOpenBankSetup: () -> Unit = {},
     val onOpenAudit: () -> Unit, val onClose: () -> Unit,
 )
 
@@ -100,12 +112,20 @@ fun SettingsSheet(
     onProtection: () -> Unit = {},
     importFlow: com.bucktrail.android.ui.ImportFlowModel? = null,
     storeSection: (@Composable () -> Unit)? = null,
+    bankSection: (@Composable () -> Unit)? = null,
 ) {
     val c = Bt.colors
     val context = LocalContext.current
     var currencyMenu by remember { mutableStateOf(false) }
     var pendingCurrency by remember { mutableStateOf<String?>(null) }
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+    val version = remember {
+        val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        val name = info?.versionName?.takeIf { it.isNotBlank() } ?: com.bucktrail.android.BuildConfig.VERSION_NAME
+        val code = if (info != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+        } else com.bucktrail.android.BuildConfig.VERSION_CODE.toLong()
+        "$name ($code)"
+    }
     val prefs = data.prefs
     val scope = rememberCoroutineScope()
     val activity = remember(context) { context.findFragmentActivity() }
@@ -185,11 +205,40 @@ fun SettingsSheet(
                 }
                 if (permissionDenied) Text(stringResource(R.string.notifiche_permesso_negato), style = Typo.formOptionSub, color = c.danger)
                 ThinDivider(color = c.fog)
+                var overdueDelayMenu by remember { mutableStateOf(false) }
+                val currentDelay = com.bucktrail.android.ui.OverdueConfirmDelay.fromRaw(prefs.overdueConfirmDelay)
                 OptionRow(
-                    stringResource(R.string.report_mensile_pdf), stringResource(R.string.promemoria_il_1_di_ogni_mese_per_generar),
-                    Modifier.graphicsLayer { alpha = if (prefs.notificationsEnabled) 1f else 0.4f },
+                    stringResource(R.string.overdue_delay_title),
+                    stringResource(R.string.overdue_delay_subtitle),
                 ) {
-                    FormSwitch(prefs.monthlyReportEnabled, actions.onSetMonthlyReport, stringResource(R.string.report_mensile_pdf), Modifier.testTag("toggle_monthlyReport"), enabled = prefs.notificationsEnabled)
+                    Box {
+                        Row(
+                            Modifier
+                                .heightIn(min = 44.dp)
+                                .clickable(role = Role.Button) { overdueDelayMenu = true }
+                                .testTag("settings_overdueDelay"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                stringResource(currentDelay.labelRes),
+                                style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
+                                color = c.accent,
+                            )
+                            Icon(SfIcons.forName("chevron.up.chevron.down"), null, tint = c.accent, modifier = Modifier.size(14.dp))
+                        }
+                        DropdownMenu(overdueDelayMenu, { overdueDelayMenu = false }) {
+                            com.bucktrail.android.ui.OverdueConfirmDelay.entries.forEach { opt ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(opt.labelRes) + if (opt == currentDelay) "  ✓" else "") },
+                                    onClick = {
+                                        overdueDelayMenu = false
+                                        actions.onSetOverdueConfirmDelay(opt.raw)
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
             ThinDivider(color = c.fog)
@@ -332,7 +381,11 @@ fun SettingsSheet(
                 }
             }
             ThinDivider(color = c.fog)
-            // Scorciatoie (equivalente Android di «Siri & Shortcut»)
+            if (bankSection != null) {
+                bankSection()
+                ThinDivider(color = c.fog)
+            }
+            // Scorciatoie (equivalente Android di «Siri & Comandi rapidi», R-13)
             SettingsSection {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     SectionLabel(stringResource(R.string.scorciatoie_sezione))
@@ -340,8 +393,15 @@ fun SettingsSheet(
                 }
                 Text(stringResource(R.string.scorciatoie_testo), style = Typo.formOption.copy(fontSize = 13.sp), color = c.smoke)
                 val pinWidget = remember { com.bucktrail.android.shortcuts.ShortcutSetup.canPinWidget(context) }
-                if (pinWidget) ShortcutRow(stringResource(R.string.scorciatoie_aggiungi_widget), "btn_pinWidget") { com.bucktrail.android.shortcuts.ShortcutSetup.pinWidget(context) }
-                if (Build.VERSION.SDK_INT >= 33) ShortcutRow(stringResource(R.string.scorciatoie_aggiungi_tile), "btn_addTile") { com.bucktrail.android.shortcuts.ShortcutSetup.requestTile(context) }
+                if (pinWidget) ShortcutActivateRow(stringResource(R.string.scorciatoie_aggiungi_widget), "btn_pinWidget") {
+                    com.bucktrail.android.shortcuts.ShortcutSetup.pinWidget(context)
+                }
+                if (Build.VERSION.SDK_INT >= 33) ShortcutActivateRow(stringResource(R.string.scorciatoie_aggiungi_tile), "btn_addTile") {
+                    com.bucktrail.android.shortcuts.ShortcutSetup.requestTile(context)
+                }
+                ShortcutActivateRow(stringResource(R.string.siri_bank_automation_title), "btn_shortcutsBankNotif") {
+                    actions.onOpenBankSetup()
+                }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.fog.copy(alpha = 0.5f)).padding(12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(SfIcons.forName("lightbulb.fill"), null, tint = c.ink.copy(alpha = 0.5f), modifier = Modifier.size(14.dp).padding(top = 2.dp))
                     Text(stringResource(R.string.scorciatoie_suggerimento), style = Typo.caption, color = c.smoke)
@@ -379,14 +439,22 @@ fun SettingsSheet(
 }
 
 @Composable
-private fun ShortcutRow(label: String, tag: String, onClick: () -> Unit) {
+private fun ShortcutActivateRow(label: String, tag: String, onClick: () -> Unit) {
     val c = Bt.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(label, style = Typo.formOption.copy(fontFamily = Fonts.formMedium), color = c.ink)
-        Icon(SfIcons.forName("arrow.up"), null, tint = c.smoke, modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = 45f })
+        Text(label, style = Typo.formOption.copy(fontFamily = Fonts.formMedium), color = c.ink, modifier = Modifier.weight(1f))
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(c.accent)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(stringResource(R.string.attiva), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.onAccent)
+        }
     }
 }
 
@@ -417,32 +485,133 @@ private fun ExportButton(file: File?, busy: Boolean, generate: String, share: St
     }
 }
 
-/** Foglio «Cronologia modifiche» (§4.11): voci più recenti prima, o stato vuoto. */
+/** Foglio «Cronologia modifiche» (§4.11 + R-06): voci più recenti prima e «Ripristina» sulle voci ripristinabili. */
 @Composable
-fun AuditLogSheet(load: () -> List<AuditLog.Entry>, onClose: () -> Unit) {
+fun AuditLogSheet(
+    load: () -> List<AuditLog.Entry>,
+    onRestore: suspend (AuditLog.Entry) -> com.bucktrail.android.ui.AppViewModel.AuditRestoreResult = { com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.NOT_RESTORABLE },
+    onClose: () -> Unit,
+) {
     val c = Bt.colors
-    val entries = remember { load() }
+    val scope = rememberCoroutineScope()
+    var entries by remember { mutableStateOf(load()) }
+    var pendingRestore by remember { mutableStateOf<AuditLog.Entry?>(null) }
+    var restoredBanner by remember { mutableStateOf(false) }
+    var errorRes by remember { mutableStateOf<Int?>(null) }
     val locale = java.util.Locale.getDefault()
     val zone = java.time.ZoneId.systemDefault()
     val format = remember { java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT).withLocale(locale) }
+
     SheetPage(
         stringResource(R.string.cronologia_modifiche), onClose,
         trailing = { BarAction(stringResource(R.string.chiudi), onClose, Modifier.testTag("btn_closeAudit")) },
     ) {
+        if (restoredBanner) {
+            Row(
+                Modifier.fillMaxWidth().background(c.accentSoft).padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(SfIcons.forName("checkmark.circle.fill"), null, tint = c.positive, modifier = Modifier.size(16.dp))
+                Text(stringResource(R.string.cronologia_ripristino_completato), style = Typo.formOption.copy(fontSize = 13.sp), color = c.ink)
+            }
+            ThinDivider(color = c.fog)
+        }
         if (entries.isEmpty()) EmptyState(SfIcons.forName("clock.arrow.circlepath"), stringResource(R.string.cronologia_vuota_titolo), stringResource(R.string.cronologia_vuota_sottotitolo), modifier = Modifier.padding(top = 60.dp))
         entries.forEach { e ->
             Column {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dim.m.dp)) {
-                    Icon(SfIcons.forName(when (e.action) { "created" -> "plus.circle"; "deleted" -> "trash"; else -> "pencil.circle" }), null, tint = c.smoke, modifier = Modifier.size(20.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dim.m.dp),
+                ) {
+                    Icon(
+                        SfIcons.forName(when (e.action) {
+                            "created" -> "plus.circle"
+                            "deleted" -> "trash"
+                            "restored" -> "arrow.counterclockwise"
+                            else -> "pencil.circle"
+                        }),
+                        null,
+                        tint = if (e.action == "restored") c.positive else c.smoke,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(if (e.summary == AuditDiff.DELETED_SUMMARY) entityLabel(e.entityType) else e.summary, style = Typo.formOption.copy(fontSize = 14.sp), color = c.ink)
-                        val action = stringResource(when (e.action) { "created" -> R.string.cronologia_creato; "deleted" -> R.string.cronologia_eliminato; else -> R.string.cronologia_modificato })
+                        val action = stringResource(when (e.action) {
+                            "created" -> R.string.cronologia_creato
+                            "deleted" -> R.string.cronologia_eliminato
+                            "restored" -> R.string.cronologia_ripristinato
+                            else -> R.string.cronologia_modificato
+                        })
                         Text("$action · ${format.format(java.time.Instant.ofEpochMilli(e.timestamp).atZone(zone))}", style = Typo.formOptionSub, color = c.smoke)
+                    }
+                    if (e.isRestorable) {
+                        Row(
+                            Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(c.fog)
+                                .clickable { pendingRestore = e }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("audit_restore_${e.id}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(SfIcons.forName("arrow.uturn.left"), null, tint = c.ink, modifier = Modifier.size(13.dp))
+                            Text(stringResource(R.string.ripristina), style = Typo.caption.copy(fontWeight = FontWeight.Medium), color = c.ink)
+                        }
                     }
                 }
                 ThinDivider(color = c.fog)
             }
         }
+    }
+
+    pendingRestore?.let { entry ->
+        val label = if (entry.summary == AuditDiff.DELETED_SUMMARY) entityLabel(entry.entityType) else entry.summary
+        val msg = if (entry.action == "deleted") {
+            stringResource(R.string.cronologia_ripristina_elimina_msg, label)
+        } else {
+            stringResource(R.string.cronologia_ripristina_modifica_msg, label)
+        }
+        BtAlert(
+            title = stringResource(R.string.ripristina),
+            message = msg,
+            confirm = stringResource(R.string.ripristina),
+            dismissLabel = stringResource(R.string.annulla),
+            destructive = false,
+            onDismiss = { pendingRestore = null },
+            onConfirm = {
+                val target = entry
+                pendingRestore = null
+                scope.launch {
+                    when (onRestore(target)) {
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.OK -> {
+                            entries = load()
+                            restoredBanner = true
+                        }
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.READ_ONLY -> Unit
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.DEMO_BLOCKED -> errorRes = R.string.cronologia_ripristina_err_demo
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.ALREADY_EXISTS -> errorRes = R.string.cronologia_ripristina_err_esiste
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.ITEM_MISSING -> errorRes = R.string.cronologia_ripristina_err_mancante
+                        com.bucktrail.android.ui.AppViewModel.AuditRestoreResult.MISSING_ACCOUNT -> errorRes = R.string.cronologia_ripristina_err_conto
+                        else -> errorRes = R.string.cronologia_ripristina_err_generico
+                    }
+                }
+            },
+        )
+    }
+
+    errorRes?.let { resId ->
+        BtAlert(
+            title = stringResource(R.string.cronologia_ripristina_err_titolo),
+            message = stringResource(resId),
+            confirm = stringResource(R.string.ok),
+            dismissLabel = "",
+            destructive = false,
+            onDismiss = { errorRes = null },
+            onConfirm = { errorRes = null },
+        )
     }
 }
 
@@ -469,12 +638,23 @@ private fun SettingsSection(content: @Composable () -> Unit) {
     Column(Modifier.padding(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
-/** «Conti in home» (`HomeAccountOrderSheet`): scelta e ordine (trascina la maniglia) dei conti nel carosello della Home. */
+/** «Conti in home» (`HomeAccountOrderSheet` + R-14): scelta, modalità di ordinamento, pallini colorati e trascinamento. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun HomeAccountOrderSheet(accounts: List<AccountEntity>, saved: List<String>, onSave: (List<String>) -> Unit, onClose: () -> Unit) {
+fun HomeAccountOrderSheet(
+    accounts: List<AccountEntity>,
+    saved: List<String>,
+    onSave: (List<String>) -> Unit,
+    onClose: () -> Unit,
+    balances: Map<String, java.math.BigDecimal> = emptyMap(),
+    currency: String = "EUR",
+    initialSortMode: String = "custom",
+    onSaveSortMode: (String) -> Unit = {},
+) {
     val c = Bt.colors
     val ids = remember(accounts) { accounts.map { it.id } }
     var state by remember { mutableStateOf(HomeAccountOrder.load(saved, ids)) }
+    var sortMode by remember(initialSortMode) { mutableStateOf(HomeAccountSortMode.fromRaw(initialSortMode)) }
     var dragId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val byId = remember(accounts) { accounts.associateBy { it.id } }
@@ -484,64 +664,156 @@ fun HomeAccountOrderSheet(accounts: List<AccountEntity>, saved: List<String>, on
     val upLabel = stringResource(R.string.sposta_su)
     val downLabel = stringResource(R.string.sposta_giu)
 
+    val displayedIds = remember(state.items, sortMode, balances, byId) {
+        val list = state.items.mapNotNull { byId[it] }
+        when (sortMode) {
+            HomeAccountSortMode.CUSTOM -> state.items
+            HomeAccountSortMode.BALANCE_DESC ->
+                list.sortedWith(compareByDescending<AccountEntity> { balances[it.id] ?: java.math.BigDecimal.ZERO }.thenBy { it.name.lowercase() }).map { it.id }
+            HomeAccountSortMode.BALANCE_ASC ->
+                list.sortedWith(compareBy<AccountEntity> { balances[it.id] ?: java.math.BigDecimal.ZERO }.thenBy { it.name.lowercase() }).map { it.id }
+            HomeAccountSortMode.NAME_ASC ->
+                list.sortedBy { it.name.lowercase() }.map { it.id }
+            HomeAccountSortMode.NAME_DESC ->
+                list.sortedByDescending { it.name.lowercase() }.map { it.id }
+        }
+    }
+
     SheetPage(
         stringResource(R.string.conti_in_home), onClose,
+        largeTitle = LocalDensity.current.fontScale >= 1.5f,
         leading = { BarAction(stringResource(R.string.annulla), onClose) },
-        trailing = { BarAction(stringResource(R.string.fine), { onSave(HomeAccountOrder.save(state)); onClose() }, Modifier.testTag("btn_doneHomeAccounts"), bold = true) },
+        trailing = {
+            BarAction(
+                stringResource(R.string.fine),
+                {
+                    onSaveSortMode(sortMode.raw)
+                    onSave(HomeAccountOrder.save(state))
+                    onClose()
+                },
+                Modifier.testTag("btn_doneHomeAccounts"),
+                bold = true,
+            )
+        },
     ) {
-        state.items.forEachIndexed { index, id ->
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            HomeSortPill(stringResource(R.string.account_sort_custom), "homeSort_custom", sortMode == HomeAccountSortMode.CUSTOM) {
+                sortMode = HomeAccountSortMode.CUSTOM
+            }
+            val balanceActive = sortMode == HomeAccountSortMode.BALANCE_ASC || sortMode == HomeAccountSortMode.BALANCE_DESC
+            val balanceAscending = sortMode == HomeAccountSortMode.BALANCE_ASC
+            val direction = stringResource(if (balanceAscending) R.string.ordine_crescente else R.string.ordine_decrescente)
+            RotatingAmountSortButton(
+                isActive = balanceActive,
+                isAscending = balanceAscending,
+                tag = "homeSort_balance",
+                label = stringResource(R.string.saldo).replaceFirstChar { it.titlecase() },
+                modifier = Modifier.semantics {
+                    selected = balanceActive
+                    if (balanceActive) stateDescription = direction
+                },
+            ) {
+                sortMode = if (sortMode == HomeAccountSortMode.BALANCE_DESC) HomeAccountSortMode.BALANCE_ASC else HomeAccountSortMode.BALANCE_DESC
+            }
+            val nameLabel = stringResource(when (sortMode) {
+                HomeAccountSortMode.NAME_ASC -> R.string.account_sort_name_asc
+                HomeAccountSortMode.NAME_DESC -> R.string.account_sort_name_desc
+                else -> R.string.nome
+            })
+            HomeSortPill(nameLabel, "homeSort_name", sortMode == HomeAccountSortMode.NAME_ASC || sortMode == HomeAccountSortMode.NAME_DESC) {
+                sortMode = if (sortMode == HomeAccountSortMode.NAME_ASC) HomeAccountSortMode.NAME_DESC else HomeAccountSortMode.NAME_ASC
+            }
+        }
+        ThinDivider(color = c.fog)
+
+        displayedIds.forEachIndexed { index, id ->
             val acc = byId[id] ?: return@forEachIndexed
             key(id) {
                 val checked = id in state.shown
                 val dragging = dragId == id
+                val dotColor = com.bucktrail.android.ui.components.accountGroupDotColor(
+                    com.bucktrail.android.domain.AccountCategoryGroup.groupForRawType(acc.type),
+                )
                 Column(Modifier.graphicsLayer { translationY = if (dragging) dragOffset else 0f; shadowElevation = if (dragging) 12f else 0f }.background(c.paper)) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 20.dp).testTag("homeAccountRow_${acc.name}")
                             .semantics {
                                 customActions = listOf(
-                                    CustomAccessibilityAction(upLabel) { state = state.copy(items = HomeAccountOrder.move(state.items, index, index - 1)); true },
-                                    CustomAccessibilityAction(downLabel) { state = state.copy(items = HomeAccountOrder.move(state.items, index, index + 1)); true },
+                                    CustomAccessibilityAction(upLabel) {
+                                        sortMode = HomeAccountSortMode.CUSTOM
+                                        state = state.copy(items = HomeAccountOrder.move(displayedIds, index, index - 1)); true
+                                    },
+                                    CustomAccessibilityAction(downLabel) {
+                                        sortMode = HomeAccountSortMode.CUSTOM
+                                        state = state.copy(items = HomeAccountOrder.move(displayedIds, index, index + 1)); true
+                                    },
                                 )
                             },
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(
-                            Modifier.size(48.dp).clickable(role = Role.Checkbox) { state = HomeAccountOrder.toggle(state, id) }
+                            Modifier.size(44.dp).clickable(role = Role.Checkbox) { state = HomeAccountOrder.toggle(state, id) }
                                 .semantics { stateDescription = if (checked) shownDesc else hiddenDesc },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(SfIcons.forName(if (checked) "checkmark.circle.fill" else "circle"), null, tint = if (checked) c.ink else c.smoke, modifier = Modifier.size(22.dp))
                         }
+                        Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(dotColor))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(acc.name, style = Typo.rowName, color = c.ink, maxLines = 1)
                             Text(stringResource(accountTypeRes(AccountType.from(acc.type))), style = Typo.caption, color = c.smoke)
                         }
-                        Box(
-                            Modifier.size(44.dp).pointerInput(id) {
-                                detectDragGestures(
-                                    onDragStart = { dragId = id; dragOffset = 0f },
-                                    onDragEnd = { dragId = null; dragOffset = 0f }, onDragCancel = { dragId = null; dragOffset = 0f },
-                                ) { change, amount ->
-                                    change.consume()
-                                    dragOffset += amount.y
-                                    val from = state.items.indexOf(id)
-                                    val target = when {
-                                        dragOffset > rowPx / 2 -> from + 1
-                                        dragOffset < -rowPx / 2 -> from - 1
-                                        else -> from
+                        balances[acc.id]?.let { bal ->
+                            Text(Fmt.currency(bal, currency), style = Typo.secondary.copy(fontFeatureSettings = "tnum"), color = c.smoke)
+                        }
+                        if (sortMode == HomeAccountSortMode.CUSTOM) {
+                            Box(
+                                Modifier.size(44.dp).pointerInput(id) {
+                                    detectDragGestures(
+                                        onDragStart = { dragId = id; dragOffset = 0f },
+                                        onDragEnd = { dragId = null; dragOffset = 0f }, onDragCancel = { dragId = null; dragOffset = 0f },
+                                    ) { change, amount ->
+                                        change.consume()
+                                        dragOffset += amount.y
+                                        val from = state.items.indexOf(id)
+                                        val target = when {
+                                            dragOffset > rowPx / 2 -> from + 1
+                                            dragOffset < -rowPx / 2 -> from - 1
+                                            else -> from
+                                        }
+                                        if (target != from && target in state.items.indices) {
+                                            state = state.copy(items = HomeAccountOrder.move(state.items, from, target))
+                                            dragOffset -= (target - from) * rowPx
+                                        }
                                     }
-                                    if (target != from && target in state.items.indices) {
-                                        state = state.copy(items = HomeAccountOrder.move(state.items, from, target))
-                                        dragOffset -= (target - from) * rowPx
-                                    }
-                                }
-                            },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(SfIcons.forName("line.3.horizontal"), null, tint = c.smoke, modifier = Modifier.size(22.dp)) }
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(SfIcons.forName("line.3.horizontal"), null, tint = c.smoke, modifier = Modifier.size(22.dp)) }
+                        }
                     }
                     ThinDivider(Modifier.padding(horizontal = 20.dp), c.fog)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HomeSortPill(label: String, tag: String, active: Boolean, onClick: () -> Unit) {
+    val c = Bt.colors
+    Box(
+        Modifier
+            .clip(CircleShape)
+            .background(if (active) c.accent else c.fog)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { selected = active }
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .testTag(tag),
+    ) {
+        Text(label, style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = if (active) c.onAccent else c.ink)
     }
 }

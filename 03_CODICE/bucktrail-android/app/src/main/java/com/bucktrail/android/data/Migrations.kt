@@ -104,3 +104,25 @@ object Migration3To4 {
         override fun migrate(db: SupportSQLiteDatabase) = run(SupportSql(db))
     }
 }
+
+/**
+ * R-14: Migrazione v4 -> v5: aggiunge `account_order_configs` e normalizza in modo prudente
+ * eventuali conti con tipo legacy unificato ("Risparmio e investimenti" -> "Risparmio"),
+ * preservando integralmente "Risparmio", "Investimento", saldi e transazioni.
+ */
+object Migration4To5 {
+    val createStatements = listOf(
+        "CREATE TABLE IF NOT EXISTS `account_order_configs` (`key` TEXT NOT NULL, `payloadJson` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+    )
+
+    fun run(sql: MigrationSql) {
+        createStatements.forEach { sql.exec(it) }
+        sql.exec(
+            "UPDATE `accounts` SET `type` = 'Risparmio' WHERE LOWER(TRIM(`type`)) IN ('risparmio e investimenti', 'risparmi e investimenti')",
+        )
+    }
+
+    val migration = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) = run(SupportSql(db))
+    }
+}

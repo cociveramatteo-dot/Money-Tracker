@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import java.util.Locale
 
 /** Codec JSON esplicito (niente reflection né plugin compiler, R8-safe). */
 internal object BankInboxCodec {
@@ -110,58 +111,93 @@ internal object BankInboxCodec {
                 })
             }
         })
+        put("acceptedBySource", buildJsonObject {
+            s.acceptedBySource.forEach { (sourceKey, timestamps) ->
+                if (timestamps.isNotEmpty()) {
+                    put(sourceKey, buildJsonArray {
+                        timestamps.forEach { add(JsonPrimitive(it)) }
+                    })
+                }
+            }
+        })
     }.toString()
 
     fun decode(raw: String): BankInboxSnapshot {
         val o = json.parseToJsonElement(raw).jsonObject
         fun JsonObject.str(k: String): String? = this[k]?.jsonPrimitive?.content?.takeIf { it != "null" }
+        val drafts = o["drafts"]?.jsonArray?.map { el ->
+            val d = el.jsonObject
+            BankDraftItem(
+                id = d.str("id") ?: "",
+                status = BankDraftStatus.valueOf(d.str("status") ?: "PENDING"),
+                channel = d.str("channel") ?: "androidNotification",
+                sourceId = d.str("sourceId") ?: "",
+                sourceLabel = d.str("sourceLabel") ?: "",
+                direction = d.str("direction") ?: "unknown",
+                kind = d.str("kind") ?: "unknown",
+                amountCents = d["amountCents"]?.jsonPrimitive?.longOrNull,
+                currency = d.str("currency") ?: "EUR",
+                last4 = d.str("last4"),
+                rawMerchant = d.str("rawMerchant"),
+                cleanedMerchant = d.str("cleanedMerchant"),
+                merchantKey = d.str("merchantKey"),
+                displayName = d.str("displayName") ?: "",
+                suggestedCategory = d.str("suggestedCategory"),
+                suggestedAccountId = d.str("suggestedAccountId"),
+                eventAtEpochSeconds = d["eventAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
+                createdAtEpochSeconds = d["createdAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
+                resolvedAtEpochSeconds = d["resolvedAtEpochSeconds"]?.jsonPrimitive?.longOrNull,
+                preauthSuspect = d["preauthSuspect"]?.jsonPrimitive?.booleanOrNull ?: false,
+                isFromSms = d["isFromSms"]?.jsonPrimitive?.booleanOrNull ?: false,
+                foreignCurrencyNotice = d.str("foreignCurrencyNotice"),
+                fingerprint = d.str("fingerprint"),
+                duplicateCount = d["duplicateCount"]?.jsonPrimitive?.intOrNull ?: 0,
+                possibleDuplicateOfId = d.str("possibleDuplicateOfId"),
+                linkedTransactionId = d.str("linkedTransactionId"),
+                txMatchDismissed = d["txMatchDismissed"]?.jsonPrimitive?.booleanOrNull ?: false
+            )
+        }.orEmpty()
+        val teachItems = o["teachItems"]?.jsonArray?.map { el ->
+            val t = el.jsonObject
+            BankTeachItem(
+                id = t.str("id") ?: "",
+                sourceId = t.str("sourceId") ?: "",
+                sourceLabel = t.str("sourceLabel") ?: "",
+                maskedText = t.str("maskedText") ?: "",
+                createdAtEpochSeconds = t["createdAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L
+            )
+        }.orEmpty()
+        // Migrazione tollerante (R-00b): se la chiave manca in un file precedente, ricostruisce i contatori
+        // dagli istanti già salvati su drafts + teachItems (stessa semantica di iOS).
+        val acceptedBySource: Map<String, List<Long>> = when (val rawAccepted = o["acceptedBySource"]) {
+            is JsonObject -> rawAccepted.entries.mapNotNull { (k, v) ->
+                val arr = (v as? JsonArray)?.mapNotNull { runCatching { it.jsonPrimitive.longOrNull }.getOrNull() }
+                    ?: return@mapNotNull null
+                if (arr.isEmpty()) null else k.lowercase(Locale.ROOT) to arr
+            }.toMap()
+            null -> {
+                val seeded = LinkedHashMap<String, MutableList<Long>>()
+                drafts.forEach { d ->
+                    if (d.sourceId.isNotEmpty() && d.createdAtEpochSeconds > 0L) {
+                        seeded.getOrPut(d.sourceId.lowercase(Locale.ROOT)) { mutableListOf() }.add(d.createdAtEpochSeconds)
+                    }
+                }
+                teachItems.forEach { t ->
+                    if (t.sourceId.isNotEmpty() && t.createdAtEpochSeconds > 0L) {
+                        seeded.getOrPut(t.sourceId.lowercase(Locale.ROOT)) { mutableListOf() }.add(t.createdAtEpochSeconds)
+                    }
+                }
+                seeded
+            }
+            else -> emptyMap()
+        }
         return BankInboxSnapshot(
             version = o["version"]?.jsonPrimitive?.intOrNull ?: 1,
             enabled = o["enabled"]?.jsonPrimitive?.booleanOrNull ?: false,
             disclosureAccepted = o["disclosureAccepted"]?.jsonPrimitive?.booleanOrNull ?: false,
             allowedPackages = o["allowedPackages"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
-            drafts = o["drafts"]?.jsonArray?.map { el ->
-                val d = el.jsonObject
-                BankDraftItem(
-                    id = d.str("id") ?: "",
-                    status = BankDraftStatus.valueOf(d.str("status") ?: "PENDING"),
-                    channel = d.str("channel") ?: "androidNotification",
-                    sourceId = d.str("sourceId") ?: "",
-                    sourceLabel = d.str("sourceLabel") ?: "",
-                    direction = d.str("direction") ?: "unknown",
-                    kind = d.str("kind") ?: "unknown",
-                    amountCents = d["amountCents"]?.jsonPrimitive?.longOrNull,
-                    currency = d.str("currency") ?: "EUR",
-                    last4 = d.str("last4"),
-                    rawMerchant = d.str("rawMerchant"),
-                    cleanedMerchant = d.str("cleanedMerchant"),
-                    merchantKey = d.str("merchantKey"),
-                    displayName = d.str("displayName") ?: "",
-                    suggestedCategory = d.str("suggestedCategory"),
-                    suggestedAccountId = d.str("suggestedAccountId"),
-                    eventAtEpochSeconds = d["eventAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
-                    createdAtEpochSeconds = d["createdAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
-                    resolvedAtEpochSeconds = d["resolvedAtEpochSeconds"]?.jsonPrimitive?.longOrNull,
-                    preauthSuspect = d["preauthSuspect"]?.jsonPrimitive?.booleanOrNull ?: false,
-                    isFromSms = d["isFromSms"]?.jsonPrimitive?.booleanOrNull ?: false,
-                    foreignCurrencyNotice = d.str("foreignCurrencyNotice"),
-                    fingerprint = d.str("fingerprint"),
-                    duplicateCount = d["duplicateCount"]?.jsonPrimitive?.intOrNull ?: 0,
-                    possibleDuplicateOfId = d.str("possibleDuplicateOfId"),
-                    linkedTransactionId = d.str("linkedTransactionId"),
-                    txMatchDismissed = d["txMatchDismissed"]?.jsonPrimitive?.booleanOrNull ?: false
-                )
-            }.orEmpty(),
-            teachItems = o["teachItems"]?.jsonArray?.map { el ->
-                val t = el.jsonObject
-                BankTeachItem(
-                    id = t.str("id") ?: "",
-                    sourceId = t.str("sourceId") ?: "",
-                    sourceLabel = t.str("sourceLabel") ?: "",
-                    maskedText = t.str("maskedText") ?: "",
-                    createdAtEpochSeconds = t["createdAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L
-                )
-            }.orEmpty(),
+            drafts = drafts,
+            teachItems = teachItems,
             cardLinks = o["cardLinks"]?.jsonArray?.map { el ->
                 val c = el.jsonObject
                 BankCardLink(c.str("sourceId") ?: "", c.str("last4"), c.str("accountId") ?: "")
@@ -196,7 +232,8 @@ internal object BankInboxCodec {
                     errorCount = h["errorCount"]?.jsonPrimitive?.intOrNull ?: 0,
                     ignored = h["ignored"]?.jsonPrimitive?.intOrNull ?: 0
                 )
-            }.orEmpty()
+            }.orEmpty(),
+            acceptedBySource = acceptedBySource
         )
     }
 }

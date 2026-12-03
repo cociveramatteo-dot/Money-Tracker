@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,6 +60,9 @@ import com.bucktrail.android.ui.categoryLabel
 import com.bucktrail.android.ui.sortedForDisplay
 import com.bucktrail.android.ui.components.BarAction
 import com.bucktrail.android.ui.components.BtAlert
+import com.bucktrail.android.ui.components.DeleteConfirmation
+import com.bucktrail.android.ui.components.DeleteConfirmationBuilder
+import com.bucktrail.android.ui.components.DeleteConfirmationDialog
 import com.bucktrail.android.ui.components.CategoryIconBox
 import com.bucktrail.android.ui.components.EmptyState
 import com.bucktrail.android.ui.components.SectionLabel
@@ -261,7 +265,7 @@ fun RecurrenceEditorSheet(
     var category by remember { mutableStateOf(occ.category) }
     var accountId by remember { mutableStateOf(occ.accountId?.toString()) }
     var fixed by remember { mutableStateOf(occ.isFixed) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<DeleteConfirmation?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var categoryPicker by remember { mutableStateOf(false) }
@@ -302,6 +306,10 @@ fun RecurrenceEditorSheet(
             when (r) { AppViewModel.RecurrenceResult.Ok -> onClose(); is AppViewModel.RecurrenceResult.Error -> error = errorText(r) }
         }
     }
+    fun requestDeletion(action: RecurringOps.Action) {
+        if (busy) return
+        pendingDelete = DeleteConfirmationBuilder.recurrence(selection, action, zone, ctx.resources) { run(action) }
+    }
     fun save() {
         val value = parsed ?: return
         val values = ruleSnap.copy(
@@ -317,6 +325,7 @@ fun RecurrenceEditorSheet(
         stringResource(R.string.ricorrenza), onClose,
         leading = { BarAction(stringResource(R.string.annulla), onClose, Modifier.testTag("btn_cancelRecurrence")) },
         trailing = { BarAction(stringResource(R.string.salva), { save() }, Modifier.testTag("btn_saveRecurrence"), bold = true, enabled = valid && !busy) },
+        largeTitle = LocalDensity.current.fontScale >= 1.5f,
     ) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Box {
@@ -327,7 +336,13 @@ fun RecurrenceEditorSheet(
                     }
                 }
                 DropdownMenu(scopeMenu, { scopeMenu = false }) {
-                    scopeLabels.forEachIndexed { i, l -> DropdownMenuItem(text = { Text(l + if (i == scopeIndex) "  ✓" else "") }, onClick = { scopeMenu = false; load(i) }) }
+                    scopeLabels.forEachIndexed { i, label ->
+                        DropdownMenuItem(
+                            text = { Text(label + if (i == scopeIndex) "  ✓" else "") },
+                            onClick = { scopeMenu = false; load(i) },
+                            modifier = Modifier.testTag("recurrence_scope_option_$i"),
+                        )
+                    }
                 }
             }
             LabeledField(stringResource(R.string.descrizione), name, { name = it.take(80) }, Modifier.testTag("recurrence_name"))
@@ -374,22 +389,18 @@ fun RecurrenceEditorSheet(
 
             Column {
                 ThinDivider(color = c.divider)
-                ActionRow(stringResource(R.string.salta_mese), c.ink, Modifier.testTag("btn_skipMonth")) { run(RecurringOps.Action.SkipMonth) }
+                ActionRow(stringResource(R.string.salta_mese), c.ink, Modifier.testTag("btn_skipMonth")) { requestDeletion(RecurringOps.Action.SkipMonth) }
                 ThinDivider(color = c.divider)
-                ActionRow(stringResource(R.string.termina_da_qui), c.danger, Modifier.testTag("btn_terminateFrom")) { run(RecurringOps.Action.Terminate(false)) }
+                ActionRow(stringResource(R.string.termina_da_qui), c.danger, Modifier.testTag("btn_terminateFrom")) { requestDeletion(RecurringOps.Action.Terminate(false)) }
                 ThinDivider(color = c.divider)
-                ActionRow(stringResource(R.string.termina_dopo_questa), c.danger, Modifier.testTag("btn_terminateAfter")) { run(RecurringOps.Action.Terminate(true)) }
+                ActionRow(stringResource(R.string.termina_dopo_questa), c.danger, Modifier.testTag("btn_terminateAfter")) { requestDeletion(RecurringOps.Action.Terminate(true)) }
                 ThinDivider(color = c.divider)
-                ActionRow(stringResource(R.string.elimina), c.danger, Modifier.testTag("btn_deleteRecurrence")) { confirmDelete = true }
+                ActionRow(stringResource(R.string.elimina), c.danger, Modifier.testTag("btn_deleteRecurrence")) { requestDeletion(RecurringOps.Action.Delete(editorScope)) }
             }
         }
     }
     if (categoryPicker) CategoryPickerSheet(categories, category, onSelect = { category = it; categoryPicker = false }, onManage = {}, onClose = { categoryPicker = false })
-    if (confirmDelete) BtAlert(
-        stringResource(R.string.eliminare_le_occorrenze_selezionate), stringResource(R.string.le_occorrenze_gia_effettuate_restano_inv),
-        stringResource(R.string.elimina), { confirmDelete = false; run(RecurringOps.Action.Delete(editorScope)) }, { confirmDelete = false }, stringResource(R.string.annulla),
-        modifier = Modifier.testTag("alert_deleteRecurrence"),
-    )
+    DeleteConfirmationDialog(pendingDelete) { pendingDelete = null }
     error?.let { msg ->
         BtAlert(stringResource(R.string.ricorrenze), msg, stringResource(R.string.ok), { error = null }, { error = null }, stringResource(R.string.annulla), destructive = false)
     }

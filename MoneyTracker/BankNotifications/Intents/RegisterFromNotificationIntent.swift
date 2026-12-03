@@ -11,13 +11,13 @@ struct RegisterFromNotificationIntent: AppIntent {
     static let openAppWhenRun: Bool = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
-    @Parameter(title: "Testo", description: "Trascina qui la variabile Notifica")
+    @Parameter(title: "bank_notif_intent_text", description: "bank_notif_intent_text_help")
     var text: String
 
     @Parameter(title: "Titolo", description: "Titolo facoltativo della notifica")
     var titleText: String?
 
-    @Parameter(title: "App", description: "Nome dell'app bancaria (facoltativo)")
+    @Parameter(title: "bank_notif_intent_app", description: "bank_notif_intent_app_help")
     var appName: String?
 
     @Parameter(title: "Data", description: "Data della notifica (facoltativa)")
@@ -32,7 +32,7 @@ struct RegisterFromNotificationIntent: AppIntent {
         guard !trimmedText.isEmpty else { return .result() }
 
         let label = appName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let resolvedLabel = (label?.isEmpty == false) ? label! : "Banca"
+        let resolvedLabel = label.flatMap { $0.isEmpty ? nil : $0 } ?? "Banca"
         let isSms = resolvedLabel.lowercased().hasPrefix("sms")
         let sourceId = BankTextNormalizer.foldForMatch(resolvedLabel)
 

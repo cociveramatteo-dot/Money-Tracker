@@ -504,20 +504,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun dismissUndo(key: Long) { if (undo.value?.key == key) undo.value = null }
 
     /** Swipe Conferma/Pianificato: inverte `isDone`, anche sulla gamba gemella del trasferimento. */
-    fun toggleDone(t: TransactionEntity, all: List<TransactionEntity>) = viewModelScope.launch {
+    fun toggleDone(t: TransactionEntity) = viewModelScope.launch {
         if (!fullAccessGate.allowWriteOrPrompt()) return@launch
-        repository.dao.upsertTransactions(TransactionOps.withDone(t, TransactionOps.twinsOf(t, all), !t.isDone))
+        repository.dao.setTransactionDone(t.id, !t.isDone)
+    }
+
+    /** R-10: Riprogramma un movimento pianificato scaduto a una nuova data futura (`isDone = false`). */
+    fun rescheduleTransaction(t: TransactionEntity, newDate: java.time.LocalDate, zone: ZoneId) = viewModelScope.launch {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@launch
+        val newEpoch = newDate.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        repository.dao.reschedulePlannedTransaction(t.id, newEpoch)
     }
 
     // Conti
     /** Salva il conto con l'eventuale rettifica; soglia in prefs (`null` = invariata, "" = disattivata). */
-    suspend fun saveAccount(account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean): Boolean {
+    suspend fun saveAccount(account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean, bankNotifLinked: Boolean = false): Boolean {
         if (!fullAccessGate.allowWriteOrPrompt()) return false
         val ok = runCatching { repository.dao.saveAccountWithAdjustment(account, adjustment) }.isSuccess
         if (!ok) return false
         if (threshold != null) {
             val value = AccountEditing.threshold(threshold)
             if (value == null) prefs.removeBalanceThreshold(account.id) else prefs.setBalanceThreshold(account.id, Amounts.fixedFractionString(value))
+        }
+        prefs.setAccountBankNotif(account.id, bankNotifLinked)
+        if (bankNotifLinked) {
+            runCatching { bankInboxStore.setEnabled(true) }
         }
         if (addToHome) {
             val saved = data.value.prefs.homeAccountIds
@@ -599,6 +610,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.dao.delete(g); scheduler.cancelGoal(g.id)
     }
 
+    enum class AuditRestoreResult { OK, NOT_RESTORABLE, ALREADY_EXISTS, ITEM_MISSING, MISSING_ACCOUNT, DEMO_BLOCKED, READ_ONLY, FAILED }
+
+    /** Ripristina in modo sicuro una voce `updated` o `deleted` della cronologia (R-06) e registra `"restored"`. */
+    suspend fun restoreAuditEntry(entry: com.bucktrail.android.data.AuditLog.Entry): AuditRestoreResult {
+        if (!fullAccessGate.allowWriteOrPrompt()) return AuditRestoreResult.READ_ONLY
+        if (repository.isDemo) return AuditRestoreResult.DEMO_BLOCKED
+        if (!entry.isRestorable) return AuditRestoreResult.NOT_RESTORABLE
+        val snap = com.bucktrail.android.data.AuditRestoreCodec.decode(entry.restoreJson)
+            ?: return AuditRestoreResult.NOT_RESTORABLE
+
+        val current = repository.snapshot()
+        val accountIds = current.accounts.map { it.id }.toSet()
+
+        val outcome: Pair<Boolean, String?> = when (snap) {
+            is com.bucktrail.android.data.AuditRestoreCodec.Snapshot.Tx -> {
+                val tx = snap.entity
+                if (tx.accountId != null && tx.accountId !in accountIds) return AuditRestoreResult.MISSING_ACCOUNT
+                val exists = current.transactions.any { it.id == tx.id }
+                if (entry.action == "updated" && !exists) return AuditRestoreResult.ITEM_MISSING
+                if (entry.action == "deleted" && exists) return AuditRestoreResult.ALREADY_EXISTS
+                application.auditTracker.suppressNextDiff()
+                val ok = runCatching { repository.dao.upsert(tx) }.isSuccess
+                ok to "${tx.name} — ${Amounts.fixedFractionString(Amounts.fromCents(tx.amountCents))} (${tx.type})"
+            }
+            is com.bucktrail.android.data.AuditRestoreCodec.Snapshot.Acc -> {
+                val acc = snap.entity
+                val exists = current.accounts.any { it.id == acc.id }
+                if (entry.action == "updated" && !exists) return AuditRestoreResult.ITEM_MISSING
+                if (entry.action == "deleted" && exists) return AuditRestoreResult.ALREADY_EXISTS
+                application.auditTracker.suppressNextDiff()
+                val ok = runCatching { repository.dao.upsert(acc) }.isSuccess
+                ok to "${acc.name} — saldo iniziale ${Amounts.fixedFractionString(Amounts.fromCents(acc.initialBalanceCents))}"
+            }
+            is com.bucktrail.android.data.AuditRestoreCodec.Snapshot.Bud -> {
+                val b = snap.entity
+                if (b.accountId != null && b.accountId !in accountIds) return AuditRestoreResult.MISSING_ACCOUNT
+                val exists = current.budgets.any { it.id == b.id }
+                if (entry.action == "updated" && !exists) return AuditRestoreResult.ITEM_MISSING
+                if (entry.action == "deleted" && exists) return AuditRestoreResult.ALREADY_EXISTS
+                application.auditTracker.suppressNextDiff()
+                val ok = runCatching { repository.dao.upsert(b) }.isSuccess
+                ok to "${b.category} — ${Amounts.fixedFractionString(Amounts.fromCents(b.monthlyLimitCents))}/mese"
+            }
+            is com.bucktrail.android.data.AuditRestoreCodec.Snapshot.G -> {
+                val g = snap.entity
+                val exists = current.goals.any { it.id == g.id }
+                if (entry.action == "updated" && !exists) return AuditRestoreResult.ITEM_MISSING
+                if (entry.action == "deleted" && exists) return AuditRestoreResult.ALREADY_EXISTS
+                application.auditTracker.suppressNextDiff()
+                val ok = runCatching { repository.dao.upsert(g) }.isSuccess
+                ok to "${g.name} — obiettivo ${Amounts.fixedFractionString(Amounts.fromCents(g.targetCents))}"
+            }
+        }
+        if (!outcome.first) return AuditRestoreResult.FAILED
+        application.auditLog.appendRestored(entry.entityType, outcome.second ?: entry.summary)
+        return AuditRestoreResult.OK
+    }
+
     /** Conferma una bozza bancaria (S-83g + S-83n) con importo esatto in centesimi (`Long`) e gate S-92. */
     suspend fun confirmBankDraft(
         draft: com.bucktrail.android.banknotif.BankDraftItem,
@@ -645,16 +714,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Preferenze
     fun setHomeAccounts(ids: List<String>) = viewModelScope.launch { prefs.setHomeAccounts(ids) }
+    fun setHomeAccountSortMode(raw: String) = viewModelScope.launch { prefs.setHomeAccountSortMode(raw) }
+    fun setAccountsTabOrderJson(json: String) = viewModelScope.launch {
+        prefs.setAccountsTabOrderJson(json)
+        runCatching {
+            repository.dao.upsertAccountOrderConfig(
+                com.bucktrail.android.data.AccountOrderConfigEntity(
+                    key = com.bucktrail.android.domain.AccountsTabOrderState.STORAGE_KEY,
+                    payloadJson = json,
+                ),
+            )
+        }
+    }
     fun setCurrency(code: String) = viewModelScope.launch { prefs.setCurrency(code) }
     fun setShowFixedExpenses(v: Boolean) = viewModelScope.launch { prefs.setShowFixedExpenses(v) }
     fun setShowFixedIncome(v: Boolean) = viewModelScope.launch { prefs.setShowFixedIncome(v) }
     fun setSplitsIncludeInForecast(v: Boolean) = viewModelScope.launch { prefs.setSplitsIncludeInForecast(v) }
     fun setSplitsReminderDays(days: Int) = viewModelScope.launch { prefs.setSplitsReminderDays(days); refreshSplitReminders() }
+    fun setOverdueConfirmDelay(raw: String) = viewModelScope.launch { prefs.setOverdueConfirmDelay(raw) }
     fun setHomeOpenCreditsExpanded(expanded: Boolean) = viewModelScope.launch { prefs.setHomeOpenCreditsExpanded(expanded) }
     fun setTxFilters(min: String, max: String, useDates: Boolean) = viewModelScope.launch { prefs.setTxFilters(min, max, useDates) }
 
     // Notifiche, sicurezza, demo (§4.9)
-    /** Avvisi automatici: spegnerli cancella tutto il programmato e spegne anche il report mensile. */
+    /** Avvisi automatici: spegnerli cancella tutto il programmato. */
     fun setNotifications(enabled: Boolean) = viewModelScope.launch {
         prefs.setNotifications(enabled)
         if (enabled) {
@@ -663,20 +745,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             scheduler.cancelAll(data.value.ledger.goals.map { it.id })
             splitReminders.cancelAll()
-            prefs.setMonthlyReport(false)
         }
     }
 
-    fun setMonthlyReport(enabled: Boolean) = viewModelScope.launch {
-        prefs.setMonthlyReport(enabled)
-        scheduler.scheduleMonthlyReport(enabled && data.value.prefs.notificationsEnabled)
-    }
-
-    /** Ripianifica fisse, report e scadenze obiettivi sui dati reali (avvio app, ritorno in primo piano). */
+    /** Ripianifica fisse e scadenze obiettivi sui dati reali (avvio app, ritorno in primo piano). */
     fun refreshNotifications(force: Boolean = false) {
         val state = data.value
         if (!state.loaded || state.ledger.demo || !(state.prefs.notificationsEnabled || force)) return
-        scheduler.rescheduleAll(state.ledger, state.prefs.monthlyReportEnabled)
+        scheduler.rescheduleAll(state.ledger)
     }
 
     /** Ripianifica i promemoria crediti aperti (`split-*`) sui dati reali (§6.7; no-op in modalità demo). */

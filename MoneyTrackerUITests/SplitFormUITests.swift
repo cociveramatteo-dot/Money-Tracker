@@ -31,7 +31,7 @@ final class SplitFormUITests: MoneyTrackerUITestCase {
         enterTransactionField("tf_split_person_1", text: "Anna")
 
         saveTransactionForm()
-        let row = transactionRow(named: name)
+        let row = scrollToTransactionRow(named: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
 
         row.tap()
@@ -46,7 +46,7 @@ final class SplitFormUITests: MoneyTrackerUITestCase {
         app.buttons["btn_remove_split"].tap()
         XCTAssertTrue(app.buttons["split_type_normal"].waitForExistence(timeout: 3))
         saveTransactionForm()
-        let savedRow = transactionRow(named: name)
+        let savedRow = scrollToTransactionRow(named: name)
         XCTAssertTrue(savedRow.waitForExistence(timeout: 5))
         savedRow.tap()
         XCTAssertFalse(app.textFields["tf_split_person_0"].exists)
@@ -130,18 +130,26 @@ final class SplitFormUITests: MoneyTrackerUITestCase {
     }
 
     private func dismissKeyboard() {
-        let done = app.keyboards.buttons.matching(
-            NSPredicate(format: "identifier == 'Done' OR label == 'Fine' OR label == 'Fertig'")
-        ).firstMatch
-        if done.waitForExistence(timeout: 2) {
-            done.tap()
-            return
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists && app.frame.intersects(keyboard.frame) {
+            let done = keyboard.buttons.matching(
+                NSPredicate(format: "identifier == 'Done' OR label == 'Fine' OR label == 'Fertig'")
+            ).firstMatch
+            if done.exists && app.frame.intersects(done.frame) {
+                done.tap()
+                return
+            }
+            let toolbarDone = app.toolbars.buttons.matching(
+                NSPredicate(format: "label == 'Fine' OR label == 'Done' OR label == 'Fertig'")
+            ).firstMatch
+            if toolbarDone.exists && app.frame.intersects(toolbarDone.frame) {
+                toolbarDone.tap()
+                return
+            }
         }
-        let toolbarDone = app.toolbars.buttons.matching(
-            NSPredicate(format: "label == 'Fine' OR label == 'Done' OR label == 'Fertig'")
-        ).firstMatch
-        if toolbarDone.exists {
-            toolbarDone.tap()
+        let focusedField = app.textFields.matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        if focusedField.exists {
+            focusedField.typeText("\n")
         }
     }
 
@@ -165,24 +173,24 @@ final class SplitFormUITests: MoneyTrackerUITestCase {
         let scroll = verticalFormScrollView()
         let windowHeight = app.windows.element(boundBy: 0).frame.height
         XCTAssertTrue(summary.waitForExistence(timeout: 5), "Riepilogo divisione non trovato")
-        for _ in 0..<10 {
-            let summaryVisible = summary.isHittable && summary.frame.minY >= 90 && summary.frame.minY <= 360
+        for _ in 0..<12 {
+            let summaryVisible = summary.isHittable && summary.frame.minY >= 90 && summary.frame.minY <= 420
             let targetVisible = target.exists && target.frame.maxY <= windowHeight - 24 && target.frame.minY >= 90
             if summaryVisible && targetVisible { return }
-            if target.exists && target.frame.maxY > windowHeight - 24 {
-                dragForm(scroll, scrollDown: true)
-            } else if summary.frame.minY < 90 {
-                dragForm(scroll, scrollDown: false)
+            if summary.frame.minY < 90 {
+                dragForm(scroll, scrollDown: false, fine: targetVisible)
+            } else if target.exists && target.frame.maxY > windowHeight - 24 {
+                dragForm(scroll, scrollDown: true, fine: summaryVisible)
             } else {
-                dragForm(scroll, scrollDown: true)
+                dragForm(scroll, scrollDown: true, fine: false)
             }
         }
         XCTAssertTrue(summary.isHittable || target.isHittable, "Il pannello divisione non è visibile")
     }
 
-    private func dragForm(_ scroll: XCUIElement, scrollDown: Bool) {
-        let startY: CGFloat = scrollDown ? 0.72 : 0.30
-        let endY: CGFloat = scrollDown ? 0.32 : 0.70
+    private func dragForm(_ scroll: XCUIElement, scrollDown: Bool, fine: Bool = false) {
+        let startY: CGFloat = scrollDown ? (fine ? 0.58 : 0.72) : (fine ? 0.42 : 0.30)
+        let endY: CGFloat = scrollDown ? (fine ? 0.42 : 0.32) : (fine ? 0.58 : 0.70)
         let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
         let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: endY))
         start.press(forDuration: 0.05, thenDragTo: end)

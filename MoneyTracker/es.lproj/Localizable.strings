@@ -258,15 +258,11 @@
 "Valuta" = "Divisa";
 "Notifiche" = "Notificaciones";
 "Avvisi automatici" = "Alertas automáticas";
-"Budget quasi esaurito, fissi in scadenza, obiettivi vicini" = "Presupuesto casi agotado, fijos por pagar, objetivos cerca";
-"Report mensile PDF" = "Informe PDF mensual";
-"Promemoria il 1° di ogni mese per generare il report PDF" = "Recordatorio el 1 de cada mes para generar el informe PDF";
 "Generazione in corso…" = "Generando…";
 "Modalità Demo" = "Modo Demo";
 "Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "Muestra la app con datos de ejemplo sin exponer tus datos reales. Útil para mostrar Bucktrail a amigos o compañeros.";
 "Attiva modalità demo" = "Activar modo demo";
 "I tuoi dati reali restano intatti e privati" = "Tus datos reales permanecen intactos y privados";
-"L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "La app se reiniciará con datos demo. Para volver a tus datos, simplemente desactiva el interruptor.";
 "Conferma" = "Confirmar";
 "Il simbolo verrà aggiornato ovunque nell'app. Gli importi restano invariati." = "El símbolo se actualizará en toda la app. Los importes permanecen sin cambios.";
 
@@ -526,7 +522,6 @@
 "Bucktrail è bloccato" = "Bucktrail está bloqueado";
 "Nessuna modifica registrata" = "Ningún cambio registrado";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "Cada cambio en tus datos financieros aparecerá aquí.";
-"Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "O exporta todo tu perfil (incluidas cuentas, presupuestos y objetivos) en un único archivo JSON.";
 "Password" = "Contraseña";
 "Password dimenticata?" = "¿Olvidaste la contraseña?";
 "Per confermare, scrivi ELIMINA in maiuscolo." = "Para confirmar, escribe ELIMINA en mayúsculas.";
@@ -763,7 +758,7 @@
 
 /* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
 "Da rimborsare" = "Por reembolsar";
-"Segna come da rimborsare" = "Marcar para reembolso";
+"Segna come da rimborsare" = "Por Reembolsar";
 "Per persona" = "Por persona";
 "Aperti" = "Abiertos";
 "Saldati" = "Saldados";
@@ -884,10 +879,8 @@
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Añadir ingreso de ${amount}: ${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Añadir ${movementType} de ${amount}: ${name} en ${accountName} — ${category}";
 
-/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+/* ── Sblocco biometrico (S-87t) ── */
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Desbloquea Bucktrail para ver tus datos financieros";
-"Il tuo report mensile è pronto" = "Tu informe mensual está listo";
-"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Abre Bucktrail para generar y compartir el PDF del mes pasado.";
 
 /* S-88: spese divise nell'import */
 "Spesa divisa" = "Gasto dividido";
@@ -1063,3 +1056,127 @@
 "bank_notif_maybe_registered" = "Quizá ya lo registraste";
 "bank_notif_is_this" = "Es este";
 "bank_notif_is_other" = "Es otro";
+
+/* ── Impostazioni testi rifiniti (R-04) ── */
+"Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo" = "Presupuesto casi agotado, gastos fijos por confirmar, vencimientos de objetivos y umbrales de saldo";
+"Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore." = "Estás viendo datos de ejemplo. Desactiva el interruptor para volver a tus datos reales.";
+"Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "Exporta todos tus datos (cuentas, movimientos, recurrencias, presupuestos, objetivos y gastos compartidos) en un solo archivo JSON.";
+"Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "Requiere Face ID, Touch ID o el código del dispositivo al abrir";
+"Nessun metodo di sblocco configurato su questo dispositivo" = "No hay ningún método de desbloqueo configurado en este dispositivo";
+"Ripristinato" = "Restaurado";
+"Ripristino completato" = "Restauración completada";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "¿Restaurar los valores anteriores de «%@»?";
+"Vuoi ricreare «%@»?" = "¿Volver a crear «%@»?";
+"Impossibile ripristinare" = "No se puede restaurar";
+"Questa voce non può essere ripristinata." = "Esta entrada no se puede restaurar.";
+"Questo elemento è già presente." = "Este elemento ya existe.";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "Este elemento ya no existe. Restaura primero su eliminación.";
+"Il conto associato non esiste più." = "La cuenta asociada ya no existe.";
+"Disattiva la modalità demo per ripristinare una modifica." = "Desactiva el modo demo para restaurar un cambio.";
+"Creato" = "Creado";
+"Eliminato" = "Eliminado";
+"Modificato" = "Modificado";
+"Ordina" = "Ordenar";
+"Utilizzo" = "Uso";
+"Limite" = "Límite";
+"Progresso" = "Progreso";
+"Ordine crescente" = "Ascendente";
+"Ordine decrescente" = "Descendente";
+"delete_status_done" = "ya realizado";
+"delete_status_pending" = "aún no realizado";
+"delete_confirm_transaction" = "Vas a eliminar «%@» de %@, con fecha %@, %@.";
+"delete_confirm_transfer" = "Vas a eliminar esta transferencia de %@ de %@ a %@, con fecha %@, %@.";
+"delete_confirm_budget" = "Vas a eliminar el presupuesto «%@» de %@ para %@.";
+"delete_confirm_goal" = "Vas a eliminar el objetivo «%@» (%@ de %@).";
+"delete_confirm_account_empty" = "Vas a eliminar la cuenta «%@».";
+"delete_confirm_account_with_txs" = "Vas a eliminar la cuenta «%@» junto con %lld movimientos asociados.";
+"delete_confirm_category_empty" = "Vas a eliminar la categoría «%@».";
+"delete_confirm_category_used" = "Vas a eliminar la categoría «%@». %lld movimientos volverán al icono predeterminado.";
+"delete_confirm_recurrence" = "Vas a eliminar la recurrencia «%@» (%@).";
+"delete_recurrence_occurrence" = "¿Omitir solo la ocurrencia del %2$@ de la serie «%1$@»?";
+"delete_recurrence_from" = "¿Terminar la serie «%1$@» a partir del %2$@ inclusive?";
+"delete_recurrence_after" = "¿Terminar la serie «%1$@» después del %2$@ y conservar esta ocurrencia?";
+"delete_recurrence_all" = "¿Eliminar la serie «%1$@» y todas sus ocurrencias planificadas desde el %2$@?";
+"delete_recurrence_month" = "¿Omitir las ocurrencias de la serie «%1$@» durante %2$@?";
+"delete_recurrence_keep_history" = "Los movimientos ya realizados se conservan en el historial.";
+"delete_confirm_bank_draft_amount" = "Vas a eliminar el borrador bancario «%@» de %@.";
+"delete_confirm_bank_draft" = "Vas a eliminar el borrador bancario «%@».";
+"delete_confirm_merchant_rule" = "Vas a eliminar la regla de comercio «%@».";
+"Rimanda" = "Posponer";
+"Riprogramma" = "Reprogramar";
+"overdue_delay_title" = "Gastos fijos sin confirmar";
+"overdue_delay_subtitle" = "Cuándo aparece un movimiento planificado sin confirmar en «Por confirmar»";
+"overdue_delay_next_day" = "Al día siguiente";
+"overdue_delay_three_days" = "Después de 3 días";
+"overdue_delay_one_week" = "Después de 1 semana";
+"overdue_delay_end_of_month" = "A fin de mes";
+"overdue_delay_next_month" = "Al mes siguiente";
+"postpone_alert_message" = "¿Qué quieres hacer con «%@»?";
+"reschedule_pick_date_hint" = "Selecciona una fecha del calendario";
+
+/* R-11 */
+"budget_hero_categories" = "Presupuestos por categoría";
+"budget_hero_accounts" = "Presupuestos por cuenta";
+"budget_hero_flip_to_accounts" = "Ver presupuestos por cuenta";
+"budget_hero_flip_to_categories" = "Ver presupuestos por categoría";
+"budget_hero_no_category_budgets" = "Sin presupuestos por categoría";
+"budget_hero_no_account_budgets" = "Sin presupuestos por cuenta";
+"budget_hero_flip_hint_accounts" = "Cuentas";
+"budget_hero_flip_hint_categories" = "Categorías";
+
+/* R-13 */
+"Attiva" = "Activar";
+"siri_section_intro" = "Los atajos de Bucktrail ya están listos en Siri y en la app Atajos: no necesitas crearlos desde cero.";
+"siri_shortcut_add_expense" = "Añadir gasto";
+"siri_phrase_add_expense" = "«Oye Siri, añade gasto en Bucktrail»";
+"siri_shortcut_add_income" = "Añadir ingreso";
+"siri_phrase_add_income" = "«Oye Siri, añade ingreso en Bucktrail»";
+"siri_shortcut_balance" = "Saldo de cuentas";
+"siri_phrase_balance" = "«Oye Siri, consulta el saldo en Bucktrail»";
+"siri_bank_automation_title" = "Notificaciones bancarias automáticas";
+"siri_bank_automation_subtitle" = "En iOS, Apple requiere activar la automatización una sola vez en Atajos.";
+"account_bank_notif_linked_badge" = "Vinculada por notificaciones";
+"account_bank_notif_toggle" = "Vincular cuenta por notificaciones";
+"account_bank_notif_subtitle" = "Crea borradores automáticos desde las notificaciones de tu banco";
+"account_bank_notif_step1" = "Activa las notificaciones de gastos en la app de tu banco (pagos con tarjeta, transferencias, cargos).";
+"account_bank_notif_step2_ios" = "Activa la automatización en Atajos hacia Bucktrail: los borradores aparecerán en Inicio listos para confirmar.";
+
+/* R-14 */
+"account_group_savings" = "Ahorros";
+"account_group_investments" = "Inversiones";
+"account_order_title" = "Ordenar cuentas";
+"account_order_by_category" = "Por categoría";
+"account_order_without_categories" = "Sin categorías";
+"account_order_category_hint" = "Mueve las categorías en el orden que prefieras. Las cuentas permanecen siempre en su categoría.";
+"account_order_empty_category" = "No hay cuentas en esta categoría";
+"account_sort_custom" = "Personalizado";
+"account_sort_balance_desc" = "Saldo ↓";
+"account_sort_balance_asc" = "Saldo ↑";
+"account_sort_name_asc" = "Nombre A–Z";
+"account_sort_name_desc" = "Nombre Z–A";
+
+/* R-16 */
+"store_p2_title" = "Desbloquea Bucktrail completo";
+"store_p2_body" = "Tu prueba gratuita termina pronto. Paga una sola vez para seguir sin interrupciones, sin suscripción.";
+"bank_notif_home_banner_title_one" = "1 movimiento bancario por confirmar";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "Tocar atrás";
+"siri_backtap_step_create" = "1. Crea y guarda un atajo con la acción «Añadir gasto» de Bucktrail.";
+"siri_backtap_step_assign" = "2. Ve a Ajustes → Accesibilidad → Tocar → Tocar atrás. En «Tocar dos veces», selecciona el atajo guardado.";
+"siri_backtap_create" = "Crear en Atajos";
+"siri_backtap_try" = "Probar ahora en Bucktrail";
+"bank_notif_guide_ios_intro" = "Bucktrail procesa en tu iPhone el texto que le envías mediante Atajos.";
+"bank_notif_guide_trigger" = "En el nuevo atajo, toca Editar y abre Automatización → Notificación y elige la app de tu banco.";
+"bank_notif_guide_action" = "Añade «Registrar desde notificación» de Bucktrail. Usa el mensaje de la notificación en Texto y escribe el nombre del banco en App. Guarda y permite la ejecución automática si se solicita.";
+"bank_notif_guide_legacy" = "Para Apple Pay usa el activador Cartera y «Registrar pago de Wallet» de Bucktrail. Para SMS bancarios, usa Mensaje con «Registrar desde notificación». El activador Notificación requiere iOS 27.";
+"bank_notif_guide_verify" = "Cuando llegue la primera notificación, abre el borrador en Inicio, elige la cuenta y activa la opción de recordarla para futuras notificaciones antes de confirmar.";
+"bank_notif_guide_other_triggers" = "Para Apple Pay usa la automatización Cartera. Para SMS bancarios usa la automatización Mensaje.";
+"bank_notif_intent_text" = "Texto";
+"bank_notif_intent_text_help" = "Usa el mensaje de la notificación.";
+"bank_notif_intent_app" = "App";
+"bank_notif_intent_app_help" = "Nombre de la app bancaria (opcional).";
+
+/* R-19: statistics trend range and accessibility summary */
+"statistics_range_months" = "%lld meses";
+"statistiche_riepilogo_mese" = "%1$@: ingresos %2$@, gastos %3$@";

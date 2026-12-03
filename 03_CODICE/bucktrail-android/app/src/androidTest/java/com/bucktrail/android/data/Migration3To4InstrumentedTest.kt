@@ -17,7 +17,8 @@ import java.util.UUID
 /**
  * Test strumentato Room con `MigrationTestHelper` per la migrazione v3 → v4 (progetto S-80 §3.2, §9):
  * crea uno store v3 popolato, applica `Migration3To4`, valida lo schema v4 contro `4.json`,
- * controlla conteggi e importi identici e verifica `clearLocalData()` sulle nuove tabelle.
+ * apre poi lo store con Room alla versione corrente, controlla conteggi e importi
+ * identici e verifica `clearLocalData()` sulle tabelle degli split.
  */
 @RunWith(AndroidJUnit4::class)
 class Migration3To4InstrumentedTest {
@@ -69,7 +70,7 @@ class Migration3To4InstrumentedTest {
 
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val roomDb = Room.databaseBuilder(ctx, BucktrailDatabase::class.java, dbName)
-            .addMigrations(Migration3To4.migration)
+            .addMigrations(Migration3To4.migration, Migration4To5.migration)
             .build()
         try {
             val dao = roomDb.dao()

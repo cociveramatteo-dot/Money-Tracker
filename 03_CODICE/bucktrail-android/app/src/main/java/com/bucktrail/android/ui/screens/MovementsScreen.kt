@@ -15,7 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +53,11 @@ import com.bucktrail.android.data.RecurringOps
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.data.toSnapshot
 import com.bucktrail.android.domain.Amounts
+import com.bucktrail.android.domain.ListSorting
+import com.bucktrail.android.domain.MovementSortKey
 import com.bucktrail.android.domain.Occurrence
+import com.bucktrail.android.domain.SortSpec
+import com.bucktrail.android.domain.SplitIndex
 import com.bucktrail.android.domain.RecurrenceCalculator
 import com.bucktrail.android.domain.TransactionFiltering
 import com.bucktrail.android.ui.AppData
@@ -101,6 +105,7 @@ class MovementActions(
     val onOpenSplit: (UUID) -> Unit = {},
     val onOpenSplitPeople: () -> Unit = {},
     val onMarkForReimbursement: (TransactionEntity) -> Unit = {},
+    val onPostpone: (TransactionEntity) -> Unit = {},
 )
 
 /** Movimenti (§4.2 + S-80 §6.2): ricerca, chip tipo (inclusi «Da rimborsare» e «Ricorrenti»), mese/categoria, filtri avanzati, «In arrivo» in cima, gruppi per giorno con swipe. */
@@ -196,12 +201,13 @@ fun MovementsScreen(
     val layout = remember(filtered, virtual, isFutureMonth, zone) {
         MovementListLayout.make(filtered, virtual, isFutureMonth, zone)
     }
-    val overdue = remember(ledger.transactions, ledger.accounts, ruleIds, query, section, monthOffset, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, today, zone) {
+    val overdueDelay = com.bucktrail.android.ui.OverdueConfirmDelay.fromRaw(prefs.overdueConfirmDelay)
+    val overdue = remember(ledger.transactions, ledger.accounts, ruleIds, query, section, monthOffset, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, today, zone, overdueDelay) {
         if (monthOffset != 0 || query.isNotBlank() || prefs.txFilterUseDates) emptyList()
         else {
             val archivedIds = ledger.accounts.filter { it.isArchived }.map { it.id }.toSet()
             val base = com.bucktrail.android.ui.OverduePlannedMovements.matchingSection(
-                com.bucktrail.android.ui.OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds),
+                com.bucktrail.android.ui.OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds, overdueDelay),
                 section,
                 ruleIds,
             )
@@ -214,6 +220,7 @@ fun MovementsScreen(
             }
         }
     }
+    var sortSpec by remember { mutableStateOf(SortSpec.defaultMovements()) }
     val splitIndex = data.splitIndex
     val totals = remember(filtered, virtual, splitIndex) {
         MovementSectionTotals.compute(filtered, virtual.map { it.second }, splitIndex)
@@ -226,7 +233,6 @@ fun MovementsScreen(
         MovementSection.Income -> MovementTotalsKind.Income
         MovementSection.Recurring -> MovementTotalsKind.Recurring
     }
-    fun sumItems(list: List<MovementItem>) = list.fold(BigDecimal.ZERO) { a, item -> a + item.statsSignedAmount(splitIndex) }
 
     val isRecurringSection = section == MovementSection.Recurring
     val rowTap: (TransactionEntity) -> Unit = { t -> if (isRecurringSection) actions.onRecurrence(t) else actions.onEdit(t) }
@@ -320,6 +326,9 @@ fun MovementsScreen(
                 onSegmentChange = { creditSegment = it },
                 onSelectSplit = actions.onOpenSplit,
                 onShowPeople = actions.onOpenSplitPeople,
+                onEdit = actions.onEdit,
+                onDelete = seriesDelete,
+                onToggleDone = actions.onToggleDone,
                 modifier = Modifier.weight(1f),
             )
         } else {
@@ -351,6 +360,20 @@ fun MovementsScreen(
                     }
                 }
             }
+            com.bucktrail.android.ui.components.SortMenuChip(
+                spec = sortSpec,
+                options = MovementSortKey.entries,
+                labelFor = { k ->
+                    stringResource(when (k) {
+                        MovementSortKey.DATE -> R.string.data
+                        MovementSortKey.AMOUNT -> R.string.importo
+                        MovementSortKey.NAME -> R.string.nome
+                    })
+                },
+                defaultAscFor = { it.defaultAscending },
+                onChange = { sortSpec = it },
+                tag = "btn_txSort",
+            )
             if (advancedCount > 0) {
                 val label = when (TransactionFiltering.summaryKind(prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates)) {
                     TransactionFiltering.SummaryKind.AtLeast -> "≥ ${prefs.txFilterMin} ${Fmt.currencySymbol(currency)}"
@@ -361,9 +384,28 @@ fun MovementsScreen(
                 SecondaryChip(label, { actions.onSetFilters("", "", false) }, Modifier.testTag("btn_activeFilterBadge"), active = true, trailing = SfIcons.forName("xmark"))
             }
         }
+        val rowContent: @Composable (MovementItem) -> Unit = { item ->
+            when (item) {
+                is MovementItem.Real -> TransactionRow(
+                    item.tx, ledger.accounts, currency, hidden, today, zone, res, compact = true,
+                    recurring = item.tx.templateId.lowercase() in ruleIds, onEdit = rowTap, onDelete = seriesDelete,
+                    onToggleDone = actions.onToggleDone, onRecurrence = actions.onRecurrence,
+                    deleteOpensEditor = item.tx.templateId.lowercase() in ruleIds,
+                    tagOverride = if (isRecurringSection) "editRecurrence_${item.tx.name}" else null,
+                    splitIndex = splitIndex,
+                    rowLookup = rowLookup,
+                    onOpenSplit = if (isRecurringSection) null else actions.onOpenSplit,
+                    onMarkForReimbursement = actions.onMarkForReimbursement,
+                )
+                is MovementItem.Virtual -> VirtualMovementRow(
+                    item.occurrence, currency, hidden, today, zone, res,
+                    tagOverride = if (isRecurringSection) "editRecurrence_${item.occurrence.name}" else null,
+                ) { actions.onSelectRule(RecurringOps.Selection(item.rule, item.occurrence)) }
+            }
+        }
         LazyColumn(
-            Modifier.weight(1f), contentPadding = PaddingValues(start = Dim.cardMargin.dp, end = Dim.cardMargin.dp, bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(start = Dim.cardMargin.dp, end = Dim.cardMargin.dp, bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp),
         ) {
             if (overdue.isNotEmpty()) item("overdue") {
                 com.bucktrail.android.ui.OverduePlannedSection(
@@ -378,74 +420,30 @@ fun MovementsScreen(
                     onEdit = rowTap,
                     onConfirm = actions.onToggleDone,
                     onDelete = seriesDelete,
+                    onPostpone = actions.onPostpone,
                 )
             }
-            if (layout.planned.isNotEmpty()) item("planned") {
-                Column {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(R.string.in_arrivo_pianificati), style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = c.plannedText, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                        FitText(money(sumItems(layout.planned), currency, hidden), Typo.rowAmount, c.plannedText, Modifier.weight(1f), minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                    }
-                    GroupCard {
-                        layout.planned.forEachIndexed { i, item ->
-                            key(item.id) {
-                                if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
-                                when (item) {
-                                    is MovementItem.Real -> TransactionRow(
-                                        item.tx, ledger.accounts, currency, hidden, today, zone, res, compact = true,
-                                        recurring = item.tx.templateId.lowercase() in ruleIds, onEdit = rowTap, onDelete = seriesDelete,
-                                        onToggleDone = actions.onToggleDone, onRecurrence = actions.onRecurrence,
-                                        deleteOpensEditor = item.tx.templateId.lowercase() in ruleIds,
-                                        tagOverride = if (isRecurringSection) "editRecurrence_${item.tx.name}" else null,
-                                        splitIndex = splitIndex,
-                                        rowLookup = rowLookup,
-                                        onOpenSplit = if (isRecurringSection) null else actions.onOpenSplit,
-                                        onMarkForReimbursement = actions.onMarkForReimbursement,
-                                    )
-                                    is MovementItem.Virtual -> VirtualMovementRow(
-                                        item.occurrence, currency, hidden, today, zone, res,
-                                        tagOverride = if (isRecurringSection) "editRecurrence_${item.occurrence.name}" else null,
-                                    ) { actions.onSelectRule(RecurringOps.Selection(item.rule, item.occurrence)) }
-                                }
-                            }
-                        }
-                    }
-                }
+            if (layout.planned.isNotEmpty()) {
+                movementGroup("planned", layout.planned, splitIndex, currency, hidden, planned = true, gap = overdue.isNotEmpty(),
+                    title = { stringResource(R.string.in_arrivo_pianificati) }, rowContent = rowContent)
             }
-            layout.days.forEach { (day, rows) ->
-                item(day.toString()) {
-                    Column {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(Fmt.dayMonth(day, today, res, locale), style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = c.smoke, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                            val total = sumItems(rows)
-                            FitText(money(total, currency, hidden), Typo.rowAmount, c.smoke, Modifier.weight(1f), minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                        }
-                        GroupCard {
-                            rows.forEachIndexed { i, item ->
-                                key(item.id) {
-                                    if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
-                                    when (item) {
-                                        is MovementItem.Real -> TransactionRow(
-                                            item.tx, ledger.accounts, currency, hidden, today, zone, res, compact = true,
-                                            recurring = item.tx.templateId.lowercase() in ruleIds, onEdit = rowTap, onDelete = seriesDelete,
-                                            onToggleDone = actions.onToggleDone, onRecurrence = actions.onRecurrence,
-                                            deleteOpensEditor = item.tx.templateId.lowercase() in ruleIds,
-                                            tagOverride = if (isRecurringSection) "editRecurrence_${item.tx.name}" else null,
-                                            splitIndex = splitIndex,
-                                            rowLookup = rowLookup,
-                                            onOpenSplit = if (isRecurringSection) null else actions.onOpenSplit,
-                                            onMarkForReimbursement = actions.onMarkForReimbursement,
-                                        )
-                                        is MovementItem.Virtual -> VirtualMovementRow(
-                                            item.occurrence, currency, hidden, today, zone, res,
-                                            tagOverride = if (isRecurringSection) "editRecurrence_${item.occurrence.name}" else null,
-                                        ) { actions.onSelectRule(RecurringOps.Selection(item.rule, item.occurrence)) }
-                                    }
-                                }
-                            }
-                        }
-                    }
+            val hasEarlierSection = overdue.isNotEmpty() || layout.planned.isNotEmpty()
+            if (sortSpec.key == MovementSortKey.DATE) {
+                val orderedDays = if (sortSpec.isDefault) layout.days else ListSorting.sortDayGroups(layout.days, sortSpec.ascending)
+                orderedDays.forEachIndexed { index, (day, rows) ->
+                    movementGroup("day_$day", rows, splitIndex, currency, hidden, planned = false, gap = hasEarlierSection || index > 0,
+                        title = { Fmt.dayMonth(day, today, res, locale) }, rowContent = rowContent)
                 }
+            } else if (layout.days.isNotEmpty()) {
+                val flatRows = ListSorting.sortMovementItems(layout.days.flatMap { it.items }, sortSpec)
+                movementGroup("sorted_${sortSpec.key}_${sortSpec.ascending}", flatRows, splitIndex, currency, hidden,
+                    planned = false, gap = hasEarlierSection, title = {
+                        stringResource(when (sortSpec.key) {
+                            MovementSortKey.DATE -> R.string.data
+                            MovementSortKey.AMOUNT -> R.string.importo
+                            MovementSortKey.NAME -> R.string.nome
+                        }) + if (sortSpec.ascending) " ↑" else " ↓"
+                    }, rowContent = rowContent)
             }
             if (overdue.isEmpty() && layout.planned.isEmpty() && layout.days.isEmpty()) item("empty") {
                 if (query.isNotBlank()) EmptyState(SfIcons.forName("magnifyingglass"), stringResource(R.string.nessun_risultato), stringResource(R.string.nessun_movimento_corrisponde_alla_ricerc))
@@ -453,7 +451,9 @@ fun MovementsScreen(
                 else EmptyState(SfIcons.forName("tray"), stringResource(R.string.nessun_movimento), stringResource(R.string.i_movimenti_di_questo_periodo_apparirann))
             }
             if (layout.planned.isNotEmpty() || layout.days.isNotEmpty()) item("sectionTotals") {
-                MovementTotalsBlock(totalsKind, totals, currency, hidden)
+                Box(Modifier.padding(top = 12.dp)) {
+                    MovementTotalsBlock(totalsKind, totals, currency, hidden)
+                }
             }
         }
         }
@@ -497,9 +497,43 @@ private fun VirtualMovementRow(
     )
 }
 
-@Composable
-private fun GroupCard(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Bt.colors.surface)) { content() }
+private fun LazyListScope.movementGroup(
+    groupKey: String,
+    rows: List<MovementItem>,
+    splitIndex: SplitIndex,
+    currency: String,
+    hidden: Boolean,
+    planned: Boolean,
+    gap: Boolean,
+    title: @Composable () -> String,
+    rowContent: @Composable (MovementItem) -> Unit,
+) {
+    item(groupKey, contentType = "movementHeader") {
+        val c = Bt.colors
+        val total = remember(rows, splitIndex) {
+            rows.fold(BigDecimal.ZERO) { sum, row -> sum + row.statsSignedAmount(splitIndex) }
+        }
+        val textColor = if (planned) c.plannedText else c.smoke
+        Row(
+            Modifier.fillMaxWidth().padding(top = if (gap) 12.dp else 0.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(title(), style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = textColor,
+                modifier = Modifier.weight(1f).padding(end = 8.dp))
+            FitText(money(total, currency, hidden), Typo.rowAmount, textColor, Modifier.weight(1f),
+                minScale = 0.6f, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
+    }
+    itemsIndexed(rows, key = { _, row -> "$groupKey:${row.id}" }, contentType = { _, _ -> "movementRow" }) { index, row ->
+        val c = Bt.colors
+        val top = if (index == 0) 18.dp else 0.dp
+        val bottom = if (index == rows.lastIndex) 18.dp else 0.dp
+        val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+        Column(Modifier.fillMaxWidth().clip(shape).background(c.surface)) {
+            if (index > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
+            rowContent(row)
+        }
+    }
 }
 
 private fun Modifier.androidxClick(onClick: () -> Unit): Modifier =

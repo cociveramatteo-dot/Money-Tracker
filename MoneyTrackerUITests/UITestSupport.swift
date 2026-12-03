@@ -75,6 +75,33 @@ class MoneyTrackerUITestCase: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")).firstMatch
     }
 
+    /// SwiftUI's List is lazy: early in the month, "In arrivo · pianificati" can push
+    /// the "Oggi" section below the viewport (especially in Accessibility XL).
+    /// Uses controlled drags so rows are never overshot by fling inertia.
+    @discardableResult
+    func scrollToTransactionRow(named name: String, maxSwipes: Int = 18) -> XCUIElement {
+        scrollToRow(transactionRow(named: name), maxSwipes: maxSwipes)
+    }
+
+    /// Scroll a matching StaticText prefix into view inside the Movements lazy List.
+    @discardableResult
+    func scrollToStaticText(beginningWith prefix: String, maxSwipes: Int = 18) -> XCUIElement {
+        let target = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+        return scrollToRow(target, maxSwipes: maxSwipes)
+    }
+
+    private func scrollToRow(_ target: XCUIElement, maxSwipes: Int) -> XCUIElement {
+        if target.waitForExistence(timeout: 2), target.isHittable { return target }
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28))
+        for _ in 0..<maxSwipes {
+            if target.exists && target.isHittable { return target }
+            start.press(forDuration: 0.05, thenDragTo: end)
+            if target.waitForExistence(timeout: 0.4), target.isHittable { return target }
+        }
+        return target
+    }
+
     /// Wait for the sheet and actual field focus before dispatching keyboard events.
     func enterTransactionField(_ identifier: String, text: String, file: StaticString = #filePath, line: UInt = #line) {
         let field = app.textFields[identifier]
@@ -92,10 +119,14 @@ class MoneyTrackerUITestCase: XCTestCase {
     /// can compute a hit point while the SwiftUI scroll view is still moving.
     func saveTransactionForm(file: StaticString = #filePath, line: UInt = #line) {
         let save = app.buttons["btn_saveTransaction"]
-        for _ in 0..<4 {
-            if save.isHittable { break }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
+        for _ in 0..<16 {
+            if save.exists && save.isHittable { break }
+            let kb = app.keyboards.firstMatch
+            let kbVisible = kb.exists && app.frame.intersects(kb.frame)
+            let startY: CGFloat = kbVisible ? 0.38 : 0.72
+            let endY: CGFloat = kbVisible ? 0.12 : 0.18
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: endY)))
         }
         XCTAssertTrue(save.isHittable, "Salva non raggiungibile", file: file, line: line)
         save.tap()
@@ -121,7 +152,7 @@ class MoneyTrackerUITestCase: XCTestCase {
         // a 17 minuti invece di pochi secondi (vedi log notte 11/07). La riga
         // combinata (.accessibilityElement(children: .combine) in Theme.swift)
         // risolve comunque come StaticText, quindi restringere il tipo è sicuro.
-        let target = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        let target = scrollToStaticText(beginningWith: name)
         for _ in 0..<6 {
             XCTAssertTrue(target.waitForExistence(timeout: 5), "Riga \(name) non trovata", file: file, line: line)
             target.swipeLeft()
@@ -129,6 +160,10 @@ class MoneyTrackerUITestCase: XCTestCase {
         }
         XCTAssertTrue(deleteButton.exists, "Bottone elimina non apparso dopo lo swipe", file: file, line: line)
         deleteButton.tap()
+        let confirm = app.alerts.buttons["btn_confirmDeleteTransaction"].firstMatch
+        if confirm.waitForExistence(timeout: 3) {
+            confirm.tap()
+        }
     }
 
     /// Ritorna alla schermata precedente tramite il back button standard della nav bar.

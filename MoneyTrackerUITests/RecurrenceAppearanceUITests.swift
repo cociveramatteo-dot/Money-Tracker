@@ -24,6 +24,34 @@ final class RecurrenceAppearanceUITests: MoneyTrackerUITestCase {
         app.terminate()
     }
 
+    @MainActor
+    func testTerminationAlertGermanDarkAccessibilityXL() {
+        let previous = XCUIDevice.shared.appearance
+        defer { XCUIDevice.shared.appearance = previous }
+        XCUIDevice.shared.appearance = .dark
+        app = XCUIApplication()
+        app.launchArguments = [
+            "--uitesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
+        ]
+        app.launch()
+        goToTab("Movimenti")
+        openTransactionsSection("Ricorrenti")
+        let series = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "editRecurrence_")).firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 5))
+        series.tap()
+        let end = app.buttons["btn_terminateAfter"]
+        for _ in 0..<8 where !end.isHittable { app.swipeUp() }
+        XCTAssertTrue(end.isHittable)
+        end.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.buttons["btn_confirmDeleteRecurrence"].waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts["Löschen"].exists)
+        saveCapture("r28-terminate-after-de-dark-axxl")
+        alert.buttons["Abbrechen"].tap()
+        XCTAssertTrue(app.navigationBars["Wiederholung"].waitForExistence(timeout: 5))
+    }
+
     @MainActor private func saveCapture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

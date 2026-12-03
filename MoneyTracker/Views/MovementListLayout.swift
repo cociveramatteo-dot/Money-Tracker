@@ -63,6 +63,27 @@ enum MovementListItem: Identifiable {
         case .virtual: return true
         }
     }
+
+    var name: String {
+        switch self {
+        case .real(let t): return t.name
+        case .virtual(let o): return o.name
+        }
+    }
+
+    var category: String {
+        switch self {
+        case .real(let t): return t.category
+        case .virtual(let o): return o.category
+        }
+    }
+
+    var amount: Decimal {
+        switch self {
+        case .real(let t): return t.amount
+        case .virtual(let o): return o.amount
+        }
+    }
 }
 
 struct MovementDayGroup {

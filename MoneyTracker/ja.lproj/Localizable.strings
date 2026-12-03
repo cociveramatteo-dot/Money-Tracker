@@ -258,15 +258,11 @@
 "Valuta" = "通貨";
 "Notifiche" = "通知";
 "Avvisi automatici" = "自動アラート";
-"Budget quasi esaurito, fissi in scadenza, obiettivi vicini" = "予算ほぼ消化・固定費期限近・目標接近";
-"Report mensile PDF" = "月次PDFレポート";
-"Promemoria il 1° di ogni mese per generare il report PDF" = "毎月1日にPDFレポート作成のリマインダー";
 "Generazione in corso…" = "生成中…";
 "Modalità Demo" = "デモモード";
 "Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "実データを公開せずにサンプルデータでアプリを表示。友人や同僚にBucktrailを見せるときに便利。";
 "Attiva modalità demo" = "デモモードを有効にする";
 "I tuoi dati reali restano intatti e privati" = "実データはそのまま安全に保たれます";
-"L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "デモデータでアプリが再起動します。元のデータに戻すにはスイッチをオフにしてください。";
 "Conferma" = "確認";
 "Il simbolo verrà aggiornato ovunque nell'app. Gli importi restano invariati." = "記号はアプリ全体で更新されます。金額は変わりません。";
 
@@ -526,7 +522,6 @@
 "Bucktrail è bloccato" = "Bucktrailはロックされています";
 "Nessuna modifica registrata" = "記録された変更はありません";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "財務データへの変更はすべてここに表示されます。";
-"Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "または、プロフィール全体（口座・予算・目標を含む）を1つのJSONファイルに書き出します。";
 "Password" = "パスワード";
 "Password dimenticata?" = "パスワードをお忘れですか？";
 "Per confermare, scrivi ELIMINA in maiuscolo." = "確認のため、ELIMINA と大文字で入力してください。";
@@ -763,7 +758,7 @@
 
 /* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
 "Da rimborsare" = "立替中";
-"Segna come da rimborsare" = "立替として記録";
+"Segna come da rimborsare" = "立替";
 "Per persona" = "人別";
 "Aperti" = "未精算";
 "Saldati" = "精算済み";
@@ -884,10 +879,8 @@
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "${amount}の収入を追加：${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "${accountName}に${amount}の${movementType}を追加：${name} — ${category}";
 
-/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+/* ── Sblocco biometrico (S-87t) ── */
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Bucktrailのロックを解除して財務データを表示";
-"Il tuo report mensile è pronto" = "月次レポートの準備ができました";
-"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Bucktrailを開いて、先月のPDFを作成・共有しましょう。";
 
 /* S-88: spese divise nell'import */
 "Spesa divisa" = "割り勘の支出";
@@ -1063,3 +1056,127 @@
 "bank_notif_maybe_registered" = "すでに記録済みかもしれません";
 "bank_notif_is_this" = "これです";
 "bank_notif_is_other" = "別の取引です";
+
+/* ── Impostazioni testi rifiniti (R-04) ── */
+"Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo" = "予算の上限間近、未確認の固定費、目標の期限、残高しきい値";
+"Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore." = "サンプルデータを表示中です。実際のデータに戻るにはスイッチをオフにしてください。";
+"Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "すべてのデータ（口座、取引、定期取引、予算、目標、割り勘）を1つのJSONファイルに書き出します。";
+"Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "起動時にFace ID、Touch ID、またはパスコードを要求します";
+"Nessun metodo di sblocco configurato su questo dispositivo" = "このデバイスにはロック解除方法が設定されていません";
+"Ripristinato" = "復元済み";
+"Ripristino completato" = "復元が完了しました";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "「%@」の以前の値を復元しますか？";
+"Vuoi ricreare «%@»?" = "「%@」を再作成しますか？";
+"Impossibile ripristinare" = "復元できません";
+"Questa voce non può essere ripristinata." = "この項目は復元できません。";
+"Questo elemento è già presente." = "この項目はすでに存在します。";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "この項目はもう存在しません。先に削除を復元してください。";
+"Il conto associato non esiste più." = "関連付けられた口座はもう存在しません。";
+"Disattiva la modalità demo per ripristinare una modifica." = "変更を復元するにはデモモードをオフにしてください。";
+"Creato" = "作成済み";
+"Eliminato" = "削除済み";
+"Modificato" = "変更済み";
+"Ordina" = "並べ替え";
+"Utilizzo" = "使用率";
+"Limite" = "上限";
+"Progresso" = "進捗";
+"Ordine crescente" = "昇順";
+"Ordine decrescente" = "降順";
+"delete_status_done" = "実行済み";
+"delete_status_pending" = "未実行";
+"delete_confirm_transaction" = "%3$@の「%1$@」（%2$@・%4$@）を削除します。";
+"delete_confirm_transfer" = "%4$@の%2$@から%3$@への振替（%1$@・%5$@）を削除します。";
+"delete_confirm_budget" = "%3$@の予算「%1$@」（%2$@）を削除します。";
+"delete_confirm_goal" = "目標「%@」（%@ / %@）を削除します。";
+"delete_confirm_account_empty" = "口座「%@」を削除します。";
+"delete_confirm_account_with_txs" = "口座「%@」と関連する%lld件の取引を削除します。";
+"delete_confirm_category_empty" = "カテゴリ「%@」を削除します。";
+"delete_confirm_category_used" = "カテゴリ「%@」を削除します。%lld件の取引はデフォルトのアイコンに戻ります。";
+"delete_confirm_recurrence" = "定期項目「%@」（%@）を削除します。";
+"delete_recurrence_occurrence" = "「%1$@」シリーズの%2$@の予定だけをスキップしますか？";
+"delete_recurrence_from" = "「%1$@」シリーズを%2$@以降（当日を含む）終了しますか？";
+"delete_recurrence_after" = "「%1$@」シリーズを%2$@の予定を残して、その後終了しますか？";
+"delete_recurrence_all" = "「%1$@」シリーズと%2$@からのすべての予定を削除しますか？";
+"delete_recurrence_month" = "「%1$@」シリーズの%2$@の予定をすべてスキップしますか？";
+"delete_recurrence_keep_history" = "実行済みの取引は履歴に残ります。";
+"delete_confirm_bank_draft_amount" = "銀行下書き「%@」（%@）を削除します。";
+"delete_confirm_bank_draft" = "銀行下書き「%@」を削除します。";
+"delete_confirm_merchant_rule" = "店舗ルール「%@」を削除します。";
+"Rimanda" = "延期";
+"Riprogramma" = "再設定";
+"overdue_delay_title" = "未確認の固定費";
+"overdue_delay_subtitle" = "未確認の予定が「確認待ち」に表示されるタイミング";
+"overdue_delay_next_day" = "翌日";
+"overdue_delay_three_days" = "3日後";
+"overdue_delay_one_week" = "1週間後";
+"overdue_delay_end_of_month" = "月末";
+"overdue_delay_next_month" = "翌月";
+"postpone_alert_message" = "「%@」をどうしますか？";
+"reschedule_pick_date_hint" = "カレンダーから日付を選択してください";
+
+/* R-11 */
+"budget_hero_categories" = "カテゴリ予算";
+"budget_hero_accounts" = "口座予算";
+"budget_hero_flip_to_accounts" = "口座予算を表示";
+"budget_hero_flip_to_categories" = "カテゴリ予算を表示";
+"budget_hero_no_category_budgets" = "カテゴリ予算はありません";
+"budget_hero_no_account_budgets" = "口座予算はありません";
+"budget_hero_flip_hint_accounts" = "口座";
+"budget_hero_flip_hint_categories" = "カテゴリ";
+
+/* R-13 */
+"Attiva" = "有効にする";
+"siri_section_intro" = "BucktrailのショートカットはSiriとショートカットAppにすでに用意されています。手動作成は不要です。";
+"siri_shortcut_add_expense" = "支出を追加";
+"siri_phrase_add_expense" = "「Hey Siri、Bucktrailで支出を追加」";
+"siri_shortcut_add_income" = "収入を追加";
+"siri_phrase_add_income" = "「Hey Siri、Bucktrailで収入を追加」";
+"siri_shortcut_balance" = "口座残高";
+"siri_phrase_balance" = "「Hey Siri、Bucktrailの残高を確認」";
+"siri_bank_automation_title" = "銀行通知の自動取り込み";
+"siri_bank_automation_subtitle" = "iOSではショートカットAppで一度だけ個人用オートメーションを有効にする必要があります。";
+"account_bank_notif_linked_badge" = "通知連携済み";
+"account_bank_notif_toggle" = "通知で口座を連携";
+"account_bank_notif_subtitle" = "銀行アプリの通知から自動で下書きを作成します";
+"account_bank_notif_step1" = "銀行アプリで支出通知（カード決済・振込・引き落とし）をオンにしてください。";
+"account_bank_notif_step2_ios" = "ショートカットAppでBucktrailへのオートメーションを有効にすると、ホームに確認待ちの下書きが表示されます。";
+
+/* R-14 */
+"account_group_savings" = "貯蓄";
+"account_group_investments" = "投資";
+"account_order_title" = "口座を並び替え";
+"account_order_by_category" = "カテゴリ別";
+"account_order_without_categories" = "カテゴリなし";
+"account_order_category_hint" = "カテゴリを好みの順序に移動できます。口座は常に所属カテゴリ内に留まります。";
+"account_order_empty_category" = "このカテゴリに口座はありません";
+"account_sort_custom" = "カスタム";
+"account_sort_balance_desc" = "残高 ↓";
+"account_sort_balance_asc" = "残高 ↑";
+"account_sort_name_asc" = "名前 A–Z";
+"account_sort_name_desc" = "名前 Z–A";
+
+/* R-16 */
+"store_p2_title" = "Bucktrail フル版をアンロック";
+"store_p2_body" = "無料トライアルがまもなく終了します。買い切りで引き続きそのまま利用でき、サブスクリプションはありません。";
+"bank_notif_home_banner_title_one" = "確認待ちの銀行通知が 1 件あります";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "背面タップ";
+"siri_backtap_step_create" = "1. Bucktrailの「支出を追加」アクションでショートカットを作成して保存します。";
+"siri_backtap_step_assign" = "2. 設定 → アクセシビリティ → タッチ → 背面タップ → ダブルタップで、保存したショートカットを選びます。";
+"siri_backtap_create" = "ショートカットで作成";
+"siri_backtap_try" = "Bucktrailで今すぐ試す";
+"bank_notif_guide_ios_intro" = "Bucktrailはショートカットから渡されたテキストをiPhone上で処理します。";
+"bank_notif_guide_trigger" = "新規ショートカットで「編集」をタップし、「オートメーション → 通知」を開き、銀行アプリを選びます。";
+"bank_notif_guide_action" = "Bucktrailの「通知から記録」を追加します。「テキスト」に通知メッセージを指定し、「アプリ」に銀行名を入力します。保存し、求められたら自動実行を許可します。";
+"bank_notif_guide_legacy" = "Apple PayはWalletのトリガーとBucktrailの「Walletの支払いを記録」を使います。銀行のSMSにはメッセージのトリガーと「通知から記録」を使います。通知トリガーにはiOS 27が必要です。";
+"bank_notif_guide_verify" = "最初の通知が届いたらホームの下書きを開いて口座を選び、今後の通知でこの口座を記憶する設定をオンにしてから確定します。";
+"bank_notif_guide_other_triggers" = "Apple PayにはWalletのオートメーションを、銀行のSMSにはメッセージのオートメーションを使います。";
+"bank_notif_intent_text" = "テキスト";
+"bank_notif_intent_text_help" = "通知メッセージを指定します。";
+"bank_notif_intent_app" = "アプリ";
+"bank_notif_intent_app_help" = "銀行アプリの名前（任意）。";
+
+/* R-19: statistics trend range and accessibility summary */
+"statistics_range_months" = "%lldか月";
+"statistiche_riepilogo_mese" = "%1$@:収入 %2$@、支出 %3$@";

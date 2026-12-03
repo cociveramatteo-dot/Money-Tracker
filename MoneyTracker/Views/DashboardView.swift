@@ -6,6 +6,7 @@ struct DashboardView: View {
     // fetchLimit non è un parametro init di FetchDescriptor (è una var post-init).
     // recentNormal applica .prefix(4) client-side; il dataset dashboard è comunque piccolo.
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var transactions: [Transaction]
+    @Query private var rules: [RecurringRule]
     @Query private var splits: [Split]
     @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
@@ -32,6 +33,7 @@ struct DashboardView: View {
     @State private var showRecentMovements   = true
     @State private var showAccountOrder      = false
     @State private var editingTransaction: Transaction? = nil
+    @State private var recurrenceSelection: RecurrenceSelection? = nil
     @State private var selectedSplitId: UUID? = nil
     @State private var showSplitPeople = false
     @State private var markingTransaction: Transaction? = nil
@@ -56,23 +58,39 @@ struct DashboardView: View {
 
     private var topAccounts: [Account] {
         let ids = homeAccountOrderedShown.split(separator: ",").map { String($0) }
-        if ids.isEmpty {
-            return Array(includedAccounts.sorted { $0.currentBalance > $1.currentBalance }.prefix(3))
-        }
-        let ordered = ids.compactMap { id in includedAccounts.first { $0.id.uuidString == id } }
-        // Fallback: se nessun UUID corrisponde (es. in modalità demo i conti hanno UUID diversi
-        // da quelli salvati in homeAccountOrderedShown), mostra i conti disponibili.
-        return ordered.isEmpty
-            ? Array(includedAccounts.sorted { $0.currentBalance > $1.currentBalance }.prefix(3))
-            : ordered
+        let matched = ids.compactMap { id in includedAccounts.first { $0.id.uuidString == id } }
+        let effectiveIds = matched.isEmpty ? [] : ids
+        let mode = HomeAccountSortMode.from(raw: homeAccountSortRaw)
+        return AccountOrdering.orderHome(
+            accounts: includedAccounts,
+            savedIds: effectiveIds,
+            mode: mode,
+            id: { $0.id.uuidString },
+            name: { $0.name },
+            balance: { $0.currentBalance }
+        )
     }
 
     // MARK: - Totals
 
     private var totalCurrent: Decimal { includedAccounts.reduce(0) { $0 + $1.currentBalance } }
 
+    @State private var pendingDelete: DeleteConfirmationItem? = nil
+    @State private var postponingTransaction: Transaction? = nil
+    @State private var reschedulingTransaction: Transaction? = nil
+    @AppStorage(OverdueConfirmDelay.appStorageKey) private var overdueDelayRaw = OverdueConfirmDelay.nextDay.rawValue
+    @AppStorage(HomeAccountSortMode.appStorageKey) private var homeAccountSortRaw = HomeAccountSortMode.custom.rawValue
+
+    /// Ultimi movimenti: solo movimenti normali con data fino a oggi compreso.
+    /// Un movimento datato nel futuro compare dalla mezzanotte del suo giorno.
     private var recentNormal: [Transaction] {
-        Array(transactions.filter { !$0.isFixed && !$0.isTransfer && $0.recurringFrequency.isEmpty }.sortedForDisplay().prefix(4))
+        let calendar = Calendar.current
+        let endOfToday = calendar.date(byAdding: .day, value: 1, to: projectionDay) ?? projectionDay
+        return Array(transactions
+            .filter { !$0.isFixed && !$0.isTransfer && $0.recurringFrequency.isEmpty && $0.templateId.isEmpty }
+            .filter { $0.date < endOfToday }
+            .sortedForDisplay()
+            .prefix(4))
     }
 
     // Voci fisse del mese corrente, a prescindere da isDone (l'utente vuole
@@ -162,7 +180,8 @@ struct DashboardView: View {
     // MARK: - Body
     var body: some View {
         let projection = monthlyProjection()
-        let overduePlanned = overdueCache.list(from: transactions, relativeTo: projectionDay)
+        let overdueDelay = OverdueConfirmDelay.from(raw: overdueDelayRaw)
+        let overduePlanned = overdueCache.list(from: transactions, relativeTo: projectionDay, delay: overdueDelay)
         let splitIndex = splitIndexCache.index(
             splits: splits,
             payments: splitPayments,
@@ -223,6 +242,39 @@ struct DashboardView: View {
                 transactions: transactions,
                 hideBalance: hideBalance
             )
+            .deleteConfirmationAlert($pendingDelete)
+            .alert(
+                NSLocalizedString("Rimanda", comment: "Postpone alert title"),
+                isPresented: Binding(
+                    get: { postponingTransaction != nil },
+                    set: { if !$0 { postponingTransaction = nil } }
+                ),
+                presenting: postponingTransaction
+            ) { tx in
+                Button(NSLocalizedString("Riprogramma", comment: "Reschedule button")) {
+                    postponingTransaction = nil
+                    reschedulingTransaction = tx
+                }
+                .accessibilityIdentifier("btn_postponeReschedule")
+                Button(NSLocalizedString("Elimina", comment: "Delete button"), role: .destructive) {
+                    let rowLookup = SplitDeletion.makeRowLookup(splits: splits, payments: splitPayments, transactions: transactions)
+                    postponingTransaction = nil
+                    requestDeleteTransaction(tx, rowLookup: rowLookup)
+                }
+                .accessibilityIdentifier("btn_postponeDelete")
+                Button("Annulla", role: .cancel) { postponingTransaction = nil }
+            } message: { tx in
+                Text(String(format: NSLocalizedString("postpone_alert_message", value: "Cosa vuoi fare con «%@»?", comment: ""), tx.name))
+            }
+            .sheet(item: $reschedulingTransaction) { tx in
+                RescheduleDateSheet(transactionName: tx.name, originalDate: tx.date, today: projectionDay) { newDate in
+                    guard FullAccessGate.allowWrite() else { return }
+                    tx.date = newDate
+                    tx.isDone = false
+                    context.safeSave()
+                    AccountBalanceCache.shared.invalidateAll()
+                }
+            }
             .onChange(of: projection.trailInput, initial: true) { _, input in
                 trail = BalanceTrail.make(currentBalance: input.currentBalance, entries: input.entries, now: input.day)
             }
@@ -244,6 +296,7 @@ struct DashboardView: View {
                 ))
             }
             .sheet(item: $editingTransaction)       { AddTransactionView(editing: $0) }
+            .sheet(item: $recurrenceSelection)      { RecurrenceEditorView(selection: $0) }
             .sheet(isPresented: $showAccountOrder)  {
                 HomeAccountOrderSheet(
                     orderedShown: $homeAccountOrderedShown,
@@ -375,6 +428,7 @@ struct DashboardView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Conti in home")
+                .accessibilityIdentifier("btn_homeAccountOrder")
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: DS.Space.s) {
@@ -425,15 +479,27 @@ struct DashboardView: View {
         _ title: LocalizedStringKey, link: LocalizedStringKey,
         action: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) -> some View {
-        HStack(alignment: .center, spacing: DS.Space.xs) {
-            Text(title).font(DS.Typo.sectionTitle).foregroundStyle(DS.ink)
-            Spacer()
-            trailing()
-            Button(action: action) {
-                Text(link).font(DS.Typo.secondary).fontWeight(.semibold).foregroundStyle(DS.accent)
-                    .frame(minHeight: 44)
+        let heading = Text(title).font(DS.Typo.sectionTitle).foregroundStyle(DS.ink)
+        let linkButton = Button(action: action) {
+            Text(link).font(DS.Typo.secondary).fontWeight(.semibold).foregroundStyle(DS.accent)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: DS.Space.xs) {
+                heading.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: DS.Space.xs)
+                trailing()
+                linkButton.fixedSize(horizontal: true, vertical: false)
             }
-            .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 0) {
+                heading
+                HStack(spacing: DS.Space.xs) {
+                    Spacer()
+                    trailing()
+                    linkButton
+                }
+            }
         }
         .padding(.horizontal, DS.Layout.margin)
         .padding(.top, DS.Space.l)
@@ -474,18 +540,64 @@ struct DashboardView: View {
 
     // MARK: - Da confermare (S-73f/S-73g)
 
+    private func openTransactionEditor(_ t: Transaction) {
+        if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+            recurrenceSelection = selection
+        } else {
+            editingTransaction = t
+        }
+    }
+
+    private func requestDeleteTransaction(_ t: Transaction, rowLookup: SplitDeletion.RowLookup) {
+        if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+            recurrenceSelection = selection
+            return
+        }
+        if rowLookup.requiresConfirmation(for: t.id) {
+            SplitDeletion.requestOrDeleteTransaction(
+                t,
+                splits: splits,
+                payments: splitPayments,
+                transactions: transactions,
+                currencyCode: currencyCode,
+                context: context,
+                pendingConfirmation: $pendingSplitDeletion
+            )
+            return
+        }
+        let execute: () -> Void = {
+            SplitDeletion.requestOrDeleteTransaction(
+                t,
+                splits: splits,
+                payments: splitPayments,
+                transactions: transactions,
+                currencyCode: currencyCode,
+                context: context,
+                pendingConfirmation: $pendingSplitDeletion
+            )
+        }
+        pendingDelete = t.isTransfer
+            ? .transfer(t, allTransactions: transactions, hideBalance: hideBalance, onConfirm: execute)
+            : .transaction(t, hideBalance: hideBalance, onConfirm: execute)
+    }
+
     @ViewBuilder
     private func daConfermareSection(_ items: [Transaction]) -> some View {
         OverduePlannedSection(
             items: items,
             formattedAmount: { money($0.amount) },
             onSeeAll: { goToTab(1) },
-            onEdit: { editingTransaction = $0 },
+            onEdit: { openTransactionEditor($0) },
             onConfirm: { t in
                 guard FullAccessGate.allowWrite() else { return }
                 haptic(.soft)
                 t.isDone = true
                 context.safeSave()
+            },
+            onPostpone: { t in
+                guard FullAccessGate.allowWrite() else { return }
+                haptic(.soft)
+                postponingTransaction = t
             }
         )
     }
@@ -493,11 +605,7 @@ struct DashboardView: View {
     // MARK: - Ultimi Movimenti
 
     private func ultimiMovimentiSection(splitIndex: SplitIndex) -> some View {
-        let rowLookup = SplitDeletion.makeRowLookup(
-            splits: splits,
-            payments: splitPayments,
-            transactions: transactions
-        )
+        let recent = showRecentMovements ? recentNormal : []
         return VStack(alignment: .leading, spacing: 0) {
             sectionHeader("Ultimi movimenti", link: "Vedi tutti") { goToTab(1) } trailing: {
                 Button {
@@ -514,7 +622,7 @@ struct DashboardView: View {
             }
 
             if showRecentMovements {
-                if recentNormal.isEmpty {
+                if recent.isEmpty {
                     EmptyStateView(
                         icon: "tray",
                         title: "Nessun movimento",
@@ -522,50 +630,46 @@ struct DashboardView: View {
                     )
                     .transition(.opacity)
                 } else {
+                    let rowLookup = SplitDeletion.makeRowLookup(
+                        splits: splits,
+                        payments: splitPayments,
+                        transactions: transactions
+                    )
                     // Keep native row swipe actions. Size the non-scrolling list to its content,
                     // which varies with wrapped metadata and Dynamic Type.
                     List {
-                        ForEach(recentNormal) { t in
-                            let needsConfirm = rowLookup.requiresConfirmation(for: t.id)
+                        ForEach(recent) { t in
                             movementRow(t, splitIndex: splitIndex)
                                 .padding(.horizontal, DS.Space.l)
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
-                                .listRowSeparator(t.persistentModelID == recentNormal.last?.persistentModelID ? .hidden : .visible, edges: .bottom)
+                                .listRowSeparator(t.persistentModelID == recent.last?.persistentModelID ? .hidden : .visible, edges: .bottom)
                                 .contentShape(Rectangle())
                                 .onTapGesture {
                                     if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                                         selectedSplitId = splitId
                                     } else {
-                                        FullAccessGate.run { editingTransaction = t }
+                                        FullAccessGate.run { openTransactionEditor(t) }
                                     }
                                 }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
-                                    Button(role: needsConfirm ? nil : .destructive) {
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button {
                                         haptic(.medium)
-                                        FullAccessGate.run {
-                                            SplitDeletion.requestOrDeleteTransaction(
-                                                t,
-                                                splits: splits,
-                                                payments: splitPayments,
-                                                transactions: transactions,
-                                                currencyCode: currencyCode,
-                                                context: context,
-                                                pendingConfirmation: $pendingSplitDeletion
-                                            )
-                                        }
+                                        FullAccessGate.run { requestDeleteTransaction(t, rowLookup: rowLookup) }
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
                                     .tint(.red)
                                 }
                                 .contextMenu {
-                                    Button {
-                                        haptic(.soft)
-                                        FullAccessGate.run { editingTransaction = t }
-                                    } label: {
-                                        Label("Modifica", systemImage: "pencil")
+                                    if RecurrenceSelection.resolve(t, rules: rules) == nil {
+                                        Button {
+                                            haptic(.soft)
+                                            FullAccessGate.run { editingTransaction = t }
+                                        } label: {
+                                            Label("Modifica", systemImage: "pencil")
+                                        }
                                     }
                                     if splitIndex.canMarkForReimbursement(t) {
                                         Button {
@@ -575,19 +679,11 @@ struct DashboardView: View {
                                             Label("Segna come da rimborsare", systemImage: "person.2.fill")
                                         }
                                     }
-                                    Button(role: .destructive) {
+                                    RecurrenceContextMenu(transaction: t, rules: rules, onSelect: { selection in
+                                        FullAccessGate.run { recurrenceSelection = selection }
+                                    }) {
                                         haptic(.medium)
-                                        SplitDeletion.requestOrDeleteTransaction(
-                                            t,
-                                            splits: splits,
-                                            payments: splitPayments,
-                                            transactions: transactions,
-                                            currencyCode: currencyCode,
-                                            context: context,
-                                            pendingConfirmation: $pendingSplitDeletion
-                                        )
-                                    } label: {
-                                        Label("Elimina", systemImage: "trash")
+                                        FullAccessGate.run { requestDeleteTransaction(t, rowLookup: rowLookup) }
                                     }
                                 }
                         }
@@ -600,7 +696,7 @@ struct DashboardView: View {
                     } action: { _, height in
                         if height > 0 { recentListHeight = height }
                     }
-                    .frame(height: recentListHeight ?? CGFloat(recentNormal.count) * estimatedRowHeight)
+                    .frame(height: recentListHeight ?? CGFloat(recent.count) * estimatedRowHeight)
                     .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .padding(.horizontal, 16)
@@ -746,6 +842,9 @@ struct DashboardView: View {
             return [category, accountName, t.date.dayMonthFormatted]
                 .filter { !$0.isEmpty }.joined(separator: " · ")
         }()
+        let isRecurring = !t.templateId.isEmpty && rules.contains {
+            $0.id.uuidString.caseInsensitiveCompare(t.templateId) == .orderedSame
+        }
         return MovementRow(
             name: t.name,
             metadata: metadata,
@@ -754,6 +853,8 @@ struct DashboardView: View {
             categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: t),
             kind: t.transactionType == .entrata ? .income : .expense,
             isPlanned: !t.isDone,
+            compactSplitFooter: true,
+            isRecurring: isRecurring,
             splitPresentation: splitPresentation
         )
     }
@@ -765,55 +866,111 @@ struct HomeAccountOrderSheet: View {
     @Binding var orderedShown: String
     let allAccounts: [Account]
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(HomeAccountSortMode.appStorageKey) private var sortModeRaw = HomeAccountSortMode.custom.rawValue
 
     @State private var items: [Account] = []
     @State private var shown: Set<String> = []
+    @State private var selectedSort: HomeAccountSortMode = .custom
+
+    private var displayedItems: [Account] {
+        switch selectedSort {
+        case .custom:
+            return items
+        case .balanceDesc:
+            return items.sorted {
+                if $0.currentBalance != $1.currentBalance { return $0.currentBalance > $1.currentBalance }
+                return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+        case .balanceAsc:
+            return items.sorted {
+                if $0.currentBalance != $1.currentBalance { return $0.currentBalance < $1.currentBalance }
+                return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+        case .nameAsc:
+            return items.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        case .nameDesc:
+            return items.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedDescending }
+        }
+    }
 
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(items) { acc in
-                    HStack(spacing: DS.Space.m) {
-                        Button {
-                            let id = acc.id.uuidString
-                            if shown.contains(id) {
-                                if shown.count > 1 { shown.remove(id) }
-                            } else {
-                                shown.insert(id)
-                                if let fromIdx = items.firstIndex(where: { $0.id.uuidString == id }) {
-                                    let item = items.remove(at: fromIdx)
-                                    let insertAt = (items.lastIndex(where: { shown.contains($0.id.uuidString) }).map { $0 + 1 }) ?? 0
-                                    items.insert(item, at: insertAt)
-                                }
-                            }
-                        } label: {
-                            Image(systemName: shown.contains(acc.id.uuidString)
-                                  ? "checkmark.circle.fill" : "circle")
-                                .scaledFont(size: 20)
-                                .foregroundStyle(shown.contains(acc.id.uuidString) ? DS.ink : DS.smoke)
-                        }
-                        .buttonStyle(.plain)
+            VStack(spacing: 0) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DS.Space.s) { sortControls }
+                        .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: DS.Space.s) { sortControls }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, DS.Layout.margin)
+                .padding(.vertical, 10)
+                ThinDivider()
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(acc.name)
-                                .scaledFont(size: 15, weight: .medium)
-                                .foregroundStyle(DS.ink)
-                            Text(acc.accountType.localizedName)
-                                .scaledFont(size: 12)
+                List {
+                    ForEach(displayedItems) { acc in
+                        let group = AccountCategoryGroup.group(for: acc.accountType)
+                        let dotColor: Color = switch group {
+                        case .liquidity:   DS.accent
+                        case .savings:     DS.positive
+                        case .investments: DS.planned
+                        }
+                        HStack(spacing: DS.Space.m) {
+                            Button {
+                                let id = acc.id.uuidString
+                                if shown.contains(id) {
+                                    if shown.count > 1 { shown.remove(id) }
+                                } else {
+                                    shown.insert(id)
+                                    if let fromIdx = items.firstIndex(where: { $0.id.uuidString == id }) {
+                                        let item = items.remove(at: fromIdx)
+                                        let insertAt = (items.lastIndex(where: { shown.contains($0.id.uuidString) }).map { $0 + 1 }) ?? 0
+                                        items.insert(item, at: insertAt)
+                                    }
+                                }
+                            } label: {
+                                Image(systemName: shown.contains(acc.id.uuidString)
+                                      ? "checkmark.circle.fill" : "circle")
+                                    .scaledFont(size: 20)
+                                    .foregroundStyle(shown.contains(acc.id.uuidString) ? DS.ink : DS.smoke)
+                            }
+                            .buttonStyle(.plain)
+
+                            Circle()
+                                .fill(dotColor)
+                                .frame(width: 9, height: 9)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(acc.name)
+                                    .scaledFont(size: 15, weight: .medium)
+                                    .foregroundStyle(DS.ink)
+                                Text(acc.accountType.localizedName)
+                                    .scaledFont(size: 12)
+                                    .foregroundStyle(DS.smoke)
+                            }
+                            Spacer()
+                            Text(acc.currentBalance.currencyFormatted)
+                                .font(DS.Typo.secondary)
+                                .monospacedDigit()
                                 .foregroundStyle(DS.smoke)
                         }
-                        Spacer()
+                        .padding(.vertical, 4)
+                        .listRowBackground(DS.paper)
+                        .listRowSeparatorTint(DS.fog)
                     }
-                    .padding(.vertical, 4)
-                    .listRowBackground(DS.paper)
-                    .listRowSeparatorTint(DS.fog)
+                    .onMove { from, to in
+                        if selectedSort != .custom {
+                            items = displayedItems
+                            selectedSort = .custom
+                        }
+                        items.move(fromOffsets: from, toOffset: to)
+                    }
                 }
-                .onMove { from, to in items.move(fromOffsets: from, toOffset: to) }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .background(DS.paper)
+                .environment(\.editMode, .constant(selectedSort == .custom ? .active : .inactive))
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
             .background(DS.paper)
-            .environment(\.editMode, .constant(.active))
             .navigationTitle("Conti in home")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -824,6 +981,7 @@ struct HomeAccountOrderSheet: View {
                     Button("Fine") { save(); dismiss() }
                         .scaledFont(size: 15, weight: .medium)
                         .foregroundStyle(DS.ink)
+                        .accessibilityIdentifier("btn_doneHomeAccounts")
                 }
             }
             .onAppear { loadOrder() }
@@ -831,7 +989,53 @@ struct HomeAccountOrderSheet: View {
         .presentationBackground(DS.paper)
     }
 
+    @ViewBuilder
+    private var sortControls: some View {
+        sortPill(HomeAccountSortMode.custom.localizedTitle, id: "homeSort_custom", active: selectedSort == .custom) {
+            selectedSort = .custom
+        }
+
+        let balanceActive = selectedSort == .balanceDesc || selectedSort == .balanceAsc
+        RotatingAmountSortButton(
+            isActive: balanceActive,
+            isAscending: selectedSort == .balanceAsc,
+            accessibilityId: "homeSort_balance",
+            title: "Saldo"
+        ) {
+            selectedSort = selectedSort == .balanceDesc ? .balanceAsc : .balanceDesc
+        }
+        .accessibilityValue(balanceActive ? (selectedSort == .balanceAsc
+            ? Text("Ordine crescente") : Text("Ordine decrescente")) : Text(""))
+        .accessibilityAddTraits(balanceActive ? [.isSelected] : [])
+
+        let nameActive = selectedSort == .nameAsc || selectedSort == .nameDesc
+        sortPill(
+            nameActive ? selectedSort.localizedTitle : String(localized: "Nome"),
+            id: "homeSort_name",
+            active: nameActive
+        ) {
+            selectedSort = selectedSort == .nameAsc ? .nameDesc : .nameAsc
+        }
+    }
+
+    private func sortPill(_ title: String, id: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.18), action)
+        } label: {
+            Text(title)
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(active ? DS.onAccent : DS.ink)
+                .padding(.horizontal, DS.Space.m)
+                .padding(.vertical, DS.Space.s)
+                .background(active ? DS.accent : DS.fog, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(active ? [.isSelected] : [])
+    }
+
     private func loadOrder() {
+        selectedSort = HomeAccountSortMode.from(raw: sortModeRaw)
         let ids = orderedShown.split(separator: ",").map { String($0) }
         if ids.isEmpty {
             items = allAccounts
@@ -846,6 +1050,7 @@ struct HomeAccountOrderSheet: View {
     }
 
     private func save() {
+        sortModeRaw = selectedSort.rawValue
         let visibleIds = items
             .filter { shown.contains($0.id.uuidString) }
             .map { $0.id.uuidString }

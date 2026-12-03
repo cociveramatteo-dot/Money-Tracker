@@ -8,8 +8,9 @@ import androidx.room.RoomDatabase
     entities = [
         AccountEntity::class, TransactionEntity::class, BudgetEntity::class, GoalEntity::class,
         CategoryEntity::class, RecurringRuleEntity::class, SplitEntity::class, SplitPaymentEntity::class,
+        AccountOrderConfigEntity::class,
     ],
-    version = 4,
+    version = 5,
 )
 abstract class BucktrailDatabase : RoomDatabase() {
     abstract fun dao(): BucktrailDao

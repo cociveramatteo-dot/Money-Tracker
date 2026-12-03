@@ -259,15 +259,11 @@
 "Valuta" = "Currency";
 "Notifiche" = "Notifications";
 "Avvisi automatici" = "Automatic alerts";
-"Budget quasi esaurito, fissi in scadenza, obiettivi vicini" = "Budget nearly spent, fixed items due, goals approaching";
-"Report mensile PDF" = "Monthly PDF report";
-"Promemoria il 1° di ogni mese per generare il report PDF" = "Reminder on the 1st of every month to generate the PDF report";
 "Generazione in corso…" = "Generating…";
 "Modalità Demo" = "Demo Mode";
 "Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "Show the app with sample data without exposing your real data. Useful for showing Bucktrail to friends or colleagues.";
 "Attiva modalità demo" = "Enable demo mode";
 "I tuoi dati reali restano intatti e privati" = "Your real data remains intact and private";
-"L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "The app will restart with demo data. To return to your data, simply toggle this off.";
 "Conferma" = "Confirm";
 "Il simbolo verrà aggiornato ovunque nell'app. Gli importi restano invariati." = "The symbol will be updated everywhere in the app. Amounts remain unchanged.";
 
@@ -527,7 +523,6 @@
 "Bucktrail è bloccato" = "Bucktrail is locked";
 "Nessuna modifica registrata" = "No changes recorded";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "Every change to your financial data will appear here.";
-"Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "Or export your entire profile (accounts, budgets and goals included) as a single JSON file.";
 "Password" = "Password";
 "Password dimenticata?" = "Forgot password?";
 "Per confermare, scrivi ELIMINA in maiuscolo." = "To confirm, type ELIMINA in capital letters.";
@@ -764,7 +759,7 @@
 
 /* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
 "Da rimborsare" = "To be repaid";
-"Segna come da rimborsare" = "Mark as to be repaid";
+"Segna come da rimborsare" = "To Be Repaid";
 "Per persona" = "By person";
 "Aperti" = "Open";
 "Saldati" = "Settled";
@@ -885,10 +880,8 @@
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Add income of ${amount}: ${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "Add ${movementType} of ${amount}: ${name} on ${accountName} — ${category}";
 
-/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+/* ── Sblocco biometrico (S-87t) ── */
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Unlock Bucktrail to view your financial data";
-"Il tuo report mensile è pronto" = "Your monthly report is ready";
-"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Open Bucktrail to create and share last month's PDF.";
 
 /* S-88: spese divise nell'import */
 "Spesa divisa" = "Split expense";
@@ -1064,3 +1057,127 @@
 "bank_notif_maybe_registered" = "Maybe you already logged this";
 "bank_notif_is_this" = "It's this one";
 "bank_notif_is_other" = "It's a different one";
+
+/* ── Impostazioni testi rifiniti (R-04) ── */
+"Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo" = "Budget nearly spent, fixed expenses to confirm, goal deadlines, and balance thresholds";
+"Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore." = "You are viewing sample data. Turn off the switch to return to your real data.";
+"Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "Export all your data (accounts, transactions, recurrences, budgets, goals, and shared expenses) in a single JSON file.";
+"Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "Requires Face ID, Touch ID or device passcode on launch";
+"Nessun metodo di sblocco configurato su questo dispositivo" = "No unlock method configured on this device";
+"Ripristinato" = "Restored";
+"Ripristino completato" = "Restore complete";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "Restore previous values of “%@”?";
+"Vuoi ricreare «%@»?" = "Recreate “%@”?";
+"Impossibile ripristinare" = "Unable to restore";
+"Questa voce non può essere ripristinata." = "This entry cannot be restored.";
+"Questo elemento è già presente." = "This item already exists.";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "This item no longer exists. Restore its deletion first.";
+"Il conto associato non esiste più." = "The linked account no longer exists.";
+"Disattiva la modalità demo per ripristinare una modifica." = "Turn off demo mode to restore a change.";
+"Creato" = "Created";
+"Eliminato" = "Deleted";
+"Modificato" = "Modified";
+"Ordina" = "Sort";
+"Utilizzo" = "Usage";
+"Limite" = "Limit";
+"Progresso" = "Progress";
+"Ordine crescente" = "Ascending";
+"Ordine decrescente" = "Descending";
+"delete_status_done" = "already completed";
+"delete_status_pending" = "not yet completed";
+"delete_confirm_transaction" = "You are about to delete “%@” of %@, on %@, %@.";
+"delete_confirm_transfer" = "You are about to delete this transfer of %@ from %@ to %@, on %@, %@.";
+"delete_confirm_budget" = "You are about to delete the “%@” budget of %@ for %@.";
+"delete_confirm_goal" = "You are about to delete the goal “%@” (%@ of %@).";
+"delete_confirm_account_empty" = "You are about to delete the account “%@”.";
+"delete_confirm_account_with_txs" = "You are about to delete the account “%@” along with %lld linked transactions.";
+"delete_confirm_category_empty" = "You are about to delete the category “%@”.";
+"delete_confirm_category_used" = "You are about to delete the category “%@”. %lld transactions will revert to the default icon.";
+"delete_confirm_recurrence" = "You are about to delete the recurrence “%@” (%@).";
+"delete_recurrence_occurrence" = "Skip only the %2$@ occurrence of “%1$@”?";
+"delete_recurrence_from" = "End “%1$@” starting on %2$@, including that date?";
+"delete_recurrence_after" = "End “%1$@” after %2$@, keeping this occurrence?";
+"delete_recurrence_all" = "Delete “%1$@” and all its planned occurrences from %2$@?";
+"delete_recurrence_month" = "Skip the occurrences of “%1$@” for %2$@?";
+"delete_recurrence_keep_history" = "Completed transactions remain in your history.";
+"delete_confirm_bank_draft_amount" = "You are about to delete the bank draft “%@” of %@.";
+"delete_confirm_bank_draft" = "You are about to delete the bank draft “%@”.";
+"delete_confirm_merchant_rule" = "You are about to delete the merchant rule “%@”.";
+"Rimanda" = "Postpone";
+"Riprogramma" = "Reschedule";
+"overdue_delay_title" = "Unconfirmed fixed expenses";
+"overdue_delay_subtitle" = "When an unconfirmed planned movement appears in “To confirm”";
+"overdue_delay_next_day" = "Next day";
+"overdue_delay_three_days" = "After 3 days";
+"overdue_delay_one_week" = "After 1 week";
+"overdue_delay_end_of_month" = "At month end";
+"overdue_delay_next_month" = "Next month";
+"postpone_alert_message" = "What would you like to do with “%@”?";
+"reschedule_pick_date_hint" = "Pick a date from the calendar";
+
+/* R-11 */
+"budget_hero_categories" = "Category budgets";
+"budget_hero_accounts" = "Account budgets";
+"budget_hero_flip_to_accounts" = "Show account budgets";
+"budget_hero_flip_to_categories" = "Show category budgets";
+"budget_hero_no_category_budgets" = "No category budgets";
+"budget_hero_no_account_budgets" = "No account budgets";
+"budget_hero_flip_hint_accounts" = "Accounts";
+"budget_hero_flip_hint_categories" = "Categories";
+
+/* R-13 */
+"Attiva" = "Activate";
+"siri_section_intro" = "Bucktrail shortcuts are already ready in Siri and the Shortcuts app — no manual setup needed.";
+"siri_shortcut_add_expense" = "Add expense";
+"siri_phrase_add_expense" = "\"Hey Siri, add expense on Bucktrail\"";
+"siri_shortcut_add_income" = "Add income";
+"siri_phrase_add_income" = "\"Hey Siri, add income on Bucktrail\"";
+"siri_shortcut_balance" = "Account balances";
+"siri_phrase_balance" = "\"Hey Siri, check Bucktrail balance\"";
+"siri_bank_automation_title" = "Automatic bank notifications";
+"siri_bank_automation_subtitle" = "On iOS, Apple requires enabling the personal automation once in Shortcuts.";
+"account_bank_notif_linked_badge" = "Linked via notifications";
+"account_bank_notif_toggle" = "Link account via notifications";
+"account_bank_notif_subtitle" = "Create automatic drafts from your banking app notifications";
+"account_bank_notif_step1" = "Enable spending notifications in your banking app (card payments, transfers, charges).";
+"account_bank_notif_step2_ios" = "Enable the automation in Shortcuts to send notifications to Bucktrail — drafts will appear on Home ready to confirm.";
+
+/* R-14 */
+"account_group_savings" = "Savings";
+"account_group_investments" = "Investments";
+"account_order_title" = "Order accounts";
+"account_order_by_category" = "By category";
+"account_order_without_categories" = "Without categories";
+"account_order_category_hint" = "Move categories into your preferred order. Accounts always stay inside their category.";
+"account_order_empty_category" = "No accounts in this category";
+"account_sort_custom" = "Custom";
+"account_sort_balance_desc" = "Balance ↓";
+"account_sort_balance_asc" = "Balance ↑";
+"account_sort_name_asc" = "Name A–Z";
+"account_sort_name_desc" = "Name Z–A";
+
+/* R-16 */
+"store_p2_title" = "Unlock full Bucktrail";
+"store_p2_body" = "Your free trial is ending soon. Pay once to keep using Bucktrail without interruption — no subscription.";
+"bank_notif_home_banner_title_one" = "1 bank transaction to confirm";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "Back Tap";
+"siri_backtap_step_create" = "1. Create a shortcut with Bucktrail’s “Add expense” action and save it.";
+"siri_backtap_step_assign" = "2. Go to Settings → Accessibility → Touch → Back Tap. Open Double Tap and choose the saved shortcut.";
+"siri_backtap_create" = "Create in Shortcuts";
+"siri_backtap_try" = "Try now in Bucktrail";
+"bank_notif_guide_ios_intro" = "Bucktrail processes the text you send via Shortcuts on your iPhone.";
+"bank_notif_guide_trigger" = "In the new shortcut, tap Edit, then open Automation → Notification and choose your banking app.";
+"bank_notif_guide_action" = "Add Bucktrail’s “Log from notification” action. Set Text to the notification’s message and enter your bank’s name in App. Save and allow automatic execution if asked.";
+"bank_notif_guide_legacy" = "For Apple Pay use the Wallet trigger and Bucktrail’s “Log Wallet payment” action. For bank texts use the Message trigger with “Log from notification”. The Notification trigger requires iOS 27.";
+"bank_notif_guide_verify" = "When the first notification arrives, open the draft in Home, choose the account and turn on “Remember this account for future notifications” before confirming.";
+"bank_notif_guide_other_triggers" = "For Apple Pay, use the Wallet automation. For bank texts, use the Message automation.";
+"bank_notif_intent_text" = "Text";
+"bank_notif_intent_text_help" = "Use the notification’s message.";
+"bank_notif_intent_app" = "App";
+"bank_notif_intent_app_help" = "Banking app name (optional).";
+
+/* R-19: statistics trend range and accessibility summary */
+"statistics_range_months" = "%lld mo";
+"statistiche_riepilogo_mese" = "%1$@: income %2$@, expenses %3$@";

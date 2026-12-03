@@ -89,13 +89,12 @@ struct SplitDetailView: View {
                 )
             }
         }
-        .confirmationDialog(
-            NSLocalizedString("split_delete_payment_title", comment: "Delete payment dialog title"),
+        .alert(
+            NSLocalizedString("Elimina", comment: "Delete alert title"),
             isPresented: Binding(
                 get: { paymentToDelete != nil },
                 set: { if !$0 { paymentToDelete = nil } }
-            ),
-            titleVisibility: .visible
+            )
         ) {
             if let payment = paymentToDelete {
                 Button("Elimina", role: .destructive) {

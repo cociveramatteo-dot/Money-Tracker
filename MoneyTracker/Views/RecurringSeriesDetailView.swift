@@ -11,6 +11,7 @@ struct RecurringSeriesDetailView: View {
     let seriesID: String
 
     @Query(sort: [SortDescriptor(\Transaction.date, order: .reverse), SortDescriptor(\Transaction.createdAt, order: .reverse)]) private var all: [Transaction]
+    @Query private var rules: [RecurringRule]
     @Query private var splits: [Split]
     @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
@@ -19,7 +20,9 @@ struct RecurringSeriesDetailView: View {
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
 
     @State private var editing: Transaction? = nil
+    @State private var recurrenceSelection: RecurrenceSelection? = nil
     @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
+    @State private var pendingDelete: DeleteConfirmationItem? = nil
     @State private var splitIndexCache = SplitIndexCache()
 
     private var series: RecurringSeries? {
@@ -56,7 +59,6 @@ struct RecurringSeriesDetailView: View {
                         )
                         Section {
                             ForEach(series.occurrences.sortedForDisplay()) { t in
-                                let needsConfirm = rowLookup.requiresConfirmation(for: t.id)
                                 MovementRow(
                                     name: t.name,
                                     metadata: [NSLocalizedString(t.category, comment: ""), t.account?.name ?? "", t.date.dayMonthFormatted]
@@ -69,14 +71,32 @@ struct RecurringSeriesDetailView: View {
                                 )
                                 .padding(.horizontal, DS.Layout.margin)
                                 .contentShape(Rectangle())
-                                .onTapGesture { FullAccessGate.run { editing = t } }
+                                .onTapGesture {
+                                    FullAccessGate.run {
+                                        if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+                                            recurrenceSelection = selection
+                                        } else {
+                                            editing = t
+                                        }
+                                    }
+                                }
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
-                                    Button(role: needsConfirm ? nil : .destructive) {
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button {
                                         haptic(.medium)
-                                        FullAccessGate.run { deleteTransaction(t) }
+                                        FullAccessGate.run {
+                                            if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+                                                recurrenceSelection = selection
+                                            } else if rowLookup.requiresConfirmation(for: t.id) {
+                                                deleteTransaction(t)
+                                            } else {
+                                                pendingDelete = .transaction(t, hideBalance: hideBalance) {
+                                                    deleteTransaction(t)
+                                                }
+                                            }
+                                        }
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
@@ -115,6 +135,7 @@ struct RecurringSeriesDetailView: View {
                 }
             }
             .sheet(item: $editing) { AddTransactionView(editing: $0) }
+            .sheet(item: $recurrenceSelection) { RecurrenceEditorView(selection: $0) }
             .splitDeletionDialogs(
                 pending: $pendingSplitDeletion,
                 splits: splits,
@@ -122,6 +143,7 @@ struct RecurringSeriesDetailView: View {
                 transactions: all,
                 hideBalance: hideBalance
             )
+            .deleteConfirmationAlert($pendingDelete)
         }
     }
 

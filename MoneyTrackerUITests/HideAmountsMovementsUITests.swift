@@ -22,7 +22,7 @@ final class HideAmountsMovementsUITests: MoneyTrackerUITestCase {
         goToTab("Movimenti")
         openTransactionsSection("Tutti")
         clearTransactionFilters()
-        XCTAssertTrue(transactionRow(named: name).waitForExistence(timeout: 5), "Movimento \(name) non trovato")
+        XCTAssertTrue(scrollToTransactionRow(named: name).waitForExistence(timeout: 5), "Movimento \(name) non trovato")
 
         let visibleAmount = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "37,41"))
         XCTAssertEqual(visibleAmount.count, 0, "Importo visibile con Oscura importi attivo")

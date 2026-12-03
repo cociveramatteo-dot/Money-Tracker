@@ -2,195 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>Mancano %lld giorni</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@days@</string>
-		<key>days</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>Plus que %lld jours</string>
-			<key>one</key>
-			<string>Plus que %lld jour</string>
-			<key>zero</key>
-			<string>Plus que %lld jours</string>
-		</dict>
-	</dict>
-	<key>split_open_credits_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@credits@</string>
-		<key>credits</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%d crédit ouvert</string>
-			<key>other</key>
-			<string>%d crédits ouverts</string>
-		</dict>
-	</dict>
-	<key>split_reminder_days</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@days@</string>
-		<key>days</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%d jour</string>
-			<key>other</key>
-			<string>%d jours</string>
-		</dict>
-	</dict>
-	<key>split_people_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@people@</string>
-		<key>people</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%d personne</string>
-			<key>other</key>
-			<string>%d personnes</string>
-		</dict>
-	</dict>
-	<key>split_open_expenses_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@expenses@</string>
-		<key>expenses</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%d dépense ouverte</string>
-			<key>other</key>
-			<string>%d dépenses ouvertes</string>
-		</dict>
-	</dict>
-	<key>split_people_with_me</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@others@</string>
-		<key>others</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>Vous + %d autre</string>
-			<key>other</key>
-			<string>Vous + %d autres</string>
-		</dict>
-	</dict>
-	<key>split_people_without_me</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@participants@</string>
-		<key>participants</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%d participant</string>
-			<key>other</key>
-			<string>%d participants</string>
-		</dict>
-	</dict>
-	<key>split_detail_equal_parts</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@shares@</string>
-		<key>shares</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>Parts égales · %d part</string>
-			<key>other</key>
-			<string>Parts égales · %d parts</string>
-		</dict>
-	</dict>
-	<key>split_detail_custom_parts</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@shares@</string>
-		<key>shares</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>Parts personnalisées · %d part</string>
-			<key>other</key>
-			<string>Parts personnalisées · %d parts</string>
-		</dict>
-	</dict>
-	<key>split_person_owes_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$@ vous doit %2$@ sur %3$#@expenses@</string>
-		<key>expenses</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%3$d dépense</string>
-			<key>other</key>
-			<string>%3$d dépenses</string>
-		</dict>
-	</dict>
-	<key>split_account_delete_impact</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>Contient %1$#@splits@ et %2$#@reimbursements@.</string>
-		<key>splits</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%1$d dépense partagée</string>
-			<key>other</key>
-			<string>%1$d dépenses partagées</string>
-		</dict>
-		<key>reimbursements</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%2$d remboursement</string>
-			<key>other</key>
-			<string>%2$d remboursements</string>
-		</dict>
-	</dict>
 	<key>%lld movimenti importati sono stati modificati: verranno eliminati comunque.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -237,6 +48,227 @@
 			<string>%lld mouvement importé</string>
 			<key>other</key>
 			<string>%lld mouvements importés</string>
+		</dict>
+	</dict>
+	<key>Mancano %lld giorni</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Plus que %lld jour</string>
+			<key>other</key>
+			<string>Plus que %lld jours</string>
+			<key>zero</key>
+			<string>Plus que %lld jours</string>
+		</dict>
+	</dict>
+	<key>delete_confirm_account_with_txs</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Vous allez supprimer le compte « %2$@ » ainsi que %1$lld opération associée.</string>
+			<key>other</key>
+			<string>Vous allez supprimer le compte « %2$@ » ainsi que %1$lld opérations associées.</string>
+		</dict>
+	</dict>
+	<key>delete_confirm_category_used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Vous allez supprimer la catégorie « %2$@ ». %1$lld opération reviendra à l'icône par défaut.</string>
+			<key>other</key>
+			<string>Vous allez supprimer la catégorie « %2$@ ». %1$lld opérations reviendront à l'icône par défaut.</string>
+		</dict>
+	</dict>
+	<key>split_account_delete_impact</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Contient %1$#@splits@ et %2$#@reimbursements@.</string>
+		<key>reimbursements</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$d remboursement</string>
+			<key>other</key>
+			<string>%2$d remboursements</string>
+		</dict>
+		<key>splits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d dépense partagée</string>
+			<key>other</key>
+			<string>%1$d dépenses partagées</string>
+		</dict>
+	</dict>
+	<key>split_detail_custom_parts</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@shares@</string>
+		<key>shares</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Parts personnalisées · %d part</string>
+			<key>other</key>
+			<string>Parts personnalisées · %d parts</string>
+		</dict>
+	</dict>
+	<key>split_detail_equal_parts</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@shares@</string>
+		<key>shares</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Parts égales · %d part</string>
+			<key>other</key>
+			<string>Parts égales · %d parts</string>
+		</dict>
+	</dict>
+	<key>split_open_credits_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@credits@</string>
+		<key>credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d crédit ouvert</string>
+			<key>other</key>
+			<string>%d crédits ouverts</string>
+		</dict>
+	</dict>
+	<key>split_open_expenses_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@expenses@</string>
+		<key>expenses</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d dépense ouverte</string>
+			<key>other</key>
+			<string>%d dépenses ouvertes</string>
+		</dict>
+	</dict>
+	<key>split_people_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@people@</string>
+		<key>people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d personne</string>
+			<key>other</key>
+			<string>%d personnes</string>
+		</dict>
+	</dict>
+	<key>split_people_with_me</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@others@</string>
+		<key>others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Vous + %d autre</string>
+			<key>other</key>
+			<string>Vous + %d autres</string>
+		</dict>
+	</dict>
+	<key>split_people_without_me</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@participants@</string>
+		<key>participants</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d participant</string>
+			<key>other</key>
+			<string>%d participants</string>
+		</dict>
+	</dict>
+	<key>split_person_owes_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$@ vous doit %2$@ sur %3$#@expenses@</string>
+		<key>expenses</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%3$d dépense</string>
+			<key>other</key>
+			<string>%3$d dépenses</string>
+		</dict>
+	</dict>
+	<key>split_reminder_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d jour</string>
+			<key>other</key>
+			<string>%d jours</string>
 		</dict>
 	</dict>
 </dict>

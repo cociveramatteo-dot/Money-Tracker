@@ -4,7 +4,10 @@ import XCTest
 final class SentieroStatisticsUITests: MoneyTrackerUITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    @MainActor private func capture(language: String, size: String, bottomSwipes: Int = 1) {
+    @MainActor private func capture(language: String, size: String, bottomSwipes: Int = 1, dark: Bool = false) {
+        let previous = XCUIDevice.shared.appearance
+        defer { XCUIDevice.shared.appearance = previous }
+        XCUIDevice.shared.appearance = dark ? .dark : .light
         app = XCUIApplication()
         app.launchArguments = ["--uitesting", "-AppleLanguages", "(\(language))", "-AppleLocale", language,
                                "-UIPreferredContentSizeCategoryName", size]
@@ -12,8 +15,10 @@ final class SentieroStatisticsUITests: MoneyTrackerUITestCase {
         goToTab("Statistiche")
         XCTAssertTrue(app.buttons["statistics_pdf"].waitForExistence(timeout: 5))
         save("S6-\(language)-\(size)-top")
-        app.buttons["statistics_range_12"].tap()
-        XCTAssertTrue(app.buttons["statistics_range_12"].isSelected)
+        let yearRange = app.buttons["statistics_range_12"]
+        XCTAssertEqual(yearRange.label, language == "de" ? "12 Mon." : "12 mesi")
+        yearRange.tap()
+        XCTAssertTrue(yearRange.isSelected)
         save("S6-\(language)-\(size)-12M")
         app.buttons["statistics_range_6"].tap()
         for _ in 0..<bottomSwipes { app.swipeUp() }
@@ -30,6 +35,5 @@ final class SentieroStatisticsUITests: MoneyTrackerUITestCase {
     @MainActor func testXL() { capture(language: "it", size: "UICTContentSizeCategoryXL") }
     @MainActor func testGerman() { capture(language: "de", size: "UICTContentSizeCategoryL") }
     @MainActor func testGermanAXXL() { capture(language: "de", size: "UICTContentSizeCategoryAccessibilityXL", bottomSwipes: 2) }
-    // Run separately after setting the simulator's actual appearance to dark.
-    @MainActor func testDark() { capture(language: "it", size: "UICTContentSizeCategoryL") }
+    @MainActor func testDark() { capture(language: "it", size: "UICTContentSizeCategoryL", dark: true) }
 }

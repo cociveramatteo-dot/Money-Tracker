@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bucktrail.android.BuildConfig
 import com.bucktrail.android.R
@@ -79,7 +80,11 @@ fun BankHomeBanner(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = stringResource(R.string.bank_notif_home_banner_title, count),
+                text = if (count == 1) {
+                    stringResource(R.string.bank_notif_home_banner_title_one)
+                } else {
+                    stringResource(R.string.bank_notif_home_banner_title, count)
+                },
                 style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
                 color = c.ink
             )
@@ -272,6 +277,8 @@ fun BankInboxModal(
     val c = Bt.colors
     val scope = rememberCoroutineScope()
     val snap by store.state.collectAsStateWithLifecycle()
+    val res = LocalContext.current.resources
+    var pendingDelete by remember { mutableStateOf<com.bucktrail.android.ui.components.DeleteConfirmation?>(null) }
     val activeAccounts = remember(accounts) { accounts.filter { !it.isArchived } }
     var editingDraft by remember { mutableStateOf<BankDraftItem?>(null) }
 
@@ -397,7 +404,12 @@ fun BankInboxModal(
                                     editingDraft = draft
                                 }
                                 SmallPill(stringResource(R.string.bank_notif_dismiss_cta), primary = false) {
-                                    scope.launch { store.dismissDraft(draft.id) }
+                                    val amtText = draft.amountCents?.let { Fmt.currency(Amounts.fromCents(it), currencyCode) }
+                                    pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.bankDraft(
+                                        merchant = draft.displayName,
+                                        amountText = amtText,
+                                        res = res,
+                                    ) { scope.launch { store.dismissDraft(draft.id) } }
                                 }
                             }
                         }
@@ -442,6 +454,7 @@ fun BankInboxModal(
         }
     }
 
+    com.bucktrail.android.ui.components.DeleteConfirmationDialog(pendingDelete) { pendingDelete = null }
     editingDraft?.let { draft ->
         BankDraftEditorDialog(
             draft = draft,
@@ -564,7 +577,11 @@ fun BankAndroidSetupModal(
     val scope = rememberCoroutineScope()
     val snap by store.state.collectAsStateWithLifecycle()
     val observed by BankListenerRuntime.observedPackages.collectAsStateWithLifecycle()
-    val hasAccess = BankListenerRuntime.isNotificationAccessGranted(context)
+    var hasAccess by remember { mutableStateOf(BankListenerRuntime.isNotificationAccessGranted(context)) }
+    LifecycleResumeEffect(context) {
+        hasAccess = BankListenerRuntime.isNotificationAccessGranted(context)
+        onPauseOrDispose {}
+    }
     val selected = snap.allowedPackages.toSet()
 
     ModalBottomSheet(
@@ -583,14 +600,13 @@ fun BankAndroidSetupModal(
             Text(stringResource(R.string.bank_notif_android_disclosure_title), style = Typo.sectionTitle, color = c.ink)
             Text(stringResource(R.string.bank_notif_android_disclosure_body), style = Typo.secondary, color = c.smoke)
 
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
                     .background(c.surface)
                     .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = stringResource(if (hasAccess) R.string.bank_notif_access_granted else R.string.bank_notif_access_missing),
@@ -652,6 +668,8 @@ fun BankMerchantMemoryModal(
     val c = Bt.colors
     val scope = rememberCoroutineScope()
     val snap by store.state.collectAsStateWithLifecycle()
+    val res = LocalContext.current.resources
+    var pendingDelete by remember { mutableStateOf<com.bucktrail.android.ui.components.DeleteConfirmation?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -693,7 +711,10 @@ fun BankMerchantMemoryModal(
                             style = Typo.caption.copy(fontWeight = FontWeight.SemiBold),
                             color = c.danger,
                             modifier = Modifier.clickable {
-                                scope.launch { store.deleteMerchantMemory(rule.merchantKey) }
+                                pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.merchantRule(
+                                    name = rule.customName,
+                                    res = res,
+                                ) { scope.launch { store.deleteMerchantMemory(rule.merchantKey) } }
                             }
                         )
                     }
@@ -701,6 +722,7 @@ fun BankMerchantMemoryModal(
             }
             Spacer(Modifier.height(12.dp))
         }
+        com.bucktrail.android.ui.components.DeleteConfirmationDialog(pendingDelete) { pendingDelete = null }
     }
 }
 

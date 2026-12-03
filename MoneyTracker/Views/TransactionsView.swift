@@ -25,6 +25,7 @@ struct TransactionsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hideBalance") private var hideBalance: Bool = false
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
+    @AppStorage(OverdueConfirmDelay.appStorageKey) private var overdueDelayRaw = OverdueConfirmDelay.nextDay.rawValue
 
     private var isFutureMonth: Bool {
         let calendar = Calendar(identifier: .gregorian)
@@ -75,15 +76,15 @@ struct TransactionsView: View {
     @State private var selectedType:   TxFilter = .tutti
     @State private var selectedMonth            = Date()
     @State private var selectedCat              = ""
+    @State private var sortSpec: SortSpec<MovementSortKey> = .default
     @State private var hubSearchQuery           = ""
     @State private var editing: Transaction?    = nil
     @State private var showSettings             = false
     @State private var showAdvancedFilter       = false
     @FocusState private var searchFocused: Bool
-    // Pending transfer delete — shows confirmationDialog before removing both legs.
-    @State private var transferToDelete: Transaction? = nil
-    // Tap su un trasferimento: apre AddTransferView in modalità modifica, che
-    // aggiorna entrambe le gambe collegate in modo sincronizzato.
+    @State private var pendingDelete: DeleteConfirmationItem? = nil
+    @State private var postponingTransaction: Transaction? = nil
+    @State private var reschedulingTransaction: Transaction? = nil
     @State private var transferEditing: Transaction? = nil
     @State private var selectedSplitId: UUID? = nil
     @State private var pendingSplitDeletion: SplitDeletion.PendingConfirmation? = nil
@@ -295,7 +296,39 @@ struct TransactionsView: View {
                 requestedFilter?.wrappedValue = nil
             }
             .sheet(item: $markingTransaction) { MarkForReimbursementSheet(transaction: $0) }
-            .transferDeleteConfirmation(pending: $transferToDelete, onConfirm: deleteTransactionOrPair)
+            .deleteConfirmationAlert($pendingDelete)
+            .alert(
+                NSLocalizedString("Rimanda", comment: "Postpone alert title"),
+                isPresented: Binding(
+                    get: { postponingTransaction != nil },
+                    set: { if !$0 { postponingTransaction = nil } }
+                ),
+                presenting: postponingTransaction
+            ) { tx in
+                Button(NSLocalizedString("Riprogramma", comment: "Reschedule button")) {
+                    postponingTransaction = nil
+                    reschedulingTransaction = tx
+                }
+                .accessibilityIdentifier("btn_postponeReschedule")
+                Button(NSLocalizedString("Elimina", comment: "Delete button"), role: .destructive) {
+                    let rowLookup = SplitDeletion.makeRowLookup(splits: splits, payments: splitPayments, transactions: all)
+                    postponingTransaction = nil
+                    requestDelete(tx, rowLookup: rowLookup)
+                }
+                .accessibilityIdentifier("btn_postponeDelete")
+                Button("Annulla", role: .cancel) { postponingTransaction = nil }
+            } message: { tx in
+                Text(String(format: NSLocalizedString("postpone_alert_message", value: "Cosa vuoi fare con «%@»?", comment: ""), tx.name))
+            }
+            .sheet(item: $reschedulingTransaction) { tx in
+                RescheduleDateSheet(transactionName: tx.name, originalDate: tx.date, today: projectionDay) { newDate in
+                    guard FullAccessGate.allowWrite() else { return }
+                    tx.date = newDate
+                    tx.isDone = false
+                    context.safeSave()
+                    AccountBalanceCache.shared.invalidateAll()
+                }
+            }
             .splitDeletionDialogs(
                 pending: $pendingSplitDeletion,
                 splits: splits,
@@ -334,6 +367,7 @@ struct TransactionsView: View {
     private var secondaryChips: some View {
         TransactionsSecondaryChips(
             selectedMonth: $selectedMonth, selectedCat: $selectedCat,
+            sortSpec: $sortSpec,
             showAdvancedFilter: $showAdvancedFilter,
             filterMinAmount: $filterMinAmount, filterMaxAmount: $filterMaxAmount,
             filterUseCustomDates: $filterUseCustomDates, categories: categories,
@@ -356,6 +390,7 @@ struct TransactionsView: View {
             all.lazy.filter { expenseIds.contains($0.id) }.map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first }
         )
+        let rowLookup = SplitDeletion.makeRowLookup(splits: splits, payments: splitPayments, transactions: all)
         return SplitCreditsFilterView(
             splitIndex: splitIndex,
             expensesById: expensesById,
@@ -363,7 +398,14 @@ struct TransactionsView: View {
             hideBalance: hideBalance,
             segment: $creditSegment,
             onSelectSplit: { selectedSplitId = $0 },
-            onShowPeople: { showSplitPeople = true }
+            onShowPeople: { showSplitPeople = true },
+            onEdit: { editing = $0 },
+            onDelete: { requestDelete($0, rowLookup: rowLookup) },
+            onToggleDone: { tx in
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                    toggleTransferOrFixed(tx)
+                }
+            }
         )
     }
 
@@ -424,7 +466,8 @@ struct TransactionsView: View {
             selectedCategory: selectedCat,
             minAmountText: filterMinAmount,
             maxAmountText: filterMaxAmount,
-            rules: rules
+            rules: rules,
+            delay: OverdueConfirmDelay.from(raw: overdueDelayRaw)
         )
     }
 
@@ -467,15 +510,32 @@ struct TransactionsView: View {
                 }
                 .listSectionSeparator(.hidden)
             }
-            ForEach(layout.days, id: \.day) { group in
-                Section {
-                    ForEach(group.items) { item in
-                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
+            if sortSpec.key == .date {
+                let orderedDays = sortSpec.isDefault
+                    ? layout.days
+                    : ListSorting.sortDayGroups(layout.days, ascending: sortSpec.ascending)
+                ForEach(orderedDays, id: \.day) { group in
+                    Section {
+                        ForEach(group.items) { item in
+                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
+                        }
+                    } header: {
+                        groupHeader(dayTitle(group.day), items: group.items, splitIndex: splitIndex)
                     }
-                } header: {
-                    groupHeader(dayTitle(group.day), items: group.items, splitIndex: splitIndex)
+                    .listSectionSeparator(.hidden)
                 }
-                .listSectionSeparator(.hidden)
+            } else {
+                let flatItems = ListSorting.sortMovementItems(layout.days.flatMap(\.items), by: sortSpec)
+                if !flatItems.isEmpty {
+                    Section {
+                        ForEach(flatItems) { item in
+                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == flatItems.first?.id, isLast: item.id == flatItems.last?.id)
+                        }
+                    } header: {
+                        groupHeader("\(sortSpec.key.localizedTitle) \(sortSpec.ascending ? "↑" : "↓")", items: flatItems, splitIndex: splitIndex)
+                    }
+                    .listSectionSeparator(.hidden)
+                }
             }
             if !snapshot.isEmpty || !virtual.isEmpty {
                 Section {
@@ -502,17 +562,28 @@ struct TransactionsView: View {
 
     @ViewBuilder
     private func overdueRow(_ t: Transaction, rowLookup: SplitDeletion.RowLookup, isFirst: Bool, isLast: Bool) -> some View {
-        let needsConfirm = !t.templateId.isEmpty || rowLookup.requiresConfirmation(for: t.id)
         OverduePlannedRow(
             transaction: t,
             formattedAmount: money(t.amount),
             compact: true,
-            onEdit: { FullAccessGate.run { editing = t } },
+            onEdit: {
+                FullAccessGate.run {
+                    if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+                        recurrenceSelection = selection
+                    } else {
+                        editing = t
+                    }
+                }
+            },
             onConfirm: {
                 haptic(.soft)
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
                     toggleTransferOrFixed(t)
                 }
+            },
+            onPostpone: {
+                haptic(.soft)
+                FullAccessGate.run { postponingTransaction = t }
             }
         )
         .padding(.horizontal, 14)
@@ -520,7 +591,7 @@ struct TransactionsView: View {
         .listRowInsets(EdgeInsets())
         .listRowBackground(OverduePlannedCardBackground(isFirst: isFirst, isLast: isLast))
         .listRowSeparatorTint(DS.divider)
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button {
                 haptic(.soft)
                 FullAccessGate.run {
@@ -529,21 +600,20 @@ struct TransactionsView: View {
                     }
                 }
             } label: {
-                Label("Conferma", systemImage: "checkmark.circle.fill")
+                Label("Conferma", systemImage: "checkmark")
             }
-            .tint(DS.accent)
+            .tint(DS.planned)
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
-            Button(role: needsConfirm ? nil : .destructive) {
-                haptic(.medium)
+        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+            Button {
+                haptic(.soft)
                 FullAccessGate.run {
-                    deleteTransactionOrPair(t)
+                    postponingTransaction = t
                 }
             } label: {
-                Label("Elimina", systemImage: "trash")
+                Label("Rimanda", systemImage: "clock")
             }
-            .tint(.red)
-            .accessibilityIdentifier("btn_deleteTransaction")
+            .tint(DS.smoke)
         }
     }
 
@@ -696,6 +766,8 @@ struct TransactionsView: View {
                             transferEditing = t
                         } else if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                             selectedSplitId = splitId
+                        } else if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+                            FullAccessGate.run { recurrenceSelection = selection }
                         } else {
                             FullAccessGate.run { editing = t }
                         }
@@ -723,10 +795,8 @@ struct TransactionsView: View {
             }
             RecurrenceContextMenu(transaction: t, rules: rules, onSelect: { recurrenceSelection = $0 }) {
                 haptic(.medium)
-                if t.isTransfer && !t.transferGroupId.isEmpty {
-                    transferToDelete = t
-                } else {
-                    deleteTransactionOrPair(t)
+                FullAccessGate.run {
+                    requestDelete(t, rowLookup: rowLookup)
                 }
             }
         }
@@ -736,9 +806,6 @@ struct TransactionsView: View {
 
     @ViewBuilder
     private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, isFirst: Bool, isLast: Bool) -> some View {
-        let needsConfirm = !t.templateId.isEmpty
-            || (t.isTransfer && !t.transferGroupId.isEmpty)
-            || rowLookup.requiresConfirmation(for: t.id)
         transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup)
             .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
             .listRowInsets(EdgeInsets())
@@ -779,16 +846,12 @@ struct TransactionsView: View {
                     .accessibilityIdentifier("btn_swipeMarkForReimbursement")
                 }
             }
-            .swipeActions(edge: .trailing, allowsFullSwipe: !needsConfirm) {
-                // A destructive swipe removes the row optimistically, even if the user cancels the dialog/editor.
-                Button(role: needsConfirm ? nil : .destructive) {
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                // R-09: ogni eliminazione passa per l'alert di conferma (niente role: .destructive sullo swipe).
+                Button {
                     haptic(.medium)
                     FullAccessGate.run {
-                        if t.isTransfer && !t.transferGroupId.isEmpty {
-                            transferToDelete = t
-                        } else {
-                            deleteTransactionOrPair(t)
-                        }
+                        requestDelete(t, rowLookup: rowLookup)
                     }
                 } label: {
                     Label("Elimina", systemImage: "trash")
@@ -816,6 +879,26 @@ struct TransactionsView: View {
         context.safeSave()
     }
 
+    private func requestDelete(_ t: Transaction, rowLookup: SplitDeletion.RowLookup) {
+        if let selection = RecurrenceSelection.resolve(t, rules: rules) {
+            recurrenceSelection = selection
+            return
+        }
+        if t.isTransfer && !t.transferGroupId.isEmpty {
+            pendingDelete = .transfer(t, allTransactions: all, hideBalance: hideBalance) {
+                deleteTransactionOrPair(t)
+            }
+            return
+        }
+        if rowLookup.requiresConfirmation(for: t.id) {
+            deleteTransactionOrPair(t)
+            return
+        }
+        pendingDelete = .transaction(t, hideBalance: hideBalance) {
+            deleteTransactionOrPair(t)
+        }
+    }
+
     private func deleteTransactionOrPair(_ t: Transaction) {
         if let selection = RecurrenceSelection.resolve(t, rules: rules) {
             recurrenceSelection = selection
@@ -830,33 +913,5 @@ struct TransactionsView: View {
             context: context,
             pendingConfirmation: $pendingSplitDeletion
         )
-    }
-}
-
-// MARK: - Transfer delete confirmation (condivisa tra hub e sezione)
-
-private extension View {
-    /// Chiede conferma prima di eliminare entrambe le gambe di un trasferimento.
-    /// Va applicata su ogni vista che può diventare quella in primo piano nello
-    /// stack di navigazione da cui può partire l'eliminazione (hub e sezione
-    /// "Trasf."), altrimenti il dialog resta "in sospeso" finché quella vista
-    /// non torna in primo piano — vedi commenti in `TransactionsView.body`.
-    func transferDeleteConfirmation(pending: Binding<Transaction?>, onConfirm: @escaping (Transaction) -> Void) -> some View {
-        confirmationDialog(
-            "Elimina trasferimento",
-            isPresented: Binding(
-                get: { pending.wrappedValue != nil },
-                set: { if !$0 { pending.wrappedValue = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Elimina entrambi i movimenti", role: .destructive) {
-                if let t = pending.wrappedValue { onConfirm(t) }
-                pending.wrappedValue = nil
-            }
-            Button("Annulla", role: .cancel) { pending.wrappedValue = nil }
-        } message: {
-            Text("Questo trasferimento è composto da due movimenti collegati. Verranno eliminati entrambi.")
-        }
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import AppIntents
 import UniformTypeIdentifiers
 import LocalAuthentication
 
@@ -28,18 +29,21 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.accountModelContext) private var accountContext
     @Environment(\.dismiss)      private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // PERF-04: replaced @Query (keeps all rows in memory) with lazy fetch for count + CSV
     @State private var transactionCount: Int = 0
     @State private var csvData: CSVFile? = nil
     @State private var isGeneratingCSV: Bool = false
+    @AppStorage(OverdueConfirmDelay.appStorageKey) private var overdueDelayRaw = OverdueConfirmDelay.nextDay.rawValue
     @State private var jsonExportData: JSONExportFile? = nil
     @State private var isGeneratingJSON: Bool = false
     @State private var jsonExportError: String? = nil
+    @State private var showBankSetupFromSiri = false
+    @State private var showBackTapSetup = false
 
     @AppStorage("currencyCode")          private var savedCurrency:       String = "EUR"
     @AppStorage("notificationsEnabled")  private var notificationsEnabled: Bool = true
-    @AppStorage("monthlyReportEnabled")  private var monthlyReportEnabled: Bool = false
     @AppStorage("demoModeEnabled")       private var demoModeEnabled:      Bool = false
     @AppStorage("appLockEnabled")        private var appLockEnabled:       Bool = false
     @AppStorage("showFixedExpensesTotal") private var showFixedExpensesTotal: Bool = true
@@ -115,9 +119,6 @@ struct SettingsView: View {
                         ThinDivider()
                     }
 
-                    BankSettingsSection()
-                    ThinDivider()
-
                     VStack(alignment: .leading, spacing: DS.Space.l) {
                         SectionLabel(text: "Lingua")
                         Text("La lingua dell'app segue le preferenze di sistema.")
@@ -190,7 +191,7 @@ struct SettingsView: View {
                                 Text("Avvisi automatici")
                                     .scaledFont(size: 15)
                                     .foregroundStyle(DS.ink)
-                                Text("Budget quasi esaurito, fissi in scadenza, obiettivi vicini")
+                                Text("Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo")
                                     .scaledFont(size: 11)
                                     .foregroundStyle(DS.smoke)
                             }
@@ -206,30 +207,56 @@ struct SettingsView: View {
                                         }
                                     } else {
                                         SystemNotificationManager.shared.cancelAll()
-                                        monthlyReportEnabled = false
                                     }
                                 }
                         }
+
                         ThinDivider()
-                        HStack {
+
+                        let overdueLayout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s))
+                            : AnyLayout(HStackLayout(spacing: DS.Space.m))
+                        overdueLayout {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Report mensile PDF")
+                                Text(NSLocalizedString("overdue_delay_title", value: "Spese fisse da confermare", comment: ""))
                                     .scaledFont(size: 15)
                                     .foregroundStyle(DS.ink)
-                                Text("Promemoria il 1° di ogni mese per generare il report PDF")
+                                Text(NSLocalizedString("overdue_delay_subtitle", value: "Dopo quanto una spesa pianificata compare in «Da confermare»", comment: ""))
                                     .scaledFont(size: 11)
                                     .foregroundStyle(DS.smoke)
                             }
-                            Spacer()
-                            Toggle("", isOn: $monthlyReportEnabled)
-                                .tint(DS.ink)
-                                .labelsHidden()
-                                .disabled(!notificationsEnabled)
-                                .onChange(of: monthlyReportEnabled) { _, enabled in
-                                    SystemNotificationManager.shared.scheduleMonthlyReportReminder(enabled: enabled)
+                            if !dynamicTypeSize.isAccessibilitySize {
+                                Spacer(minLength: DS.Space.s)
+                            }
+                            Menu {
+                                ForEach(OverdueConfirmDelay.allCases) { option in
+                                    Button {
+                                        overdueDelayRaw = option.rawValue
+                                    } label: {
+                                        HStack {
+                                            Text(option.localizedTitle)
+                                            if OverdueConfirmDelay.from(raw: overdueDelayRaw) == option {
+                                                Image(systemName: "checkmark")
+                                            }
+                                        }
+                                    }
                                 }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text(OverdueConfirmDelay.from(raw: overdueDelayRaw).localizedTitle)
+                                        .scaledFont(size: 13, weight: .medium)
+                                        .foregroundStyle(DS.ink)
+                                        .lineLimit(1)
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .scaledFont(size: 10)
+                                        .foregroundStyle(DS.smoke)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(DS.fog, in: RoundedRectangle(cornerRadius: 8))
+                            }
+                            .accessibilityIdentifier("settings_overdueDelay")
                         }
-                        .opacity(notificationsEnabled ? 1 : 0.4)
                     }
 
                     ThinDivider()
@@ -241,9 +268,9 @@ struct SettingsView: View {
                                 Text("Blocco con Face ID")
                                     .scaledFont(size: 15)
                                     .foregroundStyle(DS.ink)
-                                Text(biometricAvailable
+                                Text(LocalizedStringKey(biometricAvailable
                                      ? "Richiede Face ID, Touch ID o il codice del dispositivo all'apertura"
-                                     : "Nessun metodo di sblocco configurato su questo dispositivo")
+                                     : "Nessun metodo di sblocco configurato su questo dispositivo"))
                                     .scaledFont(size: 11)
                                     .foregroundStyle(DS.smoke)
                             }
@@ -293,6 +320,7 @@ struct SettingsView: View {
                                     .scaledFont(size: 12)
                                     .foregroundStyle(DS.smoke)
                             }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -410,9 +438,8 @@ struct SettingsView: View {
 
                         ThinDivider()
 
-                        // GDPR art. 20 — export completo (conti, movimenti, budget, obiettivi),
-                        // non solo le transazioni: la portabilità copre l'intero profilo dati.
-                        Text("Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON.")
+                        // GDPR art. 20 — export completo (conti, movimenti, ricorrenze, budget, obiettivi, spese divise).
+                        Text("Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON.")
                             .scaledFont(size: 13)
                             .foregroundStyle(DS.smoke)
 
@@ -509,7 +536,7 @@ struct SettingsView: View {
                                 Image(systemName: "info.circle.fill")
                                     .scaledFont(size: 13)
                                     .foregroundStyle(.orange)
-                                Text("L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle.")
+                                Text("Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore.")
                                     .scaledFont(size: 12)
                                     .foregroundStyle(DS.smoke)
                             }
@@ -523,46 +550,97 @@ struct SettingsView: View {
 
                     ThinDivider()
 
-                    // ── Siri & Shortcut ───────────────────────────────────
-                    VStack(alignment: .leading, spacing: DS.Space.l) {
+                    BankSettingsSection()
+                    ThinDivider()
+
+                    // ── Siri & Comandi rapidi (R-13) ──────────────────────
+                    VStack(alignment: .leading, spacing: DS.Space.m) {
                         SectionLabel(text: "Siri & Shortcut")
 
-                        Text("Aggiungi spese senza aprire l'app: con la voce, un widget o una scorciatoia rapida.")
+                        Text(NSLocalizedString("siri_section_intro", value: "I comandi Bucktrail sono già pronti in Siri e nell'app Comandi: non devi crearli da zero.", comment: "Siri & Shortcuts ready intro"))
                             .scaledFont(size: 13)
                             .foregroundStyle(DS.smoke)
 
+                        VStack(spacing: 0) {
+                            siriReadyRow(
+                                icon: "minus.circle.fill",
+                                title: NSLocalizedString("siri_shortcut_add_expense", value: "Aggiungi spesa", comment: "Siri shortcut title"),
+                                phrase: NSLocalizedString("siri_phrase_add_expense", value: "«Ehi Siri, aggiungi spesa su Bucktrail»", comment: "Siri phrase")
+                            )
+                            ThinDivider()
+                            siriReadyRow(
+                                icon: "plus.circle.fill",
+                                title: NSLocalizedString("siri_shortcut_add_income", value: "Aggiungi entrata", comment: "Siri shortcut title"),
+                                phrase: NSLocalizedString("siri_phrase_add_income", value: "«Ehi Siri, aggiungi entrata su Bucktrail»", comment: "Siri phrase")
+                            )
+                            ThinDivider()
+                            siriReadyRow(
+                                icon: "creditcard.fill",
+                                title: NSLocalizedString("siri_shortcut_balance", value: "Saldo conti", comment: "Siri shortcut title"),
+                                phrase: NSLocalizedString("siri_phrase_balance", value: "«Ehi Siri, controlla saldo Bucktrail»", comment: "Siri phrase")
+                            )
+                        }
+                        .padding(.horizontal, DS.Space.m)
+                        .background(DS.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(DS.divider, lineWidth: 1))
+
                         Button {
-                            if let url = URL(string: "shortcuts://") {
-                                UIApplication.shared.open(url)
-                            }
+                            showBackTapSetup = true
                         } label: {
-                            HStack {
+                            HStack(spacing: 10) {
                                 Image(systemName: "apps.iphone")
                                     .scaledFont(size: 15)
-                                Text("Apri Shortcut")
+                                Text("siri_backtap_title")
                                     .scaledFont(size: 15, weight: .medium)
                                 Spacer()
-                                Image(systemName: "arrow.up.right")
-                                    .scaledFont(size: 12)
+                                Text(NSLocalizedString("Attiva", comment: "Activate button"))
+                                    .font(DS.Typo.caption.weight(.semibold))
+                                    .foregroundStyle(DS.onAccent)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(DS.accent, in: Capsule())
                             }
                             .foregroundStyle(DS.ink)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("btn_siriOpenShortcuts")
 
-                        // Tip callout
-                        HStack(alignment: .top, spacing: DS.Space.s) {
-                            Image(systemName: "lightbulb.fill")
-                                .scaledFont(size: 12)
-                                .foregroundStyle(DS.ink.opacity(0.5))
-                                .padding(.top, 1)
-                            Text("Crea una Shortcut in Shortcut, poi vai in Impostazioni → Accessibilità → Tocco → Tocca sul retro → Doppio tocco e scegli la tua scorciatoia per accesso istantaneo.")
-                                .scaledFont(size: 12)
-                                .foregroundStyle(DS.smoke)
-                                .lineSpacing(2)
+                        Button {
+                            showBankSetupFromSiri = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "bell.badge.fill")
+                                    .scaledFont(size: 15)
+                                    .foregroundStyle(DS.accent)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(NSLocalizedString("siri_bank_automation_title", value: "Notifiche bancarie automatiche", comment: "Bank automation row title"))
+                                        .scaledFont(size: 15, weight: .medium)
+                                        .foregroundStyle(DS.ink)
+                                    Text(NSLocalizedString("siri_bank_automation_subtitle", value: "Su iOS Apple richiede l'attivazione una sola volta nell'app Comandi.", comment: "Bank automation honest note"))
+                                        .scaledFont(size: 11)
+                                        .foregroundStyle(DS.smoke)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .scaledFont(size: 12)
+                                    .foregroundStyle(DS.smoke)
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
-                        .padding(DS.Space.m)
-                        .background(DS.fog.opacity(0.5))
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("btn_siriBankAutomation")
+
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("settings_siriSection")
+                    .sheet(isPresented: $showBankSetupFromSiri) {
+                        BankSetupGuideSheet()
+                    }
+                    .sheet(isPresented: $showBackTapSetup) {
+                        BackTapSetupSheet()
                     }
 
                     ThinDivider()
@@ -574,9 +652,11 @@ struct SettingsView: View {
                                 .scaledFont(size: 15)
                                 .foregroundStyle(DS.smoke)
                             Spacer()
-                            Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                            Text(Self.formattedAppVersion())
                                 .scaledFont(size: 15)
+                                .monospacedDigit()
                                 .foregroundStyle(DS.smoke)
+                                .accessibilityIdentifier("settings_appVersion")
                         }
                         ThinDivider()
                         HStack {
@@ -616,6 +696,14 @@ struct SettingsView: View {
         }
     }
 
+    static func formattedAppVersion(bundle: Bundle = .main) -> String {
+        let short = (bundle.infoDictionary?["CFBundleShortVersionString"] as? String)
+            .flatMap { $0.isEmpty ? nil : $0 } ?? "2.0"
+        let build = (bundle.infoDictionary?["CFBundleVersion"] as? String)
+            .flatMap { $0.isEmpty ? nil : $0 } ?? "3"
+        return "\(short) (\(build))"
+    }
+
     // MARK: - Account / Profilo
 
     @State private var showLogoutConfirm = false
@@ -632,6 +720,27 @@ struct SettingsView: View {
     @State private var androidPasswordResetSent  = false
     @State private var androidEmailCopied        = false
     @State private var showAuditLog = false
+
+    @ViewBuilder
+    private func siriReadyRow(icon: String, title: String, phrase: String) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: icon)
+                .scaledFont(size: 15, weight: .semibold)
+                .foregroundStyle(DS.accent)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(DS.Typo.rowName)
+                    .foregroundStyle(DS.ink)
+                Text(phrase)
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.smoke)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 4)
+        }
+        .padding(.vertical, 10)
+    }
 
     @ViewBuilder private var accountSection: some View {
         let auth = SupabaseManager.shared
@@ -751,10 +860,9 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .disabled(isDeletingAccount)
-            .confirmationDialog(
-                "Eliminare l'account?",
-                isPresented: $showDeleteAccountWarning,
-                titleVisibility: .visible
+            .alert(
+                NSLocalizedString("Elimina", comment: "Delete alert title"),
+                isPresented: $showDeleteAccountWarning
             ) {
                 Button("Continua", role: .destructive) {
                     deleteAccountConfirmText = ""

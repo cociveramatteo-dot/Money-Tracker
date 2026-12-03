@@ -35,6 +35,8 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,14 +44,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.bucktrail.android.R
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Typo
 import kotlinx.coroutines.delay
@@ -142,7 +148,7 @@ fun BtAlert(
         confirmButton = {
             BarAction(confirm, onConfirm, enabled = confirmEnabled, modifier = Modifier.testTag("alertConfirm"), bold = true, pill = false, color = if (destructive) c.danger else null, wrap = confirmWrap)
         },
-        dismissButton = { BarAction(dismissLabel, onDismiss, pill = false) },
+        dismissButton = if (dismissLabel.isNotEmpty()) ({ BarAction(dismissLabel, onDismiss, pill = false) }) else null,
     )
 }
 
@@ -158,38 +164,95 @@ data class SwipeAction(val label: String, val icon: ImageVector, val background:
 fun SwipeableRow(
     deleteAction: SwipeAction?, onDelete: () -> Boolean,
     toggleAction: SwipeAction?, onToggle: () -> Unit,
-    modifier: Modifier = Modifier, content: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    extraTrailingAction: SwipeAction? = null,
+    onExtraTrailingAction: () -> Unit = {},
+    content: @Composable () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
     val currentDelete by rememberUpdatedState(onDelete)
     val currentToggle by rememberUpdatedState(onToggle)
+    val canReveal by rememberUpdatedState(deleteAction != null && extraTrailingAction != null)
+    var trailingRevealed by remember { mutableStateOf(false) }
     val state = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
         when (value) {
-            SwipeToDismissBoxValue.EndToStart -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); currentDelete() }
+            SwipeToDismissBoxValue.EndToStart -> {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (canReveal) {
+                    trailingRevealed = true
+                    false
+                } else currentDelete()
+            }
             SwipeToDismissBoxValue.StartToEnd -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); currentToggle(); false }
             SwipeToDismissBoxValue.Settled -> false
         }
     })
-    SwipeToDismissBox(
-        state = state, modifier = modifier,
-        enableDismissFromStartToEnd = toggleAction != null, enableDismissFromEndToStart = deleteAction != null,
-        backgroundContent = {
-            val action = when (state.dismissDirection) {
-                SwipeToDismissBoxValue.EndToStart -> deleteAction
-                SwipeToDismissBoxValue.StartToEnd -> toggleAction
-                else -> null
+    Box(modifier) {
+        SwipeToDismissBox(
+            state = state,
+            enableDismissFromStartToEnd = toggleAction != null,
+            enableDismissFromEndToStart = deleteAction != null,
+            gesturesEnabled = !trailingRevealed || !canReveal,
+            backgroundContent = {
+                val trailing = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
+                val action = when (state.dismissDirection) {
+                    SwipeToDismissBoxValue.EndToStart -> deleteAction
+                    SwipeToDismissBoxValue.StartToEnd -> toggleAction
+                    else -> null
+                }
+                if (action != null) {
+                    if (trailing && extraTrailingAction != null) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.End) {
+                            SwipeRevealButton(extraTrailingAction)
+                            SwipeRevealButton(action)
+                        }
+                    } else Row(
+                        Modifier.fillMaxSize().background(action.background).padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = if (trailing) Arrangement.End else Arrangement.Start,
+                    ) {
+                        Icon(action.icon, null, tint = action.foreground, modifier = Modifier.size(20.dp))
+                        Text(action.label, style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = action.foreground, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            },
+            content = { Box(Modifier.background(Bt.colors.surface)) { content() } },
+        )
+        if (trailingRevealed && deleteAction != null && extraTrailingAction != null) {
+            val closeLabel = stringResource(R.string.chiudi)
+            Row(Modifier.matchParentSize()) {
+                Box(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clickable(role = Role.Button) { trailingRevealed = false }
+                        .semantics { contentDescription = closeLabel },
+                )
+                SwipeRevealButton(extraTrailingAction) {
+                    trailingRevealed = false
+                    onExtraTrailingAction()
+                }
+                SwipeRevealButton(deleteAction) {
+                    trailingRevealed = false
+                    onDelete()
+                }
             }
-            if (action != null) Row(
-                Modifier.fillMaxSize().background(action.background).padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = if (state.dismissDirection == SwipeToDismissBoxValue.StartToEnd) Arrangement.Start else Arrangement.End,
-            ) {
-                Icon(action.icon, null, tint = action.foreground, modifier = Modifier.size(20.dp))
-                Text(action.label, style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = action.foreground, modifier = Modifier.padding(start = 8.dp))
-            }
-        },
-        content = { Box(Modifier.background(Bt.colors.surface)) { content() } },
-    )
+        }
+    }
+}
+
+@Composable
+private fun SwipeRevealButton(action: SwipeAction, onClick: (() -> Unit)? = null) {
+    val interaction = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
+    Column(
+        Modifier.fillMaxHeight().widthIn(min = 70.dp, max = 116.dp)
+            .background(action.background).then(interaction).padding(horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (LocalDensity.current.fontScale < 1.5f) {
+            Icon(action.icon, null, tint = action.foreground, modifier = Modifier.size(18.dp))
+        }
+        Text(action.label, style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = action.foreground, textAlign = TextAlign.Center)
+    }
 }
 
 /** Barra temporanea «Movimento eliminato · Annulla» (capsula `ink`, come il banner sync). */

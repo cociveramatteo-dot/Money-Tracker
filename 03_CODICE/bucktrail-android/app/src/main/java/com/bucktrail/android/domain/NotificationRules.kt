@@ -11,13 +11,11 @@ import java.time.ZonedDateTime
 /** Regole delle notifiche (§5.5): chi e quando, senza dipendenze Android (testabile in JVM). */
 object NotificationRules {
     const val ID_FIXED = "fixed_reminder"
-    const val ID_MONTHLY_REPORT = "monthly_report"
     fun budgetId(id: String) = "budget_$id"
     fun goalId(id: String) = "goal_$id"
     fun balanceId(id: String) = "balance_$id"
 
     const val FIXED_HOUR = 9
-    const val REPORT_HOUR = 10
     const val BUDGET_DELAY_MS = 2_000L
     const val BALANCE_DELAY_MS = 1_000L
 

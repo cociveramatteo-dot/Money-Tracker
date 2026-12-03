@@ -163,7 +163,10 @@ struct StatisticsView: View {
                     .frame(minHeight: 44)
                     .padding(.horizontal, DS.Layout.margin)
 
-                HStack(spacing: 8) {
+                let summaryLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: DS.Space.s))
+                    : AnyLayout(HStackLayout(spacing: DS.Space.s))
+                summaryLayout {
                     summaryTile("Uscite", amount: monthSpent, color: DS.ink)
                     summaryTile("Entrate", amount: monthIncome, color: DS.accent)
                     summaryTile("Netto", amount: monthIncome - monthSpent, color: DS.heroAccent, hero: true)
@@ -171,15 +174,23 @@ struct StatisticsView: View {
                 .padding(.horizontal, 16)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("Andamento").font(DS.Typo.rowName)
-                        Spacer()
+                    let headerLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s))
+                        : AnyLayout(HStackLayout(spacing: DS.Space.s))
+                    headerLayout {
+                        Text("Andamento")
+                            .font(DS.Typo.rowName)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 3) {
                             ForEach([6, 12], id: \.self) { n in
                                 Button { trendMonths = n } label: {
-                                    Text(verbatim: "\(n)M")
+                                    Text(String.localizedStringWithFormat(
+                                        NSLocalizedString("statistics_range_months", comment: "Compact trend range"), n
+                                    ))
                                         .font(DS.Typo.caption)
+                                        .fixedSize(horizontal: true, vertical: false)
                                         .foregroundStyle(trendMonths == n ? DS.ink : DS.smoke)
+                                        .padding(.horizontal, DS.Space.xs)
                                         .frame(minWidth: 44, minHeight: 44)
                                         .background(trendMonths == n ? DS.surface : DS.divider,
                                                     in: RoundedRectangle(cornerRadius: 8))
@@ -216,6 +227,7 @@ struct StatisticsView: View {
                                         Text(trendMonths == 12 ? String(label.prefix(1)) : label).font(DS.Typo.tabLabel)
                                             .fontWeight(label == trend.last?.label ? .bold : .regular)
                                             .foregroundStyle(DS.smoke)
+                                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                     }
                                 }
                             }
@@ -312,11 +324,12 @@ struct StatisticsView: View {
     // label il grafico a barre risulterebbe muto per un utente non vedente.
     @MainActor
     private func trendAccessibilitySummary(_ trend: [MonthStat]) -> String {
-        trend.map { stat in
+        let format = NSLocalizedString("statistiche_riepilogo_mese", comment: "VoiceOver trend summary for one month")
+        return trend.map { stat in
             // MonthStat è in Double (Swift Charts): oscurato con lo stesso segno delle altre cifre (S-86).
             let income = hideBalance ? money(0) : stat.income.currencyFormatted
             let expenses = hideBalance ? money(0) : stat.expenses.currencyFormatted
-            return "\(stat.label): \(String(localized: "entrate")) \(income), \(String(localized: "uscite")) \(expenses)"
+            return String(format: format, stat.label, income, expenses)
         }.joined(separator: ". ")
     }
 

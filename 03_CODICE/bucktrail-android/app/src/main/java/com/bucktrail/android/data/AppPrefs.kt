@@ -19,7 +19,6 @@ data class PrefsState(
     val notificationsEnabled: Boolean = true,
     /** Falso al primo avvio: la chiave `notificationsEnabled` non esiste ancora e va chiesto il permesso. */
     val notificationsDecided: Boolean = true,
-    val monthlyReportEnabled: Boolean = false,
     val demoModeEnabled: Boolean = false,
     val appLockEnabled: Boolean = false,
     val hideBalance: Boolean = false,
@@ -36,6 +35,12 @@ data class PrefsState(
     /** `balanceThreshold_<accountId>` -> stringa `fixedFractionString` ("0.00" = disattivata). */
     val balanceThresholds: Map<String, String> = emptyMap(),
     val demoSeedVersion: Int = 0,
+    val overdueConfirmDelay: String = "next_day",
+    /** R-13: ID dei conti collegati alle notifiche bancarie. */
+    val accountBankNotifIds: Set<String> = emptySet(),
+    /** R-14: Modalità ordinamento Home + JSON ordinamento Conti. */
+    val homeAccountSortMode: String = "custom",
+    val accountsTabOrderJson: String = "",
 ) {
     val homeAccountIds: List<String> get() = homeAccountOrderedShown.split(",").filter { it.isNotBlank() }
 }
@@ -44,7 +49,6 @@ class AppPrefs(private val context: Context) {
     private object K {
         val currency = stringPreferencesKey("currencyCode")
         val notifications = booleanPreferencesKey("notificationsEnabled")
-        val monthlyReport = booleanPreferencesKey("monthlyReportEnabled")
         val demo = booleanPreferencesKey("demoModeEnabled")
         val lock = booleanPreferencesKey("appLockEnabled")
         val demoSeed = intPreferencesKey("demoSeedVersion")
@@ -58,7 +62,11 @@ class AppPrefs(private val context: Context) {
         val filterMin = stringPreferencesKey("txFilterMin")
         val filterMax = stringPreferencesKey("txFilterMax")
         val filterDates = booleanPreferencesKey("txFilterUseDates")
+        val overdueConfirmDelay = stringPreferencesKey("overdueConfirmDelay")
+        val homeAccountSortMode = stringPreferencesKey("homeAccountSortMode")
+        val accountsTabOrderJson = stringPreferencesKey("accountsTabOrderStateV5")
         const val THRESHOLD = "balanceThreshold_"
+        const val BANK_NOTIF_ACCOUNT = "accountBankNotif_"
     }
 
     val state: Flow<PrefsState> = context.dataStore.data.map { p ->
@@ -66,7 +74,6 @@ class AppPrefs(private val context: Context) {
             currencyCode = p[K.currency] ?: "EUR",
             notificationsEnabled = p[K.notifications] ?: true,
             notificationsDecided = p[K.notifications] != null,
-            monthlyReportEnabled = p[K.monthlyReport] ?: false,
             demoModeEnabled = p[K.demo] ?: false,
             appLockEnabled = p[K.lock] ?: false,
             hideBalance = p[K.hide] ?: false,
@@ -82,13 +89,19 @@ class AppPrefs(private val context: Context) {
             balanceThresholds = p.asMap().entries.filter { it.key.name.startsWith(K.THRESHOLD) }
                 .associate { it.key.name.removePrefix(K.THRESHOLD) to it.value.toString() },
             demoSeedVersion = p[K.demoSeed] ?: 0,
+            overdueConfirmDelay = p[K.overdueConfirmDelay] ?: "next_day",
+            accountBankNotifIds = p.asMap().entries
+                .filter { it.key.name.startsWith(K.BANK_NOTIF_ACCOUNT) && it.value == true }
+                .map { it.key.name.removePrefix(K.BANK_NOTIF_ACCOUNT) }
+                .toSet(),
+            homeAccountSortMode = p[K.homeAccountSortMode] ?: "custom",
+            accountsTabOrderJson = p[K.accountsTabOrderJson] ?: "",
         )
     }
 
     suspend fun setHideBalance(value: Boolean) = context.dataStore.edit { it[K.hide] = value }
     suspend fun setCurrency(code: String) = context.dataStore.edit { it[K.currency] = code }
     suspend fun setNotifications(value: Boolean) = context.dataStore.edit { it[K.notifications] = value }
-    suspend fun setMonthlyReport(value: Boolean) = context.dataStore.edit { it[K.monthlyReport] = value }
     suspend fun setDemoSeedVersion(value: Int) = context.dataStore.edit { it[K.demoSeed] = value }
     suspend fun setDemoMode(value: Boolean) = context.dataStore.edit { it[K.demo] = value }
     suspend fun setAppLock(value: Boolean) = context.dataStore.edit { it[K.lock] = value }
@@ -105,4 +118,15 @@ class AppPrefs(private val context: Context) {
         context.dataStore.edit { it[stringPreferencesKey(K.THRESHOLD + accountId)] = fixedFraction }
     suspend fun removeBalanceThreshold(accountId: String) =
         context.dataStore.edit { it.remove(stringPreferencesKey(K.THRESHOLD + accountId)) }
+    suspend fun setOverdueConfirmDelay(raw: String) =
+        context.dataStore.edit { it[K.overdueConfirmDelay] = raw }
+    suspend fun setAccountBankNotif(accountId: String, enabled: Boolean) =
+        context.dataStore.edit {
+            val key = booleanPreferencesKey(K.BANK_NOTIF_ACCOUNT + accountId)
+            if (enabled) it[key] = true else it.remove(key)
+        }
+    suspend fun setHomeAccountSortMode(raw: String) =
+        context.dataStore.edit { it[K.homeAccountSortMode] = raw }
+    suspend fun setAccountsTabOrderJson(json: String) =
+        context.dataStore.edit { it[K.accountsTabOrderJson] = json }
 }

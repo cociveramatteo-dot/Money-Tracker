@@ -38,7 +38,7 @@ import java.util.Locale
 
 /** Testo localizzato di ogni avviso (§5.5); costruito alla consegna, quindi segue la lingua del momento. */
 object NotificationTexts {
-    enum class Kind { BudgetNear, BudgetOver, Fixed, Goal, Balance, Report }
+    enum class Kind { BudgetNear, BudgetOver, Fixed, Goal, Balance }
     class Content(val title: String, val body: String)
 
     /** `name` = nome budget/obiettivo/conto, `number` = percentuale (budget) o quantità (fisse). */
@@ -51,7 +51,6 @@ object NotificationTexts {
         )
         Kind.Goal -> Content(context.getString(R.string.notif_goal_title), context.getString(R.string.notif_goal_body, name))
         Kind.Balance -> Content(context.getString(R.string.notif_balance_title), context.getString(R.string.notif_balance_body, name))
-        Kind.Report -> Content(context.getString(R.string.notif_report_title), context.getString(R.string.notif_report_body))
     }
 
     /** Formatta il nome del mese con iniziale maiuscola nella lingua corrente (es. «Dicembre»). */
@@ -169,10 +168,10 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pendingIntent(id, kind, name, number, targetMonth, firstDateIso))
     }
 
-    /** Tutti gli avvisi pendenti (ordine di iOS `cancelAll`): immediati, fisse, report e obiettivi con scadenza. */
+    /** Tutti gli avvisi pendenti (ordine di iOS `cancelAll`): immediati, fisse e obiettivi con scadenza (+ eventuale legacy monthly_report). */
     fun cancelAll(goalIds: Collection<String>) {
         pending.values.forEach { it.cancel() }; pending.clear()
-        cancelAlarm(NotificationRules.ID_FIXED); cancelAlarm(NotificationRules.ID_MONTHLY_REPORT)
+        cancelAlarm(NotificationRules.ID_FIXED); cancelAlarm("monthly_report")
         goalIds.forEach { cancelAlarm(NotificationRules.goalId(it)) }
     }
 
@@ -233,12 +232,6 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
         setAlarm(NotificationRules.ID_FIXED, NotificationRules.nextMonthly(now, NotificationRules.FIXED_HOUR).toInstant(), "fixed", number = pendingCount)
     }
 
-    fun scheduleMonthlyReport(enabled: Boolean, now: ZonedDateTime = ZonedDateTime.now()) {
-        cancelAlarm(NotificationRules.ID_MONTHLY_REPORT)
-        if (!enabled) return
-        setAlarm(NotificationRules.ID_MONTHLY_REPORT, NotificationRules.nextMonthly(now, NotificationRules.REPORT_HOUR).toInstant(), "report")
-    }
-
     fun scheduleGoal(goalId: String, name: String, deadlineMillis: Long, zone: ZoneId = ZoneId.systemDefault()) {
         val id = NotificationRules.goalId(goalId)
         cancelAlarm(id)
@@ -248,10 +241,10 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
 
     fun cancelGoal(goalId: String) = cancelAlarm(NotificationRules.goalId(goalId))
 
-    /** Riallinea le sveglie programmate ai dati attuali (avvio app, riavvio telefono). */
-    fun rescheduleAll(ledger: LedgerState, monthlyReport: Boolean, zone: ZoneId = ZoneId.systemDefault()) {
+    /** Riallinea le sveglie programmate ai dati attuali (avvio app, riavvio telefono) e pulisce l'eventuale sveglia obsoleta monthly_report (R-04). */
+    fun rescheduleAll(ledger: LedgerState, zone: ZoneId = ZoneId.systemDefault()) {
+        cancelAlarm("monthly_report")
         scheduleMonthlyStart(ledger, ZonedDateTime.now(zone))
-        scheduleMonthlyReport(monthlyReport)
         ledger.goals.forEach { g -> if (g.deadline != null) scheduleGoal(g.id, g.name, g.deadline) else cancelGoal(g.id) }
     }
 }
@@ -287,7 +280,6 @@ class ReminderReceiver : BroadcastReceiver() {
                     }
                 }
             }
-            "report" -> { Notifier.post(context, id, NotificationTexts.build(context, NotificationTexts.Kind.Report)); app.notifications.scheduleMonthlyReport(true) }
             "goal" -> Notifier.post(context, id, NotificationTexts.build(context, NotificationTexts.Kind.Goal, name))
         }
     }
@@ -313,7 +305,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 val prefs = app.prefs.state.first()
                 // In demo non si programma nulla: gli avvisi riguardano solo i dati reali.
-                if (prefs.notificationsEnabled && !app.repository.isDemo) app.notifications.rescheduleAll(app.repository.snapshot(), prefs.monthlyReportEnabled)
+                if (prefs.notificationsEnabled && !app.repository.isDemo) app.notifications.rescheduleAll(app.repository.snapshot())
             } finally { result.finish() }
         }
     }

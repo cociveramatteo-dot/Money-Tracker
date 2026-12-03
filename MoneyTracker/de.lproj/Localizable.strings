@@ -258,15 +258,11 @@
 "Valuta" = "Währung";
 "Notifiche" = "Benachrichtigungen";
 "Avvisi automatici" = "Automatische Benachrichtigungen";
-"Budget quasi esaurito, fissi in scadenza, obiettivi vicini" = "Budget fast aufgebraucht, Fixkosten fällig, Ziele nah";
-"Report mensile PDF" = "Monatlicher PDF-Bericht";
-"Promemoria il 1° di ogni mese per generare il report PDF" = "Erinnerung am 1. jeden Monats zur Erstellung des PDF-Berichts";
 "Generazione in corso…" = "Wird erstellt…";
 "Modalità Demo" = "Demo-Modus";
 "Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "Zeigt die App mit Beispieldaten, ohne echte Daten preiszugeben. Nützlich für Vorführungen bei Freunden oder Kollegen.";
 "Attiva modalità demo" = "Demo-Modus aktivieren";
 "I tuoi dati reali restano intatti e privati" = "Deine echten Daten bleiben unberührt und privat";
-"L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "Die App wird mit Demo-Daten neu gestartet. Um zu deinen Daten zurückzukehren, schalte die Option einfach aus.";
 "Conferma" = "Bestätigen";
 "Il simbolo verrà aggiornato ovunque nell'app. Gli importi restano invariati." = "Das Symbol wird überall in der App aktualisiert. Beträge bleiben unverändert.";
 
@@ -297,7 +293,7 @@
 "Nessun conto" = "Keine Konten";
 "Aggiungi un conto per iniziare a tracciare le tue finanze." = "Füge ein Konto hinzu, um deine Finanzen zu verfolgen.";
 "Aggiungi conto" = "Konto hinzufügen";
-"Avviso saldo basso" = "Niedrigsaldo-Warnung";
+"Avviso saldo basso" = "Warnung bei niedrigem Saldo";
 "Ricevi una notifica quando il saldo scende sotto questa soglia" = "Benachrichtigung erhalten, wenn der Saldo unter diese Schwelle fällt";
 
 /* ── Planning (additions) ────────────────── */
@@ -526,7 +522,6 @@
 "Bucktrail è bloccato" = "Bucktrail ist gesperrt";
 "Nessuna modifica registrata" = "Keine Änderungen aufgezeichnet";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "Jede Änderung an deinen Finanzdaten erscheint hier.";
-"Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "Oder exportiere dein gesamtes Profil (inklusive Konten, Budgets und Ziele) in eine einzige JSON-Datei.";
 "Password" = "Passwort";
 "Password dimenticata?" = "Passwort vergessen?";
 "Per confermare, scrivi ELIMINA in maiuscolo." = "Zur Bestätigung tippe ELIMINA in Großbuchstaben.";
@@ -763,7 +758,7 @@
 
 /* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
 "Da rimborsare" = "Geteilt";
-"Segna come da rimborsare" = "Mit anderen teilen";
+"Segna come da rimborsare" = "Zu erstatten";
 "Per persona" = "Pro Kopf";
 "Aperti" = "Offen";
 "Saldati" = "Beglichen";
@@ -884,10 +879,8 @@
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "Einnahme von ${amount} hinzufügen: ${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "${movementType} von ${amount} hinzufügen: ${name} auf ${accountName} — ${category}";
 
-/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+/* ── Sblocco biometrico (S-87t) ── */
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "Entsperre Bucktrail, um deine Finanzdaten zu sehen";
-"Il tuo report mensile è pronto" = "Dein Monatsbericht ist fertig";
-"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "Öffne Bucktrail, um das PDF des letzten Monats zu erstellen und zu teilen.";
 
 /* S-88: spese divise nell'import */
 "Spesa divisa" = "Geteilte Ausgabe";
@@ -1013,7 +1006,7 @@
 "bank_notif_remember_account" = "Dieses Konto für künftige Meldungen merken";
 "bank_notif_remember_merchant" = "Name & Kategorie für diesen Händler merken";
 "bank_notif_edit_title" = "Entwurf bearbeiten";
-"bank_notif_guide_title" = "Benachrichtigungen verbinden";
+"bank_notif_guide_title" = "Bankmitteilungen verbinden";
 "bank_notif_guide_intro" = "Bucktrail liest nur Meldungen der von dir gewählten Bank-Apps, zu 100 % lokal auf dem Gerät.";
 "bank_notif_open_shortcuts" = "Kurzbefehle öffnen";
 "bank_notif_settings_section" = "Bankbenachrichtigungen (Beta)";
@@ -1063,3 +1056,127 @@
 "bank_notif_maybe_registered" = "Vielleicht schon erfasst";
 "bank_notif_is_this" = "Das ist sie";
 "bank_notif_is_other" = "Das ist eine andere";
+
+/* ── Impostazioni testi rifiniti (R-04) ── */
+"Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo" = "Budget fast aufgebraucht, offene Fixkosten, Ziel-Fristen und Saldogrenzen";
+"Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore." = "Du siehst Beispieldaten. Schalte den Schalter aus, um zu deinen echten Daten zurückzukehren.";
+"Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "Exportiere alle deine Daten (Konten, Buchungen, Serien, Budgets, Ziele und geteilte Ausgaben) in einer einzigen JSON-Datei.";
+"Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "Erfordert beim Öffnen Face ID, Touch ID oder den Gerätecode";
+"Nessun metodo di sblocco configurato su questo dispositivo" = "Auf diesem Gerät ist keine Entsperrmethode eingerichtet";
+"Ripristinato" = "Wiederhergestellt";
+"Ripristino completato" = "Wiederherstellung abgeschlossen";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "Vorherige Werte von „%@“ wiederherstellen?";
+"Vuoi ricreare «%@»?" = "„%@“ wiederherstellen?";
+"Impossibile ripristinare" = "Wiederherstellung nicht möglich";
+"Questa voce non può essere ripristinata." = "Dieser Eintrag kann nicht wiederhergestellt werden.";
+"Questo elemento è già presente." = "Dieses Element ist bereits vorhanden.";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "Dieses Element existiert nicht mehr. Stelle zuerst die Löschung wieder her.";
+"Il conto associato non esiste più." = "Das verknüpfte Konto existiert nicht mehr.";
+"Disattiva la modalità demo per ripristinare una modifica." = "Deaktiviere den Demomodus, um eine Änderung wiederherzustellen.";
+"Creato" = "Erstellt";
+"Eliminato" = "Gelöscht";
+"Modificato" = "Geändert";
+"Ordina" = "Sortieren";
+"Utilizzo" = "Verbrauch";
+"Limite" = "Limit";
+"Progresso" = "Fortschritt";
+"Ordine crescente" = "Aufsteigend";
+"Ordine decrescente" = "Absteigend";
+"delete_status_done" = "bereits erfolgt";
+"delete_status_pending" = "noch nicht erfolgt";
+"delete_confirm_transaction" = "Du bist dabei, „%@“ über %@ vom %@ (%@) zu löschen.";
+"delete_confirm_transfer" = "Du bist dabei, diese Umbuchung über %@ von %@ nach %@ vom %@ (%@) zu löschen.";
+"delete_confirm_budget" = "Du bist dabei, das Budget „%@“ über %@ für %@ zu löschen.";
+"delete_confirm_goal" = "Du bist dabei, das Sparziel „%@“ (%@ von %@) zu löschen.";
+"delete_confirm_account_empty" = "Du bist dabei, das Konto „%@“ zu löschen.";
+"delete_confirm_account_with_txs" = "Du bist dabei, das Konto „%@“ zusammen mit %lld verknüpften Buchungen zu löschen.";
+"delete_confirm_category_empty" = "Du bist dabei, die Kategorie „%@“ zu löschen.";
+"delete_confirm_category_used" = "Du bist dabei, die Kategorie „%@“ zu löschen. %lld Buchungen erhalten wieder das Standardsymbol.";
+"delete_confirm_recurrence" = "Du bist dabei, die Wiederholung „%@“ (%@) zu löschen.";
+"delete_recurrence_occurrence" = "Nur den Termin vom %2$@ der Serie „%1$@“ überspringen?";
+"delete_recurrence_from" = "Die Serie „%1$@“ ab dem %2$@ einschließlich beenden?";
+"delete_recurrence_after" = "Die Serie „%1$@“ nach dem %2$@ beenden und diesen Termin beibehalten?";
+"delete_recurrence_all" = "Die Serie „%1$@“ und alle geplanten Termine seit dem %2$@ löschen?";
+"delete_recurrence_month" = "Die Termine der Serie „%1$@“ im Monat %2$@ überspringen?";
+"delete_recurrence_keep_history" = "Bereits erfolgte Buchungen bleiben im Verlauf.";
+"delete_confirm_bank_draft_amount" = "Du bist dabei, den Bank-Entwurf „%@“ über %@ zu löschen.";
+"delete_confirm_bank_draft" = "Du bist dabei, den Bank-Entwurf „%@“ zu löschen.";
+"delete_confirm_merchant_rule" = "Du bist dabei, die Händlerregel „%@“ zu löschen.";
+"Rimanda" = "Verschieben";
+"Riprogramma" = "Neu planen";
+"overdue_delay_title" = "Offene Fixkosten";
+"overdue_delay_subtitle" = "Wann eine unbestätigte geplante Buchung unter „Zu bestätigen“ erscheint";
+"overdue_delay_next_day" = "Am nächsten Tag";
+"overdue_delay_three_days" = "Nach 3 Tagen";
+"overdue_delay_one_week" = "Nach 1 Woche";
+"overdue_delay_end_of_month" = "Am Monatsende";
+"overdue_delay_next_month" = "Im nächsten Monat";
+"postpone_alert_message" = "Was möchtest du mit „%@“ tun?";
+"reschedule_pick_date_hint" = "Datum im Kalender auswählen";
+
+/* R-11 */
+"budget_hero_categories" = "Kategorie-Budgets";
+"budget_hero_accounts" = "Konto-Budgets";
+"budget_hero_flip_to_accounts" = "Konto-Budgets anzeigen";
+"budget_hero_flip_to_categories" = "Kategorie-Budgets anzeigen";
+"budget_hero_no_category_budgets" = "Keine Kategorie-Budgets";
+"budget_hero_no_account_budgets" = "Keine Konto-Budgets";
+"budget_hero_flip_hint_accounts" = "Konten";
+"budget_hero_flip_hint_categories" = "Kategorien";
+
+/* R-13 */
+"Attiva" = "Aktivieren";
+"siri_section_intro" = "Bucktrail-Kurzbefehle sind in Siri und in der Kurzbefehle-App sofort bereit – keine manuelle Erstellung nötig.";
+"siri_shortcut_add_expense" = "Ausgabe hinzufügen";
+"siri_phrase_add_expense" = "„Hey Siri, Ausgabe in Bucktrail hinzufügen“";
+"siri_shortcut_add_income" = "Einnahme hinzufügen";
+"siri_phrase_add_income" = "„Hey Siri, Einnahme in Bucktrail hinzufügen“";
+"siri_shortcut_balance" = "Kontostand prüfen";
+"siri_phrase_balance" = "„Hey Siri, Bucktrail-Kontostand prüfen“";
+"siri_bank_automation_title" = "Automatische Bank-Mitteilungen";
+"siri_bank_automation_subtitle" = "Unter iOS verlangt Apple eine einmalige Aktivierung der Automation in Kurzbefehle.";
+"account_bank_notif_linked_badge" = "Über Mitteilungen verbunden";
+"account_bank_notif_toggle" = "Konto über Mitteilungen verbinden";
+"account_bank_notif_subtitle" = "Erstellt automatische Entwürfe aus Mitteilungen deiner Banking-App";
+"account_bank_notif_step1" = "Aktiviere Ausgaben-Mitteilungen in deiner Banking-App (Kartenzahlungen, Überweisungen, Abbuchungen).";
+"account_bank_notif_step2_ios" = "Aktiviere die Automation in Kurzbefehle für Bucktrail – Entwürfe erscheinen auf der Startseite zur Bestätigung.";
+
+/* R-14 */
+"account_group_savings" = "Ersparnisse";
+"account_group_investments" = "Anlagen";
+"account_order_title" = "Konten sortieren";
+"account_order_by_category" = "Nach Kategorie";
+"account_order_without_categories" = "Ohne Kategorien";
+"account_order_category_hint" = "Verschiebe die Kategorien in deine Wunschreihenfolge. Konten bleiben immer in ihrer Kategorie.";
+"account_order_empty_category" = "Keine Konten in dieser Kategorie";
+"account_sort_custom" = "Benutzerdefiniert";
+"account_sort_balance_desc" = "Saldo ↓";
+"account_sort_balance_asc" = "Saldo ↑";
+"account_sort_name_asc" = "Name A–Z";
+"account_sort_name_desc" = "Name Z–A";
+
+/* R-16 */
+"store_p2_title" = "Bucktrail vollständig freischalten";
+"store_p2_body" = "Deine kostenlose Testphase endet bald. Einmal zahlen und ohne Unterbrechung weiter nutzen – kein Abo.";
+"bank_notif_home_banner_title_one" = "1 Bankbuchung zu bestätigen";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "Auf Rückseite tippen";
+"siri_backtap_step_create" = "1. Erstelle einen Kurzbefehl mit der Bucktrail-Aktion „Ausgabe hinzufügen“ und speichere ihn.";
+"siri_backtap_step_assign" = "2. Öffne Einstellungen → Bedienungshilfen → Tippen → Auf Rückseite tippen. Wähle unter „Doppeltippen“ den gespeicherten Kurzbefehl.";
+"siri_backtap_create" = "In Kurzbefehle erstellen";
+"siri_backtap_try" = "Jetzt in Bucktrail ausprobieren";
+"bank_notif_guide_ios_intro" = "Bucktrail verarbeitet den über Kurzbefehle übergebenen Text auf deinem iPhone.";
+"bank_notif_guide_trigger" = "Tippe im neuen Kurzbefehl auf „Bearbeiten“ und öffne „Automation → Mitteilung“ und wähle deine Banking-App.";
+"bank_notif_guide_action" = "Füge in Bucktrail „Aus Mitteilung erfassen“ hinzu. Wähle für Text die Nachricht der Mitteilung und gib bei App den Banknamen ein. Speichere und erlaube die automatische Ausführung, wenn du gefragt wirst.";
+"bank_notif_guide_legacy" = "Verwende für Apple Pay den Wallet-Auslöser mit „Wallet-Zahlung erfassen“ von Bucktrail. Verwende für Bank-SMS den Auslöser „Nachricht“ mit „Aus Mitteilung erfassen“. Der Mitteilungsauslöser erfordert iOS 27.";
+"bank_notif_guide_verify" = "Öffne bei der ersten Mitteilung den Entwurf auf der Startseite. Wähle das Konto und aktiviere die Option, es für künftige Mitteilungen zu merken, bevor du bestätigst.";
+"bank_notif_guide_other_triggers" = "Verwende für Apple Pay die Wallet-Automation und für Bank-SMS die Nachrichten-Automation.";
+"bank_notif_intent_text" = "Text";
+"bank_notif_intent_text_help" = "Verwende die Nachricht der Mitteilung.";
+"bank_notif_intent_app" = "App";
+"bank_notif_intent_app_help" = "Name der Banking-App (optional).";
+
+/* R-19: statistics trend range and accessibility summary */
+"statistics_range_months" = "%lld Mon.";
+"statistiche_riepilogo_mese" = "%1$@: Einnahmen %2$@, Ausgaben %3$@";

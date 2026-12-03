@@ -504,10 +504,9 @@ struct AddTransactionView: View {
                 }
             }
             .recurrenceErrorAlert(recurrenceStatus)
-            .confirmationDialog(
+            .alert(
                 "split_remove_confirmation",
-                isPresented: $showSplitRemovalConfirmation,
-                titleVisibility: .visible
+                isPresented: $showSplitRemovalConfirmation
             ) {
                 Button("split_keep_reimbursements") {
                     pendingSplitRemoval = .keepReimbursements
@@ -698,7 +697,7 @@ struct AddTransactionView: View {
                 splitDraft = SplitEditorDraft(couldNotLoadExistingParticipants: true)
             }
         } else {
-            formKind = t.recurringFrequency.isEmpty ? .normal : .recurring
+            formKind = (!t.templateId.isEmpty || !t.recurringFrequency.isEmpty) ? .recurring : .normal
             splitDraft = SplitEditorDraft()
         }
     }

@@ -181,15 +181,28 @@ enum SchemaV4: VersionedSchema {
     }
 }
 
+// MARK: - Schema V5 (R-14: AccountOrderConfig + separazione Risparmi/Investimenti)
+
+enum SchemaV5: VersionedSchema {
+    static let versionIdentifier = Schema.Version(5, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [
+            Account.self, Transaction.self, Budget.self, Goal.self, Category.self,
+            RecurringRule.self, Split.self, SplitPayment.self, AccountOrderConfig.self
+        ]
+    }
+}
+
 // MARK: - Migration plan
 
 enum MoneyTrackerMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self]
     }
 
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3, migrateV3toV4]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5]
     }
 
     private static let migrateV2toV3 = MigrationStage.lightweight(
@@ -199,6 +212,30 @@ enum MoneyTrackerMigrationPlan: SchemaMigrationPlan {
     private static let migrateV3toV4 = MigrationStage.lightweight(
         fromVersion: SchemaV3.self, toVersion: SchemaV4.self
     )
+
+    /// R-14: Migrazione V4→V5 additiva (`AccountOrderConfig`) lightweight come V2→V3 e V3→V4,
+    /// così gli store V1/V2/V3/V4 migrano senza interferenze fino alla versione richiesta.
+    /// La normalizzazione prudente di eventuali `Account.type` legacy ("Risparmio e investimenti" -> "Risparmio")
+    /// è idempotente e viene eseguita da `normalizeLegacyAccountTypes(in:)`.
+    private static let migrateV4toV5 = MigrationStage.lightweight(
+        fromVersion: SchemaV4.self, toVersion: SchemaV5.self
+    )
+
+    @MainActor
+    static func normalizeLegacyAccountTypes(in context: ModelContext) {
+        guard let accounts = try? context.fetch(FetchDescriptor<Account>()) else { return }
+        var mutated = false
+        for acc in accounts {
+            let normalized = AccountCategoryGroup.normalizeLegacyAccountType(acc.type)
+            if normalized != acc.type {
+                acc.type = normalized
+                mutated = true
+            }
+        }
+        if mutated {
+            context.safeSave()
+        }
+    }
 
     // Buffer temporaneo: `willMigrate` legge i Double dalla SchemaV1 (prima che la
     // colonna cambi tipo) e li tiene da parte per `didMigrate`, che li riscrive come

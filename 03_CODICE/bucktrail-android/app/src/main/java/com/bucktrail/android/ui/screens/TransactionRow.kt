@@ -134,7 +134,7 @@ fun TransactionRow(
 
     SwipeableRow(
         deleteAction = SwipeAction(stringResource(R.string.elimina), SfIcons.forName("trash"), c.danger, c.onAccent),
-        onDelete = { onDelete(t); !needsConfirm },
+        onDelete = { onDelete(t); false },
         toggleAction = leadingSwipe,
         onToggle = onLeadingSwipe,
         modifier = Modifier.testTag(tagOverride ?: "txRow_${t.id}"),
@@ -150,6 +150,7 @@ fun TransactionRow(
                 planned = planned,
                 recurring = recurring,
                 compact = compact,
+                compactSplitFooter = homeMeta,
                 splitPresentation = splitPresentation,
                 onClick = {
                     if (splitTargetId != null && onOpenSplit != null) onOpenSplit(splitTargetId) else onEdit(t)

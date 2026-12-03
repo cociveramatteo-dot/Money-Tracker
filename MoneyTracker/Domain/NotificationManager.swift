@@ -399,28 +399,15 @@ final class SystemNotificationManager: NotificationScheduling {
         }
     }
 
-    // MARK: - Report mensile PDF (ogni 1° del mese alle 10:00)
-
-    func scheduleMonthlyReportReminder(enabled: Bool) {
-        UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: ["monthly_report"])
-        guard enabled && isEnabled else { return }
-
-        let content   = UNMutableNotificationContent()
-        content.title = NSLocalizedString("Il tuo report mensile è pronto", comment: "Monthly report title")
-        content.body  = NSLocalizedString("Apri Bucktrail per generare e condividere il PDF del mese scorso.", comment: "Monthly report body")
-        content.sound = .default
-
-        var comps     = DateComponents()
-        comps.day     = 1
-        comps.hour    = 10
-        comps.minute  = 0
-
-        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-        let request = UNNotificationRequest(identifier: "monthly_report", content: content, trigger: trigger)
-        UNUserNotificationCenter.current().add(request) { error in
-            if let error { notifLog.error("monthly_report schedule failed: \(error, privacy: .public)") }
-            else         { notifLog.debug("monthly_report reminder scheduled") }
+    /// Migrazione sicura R-04: rimuove eventuali promemoria «monthly_report» e preferenza obsoleta
+    /// per chi aveva l'opzione attiva in una versione precedente.
+    static func cleanupLegacyMonthlyReportIfNeeded(defaults: UserDefaults = .standard, cancelPending: Bool = true) {
+        if defaults.object(forKey: "monthlyReportEnabled") != nil {
+            defaults.removeObject(forKey: "monthlyReportEnabled")
+        }
+        if cancelPending {
+            UNUserNotificationCenter.current()
+                .removePendingNotificationRequests(withIdentifiers: ["monthly_report"])
         }
     }
 }

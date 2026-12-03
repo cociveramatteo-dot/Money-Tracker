@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import AppIntents
 import Combine
 import OSLog
 import Auth
@@ -33,24 +34,37 @@ struct MoneyTrackerApp: App {
         return ProcessInfo.processInfo.arguments.contains("--uitesting")
     }
 
+    /// True only when Xcode launches the app as the silent host for unit tests (`MoneyTrackerTests`).
+    /// Prevents background StoreKit 2 queries from hitting `storekitd` before `SKTestSession` attaches.
+    static var isRunningUnitTests: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil && !isUITesting
+        #else
+        return false
+        #endif
+    }
+
     // MARK: - Init
 
     init() {
         if Self.isUITesting {
             // Persisted advanced filters must not leak between UI test launches.
-            for key in ["txFilterMin", "txFilterMax", "txFilterUseDates"] {
+            for key in ["txFilterMin", "txFilterMax", "txFilterUseDates", AccountsTabOrderState.storageKey, HomeAccountSortMode.appStorageKey] {
                 UserDefaults.standard.removeObject(forKey: key)
             }
             UserDefaults.standard.set(true, forKey: "demoModeEnabled")
             UserDefaults.standard.set(false, forKey: "appLockEnabled")
             UserDefaults.standard.set(true, forKey: "notificationsEnabled")
+        } else if !Self.isRunningUnitTests {
+            // R-13: registra subito le App Shortcuts pronte per Siri e Comandi rapidi.
+            MoneyTrackerShortcuts.updateAppShortcutParameters()
         }
 
         // Schema(versionedSchema:) invece di Schema([...]): necessario perché
         // MoneyTrackerMigrationPlan sappia riconoscere/convertire uno store SchemaV1
-        // (importi Double) verso V2 (Decimal), V3 (RecurringRule) e V4 (Split/SplitPayment, solo aggiunta).
+        // (importi Double) verso V2 (Decimal), V3 (RecurringRule), V4 (Split/SplitPayment) e V5 (AccountOrderConfig, R-14).
         // Vedi Persistence/SchemaMigration.swift.
-        let schema = Schema(versionedSchema: SchemaV4.self)
+        let schema = Schema(versionedSchema: SchemaV5.self)
 
         // Store reale nel container App Group condiviso con l'estensione Intents
         // (Tocco posteriore/Siri/Shortcuts, vedi Persistence/SharedStore.swift) — senza
@@ -74,9 +88,12 @@ struct MoneyTrackerApp: App {
 
         FormatterCache.registerLocaleObserver()
         // S-92b: avvia subito il listener permanente di Transaction.updates (§8.1.1).
-        EntitlementStore.shared.startIfNeeded(
-            isDemo: UserDefaults.standard.bool(forKey: "demoModeEnabled") || Self.isUITesting
-        )
+        // Saltato quando l'app fa solo da host per gli unit test, per non interferire con SKTestSession.
+        if !Self.isRunningUnitTests {
+            EntitlementStore.shared.startIfNeeded(
+                isDemo: UserDefaults.standard.bool(forKey: "demoModeEnabled") || Self.isUITesting
+            )
+        }
 
         do {
             realContainer = try ModelContainer(
@@ -90,10 +107,15 @@ struct MoneyTrackerApp: App {
 
             let ctx = realContainer.mainContext
             Category.seedIfNeeded(context: ctx)
+            MoneyTrackerMigrationPlan.normalizeLegacyAccountTypes(in: ctx)
 
             let notifEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") == nil
-            if notifEnabled { SystemNotificationManager.shared.requestPermission() }
-            SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: ctx)
+            if !Self.isRunningUnitTests {
+                AuditLogger.shared.seed(context: ctx)
+                SystemNotificationManager.cleanupLegacyMonthlyReportIfNeeded()
+                if notifEnabled { SystemNotificationManager.shared.requestPermission() }
+                SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: ctx)
+            }
 
         } catch {
             Self.usingVolatileStore = true
@@ -458,6 +480,7 @@ private struct RootView: View {
                 evaluateRelayHintIfNeeded()
                 Task {
                     await BankInboxViewModel.shared.reload()
+                    guard !MoneyTrackerApp.isRunningUnitTests else { return }
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
@@ -502,6 +525,7 @@ private struct RootView: View {
                 Task { await checkAppleCredentialStateIfNeeded() }
                 Task {
                     await BankInboxViewModel.shared.reload()
+                    guard !MoneyTrackerApp.isRunningUnitTests else { return }
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
@@ -681,6 +705,7 @@ private struct RootView: View {
                 .animation(.spring(response: 0.4, dampingFraction: 0.75), value: syncService.status)
                 .task(id: demoModeEnabled) {
                     scheduleRecurrenceRefresh(true)
+                    guard !MoneyTrackerApp.isRunningUnitTests else { return }
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
@@ -699,7 +724,8 @@ private struct RootView: View {
                     guard Thread.isMainThread else { return nil }
                     let shouldPush: Bool? = MainActor.assumeIsolated {
                         let context = realContainer.mainContext
-                        guard !demoModeEnabled, auth.isLoggedIn else { return nil }
+                        guard !demoModeEnabled else { return nil }
+                        guard auth.isLoggedIn else { return false }
                         let sync = SyncService.shared
                         let shouldPush = sync.shouldObserveSave(notification, context: context)
                         if shouldPush { sync.recordChanges(from: notification, context: context) }
@@ -710,16 +736,16 @@ private struct RootView: View {
                 }
                 .receive(on: RunLoop.main)
         ) { save in
-            guard !demoModeEnabled, auth.isLoggedIn,
+            guard !demoModeEnabled,
                   let context = save.notification.object as? ModelContext,
                   context === realContainer.mainContext else { return }
-            if save.shouldPush {
+            if auth.isLoggedIn && save.shouldPush {
                 AppSyncLifecycleCoordinator.shared.schedulePushIfAllowed(
                     syncService: SyncService.shared,
                     context: context
                 )
             }
-            // Registro immutabile di ogni creazione/modifica/cancellazione (PROP-02).
+            // Registro immutabile di ogni creazione/modifica/cancellazione (PROP-02 + R-06).
             AuditLogger.shared.record(from: save.notification, context: context)
         }
     }

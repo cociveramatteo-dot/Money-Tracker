@@ -12,8 +12,10 @@ struct AccountsView: View {
     @AppStorage("hideBalance") private var hideBalance: Bool = false
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
     @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
+    @AppStorage(AccountsTabOrderState.storageKey) private var accountsOrderJSON: String = ""
     @State private var editing: Account?           = nil
     @State private var showSettings               = false
+    @State private var showOrderSheet             = false
     @State private var accountToDelete: Account?  = nil
     @State private var showArchived = false
     @State private var projectionDay = Calendar.current.startOfDay(for: Date())
@@ -40,12 +42,75 @@ struct AccountsView: View {
         projectionDay = Calendar.current.startOfDay(for: Date())
     }
 
-    // Raggruppamento esclusivamente di presentazione, senza modificare ordine o modelli.
-    private func isSavings(_ account: Account) -> Bool {
-        switch account.accountType {
-        case .risparmio, .investimento: return true
-        default: return false
+    @ViewBuilder
+    private func activeAccountListRow(
+        _ acc: Account,
+        index: Int,
+        count: Int,
+        expectedByID: [PersistentIdentifier: Decimal]
+    ) -> some View {
+        AccountRow(
+            account: acc,
+            expectedBalance: expectedByID[acc.persistentModelID],
+            hidden: hideBalance
+        )
+        .contentShape(Rectangle())
+        .accessibilityIdentifier("accountRow_\(acc.name)")
+        .onTapGesture { FullAccessGate.run { editing = acc } }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button {
+                haptic(.medium)
+                FullAccessGate.run { accountToDelete = acc }
+            } label: {
+                Label("Elimina", systemImage: "trash")
+            }
+            .tint(.red)
+            .accessibilityIdentifier("btn_deleteAccount")
         }
+        .contextMenu {
+            Button {
+                haptic(.soft)
+                FullAccessGate.run { editing = acc }
+            } label: {
+                Label("Modifica", systemImage: "pencil")
+            }.accessibilityIdentifier("account_edit")
+            Button {
+                FullAccessGate.run {
+                    acc.isExcludedFromTotal.toggle()
+                    context.safeSave()
+                }
+            } label: {
+                Label(
+                    acc.isExcludedFromTotal ? "Includi nel totale" : "Escludi dal totale",
+                    systemImage: acc.isExcludedFromTotal ? "eye" : "eye.slash"
+                )
+            }.accessibilityIdentifier("account_exclude")
+            Button {
+                FullAccessGate.run {
+                    acc.isArchived = true
+                    context.safeSave()
+                }
+            } label: {
+                Label("Archivia", systemImage: "archivebox")
+            }.accessibilityIdentifier("account_archive")
+            Divider()
+            Button(role: .destructive) {
+                accountToDelete = acc
+            } label: {
+                Label("Elimina", systemImage: "trash")
+            }
+        }
+        .listRowBackground(
+            UnevenRoundedRectangle(
+                topLeadingRadius: index == 0 ? 20 : 0,
+                bottomLeadingRadius: index == count - 1 ? 20 : 0,
+                bottomTrailingRadius: index == count - 1 ? 20 : 0,
+                topTrailingRadius: index == 0 ? 20 : 0
+            ).fill(DS.surface).padding(.horizontal, 16)
+        )
+        .listRowSeparator(index == count - 1 ? .hidden : .visible)
+        .listRowSeparatorTint(DS.divider)
+        .listRowInsets(EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30))
     }
 
     var body: some View {
@@ -71,6 +136,14 @@ struct AccountsView: View {
                 HStack {
                     Text("Conti").font(DS.Typo.screenTitle).tracking(DS.Typo.screenTitleTracking)
                     Spacer()
+                    if !active.isEmpty || !archived.isEmpty {
+                        Button { showOrderSheet = true } label: {
+                            Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(NSLocalizedString("account_order_title", value: "Ordina conti", comment: "Order accounts")))
+                        .accessibilityIdentifier("btn_accountsOrder")
+                    }
                     Button { showSettings = true } label: {
                         Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel("Impostazioni")
@@ -128,99 +201,68 @@ struct AccountsView: View {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: DS.Space.xl, leading: DS.Layout.margin, bottom: 0, trailing: DS.Layout.margin))
                 } else {
-                    ForEach([false, true], id: \.self) { savings in
-                        let groupAccounts = (included + excluded).filter { isSavings($0) == savings }
-                        if !groupAccounts.isEmpty {
+                    let orderState = AccountsTabOrderState.decode(from: accountsOrderJSON)
+                    if orderState.mode == .flat {
+                        let flatOrdered = AccountOrdering.orderList(
+                            accounts: active,
+                            sortMode: orderState.flatSortMode,
+                            customIds: orderState.flatCustomIds,
+                            id: { $0.id.uuidString },
+                            name: { $0.name },
+                            balance: { $0.currentBalance },
+                            isExcluded: { $0.isExcludedFromTotal }
+                        )
+                        Color.clear.frame(height: 14)
+                            .listRowBackground(DS.paper).listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets())
+                        ForEach(Array(flatOrdered.enumerated()), id: \.element.id) { index, acc in
+                            activeAccountListRow(acc, index: index, count: flatOrdered.count, expectedByID: expectedByID)
+                        }
+                    } else {
+                        let groups = AccountOrdering.orderedGroups(
+                            activeAccounts: active,
+                            state: orderState,
+                            id: { $0.id.uuidString },
+                            name: { $0.name },
+                            group: { AccountCategoryGroup.group(for: $0.accountType) },
+                            balance: { $0.currentBalance },
+                            isExcluded: { $0.isExcludedFromTotal }
+                        )
+                        ForEach(groups, id: \.group.id) { item in
                             HStack(alignment: .firstTextBaseline) {
-                                Text(savings ? "Risparmio e investimenti" : "Liquidità")
+                                Text(item.group.localizedTitle)
                                 Spacer(minLength: 8)
-                                Text(hideBalance ? "• • •" : groupAccounts.filter { !$0.isExcludedFromTotal }
+                                Text(hideBalance ? "• • •" : item.accounts.filter { !$0.isExcludedFromTotal }
                                     .reduce(Decimal(0)) { $0 + $1.currentBalance }.currencyFormatted)
                                     .monospacedDigit().fixedSize(horizontal: true, vertical: false)
                             }
                             .font(DS.Typo.secondary).fontWeight(.semibold).foregroundStyle(DS.smoke)
                             .listRowBackground(DS.paper).listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 18, leading: 20, bottom: 8, trailing: 20))
-                            ForEach(Array(groupAccounts.enumerated()), id: \.element.id) { index, acc in
-                                AccountRow(
-                                    account: acc,
-                                    expectedBalance: expectedByID[acc.persistentModelID],
-                                    hidden: hideBalance
-                                )
-                                    .contentShape(Rectangle())
-                                    .accessibilityIdentifier("accountRow_\(acc.name)")
-                                    .onTapGesture { FullAccessGate.run { editing = acc } }
-                                    // S-91u: uniforme allo swipe di Movimenti (sinistra = Elimina con conferma, senza full swipe
-                                    // né role .destructive che rimuoverebbe ottimisticamente la riga se l'utente annulla; tint rosso
-                                    // esplicito contro l'ambient .tint(DS.ink) in tema scuro). Tap = Modifica, pressione lunga = menu.
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                        Button {
-                                            haptic(.medium)
-                                            FullAccessGate.run { accountToDelete = acc }
-                                        } label: {
-                                            Label("Elimina", systemImage: "trash")
-                                        }
-                                        .tint(.red)
-                                        .accessibilityIdentifier("btn_deleteAccount")
-                                    }
-                                    .contextMenu {
-                                        Button {
-                                            haptic(.soft)
-                                            FullAccessGate.run { editing = acc }
-                                        } label: {
-                                            Label("Modifica", systemImage: "pencil")
-                                        }.accessibilityIdentifier("account_edit")
-                                        Button {
-                                            FullAccessGate.run {
-                                                acc.isExcludedFromTotal.toggle()
-                                                context.safeSave()
-                                            }
-                                        } label: {
-                                            Label(
-                                                acc.isExcludedFromTotal
-                                                    ? "Includi nel totale"
-                                                    : "Escludi dal totale",
-                                                systemImage: acc.isExcludedFromTotal
-                                                    ? "eye" : "eye.slash"
-                                            )
-                                        }.accessibilityIdentifier("account_exclude")
-                                        Button {
-                                            FullAccessGate.run {
-                                                acc.isArchived = true
-                                                context.safeSave()
-                                            }
-                                        } label: {
-                                            Label("Archivia", systemImage: "archivebox")
-                                        }.accessibilityIdentifier("account_archive")
-                                        Divider()
-                                        Button(role: .destructive) {
-                                            accountToDelete = acc
-                                        } label: {
-                                            Label("Elimina", systemImage: "trash")
-                                        }
-                                    }
-                                    .listRowBackground(
-                                        UnevenRoundedRectangle(
-                                            topLeadingRadius: index == 0 ? 20 : 0,
-                                            bottomLeadingRadius: index == groupAccounts.count - 1 ? 20 : 0,
-                                            bottomTrailingRadius: index == groupAccounts.count - 1 ? 20 : 0,
-                                            topTrailingRadius: index == 0 ? 20 : 0
-                                        ).fill(DS.surface).padding(.horizontal, 16)
-                                    )
-                                    .listRowSeparator(index == groupAccounts.count - 1 ? .hidden : .visible)
-                                    .listRowSeparatorTint(DS.divider)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30))
+                            .accessibilityIdentifier("accountGroupHeader_\(item.group.rawValue)")
+                            ForEach(Array(item.accounts.enumerated()), id: \.element.id) { index, acc in
+                                activeAccountListRow(acc, index: index, count: item.accounts.count, expectedByID: expectedByID)
                             }
                         }
                     }
                 }
 
                 if !archived.isEmpty {
+                    let orderState = AccountsTabOrderState.decode(from: accountsOrderJSON)
+                    let orderedArchived = AccountOrdering.orderList(
+                        accounts: archived,
+                        sortMode: orderState.archivedSortMode,
+                        customIds: orderState.archivedCustomIds,
+                        id: { $0.id.uuidString },
+                        name: { $0.name },
+                        balance: { $0.currentBalance },
+                        isExcluded: { $0.isExcludedFromTotal }
+                    )
                     Button { showArchived.toggle() } label: {
                         HStack {
                             Text("Archiviati")
                             Spacer()
-                            Text(archived.count, format: .number).monospacedDigit()
+                            Text(orderedArchived.count, format: .number).monospacedDigit()
                             Image(systemName: showArchived ? "chevron.down" : "chevron.right")
                         }
                         .font(DS.Typo.secondary).foregroundStyle(DS.smoke)
@@ -230,43 +272,46 @@ struct AccountsView: View {
                             .strokeBorder(DS.filterBorder, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                     }
                     .buttonStyle(.plain).accessibilityIdentifier("accounts_archived")
-                    .accessibilityValue(showArchived ? Text("Archiviati") : Text(archived.count, format: .number))
+                    .accessibilityValue(showArchived ? Text("Archiviati") : Text(orderedArchived.count, format: .number))
                     .listRowSeparator(.hidden).listRowBackground(DS.paper)
-                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 0, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: showArchived ? 8 : 0, trailing: 16))
                     if showArchived {
-                        Section {
-                            ForEach(archived) { acc in
-                                AccountRow(
-                                    account: acc,
-                                    expectedBalance: expectedByID[acc.persistentModelID],
-                                    hidden: hideBalance
-                                )
-                                    .contextMenu {
-                                        Button {
-                                            FullAccessGate.run {
-                                                acc.isArchived = false
-                                                context.safeSave()
-                                            }
-                                        } label: {
-                                            Label("Ripristina", systemImage: "arrow.uturn.left")
-                                        }.accessibilityIdentifier("account_restore")
-                                        Divider()
-                                        Button(role: .destructive) {
-                                            accountToDelete = acc
-                                        } label: {
-                                            Label("Elimina definitivamente", systemImage: "trash")
+                        ForEach(Array(orderedArchived.enumerated()), id: \.element.id) { index, acc in
+                            AccountRow(
+                                account: acc,
+                                expectedBalance: expectedByID[acc.persistentModelID],
+                                hidden: hideBalance
+                            )
+                                .contentShape(Rectangle())
+                                .accessibilityIdentifier("accountRow_\(acc.name)")
+                                .contextMenu {
+                                    Button {
+                                        FullAccessGate.run {
+                                            acc.isArchived = false
+                                            context.safeSave()
                                         }
+                                    } label: {
+                                        Label("Ripristina", systemImage: "arrow.uturn.left")
+                                    }.accessibilityIdentifier("account_restore")
+                                    Divider()
+                                    Button(role: .destructive) {
+                                        accountToDelete = acc
+                                    } label: {
+                                        Label("Elimina definitivamente", systemImage: "trash")
                                     }
-                                    .listRowBackground(DS.paper)
-                                    .listRowSeparatorTint(DS.fog)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: DS.Layout.margin, bottom: 0, trailing: DS.Layout.margin))
-                            }
-                        } header: {
-                            SectionLabel(text: "Archiviati")
-                                .padding(.top, DS.Space.xl)
-                                .textCase(nil)
+                                }
+                                .listRowBackground(
+                                    UnevenRoundedRectangle(
+                                        topLeadingRadius: index == 0 ? 20 : 0,
+                                        bottomLeadingRadius: index == orderedArchived.count - 1 ? 20 : 0,
+                                        bottomTrailingRadius: index == orderedArchived.count - 1 ? 20 : 0,
+                                        topTrailingRadius: index == 0 ? 20 : 0
+                                    ).fill(DS.surface).padding(.horizontal, 16)
+                                )
+                                .listRowSeparator(index == orderedArchived.count - 1 ? .hidden : .visible)
+                                .listRowSeparatorTint(DS.divider)
+                                .listRowInsets(EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30))
                         }
-                        .listRowBackground(DS.paper)
                     }
                 }
                 Color.clear.frame(height: 100)
@@ -291,36 +336,25 @@ struct AccountsView: View {
                 refreshProjectionDay()
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
-            .alert(
-                accountToDelete.map { String(format: NSLocalizedString("Eliminare \"%@\"?", comment: "Delete account alert title"), $0.name) } ?? "",
-                isPresented: Binding(
-                    get: { accountToDelete != nil },
-                    set: { if !$0 { accountToDelete = nil } }
+            .sheet(isPresented: $showOrderSheet) {
+                AccountsOrderSheet(
+                    activeAccounts: active,
+                    archivedAccounts: archived,
+                    hideBalance: hideBalance,
+                    storedJSON: $accountsOrderJSON
                 )
-            ) {
-                if let acc = accountToDelete {
-                    let txCount = acc.transactions.count
-                    Button("Elimina\(txCount > 0 ? " (\(txCount) moviment\(txCount == 1 ? "o" : "i"))" : "")", role: .destructive) {
+            }
+            .deleteConfirmationAlert(Binding(
+                get: {
+                    guard let acc = accountToDelete else { return nil }
+                    let impact = SplitDeletion.accountDeletionImpact(account: acc, splits: splits, payments: splitPayments)
+                    return DeleteConfirmationItem.account(acc, splitImpact: impact) {
                         SplitDeletion.deleteAccount(acc, splits: splits, payments: splitPayments, context: context)
                         accountToDelete = nil
                     }
-                    .accessibilityIdentifier("btn_confirmDeleteAccount")
-                    Button("Annulla", role: .cancel) { accountToDelete = nil }
-                }
-            } message: {
-                if let acc = accountToDelete {
-                    let impact = SplitDeletion.accountDeletionImpact(account: acc, splits: splits, payments: splitPayments)
-                    if impact.hasSplitImpact {
-                        Text(
-                            String.localizedStringWithFormat(
-                                NSLocalizedString("split_account_delete_impact", comment: "Account contains N split expenses and M reimbursements"),
-                                impact.splitExpenseCount,
-                                impact.reimbursementCount
-                            )
-                        )
-                    }
-                }
-            }
+                },
+                set: { if $0 == nil { accountToDelete = nil } }
+            ))
         }
     }
 }
@@ -367,7 +401,15 @@ struct AccountRow: View {
                 .background(tint.background, in: RoundedRectangle(cornerRadius: 13))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(account.name).font(DS.Typo.rowName).foregroundStyle(account.isArchived ? DS.smoke : DS.ink)
+                HStack(spacing: 5) {
+                    Text(account.name).font(DS.Typo.rowName).foregroundStyle(account.isArchived ? DS.smoke : DS.ink)
+                    if AccountNotificationLinkStore.isLinked(accountId: account.id) {
+                        Image(systemName: "bell.badge.fill")
+                            .scaledFont(size: 11)
+                            .foregroundStyle(account.isArchived ? DS.smoke : DS.accent)
+                            .accessibilityLabel(Text(NSLocalizedString("account_bank_notif_linked_badge", value: "Collegato tramite notifiche", comment: "Linked bank notifications badge")))
+                    }
+                }
                 if account.isExcludedFromTotal {
                     Text("Escluso dal totale").font(DS.Typo.caption).foregroundStyle(DS.smoke)
                 } else if belowThreshold {
@@ -412,6 +454,8 @@ struct AddAccountView: View {
     @State private var balance:            String     = ""
     @State private var excludeFromTotal:   Bool       = false
     @State private var alertThresholdStr:  String     = ""   // soglia saldo basso (vuota = disabilitata)
+    @State private var bankNotifLinked:    Bool       = false
+    @State private var showBankSetupGuide: Bool       = false
 
     var body: some View {
         NavigationStack {
@@ -515,6 +559,74 @@ struct AddAccountView: View {
                             }
                         }
                         ThinDivider()
+
+                        // R-13: Collega il conto tramite notifiche bancarie (espandibile per ogni conto)
+                        VStack(alignment: .leading, spacing: DS.Space.m) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(NSLocalizedString("account_bank_notif_toggle", value: "Collega il conto tramite notifiche", comment: "Link account via bank notifications toggle"))
+                                        .scaledFont(size: 15)
+                                        .foregroundStyle(DS.ink)
+                                    Text(NSLocalizedString("account_bank_notif_subtitle", value: "Crea bozze automatiche dalle notifiche dell'app della tua banca", comment: "Link account via bank notifications subtitle"))
+                                        .scaledFont(size: 11)
+                                        .foregroundStyle(DS.smoke)
+                                }
+                                Spacer()
+                                Toggle("", isOn: $bankNotifLinked.animation(.easeInOut(duration: 0.2)))
+                                    .tint(DS.accent)
+                                    .labelsHidden()
+                                    .accessibilityIdentifier("toggle_accountBankNotif")
+                            }
+
+                            if bankNotifLinked {
+                                VStack(alignment: .leading, spacing: DS.Space.s) {
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Text("1")
+                                            .font(DS.Typo.caption.weight(.bold))
+                                            .foregroundStyle(DS.onAccent)
+                                            .frame(width: 20, height: 20)
+                                            .background(DS.accent, in: Circle())
+                                        Text(NSLocalizedString("account_bank_notif_step1", value: "Attiva le notifiche di spesa nell'app della tua banca (pagamenti con carta, bonifici e addebiti).", comment: "Bank notif step 1"))
+                                            .font(DS.Typo.caption)
+                                            .foregroundStyle(DS.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Text("2")
+                                            .font(DS.Typo.caption.weight(.bold))
+                                            .foregroundStyle(DS.onAccent)
+                                            .frame(width: 20, height: 20)
+                                            .background(DS.accent, in: Circle())
+                                        Text(NSLocalizedString("account_bank_notif_step2_ios", value: "Attiva l'automazione in Comandi rapidi verso Bucktrail: le bozze compariranno in Home pronte da confermare.", comment: "Bank notif step 2 iOS"))
+                                            .font(DS.Typo.caption)
+                                            .foregroundStyle(DS.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    Button {
+                                        showBankSetupGuide = true
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "bolt.fill")
+                                                .scaledFont(size: 12, weight: .semibold)
+                                            Text(NSLocalizedString("Attiva", comment: "Activate CTA"))
+                                                .font(DS.Typo.secondary.weight(.semibold))
+                                        }
+                                        .foregroundStyle(DS.onAccent)
+                                        .frame(maxWidth: .infinity, minHeight: 40)
+                                        .background(DS.accent, in: RoundedRectangle(cornerRadius: 12))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .padding(.top, 4)
+                                    .accessibilityIdentifier("btn_accountBankNotifActivate")
+                                }
+                                .padding(DS.Space.m)
+                                .background(DS.surface, in: RoundedRectangle(cornerRadius: 14))
+                                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(DS.divider, lineWidth: 1))
+                                .accessibilityElement(children: .contain)
+                                .accessibilityIdentifier("account_bankNotifCard")
+                            }
+                        }
+                        ThinDivider()
                     }
 
                     PrimaryButton(title: editing == nil ? "Aggiungi" : "Salva") { save() }
@@ -534,6 +646,9 @@ struct AddAccountView: View {
                 }
             }
             .onAppear { load() }
+            .sheet(isPresented: $showBankSetupGuide) {
+                BankSetupGuideSheet()
+            }
         }
     }
 
@@ -544,6 +659,7 @@ struct AddAccountView: View {
             balance          = ""
             excludeFromTotal = false
             alertThresholdStr = ""
+            bankNotifLinked  = false
             return
         }
         name             = a.name
@@ -555,6 +671,7 @@ struct AddAccountView: View {
         let raw = UserDefaults.standard.string(forKey: "balanceThreshold_\(a.id.uuidString)")
         let t = raw.flatMap { Decimal.parseAmount($0) } ?? 0
         alertThresholdStr = t > 0 ? t.editableString : ""
+        bankNotifLinked  = AccountNotificationLinkStore.isLinked(accountId: a.id)
     }
 
     private func save() {
@@ -573,6 +690,7 @@ struct AddAccountView: View {
                 applyBalanceAdjustment(to: a, newBalance: b)
             }
             UserDefaults.standard.set(threshold.fixedFractionString, forKey: "balanceThreshold_\(a.id.uuidString)")
+            AccountNotificationLinkStore.setLinked(bankNotifLinked, for: a.id)
         } else {
             let newAcc = Account(
                 name: name, type: type, initialBalance: b,
@@ -580,10 +698,14 @@ struct AddAccountView: View {
             )
             context.insert(newAcc)
             UserDefaults.standard.set(threshold.fixedFractionString, forKey: "balanceThreshold_\(newAcc.id.uuidString)")
+            AccountNotificationLinkStore.setLinked(bankNotifLinked, for: newAcc.id)
             if !excludeFromTotal {
                 let existing = homeAccountOrderedShown.isEmpty ? [] : homeAccountOrderedShown.split(separator: ",").map { String($0) }
                 homeAccountOrderedShown = ([newAcc.id.uuidString] + existing).joined(separator: ",")
             }
+        }
+        if bankNotifLinked {
+            Task { await BankInboxViewModel.shared.setEnabled(true) }
         }
         context.safeSave()
         dismiss()

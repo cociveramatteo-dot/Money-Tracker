@@ -45,7 +45,7 @@
     <string name="avviso_all80" formatted="false">Aviso al 80 %</string>
     <string name="avviso_saldo_basso" formatted="false">Alerta saldo bajo</string>
     <string name="budget" formatted="false">Presupuesto</string>
-    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Presupuesto casi agotado, fijos por pagar, objetivos cerca</string>
+    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">Presupuesto casi agotado, gastos fijos por confirmar, vencimientos de objetivos y umbrales de saldo</string>
     <string name="budget_usato" formatted="false">Presupuesto usado</string>
     <string name="cambia_emoji" formatted="false">Cambiar emoji</string>
     <string name="cambia_icona" formatted="false">Cambiar icono</string>
@@ -137,7 +137,7 @@
     <string name="investimento" formatted="false">Inversión</string>
     <string name="irregolare" formatted="false">Irregular</string>
     <string name="istruzione" formatted="false">Educación</string>
-    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">La app se reiniciará con datos demo. Para volver a tus datos, simplemente desactiva el interruptor.</string>
+    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">Estás viendo datos de ejemplo. Desactiva el interruptor para volver a tus datos reales.</string>
     <string name="l_importo_deve_essere_un_numero_positivo" formatted="false">El importe debe ser un número positivo (máx. 1.000 millones)</string>
     <string name="la_data_deve_restare_nello_stesso_mese" formatted="false">La fecha debe estar en el mismo mes.</string>
     <string name="la_lingua_dell_app_segue_le_preferenze_d" formatted="false">El idioma de la app sigue las preferencias del sistema.</string>
@@ -227,7 +227,6 @@
     <string name="premi_per_aggiungere_la_tua_prima_spesa" formatted="false">Pulsa + para añadir tu primer gasto.</string>
     <string name="progresso_complessivo" formatted="false">Progreso total</string>
     <string name="progresso_totale" formatted="false">Progreso total</string>
-    <string name="promemoria_il_1_di_ogni_mese_per_generar" formatted="false">Recordatorio el 1 de cada mes para generar el informe PDF</string>
     <string name="quale_categoria_per_questa_spesa" formatted="false">¿Qué categoría para este gasto?</string>
     <string name="quale_conto_hai_usato" formatted="false">¿Qué cuenta usaste?</string>
     <string name="quanto_hai_ricevuto" formatted="false">¿Cuánto recibiste?</string>
@@ -236,7 +235,6 @@
     <string name="questo_mese" formatted="false">Este mes</string>
     <string name="questo_trasferimento_e_composto_da_due_m" formatted="false">Esta transferencia está compuesta por dos movimientos vinculados. Ambos serán eliminados.</string>
     <string name="regali" formatted="false">Regalos</string>
-    <string name="report_mensile_pdf" formatted="false">Informe PDF mensual</string>
     <string name="rettifica_saldo" formatted="false">Ajuste de saldo</string>
     <string name="ricevi_una_notifica_quando_il_saldo_scen" formatted="false">Recibe una notificación cuando el saldo baje de este umbral</string>
     <string name="ricevuta" formatted="false">Recibido</string>
@@ -453,7 +451,7 @@
     <string name="elimina_con_n_movimenti">Eliminar (%1$d movimientos)</string>
     <string name="esporta_errore" formatted="false">No se pudo crear el archivo. Inténtalo de nuevo.</string>
     <string name="esporta_json_condividi" formatted="false">Compartir todos los datos (JSON)</string>
-    <string name="esporta_json_descrizione" formatted="false">O exporta todo tu perfil (con cuentas, presupuestos y objetivos) en un único archivo JSON.</string>
+    <string name="esporta_json_descrizione" formatted="false">Exporta todos tus datos (cuentas, movimientos, recurrencias, presupuestos, objetivos y gastos compartidos) en un solo archivo JSON.</string>
     <string name="esporta_json_genera" formatted="false">Exportar todos los datos (JSON)</string>
     <string name="filtro_attivo_rimuovi" formatted="false">Quitar filtros avanzados</string>
     <string name="hidden_amount" formatted="false">Importe oculto</string>
@@ -473,8 +471,6 @@
     <string name="notif_fixed_title" formatted="false">Gastos fijos del mes</string>
     <string name="notif_goal_body">«%s» vence en 7 días</string>
     <string name="notif_goal_title" formatted="false">Objetivo por vencer</string>
-    <string name="notif_report_body" formatted="false">Abre Bucktrail para generar y compartir el PDF del mes pasado.</string>
-    <string name="notif_report_title" formatted="false">Tu informe mensual está listo</string>
     <string name="notifiche_permesso_negato" formatted="false">Las notificaciones están desactivadas en los ajustes del sistema.</string>
     <string name="ok" formatted="false">OK</string>
     <string name="periodo" formatted="false">Período</string>
@@ -489,6 +485,7 @@
     <string name="sicurezza" formatted="false">Seguridad</string>
     <string name="sposta_giu" formatted="false">Bajar</string>
     <string name="sposta_su" formatted="false">Subir</string>
+    <string name="statistics_range_months">%d meses</string>
     <string name="statistiche_riepilogo_mese">%1$s: ingresos %2$s, gastos %3$s</string>
     <string name="su_conto_suffisso">en %1$s</string>
     <string name="sync_cancella_conferma" formatted="false">Eliminar de la nube</string>
@@ -729,7 +726,7 @@
     <string name="split_state_open" formatted="false">Abierto</string>
     <string name="split_state_closed" formatted="false">Cerrado</string>
     <string name="split_to_reimburse" formatted="false">Por reembolsar</string>
-    <string name="split_mark_for_reimbursement" formatted="false">Marcar para reembolso</string>
+    <string name="split_mark_for_reimbursement" formatted="false">Por Reembolsar</string>
     <string name="split_per_person_summary" formatted="false">Por persona</string>
     <string name="split_segment_open" formatted="false">Abiertos</string>
     <string name="split_segment_settled" formatted="false">Saldados</string>
@@ -1035,4 +1032,88 @@
     <string name="notif_month_start_title">%1$s ha empezado</string>
     <string name="notif_month_start_body_one">1 gasto programado este mes. El primero: %1$s, el %2$s</string>
     <string name="notif_month_start_body_many">%1$d gastos programados este mes. El primero: %2$s, el %3$s</string>
+    <string name="cronologia_ripristinato" formatted="false">Restaurado</string>
+    <string name="cronologia_ripristino_completato" formatted="false">Restauración completada</string>
+    <string name="cronologia_ripristina_modifica_msg">¿Restaurar los valores anteriores de «%1$s»?</string>
+    <string name="cronologia_ripristina_elimina_msg">¿Volver a crear «%1$s»?</string>
+    <string name="cronologia_ripristina_err_titolo" formatted="false">No se puede restaurar</string>
+    <string name="cronologia_ripristina_err_generico" formatted="false">Esta entrada no se puede restaurar.</string>
+    <string name="cronologia_ripristina_err_esiste" formatted="false">Este elemento ya existe.</string>
+    <string name="cronologia_ripristina_err_mancante" formatted="false">Este elemento ya no existe. Restaura primero su eliminación.</string>
+    <string name="cronologia_ripristina_err_conto" formatted="false">La cuenta asociada ya no existe.</string>
+    <string name="cronologia_ripristina_err_demo" formatted="false">Desactiva el modo demo para restaurar un cambio.</string>
+    <string name="ordina" formatted="false">Ordenar</string>
+    <string name="utilizzo" formatted="false">Uso</string>
+    <string name="limite" formatted="false">Límite</string>
+    <string name="progresso" formatted="false">Progreso</string>
+    <string name="ordine_crescente" formatted="false">Ascendente</string>
+    <string name="ordine_decrescente" formatted="false">Descendente</string>
+    <string name="delete_status_done" formatted="false">ya realizado</string>
+    <string name="delete_status_pending" formatted="false">aún no realizado</string>
+    <string name="delete_confirm_transaction">Vas a eliminar «%1$s» de %2$s, con fecha %3$s, %4$s.</string>
+    <string name="delete_confirm_transfer">Vas a eliminar esta transferencia de %1$s de %2$s a %3$s, con fecha %4$s, %5$s.</string>
+    <string name="delete_confirm_budget">Vas a eliminar el presupuesto «%1$s» de %2$s para %3$s.</string>
+    <string name="delete_confirm_goal">Vas a eliminar el objetivo «%1$s» (%2$s de %3$s).</string>
+    <string name="delete_confirm_account_empty">Vas a eliminar la cuenta «%1$s».</string>
+    <string name="delete_confirm_category_empty">Vas a eliminar la categoría «%1$s».</string>
+    <string name="delete_confirm_recurrence">Vas a eliminar la recurrencia «%1$s» (%2$s).</string>
+    <string name="delete_recurrence_occurrence">¿Omitir solo la ocurrencia del %2$s de la serie «%1$s»?</string>
+    <string name="delete_recurrence_from">¿Terminar la serie «%1$s» a partir del %2$s inclusive?</string>
+    <string name="delete_recurrence_after">¿Terminar la serie «%1$s» después del %2$s y conservar esta ocurrencia?</string>
+    <string name="delete_recurrence_all">¿Eliminar la serie «%1$s» y todas sus ocurrencias planificadas desde el %2$s?</string>
+    <string name="delete_recurrence_month">¿Omitir las ocurrencias de la serie «%1$s» durante %2$s?</string>
+    <string name="delete_recurrence_keep_history">Los movimientos ya realizados se conservan en el historial.</string>
+    <string name="delete_confirm_bank_draft_amount">Vas a eliminar el borrador bancario «%1$s» de %2$s.</string>
+    <string name="delete_confirm_bank_draft">Vas a eliminar el borrador bancario «%1$s».</string>
+    <string name="delete_confirm_merchant_rule">Vas a eliminar la regla de comercio «%1$s».</string>
+    <plurals name="delete_confirm_account_with_txs">
+        <item quantity="one">Vas a eliminar la cuenta «%1$s» junto con %2$d movimiento asociado.</item>
+        <item quantity="other">Vas a eliminar la cuenta «%1$s» junto con %2$d movimientos asociados.</item>
+    </plurals>
+    <plurals name="delete_confirm_category_used">
+        <item quantity="one">Vas a eliminar la categoría «%1$s». %2$d movimiento volverá al icono predeterminado.</item>
+        <item quantity="other">Vas a eliminar la categoría «%1$s». %2$d movimientos volverán al icono predeterminado.</item>
+    </plurals>
+    <string name="rimanda">Posponer</string>
+    <string name="riprogramma">Reprogramar</string>
+    <string name="overdue_delay_next_day">Al día siguiente</string>
+    <string name="overdue_delay_three_days">Tras 3 días</string>
+    <string name="overdue_delay_one_week">Tras 1 semana</string>
+    <string name="overdue_delay_end_of_month">A fin de mes</string>
+    <string name="overdue_delay_next_month">El mes siguiente</string>
+    <string name="overdue_delay_title">Gastos fijos por confirmar</string>
+    <string name="overdue_delay_subtitle">Cuándo aparece un movimiento planificado sin confirmar en «Por confirmar».</string>
+    <string name="postpone_alert_message">Elige si reprogramar «%1$s» para una nueva fecha o eliminarlo.</string>
+    <string name="reschedule_pick_date_hint">Selecciona una fecha en el calendario</string>
+    <string name="budget_hero_categories">Presupuestos por categoría</string>
+    <string name="budget_hero_accounts">Presupuestos por cuenta</string>
+    <string name="budget_hero_flip_to_accounts">Ver presupuestos por cuenta</string>
+    <string name="budget_hero_flip_to_categories">Ver presupuestos por categoría</string>
+    <string name="budget_hero_no_category_budgets">Sin presupuestos por categoría</string>
+    <string name="budget_hero_no_account_budgets">Sin presupuestos por cuenta</string>
+    <string name="budget_hero_flip_hint_accounts">Cuentas</string>
+    <string name="budget_hero_flip_hint_categories">Categorías</string>
+    <string name="siri_bank_automation_title">Notificaciones bancarias automáticas</string>
+    <string name="account_bank_notif_linked_badge">Vinculada por notificaciones</string>
+    <string name="account_bank_notif_toggle">Vincular cuenta por notificaciones</string>
+    <string name="account_bank_notif_subtitle">Crea borradores automáticos desde las notificaciones de tu banco</string>
+    <string name="account_bank_notif_step1">Activa las notificaciones de gastos en la app de tu banco (pagos con tarjeta, transferencias, cargos).</string>
+    <string name="attiva">Activar</string>
+    <string name="account_bank_notif_step2_android">Permite el acceso y elige la app de tu banco. En el primer borrador, selecciona la cuenta y elige recordarla para futuras notificaciones.</string>
+    <string name="account_group_savings">Ahorros</string>
+    <string name="account_group_investments">Inversiones</string>
+    <string name="account_order_title">Ordenar cuentas</string>
+    <string name="account_order_by_category">Por categoría</string>
+    <string name="account_order_without_categories">Sin categorías</string>
+    <string name="account_order_category_hint">Mueve las categorías en el orden que prefieras. Las cuentas permanecen siempre en su categoría.</string>
+    <string name="account_order_empty_category">No hay cuentas en esta categoría</string>
+    <string name="account_sort_custom">Personalizado</string>
+    <string name="account_sort_balance_desc">Saldo ↓</string>
+    <string name="account_sort_balance_asc">Saldo ↑</string>
+    <string name="account_sort_name_asc">Nombre A–Z</string>
+    <string name="account_sort_name_desc">Nombre Z–A</string>
+    <!-- R-16 -->
+    <string name="store_p2_title">Desbloquea Bucktrail completo</string>
+    <string name="store_p2_body">Tu prueba gratuita termina pronto. Paga una sola vez para seguir sin interrupciones, sin suscripción.</string>
+    <string name="bank_notif_home_banner_title_one">1 movimiento bancario por confirmar</string>
 </resources>

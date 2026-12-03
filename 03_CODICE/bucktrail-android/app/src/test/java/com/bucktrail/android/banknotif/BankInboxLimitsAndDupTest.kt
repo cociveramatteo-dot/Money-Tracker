@@ -91,4 +91,101 @@ class BankInboxLimitsAndDupTest {
         assertEquals("tx-1", store.state.value.drafts.first().linkedTransactionId)
         assertTrue(store.state.value.activeDrafts.isEmpty())
     }
+
+    @Test
+    fun hourlyAndDailyLimitsPersistAcrossStoreRestart(): Unit = runBlocking {
+        val dir = createTempDirectory("bank-limits-persist").toFile()
+        val file = File(dir, "bank-inbox-v1.json")
+        val t0 = 1_796_047_500L
+
+        val store1 = BankInboxStore(file) { profiles() }
+        for (i in 1..BankInboxStore.MAX_PER_HOUR) {
+            assertNotNull(store1.ingest(env(100 + i * 100, t0 + i), nowEpochSeconds = t0 + i))
+        }
+
+        // Simula riavvio app: nuova istanza sullo stesso file -> 31ª nella stessa ora deve essere rifiutata
+        val store2 = BankInboxStore(file) { profiles() }
+        assertNull(store2.ingest(env(99_900, t0 + 100), nowEpochSeconds = t0 + 100))
+        assertEquals(1, store2.state.value.sourceHealth.first { it.sourceId == "com.unicredit" }.ignored)
+        // Case-insensitive sul sourceId
+        assertNull(store2.ingest(env(99_800, t0 + 101, src = "COM.UNICREDIT"), nowEpochSeconds = t0 + 101))
+
+        // Dopo un'ora riprende e porta al limite giornaliero di 200, poi riavvia e verifica blocco a 201
+        var totalAccepted = BankInboxStore.MAX_PER_HOUR
+        var hourSlot = 1
+        while (totalAccepted < BankInboxStore.MAX_PER_DAY) {
+            val base = t0 + hourSlot * 3_700L
+            val chunk = minOf(25, BankInboxStore.MAX_PER_DAY - totalAccepted)
+            for (j in 0 until chunk) {
+                val at = base + j
+                assertNotNull(store2.ingest(env(50_000 + hourSlot * 1000 + j * 10, at), nowEpochSeconds = at))
+                totalAccepted++
+            }
+            hourSlot++
+        }
+        val store3 = BankInboxStore(file) { profiles() }
+        val laterSameDay = t0 + hourSlot * 3_700L
+        assertNull(store3.ingest(env(88_888, laterSameDay), nowEpochSeconds = laterSameDay))
+
+        // clearAll azzera anche i contatori persistiti
+        store3.clearAll()
+        val store4 = BankInboxStore(file) { profiles() }
+        assertTrue(store4.state.value.acceptedBySource.isEmpty())
+        assertNotNull(store4.ingest(env(77_777, laterSameDay + 1), nowEpochSeconds = laterSameDay + 1))
+
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun legacyFileWithoutAcceptedBySourceMigratesTolerantly(): Unit = runBlocking {
+        val dir = createTempDirectory("bank-limits-legacy").toFile()
+        val file = File(dir, "bank-inbox-v1.json")
+        val t0 = 1_796_047_500L
+
+        val store1 = BankInboxStore(file) { profiles() }
+        for (i in 1..BankInboxStore.MAX_PER_HOUR) {
+            assertNotNull(store1.ingest(env(100 + i * 100, t0 + i), nowEpochSeconds = t0 + i))
+        }
+        // Rimuove manualmente "acceptedBySource" dal JSON per simulare un file pre-R-00b
+        val legacyJson = file.readText().replace(Regex(",\"acceptedBySource\":\\{[^}]*\\}"), "")
+        assertTrue(!legacyJson.contains("acceptedBySource"))
+        file.writeText(legacyJson)
+
+        val migrated = BankInboxStore(file) { profiles() }
+        assertEquals(BankInboxStore.MAX_PER_HOUR, migrated.state.value.acceptedBySource["com.unicredit"]?.size)
+        assertNull(migrated.ingest(env(99_900, t0 + 120), nowEpochSeconds = t0 + 120))
+        assertEquals(1, migrated.state.value.sourceHealth.first { it.sourceId == "com.unicredit" }.ignored)
+
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun duplicatesAndDropsDoNotConsumeHourlyQuota(): Unit = runBlocking {
+        val store = newStore()
+        val t0 = 1_796_047_500L
+        // 15 notifiche OTP scartate (DROP) non devono consumare quota
+        for (i in 1..15) {
+            val otp = NotificationEnvelope(
+                channel = NotificationChannel.ANDROID_NOTIFICATION,
+                sourceId = "com.unicredit", sourceLabel = "UniCredit",
+                title = "Codice OTP", subtitle = "",
+                body = "Il tuo codice OTP è ${100000 + i}",
+                postedAtEpochSeconds = t0 + i
+            )
+            assertNull(store.ingest(otp, nowEpochSeconds = t0 + i))
+        }
+        // 1 bozza + 10 duplicati identici nella finestra di 10 min -> conta 1 sola voce
+        val first = env(450, t0 + 100)
+        assertNotNull(store.ingest(first, nowEpochSeconds = t0 + 100))
+        for (i in 1..10) {
+            assertNull(store.ingest(first.copy(postedAtEpochSeconds = t0 + 100 + i), nowEpochSeconds = t0 + 100 + i))
+        }
+        // Devono restare ancora 29 posti nell'ora
+        for (i in 1..29) {
+            assertNotNull(store.ingest(env(1000 + i * 100, t0 + 200 + i), nowEpochSeconds = t0 + 200 + i))
+        }
+        assertEquals(BankInboxStore.MAX_PER_HOUR, store.state.value.drafts.size)
+        // La 31ª distinta viene ignorata
+        assertNull(store.ingest(env(99_900, t0 + 300), nowEpochSeconds = t0 + 300))
+    }
 }

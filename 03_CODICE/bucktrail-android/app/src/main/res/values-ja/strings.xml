@@ -45,7 +45,7 @@
     <string name="avviso_all80" formatted="false">80%で通知</string>
     <string name="avviso_saldo_basso" formatted="false">残高不足アラート</string>
     <string name="budget" formatted="false">予算</string>
-    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">予算ほぼ消化・固定費期限近・目標接近</string>
+    <string name="budget_quasi_esaurito_fissi_in_scadenza" formatted="false">予算の上限間近、未確認の固定費、目標の期限、残高しきい値</string>
     <string name="budget_usato" formatted="false">使用予算</string>
     <string name="cambia_emoji" formatted="false">絵文字を変更</string>
     <string name="cambia_icona" formatted="false">アイコンを変更</string>
@@ -137,7 +137,7 @@
     <string name="investimento" formatted="false">投資</string>
     <string name="irregolare" formatted="false">不定期</string>
     <string name="istruzione" formatted="false">教育</string>
-    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">デモデータでアプリが再起動します。元のデータに戻すにはスイッチをオフにしてください。</string>
+    <string name="l_app_si_riavviera_con_dati_demo_per_tor" formatted="false">サンプルデータを表示中です。実際のデータに戻るにはスイッチをオフにしてください。</string>
     <string name="l_importo_deve_essere_un_numero_positivo" formatted="false">金額は正の数にしてください（最大10億）</string>
     <string name="la_data_deve_restare_nello_stesso_mese" formatted="false">日付は同じ月内にしてください。</string>
     <string name="la_lingua_dell_app_segue_le_preferenze_d" formatted="false">アプリの言語はシステム設定に従います。</string>
@@ -227,7 +227,6 @@
     <string name="premi_per_aggiungere_la_tua_prima_spesa" formatted="false">+ をタップして最初の支出を追加しましょう。</string>
     <string name="progresso_complessivo" formatted="false">全体の進捗</string>
     <string name="progresso_totale" formatted="false">全体の進捗</string>
-    <string name="promemoria_il_1_di_ogni_mese_per_generar" formatted="false">毎月1日にPDFレポート作成のリマインダー</string>
     <string name="quale_categoria_per_questa_spesa" formatted="false">この支出のカテゴリは何ですか？</string>
     <string name="quale_conto_hai_usato" formatted="false">どのアカウントを使いましたか？</string>
     <string name="quanto_hai_ricevuto" formatted="false">いくら受け取りましたか？</string>
@@ -236,7 +235,6 @@
     <string name="questo_mese" formatted="false">今月</string>
     <string name="questo_trasferimento_e_composto_da_due_m" formatted="false">この振替は2つのリンクされた取引で構成されています。両方が削除されます。</string>
     <string name="regali" formatted="false">ギフト</string>
-    <string name="report_mensile_pdf" formatted="false">月次PDFレポート</string>
     <string name="rettifica_saldo" formatted="false">残高調整</string>
     <string name="ricevi_una_notifica_quando_il_saldo_scen" formatted="false">残高がこのしきい値を下回ったときに通知を受け取る</string>
     <string name="ricevuta" formatted="false">受取済み</string>
@@ -453,7 +451,7 @@
     <string name="elimina_con_n_movimenti">削除（%1$d件の取引）</string>
     <string name="esporta_errore" formatted="false">ファイルを作成できませんでした。もう一度お試しください。</string>
     <string name="esporta_json_condividi" formatted="false">すべてのデータを共有(JSON)</string>
-    <string name="esporta_json_descrizione" formatted="false">または、プロフィール全体(口座・予算・目標を含む)を 1 つの JSON ファイルに書き出せます。</string>
+    <string name="esporta_json_descrizione" formatted="false">すべてのデータ（口座、取引、定期取引、予算、目標、割り勘）を1つのJSONファイルに書き出します。</string>
     <string name="esporta_json_genera" formatted="false">すべてのデータを書き出す(JSON)</string>
     <string name="filtro_attivo_rimuovi" formatted="false">詳細フィルターを解除</string>
     <string name="hidden_amount" formatted="false">金額は非表示です</string>
@@ -473,8 +471,6 @@
     <string name="notif_fixed_title" formatted="false">今月の固定費</string>
     <string name="notif_goal_body">「%s」の期限まであと 7 日です</string>
     <string name="notif_goal_title" formatted="false">目標の期限が近づいています</string>
-    <string name="notif_report_body" formatted="false">Bucktrail を開いて、先月の PDF を作成して共有しましょう。</string>
-    <string name="notif_report_title" formatted="false">月次レポートの準備ができました</string>
     <string name="notifiche_permesso_negato" formatted="false">通知はシステム設定でオフになっています。</string>
     <string name="ok" formatted="false">OK</string>
     <string name="periodo" formatted="false">期間</string>
@@ -489,6 +485,7 @@
     <string name="sicurezza" formatted="false">セキュリティ</string>
     <string name="sposta_giu" formatted="false">下へ移動</string>
     <string name="sposta_su" formatted="false">上へ移動</string>
+    <string name="statistics_range_months">%dか月</string>
     <string name="statistiche_riepilogo_mese">%1$s:収入 %2$s、支出 %3$s</string>
     <string name="su_conto_suffisso">%1$s に</string>
     <string name="sync_cancella_conferma" formatted="false">クラウドから削除</string>
@@ -728,7 +725,7 @@
     <string name="split_state_open" formatted="false">開いています</string>
     <string name="split_state_closed" formatted="false">閉じています</string>
     <string name="split_to_reimburse" formatted="false">立替中</string>
-    <string name="split_mark_for_reimbursement" formatted="false">立替として記録</string>
+    <string name="split_mark_for_reimbursement" formatted="false">立替</string>
     <string name="split_per_person_summary" formatted="false">人別</string>
     <string name="split_segment_open" formatted="false">未精算</string>
     <string name="split_segment_settled" formatted="false">精算済み</string>
@@ -1009,4 +1006,86 @@
     <string name="notif_month_start_title">%1$sが始まりました</string>
     <string name="notif_month_start_body_one">今月の予定支出は1件です。最初は%1$s（%2$s）</string>
     <string name="notif_month_start_body_many">今月の予定支出は%1$d件です。最初は%2$s（%3$s）</string>
+    <string name="cronologia_ripristinato" formatted="false">復元済み</string>
+    <string name="cronologia_ripristino_completato" formatted="false">復元が完了しました</string>
+    <string name="cronologia_ripristina_modifica_msg">「%1$s」の以前の値を復元しますか？</string>
+    <string name="cronologia_ripristina_elimina_msg">「%1$s」を再作成しますか？</string>
+    <string name="cronologia_ripristina_err_titolo" formatted="false">復元できません</string>
+    <string name="cronologia_ripristina_err_generico" formatted="false">この項目は復元できません。</string>
+    <string name="cronologia_ripristina_err_esiste" formatted="false">この項目はすでに存在します。</string>
+    <string name="cronologia_ripristina_err_mancante" formatted="false">この項目はもう存在しません。先に削除を復元してください。</string>
+    <string name="cronologia_ripristina_err_conto" formatted="false">関連付けられた口座はもう存在しません。</string>
+    <string name="cronologia_ripristina_err_demo" formatted="false">変更を復元するにはデモモードをオフにしてください。</string>
+    <string name="ordina" formatted="false">並べ替え</string>
+    <string name="utilizzo" formatted="false">使用率</string>
+    <string name="limite" formatted="false">上限</string>
+    <string name="progresso" formatted="false">進捗</string>
+    <string name="ordine_crescente" formatted="false">昇順</string>
+    <string name="ordine_decrescente" formatted="false">降順</string>
+    <string name="delete_status_done" formatted="false">実行済み</string>
+    <string name="delete_status_pending" formatted="false">未実行</string>
+    <string name="delete_confirm_transaction">%3$sの「%1$s」（%2$s・%4$s）を削除します。</string>
+    <string name="delete_confirm_transfer">%4$sの%2$sから%3$sへの振替（%1$s・%5$s）を削除します。</string>
+    <string name="delete_confirm_budget">%3$sの予算「%1$s」（%2$s）を削除します。</string>
+    <string name="delete_confirm_goal">目標「%1$s」（%2$s / %3$s）を削除します。</string>
+    <string name="delete_confirm_account_empty">口座「%1$s」を削除します。</string>
+    <string name="delete_confirm_category_empty">カテゴリ「%1$s」を削除します。</string>
+    <string name="delete_confirm_recurrence">定期項目「%1$s」（%2$s）を削除します。</string>
+    <string name="delete_recurrence_occurrence">「%1$s」シリーズの%2$sの予定だけをスキップしますか？</string>
+    <string name="delete_recurrence_from">「%1$s」シリーズを%2$s以降（当日を含む）終了しますか？</string>
+    <string name="delete_recurrence_after">「%1$s」シリーズを%2$sの予定を残して、その後終了しますか？</string>
+    <string name="delete_recurrence_all">「%1$s」シリーズと%2$sからのすべての予定を削除しますか？</string>
+    <string name="delete_recurrence_month">「%1$s」シリーズの%2$sの予定をすべてスキップしますか？</string>
+    <string name="delete_recurrence_keep_history">実行済みの取引は履歴に残ります。</string>
+    <string name="delete_confirm_bank_draft_amount">銀行下書き「%1$s」（%2$s）を削除します。</string>
+    <string name="delete_confirm_bank_draft">銀行下書き「%1$s」を削除します。</string>
+    <string name="delete_confirm_merchant_rule">店舗ルール「%1$s」を削除します。</string>
+    <plurals name="delete_confirm_account_with_txs">
+        <item quantity="other">口座「%1$s」と関連する%2$d件の取引を削除します。</item>
+    </plurals>
+    <plurals name="delete_confirm_category_used">
+        <item quantity="other">カテゴリ「%1$s」を削除します。%2$d件の取引はデフォルトのアイコンに戻ります。</item>
+    </plurals>
+    <string name="rimanda">延期する</string>
+    <string name="riprogramma">日程変更</string>
+    <string name="overdue_delay_next_day">翌日</string>
+    <string name="overdue_delay_three_days">3日後</string>
+    <string name="overdue_delay_one_week">1週間後</string>
+    <string name="overdue_delay_end_of_month">月末</string>
+    <string name="overdue_delay_next_month">翌月</string>
+    <string name="overdue_delay_title">未確認の固定費</string>
+    <string name="overdue_delay_subtitle">未確認の予定明細が「確認待ち」に表示されるタイミング。</string>
+    <string name="postpone_alert_message">「%1$s」の日程を変更するか削除するかを選択してください。</string>
+    <string name="reschedule_pick_date_hint">カレンダーから日付を選択</string>
+    <string name="budget_hero_categories">カテゴリ予算</string>
+    <string name="budget_hero_accounts">口座予算</string>
+    <string name="budget_hero_flip_to_accounts">口座予算を表示</string>
+    <string name="budget_hero_flip_to_categories">カテゴリ予算を表示</string>
+    <string name="budget_hero_no_category_budgets">カテゴリ予算はありません</string>
+    <string name="budget_hero_no_account_budgets">口座予算はありません</string>
+    <string name="budget_hero_flip_hint_accounts">口座</string>
+    <string name="budget_hero_flip_hint_categories">カテゴリ</string>
+    <string name="siri_bank_automation_title">銀行通知の自動取り込み</string>
+    <string name="account_bank_notif_linked_badge">通知連携済み</string>
+    <string name="account_bank_notif_toggle">通知で口座を連携</string>
+    <string name="account_bank_notif_subtitle">銀行アプリの通知から自動で下書きを作成します</string>
+    <string name="account_bank_notif_step1">銀行アプリで支出通知（カード決済・振込・引き落とし）をオンにしてください。</string>
+    <string name="attiva">有効にする</string>
+    <string name="account_bank_notif_step2_android">アクセスを許可して銀行アプリを選びます。最初の下書きで口座を選択し、今後の通知のために記憶します。</string>
+    <string name="account_group_savings">貯蓄</string>
+    <string name="account_group_investments">投資</string>
+    <string name="account_order_title">口座を並び替え</string>
+    <string name="account_order_by_category">カテゴリ別</string>
+    <string name="account_order_without_categories">カテゴリなし</string>
+    <string name="account_order_category_hint">カテゴリを好みの順序に移動できます。口座は常に所属カテゴリ内に留まります。</string>
+    <string name="account_order_empty_category">このカテゴリに口座はありません</string>
+    <string name="account_sort_custom">カスタム</string>
+    <string name="account_sort_balance_desc">残高 ↓</string>
+    <string name="account_sort_balance_asc">残高 ↑</string>
+    <string name="account_sort_name_asc">名前 A–Z</string>
+    <string name="account_sort_name_desc">名前 Z–A</string>
+    <!-- R-16 -->
+    <string name="store_p2_title">Bucktrail フル版をアンロック</string>
+    <string name="store_p2_body">無料トライアルがまもなく終了します。買い切りで引き続きそのまま利用でき、サブスクリプションはありません。</string>
+    <string name="bank_notif_home_banner_title_one">確認待ちの銀行通知が 1 件あります</string>
 </resources>

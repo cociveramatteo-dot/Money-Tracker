@@ -92,6 +92,7 @@ fun HomeScreen(
     onOpenAccountOrder: () -> Unit,
     onOpenWhatIf: () -> Unit = {},
     onToggleDone: (TransactionEntity) -> Unit = {},
+    onPostpone: (TransactionEntity) -> Unit = {},
     onToggleOpenCreditsExpanded: (Boolean) -> Unit = {},
     onOpenSplit: (UUID) -> Unit = {},
     onOpenReimbursements: () -> Unit = {},
@@ -136,22 +137,35 @@ fun HomeScreen(
         val txs = ledger.transactionData
         Balance.included(ledger.accountData).associate { it.id to Balance.current(it, txs) }
     }
-    val topAccounts = remember(ledger.accounts, balances, data.prefs.homeAccountOrderedShown) {
+    val topAccounts = remember(ledger.accounts, balances, data.prefs.homeAccountOrderedShown, data.prefs.homeAccountSortMode) {
         val included = ledger.accounts.filter { it.id in balances }
-        val saved = data.prefs.homeAccountIds
-        if (saved.isEmpty()) included.sortedByDescending { balances[it.id] }.take(3)
-        else saved.mapNotNull { id -> included.firstOrNull { it.id == id } }
+        val mode = com.bucktrail.android.domain.HomeAccountSortMode.fromRaw(data.prefs.homeAccountSortMode)
+        com.bucktrail.android.domain.AccountOrdering.orderHome(
+            accounts = included,
+            savedIds = data.prefs.homeAccountIds,
+            mode = mode,
+            id = { it.id },
+            name = { it.name },
+            balance = { balances[it.id] ?: BigDecimal.ZERO },
+        )
     }
     val fixed = remember(ledger.transactions, ledger.splits, ledger.splitPayments, today, zone, splitIndex) {
         val totals = com.bucktrail.android.domain.Statistics.fixedTotals(ledger.transactionData, month, zone, splitIndex)
         totals.expenses to totals.income
     }
-    val latest = remember(ledger.transactions, zone) {
-        ledger.transactions.filter { !it.isFixed && !it.isTransfer && it.recurringFrequency.isEmpty() }.sortedForDisplay(zone).take(4)
+    // Ultimi movimenti: solo fino a oggi compreso; un movimento futuro compare dalla mezzanotte del suo giorno.
+    val latest = remember(ledger.transactions, today, zone) {
+        val endOfToday = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        ledger.transactions
+            .filter { !it.isFixed && !it.isTransfer && it.recurringFrequency.isEmpty() && it.templateId.isEmpty() }
+            .filter { it.date < endOfToday }
+            .sortedForDisplay(zone)
+            .take(4)
     }
-    val overdue = remember(ledger.transactions, ledger.accounts, today, zone) {
+    val overdueDelay = com.bucktrail.android.ui.OverdueConfirmDelay.fromRaw(data.prefs.overdueConfirmDelay)
+    val overdue = remember(ledger.transactions, ledger.accounts, today, zone, overdueDelay) {
         val archivedIds = ledger.accounts.filter { it.isArchived }.map { it.id }.toSet()
-        OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds)
+        OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds, overdueDelay)
     }
     val openCreditPairs = remember(splitIndex, ledger.transactions) {
         if (splitIndex.resultsBySplitId.isEmpty()) emptyList()
@@ -368,20 +382,37 @@ fun HomeScreen(
                     onEdit = onEdit,
                     onConfirm = onToggleDone,
                     onDelete = onDelete,
+                    onPostpone = onPostpone,
                 )
             }
         }
 
         // Ultimi movimenti
         Column(Modifier.padding(horizontal = Dim.cardMargin.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.ultimi_movimenti), style = Typo.sectionTitle, color = c.ink)
-                Box(Modifier.size(48.dp).clickable(role = Role.Button) { collapsed = !collapsed }, contentAlignment = Alignment.Center) {
+            val title = stringResource(R.string.ultimi_movimenti)
+            val actions: @Composable () -> Unit = {
+                Box(
+                    Modifier.size(48.dp)
+                        .clickable(role = Role.Button) { collapsed = !collapsed }
+                        .semantics { contentDescription = title },
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(SfIcons.forName(if (collapsed) "chevron.down" else "chevron.up"), null, tint = c.smoke, modifier = Modifier.size(16.dp))
                 }
-                Spacer(Modifier.weight(1f))
                 Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onSeeAllMovements), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.vedi_tutti), style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = c.accent)
+                }
+            }
+            if (largeFont) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                    Text(title, style = Typo.sectionTitle, color = c.ink)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { actions() }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = Typo.sectionTitle, color = c.ink)
+                    Spacer(Modifier.weight(1f))
+                    actions()
                 }
             }
             if (!collapsed) {

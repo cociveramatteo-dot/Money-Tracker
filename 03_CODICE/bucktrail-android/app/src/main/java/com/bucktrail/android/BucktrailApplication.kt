@@ -8,6 +8,7 @@ import com.bucktrail.android.data.AuditTracker
 import com.bucktrail.android.data.DemoSeeder
 import com.bucktrail.android.data.Migration2To3
 import com.bucktrail.android.data.Migration3To4
+import com.bucktrail.android.data.Migration4To5
 import com.bucktrail.android.data.Repository
 import com.bucktrail.android.data.migration1To2
 import com.bucktrail.android.notifications.NotificationScheduler
@@ -38,12 +39,12 @@ class BucktrailApplication : Application() {
 
     val database by lazy {
         Room.databaseBuilder(applicationContext, BucktrailDatabase::class.java, BucktrailDatabase.NAME)
-            .addMigrations(migration1To2, Migration2To3.migration, Migration3To4.migration).build()
+            .addMigrations(migration1To2, Migration2To3.migration, Migration3To4.migration, Migration4To5.migration).build()
     }
     /** Database separato della modalità demo (§4.12): i dati reali non si toccano mai. */
     val demoDatabase by lazy {
         Room.databaseBuilder(applicationContext, BucktrailDatabase::class.java, "bucktrail-demo.db")
-            .addMigrations(Migration3To4.migration).build()
+            .addMigrations(Migration3To4.migration, Migration4To5.migration).build()
     }
     val prefs by lazy { AppPrefs(applicationContext) }
     val repository by lazy {
@@ -51,6 +52,7 @@ class BucktrailApplication : Application() {
         Repository((if (demo) demoDatabase else database).dao(), demo)
     }
     val auditLog by lazy { AuditLog(File(filesDir, "audit-log.jsonl")) }
+    val auditTracker by lazy { AuditTracker(auditLog) }
     val notifications by lazy { NotificationScheduler(applicationContext, appScope) }
     val splitReminders by lazy { com.bucktrail.android.notifications.SplitReminderScheduler(applicationContext) }
 
@@ -222,7 +224,7 @@ class BucktrailApplication : Application() {
     fun startAudit() {
         if (auditStarted) return
         auditStarted = true
-        AuditTracker(auditLog).start(appScope, repository.state)
+        auditTracker.start(appScope, repository.state)
     }
 
     /** Testo localizzato di un dato demo (`demo.tx.gym` → risorsa `demo_tx_gym`). */

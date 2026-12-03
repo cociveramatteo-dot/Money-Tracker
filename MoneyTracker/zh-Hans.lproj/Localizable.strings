@@ -259,15 +259,11 @@
 "Valuta" = "货币";
 "Notifiche" = "通知";
 "Avvisi automatici" = "自动提醒";
-"Budget quasi esaurito, fissi in scadenza, obiettivi vicini" = "预算快用完、固定支出即将到期、目标接近";
-"Report mensile PDF" = "每月PDF报告";
-"Promemoria il 1° di ogni mese per generare il report PDF" = "每月1日生成PDF报告的提醒";
 "Generazione in corso…" = "生成中…";
 "Modalità Demo" = "演示模式";
 "Mostra l'app con dati di esempio senza esporre i tuoi dati reali. Utile per mostrare Bucktrail ad amici o colleghi." = "使用示例数据展示应用，不暴露真实数据。适合向朋友或同事展示Bucktrail。";
 "Attiva modalità demo" = "启用演示模式";
 "I tuoi dati reali restano intatti e privati" = "您的真实数据保持完整且私密";
-"L'app si riavvierà con dati demo. Per tornare ai tuoi dati basta disattivare il toggle." = "应用将以演示数据重启。要恢复真实数据，只需关闭开关。";
 "Conferma" = "确认";
 "Il simbolo verrà aggiornato ovunque nell'app. Gli importi restano invariati." = "符号将在整个应用中更新。金额保持不变。";
 
@@ -529,7 +525,6 @@
 "Bucktrail è bloccato" = "Bucktrail 已锁定";
 "Nessuna modifica registrata" = "暂无修改记录";
 "Ogni modifica ai tuoi dati finanziari apparirà qui." = "您对财务数据的每次修改都会显示在这里。";
-"Oppure esporta l'intero tuo profilo (conti, budget e obiettivi inclusi) in un unico file JSON." = "或将整个资料（含账户、预算和目标）导出为单个 JSON 文件。";
 "Password" = "密码";
 "Password dimenticata?" = "忘记密码？";
 "Per confermare, scrivi ELIMINA in maiuscolo." = "请输入大写的 ELIMINA 以确认。";
@@ -766,7 +761,7 @@
 
 /* S-80k: filtro «Da rimborsare», per persona, promemoria crediti */
 "Da rimborsare" = "待收回";
-"Segna come da rimborsare" = "标记为待收回";
+"Segna come da rimborsare" = "待收回";
 "Per persona" = "按人员";
 "Aperti" = "未结清";
 "Saldati" = "已结清";
@@ -887,10 +882,8 @@
 "Aggiungi entrata di ${amount}: ${name} — ${categoryName}" = "添加${amount}收入：${name} — ${categoryName}";
 "Aggiungi ${movementType} di ${amount}: ${name} su ${accountName} — ${category}" = "在${accountName}添加${amount}的${movementType}：${name} — ${category}";
 
-/* ── Sblocco biometrico e notifica report mensile (S-87t) ── */
+/* ── Sblocco biometrico (S-87t) ── */
 "Sblocca Bucktrail per vedere i tuoi dati finanziari" = "解锁 Bucktrail 以查看你的财务数据";
-"Il tuo report mensile è pronto" = "你的月度报告已准备好";
-"Apri Bucktrail per generare e condividere il PDF del mese scorso." = "打开 Bucktrail，生成并分享上个月的 PDF。";
 
 /* S-88: spese divise nell'import */
 "Spesa divisa" = "分摊支出";
@@ -1066,3 +1059,127 @@
 "bank_notif_maybe_registered" = "你可能已经记录过了";
 "bank_notif_is_this" = "就是这笔";
 "bank_notif_is_other" = "是另一笔";
+
+/* ── Impostazioni testi rifiniti (R-04) ── */
+"Budget quasi esaurito, spese fisse da confermare, scadenze obiettivi e soglie di saldo" = "预算接近上限、待确认的固定支出、目标截止日期和余额阈值";
+"Stai usando dati di esempio. Per tornare ai tuoi dati reali disattiva l'interruttore." = "当前显示的是示例数据。关闭开关即可返回你的真实数据。";
+"Esporta tutti i tuoi dati (conti, movimenti, ricorrenze, budget, obiettivi e spese divise) in un unico file JSON." = "将你的全部数据（账户、交易、定期记录、预算、目标和分摊支出）导出为单个 JSON 文件。";
+"Richiede Face ID, Touch ID o il codice del dispositivo all'apertura" = "打开时需要面容 ID、触控 ID 或设备密码";
+"Nessun metodo di sblocco configurato su questo dispositivo" = "此设备未配置解锁方式";
+"Ripristinato" = "已恢复";
+"Ripristino completato" = "恢复完成";
+"Vuoi ripristinare i valori precedenti di «%@»?" = "要恢复“%@”的先前值吗？";
+"Vuoi ricreare «%@»?" = "要重新创建“%@”吗？";
+"Impossibile ripristinare" = "无法恢复";
+"Questa voce non può essere ripristinata." = "无法恢复此条目。";
+"Questo elemento è già presente." = "此项目已存在。";
+"L'elemento non esiste più. Ripristina prima la sua eliminazione." = "此项目已不存在。请先恢复其删除记录。";
+"Il conto associato non esiste più." = "关联的账户已不存在。";
+"Disattiva la modalità demo per ripristinare una modifica." = "请关闭演示模式以恢复更改。";
+"Creato" = "已创建";
+"Eliminato" = "已删除";
+"Modificato" = "已修改";
+"Ordina" = "排序";
+"Utilizzo" = "使用率";
+"Limite" = "限额";
+"Progresso" = "进度";
+"Ordine crescente" = "升序";
+"Ordine decrescente" = "降序";
+"delete_status_done" = "已完成";
+"delete_status_pending" = "尚未完成";
+"delete_confirm_transaction" = "即将删除 %3$@ 的“%1$@”（%2$@，%4$@）。";
+"delete_confirm_transfer" = "即将删除 %4$@ 从 %2$@ 到 %3$@ 的转账（%1$@，%5$@）。";
+"delete_confirm_budget" = "即将删除 %3$@ 的预算“%1$@”（%2$@）。";
+"delete_confirm_goal" = "即将删除目标“%@”（%@ / %@）。";
+"delete_confirm_account_empty" = "即将删除账户“%@”。";
+"delete_confirm_account_with_txs" = "即将删除账户“%@”以及关联的 %lld 笔记录。";
+"delete_confirm_category_empty" = "即将删除分类“%@”。";
+"delete_confirm_category_used" = "即将删除分类“%@”。%lld 笔记录将恢复为默认图标。";
+"delete_confirm_recurrence" = "即将删除定期记录“%@”（%@）。";
+"delete_recurrence_occurrence" = "仅跳过「%1$@」系列在%2$@的这一次吗？";
+"delete_recurrence_from" = "从%2$@起终止「%1$@」系列，包括当天吗？";
+"delete_recurrence_after" = "在%2$@之后终止「%1$@」系列，并保留这一次吗？";
+"delete_recurrence_all" = "删除「%1$@」系列及自%2$@起的所有计划记录吗？";
+"delete_recurrence_month" = "跳过「%1$@」系列在%2$@的所有计划记录吗？";
+"delete_recurrence_keep_history" = "已完成的交易会保留在历史记录中。";
+"delete_confirm_bank_draft_amount" = "即将删除银行草稿“%@”（%@）。";
+"delete_confirm_bank_draft" = "即将删除银行草稿“%@”。";
+"delete_confirm_merchant_rule" = "即将删除商户规则“%@”。";
+"Rimanda" = "推迟";
+"Riprogramma" = "重新安排";
+"overdue_delay_title" = "待确认的固定支出";
+"overdue_delay_subtitle" = "未确认的计划记录何时显示在“待确认”中";
+"overdue_delay_next_day" = "次日";
+"overdue_delay_three_days" = "3天后";
+"overdue_delay_one_week" = "1周后";
+"overdue_delay_end_of_month" = "月底";
+"overdue_delay_next_month" = "次月";
+"postpone_alert_message" = "您想如何处理“%@”？";
+"reschedule_pick_date_hint" = "请从日历中选择日期";
+
+/* R-11 */
+"budget_hero_categories" = "分类预算";
+"budget_hero_accounts" = "账户预算";
+"budget_hero_flip_to_accounts" = "查看账户预算";
+"budget_hero_flip_to_categories" = "查看分类预算";
+"budget_hero_no_category_budgets" = "暂无分类预算";
+"budget_hero_no_account_budgets" = "暂无账户预算";
+"budget_hero_flip_hint_accounts" = "账户";
+"budget_hero_flip_hint_categories" = "分类";
+
+/* R-13 */
+"Attiva" = "启用";
+"siri_section_intro" = "Bucktrail 快捷指令已在 Siri 和「快捷指令」App 中准备就绪，无需从头创建。";
+"siri_shortcut_add_expense" = "添加支出";
+"siri_phrase_add_expense" = "“嘿 Siri，在 Bucktrail 添加支出”";
+"siri_shortcut_add_income" = "添加收入";
+"siri_phrase_add_income" = "“嘿 Siri，在 Bucktrail 添加收入”";
+"siri_shortcut_balance" = "账户余额";
+"siri_phrase_balance" = "“嘿 Siri，查看 Bucktrail 余额”";
+"siri_bank_automation_title" = "自动银行通知";
+"siri_bank_automation_subtitle" = "在 iOS 上，Apple 要求在「快捷指令」App 中一次性启用个人自动化。";
+"account_bank_notif_linked_badge" = "已通过通知关联";
+"account_bank_notif_toggle" = "通过通知关联账户";
+"account_bank_notif_subtitle" = "根据银行 App 通知自动创建待确认草稿";
+"account_bank_notif_step1" = "在银行 App 中开启消费通知（刷卡支付、转账、扣款）。";
+"account_bank_notif_step2_ios" = "在「快捷指令」中启用发送至 Bucktrail 的自动化，草稿将显示在首页等待确认。";
+
+/* R-14 */
+"account_group_savings" = "储蓄";
+"account_group_investments" = "投资";
+"account_order_title" = "排序账户";
+"account_order_by_category" = "按分类";
+"account_order_without_categories" = "不按分类";
+"account_order_category_hint" = "按喜好调整分类顺序，账户始终保留在所属分类内。";
+"account_order_empty_category" = "此分类下暂无账户";
+"account_sort_custom" = "自定义";
+"account_sort_balance_desc" = "余额 ↓";
+"account_sort_balance_asc" = "余额 ↑";
+"account_sort_name_asc" = "名称 A–Z";
+"account_sort_name_desc" = "名称 Z–A";
+
+/* R-16 */
+"store_p2_title" = "解锁完整版 Bucktrail";
+"store_p2_body" = "你的免费试用即将结束。一次性买断即可无缝继续使用，无需订阅。";
+"bank_notif_home_banner_title_one" = "有 1 条银行通知待确认";
+
+/* R-17: Back Tap and bank notification setup */
+"siri_backtap_title" = "轻点背面";
+"siri_backtap_step_create" = "1. 使用 Bucktrail 的“添加支出”操作创建并保存快捷指令。";
+"siri_backtap_step_assign" = "2. 打开“设置 → 辅助功能 → 触控 → 轻点背面”，在“轻点两下”中选择已保存的快捷指令。";
+"siri_backtap_create" = "在快捷指令中创建";
+"siri_backtap_try" = "立即在 Bucktrail 中试用";
+"bank_notif_guide_ios_intro" = "Bucktrail 会在你的 iPhone 上处理通过快捷指令传入的文本。";
+"bank_notif_guide_trigger" = "在新快捷指令中轻点“编辑”，再打开“自动化 → 通知”，然后选择你的银行 App。";
+"bank_notif_guide_action" = "添加 Bucktrail 的“从通知记录”操作。将“文本”设为通知消息，在“App”中输入银行名称。保存，并在提示时允许自动运行。";
+"bank_notif_guide_legacy" = "对于 Apple Pay，使用钱包触发条件和 Bucktrail 的“记录钱包付款”操作。银行短信使用“信息”触发条件和“从通知记录”。“通知”触发条件需要 iOS 27。";
+"bank_notif_guide_verify" = "收到第一条通知后，打开首页的草稿并选择账户，打开记住此账户以供后续通知使用的选项，然后确认。";
+"bank_notif_guide_other_triggers" = "Apple Pay 请使用钱包自动化，银行短信请使用信息自动化。";
+"bank_notif_intent_text" = "文本";
+"bank_notif_intent_text_help" = "使用通知消息。";
+"bank_notif_intent_app" = "App";
+"bank_notif_intent_app_help" = "银行 App 的名称（可选）。";
+
+/* R-19: statistics trend range and accessibility summary */
+"statistics_range_months" = "%lld个月";
+"statistiche_riepilogo_mese" = "%1$@:收入 %2$@,支出 %3$@";

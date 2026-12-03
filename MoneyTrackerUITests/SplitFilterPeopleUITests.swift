@@ -102,10 +102,10 @@ final class SplitFilterPeopleUITests: MoneyTrackerUITestCase {
         let name = uniqueName("Pizza")
         createExpense(name: name, amount: "30")
 
-        let row = transactionRow(named: name)
+        let row = scrollToTransactionRow(named: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Spesa appena creata non trovata")
-        let mark = openContextMenuItem("Segna come da rimborsare", on: row)
-        XCTAssertTrue(mark.exists && mark.isHittable, "Voce «Segna come da rimborsare» assente nel menu")
+        let mark = openContextMenuItem("Da Rimborsare", on: row)
+        XCTAssertTrue(mark.exists && mark.isHittable, "Voce «Da Rimborsare» assente nel menu")
         mark.tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["markReimbursement_sheet"].waitForExistence(timeout: 5))
@@ -131,7 +131,7 @@ final class SplitFilterPeopleUITests: MoneyTrackerUITestCase {
                       "Tua quota 10,00 non visibile dopo la divisione")
         transactionRow(named: name).press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Modifica"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Segna come da rimborsare"].exists, "Una spesa già divisa non si segna di nuovo")
+        XCTAssertFalse(app.buttons["Da Rimborsare"].exists, "Una spesa già divisa non si segna di nuovo")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
 
         // Compare nel filtro, il totale include i 20,00 (26,66 + 20,00 = 46,66).
@@ -149,7 +149,7 @@ final class SplitFilterPeopleUITests: MoneyTrackerUITestCase {
         XCTAssertTrue(firstIncome.waitForExistence(timeout: 5))
         firstIncome.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Modifica"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Segna come da rimborsare"].exists, "Le entrate non si possono dividere")
+        XCTAssertFalse(app.buttons["Da Rimborsare"].exists, "Le entrate non si possono dividere")
     }
 
     // MARK: - Schermate 04 · 06 · 09 · 10 (chiaro/scuro da simctl, tedesco AX-XL)
@@ -260,25 +260,37 @@ final class SplitFilterPeopleUITests: MoneyTrackerUITestCase {
     }
 
     private func replaceText(in field: XCUIElement, with value: String) {
-        field.tap()
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        for _ in 0..<3 {
+            field.tap()
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: field)], timeout: 2) == .completed { break }
+        }
         field.typeKey("a", modifierFlags: .command)
         field.typeText(value)
     }
 
     private func dismissKeyboardIfPresent() {
-        let done = app.keyboards.buttons.matching(NSPredicate(format: "identifier == 'Done' OR label == 'Fine' OR label == 'Fertig'")).firstMatch
-        if done.exists {
-            done.tap()
-            return
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists && app.frame.intersects(keyboard.frame) {
+            let done = keyboard.buttons.matching(NSPredicate(format: "identifier == 'Done' OR label == 'Fine' OR label == 'Fertig'")).firstMatch
+            if done.exists && app.frame.intersects(done.frame) {
+                done.tap()
+                return
+            }
+            let toolbarDone = app.toolbars.buttons.matching(NSPredicate(format: "label == 'Fine' OR label == 'Done' OR label == 'Fertig'")).firstMatch
+            if toolbarDone.exists && app.frame.intersects(toolbarDone.frame) {
+                toolbarDone.tap()
+                return
+            }
+            let anyDone = app.buttons.matching(NSPredicate(format: "label == 'Fine' OR label == 'Fertig'")).firstMatch
+            if anyDone.exists && app.frame.intersects(anyDone.frame) && anyDone.isHittable {
+                anyDone.tap()
+                return
+            }
         }
-        let toolbarDone = app.toolbars.buttons.matching(NSPredicate(format: "label == 'Fine' OR label == 'Done' OR label == 'Fertig'")).firstMatch
-        if toolbarDone.exists {
-            toolbarDone.tap()
-            return
-        }
-        let anyDone = app.buttons.matching(NSPredicate(format: "label == 'Fine' OR label == 'Fertig'")).firstMatch
-        if anyDone.exists && anyDone.isHittable {
-            anyDone.tap()
+        let focusedField = app.textFields.matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        if focusedField.exists {
+            focusedField.typeText("\n")
         }
     }
 

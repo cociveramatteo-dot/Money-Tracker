@@ -17,10 +17,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +34,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +57,8 @@ import com.bucktrail.android.ui.components.FitText
 import com.bucktrail.android.ui.components.MovementKind
 import com.bucktrail.android.ui.components.MovementRow
 import com.bucktrail.android.ui.components.SfIcons
+import com.bucktrail.android.ui.components.SwipeAction
+import com.bucktrail.android.ui.components.SwipeableRow
 import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.screens.amountValue
 import com.bucktrail.android.ui.screens.localDate
@@ -61,6 +70,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+
+/** R-12: Regole azioni rapide nelle righe «Da Rimborsare». */
+object SplitCreditsActions {
+    /** «Pianificato / Conferma» disponibile solo per spese NON fisse. */
+    fun canTogglePlanned(isFixed: Boolean): Boolean = !isFixed
+}
 
 /**
  * Contenuto del filtro «Da rimborsare» in Movimenti (progetto S-80 §6.2, mockup 10, parità con `SplitCreditsFilterView.swift`):
@@ -79,6 +94,9 @@ fun SplitCreditsFilterView(
     onSegmentChange: (SplitCreditSegment) -> Unit,
     onSelectSplit: (UUID) -> Unit,
     onShowPeople: () -> Unit,
+    onEdit: ((TransactionEntity) -> Unit)? = null,
+    onDelete: ((TransactionEntity) -> Unit)? = null,
+    onToggleDone: ((TransactionEntity) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val c = Bt.colors
@@ -245,19 +263,89 @@ fun SplitCreditsFilterView(
                     val presentation = remember(expense.id, splitIndex, hideBalance, currencyCode) {
                         SplitRowPresentation.make(expense.id, splitIndex, res, ::moneyText)
                     }
-                    MovementRow(
-                        title = expense.name,
-                        meta = Fmt.dayMonth(expense.localDate(zone), today, res),
-                        amount = moneyText(expense.amountValue()),
-                        kind = MovementKind.Expense,
-                        categoryName = expense.category,
-                        categoryIcon = OverduePlannedMovements.resolvedCategoryIcon(expense),
-                        planned = !expense.isDone,
-                        compact = true,
-                        splitPresentation = presentation,
-                        onClick = { onSelectSplit(result.splitId) },
-                        modifier = Modifier.testTag("splitFilter_row_${expense.name}"),
-                    )
+                    val allowPlanToggle = SplitCreditsActions.canTogglePlanned(expense.isFixed) && onToggleDone != null
+                    val planned = !expense.isDone
+                    var menuOpen by remember(expense.id) { mutableStateOf(false) }
+
+                    val leadingSwipe = when {
+                        allowPlanToggle -> if (planned) {
+                            SwipeAction(stringResource(R.string.conferma), SfIcons.forName("checkmark.circle.fill"), c.accent, c.onAccent)
+                        } else {
+                            SwipeAction(stringResource(R.string.pianificato), SfIcons.forName("clock"), c.smoke, c.surface)
+                        }
+                        onEdit != null -> SwipeAction(stringResource(R.string.modifica), SfIcons.forName("pencil"), c.ink, c.paper)
+                        else -> null
+                    }
+                    val onLeadingSwipe: () -> Unit = {
+                        when {
+                            allowPlanToggle -> onToggleDone?.invoke(expense)
+                            onEdit != null -> onEdit(expense)
+                        }
+                    }
+
+                    SwipeableRow(
+                        deleteAction = if (onDelete != null) {
+                            SwipeAction(stringResource(R.string.elimina), SfIcons.forName("trash"), c.danger, c.onAccent)
+                        } else null,
+                        onDelete = { onDelete?.invoke(expense); false },
+                        toggleAction = leadingSwipe,
+                        onToggle = onLeadingSwipe,
+                        extraTrailingAction = if (!expense.isFixed && onEdit != null) {
+                            SwipeAction(stringResource(R.string.modifica), SfIcons.forName("pencil"), c.ink, c.paper)
+                        } else null,
+                        onExtraTrailingAction = { onEdit?.invoke(expense) },
+                    ) {
+                        Box {
+                            MovementRow(
+                                title = expense.name,
+                                meta = Fmt.dayMonth(expense.localDate(zone), today, res),
+                                amount = moneyText(expense.amountValue()),
+                                kind = MovementKind.Expense,
+                                categoryName = expense.category,
+                                categoryIcon = OverduePlannedMovements.resolvedCategoryIcon(expense),
+                                planned = planned,
+                                compact = true,
+                                splitPresentation = presentation,
+                                onClick = { onSelectSplit(result.splitId) },
+                                onLongClick = { if (onEdit != null || onDelete != null || allowPlanToggle) menuOpen = true },
+                                modifier = Modifier
+                                    .testTag("splitFilter_row_${expense.name}")
+                                    .semantics {
+                                        customActions = buildList {
+                                            if (onEdit != null) add(CustomAccessibilityAction(res.getString(R.string.modifica)) { onEdit(expense); true })
+                                            if (allowPlanToggle) add(CustomAccessibilityAction(res.getString(if (planned) R.string.conferma else R.string.pianificato)) { onToggleDone?.invoke(expense); true })
+                                            if (onDelete != null) add(CustomAccessibilityAction(res.getString(R.string.elimina)) { onDelete(expense); true })
+                                        }
+                                    },
+                            )
+                            DropdownMenu(menuOpen, { menuOpen = false }) {
+                                if (onEdit != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.modifica)) },
+                                        leadingIcon = { Icon(SfIcons.forName("pencil"), null, modifier = Modifier.size(18.dp)) },
+                                        onClick = { menuOpen = false; onEdit(expense) },
+                                        modifier = Modifier.testTag("btn_splitFilterEdit"),
+                                    )
+                                }
+                                if (allowPlanToggle) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(if (planned) R.string.conferma else R.string.pianificato)) },
+                                        leadingIcon = { Icon(SfIcons.forName(if (planned) "checkmark.circle.fill" else "clock"), null, modifier = Modifier.size(18.dp)) },
+                                        onClick = { menuOpen = false; onToggleDone?.invoke(expense) },
+                                        modifier = Modifier.testTag("btn_splitFilterToggleDone"),
+                                    )
+                                }
+                                if (onDelete != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.elimina), color = c.danger) },
+                                        leadingIcon = { Icon(SfIcons.forName("trash"), null, tint = c.danger, modifier = Modifier.size(18.dp)) },
+                                        onClick = { menuOpen = false; onDelete(expense) },
+                                        modifier = Modifier.testTag("btn_splitFilterDelete"),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
