@@ -191,6 +191,47 @@ class PlannedExpenseSwipeUiTest {
         }
     }
 
+    @Test
+    fun reschedulingAnOverdueExpensePreservesAnEditMadeAfterTheCalendarOpened() {
+        val app = rule.activity.application as BucktrailApplication
+        val dao = app.demoDatabase.dao()
+        val zone = ZoneId.systemDefault()
+        val tomorrow = LocalDate.now(zone).plusDays(1)
+        val expense = TransactionEntity(
+            name = "ST-07 · Fissa scaduta",
+            type = Amounts.TYPE_EXPENSE,
+            amountCents = 1937,
+            date = tomorrow.minusDays(2).atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
+            isDone = false,
+            isFixed = true,
+        )
+        val edited = expense.copy(notes = "Nota salvata mentre il calendario era aperto")
+        runBlocking {
+            app.prefs.setNotifications(false)
+            app.setDemoMode(true)
+            dao.upsert(edited)
+        }
+        try {
+            val write = rule.runOnIdle {
+                ViewModelProvider(rule.activity)[AppViewModel::class.java].rescheduleTransaction(expense, tomorrow, zone)
+            }
+            runBlocking { write.join() }
+            val rescheduled = edited.copy(date = tomorrow.atTime(12, 0).atZone(zone).toInstant().toEpochMilli())
+            assertEquals(rescheduled, runBlocking {
+                dao.transactions().single { it.id == expense.id }
+            })
+            val confirmed = rescheduled.copy(isDone = true)
+            runBlocking { dao.upsert(confirmed) }
+            val staleWrite = rule.runOnIdle {
+                ViewModelProvider(rule.activity)[AppViewModel::class.java].rescheduleTransaction(expense, tomorrow.plusDays(2), zone)
+            }
+            runBlocking { staleWrite.join() }
+            assertEquals(confirmed, runBlocking { dao.transactions().single { it.id == expense.id } })
+        } finally {
+            runBlocking { dao.delete(expense) }
+        }
+    }
+
     private fun capture(state: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val mode = InstrumentationRegistry.getArguments().getString("st01Mode") ?: return

@@ -513,8 +513,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun rescheduleTransaction(t: TransactionEntity, newDate: java.time.LocalDate, zone: ZoneId) = viewModelScope.launch {
         if (!fullAccessGate.allowWriteOrPrompt()) return@launch
         val newEpoch = newDate.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
-        val updated = t.copy(date = newEpoch, isDone = false)
-        repository.dao.upsertTransactions(listOf(updated))
+        repository.dao.reschedulePlannedTransaction(t.id, newEpoch)
     }
 
     // Conti

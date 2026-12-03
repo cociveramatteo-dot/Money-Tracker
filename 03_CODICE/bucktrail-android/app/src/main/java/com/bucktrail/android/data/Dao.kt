@@ -46,6 +46,8 @@ interface BucktrailDao {
         )
     """)
     suspend fun setTransactionDone(id: String, done: Boolean)
+    @Query("UPDATE transactions SET date = :date WHERE id = :id AND isDone = 0")
+    suspend fun reschedulePlannedTransaction(id: String, date: Long)
     @Delete suspend fun delete(transaction: TransactionEntity)
     @Query("DELETE FROM transactions WHERE id IN (:ids)") suspend fun deleteTransactions(ids: List<String>)
     @Query("UPDATE transactions SET category = :newName WHERE category = :oldName") suspend fun renameTransactionCategory(oldName: String, newName: String)
