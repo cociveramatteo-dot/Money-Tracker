@@ -39,10 +39,8 @@ final class HomeCompactSplitUITests: MoneyTrackerUITestCase {
             let recentHeader = app.staticTexts["Ultimi movimenti"]
             for _ in 0..<8 where !recentHeader.isHittable { app.swipeUp() }
             XCTAssertTrue(recentHeader.waitForExistence(timeout: 6), "Sezione Ultimi movimenti non trovata")
-            app.swipeUp()
-
-            let splitRow = transactionRow(named: "Cena R07")
-            XCTAssertTrue(splitRow.waitForExistence(timeout: 6), "Spesa divisa Cena R07 non visibile in Ultimi movimenti")
+            let splitRow = scrollToTransactionRow(named: "Cena R07", maxSwipes: 4)
+            XCTAssertTrue(splitRow.isHittable, "Spesa divisa Cena R07 non visibile in Ultimi movimenti")
 
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "r07-home-recent-\(mode)"

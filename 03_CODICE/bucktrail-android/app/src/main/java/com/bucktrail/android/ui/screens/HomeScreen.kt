@@ -386,14 +386,30 @@ fun HomeScreen(
 
         // Ultimi movimenti
         Column(Modifier.padding(horizontal = Dim.cardMargin.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.ultimi_movimenti), style = Typo.sectionTitle, color = c.ink)
-                Box(Modifier.size(48.dp).clickable(role = Role.Button) { collapsed = !collapsed }, contentAlignment = Alignment.Center) {
+            val title = stringResource(R.string.ultimi_movimenti)
+            val actions: @Composable () -> Unit = {
+                Box(
+                    Modifier.size(48.dp)
+                        .clickable(role = Role.Button) { collapsed = !collapsed }
+                        .semantics { contentDescription = title },
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(SfIcons.forName(if (collapsed) "chevron.down" else "chevron.up"), null, tint = c.smoke, modifier = Modifier.size(16.dp))
                 }
-                Spacer(Modifier.weight(1f))
                 Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onSeeAllMovements), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.vedi_tutti), style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold), color = c.accent)
+                }
+            }
+            if (largeFont) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                    Text(title, style = Typo.sectionTitle, color = c.ink)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { actions() }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = Typo.sectionTitle, color = c.ink)
+                    Spacer(Modifier.weight(1f))
+                    actions()
                 }
             }
             if (!collapsed) {

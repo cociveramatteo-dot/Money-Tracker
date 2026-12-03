@@ -473,15 +473,27 @@ struct DashboardView: View {
         _ title: LocalizedStringKey, link: LocalizedStringKey,
         action: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) -> some View {
-        HStack(alignment: .center, spacing: DS.Space.xs) {
-            Text(title).font(DS.Typo.sectionTitle).foregroundStyle(DS.ink)
-            Spacer()
-            trailing()
-            Button(action: action) {
-                Text(link).font(DS.Typo.secondary).fontWeight(.semibold).foregroundStyle(DS.accent)
-                    .frame(minHeight: 44)
+        let heading = Text(title).font(DS.Typo.sectionTitle).foregroundStyle(DS.ink)
+        let linkButton = Button(action: action) {
+            Text(link).font(DS.Typo.secondary).fontWeight(.semibold).foregroundStyle(DS.accent)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: DS.Space.xs) {
+                heading.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: DS.Space.xs)
+                trailing()
+                linkButton.fixedSize(horizontal: true, vertical: false)
             }
-            .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 0) {
+                heading
+                HStack(spacing: DS.Space.xs) {
+                    Spacer()
+                    trailing()
+                    linkButton
+                }
+            }
         }
         .padding(.horizontal, DS.Layout.margin)
         .padding(.top, DS.Space.l)
