@@ -67,6 +67,34 @@ struct DeleteConfirmationTests {
         #expect(cat3.message.contains("Hobby") && cat3.message.contains("3"))
     }
 
+    @Test("Recurrence confirmations use the series name and the date for the selected scope")
+    func recurrenceConfirmationDates() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 12)))
+        let original = try #require(calendar.date(byAdding: .day, value: 14, to: start))
+        let moved = try #require(calendar.date(byAdding: .day, value: 2, to: original))
+        let rule = RecurringRule(name: "Serie 17% • Überprüfung", amount: 25, type: "Uscita",
+                                 frequency: "settimanale", startDate: start)
+        let copy = Occurrence(ruleId: rule.id, key: "2026-12-29", originalDate: original, date: moved,
+                              amount: 25, name: "Override", category: "Casa", categoryIcon: "house",
+                              type: "Uscita", accountId: nil, isFixed: false, notes: "", isOverridden: true)
+        let selection = RecurrenceSelection(rule: rule, occurrence: copy)
+        let scopes: [(RecurringSeriesEditor.Action, String)] = [
+            (.delete(.onlyThis), moved.formatted(date: .abbreviated, time: .omitted)),
+            (.delete(.following), original.formatted(date: .abbreviated, time: .omitted)),
+            (.terminate(afterThis: false), original.formatted(date: .abbreviated, time: .omitted)),
+            (.terminate(afterThis: true), original.formatted(date: .abbreviated, time: .omitted)),
+            (.delete(.all), start.formatted(date: .abbreviated, time: .omitted)),
+            (.skipMonth, original.formatted(.dateTime.month(.wide).year())),
+        ]
+        for (action, date) in scopes {
+            let item = try #require(DeleteConfirmationItem.recurrence(selection, action: action) {})
+            #expect(item.message.contains(rule.name))
+            #expect(item.message.contains(date))
+            #expect(item.confirmIdentifier == "btn_confirmDeleteRecurrence")
+        }
+    }
+
     @Test("R-09 delete confirmation keys exist in all 7 iOS locales")
     func r09KeysPresentInAll7Locales() throws {
         let root = URL(fileURLWithPath: #filePath)
@@ -101,6 +129,10 @@ struct DeleteConfirmationTests {
             for key in keys {
                 let val = dict[key]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 #expect(!val.isEmpty, "Missing R-09 key '\(key)' in \(lang).lproj")
+                if key.hasPrefix("delete_recurrence_"), key != "delete_recurrence_keep_history" {
+                    let rendered = String(format: val, "Series 17%", "2026-12-29")
+                    #expect(rendered.contains("Series 17%") && rendered.contains("2026-12-29"))
+                }
             }
         }
     }
