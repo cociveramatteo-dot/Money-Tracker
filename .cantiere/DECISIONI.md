@@ -450,3 +450,6 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 ## 2026-12-03 · Lancio rimandato a data indefinita
 - **Cosa:** dopo il meet Startup Geeks Matteo rimanda il lancio; l'app resta sua. Le voci di pubblicazione vanno in `.cantiere/ARCHIVIO-PUBBLICAZIONE.md` e non si ripropongono.
 - **Alternative scartate:** lancio il 12/01/2027.
+
+## 2026-12-03 · «2.0 COCI» versione di lavoro permanente
+- **Cosa:** Matteo sviluppa Bucktrail per sé; si usa sempre «2.0 COCI».

@@ -124,3 +124,10 @@ Il codice di login Apple/Google e acquisto resta dov'è, spento in Release: non 
 **Dal 2026-12-03 sono in pausa anche SOCIAL e la landing page:** niente post, calendario, modifiche o pubblicazioni del sito, né promemoria, finché Matteo non li riapre.
 **Le notifiche banca (S-83) invece si fanno** (colori della cassetta e prove sui telefoni compresi).
 **Stress test:** se ne farà uno totale (iOS + Android) da capo, solo quando e come lo dice Matteo.
+
+## «2.0 COCI» è la versione di lavoro (decisione di Matteo, 2026-12-03)
+
+L'app si sviluppa e si migliora per l'uso di Matteo: d'ora in poi la versione di riferimento è sempre **«2.0 COCI»** (Release con flag `-D COCI`).
+- Per portare le modifiche sul suo iPhone: SOLO `.cantiere/strumenti/installa-coci.sh`, sopra l'app. Mai cancellare l'app, mai Run da Xcode sul suo telefono.
+- Sul telefono ci sono **dati veri**: ogni modifica allo schema dati va fatta con migrazione provata, e prima di installarla si chiede a Matteo di esportare un backup.
+- La firma gratuita dura 7 giorni: va rinnovata con lo stesso script.
