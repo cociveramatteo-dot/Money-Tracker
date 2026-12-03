@@ -599,11 +599,7 @@ struct DashboardView: View {
     // MARK: - Ultimi Movimenti
 
     private func ultimiMovimentiSection(splitIndex: SplitIndex) -> some View {
-        let rowLookup = SplitDeletion.makeRowLookup(
-            splits: splits,
-            payments: splitPayments,
-            transactions: transactions
-        )
+        let recent = showRecentMovements ? recentNormal : []
         return VStack(alignment: .leading, spacing: 0) {
             sectionHeader("Ultimi movimenti", link: "Vedi tutti") { goToTab(1) } trailing: {
                 Button {
@@ -620,7 +616,7 @@ struct DashboardView: View {
             }
 
             if showRecentMovements {
-                if recentNormal.isEmpty {
+                if recent.isEmpty {
                     EmptyStateView(
                         icon: "tray",
                         title: "Nessun movimento",
@@ -628,16 +624,21 @@ struct DashboardView: View {
                     )
                     .transition(.opacity)
                 } else {
+                    let rowLookup = SplitDeletion.makeRowLookup(
+                        splits: splits,
+                        payments: splitPayments,
+                        transactions: transactions
+                    )
                     // Keep native row swipe actions. Size the non-scrolling list to its content,
                     // which varies with wrapped metadata and Dynamic Type.
                     List {
-                        ForEach(recentNormal) { t in
+                        ForEach(recent) { t in
                             movementRow(t, splitIndex: splitIndex)
                                 .padding(.horizontal, DS.Space.l)
                                 .listRowInsets(EdgeInsets())
                                 .listRowBackground(DS.surface)
                                 .listRowSeparatorTint(DS.divider)
-                                .listRowSeparator(t.persistentModelID == recentNormal.last?.persistentModelID ? .hidden : .visible, edges: .bottom)
+                                .listRowSeparator(t.persistentModelID == recent.last?.persistentModelID ? .hidden : .visible, edges: .bottom)
                                 .contentShape(Rectangle())
                                 .onTapGesture {
                                     if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
@@ -689,7 +690,7 @@ struct DashboardView: View {
                     } action: { _, height in
                         if height > 0 { recentListHeight = height }
                     }
-                    .frame(height: recentListHeight ?? CGFloat(recentNormal.count) * estimatedRowHeight)
+                    .frame(height: recentListHeight ?? CGFloat(recent.count) * estimatedRowHeight)
                     .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .padding(.horizontal, 16)
