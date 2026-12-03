@@ -290,6 +290,10 @@ fun SplitCreditsFilterView(
                         onDelete = { onDelete?.invoke(expense); false },
                         toggleAction = leadingSwipe,
                         onToggle = onLeadingSwipe,
+                        extraTrailingAction = if (!expense.isFixed && onEdit != null) {
+                            SwipeAction(stringResource(R.string.modifica), SfIcons.forName("pencil"), c.ink, c.paper)
+                        } else null,
+                        onExtraTrailingAction = { onEdit?.invoke(expense) },
                     ) {
                         Box {
                             MovementRow(

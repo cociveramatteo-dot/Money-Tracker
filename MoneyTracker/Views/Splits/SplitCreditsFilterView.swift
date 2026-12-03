@@ -109,7 +109,7 @@ struct SplitCreditsFilterView: View {
                                     .tint(expense.isDone ? DS.smoke : DS.accent)
                                     .accessibilityIdentifier("btn_splitFilterToggleDone")
                                 }
-                                if let onEdit {
+                                if expense.isFixed, let onEdit {
                                     Button {
                                         haptic(.soft)
                                         FullAccessGate.run { onEdit(expense) }
@@ -128,8 +128,18 @@ struct SplitCreditsFilterView: View {
                                     } label: {
                                         Label("Elimina", systemImage: "trash")
                                     }
-                                    .tint(.red)
+                                    .tint(DS.danger)
                                     .accessibilityIdentifier("btn_splitFilterDelete")
+                                }
+                                if !expense.isFixed, let onEdit {
+                                    Button {
+                                        haptic(.soft)
+                                        FullAccessGate.run { onEdit(expense) }
+                                    } label: {
+                                        Label("Modifica", systemImage: "pencil")
+                                    }
+                                    .tint(DS.ink)
+                                    .accessibilityIdentifier("btn_splitFilterEdit")
                                 }
                             }
                             .contextMenu {

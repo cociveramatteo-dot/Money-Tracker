@@ -63,11 +63,19 @@ final class SplitCreditsR12UITests: MoneyTrackerUITestCase {
         cancelBtn.tap()
         XCTAssertTrue(firstRow.waitForExistence(timeout: 5))
 
-        // 4) Swipe sinistra rivela Elimina e apre alert di conferma R-09/SplitDeletion
+        // 4) Lo stesso swipe mostra entrambe le azioni sulle spese non fisse.
         firstRow.swipeLeft()
+        let swipeEdit = app.buttons["btn_splitFilterEdit"].firstMatch
         let swipeDel = app.buttons["btn_splitFilterDelete"].firstMatch
-        XCTAssertTrue(swipeDel.waitForExistence(timeout: 5), "Swipe sinistra Elimina non trovato")
-        saveShot("r12-swipe-delete-it-light")
+        XCTAssertTrue(swipeEdit.waitForExistence(timeout: 5), "Swipe sinistra Modifica non trovato")
+        XCTAssertTrue(swipeDel.isHittable, "Swipe sinistra Elimina non trovato")
+        saveShot("r27-swipe-edit-delete-it-light")
+        swipeEdit.tap()
+        XCTAssertTrue(saveTx.waitForExistence(timeout: 5), "Lo swipe Modifica deve aprire l’editor")
+        cancelBtn.tap()
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 5))
+        firstRow.swipeLeft()
+        XCTAssertTrue(swipeDel.waitForExistence(timeout: 5))
         swipeDel.tap()
 
         let alert = app.alerts.firstMatch
