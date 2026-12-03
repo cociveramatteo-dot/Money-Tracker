@@ -1181,3 +1181,26 @@
 /* R-19: statistics trend range and accessibility summary */
 "statistics_range_months" = "%lld mo";
 "statistiche_riepilogo_mese" = "%1$@: income %2$@, expenses %3$@";
+
+/* Impostazioni Automazioni */
+"automation_title" = "Automations";
+"automation_siri_subtitle" = "Log transactions and ask for your balance";
+"automation_bank_title" = "Bank notifications";
+"automation_bank_subtitle" = "Create drafts from your bank notifications";
+"automation_shortcut_title" = "Shortcut";
+"automation_shortcut_subtitle" = "Add an expense with a gesture";
+"automation_movement_title" = "Add transaction";
+"automation_add_in_shortcuts" = "Add in Shortcuts";
+"automation_enlarge_image" = "Enlarge screenshot";
+"automation_preview_title" = "Guide screenshot";
+"automation_shortcuts_unavailable" = "Couldn’t open Shortcuts";
+"automation_back_import" = "Add “Aggiungi movimento” to Shortcuts and confirm the import.";
+"automation_back_search" = "In iPhone Settings, search for “Back Tap” and open the result.";
+"automation_back_gesture" = "Choose “Double Tap” or “Triple Tap”.";
+"automation_back_shortcuts" = "Open “Shortcuts” in the list of actions.";
+"automation_back_assign" = "Select “Aggiungi movimento”.";
+"automation_back_confirm" = "Confirm with the checkmark at the top right.";
+"automation_back_try" = "Tap the back of your iPhone twice or three times. The shortcut asks whether to add an expense or income.";
+"automation_bank_import" = "Add the “Notifiche Banca” template to Shortcuts. The notification fields are already linked.";
+"automation_bank_app" = "Under “When I receive a notification”, tap “App” and select your bank app.";
+"automation_bank_name" = "In “Record from notification”, replace BANK_NAME with your bank’s name. Save and allow automatic execution if prompted.";

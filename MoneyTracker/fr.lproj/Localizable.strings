@@ -1182,3 +1182,26 @@
 /* R-19: statistics trend range and accessibility summary */
 "statistics_range_months" = "%lld mois";
 "statistiche_riepilogo_mese" = "%1$@ : revenus %2$@, dépenses %3$@";
+
+/* Impostazioni Automazioni */
+"automation_title" = "Automatisations";
+"automation_siri_subtitle" = "Enregistrez des opérations et demandez le solde à la voix";
+"automation_bank_title" = "Notifications bancaires";
+"automation_bank_subtitle" = "Créez des brouillons à partir des notifications bancaires";
+"automation_shortcut_title" = "Raccourci";
+"automation_shortcut_subtitle" = "Ajoutez une dépense d’un geste";
+"automation_movement_title" = "Ajouter une opération";
+"automation_add_in_shortcuts" = "Ajouter dans Raccourcis";
+"automation_enlarge_image" = "Agrandir la capture";
+"automation_preview_title" = "Capture du guide";
+"automation_shortcuts_unavailable" = "Impossible d’ouvrir Raccourcis";
+"automation_back_import" = "Ajoutez « Aggiungi movimento » à Raccourcis et confirmez l’importation.";
+"automation_back_search" = "Dans les Réglages de l’iPhone, recherchez « Toucher le dos de l’appareil » et ouvrez le résultat.";
+"automation_back_gesture" = "Choisissez « Toucher deux fois » ou « Toucher trois fois ».";
+"automation_back_shortcuts" = "Ouvrez « Raccourcis » dans la liste des actions.";
+"automation_back_assign" = "Sélectionnez « Aggiungi movimento ».";
+"automation_back_confirm" = "Confirmez avec la coche en haut à droite.";
+"automation_back_try" = "Touchez deux ou trois fois le dos de l’iPhone. Le raccourci vous demande de choisir entre une dépense et un revenu.";
+"automation_bank_import" = "Ajoutez le modèle « Notifiche Banca » à Raccourcis. Les champs de notification sont déjà liés.";
+"automation_bank_app" = "Dans « Quand je reçois une notification », touchez « App » et choisissez celle de votre banque.";
+"automation_bank_name" = "Dans « Enregistrer depuis une notification », remplacez BANK_NAME par le nom de votre banque. Enregistrez et autorisez l’exécution automatique si demandé.";

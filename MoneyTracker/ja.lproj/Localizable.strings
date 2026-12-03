@@ -1180,3 +1180,26 @@
 /* R-19: statistics trend range and accessibility summary */
 "statistics_range_months" = "%lldか月";
 "statistiche_riepilogo_mese" = "%1$@:収入 %2$@、支出 %3$@";
+
+/* Impostazioni Automazioni */
+"automation_title" = "オートメーション";
+"automation_siri_subtitle" = "音声で取引を記録し、残高を確認";
+"automation_bank_title" = "銀行の通知";
+"automation_bank_subtitle" = "銀行の通知から下書きを作成";
+"automation_shortcut_title" = "ショートカット";
+"automation_shortcut_subtitle" = "ジェスチャで支出を追加";
+"automation_movement_title" = "取引を追加";
+"automation_add_in_shortcuts" = "ショートカットに追加";
+"automation_enlarge_image" = "画面を拡大";
+"automation_preview_title" = "ガイドの画面";
+"automation_shortcuts_unavailable" = "ショートカットを開けませんでした";
+"automation_back_import" = "「Aggiungi movimento」をショートカットに追加し、読み込みを確定します。";
+"automation_back_search" = "iPhoneの「設定」で「背面タップ」を検索して開きます。";
+"automation_back_gesture" = "「ダブルタップ」または「トリプルタップ」を選びます。";
+"automation_back_shortcuts" = "アクション一覧で「ショートカット」を開きます。";
+"automation_back_assign" = "「Aggiungi movimento」を選択します。";
+"automation_back_confirm" = "右上のチェックマークで確定します。";
+"automation_back_try" = "iPhoneの背面を2回または3回タップします。支出か収入かを聞かれます。";
+"automation_bank_import" = "「Notifiche Banca」テンプレートをショートカットに追加します。通知の項目は連携済みです。";
+"automation_bank_app" = "「通知を受信したとき」で「アプリ」をタップし、銀行アプリを選びます。";
+"automation_bank_name" = "「通知から記録」で BANK_NAME を銀行名に変更します。保存し、求められた場合は自動実行を許可します。";

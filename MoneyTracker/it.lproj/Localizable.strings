@@ -756,3 +756,26 @@
 /* R-19: statistics trend range and accessibility summary */
 "statistics_range_months" = "%lld mesi";
 "statistiche_riepilogo_mese" = "%1$@: entrate %2$@, uscite %3$@";
+
+/* Impostazioni Automazioni */
+"automation_title" = "Automazioni";
+"automation_siri_subtitle" = "Registra movimenti e chiedi il saldo con la voce";
+"automation_bank_title" = "Notifiche banca";
+"automation_bank_subtitle" = "Crea bozze dalle notifiche della tua banca";
+"automation_shortcut_title" = "Comando rapido";
+"automation_shortcut_subtitle" = "Aggiungi una spesa con un gesto";
+"automation_movement_title" = "Aggiungi movimento";
+"automation_add_in_shortcuts" = "Aggiungi in Comandi";
+"automation_enlarge_image" = "Ingrandisci schermata";
+"automation_preview_title" = "Schermata della guida";
+"automation_shortcuts_unavailable" = "Impossibile aprire Comandi";
+"automation_back_import" = "Aggiungi «Aggiungi movimento» a Comandi e conferma l’importazione.";
+"automation_back_search" = "Nelle Impostazioni dell’iPhone cerca «Tocco posteriore» e apri il risultato.";
+"automation_back_gesture" = "Scegli «Tocco doppio» o «Tocco triplo».";
+"automation_back_shortcuts" = "Apri «Comandi Rapidi» nell’elenco delle azioni.";
+"automation_back_assign" = "Seleziona «Aggiungi movimento».";
+"automation_back_confirm" = "Conferma con la spunta in alto a destra.";
+"automation_back_try" = "Tocca il retro dell’iPhone due o tre volte. Il comando si apre chiedendoti se vuoi aggiungere un’uscita o un’entrata.";
+"automation_bank_import" = "Aggiungi il modello «Notifiche Banca» a Comandi. I campi della notifica sono già collegati.";
+"automation_bank_app" = "In «Quando ricevo una notifica», tocca «App» e scegli l’app della tua banca.";
+"automation_bank_name" = "In «Registra da notifica», sostituisci BANK_NAME con il nome della banca. Salva e consenti l’esecuzione automatica se richiesta.";

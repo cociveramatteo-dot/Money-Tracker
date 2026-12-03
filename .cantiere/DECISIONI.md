@@ -453,3 +453,8 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 
 ## 2026-12-03 · «2.0 COCI» versione di lavoro permanente
 - **Cosa:** Matteo sviluppa Bucktrail per sé; si usa sempre «2.0 COCI».
+
+## 2026-12-03 · Automazioni iOS (S-83)
+- **Decisione di Matteo:** una sola sezione in Impostazioni con Siri, Notifiche banca e Comando rapido. Guide con la stessa grafica, schermate iPhone intere ingrandibili e pulsante di importazione nel passaggio pertinente.
+- **Comandi:** importare i due modelli forniti da Matteo. Il modello banca contiene l’evento e le variabili Corpo, Titolo e Data. In Comandi si scelgono l’app della banca e il nome della sorgente. Per Aggiungi movimento la guida copre il tocco posteriore doppio o triplo.
+- **Build:** preparare la Release personale sul Mac e installarla solo al via di Matteo.

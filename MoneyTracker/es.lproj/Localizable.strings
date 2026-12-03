@@ -1180,3 +1180,26 @@
 /* R-19: statistics trend range and accessibility summary */
 "statistics_range_months" = "%lld meses";
 "statistiche_riepilogo_mese" = "%1$@: ingresos %2$@, gastos %3$@";
+
+/* Impostazioni Automazioni */
+"automation_title" = "Automatizaciones";
+"automation_siri_subtitle" = "Registra movimientos y consulta el saldo por voz";
+"automation_bank_title" = "Notificaciones bancarias";
+"automation_bank_subtitle" = "Crea borradores a partir de avisos del banco";
+"automation_shortcut_title" = "Atajo";
+"automation_shortcut_subtitle" = "Añade un gasto con un gesto";
+"automation_movement_title" = "Añadir movimiento";
+"automation_add_in_shortcuts" = "Añadir en Atajos";
+"automation_enlarge_image" = "Ampliar captura";
+"automation_preview_title" = "Captura de la guía";
+"automation_shortcuts_unavailable" = "No se pudo abrir Atajos";
+"automation_back_import" = "Añade «Aggiungi movimento» a Atajos y confirma la importación.";
+"automation_back_search" = "En Ajustes del iPhone, busca «Tocar atrás» y abre el resultado.";
+"automation_back_gesture" = "Elige «Tocar dos veces» o «Tocar tres veces».";
+"automation_back_shortcuts" = "Abre «Atajos» en la lista de acciones.";
+"automation_back_assign" = "Selecciona «Aggiungi movimento».";
+"automation_back_confirm" = "Confirma con la marca de la esquina superior derecha.";
+"automation_back_try" = "Toca dos o tres veces la parte trasera del iPhone. El atajo pregunta si quieres añadir un gasto o un ingreso.";
+"automation_bank_import" = "Añade la plantilla «Notifiche Banca» a Atajos. Los campos del aviso ya están vinculados.";
+"automation_bank_app" = "En «Cuando reciba una notificación», toca «App» y selecciona la app de tu banco.";
+"automation_bank_name" = "En «Registrar desde notificación», sustituye BANK_NAME por el nombre del banco. Guarda y permite la ejecución automática si se solicita.";

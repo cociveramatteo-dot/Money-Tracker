@@ -2,7 +2,7 @@
 
 In turno: nessuno
 Ultimo checkpoint: 2026-12-03 08:35 (checkpoint-2026-12-03-0835, veloce)
-Fase: progetto SOCIAL, post 1 pubblicato il 19/11 su Instagram e TikTok, primo rilevamento registrato; post 2 F13 pubblicato su Instagram e TikTok, formato faceless. Ramo redesign-sentiero (da portare su main con l'ok di Matteo). Fix curva Home S-36 da chiudere.
+Fase: Bucktrail personale «2.0 COCI». Automazioni S-83 collaudate sul simulatore e build Release firmata locale su `redesign-sentiero`. Installazione sull’iPhone dietro ordine di Matteo.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
 S-41: competenza mensile delle spese fisse singole in Home, implementata e verificata con la suite BalanceTrailTests e una prova mirata; da collaudare in UI.
 S-42: annullamento eliminazione serie e layout Ultimi movimenti verificati in modalità demo su iPhone 18 Pro.
@@ -64,3 +64,5 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 
 2026-12-03 15:59: lancio rimandato a data indefinita; voci di pubblicazione in `.cantiere/ARCHIVIO-PUBBLICAZIONE.md` (non riproporle).
 2026-12-03 16:02: social e landing in pausa; notifiche banca (S-83) da fare; stress test totale solo quando lo dice Matteo.
+
+2026-12-03 17:31: S-83 Automazioni iOS, 4 UI + 15 unit verdi; build «2.0 COCI» pronta sul Mac, anteprime dei due modelli aperte in Comandi sul simulatore. Prossimo: autorizzazione di Matteo e installazione sopra l’app.

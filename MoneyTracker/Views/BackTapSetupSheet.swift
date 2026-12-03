@@ -1,61 +1,26 @@
-import AppIntents
 import SwiftUI
 
-struct BackTapSetupSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
+struct BackTapSetupGuide: View {
     @State private var showQuickAdd = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DS.Space.m) {
-                    Text("siri_backtap_step_create")
-                    Text("siri_backtap_step_assign")
-
-                    Button {
-                        if let url = URL(string: "shortcuts://create-shortcut") {
-                            openURL(url)
-                        }
-                    } label: {
-                        Text("siri_backtap_create")
-                            .font(DS.Typo.rowName.weight(.semibold))
-                            .foregroundStyle(DS.onAccent)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(DS.accent, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("btn_backtapCreate")
-
-                    Button {
-                        FullAccessGate.run { showQuickAdd = true }
-                    } label: {
-                        Text("siri_backtap_try")
-                            .font(DS.Typo.rowName.weight(.semibold))
-                            .foregroundStyle(DS.accent)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("btn_backtapTry")
-
-                    #if !targetEnvironment(simulator)
-                    ShortcutsLink()
-                    #endif
-                }
-                .font(DS.Typo.rowName)
-                .foregroundStyle(DS.ink)
-                .padding(DS.Layout.margin)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        AutomationStep(1, "automation_back_import", image: "automation-movement") {
+            AutomationLink("automation_add_in_shortcuts", url: AutomationLinks.movement)
+                .accessibilityIdentifier("btn_backtapCreate")
+        }
+        AutomationStep(2, "automation_back_search", image: "automation-back-search")
+        AutomationStep(3, "automation_back_gesture", image: "automation-back-gesture")
+        AutomationStep(4, "automation_back_shortcuts", image: "automation-back-shortcuts")
+        AutomationStep(5, "automation_back_assign", image: "automation-back-assign")
+        AutomationStep(6, "automation_back_confirm", image: "automation-back-confirm")
+        AutomationStep(7, "automation_back_try", image: "automation-back-run") {
+            Button("siri_backtap_try") {
+                FullAccessGate.run { showQuickAdd = true }
             }
-            .background(DS.paper)
-            .navigationTitle("siri_backtap_title")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Chiudi") { dismiss() }
-                }
-            }
+            .font(DS.Typo.rowName.weight(.semibold))
+            .tint(DS.accent)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("btn_backtapTry")
         }
         .sheet(isPresented: $showQuickAdd) { AddTransactionView() }
     }

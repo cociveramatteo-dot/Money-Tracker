@@ -1,6 +1,6 @@
-# CONSEGNA — 2026-12-03 16:02 · capocantiere (Claude Code · Sonnet)
-- 2026-12-03 16:02: social e landing in pausa; notifiche banca (S-83) da fare; stress test totale solo quando lo dice Matteo.
-- Lancio rimandato: `ARCHIVIO-PUBBLICAZIONE.md`.
-- Telefono di Matteo: «2.0 COCI», dati veri (mai Run da Xcode); rinnovo entro il 9/12 con `.cantiere/strumenti/installa-coci.sh`.
-- Prossimo: Matteo prova le notifiche banca (PER-MATTEO).
-- 2026-12-03 16:04: «2.0 COCI» è la versione di lavoro permanente (REGOLE-PROGETTO). Claude Code ha finito i crediti settimanali fino a sabato 16:00: si continua con Codex.
+# CONSEGNA — 2026-12-03 17:31 · seconda impresa (Codex · GPT-6)
+
+- **S-83 Automazioni iOS [~]** su `redesign-sentiero` dalla base Bucktrail 2.0 di `main`. Siri, Notifiche banca e Comando rapido in Impostazioni. Guide numerate con schermate iPhone intere, ingrandibili, con CTA di importazione dei due modelli. Il comando movimento conserva le frasi di Matteo. La guida gesto copre il tocco posteriore doppio o triplo.
+- **Collaudo locale:** 4 UI iOS verdi (percorso nuovo e accesso dai Conti, italiano e tedesco con testo AX-XL); 15 unit mirati banca verdi. Aperte in Comandi sul simulatore le due anteprime «Aggiungi comando rapido». Le catture del giro tedesco sono rimaste chiare anche con il simulatore impostato sul tema scuro. Le suite storiche R17/NewFlowsR15 con asserzioni sul vecchio percorso non rientrano nel giro mirato.
+- **Build locale:** `.cantiere/tmp/automazioni-coci/Build/Products/Release-iphoneos/MoneyTracker.app` è Release firmata con `-D COCI`, firma verificata e 9 immagini nel catalogo compilato. Nessuna modifica allo schema dati. Catture in `.cantiere/tmp/collaudo-automazioni/`.
+- **Aperto:** al via di Matteo installare con `.cantiere/strumenti/installa-coci.sh` sopra l’app esistente. Sul telefono verificare conferma importazione, gesture e prima notifica reale. Nessun push.

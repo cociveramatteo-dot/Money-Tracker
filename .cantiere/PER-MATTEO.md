@@ -6,8 +6,9 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 ## Da fare
 
 ### BUCKTRAIL PERSONALE (2026-12-03)
+- **Automazioni pronta sul Mac.** 📍 Collega l’iPhone al Mac. ▶️ Scrivi in chat «installala sul mio telefono». Codex userà lo script COCI sopra l’app esistente. ↩️ Dopo l’installazione, conferma che in Bucktrail → Impostazioni vedi «2.0 COCI» e la sezione Automazioni.
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
-2. 📍 iPhone, app Comandi → Automazione → «+». ▶️ «Quando ricevo una notifica» dalla tua banca → Esegui subito → azione di Bucktrail «Registra da notifica», con Testo = Notifica. Prima attiva la funzione in Bucktrail: scheda Conti, modifica il conto della banca, accendi l’interruttore delle notifiche e salva. ↩️ se la bozza compare, e se importo e nome sono giusti.
+2. 📍 iPhone con iOS 27, Bucktrail → Impostazioni → Automazioni → Notifiche banca. ▶️ Attiva «Ricevi bozze dalle notifiche bancarie», poi apri «Configura con Comandi» → «Aggiungi in Comandi». Aggiungi il modello, seleziona l’app della banca nel riquadro «Quando ricevo una notifica» e sostituisci `BANK_NAME` con il nome della banca in «Registra da notifica». Salva e consenti l’esecuzione automatica se richiesta. Alla prossima notifica di spesa, apri la cassetta dalla Home o dalle Impostazioni. ↩️ Dimmi se appare la bozza e se importo ed esercente sono corretti. Puoi lasciarla in cassetta durante la prova.
 3. 📍 In chat. ▶️ Mandami i testi veri delle notifiche delle tue banche (almeno un pagamento con carta e un prelievo), coprendo numeri di conto e dati personali. ↩️ testo o screenshot.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)

@@ -39,8 +39,6 @@ struct SettingsView: View {
     @State private var jsonExportData: JSONExportFile? = nil
     @State private var isGeneratingJSON: Bool = false
     @State private var jsonExportError: String? = nil
-    @State private var showBankSetupFromSiri = false
-    @State private var showBackTapSetup = false
 
     @AppStorage("currencyCode")          private var savedCurrency:       String = "EUR"
     @AppStorage("notificationsEnabled")  private var notificationsEnabled: Bool = true
@@ -550,98 +548,7 @@ struct SettingsView: View {
 
                     ThinDivider()
 
-                    BankSettingsSection()
-                    ThinDivider()
-
-                    // ── Siri & Comandi rapidi (R-13) ──────────────────────
-                    VStack(alignment: .leading, spacing: DS.Space.m) {
-                        SectionLabel(text: "Siri & Shortcut")
-
-                        Text(NSLocalizedString("siri_section_intro", value: "I comandi Bucktrail sono già pronti in Siri e nell'app Comandi: non devi crearli da zero.", comment: "Siri & Shortcuts ready intro"))
-                            .scaledFont(size: 13)
-                            .foregroundStyle(DS.smoke)
-
-                        VStack(spacing: 0) {
-                            siriReadyRow(
-                                icon: "minus.circle.fill",
-                                title: NSLocalizedString("siri_shortcut_add_expense", value: "Aggiungi spesa", comment: "Siri shortcut title"),
-                                phrase: NSLocalizedString("siri_phrase_add_expense", value: "«Ehi Siri, aggiungi spesa su Bucktrail»", comment: "Siri phrase")
-                            )
-                            ThinDivider()
-                            siriReadyRow(
-                                icon: "plus.circle.fill",
-                                title: NSLocalizedString("siri_shortcut_add_income", value: "Aggiungi entrata", comment: "Siri shortcut title"),
-                                phrase: NSLocalizedString("siri_phrase_add_income", value: "«Ehi Siri, aggiungi entrata su Bucktrail»", comment: "Siri phrase")
-                            )
-                            ThinDivider()
-                            siriReadyRow(
-                                icon: "creditcard.fill",
-                                title: NSLocalizedString("siri_shortcut_balance", value: "Saldo conti", comment: "Siri shortcut title"),
-                                phrase: NSLocalizedString("siri_phrase_balance", value: "«Ehi Siri, controlla saldo Bucktrail»", comment: "Siri phrase")
-                            )
-                        }
-                        .padding(.horizontal, DS.Space.m)
-                        .background(DS.surface, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(DS.divider, lineWidth: 1))
-
-                        Button {
-                            showBackTapSetup = true
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "apps.iphone")
-                                    .scaledFont(size: 15)
-                                Text("siri_backtap_title")
-                                    .scaledFont(size: 15, weight: .medium)
-                                Spacer()
-                                Text(NSLocalizedString("Attiva", comment: "Activate button"))
-                                    .font(DS.Typo.caption.weight(.semibold))
-                                    .foregroundStyle(DS.onAccent)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .background(DS.accent, in: Capsule())
-                            }
-                            .foregroundStyle(DS.ink)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("btn_siriOpenShortcuts")
-
-                        Button {
-                            showBankSetupFromSiri = true
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "bell.badge.fill")
-                                    .scaledFont(size: 15)
-                                    .foregroundStyle(DS.accent)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(NSLocalizedString("siri_bank_automation_title", value: "Notifiche bancarie automatiche", comment: "Bank automation row title"))
-                                        .scaledFont(size: 15, weight: .medium)
-                                        .foregroundStyle(DS.ink)
-                                    Text(NSLocalizedString("siri_bank_automation_subtitle", value: "Su iOS Apple richiede l'attivazione una sola volta nell'app Comandi.", comment: "Bank automation honest note"))
-                                        .scaledFont(size: 11)
-                                        .foregroundStyle(DS.smoke)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .scaledFont(size: 12)
-                                    .foregroundStyle(DS.smoke)
-                            }
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("btn_siriBankAutomation")
-
-                    }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("settings_siriSection")
-                    .sheet(isPresented: $showBankSetupFromSiri) {
-                        BankSetupGuideSheet()
-                    }
-                    .sheet(isPresented: $showBackTapSetup) {
-                        BackTapSetupSheet()
-                    }
+                    AutomationSettingsSection()
 
                     ThinDivider()
 
@@ -725,27 +632,6 @@ struct SettingsView: View {
     @State private var androidPasswordResetSent  = false
     @State private var androidEmailCopied        = false
     @State private var showAuditLog = false
-
-    @ViewBuilder
-    private func siriReadyRow(icon: String, title: String, phrase: String) -> some View {
-        HStack(alignment: .center, spacing: 10) {
-            Image(systemName: icon)
-                .scaledFont(size: 15, weight: .semibold)
-                .foregroundStyle(DS.accent)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(DS.Typo.rowName)
-                    .foregroundStyle(DS.ink)
-                Text(phrase)
-                    .font(DS.Typo.caption)
-                    .foregroundStyle(DS.smoke)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 4)
-        }
-        .padding(.vertical, 10)
-    }
 
     @ViewBuilder private var accountSection: some View {
         let auth = SupabaseManager.shared

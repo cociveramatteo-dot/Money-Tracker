@@ -601,92 +601,23 @@ struct BankDraftEditorSheet: View {
     }
 }
 
-/// Guida configurazione Comandi iOS (§10.5).
+/// Entry point from an account or from the bank inbox.
 struct BankSetupGuideSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DS.Space.m) {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        Text("bank_notif_guide_title")
-                            .font(DS.Typo.sectionTitle)
-                            .foregroundStyle(DS.ink)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-
-                    Text("bank_notif_guide_ios_intro")
-                        .font(DS.Typo.secondary)
-                        .foregroundStyle(DS.smoke)
-
-                    guideStep("1", "account_bank_notif_step1")
-                    if #available(iOS 27, *) {
-                        guideStep("2", "bank_notif_guide_trigger")
-                        guideStep("3", "bank_notif_guide_action")
-                        guideStep("4", "bank_notif_guide_verify")
-                        Text("bank_notif_guide_other_triggers")
-                            .font(DS.Typo.secondary)
-                            .foregroundStyle(DS.smoke)
-                    } else {
-                        guideStep("2", "bank_notif_guide_legacy")
-                        guideStep("3", "bank_notif_guide_verify")
-                    }
-
-                    Button {
-                        Task {
-                            await BankInboxViewModel.shared.setEnabled(true)
-                            let destination: String
-                            if #available(iOS 27, *) {
-                                destination = "shortcuts://create-shortcut"
-                            } else {
-                                destination = "shortcuts://"
-                            }
-                            if let url = URL(string: destination) { _ = await UIApplication.shared.open(url) }
-                        }
-                    } label: {
-                        Text("bank_notif_open_shortcuts")
-                            .font(DS.Typo.rowName.weight(.semibold))
-                            .foregroundStyle(DS.onAccent)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(DS.accent, in: Capsule())
-                    }
-                    .accessibilityIdentifier("btn_bankGuideOpenShortcuts")
-                    .buttonStyle(.plain)
-                    .padding(.top, DS.Space.s)
-                }
-                .padding(DS.Layout.margin)
+            AutomationPage("bank_notif_guide_title") {
+                BankAutomationGuide()
             }
-            .background(DS.paper)
-            .navigationTitle(dynamicTypeSize.isAccessibilitySize ? Text(verbatim: "") : Text("bank_notif_guide_title"))
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Chiudi") { dismiss() }
+                        .accessibilityIdentifier("btn_bankGuideClose")
                 }
             }
         }
     }
-
-    private func guideStep(_ num: String, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: DS.Space.m) {
-            Text(num)
-                .font(DS.Typo.caption.weight(.bold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundStyle(DS.onAccent)
-                .frame(width: 24, height: 24)
-                .background(DS.accent, in: Circle())
-            Text(text)
-                .font(DS.Typo.rowName)
-                .foregroundStyle(DS.ink)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(DS.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DS.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
 }
 
 /// Sezione «Movimenti dalla banca (Beta)» in `SettingsView` + lista S-83n «Nomi memorizzati».
@@ -701,8 +632,6 @@ struct BankSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
-            SectionLabel(text: LocalizedStringKey(L("bank_notif_settings_section", "Movimenti dalla banca (Beta)")))
-
             Toggle(
                 L("bank_notif_enable_toggle", "Ricevi bozze dalle notifiche bancarie"),
                 isOn: Binding(
@@ -717,6 +646,22 @@ struct BankSettingsSection: View {
                 )
             )
             .tint(DS.accent)
+
+            Button {
+                showGuide = true
+            } label: {
+                HStack {
+                    Text(L("bank_notif_open_guide_cta", "Configura con Comandi"))
+                        .font(DS.Typo.rowName)
+                    Spacer()
+                    Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
+                }
+                .foregroundStyle(DS.ink)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("btn_bankOpenGuide")
 
             Button {
                 showInbox = true
@@ -736,22 +681,6 @@ struct BankSettingsSection: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("btn_bankOpenInbox")
-
-            Button {
-                showGuide = true
-            } label: {
-                HStack {
-                    Text(L("bank_notif_open_guide_cta", "Configura con Comandi"))
-                        .font(DS.Typo.rowName)
-                    Spacer()
-                    Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
-                }
-                .foregroundStyle(DS.ink)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("btn_bankOpenGuide")
 
             Button {
                 showMemoryList = true

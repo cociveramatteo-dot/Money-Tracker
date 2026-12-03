@@ -1183,3 +1183,26 @@
 /* R-19: statistics trend range and accessibility summary */
 "statistics_range_months" = "%lld个月";
 "statistiche_riepilogo_mese" = "%1$@:收入 %2$@,支出 %3$@";
+
+/* Impostazioni Automazioni */
+"automation_title" = "自动化";
+"automation_siri_subtitle" = "用语音记录交易和查询余额";
+"automation_bank_title" = "银行通知";
+"automation_bank_subtitle" = "从银行通知创建草稿";
+"automation_shortcut_title" = "快捷指令";
+"automation_shortcut_subtitle" = "用手势添加支出";
+"automation_movement_title" = "添加交易";
+"automation_add_in_shortcuts" = "添加到快捷指令";
+"automation_enlarge_image" = "放大屏幕截图";
+"automation_preview_title" = "指南截图";
+"automation_shortcuts_unavailable" = "无法打开快捷指令";
+"automation_back_import" = "将“Aggiungi movimento”添加到快捷指令并确认导入。";
+"automation_back_search" = "在 iPhone 设置中搜索“轻点背面”，然后打开搜索结果。";
+"automation_back_gesture" = "选择“轻点两下”或“轻点三下”。";
+"automation_back_shortcuts" = "在操作列表中打开“快捷指令”。";
+"automation_back_assign" = "选择“Aggiungi movimento”。";
+"automation_back_confirm" = "轻点右上角的对勾以确认。";
+"automation_back_try" = "轻点 iPhone 背面两下或三下，指令会询问要添加支出还是收入。";
+"automation_bank_import" = "将“Notifiche Banca”模板添加到快捷指令。通知字段已关联。";
+"automation_bank_app" = "在“收到通知时”中轻点“App”，选择你的银行应用。";
+"automation_bank_name" = "在“从通知记录”中将 BANK_NAME 替换为银行名称。保存，并在提示时允许自动运行。";

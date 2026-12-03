@@ -235,8 +235,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/SettingsView.swift": {
-    "mtime": 1796282987.909562,
-    "ast_hash": "e8aec78ac6add521ca120f276c9cf571",
+    "mtime": 1796314250.7999957,
+    "ast_hash": "d7fd8292c47c9385dc20dbd54850aec4",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/StatisticsView.swift": {
@@ -520,23 +520,23 @@
     "semantic_hash": ""
   },
   ".cantiere/CHECKPOINT.md": {
-    "mtime": 1796280053.30171,
-    "ast_hash": "cf8b697df9e1a75ab551bff6e37f38ca",
+    "mtime": 1796310122.6607437,
+    "ast_hash": "d4b5e7edab6ac661f6e0c21b6366e35d",
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796283133.1559713,
-    "ast_hash": "acc5f3d0cb2fa7f1ca63ecf3d672d980",
+    "mtime": 1796310270.9731612,
+    "ast_hash": "329b4581b88dd95b6d8866f79b26cce9",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1796280037.4488626,
-    "ast_hash": "4db51df99fae6b9f89ba9b876e85885e",
+    "mtime": 1796314831.1741984,
+    "ast_hash": "0b1cc49b27b1fe02f90bb479b3e8cf9e",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796283133.1560307,
-    "ast_hash": "99b61b57014db87304a0521d4af61eb6",
+    "mtime": 1796310270.9732068,
+    "ast_hash": "20574f3a95de02395b3750e930017f3f",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -545,18 +545,18 @@
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
-    "mtime": 1796279806.3769696,
-    "ast_hash": "c9ea4995a41dc20773ff8f5444101e78",
+    "mtime": 1796283285.8438501,
+    "ast_hash": "94e82f3a55eb272eef18bf7e4086e2ac",
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796283133.1558273,
-    "ast_hash": "cbd04197e3791deae3def94e4f7a81e4",
+    "mtime": 1796314618.7591693,
+    "ast_hash": "bfa3f1935dde349fcec39799ea933622",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796280037.4478128,
-    "ast_hash": "fd94a6a31b93b9e197ecafb7348946d9",
+    "mtime": 1796315099.2484677,
+    "ast_hash": "5aa2d6ec4fafe1eb59bc7f1798a15685",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796280037.4466383,
-    "ast_hash": "22687376fb9cfd61428b3acba5d9754b",
+    "mtime": 1796310326.8245614,
+    "ast_hash": "7b37e9310aa26959bcf10ec2af97c07d",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -875,8 +875,8 @@
     "semantic_hash": ""
   },
   ".cantiere/REGOLE-PROGETTO.md": {
-    "mtime": 1796200813.5859125,
-    "ast_hash": "ca8c854fc1b5e35bca2e864aec3e30eb",
+    "mtime": 1796310270.9728477,
+    "ast_hash": "6b6fd8327e37942c8967ffd57b45de8c",
     "semantic_hash": ""
   },
   "SOCIAL/landing/_worker.js": {
@@ -4125,8 +4125,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Views/BankInboxViews.swift": {
-    "mtime": 1796279567.0414011,
-    "ast_hash": "ec93e99e7a72ca9dcd6ae1085a4abf0b",
+    "mtime": 1796314568.2313588,
+    "ast_hash": "0de2a0cd49d30f5dcea8f0979481f1bc",
     "semantic_hash": ""
   },
   "MoneyTracker/Store/EntitlementPolicy.swift": {
@@ -4590,8 +4590,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/BackTapSetupSheet.swift": {
-    "mtime": 1796279567.049408,
-    "ast_hash": "105b6a4f623357ec56d6d94272e2f183",
+    "mtime": 1796314250.806038,
+    "ast_hash": "8594d0d58678a5c88f18244fe17ea836",
     "semantic_hash": ""
   },
   "MoneyTrackerTests/OverdueEndOfMonthTests.swift": {
@@ -5447,6 +5447,66 @@
   ".cantiere/strumenti/installa-coci.sh": {
     "mtime": 1796282987.9097319,
     "ast_hash": "c457a99d6d42a8f611aa027dee4a182c",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Assets.xcassets/automation-back-assign.imageset/Contents.json": {
+    "mtime": 1796314292.0003135,
+    "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Assets.xcassets/automation-back-confirm.imageset/Contents.json": {
+    "mtime": 1796314292.0005,
+    "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Assets.xcassets/automation-back-gesture.imageset/Contents.json": {
+    "mtime": 1796314292.0007808,
+    "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Assets.xcassets/automation-back-run.imageset/Contents.json": {
+    "mtime": 1796314292.0008483,
+    "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Assets.xcassets/automation-back-search.imageset/Contents.json": {
+    "mtime": 1796314292.0009136,
+    "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Assets.xcassets/automation-back-shortcuts.imageset/Contents.json": {
+    "mtime": 1796314292.0007143,
+    "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Assets.xcassets/automation-bank-app.imageset/Contents.json": {
+    "mtime": 1796314292.0005717,
+    "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Assets.xcassets/automation-bank-model.imageset/Contents.json": {
+    "mtime": 1796314292.0006404,
+    "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Assets.xcassets/automation-movement.imageset/Contents.json": {
+    "mtime": 1796314292.0004196,
+    "ast_hash": "ffdbee26d4d9392c81bf811193441bec",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Views/AutomationSettingsSection.swift": {
+    "mtime": 1796315209.0119166,
+    "ast_hash": "2ea5df6963b6e509f91d2eecc0da0159",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerUITests/AutomationSettingsUITests.swift": {
+    "mtime": 1796314918.9942896,
+    "ast_hash": "92976f245f2f5175cae1d136b4fb9bad",
+    "semantic_hash": ""
+  },
+  ".cantiere/ARCHIVIO-PUBBLICAZIONE.md": {
+    "mtime": 1796310122.6597004,
+    "ast_hash": "98562936f24dfee16169309e0f554658",
     "semantic_hash": ""
   }
 }
