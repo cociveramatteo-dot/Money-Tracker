@@ -104,14 +104,24 @@ struct AddExpenseIntent: AppIntent {
         // 3. Fall back to "Altro" — never block with a throw
         let suggested = IntentCategoryMenu.suggested(for: name, context: ctx, available: available)
         let catName = IntentCategoryMenu.resolve(chosen: categoryName, suggested: suggested, fallback: "Altro")
-        let catIcon = dbCats.first { $0.name == catName }?.icon
-                   ?? DS.categoryIcon(for: catName)
+        let dialog = try Self.saveExpense(name: name, amount: amount, account: account,
+                                          categoryName: catName, categories: dbCats, in: ctx)
+        return .result(dialog: dialog)
+    }
+
+    @MainActor
+    static func saveExpense(
+        name: String, amount: Double, account: Account?, categoryName: String,
+        categories: [Category], in ctx: ModelContext
+    ) throws -> IntentDialog {
+        let catIcon = categories.first { $0.name == categoryName }?.icon
+                   ?? DS.categoryIcon(for: categoryName)
 
         let tx = Transaction(
             name:         name,
             amount:       Decimal(roundedFromDouble: amount),
             type:         .uscita,
-            category:     catName,
+            category:     categoryName,
             categoryIcon: catIcon,
             date:         Date(),
             isDone:       true,
@@ -128,7 +138,7 @@ struct AddExpenseIntent: AppIntent {
 
         let msgBody = IntentAmount.savedMessage("%.2f per %@ — salvato!", amount: amount, name: name,
                                                 accountName: account?.name)
-        return .result(dialog: "💸 \(msgBody)")
+        return "💸 \(msgBody)"
     }
 }
 
@@ -183,13 +193,23 @@ struct AddIncomeIntent: AppIntent {
         let suggestedName = IntentCategoryMenu.suggested(for: name, context: ctx, available: available)
         let fallback = IntentCategoryMenu.incomeFallback(categories: categories.map(\.name))
         let incCatName = IntentCategoryMenu.resolve(chosen: categoryName, suggested: suggestedName, fallback: fallback)
-        let incCatIcon = categories.first { $0.name == incCatName }?.icon
-                      ?? DS.categoryIcon(for: incCatName)
+        let dialog = try Self.saveIncome(name: name, amount: amount, account: account,
+                                         categoryName: incCatName, categories: categories, in: ctx)
+        return .result(dialog: dialog)
+    }
+
+    @MainActor
+    static func saveIncome(
+        name: String, amount: Double, account: Account?, categoryName: String,
+        categories: [Category], in ctx: ModelContext
+    ) throws -> IntentDialog {
+        let incCatIcon = categories.first { $0.name == categoryName }?.icon
+                      ?? DS.categoryIcon(for: categoryName)
         let tx = Transaction(
             name:         name,
             amount:       Decimal(roundedFromDouble: amount),
             type:         .entrata,
-            category:     incCatName,
+            category:     categoryName,
             categoryIcon: incCatIcon,
             date:         Date(),
             isDone:       true,
@@ -205,7 +225,7 @@ struct AddIncomeIntent: AppIntent {
 
         let incBody = IntentAmount.savedMessage("+%.2f %@ — salvato!", amount: amount, name: name,
                                                 accountName: account?.name)
-        return .result(dialog: "💰 \(incBody)")
+        return "💰 \(incBody)"
     }
 }
 
@@ -225,24 +245,27 @@ struct CheckBalanceIntent: AppIntent {
                           userInfo: [NSLocalizedDescriptionKey: NSLocalizedString(
                               "Il database non è disponibile. Apri l'app per risolvere il problema.", comment: "")])
         }
-        let ctx = container.mainContext
+        let text = try Self.balanceReport(in: container.mainContext)
+        return .result(dialog: IntentDialog(stringLiteral: text))
+    }
 
-        let accounts = try ctx.fetch(
+    @MainActor
+    static func balanceReport(in context: ModelContext) throws -> String {
+        let accounts = try context.fetch(
             FetchDescriptor<Account>(predicate: #Predicate { !$0.isArchived })
         )
-        if accounts.isEmpty {
-            let msg = NSLocalizedString("Nessun conto trovato. Apri l'app per aggiungerne uno.", comment: "")
-            return .result(dialog: "\(msg)")
+        guard !accounts.isEmpty else {
+            return String(localized: "Nessun conto trovato. Apri l'app per aggiungerne uno.")
         }
 
-        let included = accounts.filter { !$0.isExcludedFromTotal }
-        let total    = included.reduce(Decimal(0)) { $0 + $1.currentBalance }
-        let header   = String(format: NSLocalizedString("💰 Saldo totale: %@", comment: ""), total.currencyFormatted)
-        var lines    = header + "\n"
-        for acc in accounts {
-            lines += "\(acc.emoji) \(acc.name): \(acc.currentBalance.currencyFormatted)\n"
+        let balances = accounts.map { (name: $0.name, amount: $0.currentBalance) }
+        let sorted = balances.sorted {
+            if $0.amount != $1.amount { return $0.amount > $1.amount }
+            return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
-        return .result(dialog: IntentDialog(stringLiteral: lines))
+        let heading = String(localized: "Ecco il saldo dei tuoi conti:")
+        let rows = sorted.map { "• \($0.name): \($0.amount.currencyFormatted)" }
+        return ([heading] + rows).joined(separator: "\n")
     }
 }
 
@@ -302,7 +325,7 @@ struct MoneyTrackerShortcuts: AppShortcutsProvider {
             systemImageName: "arrow.up.arrow.down.circle.fill"
         )
         AppShortcut(
-            intent: AddExpenseIntent(),
+            intent: AddSpokenExpenseIntent(),
             phrases: [
                 "Aggiungi spesa su \(.applicationName)",
                 "Nuova spesa \(.applicationName)",
@@ -312,7 +335,7 @@ struct MoneyTrackerShortcuts: AppShortcutsProvider {
             systemImageName: "minus.circle.fill"
         )
         AppShortcut(
-            intent: AddIncomeIntent(),
+            intent: AddSpokenIncomeIntent(),
             phrases: [
                 "Aggiungi entrata su \(.applicationName)",
                 "Ho ricevuto soldi con \(.applicationName)"

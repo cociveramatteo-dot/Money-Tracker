@@ -458,3 +458,8 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Decisione di Matteo:** una sola sezione in Impostazioni con Siri, Notifiche banca e Comando rapido. Guide con la stessa grafica, schermate iPhone intere ingrandibili e pulsante di importazione nel passaggio pertinente.
 - **Comandi:** importare i due modelli forniti da Matteo. Il modello banca contiene l’evento e le variabili Corpo, Titolo e Data. In Comandi si scelgono l’app della banca e il nome della sorgente. Per Aggiungi movimento la guida copre il tocco posteriore doppio o triplo.
 - **Build:** preparare la Release personale sul Mac e installarla solo al via di Matteo.
+
+## 2026-12-03 · Dialoghi guidati e saldo conti in Siri (S-83siri)
+- **Decisione di Matteo:** descrizione, importo e conto in quest’ordine. La categoria si chiede se per la descrizione manca una categoria già usata o suggerita. Conti e categorie non riconosciuti richiedono un nuovo tentativo prima di salvare.
+- **Implementazione:** le frasi Siri esistenti richiamano due azioni guidate dedicate. La registrazione riusa il salvataggio delle azioni già configurate in Comandi. Questa soluzione conserva i parametri dei modelli e il comando del tocco posteriore rispetto a modificare le azioni già usate da quei flussi.
+- **Saldo conti:** breve introduzione e una riga puntata per conto con nome, saldo e valuta. Tutti i conti attivi entrano nella lista, compresi quelli esclusi dal totale generale. Ordine decrescente per saldo, alfabetico a parità. Si usa il saldo corrente e la valuta configurata già usati da Bucktrail.

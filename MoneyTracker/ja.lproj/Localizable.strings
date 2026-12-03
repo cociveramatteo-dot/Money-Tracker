@@ -1204,3 +1204,18 @@
 "automation_bank_import" = "「Notifiche Banca」テンプレートをショートカットに追加します。通知の項目は連携済みです。";
 "automation_bank_app" = "「通知を受信したとき」で「アプリ」をタップし、銀行アプリを選びます。";
 "automation_bank_name" = "「通知から記録」で BANK_NAME を銀行名に変更します。保存し、求められた場合は自動実行を許可します。";
+
+/* Guided Siri transactions */
+"Ecco il saldo dei tuoi conti:" = "各口座の残高はこちらです：";
+"Aggiungi spesa con Siri" = "Siriで支出を追加";
+"Registra una spesa con domande guidate." = "質問に答えて支出を記録します。";
+"Aggiungi entrata con Siri" = "Siriで収入を追加";
+"Registra un’entrata con domande guidate." = "質問に答えて収入を記録します。";
+"Descrizione" = "説明";
+"Per cosa hai speso?" = "何にお金を使いましたか？";
+"Per cosa hai ricevuto questi soldi?" = "何のお金を受け取りましたか？";
+"Non hai conti attivi in Bucktrail. Aggiungine uno nell’app e riprova." = "Bucktrailに有効な口座がありません。アプリで口座を追加してからやり直してください。";
+"Da che conto?" = "どの口座から支払いましたか？";
+"Su quale conto hai ricevuto i soldi?" = "どの口座で受け取りましたか？";
+"Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "その口座が見つかりません。正確な口座名を言ってください。";
+"Non esiste questa categoria. Prova a dirmene un’altra." = "そのカテゴリはありません。別のカテゴリを言ってください。";

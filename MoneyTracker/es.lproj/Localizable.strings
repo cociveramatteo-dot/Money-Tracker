@@ -1204,3 +1204,18 @@
 "automation_bank_import" = "Añade la plantilla «Notifiche Banca» a Atajos. Los campos del aviso ya están vinculados.";
 "automation_bank_app" = "En «Cuando reciba una notificación», toca «App» y selecciona la app de tu banco.";
 "automation_bank_name" = "En «Registrar desde notificación», sustituye BANK_NAME por el nombre del banco. Guarda y permite la ejecución automática si se solicita.";
+
+/* Guided Siri transactions */
+"Ecco il saldo dei tuoi conti:" = "Estos son los saldos de tus cuentas:";
+"Aggiungi spesa con Siri" = "Añadir gasto con Siri";
+"Registra una spesa con domande guidate." = "Registra un gasto con preguntas guiadas.";
+"Aggiungi entrata con Siri" = "Añadir ingreso con Siri";
+"Registra un’entrata con domande guidate." = "Registra un ingreso con preguntas guiadas.";
+"Descrizione" = "Descripción";
+"Per cosa hai speso?" = "¿En qué gastaste el dinero?";
+"Per cosa hai ricevuto questi soldi?" = "¿Por qué recibiste ese dinero?";
+"Non hai conti attivi in Bucktrail. Aggiungine uno nell’app e riprova." = "No tienes cuentas activas en Bucktrail. Añade una en la app y vuelve a intentarlo.";
+"Da che conto?" = "¿De qué cuenta?";
+"Su quale conto hai ricevuto i soldi?" = "¿En qué cuenta recibiste el dinero?";
+"Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "No encuentro esa cuenta entre las tuyas. Prueba a decir su nombre exacto.";
+"Non esiste questa categoria. Prova a dirmene un’altra." = "Esa categoría no existe. Prueba a decir otra.";

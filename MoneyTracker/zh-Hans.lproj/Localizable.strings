@@ -1207,3 +1207,18 @@
 "automation_bank_import" = "将“Notifiche Banca”模板添加到快捷指令。通知字段已关联。";
 "automation_bank_app" = "在“收到通知时”中轻点“App”，选择你的银行应用。";
 "automation_bank_name" = "在“从通知记录”中将 BANK_NAME 替换为银行名称。保存，并在提示时允许自动运行。";
+
+/* Guided Siri transactions */
+"Ecco il saldo dei tuoi conti:" = "以下是你的账户余额：";
+"Aggiungi spesa con Siri" = "用 Siri 添加支出";
+"Registra una spesa con domande guidate." = "回答几个问题即可记录支出。";
+"Aggiungi entrata con Siri" = "用 Siri 添加收入";
+"Registra un’entrata con domande guidate." = "回答几个问题即可记录收入。";
+"Descrizione" = "描述";
+"Per cosa hai speso?" = "这笔钱花在了什么地方？";
+"Per cosa hai ricevuto questi soldi?" = "这笔钱是因为什么收到的？";
+"Non hai conti attivi in Bucktrail. Aggiungine uno nell’app e riprova." = "Bucktrail 中没有可用账户。请在应用中添加一个账户后重试。";
+"Da che conto?" = "从哪个账户付款？";
+"Su quale conto hai ricevuto i soldi?" = "哪个账户收到了这笔钱？";
+"Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "在你的账户中找不到这个账户。请说出准确的账户名称。";
+"Non esiste questa categoria. Prova a dirmene un’altra." = "该分类不存在。请试试其他分类。";

@@ -1204,3 +1204,18 @@
 "automation_bank_import" = "Füge die Vorlage „Notifiche Banca“ zu Kurzbefehle hinzu. Die Mitteilungsfelder sind bereits verknüpft.";
 "automation_bank_app" = "Tippe unter „Wenn ich eine Mitteilung erhalte“ auf „App“ und wähle deine Banking-App.";
 "automation_bank_name" = "Ersetze in „Aus Mitteilung erfassen“ BANK_NAME durch den Namen deiner Bank. Speichere und erlaube die automatische Ausführung, falls gefragt.";
+
+/* Guided Siri transactions */
+"Ecco il saldo dei tuoi conti:" = "Hier sind deine Kontostände:";
+"Aggiungi spesa con Siri" = "Ausgabe mit Siri hinzufügen";
+"Registra una spesa con domande guidate." = "Erfasse eine Ausgabe mit gezielten Fragen.";
+"Aggiungi entrata con Siri" = "Einnahme mit Siri hinzufügen";
+"Registra un’entrata con domande guidate." = "Erfasse eine Einnahme mit gezielten Fragen.";
+"Descrizione" = "Beschreibung";
+"Per cosa hai speso?" = "Wofür hast du Geld ausgegeben?";
+"Per cosa hai ricevuto questi soldi?" = "Wofür hast du das Geld bekommen?";
+"Non hai conti attivi in Bucktrail. Aggiungine uno nell’app e riprova." = "Du hast keine aktiven Konten in Bucktrail. Füge in der App ein Konto hinzu und versuche es erneut.";
+"Da che conto?" = "Von welchem Konto?";
+"Su quale conto hai ricevuto i soldi?" = "Auf welchem Konto ist das Geld eingegangen?";
+"Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "Ich finde dieses Konto nicht. Sag bitte den genauen Namen.";
+"Non esiste questa categoria. Prova a dirmene un’altra." = "Diese Kategorie gibt es nicht. Nenne bitte eine andere.";

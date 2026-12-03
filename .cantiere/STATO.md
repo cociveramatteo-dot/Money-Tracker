@@ -74,3 +74,5 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 2026-12-03 18:14: rifinitura S-83 da `4da4f06` installata con lo script COCI sopra Bucktrail sullo stesso iPhone. Il dispositivo conferma 2.0 build 3.
 
 2026-12-03 20:59: S-83siri, segnalazione su campi incompleti via Siri registrata. In attesa dell’esempio di Matteo.
+
+2026-12-03 21:22: S-83siri [~], dialoghi guidati per spese ed entrate e saldo conti a elenco completati. Release 2.0 COCI firmata sul Mac, pronta per installazione al via di Matteo. Prova vocale su iPhone aperta.

@@ -1,7 +1,9 @@
-# CONSEGNA — 2026-12-03 20:59 · seconda impresa (Codex · GPT-6)
+# CONSEGNA — 2026-12-03 21:22 · seconda impresa (Codex · GPT-6)
 
-- **S-83siri:** Matteo segnala campi incompleti quando registra a voce su iPhone. Verificati i percorsi degli App Intent. Spesa ed entrata richiedono nome e importo, usano valori automatici per conto e categoria se assenti, registrano la data di oggi e lasciano vuote le note. Il comando unico chiede la categoria se assente.
-- **Prossimo:** Matteo riporta frase, domande di Siri e campi errati o mancanti. La modifica agli Intent, se necessaria, richiederà autorizzazione specifica. Diagnosi statica, nessun giro di test.
+- **S-83siri:** dialoghi Siri per spese ed entrate con richieste naturali di descrizione, importo e conto. La categoria viene chiesta quando per quella descrizione non c’è un riscontro nello storico o un suggerimento. Conto o categoria non riconosciuti richiedono un nuovo tentativo prima del salvataggio.
+- **Saldo conti:** introduzione e righe puntate con nome, saldo e valuta, in ordine decrescente di saldo e alfabetico a parità. Conti esclusi dal totale inclusi e conti archiviati omessi.
+- **Collaudo:** 605 unitari superati e 4 saltati secondo configurazione. Il test di integrazione StoreKit si è fermato nella suite completa ed è stato escluso dal rilancio. Due test UI di Automazioni superati (italiano e tedesco AX-XL). Localizzazioni verificate in tutte le 7 lingue. Il simulatore ha mostrato la frase di avvio in Siri, senza arrivare al dialogo.
+- **Release:** 2.0 COCI (build 3) compilata e firmata con il profilo che include l’iPhone usato per COCI. Verificati firma, profilo e metadati delle quattro scorciatoie. Il telefono non era disponibile durante il turno. Restano l’installazione al via di Matteo con `installa-coci.sh` e la prova vocale su iPhone.
 
 ## Ultima installazione e checkpoint
 

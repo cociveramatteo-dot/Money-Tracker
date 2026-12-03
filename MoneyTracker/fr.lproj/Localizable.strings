@@ -1206,3 +1206,18 @@
 "automation_bank_import" = "Ajoutez le modèle « Notifiche Banca » à Raccourcis. Les champs de notification sont déjà liés.";
 "automation_bank_app" = "Dans « Quand je reçois une notification », touchez « App » et choisissez celle de votre banque.";
 "automation_bank_name" = "Dans « Enregistrer depuis une notification », remplacez BANK_NAME par le nom de votre banque. Enregistrez et autorisez l’exécution automatique si demandé.";
+
+/* Guided Siri transactions */
+"Ecco il saldo dei tuoi conti:" = "Voici le solde de tes comptes :";
+"Aggiungi spesa con Siri" = "Ajouter une dépense avec Siri";
+"Registra una spesa con domande guidate." = "Enregistre une dépense en répondant à quelques questions.";
+"Aggiungi entrata con Siri" = "Ajouter un revenu avec Siri";
+"Registra un’entrata con domande guidate." = "Enregistre un revenu en répondant à quelques questions.";
+"Descrizione" = "Description";
+"Per cosa hai speso?" = "Pour quoi as-tu dépensé de l’argent ?";
+"Per cosa hai ricevuto questi soldi?" = "Pour quoi as-tu reçu cet argent ?";
+"Non hai conti attivi in Bucktrail. Aggiungine uno nell’app e riprova." = "Tu n’as aucun compte actif dans Bucktrail. Ajoute-en un dans l’app et réessaie.";
+"Da che conto?" = "Depuis quel compte ?";
+"Su quale conto hai ricevuto i soldi?" = "Sur quel compte as-tu reçu l’argent ?";
+"Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "Je ne trouve pas ce compte parmi les tiens. Essaie de dire son nom exact.";
+"Non esiste questa categoria. Prova a dirmene un’altra." = "Cette catégorie n’existe pas. Essaie d’en dire une autre.";

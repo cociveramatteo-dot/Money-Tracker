@@ -180,8 +180,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Intents/AddExpenseIntent.swift": {
-    "mtime": 1796279567.045637,
-    "ast_hash": "e41ab3305756c3c7e0637d663564ac6a",
+    "mtime": 1796328601.1208045,
+    "ast_hash": "c614ca75865581a3bf104606c938844f",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AccountsView.swift": {
@@ -255,8 +255,8 @@
     "semantic_hash": ""
   },
   "docs/MoneyTracker.md": {
-    "mtime": 1796318196.160898,
-    "ast_hash": "9132725164245f261563072a5e2256c3",
+    "mtime": 1796318296.9181037,
+    "ast_hash": "614ecbc1933a92d7fcddaa0fc96943fe",
     "semantic_hash": ""
   },
   "docs/MoneyTracker.pdf": {
@@ -520,23 +520,23 @@
     "semantic_hash": ""
   },
   ".cantiere/CHECKPOINT.md": {
-    "mtime": 1796310122.6607437,
-    "ast_hash": "d4b5e7edab6ac661f6e0c21b6366e35d",
+    "mtime": 1796318350.5874543,
+    "ast_hash": "81516e454bff1240cc11f620b49c75f8",
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796318048.6999767,
-    "ast_hash": "bf2af0c55bbf6404f1e15b11ba183805",
+    "mtime": 1796327976.3705359,
+    "ast_hash": "3afbda69fbfd33b18fa06fa07a5511bc",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1796314831.1741984,
-    "ast_hash": "0b1cc49b27b1fe02f90bb479b3e8cf9e",
+    "mtime": 1796328551.5580273,
+    "ast_hash": "bbd09cfdcc3ed88a6eff437010d9b179",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796318048.6997085,
-    "ast_hash": "d96fa0c5f61f822213445aca56296f13",
+    "mtime": 1796327976.3701754,
+    "ast_hash": "a1187038b9ff0c8934dc4c0d908f93d4",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -550,13 +550,13 @@
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796318048.7027938,
-    "ast_hash": "b2e6eda86aed75ca497e424c7414a4b9",
+    "mtime": 1796328551.5576994,
+    "ast_hash": "33f7080019852daf21baa52c75795b95",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796318048.702321,
-    "ast_hash": "de8c6c2dabdc4e228058107d03ddac4b",
+    "mtime": 1796327976.3694217,
+    "ast_hash": "1eaca5bbb7b07279000f2aa1b58e82d4",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796318117.2044437,
-    "ast_hash": "895957d94bf1b701c5c17481fc45d48a",
+    "mtime": 1796328268.2181773,
+    "ast_hash": "4912f6624908c774e9bd97e6ed87c9ce",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -5507,6 +5507,21 @@
   ".cantiere/ARCHIVIO-PUBBLICAZIONE.md": {
     "mtime": 1796310122.6597004,
     "ast_hash": "98562936f24dfee16169309e0f554658",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Intents/SpokenTransactionIntents.swift": {
+    "mtime": 1796328387.3713102,
+    "ast_hash": "d53cb633fd2a83c6832e5b61b49631d0",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/SpokenTransactionTests.swift": {
+    "mtime": 1796328387.372604,
+    "ast_hash": "6b2735f939c3c38818805bb3e53a53d3",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/CheckBalanceIntentTests.swift": {
+    "mtime": 1796328601.1222982,
+    "ast_hash": "a8c3f573f6946919d91db9eae7618b1e",
     "semantic_hash": ""
   }
 }

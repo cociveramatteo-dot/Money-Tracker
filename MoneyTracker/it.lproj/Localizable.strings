@@ -780,3 +780,22 @@
 "automation_bank_import" = "Aggiungi il modello «Notifiche Banca» a Comandi. I campi della notifica sono già collegati.";
 "automation_bank_app" = "In «Quando ricevo una notifica», tocca «App» e scegli l’app della tua banca.";
 "automation_bank_name" = "In «Registra da notifica», sostituisci BANK_NAME con il nome della banca. Salva e consenti l’esecuzione automatica se richiesta.";
+
+/* Guided Siri transactions */
+"Ecco il saldo dei tuoi conti:" = "Ecco il saldo dei tuoi conti:";
+"Aggiungi spesa con Siri" = "Aggiungi spesa con Siri";
+"Registra una spesa con domande guidate." = "Registra una spesa con domande guidate.";
+"Aggiungi entrata con Siri" = "Aggiungi entrata con Siri";
+"Registra un’entrata con domande guidate." = "Registra un’entrata con domande guidate.";
+"Descrizione" = "Descrizione";
+"Per cosa hai speso?" = "Per cosa hai speso?";
+"Per cosa hai ricevuto questi soldi?" = "Per cosa hai ricevuto questi soldi?";
+"Quanto hai speso?" = "Quanto hai speso?";
+"Quanto hai ricevuto?" = "Quanto hai ricevuto?";
+"L'importo deve essere un numero positivo (max 1 miliardo)" = "L'importo deve essere un numero positivo (max 1 miliardo)";
+"Il database non è disponibile. Apri l'app per risolvere il problema." = "Il database non è disponibile. Apri l'app per risolvere il problema.";
+"Non hai conti attivi in Bucktrail. Aggiungine uno nell’app e riprova." = "Non hai conti attivi in Bucktrail. Aggiungine uno nell’app e riprova.";
+"Da che conto?" = "Da che conto?";
+"Su quale conto hai ricevuto i soldi?" = "Su quale conto hai ricevuto i soldi?";
+"Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "Non trovo quel conto tra i tuoi. Prova a dire il nome esatto.";
+"Non esiste questa categoria. Prova a dirmene un’altra." = "Non esiste questa categoria. Prova a dirmene un’altra.";
