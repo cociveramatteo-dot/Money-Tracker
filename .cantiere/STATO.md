@@ -72,3 +72,5 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 2026-12-03 18:09: S-83 rifinitura Automazioni completata sul Mac, test UI italiano e Release COCI verdi.
 
 2026-12-03 18:14: rifinitura S-83 da `4da4f06` installata con lo script COCI sopra Bucktrail sullo stesso iPhone. Il dispositivo conferma 2.0 build 3.
+
+2026-12-03 20:59: S-83siri, segnalazione su campi incompleti via Siri registrata. In attesa dell’esempio di Matteo.
