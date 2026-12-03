@@ -1,4 +1,4 @@
-# CONSEGNA — 2026-12-03 08:32 · capocantiere (Claude Code · Sonnet)
+# CONSEGNA — 2026-12-03 08:35 · capocantiere (Claude Code · Sonnet)
 - Sul telefono di Matteo c'è Bucktrail, versione «2.0 COCI» (nome app invariato; flag `-D COCI` in `SettingsView.formattedAppVersion`): Release di `main`, id `com.bucktrail.app`, entitlements Debug (no Sign in with Apple). 
 - Rinnovo/aggiornamento: `.cantiere/strumenti/installa-coci.sh` (sopra l'app, mai cancellarla). La firma gratuita scade al più tardi il 10/12.
 - Ha dati veri: attenzione a Run da Xcode (installa la Debug sopra) e alle migrazioni di schema.
