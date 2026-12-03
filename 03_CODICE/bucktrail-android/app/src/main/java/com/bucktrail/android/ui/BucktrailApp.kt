@@ -264,7 +264,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     }
     val openSplit: (UUID) -> Unit = { selectedSplitId = it.toString() }
     val openMarkForReimbursement: (TransactionEntity) -> Unit = { markingTxId = it.id }
-    val toggleDone: (TransactionEntity) -> Unit = { vm.toggleDone(it, ledger.transactions) }
+    val toggleDone: (TransactionEntity) -> Unit = { vm.toggleDone(it) }
     val openRecurrence: (TransactionEntity) -> Unit = { t -> com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)?.let { recurrence = it } ?: requestDelete(t) }
     // copie mancanti delle serie: all'avvio, a ogni cambio giorno e quando cambiano le regole
     LaunchedEffect(data.loaded, today, ledger.rules.size) { vm.materializeDue() }

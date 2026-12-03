@@ -504,9 +504,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun dismissUndo(key: Long) { if (undo.value?.key == key) undo.value = null }
 
     /** Swipe Conferma/Pianificato: inverte `isDone`, anche sulla gamba gemella del trasferimento. */
-    fun toggleDone(t: TransactionEntity, all: List<TransactionEntity>) = viewModelScope.launch {
+    fun toggleDone(t: TransactionEntity) = viewModelScope.launch {
         if (!fullAccessGate.allowWriteOrPrompt()) return@launch
-        repository.dao.upsertTransactions(TransactionOps.withDone(t, TransactionOps.twinsOf(t, all), !t.isDone))
+        repository.dao.setTransactionDone(t.id, !t.isDone)
     }
 
     /** R-10: Riprogramma un movimento pianificato scaduto a una nuova data futura (`isDone = false`). */

@@ -37,6 +37,15 @@ interface BucktrailDao {
     suspend fun transactionsOfTemplate(templateId: String): List<TransactionEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(transaction: TransactionEntity)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertTransactions(transactions: List<TransactionEntity>)
+    /** Aggiorna solo lo stato. Una riga rimossa nel frattempo non va reinserita. */
+    @Query("""
+        UPDATE transactions SET isDone = :done
+        WHERE id = :id OR transferGroupId COLLATE NOCASE = (
+            SELECT transferGroupId FROM transactions
+            WHERE id = :id AND isTransfer = 1 AND transferGroupId != ''
+        )
+    """)
+    suspend fun setTransactionDone(id: String, done: Boolean)
     @Delete suspend fun delete(transaction: TransactionEntity)
     @Query("DELETE FROM transactions WHERE id IN (:ids)") suspend fun deleteTransactions(ids: List<String>)
     @Query("UPDATE transactions SET category = :newName WHERE category = :oldName") suspend fun renameTransactionCategory(oldName: String, newName: String)
