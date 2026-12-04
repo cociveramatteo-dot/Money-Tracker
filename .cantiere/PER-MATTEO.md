@@ -8,10 +8,9 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
 
-### Notifiche banca · prova da riprendere dopo le modifiche
-- 📍 iPhone con iOS 27, Bucktrail → Impostazioni → Automazioni → Notifiche banca. ▶️ Attiva «Ricevi bozze dalle notifiche bancarie», poi apri «Configura con Comandi» → «Aggiungi in Comandi». Aggiungi il modello, seleziona l’app della banca nel riquadro «Quando ricevo una notifica» e sostituisci `BANK_NAME` con il nome della banca in «Registra da notifica». Salva e consenti l’esecuzione automatica se richiesta. Alla prossima notifica di spesa, apri la cassetta dalla Home o dalle Impostazioni. ↩️ Dimmi se appare la bozza e se importo ed esercente sono corretti. Puoi lasciarla in cassetta durante la prova.
-- 📍 In chat. ▶️ Mandami i testi veri delle notifiche delle tue banche (almeno un pagamento con carta e un prelievo), coprendo numeri di conto e dati personali. ↩️ testo o screenshot.
-
+### Notifiche banca · campioni e collaudo
+- 📍 In chat, dalle notifiche già ricevute sul tuo iPhone. ▶️ Mandami due o tre testi o screenshot rappresentativi: uno con importo mancante e uno con descrizione troppo lunga, anche nello stesso messaggio. Copri dati personali, codici, numeri completi e saldi che non vuoi condividere. Mantieni la struttura, la valuta e la posizione delle cifre, eventualmente sostituendole con cifre fittizie. ↩️ Per ciascuno, indica conto atteso, importo atteso e titolo breve che vorresti.
+- 📍 iPhone, dopo l’aggiornamento della COCI. ▶️ Usa l’automazione già funzionante e confronta le prossime bozze con le notifiche. ↩️ Per ciascuna indica se conto, importo e titolo sono corretti e se il messaggio ambiguo chiede il dato mancante. Puoi lasciarle in cassetta.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.

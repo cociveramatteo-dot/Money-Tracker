@@ -1,4 +1,9 @@
-# CONSEGNA — 2026-12-04 16:53 · inventario della memoria di sistema
+# CONSEGNA — 2026-12-04 16:55 · piano esecutivo S-83
+
+- Confermato nel codice il ripiego su primo conto su iOS e Android. Identificati il ripiego iOS su uscita in caso di direzione ignota e i limiti dell’estrazione di importo ed esercente.
+- Ordine esecutivo e criteri di verifica in §22.8. Campioni della banca di Matteo in PER-MATTEO. Il codice non è stato modificato.
+
+## Riferimento precedente · inventario della memoria
 
 - Inventario dei flussi iOS e Android nella §22.7 del progetto S-83: associazioni persistenti, contesto dal dato esistente e dati estranei all’apprendimento. Verificati grafo, modelli e file mirati.
 - Aggiornato S-83n. È progettazione, codice e verifiche funzionali restano da realizzare.
