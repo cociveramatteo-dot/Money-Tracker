@@ -62,7 +62,8 @@ data class BankDraftItem(
     /** Vero se l'utente ha detto «È un altro» al confronto con i movimenti già registrati (§8.3). */
     val txMatchDismissed: Boolean = false,
     val suggestsOwnTransfer: Boolean = false,
-    val transferReferenceHash: String? = null
+    val transferReferenceHash: String? = null,
+    val accountEvidence: BankAccountEvidence? = null,
 ) {
     fun foreignAmount(currencyCode: String): String? {
         if (currency.equals(currencyCode, ignoreCase = true)) return null
@@ -124,6 +125,7 @@ data class BankInboxSnapshot(
     /** Istanti (epoch s) delle voci accettate nelle ultime 24 h per fonte (chiave lowercase), persistiti su disco (R-00b). */
     val acceptedBySource: Map<String, List<Long>> = emptyMap(),
     val authorizationReleases: Map<String, Long> = emptyMap(),
+    val accountLinks: List<BankAccountLink> = emptyList(),
 ) {
     val activeDrafts: List<BankDraftItem>
         get() = drafts.filter { it.status == BankDraftStatus.PENDING || it.status == BankDraftStatus.INCOMPLETE }
@@ -358,6 +360,9 @@ class BankInboxStore(
                     operationHash = parsed.operationHash,
                     suggestsOwnTransfer = explicitTransfer,
                     transferReferenceHash = transferReference,
+                    accountEvidence = BankAccountIdentity.capture(
+                        envelope, parsed.kind.wireName, parsed.direction.wireName, explicitTransfer,
+                    ),
                     awaitsSettlement = parsed.awaitsSettlement,
                     settledAuthorization = settlesAuthorization,
                 )
@@ -412,7 +417,10 @@ class BankInboxStore(
                     cur.drafts + finalDraft
                 }
                 val nextAccepted = recordAccepted(cur.acceptedBySource, envelope.sourceId, nowEpochSeconds)
-                writeLocked(cur.copy(drafts = nextDrafts, sourceHealth = updatedHealth, acceptedBySource = nextAccepted))
+                writeLocked(cur.copy(
+                    drafts = nextDrafts, sourceHealth = updatedHealth, acceptedBySource = nextAccepted,
+                    accountLinks = trackAccountEvidence(suspendIncompatibleSourceOnly(cur.accountLinks, finalDraft), finalDraft),
+                ))
                 return@withLock finalDraft
             }
         }
@@ -421,16 +429,93 @@ class BankInboxStore(
     private fun isNear(first: Long, second: Long, within: Long): Boolean =
         runCatching { Math.subtractExact(first, second) in -within..within }.getOrDefault(false)
 
+    suspend fun saveAccountLink(link: BankAccountLink): Boolean = mutex.withLock {
+        val normalized = link.validated() ?: return@withLock false
+        val current = _state.value
+        val links = current.accountLinks.filterNot { it.id == normalized.id }
+        if (links.size >= 1000) return@withLock false
+        writeLocked(current.copy(accountLinks = links + normalized))
+        true
+    }
+
+    /** Keep account-link mutations and the actual ledger write in a single confirmation order. */
+    suspend fun <T> withAccountSnapshot(action: suspend (BankInboxSnapshot) -> T): T =
+        mutex.withLock { action(_state.value) }
+
+    private fun suspendIncompatibleSourceOnly(links: List<BankAccountLink>, draft: BankDraftItem): List<BankAccountLink> {
+        val evidence = draft.accountEvidence ?: return links
+        val key = evidence.local
+        val source = BankAccountIdentity.sourceKey(draft.sourceId)
+        val outsideScope = evidence.settlement || draft.suggestsOwnTransfer ||
+            draft.kind in setOf("transferOut", "transferIn", "directDebit", "incomeOther", "withdrawal")
+        if (!outsideScope && (!evidence.cardPayment || draft.kind != "cardPayment")) return links
+        return links.map { link ->
+            if (link.kind != BankIdentifierKind.SOURCE_ONLY || link.sourceId != source || !link.verified || !link.enabled)
+                return@map link
+            val exact = key?.let { identifier ->
+                links.filter { candidate ->
+                    candidate.sourceId == source && candidate.kind == identifier.kind &&
+                        candidate.suffix == identifier.suffix && candidate.verified && candidate.enabled
+                }.map { candidate -> candidate.accountId.lowercase(Locale.ROOT) }.toSet()
+            }
+            if (outsideScope || evidence.ambiguous ||
+                (key != null && exact != setOf(link.accountId.lowercase(Locale.ROOT)))) {
+                link.copy(suspended = true)
+            } else link
+        }
+    }
+
+    private fun trackAccountEvidence(links: List<BankAccountLink>, draft: BankDraftItem): List<BankAccountLink> {
+        val evidence = draft.accountEvidence ?: return links
+        if (evidence.ambiguous || evidence.settlement) return links
+        val keys = setOfNotNull(evidence.local, evidence.debit, evidence.credit)
+        val source = BankAccountIdentity.sourceKey(draft.sourceId)
+        if (keys.isEmpty()) return links
+        return links.map { link ->
+            if (link.sourceId == source && keys.any { it.kind == link.kind && it.suffix == link.suffix }) {
+                link.copy(lastSeenAtEpochSeconds = maxOf(link.lastSeenAtEpochSeconds ?: 0L, draft.eventAtEpochSeconds))
+            } else link
+        }
+    }
+
+    private fun observeAccounts(
+        links: List<BankAccountLink>,
+        draft: BankDraftItem,
+        selected: List<Pair<BankIdentifier, String>>,
+        now: Long,
+    ): List<BankAccountLink> {
+        val evidence = draft.accountEvidence ?: return links
+        if (evidence.ambiguous || evidence.settlement) return links
+        val source = BankAccountIdentity.sourceKey(draft.sourceId)
+        val allowed = setOfNotNull(evidence.local, evidence.debit, evidence.credit)
+        var updated = links
+        for ((key, accountId) in selected) {
+            if (key !in allowed) continue
+            val existing = updated.firstOrNull {
+                it.kind == key.kind && it.suffix == key.suffix && it.sourceId == source &&
+                    it.accountId.equals(accountId, ignoreCase = true)
+            }
+            if (existing != null || updated.size >= 1000) continue
+            val observation = BankAccountLink(
+                sourceId = source, kind = key.kind, suffix = key.suffix, accountId = accountId,
+                updatedAtEpochSeconds = now, lastSeenAtEpochSeconds = draft.eventAtEpochSeconds,
+            ).validated() ?: continue
+            updated = updated + observation
+        }
+        return updated
+    }
+
     suspend fun markConfirmed(
         draftId: String,
         linkedTransactionId: String?,
         rememberAccountForSource: Pair<String, String?>? = null,
         accountId: String? = null,
         learnMerchant: Triple<String, String, String?>? = null, // (rawCleaned, customName, categoryName)
-        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+        observedAccounts: List<Pair<BankIdentifier, String>> = emptyList(),
     ) = mutex.withLock {
         val cur = _state.value
-        if (cur.activeDrafts.none { it.id == draftId && !it.awaitsSettlement }) return@withLock
+        val current = cur.activeDrafts.firstOrNull { it.id == draftId && !it.awaitsSettlement } ?: return@withLock
         val updatedDrafts = cur.drafts.map {
             if (it.id == draftId) it.copy(
                 status = BankDraftStatus.CONFIRMED,
@@ -453,7 +538,8 @@ class BankInboxStore(
                 nextMemory = (listOf(rule) + nextMemory.filterNot { it.merchantKey == key }).take(MAX_MERCHANT_MEMORY)
             }
         }
-        writeLocked(cur.copy(drafts = updatedDrafts, cardLinks = nextLinks, merchantMemory = nextMemory))
+        writeLocked(cur.copy(drafts = updatedDrafts, cardLinks = nextLinks, merchantMemory = nextMemory,
+            accountLinks = observeAccounts(cur.accountLinks, current, observedAccounts, nowEpochSeconds)))
     }
 
     suspend fun dismissDraft(draftId: String, nowEpochSeconds: Long = System.currentTimeMillis() / 1000L) = mutex.withLock {

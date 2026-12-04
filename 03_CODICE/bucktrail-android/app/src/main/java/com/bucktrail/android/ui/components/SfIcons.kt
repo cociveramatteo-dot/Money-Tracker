@@ -146,6 +146,8 @@ object SfIcons {
             "tray.full" to Icons.Outlined.Inventory2, "list.bullet" to Icons.AutoMirrored.Outlined.FormatListBulleted,
             "chart.bar" to Icons.Outlined.BarChart, "eye" to Icons.Outlined.Visibility, "eye.slash" to Icons.Outlined.VisibilityOff,
             "gearshape" to Icons.Outlined.Settings, "magnifyingglass" to Icons.Outlined.Search,
+            "bell" to Icons.Outlined.Notifications, "link" to Icons.Outlined.Link, "bookmark" to Icons.Outlined.BookmarkBorder,
+            "checkmark.shield" to Icons.Outlined.VerifiedUser,
             "line.3.horizontal.decrease" to Icons.Outlined.FilterList, "slider.horizontal.3" to Icons.Outlined.Tune,
             "plus" to Icons.Outlined.Add, "minus" to Icons.Outlined.Remove, "plus.forwardslash.minus" to Icons.Outlined.Calculate, "xmark" to Icons.Outlined.Close, "checkmark" to Icons.Outlined.Check,
             "checkmark.circle.fill" to Icons.Filled.CheckCircle, "clock" to Icons.Outlined.Schedule,

@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.bucktrail.android.BucktrailApplication
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.CategoryEntity
+import com.bucktrail.android.banknotif.BankAccountIdentity
+import com.bucktrail.android.banknotif.BankAccountLink
+import com.bucktrail.android.banknotif.BankAccountMatchState
 import com.bucktrail.android.banknotif.BankDraftItem
 import com.bucktrail.android.banknotif.BankDraftStatus
 import com.bucktrail.android.banknotif.BankTransferDraft
@@ -676,6 +679,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Conferma una bozza bancaria (S-83g + S-83n) con importo esatto in centesimi (`Long`) e gate S-92. */
     private val bankConfirmationMutex = Mutex()
 
+    suspend fun saveBankAccountLink(link: BankAccountLink): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        val dao = repository.dao
+        val accounts = runCatching { dao.accounts() }.getOrNull() ?: return false
+        if (repository.dao !== dao || BankAccountIdentity.eligible(accounts).none { it.id == link.accountId && !it.isArchived })
+            return false
+        return runCatching { bankInboxStore.saveAccountLink(link) }.getOrDefault(false)
+    }
+
     suspend fun confirmBankDraft(
         draft: BankDraftItem,
         name: String,
@@ -686,10 +698,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         enteredCurrency: String?,
         rememberAccount: Boolean,
         rememberMerchant: Boolean,
+        wasLocked: Boolean = false,
     ): Boolean = bankConfirmationMutex.withLock {
         if (!fullAccessGate.allowWriteOrPrompt()) return@withLock false
         if (draft.awaitsSettlement || amountCents <= 0L || (direction != "in" && direction != "out")) return@withLock false
-        if (accountId == null || data.value.ledger.accounts.none { it.id == accountId && !it.isArchived }) return@withLock false
+        if (accountId == null) return@withLock false
         val current = bankInboxStore.state.value.activeDrafts.firstOrNull { it.id == draft.id } ?: return@withLock false
         if (current.awaitsSettlement || current.possibleDuplicateOfId != null ||
             current.eventAtEpochSeconds != draft.eventAtEpochSeconds || current.amountCents != draft.amountCents) return@withLock false
@@ -697,6 +710,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val confirmedCurrency = enteredCurrency ?: current.currency
         if (!data.value.prefs.currencyCode.equals(confirmedCurrency, ignoreCase = true)) return@withLock false
         val dao = repository.dao
+        val liveAccounts = runCatching { dao.accounts() }.getOrNull() ?: return@withLock false
+        if (liveAccounts.none { it.id == accountId && !it.isArchived }) return@withLock false
         val transactions = runCatching { dao.transactions() }.getOrNull() ?: return@withLock false
         if (repository.dao !== dao ||
             !data.value.prefs.currencyCode.equals(confirmedCurrency, ignoreCase = true) ||
@@ -727,7 +742,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             notes = "",
             accountId = accountId,
         )
-        val ok = saveTransaction(tx, isNew = true)
+        val ok = bankInboxStore.withAccountSnapshot { snapshot ->
+            val reviewed = snapshot.activeDrafts.firstOrNull { it.id == draft.id }
+            if (reviewed != current || repository.dao !== dao) return@withAccountSnapshot false
+            val match = BankAccountIdentity.resolve(current, snapshot.accountLinks, liveAccounts)
+            if (match.link?.accountId?.let { it != accountId } == true ||
+                (wasLocked && match.link?.accountId != accountId) ||
+                BankAccountIdentity.reciprocal(current, snapshot, liveAccounts) != null ||
+                (enteredCurrency == null && (match.state != BankAccountMatchState.MATCHED ||
+                    current.accountEvidence?.settlement == true))) {
+                return@withAccountSnapshot false
+            }
+            saveTransaction(tx, isNew = true)
+        }
         if (!ok || repository.dao !== dao) return@withLock false
         val learn = if (rememberMerchant && !draft.cleanedMerchant.isNullOrBlank()) {
             val changedName = !finalName.equals(draft.cleanedMerchant, ignoreCase = true)
@@ -737,8 +764,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         bankInboxStore.markConfirmed(
             draftId = draft.id,
             linkedTransactionId = tx.id,
-            rememberAccountForSource = if (rememberAccount) draft.last4?.let { draft.sourceId to it } else null,
-            accountId = accountId,
+            observedAccounts = if (rememberAccount && BankAccountIdentity.eligible(liveAccounts).any { it.id == accountId }) {
+                listOfNotNull(current.accountEvidence?.local?.let { it to accountId })
+            } else emptyList(),
             learnMerchant = learn,
         )
         true
@@ -750,6 +778,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         debitId: String,
         creditId: String,
         currency: String,
+        debitWasLocked: Boolean = false,
+        creditWasLocked: Boolean = false,
     ): Boolean = bankConfirmationMutex.withLock {
         if (!fullAccessGate.allowWriteOrPrompt() || debitId.equals(creditId, ignoreCase = true) ||
             amountCents !in 1L..100_000_000_000L
@@ -798,7 +828,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     name = TransferPresentation.DEFAULT_STORED_TITLE,
                 )
             }
-            if (runCatching { dao.upsertTransactions(legs) }.isFailure || repository.dao !== dao) return@withLock false
+            val written = bankInboxStore.withAccountSnapshot { snapshot ->
+                val latest = snapshot.activeDrafts.firstOrNull { it.id == current.id }
+                if (latest != current || repository.dao !== dao) return@withAccountSnapshot false
+                val route = BankAccountIdentity.transfer(current, snapshot, accounts)
+                if (route.debit.link?.accountId?.let { it != debitId } == true ||
+                    route.credit.link?.accountId?.let { it != creditId } == true ||
+                    (debitWasLocked && route.debit.link?.accountId != debitId) ||
+                    (creditWasLocked && route.credit.link?.accountId != creditId)) return@withAccountSnapshot false
+                runCatching { dao.upsertTransactions(legs) }.isSuccess
+            }
+            if (!written || repository.dao !== dao) return@withLock false
             legs.first()
         } else {
             if (existing.size != 2 || existing.any { !it.isTransfer || !it.isDone || it.amountCents != amountCents ||
@@ -812,17 +852,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             out
         }
 
-        val counterpart = BankTransferDraft.counterpart(current, bankInboxStore.state.value.drafts)
+        val snapshot = bankInboxStore.state.value
+        val counterpart = BankAccountIdentity.reciprocal(current, snapshot, accounts)
         val localId = if (current.direction == "out") debitId else creditId
         val remoteId = if (current.direction == "out") creditId else debitId
         if (counterpart != null && counterpart.status != BankDraftStatus.CONFIRMED && amountCents == current.amountCents &&
             currency.equals(current.currency, ignoreCase = true) &&
-            current.suggestedAccountId.equals(localId, ignoreCase = true) &&
-            counterpart.suggestedAccountId.equals(remoteId, ignoreCase = true)
+            BankAccountIdentity.resolve(current, snapshot.accountLinks, accounts).link?.accountId == localId &&
+            BankAccountIdentity.resolve(counterpart, snapshot.accountLinks, accounts).link?.accountId == remoteId
         ) {
             bankInboxStore.markConfirmed(counterpart.id, source.id)
         }
-        bankInboxStore.markConfirmed(current.id, source.id)
+        val eligible = BankAccountIdentity.eligible(accounts)
+        val evidence = current.accountEvidence
+        val observations = if (confirmed.isEmpty()) buildList {
+            val debitKey = evidence?.debit ?: evidence?.local?.takeIf { current.direction == "out" }
+            val creditKey = evidence?.credit ?: evidence?.local?.takeIf { current.direction == "in" }
+            if (debitKey != null && eligible.any { it.id == debitId }) add(debitKey to debitId)
+            if (creditKey != null && eligible.any { it.id == creditId }) add(creditKey to creditId)
+        } else emptyList()
+        bankInboxStore.markConfirmed(current.id, source.id, observedAccounts = observations)
         true
     }
 

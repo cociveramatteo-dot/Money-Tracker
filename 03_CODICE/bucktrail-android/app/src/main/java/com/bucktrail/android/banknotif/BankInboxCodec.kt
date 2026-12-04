@@ -19,6 +19,11 @@ import java.util.Locale
 internal object BankInboxCodec {
     private val json = Json { ignoreUnknownKeys = true }
 
+    private fun BankIdentifier.encode() = buildJsonObject {
+        put("kind", kind.wire)
+        put("suffix", suffix)
+    }
+
     fun encode(s: BankInboxSnapshot): String = buildJsonObject {
         put("version", s.version)
         put("enabled", s.enabled)
@@ -54,6 +59,14 @@ internal object BankInboxCodec {
                     d.operationHash?.let { put("operationHash", it) }
                     if (d.suggestsOwnTransfer) put("suggestsOwnTransfer", true)
                     d.transferReferenceHash?.let { put("transferReferenceHash", it) }
+                    d.accountEvidence?.let { e -> put("accountEvidence", buildJsonObject {
+                        e.local?.let { put("local", it.encode()) }
+                        e.debit?.let { put("debit", it.encode()) }
+                        e.credit?.let { put("credit", it.encode()) }
+                        if (e.ambiguous) put("ambiguous", true)
+                        if (e.cardPayment) put("cardPayment", true)
+                        if (e.settlement) put("settlement", true)
+                    }) }
                     if (d.awaitsSettlement) put("awaitsSettlement", true)
                     if (d.settledAuthorization) put("settledAuthorization", true)
                     put("duplicateCount", d.duplicateCount)
@@ -80,6 +93,23 @@ internal object BankInboxCodec {
                     put("sourceId", c.sourceId)
                     c.last4?.let { put("last4", it) }
                     put("accountId", c.accountId)
+                })
+            }
+        })
+        put("accountLinks", buildJsonArray {
+            s.accountLinks.forEach { link ->
+                add(buildJsonObject {
+                    put("id", link.id)
+                    put("sourceId", link.sourceId)
+                    put("kind", link.kind.wire)
+                    link.suffix?.let { put("suffix", it) }
+                    put("accountId", link.accountId)
+                    link.label?.let { put("label", it) }
+                    put("verified", link.verified)
+                    put("enabled", link.enabled)
+                    put("updatedAtEpochSeconds", link.updatedAtEpochSeconds)
+                    if (link.suspended) put("suspended", true)
+                    link.lastSeenAtEpochSeconds?.let { put("lastSeenAtEpochSeconds", it) }
                 })
             }
         })
@@ -134,6 +164,12 @@ internal object BankInboxCodec {
     fun decode(raw: String): BankInboxSnapshot {
         val o = json.parseToJsonElement(raw).jsonObject
         fun JsonObject.str(k: String): String? = this[k]?.jsonPrimitive?.content?.takeIf { it != "null" }
+        fun JsonObject.identifier(key: String): BankIdentifier? {
+            val value = this[key] as? JsonObject ?: return null
+            val kind = BankIdentifierKind.fromWire(value.str("kind")) ?: return null
+            val suffix = kind.suffix(value.str("suffix")) ?: return null
+            return BankIdentifier(kind, suffix)
+        }
         val drafts = o["drafts"]?.jsonArray?.map { el ->
             val d = el.jsonObject
             BankDraftItem(
@@ -164,6 +200,12 @@ internal object BankInboxCodec {
                 operationHash = d.str("operationHash"),
                 suggestsOwnTransfer = d["suggestsOwnTransfer"]?.jsonPrimitive?.booleanOrNull ?: false,
                 transferReferenceHash = d.str("transferReferenceHash"),
+                accountEvidence = (d["accountEvidence"] as? JsonObject)?.let { e ->
+                    BankAccountEvidence(e.identifier("local"), e.identifier("debit"), e.identifier("credit"),
+                        e["ambiguous"]?.jsonPrimitive?.booleanOrNull == true,
+                        e["cardPayment"]?.jsonPrimitive?.booleanOrNull == true,
+                        e["settlement"]?.jsonPrimitive?.booleanOrNull == true)
+                },
                 awaitsSettlement = d["awaitsSettlement"]?.jsonPrimitive?.booleanOrNull ?: false,
                 settledAuthorization = d["settledAuthorization"]?.jsonPrimitive?.booleanOrNull ?: false,
                 duplicateCount = d["duplicateCount"]?.jsonPrimitive?.intOrNull ?: 0,
@@ -216,6 +258,20 @@ internal object BankInboxCodec {
             cardLinks = o["cardLinks"]?.jsonArray?.map { el ->
                 val c = el.jsonObject
                 BankCardLink(c.str("sourceId") ?: "", c.str("last4"), c.str("accountId") ?: "")
+            }.orEmpty(),
+            accountLinks = o["accountLinks"]?.jsonArray?.mapNotNull { el ->
+                val row = el as? JsonObject ?: return@mapNotNull null
+                val id = row.str("id")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val kind = BankIdentifierKind.fromWire(row.str("kind")) ?: return@mapNotNull null
+                BankAccountLink(
+                    id = id, sourceId = row.str("sourceId") ?: "", kind = kind,
+                    suffix = row.str("suffix"), accountId = row.str("accountId") ?: "",
+                    label = row.str("label"), verified = row["verified"]?.jsonPrimitive?.booleanOrNull == true,
+                    enabled = row["enabled"]?.jsonPrimitive?.booleanOrNull ?: true,
+                    updatedAtEpochSeconds = row["updatedAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    suspended = row["suspended"]?.jsonPrimitive?.booleanOrNull == true,
+                    lastSeenAtEpochSeconds = row["lastSeenAtEpochSeconds"]?.jsonPrimitive?.longOrNull,
+                ).validated()
             }.orEmpty(),
             userRules = o["userRules"]?.jsonArray?.map { el ->
                 val r = el.jsonObject

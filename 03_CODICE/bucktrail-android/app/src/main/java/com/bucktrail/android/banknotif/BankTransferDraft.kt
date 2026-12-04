@@ -13,7 +13,10 @@ internal object BankTransferDraft {
         """\b(trn|cro|end[- ]to[- ]end (?:id|reference))(?:[ \t]*[:#][ \t]*|[ \t]+)([a-z0-9][a-z0-9-]{9,39})(?![a-z0-9-])"""
     )
     private val explicit = Regex(
-        """\b(giroconto|tra i tuoi conti|tra conti propri|between your (own )?accounts|entre tus cuentas|entre vos comptes|zwischen ihren eigenen konten)\b"""
+        """(?m)(?:^|[.;])[ \t]*(?:giroconto|(?:trasferimento[ \t]+)?tra[ \t]+(?:i[ \t]+tuoi[ \t]+conti|conti[ \t]+propri)|(?:transfer[ \t]+)?between[ \t]+your[ \t]+(?:own[ \t]+)?accounts|entre tus cuentas|entre vos comptes|zwischen ihren eigenen konten)\b"""
+    )
+    private val narration = Regex(
+        """(?m)\b(?:causale|payment description|memo|verwendungszweck|motif|concepto)[ \t]*:[ \t]*(?:\r?\n[ \t]*)?[^\n]*"""
     )
 
     fun signals(text: String): Pair<Boolean, String?> {
@@ -23,7 +26,7 @@ internal object BankTransferDraft {
             if (value.none(Char::isDigit) || value.toSet().size < 5) null
             else (if (label.startsWith("end")) "e2e" else label) + "|" + value
         }.toSet()
-        return explicit.containsMatchIn(folded) to references.singleOrNull()?.let { value ->
+        return explicit.containsMatchIn(narration.replace(folded, "")) to references.singleOrNull()?.let { value ->
             digest(value).joinToString("") { "%02x".format(it) }
         }
     }

@@ -113,6 +113,9 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     var bankInboxOpen by rememberSaveable { mutableStateOf(false) }
     var bankSetupOpen by rememberSaveable { mutableStateOf(false) }
     var bankMemoryOpen by rememberSaveable { mutableStateOf(false) }
+    var bankLinkedAccountsOpen by rememberSaveable { mutableStateOf(false) }
+    var bankLinkedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
+    var bankLinkedAccountsFromInbox by rememberSaveable { mutableStateOf(false) }
     var homeOrderOpen by rememberSaveable { mutableStateOf(false) }
     var whatIfOpen by rememberSaveable { mutableStateOf(false) }
     var categoriesOpen by rememberSaveable { mutableStateOf(false) }
@@ -585,6 +588,12 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 onOpenInbox = { settingsOpen = false; bankInboxOpen = true },
                 onOpenSetup = { settingsOpen = false; bankSetupOpen = true },
                 onOpenMemory = { settingsOpen = false; bankMemoryOpen = true },
+                onOpenLinkedAccounts = {
+                    settingsOpen = false
+                    bankLinkedAccountId = null
+                    bankLinkedAccountsFromInbox = false
+                    bankLinkedAccountsOpen = true
+                },
             )
         },
     )
@@ -736,8 +745,26 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             transactions = ledger.transactions,
             onConfirmDraft = vm::confirmBankDraft,
             onConfirmTransfer = vm::confirmBankTransfer,
+            onManageAssociation = { accountId ->
+                bankInboxOpen = false
+                bankLinkedAccountId = accountId
+                bankLinkedAccountsFromInbox = true
+                bankLinkedAccountsOpen = true
+            },
             onOpenSetup = { bankInboxOpen = false; bankSetupOpen = true },
             onDismiss = { bankInboxOpen = false },
+        )
+    }
+    if (bankLinkedAccountsOpen) {
+        com.bucktrail.android.banknotif.ui.BankLinkedAccountsModal(
+            store = vm.bankInboxStore,
+            accounts = ledger.accounts,
+            initialAccountId = bankLinkedAccountId,
+            onSaveLink = vm::saveBankAccountLink,
+            onDismiss = {
+                bankLinkedAccountsOpen = false
+                if (bankLinkedAccountsFromInbox) bankInboxOpen = true else settingsOpen = true
+            },
         )
     }
     if (bankSetupOpen) {
