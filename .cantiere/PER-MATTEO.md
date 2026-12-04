@@ -8,9 +8,28 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
 
-### Notifiche banca · collaudo dopo le modifiche
-- I vecchi avvisi sono stati eliminati. Il lavoro parte dai campioni sintetici e dal corpus esistente. Per il collaudo reale useremo le prossime notifiche effettivamente ricevute.
-- 📍 iPhone, dopo l’aggiornamento della COCI. ▶️ Usa l’automazione già funzionante e confronta le prossime bozze con le notifiche. ↩️ Per ciascuna indica se conto, importo e titolo sono corretti e se il messaggio ambiguo chiede il dato mancante. Puoi lasciarle in cassetta.
+### S-83 · Collaudo su iPhone con la COCI aggiornata
+
+**Preparazione.** In Bucktrail apri Impostazioni → Automazioni → Notifiche banca e verifica che «Ricevi bozze dalle notifiche bancarie» sia attivo. Per confermare esempi fittizi usa la modalità Demo, con due conti demo e senza spostare soldi veri. La «Cassetta bozze» è nella stessa schermata delle notifiche.
+
+**Invio.** Nell’app Comandi crea un nuovo comando rapido chiamato «Prova banca». Aggiungi l’azione Bucktrail «Registra da notifica». Per «Testo» scegli «Chiedi ogni volta», nel campo «App» scrivi «Banco prova A» e lascia vuoti Titolo e Data. Per la sola seconda notifica del giroconto cambia App in «Banco prova B». Incolla una riga di esempio per esecuzione, poi apri «Cassetta bozze».
+
+| Prova | Testo da incollare | Risultato da verificare |
+|---|---|---|
+| 1. Pagamento e associazione carta | `Saldo disponibile 90,00 EUR. Pagamento 12,40 EUR carta ***6344 presso CAFFE ROMA` | Uscita di €12,40, nome breve, nessun Portafoglio implicito. In modifica scegli un conto demo, lascia «Ricorda questo conto» e conferma. |
+| 2. Stessa carta, importo diverso | `Pagamento 8,30 EUR carta ***6344 presso CAFFE ROMA` | Nella nuova bozza è proposto il conto scelto al punto 1. Se hai corretto nome o categoria e lasciato attivo il promemoria esercente, verifica anche la proposta di quei campi. È la memoria locale già disponibile nella cassetta. |
+| 3. Bonifico a un’altra persona | `Bonifico inviato 40,00 EUR verso LUCA ROSSI` | Uscita ordinaria. Il nome resta breve e il conto va scelto se manca un’associazione. |
+| 4. Bonifico da un’altra persona | `Bonifico ricevuto 15,00 EUR da LUCA ROSSI` | Entrata ordinaria. Nessun abbinamento automatico a un credito esistente in questa fase. |
+| 5a. Giroconto in uscita | `Bonifico inviato 25,00 EUR. Giroconto. TRN: AB12345678977` | In modifica «Trasferimento tra conti». Imposta due conti demo distinti, annota i loro saldi e conferma. In Movimenti compare una sola riga «Trasferimento» da €25, senza segno né categoria. I saldi cambiano di −25/+25. |
+| 5b. Secondo avviso dello stesso giroconto | `Bonifico ricevuto 25,00 EUR. Giroconto. TRN: AB12345678977` | Usa «Banco prova B» e conferma con gli stessi conti, nello stesso ordine Da/A. Rimane una sola riga e i saldi non cambiano una seconda volta. Se ripeti il test con un giroconto nuovo, cambia il TRN in entrambe le righe. |
+| 6. Importo mancante e valuta estera | `Pagamento carta presso NEGOZIO; saldo disponibile (importo: EUR 321,50); commissione (importo: EUR 4,75)` oppure `Pagamento 20,00 USD presso CAFFE ROMA` con app in EUR | Nel primo avviso saldo e commissione non diventano l’importo. Nel secondo la valuta estera richiede l’importo equivalente nella valuta dell’app. |
+| 7. Preautorizzazione e contabilizzazione | `Preautorizzazione pagamento 100,00 EUR presso HOTEL ROSSI; ID operazione ABC-12345` poi `Pagamento contabilizzato 83,00 EUR presso HOTEL ROSSI; ID operazione ABC-12345` | Stesso nome App per entrambi. Prima «In attesa di contabilizzazione». Poi una sola bozza confermabile da €83. |
+| 8. Rimborso e OTP | `Rimborso 17,00 EUR presso HOTEL ROSSI` e, a parte, `Il tuo codice OTP è 482913. Non condividerlo` | Rimborso come entrata di €17. Nessuna bozza di movimento per l’OTP. |
+| 9. Pagamenti simili | Invia due volte la stessa notifica sintetica di pagamento a breve distanza e controlla prima di confermare. | Possibile doppione da rivedere. Questa prova usa Comandi e non identifica la riconsegna del medesimo evento di sistema. |
+
+**Movimenti e Home.** Sempre in Demo, crea da Movimenti → + → Trasferimento tra conti un giroconto con titolo «Fondo viaggio», importo €37 e «Già effettuato» disattivato. In Movimenti appare una sola riga, senza segno né categoria. Saldi correnti, saldo futuro, statistiche, spese fisse e budget non variano. Poi apri Home. Nella card Sentiero vedi il badge «Da recuperare» su due righe se ci sono crediti inclusi, senza il riepilogo dei pianificati. Il saldo atteso continua a comparire quando applicabile.
+
+**Prova reale.** Esci da Demo dopo aver chiuso o scartato gli esempi di prova. Usa l’automazione già funzionante con i prossimi avvisi della tua banca. Puoi lasciarli in cassetta. Riporta tipo, conto proposto, importo, titolo e cosa ti aspettavi. Maschera IBAN, numeri completi e codici autentici.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.

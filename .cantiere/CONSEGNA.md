@@ -1,4 +1,11 @@
-# CONSEGNA — 2026-12-04 21:26 · giroconti bancari e card Sentiero
+# CONSEGNA — 2026-12-04 21:44 · 2.0 COCI e checklist S-83
+
+- **Installato su iPhone:** Bucktrail 2.0 COCI da `dfa5d1c` con lo script ufficiale sopra l’app. CoreDevice conferma installazione riuscita di `com.bucktrail.app`, versione 2.0 build 3. La release contiene il filtro, i giroconti manuali e bancari e la card Sentiero.
+- **Verifica:** lo script è terminato con exit code 0. Xcode ha ripetuto il diagnostico SwiftCompile con exit code 0 e l’avviso su AppleSignIn già visto nelle installazioni precedenti. Nessuna prova funzionale sui dati reali.
+- **Matteo:** `PER-MATTEO.md` contiene testi da copiare, risultati attesi e istruzioni per Comandi, Demo e prova con le prossime notifiche effettive.
+- **Ripresa:** §23.8 del progetto S-83. Raccogliere gli esiti, completare i casi di rettifica e poi S-83n.
+
+## Riferimento precedente · giroconti bancari e card Sentiero
 
 - **Giroconti bancari:** revisione «Trasferimento tra conti» su iOS e Android. Servono due conti attivi distinti, conferma esplicita e importo valido. Titolo «Trasferimento», senza categoria. Le due scritture alimentano i conti e compaiono come una riga.
 - **Riconciliazione:** riferimenti qualificati conservati come impronte, ID stabili per entrambi i lati, verifica dei movimenti già collegati e conferme serializzate localmente. Conti, importi o collegamenti incompatibili richiedono revisione. L’autosuggerimento usa criteri più restrittivi e i soli avvisi di importo simile non vengono uniti.
