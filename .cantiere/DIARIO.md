@@ -388,3 +388,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-04 16:07 | seconda impresa (Codex · GPT-6) | S-83 / S-83siri | Matteo conferma spesa ed entrata via Siri e Tocco posteriore su iPhone | Notifiche banca da modificare, in attesa dei dettagli |
 | 2026-12-04 16:29 | seconda impresa (Codex · GPT-6) | S-83 | Specifica e casi di accettazione del filtro generico aggiornati a partire dalla prova di Matteo | Concordare la memoria degli identificativi, poi implementare |
 | 2026-12-04 16:44 | seconda impresa (Codex · GPT-6) | S-83 / S-83n | Ricerca primaria, specifica filtro per campo, memoria personale condivisa e piano di verifica nel progetto S-83 §22 | Implementazione, corpus reale e sincronizzazione da definire |
+| 2026-12-04 16:50 | seconda impresa (Codex · GPT-6) | S-83 / S-83n | Memoria di sistema inclusa in S-83 e specificata come grafo logico in SQLite locale per account | Implementazione e collaudo |

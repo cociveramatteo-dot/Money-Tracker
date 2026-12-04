@@ -1,4 +1,9 @@
-# CONSEGNA — 2026-12-04 16:44 · ricerca filtro bancario e memoria di Bucktrail
+# CONSEGNA — 2026-12-04 16:50 · memoria di sistema inclusa in S-83
+
+- S-83 include filtro e memoria di sistema. S-83n realizza un grafo di associazioni tipizzate in SQLite locale dedicato per account, usato da cassetta, manuale, Siri, conti e rimborsi.
+- Specifica, scelta e criteri di verifica in progetto-s83-notifiche-banca.md §22.6. Implementazione aperta.
+
+## Riferimento precedente · ricerca
 
 - Ricerca, architettura proposta, contratto dei campi e piano di verifica in progetto-s83-notifiche-banca.md §22. La memoria impara dalle azioni salvate e serve banca, inserimento manuale, Siri, conti e crediti.
 - Verificati i punti di integrazione esistenti via grafo e lettura dei file mirati. Il codice non è stato modificato.

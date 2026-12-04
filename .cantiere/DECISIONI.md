@@ -463,3 +463,7 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 - **Decisione di Matteo:** descrizione, importo e conto in quest’ordine. La categoria si chiede se per la descrizione manca una categoria già usata o suggerita. Conti e categorie non riconosciuti richiedono un nuovo tentativo prima di salvare.
 - **Implementazione:** le frasi Siri esistenti richiamano due azioni guidate dedicate. La registrazione riusa il salvataggio delle azioni già configurate in Comandi. Questa soluzione conserva i parametri dei modelli e il comando del tocco posteriore rispetto a modificare le azioni già usate da quei flussi.
 - **Saldo conti:** breve introduzione e una riga puntata per conto con nome, saldo e valuta. Tutti i conti attivi entrano nella lista, compresi quelli esclusi dal totale generale. Ordine decrescente per saldo, alfabetico a parità. Si usa il saldo corrente e la valuta configurata già usati da Bucktrail.
+
+### 2026-12-04 16:50 · S-83 include la memoria di sistema
+
+Matteo include nel perimetro di S-83 una memoria interna a tutta l’app, condivisa dai flussi e isolata per account. Scelta tecnica di Codex per la prima versione: grafo logico con relazioni tipizzate, persistito in SQLite locale dedicato. Le inferenze previste si risolvono con collegamenti indicizzati e vincoli, senza richiedere un motore a grafo dedicato o un archivio di note. La sincronizzazione fra dispositivi resta da decidere. Dettagli e collaudo nel progetto S-83 §22.6.
