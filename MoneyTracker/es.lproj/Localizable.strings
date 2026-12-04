@@ -1132,7 +1132,7 @@
 "siri_shortcut_add_income" = "Añadir ingreso";
 "siri_phrase_add_income" = "«Oye Siri, añade ingreso en Bucktrail»";
 "siri_shortcut_balance" = "Saldo de cuentas";
-"siri_phrase_balance" = "«Oye Siri, muestra el resumen de cuentas en Bucktrail»";
+"siri_phrase_balance" = "«Oye Siri, Bilancio Sentiero»";
 "siri_bank_automation_title" = "Notificaciones bancarias automáticas";
 "siri_bank_automation_subtitle" = "En iOS, Apple requiere activar la automatización una sola vez en Atajos.";
 "account_bank_notif_linked_badge" = "Vinculada por notificaciones";
@@ -1185,6 +1185,7 @@
 "automation_title" = "Automatizaciones";
 "automation_siri_title" = "Automatizaciones de Siri";
 "automation_siri_subtitle" = "Registra movimientos y consulta el saldo por voz";
+"automation_siri_setup" = "Los comandos de gastos e ingresos ya están listos en Siri. Para consultar el saldo, toca + para añadir el atajo.";
 "automation_bank_title" = "Notificaciones bancarias";
 "automation_bank_subtitle" = "Crea borradores a partir de avisos del banco";
 "automation_shortcut_title" = "Atajo";

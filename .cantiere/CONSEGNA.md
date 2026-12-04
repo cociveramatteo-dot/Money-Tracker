@@ -1,4 +1,10 @@
-# CONSEGNA — 2026-12-04 15:08 · seconda impresa (Codex · GPT-6)
+# CONSEGNA — 2026-12-04 15:20 · seconda impresa (Codex · GPT-6)
+
+- **S-83siri-ui:** la schermata Automazioni Siri indica che spese ed entrate sono già pronte. Saldo conti mostra la frase «Ehi Siri, Bilancio Sentiero» e il pulsante + allineato a destra. Il modello iCloud fornito da Matteo contiene la sola azione Controlla saldo di Bucktrail.
+- **Collaudo:** due test UI verdi, italiano con testo L e tedesco AX-XL. Ispezionate le schermate e verificato sul simulatore il pannello di importazione Apple con «Aggiungi comando rapido». Localizzazioni controllate in sette lingue.
+- **Installazione verificata:** 2.0 COCI installata sopra Bucktrail con `installa-coci.sh`, dispositivo conferma 2.0 build 3. Il log riporta il diagnostico SwiftCompile con exit code 0 e l’avviso di deprecazione già osservati.
+
+## Conferma precedente di Siri
 
 - **Saldo conti verificato su iPhone da Matteo:** «Ehi Siri, Bilancio Sentiero» attiva il comando personale con l’azione «Controlla saldo» di Bucktrail. La prova risolve la scelta Bucktrail o Wallet per questo percorso.
 

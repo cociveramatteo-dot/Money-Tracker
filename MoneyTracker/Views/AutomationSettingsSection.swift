@@ -50,12 +50,20 @@ struct AutomationSettingsSection: View {
 private struct SiriAutomationPage: View {
     var body: some View {
         AutomationPage("automation_siri_title") {
+            Text("automation_siri_setup")
+                .font(DS.Typo.secondary)
+                .foregroundStyle(DS.smoke)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
                 AutomationRow(icon: "minus.circle.fill", title: "siri_shortcut_add_expense", subtitle: "siri_phrase_add_expense")
                 ThinDivider()
                 AutomationRow(icon: "plus.circle.fill", title: "siri_shortcut_add_income", subtitle: "siri_phrase_add_income")
                 ThinDivider()
-                AutomationRow(icon: "creditcard.fill", title: "siri_shortcut_balance", subtitle: "siri_phrase_balance")
+                HStack(spacing: DS.Space.xs) {
+                    AutomationRow(icon: "creditcard.fill", title: "siri_shortcut_balance", subtitle: "siri_phrase_balance")
+                    AutomationLink("automation_add_in_shortcuts", url: AutomationLinks.balance, compact: true)
+                        .accessibilityIdentifier("btn_siriAddBalanceShortcut")
+                }
             }
             .padding(.horizontal, DS.Space.m)
             .background(DS.surface, in: RoundedRectangle(cornerRadius: 16))
@@ -248,13 +256,15 @@ struct AutomationLink: View {
     let title: LocalizedStringKey
     let url: URL
     var enableBankInbox = false
+    let compact: Bool
     @Environment(\.openURL) private var openURL
     @State private var showsError = false
 
-    init(_ title: LocalizedStringKey, url: URL, enableBankInbox: Bool = false) {
+    init(_ title: LocalizedStringKey, url: URL, enableBankInbox: Bool = false, compact: Bool = false) {
         self.title = title
         self.url = url
         self.enableBankInbox = enableBankInbox
+        self.compact = compact
     }
 
     var body: some View {
@@ -265,13 +275,23 @@ struct AutomationLink: View {
                 openURL(url) { accepted in showsError = !accepted }
             }
         } label: {
-            Label(title, systemImage: "arrow.up.right.square")
-                .font(DS.Typo.rowName.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(DS.onAccent)
-                .padding(DS.Space.s)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(DS.accent, in: Capsule())
+            Group {
+                if compact {
+                    Image(systemName: "plus")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .accessibilityLabel(Text(title))
+                } else {
+                    Label(title, systemImage: "arrow.up.right.square")
+                        .font(DS.Typo.rowName.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .padding(DS.Space.s)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                }
+            }
+            .foregroundStyle(DS.onAccent)
+            .background(DS.accent, in: Capsule())
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .alert("automation_shortcuts_unavailable", isPresented: $showsError) {
@@ -283,6 +303,7 @@ struct AutomationLink: View {
 enum AutomationLinks {
     static let movement = URL(string: "https://www.icloud.com/shortcuts/3188735af3a44fb38c26587f3ef5dfc4")!
     static let bank = URL(string: "https://www.icloud.com/shortcuts/14981392f9454301bbfbbd954852d401")!
+    static let balance = URL(string: "https://www.icloud.com/shortcuts/87d76df26f7641d59ebb7a9b4fbf522b")!
     static let shortcuts = URL(string: "shortcuts://")!
 }
 

@@ -525,8 +525,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796392442.7848809,
-    "ast_hash": "50b3e04b72e42ac98edf5ad8f1a4c852",
+    "mtime": 1796393300.316772,
+    "ast_hash": "34371fed9c5c04844e5d2deea9f4567b",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796392442.7852292,
-    "ast_hash": "2fe604dfe4064d62127fb782c654f75f",
+    "mtime": 1796393300.3168392,
+    "ast_hash": "3f69fdea9104d596c5f71f2acd3874cd",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -550,13 +550,13 @@
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796392639.8427684,
-    "ast_hash": "1c64f766e83035e7893ee1d6bdbe80cd",
+    "mtime": 1796393300.31641,
+    "ast_hash": "871d191bd1d6eeb013e3ba5fdce5d09e",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796392639.842466,
-    "ast_hash": "a9ed40149f2f611513192c2ae66c832f",
+    "mtime": 1796393300.3160448,
+    "ast_hash": "f46b14e74dd61d0cb2bd968b32708ffb",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796392617.4466653,
-    "ast_hash": "be3952d0d2ba8fbe6e84c4da47fd7e20",
+    "mtime": 1796393654.827683,
+    "ast_hash": "2fe93870b35251f346761ee9518dc905",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -5495,8 +5495,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AutomationSettingsSection.swift": {
-    "mtime": 1796317525.685416,
-    "ast_hash": "2ae5d5d23e6fe47ce3a5c2770f613e99",
+    "mtime": 1796393680.2827787,
+    "ast_hash": "190e0b161a1c9b3ca271f60d546abb9c",
     "semantic_hash": ""
   },
   "MoneyTrackerUITests/AutomationSettingsUITests.swift": {
@@ -5522,6 +5522,11 @@
   "MoneyTrackerTests/CheckBalanceIntentTests.swift": {
     "mtime": 1796328601.1222982,
     "ast_hash": "a8c3f573f6946919d91db9eae7618b1e",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerUITests/SiriBalanceShortcutUITests.swift": {
+    "mtime": 1796393734.2027295,
+    "ast_hash": "d54c21911c31c945216a5c46e037497e",
     "semantic_hash": ""
   }
 }

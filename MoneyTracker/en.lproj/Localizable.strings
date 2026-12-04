@@ -1133,7 +1133,7 @@
 "siri_shortcut_add_income" = "Add income";
 "siri_phrase_add_income" = "\"Hey Siri, add income on Bucktrail\"";
 "siri_shortcut_balance" = "Account balances";
-"siri_phrase_balance" = "\"Hey Siri, show the account summary in Bucktrail\"";
+"siri_phrase_balance" = "\"Hey Siri, Bilancio Sentiero\"";
 "siri_bank_automation_title" = "Automatic bank notifications";
 "siri_bank_automation_subtitle" = "On iOS, Apple requires enabling the personal automation once in Shortcuts.";
 "account_bank_notif_linked_badge" = "Linked via notifications";
@@ -1186,6 +1186,7 @@
 "automation_title" = "Automations";
 "automation_siri_title" = "Siri Automations";
 "automation_siri_subtitle" = "Log transactions and ask for your balance";
+"automation_siri_setup" = "Expense and income commands are ready in Siri. To check balances, tap + to add the shortcut.";
 "automation_bank_title" = "Bank notifications";
 "automation_bank_subtitle" = "Create drafts from your bank notifications";
 "automation_shortcut_title" = "Shortcut";
