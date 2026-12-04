@@ -43,6 +43,11 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     /// Opzionale per restare compatibile con i file già su disco.
     var existingMatchDismissed: Bool?
 
+    func foreignAmount(in currencyCode: String) -> String? {
+        guard currency.caseInsensitiveCompare(currencyCode) != .orderedSame, let decimalAmount else { return nil }
+        return "\(decimalAmount) \(currency)"
+    }
+
     var decimalAmount: Decimal? {
         guard let amountCents else { return nil }
         return Decimal(amountCents) / Decimal(100)

@@ -1,4 +1,11 @@
-# CONSEGNA — 2026-12-04 20:17 · identità, autorizzazioni e conferme S-83
+# CONSEGNA — 2026-12-04 20:48 · valute, titoli e identificativi S-83
+
+- **Fatto su iOS e Android:** lettura delle cifre Unicode e dei codici valuta qualificati. Simboli ambigui e conflitti lasciano l'importo da completare. Gli importi di saldo e commissioni restano esclusi. La valuta effettiva della bozza è confrontata con quella corrente anche al momento della conferma.
+- **Conti e nomi:** se sono presenti più identificativi discordanti non si propone un conto e non si usa quel riferimento per saldare una preautorizzazione. Il filtro conserva il beneficiario quando lo riconosce e oscura i numeri carta completi, anche raggruppati, prima della bozza o del testo da insegnare.
+- **Verifiche:** 171 vettori condivisi e identici, 14 test iOS, 1 UI di regressione su iPhone 18 Pro B e 21 test Android più assembleDebug verdi. Collaudo indipendente del diff con correzioni riviste a lettura. Grafo aggiornato.
+- **Ripresa:** §23.6 del progetto S-83. Aperti giroconti, aggiornamenti di operazioni confermate e prova con notifiche vere. Completare il filtro prima di S-83n. Nessuna decisione necessaria per il lavoro sul Mac. Per l'installazione di 2.0 COCI sull'iPhone serve il via di Matteo.
+
+## Riferimento precedente · autorizzazioni e conferme
 
 - **Fatto su iOS e Android:** distingue riconsegna e movimenti simili. Una preautorizzazione esplicita resta in attesa. Addebito e rilascio si collegano con riferimento, sorgente e carta compatibili. Il rilascio anticipato rimane riconoscibile anche dopo il riavvio. Rimborsi effettivi separati. Un OTP non può chiudere una bozza.
 - **Conferma:** ID stabile della bozza, controllo sullo stato corrente e recupero di una riga già scritta se la cassetta non è stata aggiornata. Nessun cambio allo schema dei movimenti. Il test iOS verifica che il retry non sovrascriva la riga né apprenda una seconda volta.

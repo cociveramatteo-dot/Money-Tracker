@@ -36,9 +36,8 @@ object BankNotificationEngine {
     private val last4Regex = Regex(
         """(?i)(?:\*{2,}|xx|•{2,}|…|\*|carta\s*\*?|card\s*\*?|c/c\s*n\.?\s*(?:xx)?|conto\s*\*?|ending\s*(?:in\s*)?|terminante\s+con\s*|finale\s*)(\d{3,4})(?!\d)"""
     )
-    private val panRegex = Regex("""\d{12,}""")
     private val merchantRegex = Regex(
-        """(?i)(?:\b(?:presso|per:|a favore di|beneficiario|ben\.|ordinante|at|from|to|per|da)\s+|(?:€|eur|usd|gbp|chf)\s+a\s+)([^\n]+)"""
+        """(?i)(?:\b(?:presso|per:|a favore di|verso|beneficiario|ben\.|ordinante|at|from|to|per|da)\s+|(?:€|eur|usd|gbp|chf)\s+a\s+)([^\n]+)"""
     )
     private val dateTimeRegex = Regex("""\b(\d{1,2})[/.](\d{1,2})[/.](\d{2,4})\s*[, ]*\s*(?:alle\s*(?:ore\s*)?)?(\d{1,2})[:.](\d{2})\b""")
     private val timeOnlyRegex = Regex("""(?i)(?:alle\s*(?:ore\s*)?|ore\s+)(\d{1,2})[:.](\d{2})\b""")
@@ -67,13 +66,14 @@ object BankNotificationEngine {
         val foldedBody = TextNormalizer.foldForMatch(TextNormalizer.normalizeWorkingText("", envelope.subtitle, envelope.body))
 
         // 1. NoiseFilter SEMPRE per primo (§7.1)
-        val operationHash = Fingerprint.operationHash(folded, envelope)
+        val reference = Fingerprint.operationHash(folded, envelope)
         val explicitSettlement = settlementPattern.containsMatchIn(folded)
         val awaitsSettlement = !explicitSettlement && waitingPattern.containsMatchIn(folded)
         val releasesAuthorization = releasedPattern.containsMatchIn(folded)
         if (releasesAuthorization && !explicitSettlement && !NoiseFilter.containsAuthenticationCode(folded)) {
-            return ParseResult(outcome = ParseOutcome.DROP, last4 = extractLast4(working, null),
-                releasesAuthorization = true, operationHash = operationHash)
+            val instrument = extractInstrument(working, null)
+            return ParseResult(outcome = ParseOutcome.DROP, last4 = instrument.last4,
+                releasesAuthorization = true, operationHash = reference?.takeUnless { instrument.ambiguous })
         }
 
         if (NoiseFilter.shouldDrop(folded)) {
@@ -113,7 +113,9 @@ object BankNotificationEngine {
         )
 
         // 6. Last4 (mai PAN >= 12 cifre)
-        val last4 = extractLast4(working, matchedProfile?.last4After)
+        val instrument = extractInstrument(working, matchedProfile?.last4After)
+        val last4 = instrument.last4
+        val operationHash = reference?.takeUnless { instrument.ambiguous }
 
         // 7. Merchant + Cleaner + S-83n Merchant Memory
         val rawMerchant = extractMerchant(working, matchedProfile)
@@ -311,14 +313,16 @@ object BankNotificationEngine {
         }
     }
 
-    private fun extractLast4(text: String, afterAnchor: String?): String? {
-        // Rimuove eventuali PAN/IBAN lunghi prima di cercare le ultime 4 cifre
-        val sanitized = panRegex.replace(text, " ")
+    private data class InstrumentEvidence(val last4: String?, val ambiguous: Boolean)
+
+    private fun extractInstrument(text: String, afterAnchor: String?): InstrumentEvidence {
+        val distinct = last4Regex.findAll(text).map { it.groupValues[1] }.toSet()
+        val last4 = distinct.singleOrNull() ?: return InstrumentEvidence(null, distinct.size > 1)
         val target = if (!afterAnchor.isNullOrBlank()) {
-            val idx = TextNormalizer.foldForMatch(sanitized).indexOf(TextNormalizer.foldForMatch(afterAnchor))
-            if (idx >= 0) sanitized.substring(idx) else sanitized
-        } else sanitized
-        return last4Regex.find(target)?.groupValues?.getOrNull(1)
+            val idx = TextNormalizer.foldForMatch(text).indexOf(TextNormalizer.foldForMatch(afterAnchor))
+            if (idx >= 0) text.substring(idx) else text
+        } else text
+        return InstrumentEvidence(last4.takeIf { last4Regex.containsMatchIn(target) }, false)
     }
 
     private fun extractMerchant(text: String, profile: BankProfile?): String? {
@@ -335,12 +339,17 @@ object BankNotificationEngine {
         return trimMerchantTail(m.groupValues[1], emptyList())
     }
 
+    private val instrumentOnlyTitle = Regex(
+        """^(?:conto|carta|account|card|iban)[ \t]*[:.]*[ \t]*(?:[*.•x… ]*\d)""", RegexOption.IGNORE_CASE,
+    )
+
     private fun trimMerchantTail(rawTail: String, extraUntil: List<String>): String? {
         var cut = rawTail.indexOfFirst { it == '\n' }.takeIf { it >= 0 } ?: rawTail.length
         val stops = listOf(
             Regex("""\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b"""),
             Regex("""\b\d{1,2}[:.]\d{2}\b"""),
             Regex("""[;|]|\.\s"""),
+            Regex("""(?i)(?:\b(?:carta|card)\s*)?\[card\]|\bIBAN\s*:"""),
             Regex("""(?i)\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\b""")
         )
         for (rx in stops) {
@@ -351,7 +360,8 @@ object BankNotificationEngine {
             val idx = TextNormalizer.foldForMatch(rawTail).indexOf(TextNormalizer.foldForMatch(u))
             if (idx >= 0 && idx < cut) cut = idx
         }
-        return rawTail.substring(0, cut).trim(' ', '.', ',', ';', ':', '|', '–', '—').takeIf { it.isNotBlank() }
+        return rawTail.substring(0, cut).trim(' ', '.', ',', ';', ':', '|', '–', '—')
+            .takeIf { it.isNotBlank() && !instrumentOnlyTitle.containsMatchIn(it) }
     }
 
     private fun extractEventTimestamp(text: String, postedAt: Long, zone: ZoneId): Long {

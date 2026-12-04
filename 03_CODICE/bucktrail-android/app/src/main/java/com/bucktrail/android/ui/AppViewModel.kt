@@ -680,6 +680,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         direction: String,
         categoryName: String,
         accountId: String?,
+        enteredCurrency: String?,
         rememberAccount: Boolean,
         rememberMerchant: Boolean,
     ): Boolean = bankConfirmationMutex.withLock {
@@ -689,9 +690,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val current = bankInboxStore.state.value.activeDrafts.firstOrNull { it.id == draft.id } ?: return@withLock false
         if (current.awaitsSettlement || current.possibleDuplicateOfId != null ||
             current.eventAtEpochSeconds != draft.eventAtEpochSeconds || current.amountCents != draft.amountCents) return@withLock false
+        val confirmedCurrency = enteredCurrency ?: current.currency
+        if (!data.value.prefs.currencyCode.equals(confirmedCurrency, ignoreCase = true)) return@withLock false
         val dao = repository.dao
         val transactions = runCatching { dao.transactions() }.getOrNull() ?: return@withLock false
-        if (repository.dao !== dao || bankInboxStore.state.value.activeDrafts.none { it.id == draft.id }) return@withLock false
+        if (repository.dao !== dao ||
+            !data.value.prefs.currencyCode.equals(confirmedCurrency, ignoreCase = true) ||
+            bankInboxStore.state.value.activeDrafts.firstOrNull { it.id == draft.id } != current
+        ) return@withLock false
         val previous = transactions.firstOrNull { it.id == draft.id }
         if (previous != null) {
             afterTransactionSaved(previous)

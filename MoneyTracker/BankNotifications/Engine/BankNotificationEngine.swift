@@ -29,9 +29,8 @@ nonisolated enum BankNotificationEngine {
         pattern: "(?:\\*{2,}|xx|•{2,}|…|\\*|carta\\s*\\*?|card\\s*\\*?|c/c\\s*n\\.?\\s*(?:xx)?|conto\\s*\\*?|ending\\s*(?:in\\s*)?|terminante\\s+con\\s*|finale\\s*)(\\d{3,4})(?!\\d)",
         options: .caseInsensitive
     )
-    private static let panRegex = try! NSRegularExpression(pattern: "\\d{12,}")
     private static let merchantRegex = try! NSRegularExpression(
-        pattern: "(?:\\b(?:presso|per:|a favore di|beneficiario|ben\\.|ordinante|at|from|to|per|da)\\s+|(?:€|eur|usd|gbp|chf)\\s+a\\s+)([^\\n]+)",
+        pattern: "(?:\\b(?:presso|per:|a favore di|verso|beneficiario|ben\\.|ordinante|at|from|to|per|da)\\s+|(?:€|eur|usd|gbp|chf)\\s+a\\s+)([^\\n]+)",
         options: .caseInsensitive
     )
     private static let dateTimeRegex = try! NSRegularExpression(
@@ -41,10 +40,14 @@ nonisolated enum BankNotificationEngine {
         pattern: "(?:alle\\s*(?:ore\\s*)?|ore\\s+)(\\d{1,2})[:.](\\d{2})\\b",
         options: .caseInsensitive
     )
+    private static let instrumentOnlyTitle = try! NSRegularExpression(
+        pattern: #"^(?:conto|carta|account|card|iban)[ \t]*[:.]*[ \t]*(?:[*.•x… ]*\d)"#, options: .caseInsensitive
+    )
     private static let merchantStops: [NSRegularExpression] = [
         try! NSRegularExpression(pattern: "\\b\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?\\b"),
         try! NSRegularExpression(pattern: "\\b\\d{1,2}[:.]\\d{2}\\b"),
         try! NSRegularExpression(pattern: "[;|]|\\.\\s"),
+        try! NSRegularExpression(pattern: #"(?:\b(?:carta|card)\s*)?\[card\]|\bIBAN\s*:"#, options: .caseInsensitive),
         try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\\b", options: .caseInsensitive)
     ]
 
@@ -88,15 +91,16 @@ nonisolated enum BankNotificationEngine {
             BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body)
         )
 
-        let operationHash = BankFingerprint.operationHash(folded, envelope: envelope)
+        let reference = BankFingerprint.operationHash(folded, envelope: envelope)
         let explicitSettlement = settlementPattern.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) != nil
         let awaitsSettlement = !explicitSettlement && waitingPattern.firstMatch(
             in: folded, range: NSRange(folded.startIndex..., in: folded)
         ) != nil
         let releasesAuthorization = releasedPattern.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) != nil
         if releasesAuthorization && !explicitSettlement && !BankNoiseFilter.containsAuthenticationCode(folded) {
-            return BankParseResult(outcome: .drop, last4: extractLast4(text: working, afterAnchor: nil),
-                                   releasesAuthorization: true, operationHash: operationHash)
+            let instrument = extractInstrument(text: working, afterAnchor: nil)
+            return BankParseResult(outcome: .drop, last4: instrument.last4, releasesAuthorization: true,
+                                   operationHash: instrument.ambiguous ? nil : reference)
         }
 
         // 1. NoiseFilter sempre prima (§7.1)
@@ -147,7 +151,9 @@ nonisolated enum BankNotificationEngine {
         )
 
         // 6. Last4
-        let last4 = extractLast4(text: working, afterAnchor: matchedProfile?.last4?.after)
+        let instrument = extractInstrument(text: working, afterAnchor: matchedProfile?.last4?.after)
+        let last4 = instrument.last4
+        let operationHash = instrument.ambiguous ? nil : reference
 
         // 7. Merchant + Cleaner + S-83n Merchant Memory
         let rawMerchant = extractMerchant(text: working, profile: matchedProfile)
@@ -348,29 +354,25 @@ nonisolated enum BankNotificationEngine {
         return (.unknown, .unknown)
     }
 
-    private static func extractLast4(text: String, afterAnchor: String?) -> String? {
-        let sanitized = panRegex.stringByReplacingMatches(
-            in: text,
-            range: NSRange(text.startIndex..., in: text),
-            withTemplate: " "
-        )
+    private static func extractInstrument(text: String, afterAnchor: String?) -> (last4: String?, ambiguous: Bool) {
+        let ns = text as NSString
+        let matches = last4Regex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+        let distinct = Set(matches.map { ns.substring(with: $0.range(at: 1)) })
+        guard distinct.count == 1, let last4 = distinct.first else { return (nil, distinct.count > 1) }
         let target: String
         if let anchor = afterAnchor, !anchor.isEmpty {
-            let folded = BankTextNormalizer.foldForMatch(sanitized)
+            let folded = BankTextNormalizer.foldForMatch(text)
             if let r = folded.range(of: BankTextNormalizer.foldForMatch(anchor)) {
                 let offset = folded.distance(from: folded.startIndex, to: r.lowerBound)
-                target = offset < sanitized.count ? String(sanitized[sanitized.index(sanitized.startIndex, offsetBy: offset)...]) : sanitized
+                target = offset < text.count ? String(text[text.index(text.startIndex, offsetBy: offset)...]) : text
             } else {
-                target = sanitized
+                target = text
             }
         } else {
-            target = sanitized
+            target = text
         }
-        let ns = target as NSString
-        guard let m = last4Regex.firstMatch(in: target, range: NSRange(location: 0, length: ns.length)) else {
-            return nil
-        }
-        return ns.substring(with: m.range(at: 1))
+        let recognized = last4Regex.firstMatch(in: target, range: NSRange(target.startIndex..., in: target)) != nil
+        return (recognized ? last4 : nil, false)
     }
 
     private static func extractMerchant(text: String, profile: BankProfile?) -> String? {
@@ -411,7 +413,9 @@ nonisolated enum BankNotificationEngine {
         }
         let sub = ns.substring(with: NSRange(location: 0, length: cut))
             .trimmingCharacters(in: CharacterSet(charactersIn: " .,;:|–—"))
-        return sub.isEmpty ? nil : sub
+        guard !sub.isEmpty,
+              instrumentOnlyTitle.firstMatch(in: sub, range: NSRange(sub.startIndex..., in: sub)) == nil else { return nil }
+        return sub
     }
 
     private static func extractEventTimestamp(text: String, postedAt: Int64, timeZone: TimeZone) -> Int64 {

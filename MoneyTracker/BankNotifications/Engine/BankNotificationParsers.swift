@@ -2,6 +2,14 @@ import CryptoKit
 import Foundation
 
 nonisolated enum BankTextNormalizer {
+    private static let fullCardNumber = try! NSRegularExpression(
+        pattern: #"\b(?:[0-9]{4}[ -][0-9]{6}[ -][0-9]{5}|[0-9]{4}(?:[ -][0-9]{4}){2,4}(?:[ -][0-9]{3})?|[0-9]{12,})\b"#
+    )
+
+    private static func redactFullCardNumbers(in text: String) -> String {
+        fullCardNumber.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "[CARD]")
+    }
+
     static let maxLength = 2_000
 
     static func normalizeWorkingText(title: String, subtitle: String, body: String) -> String {
@@ -28,11 +36,22 @@ nonisolated enum BankTextNormalizer {
                     lastWasSpace = true
                 }
             } else {
-                out.unicodeScalars.append(scalar)
+                switch v {
+                case 0x066B: out.append(".")
+                case 0x066C: out.append(",")
+                case 0xFFE5: out.append("¥")
+                case 0xFF01...0xFF5E: out.unicodeScalars.append(Unicode.Scalar(v - 0xFEE0)!)
+                default:
+                    if scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue {
+                        out.append(String(Int(digit)))
+                    } else {
+                        out.unicodeScalars.append(scalar)
+                    }
+                }
                 lastWasSpace = false
             }
         }
-        return out.trimmingCharacters(in: .whitespacesAndNewlines)
+        return redactFullCardNumbers(in: out.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     static func foldForMatch(_ text: String) -> String {
@@ -151,37 +170,59 @@ nonisolated enum BankAmountParser {
     private static let maxAmount = Decimal(string: "1000000000.00")!
     private static let isoCurrencies: Set<String> = [
         "EUR", "USD", "GBP", "CHF", "JPY", "KRW", "CAD", "AUD", "PLN",
-        "SEK", "NOK", "DKK", "CZK", "HUF", "RON", "BRL", "MXN", "INR", "CNY"
+        "SEK", "NOK", "DKK", "CZK", "HUF", "RON", "BRL", "MXN", "INR", "CNY",
+        "NZD", "HKD", "SGD", "EGP", "RUB", "AED", "SAR", "TRY", "ZAR", "HRK"
     ]
     private static let excludedPrecedingWords = [
         "saldo", "disponibil", "residuo", "plafond", "limite", "soglia",
         "balance", "available", "cashback", "commissione", "massimale"
     ]
 
-    private static let numPattern = "[+\\-\\u2212]?[ \t]*(?:[0-9]{1,3}(?:[ \t'’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*"
+    private static let numPattern = "(?:[+\\-\\u2212][ \t]*)?(?:[0-9]{1,3}(?:[ \t'’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*"
+    private static let currencyPattern = #"(?:USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL)[ \t]*\$|(?:JPY|CNY)[ \t]*¥|(?:GBP|EGP)[ \t]*£|US\$|CA\$|AU\$|A\$|NZ\$|HK\$|SG\$|MX\$|R\$|Fr\.|€|\$|£|¥|₣|円|元|₹|₽|euro|"# +
+        isoCurrencies.sorted().joined(separator: "|")
     private static let prefixRegex = try! NSRegularExpression(
-        pattern: "(?<![A-Za-z0-9.,])(US\\$|Fr\\.|€|\\$|£|EUR|USD|GBP|CHF|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)[ \t]*(\(numPattern))(?![0-9A-Za-z.,])"
+        pattern: "(?<![A-Za-z0-9.,])(\(currencyPattern))[ \t]*(\(numPattern))(?![0-9A-Za-z.,])", options: .caseInsensitive
     )
     private static let suffixRegex = try! NSRegularExpression(
-        pattern: "(?<![A-Za-z0-9.,])(\(numPattern))[ \t]*(€|\\$|£|EUR|euro|EURO|USD|GBP|CHF|Fr\\.|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)(?![0-9A-Za-z])"
+        pattern: "(?<![A-Za-z0-9.,])(\(numPattern))[ \t]*(\(currencyPattern))(?![0-9A-Za-z])", options: .caseInsensitive
     )
 
     private struct RawCandidate {
         let startOffset: Int
-        let endOffset: Int
-        let rawNumber: String
-        let currencyCode: String
+        let fullRange: NSRange
+        let numberRange: NSRange
+        let currency: String
     }
 
-    private static func mapCurrency(_ raw: String) -> String? {
-        switch raw {
-        case "€", "EUR", "euro", "EURO": return "EUR"
-        case "$", "US$", "USD": return "USD"
-        case "£", "GBP": return "GBP"
-        case "CHF", "Fr.": return "CHF"
-        default:
-            let up = raw.uppercased()
-            return isoCurrencies.contains(up) ? up : nil
+    private static let ambiguousSymbols: [String: Set<String>] = [
+        "$": ["USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN"],
+        "¥": ["JPY", "CNY"],
+        "£": ["GBP", "EGP"],
+    ]
+
+    private static func mapCurrency(_ raw: String) -> String {
+        let normalized = raw.uppercased().filter { !$0.isWhitespace }
+        if normalized.count == 4, let symbol = normalized.last,
+           ambiguousSymbols[String(symbol)] != nil {
+            return String(normalized.dropLast())
+        }
+        switch normalized {
+        case "€", "EURO": return "EUR"
+        case "US$": return "USD"
+        case "CA$": return "CAD"
+        case "AU$", "A$": return "AUD"
+        case "NZ$": return "NZD"
+        case "HK$": return "HKD"
+        case "SG$": return "SGD"
+        case "MX$": return "MXN"
+        case "R$": return "BRL"
+        case "FR.", "₣": return "CHF"
+        case "円": return "JPY"
+        case "元": return "CNY"
+        case "₹": return "INR"
+        case "₽": return "RUB"
+        default: return normalized
         }
     }
 
@@ -207,44 +248,39 @@ nonisolated enum BankAmountParser {
 
         let ns = searchText as NSString
         let fullRange = NSRange(location: 0, length: ns.length)
-        var rawCandidates: [RawCandidate] = []
-
-        for m in prefixRegex.matches(in: searchText, range: fullRange) {
-            let curRaw = ns.substring(with: m.range(at: 1))
-            guard let cur = mapCurrency(curRaw) else { continue }
-            rawCandidates.append(RawCandidate(
-                startOffset: m.range.location,
-                endOffset: m.range.location + m.range.length,
-                rawNumber: ns.substring(with: m.range(at: 2)),
-                currencyCode: cur
-            ))
+        let prefixes = prefixRegex.matches(in: searchText, range: fullRange).map { match in
+            RawCandidate(startOffset: match.range.location, fullRange: match.range, numberRange: match.range(at: 2),
+                         currency: mapCurrency(ns.substring(with: match.range(at: 1))))
         }
-        for m in suffixRegex.matches(in: searchText, range: fullRange) {
-            let curRaw = ns.substring(with: m.range(at: 2))
-            guard let cur = mapCurrency(curRaw) else { continue }
-            let start = m.range.location
-            let end = start + m.range.length
-            let overlaps = rawCandidates.contains { start < $0.endOffset && end > $0.startOffset }
-            if !overlaps {
-                rawCandidates.append(RawCandidate(
-                    startOffset: start,
-                    endOffset: end,
-                    rawNumber: ns.substring(with: m.range(at: 1)),
-                    currencyCode: cur
-                ))
-            }
+        let suffixes = suffixRegex.matches(in: searchText, range: fullRange).map { match in
+            RawCandidate(startOffset: match.range.location, fullRange: match.range, numberRange: match.range(at: 1),
+                         currency: mapCurrency(ns.substring(with: match.range(at: 2))))
         }
-        rawCandidates.sort { $0.startOffset < $1.startOffset }
-
-        if rawCandidates.isEmpty { return .none }
+        let rawCandidates = prefixes + suffixes
+        let groupRanges = Set(rawCandidates.map(\.numberRange)).sorted { $0.location < $1.location }
 
         var parsed: [BankParsedAmount] = []
         var settled: [BankParsedAmount] = []
+        var unresolvedCurrency = false
         var sawInvalid = false
-        for candidate in rawCandidates {
-            let role = amountRole(in: ns, before: candidate.startOffset)
+        for numberRange in groupRanges {
+            let group = rawCandidates.filter { $0.numberRange == numberRange }
+            guard let start = group.map(\.startOffset).min() else { continue }
+            let role = amountRole(in: ns, before: start)
             if role == .auxiliary { continue }
-            switch parseNumber(candidate.rawNumber, currency: candidate.currencyCode) {
+            let currencies = group.map { ambiguousSymbols[$0.currency] ?? [$0.currency] }
+            guard var compatible = currencies.first else { continue }
+            for set in currencies.dropFirst() { compatible.formIntersection(set) }
+            let overlapsAnotherAmount = group.contains { candidate in
+                rawCandidates.contains { other in
+                    other.numberRange != numberRange && NSIntersectionRange(other.fullRange, candidate.fullRange).length > 0
+                }
+            }
+            guard !overlapsAnotherAmount, compatible.count == 1, let currency = compatible.first else {
+                unresolvedCurrency = true
+                continue
+            }
+            switch parseNumber(ns.substring(with: numberRange), currency: currency) {
             case .ok(let amount):
                 parsed.append(amount)
                 if role == .settled { settled.append(amount) }
@@ -253,6 +289,7 @@ nonisolated enum BankAmountParser {
             }
         }
 
+        if unresolvedCurrency { return .ambiguous }
         if parsed.isEmpty { return sawInvalid ? .invalidValue : .none }
 
         // An explicitly settled value can disambiguate a foreign original, not another charge in the same currency.
@@ -271,7 +308,7 @@ nonisolated enum BankAmountParser {
 
     private static let roleBoundary = try! NSRegularExpression(pattern: #"[\n;|!?]|\.\s"#)
     private static let roleLabel = try! NSRegularExpression(
-        pattern: #"\b(?:importo (?:addebitato|contabilizzato)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"#
+        pattern: #"\b(?:importo (?:addebitato|contabilizzato|definitivo)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"#
     )
 
     private static func amountRole(in text: NSString, before offset: Int) -> AmountRole {
@@ -283,7 +320,7 @@ nonisolated enum BankAmountParser {
         guard let match = roleLabel.matches(in: prefix, range: clause).last else { return .unspecified }
         let label = (prefix as NSString).substring(with: match.range)
         if label == "fee" || excludedPrecedingWords.contains(where: { label.hasPrefix($0) }) { return .auxiliary }
-        if ["importo addebitato", "importo contabilizzato", "addebitato", "addebitati",
+        if ["importo addebitato", "importo contabilizzato", "importo definitivo", "addebitato", "addebitati",
             "charged", "debited", "posted amount"].contains(label) { return .settled }
         return .unspecified
     }

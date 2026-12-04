@@ -16,10 +16,13 @@ struct BankNotificationEngineTests {
         let appCurrency: String
         let expectedOutcome: String
         let expectedAmountCents: Int64?
+        let expectedNoAmount: Bool?
         let expectedCurrency: String?
         let expectedDirection: String?
         let expectedKind: String?
         let expectedLast4: String?
+        let expectedNoLast4: Bool?
+        let expectedAbsentText: String?
         let expectedProfileId: String?
         let expectedPreauth: Bool?
         let expectedMerchantContains: String?
@@ -113,6 +116,9 @@ struct BankNotificationEngineTests {
             if let expCents = c.expectedAmountCents {
                 #expect(res.amount?.cents == expCents, "\(c.id): cents mismatch")
             }
+            if c.expectedNoAmount == true {
+                #expect(res.amount == nil, "\(c.id): amount should be unresolved")
+            }
             if let expCur = c.expectedCurrency {
                 #expect(res.amount?.currency == expCur, "\(c.id): currency mismatch")
             }
@@ -124,6 +130,13 @@ struct BankNotificationEngineTests {
             }
             if let expLast4 = c.expectedLast4 {
                 #expect(res.last4 == expLast4, "\(c.id): last4 mismatch")
+            }
+            if c.expectedNoLast4 == true {
+                #expect(res.last4 == nil, "\(c.id): instrument should be unresolved")
+            }
+            if let absent = c.expectedAbsentText {
+                #expect(![res.rawMerchant, res.cleanedMerchant, res.displayName, res.maskedTextForTeach]
+                    .compactMap { $0 }.contains { $0.contains(absent) }, "\(c.id): sensitive text must be redacted")
             }
             if let expProfile = c.expectedProfileId {
                 #expect(res.matchedProfileId == expProfile, "\(c.id): profile mismatch")

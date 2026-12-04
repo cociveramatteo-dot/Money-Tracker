@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.math.BigDecimal
 import java.io.File
 import java.util.Locale
 import java.util.UUID
@@ -60,7 +61,12 @@ data class BankDraftItem(
     val linkedTransactionId: String? = null,
     /** Vero se l'utente ha detto «È un altro» al confronto con i movimenti già registrati (§8.3). */
     val txMatchDismissed: Boolean = false
-)
+) {
+    fun foreignAmount(currencyCode: String): String? {
+        if (currency.equals(currencyCode, ignoreCase = true)) return null
+        return amountCents?.let { "${BigDecimal.valueOf(it, 2).stripTrailingZeros().toPlainString()} $currency" }
+    }
+}
 
 data class BankTeachItem(
     val id: String = UUID.randomUUID().toString(),

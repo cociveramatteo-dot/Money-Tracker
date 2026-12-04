@@ -16,6 +16,7 @@ enum BankDraftConfirmationService {
         categoryName: String,
         date: Date,
         account: Account?,
+        enteredCurrency: String? = nil,
         rememberAccount: Bool,
         rememberMerchant: Bool,
         categories: [Category],
@@ -37,6 +38,8 @@ enum BankDraftConfirmationService {
               current.awaitsSettlement != true, current.possibleDuplicateOfId == nil,
               current.eventAtEpochSeconds == draft.eventAtEpochSeconds,
               current.amountCents == draft.amountCents, !account.isArchived else { return nil }
+        let appCurrency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        guard appCurrency.caseInsensitiveCompare(enteredCurrency ?? current.currency) == .orderedSame else { return nil }
         var existingDescriptor = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == transactionID })
         existingDescriptor.fetchLimit = 1
         guard let existing = try? context.fetch(existingDescriptor) else { return nil }

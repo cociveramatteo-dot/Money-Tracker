@@ -286,4 +286,50 @@ struct BankInboxStoreTests {
         #endif
     }
 
+
+    @MainActor
+    @Test("An amount captured in the previous currency requires a new amount to confirm")
+    func currencyChangeRequiresExplicitAmount() async throws {
+        #if DEBUG
+        let schema = Schema(versionedSchema: SchemaV4.self)
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
+        let context = container.mainContext
+        let account = Account(name: "Conto valuta", type: .conto, initialBalance: 0)
+        context.insert(account)
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bank-currency-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = BankInboxStore(fileURL: dir.appendingPathComponent("inbox.json"), profilesProvider: { [] })
+        let model = BankInboxViewModel(store: store)
+        let entitlement = EntitlementStore(
+            cacheStore: InMemoryStoreCache(),
+            sharedDefaults: UserDefaults(suiteName: "test.bank-currency.\(UUID().uuidString)")
+        )
+        entitlement.setDebugForceAccess("full")
+        let current = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        let previous = current.caseInsensitiveCompare("CAD") == .orderedSame ? "USD" : "CAD"
+        let envelope = BankNotificationEnvelope(channel: .iosNotification, sourceId: "bank", sourceLabel: "Banca",
+                                               title: "Carta", subtitle: "", body: "Pagamento 10 \(previous) presso BAR ROSSI",
+                                               postedAtEpochSeconds: 1_796_047_500)
+        let ingested = await store.ingest(envelope: envelope, appCurrency: previous)
+        let draft = try #require(ingested)
+        #expect(draft.status == .pending)
+        #expect(draft.foreignAmount(in: previous) == nil)
+        #expect(draft.foreignAmount(in: current) == "10 \(previous)")
+
+        func confirm(amount: Decimal, currency: String?) async -> Transaction? {
+            await BankDraftConfirmationService.confirmDraft(
+                draft, name: "Bar", amount: amount, direction: .out, categoryName: "Altro",
+                date: Date(), account: account, enteredCurrency: currency,
+                rememberAccount: false, rememberMerchant: false, categories: [],
+                context: context, viewModel: model, entitlementStore: entitlement
+            )
+        }
+
+        #expect(await confirm(amount: 10, currency: nil) == nil)
+        #expect(await confirm(amount: 7, currency: current)?.amount == 7)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 1)
+        #endif
+    }
+
 }

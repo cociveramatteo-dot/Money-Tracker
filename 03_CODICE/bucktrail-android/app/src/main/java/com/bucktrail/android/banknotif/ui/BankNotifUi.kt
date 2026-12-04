@@ -269,6 +269,7 @@ fun BankInboxModal(
         direction: String,
         categoryName: String,
         accountId: String?,
+        enteredCurrency: String?,
         rememberAccount: Boolean,
         rememberMerchant: Boolean
     ) -> Boolean,
@@ -321,9 +322,11 @@ fun BankInboxModal(
             } else {
                 for (draft in snap.activeDrafts) {
                     val linkedAcc = activeAccounts.firstOrNull { it.id.equals(draft.suggestedAccountId, ignoreCase = true) }
-                    val txMatch = if (draft.txMatchDismissed || draft.status != BankDraftStatus.PENDING) null
+                    val txMatch = if (draft.txMatchDismissed || draft.status != BankDraftStatus.PENDING ||
+                        draft.foreignAmount(currencyCode) != null) null
                         else remember(draft.id, transactions) { findTransactionMatch(draft, transactions) }
                     val canQuickConfirm = draft.status == BankDraftStatus.PENDING && !draft.preauthSuspect &&
+                        draft.foreignAmount(currencyCode) == null &&
                         draft.direction != "unknown" &&
                         (draft.amountCents ?: 0L) > 0L &&
                         linkedAcc != null &&
@@ -354,7 +357,7 @@ fun BankInboxModal(
                                 )
                             }
                             Text(
-                                text = draft.foreignCurrencyNotice
+                                text = draft.foreignAmount(currencyCode)
                                     ?: draft.amountCents?.let { Fmt.currency(Amounts.fromCents(it), currencyCode) }
                                     ?: stringResource(R.string.bank_notif_amount_missing),
                                 style = Typo.rowAmount,
@@ -367,7 +370,7 @@ fun BankInboxModal(
                         } else if (draft.preauthSuspect) {
                             WarningBadge(stringResource(R.string.bank_notif_preauth_warning))
                         }
-                        draft.foreignCurrencyNotice?.let { fx ->
+                        draft.foreignAmount(currencyCode)?.let { fx ->
                             WarningBadge(stringResource(R.string.bank_notif_fx_notice, fx))
                         }
                         if (draft.possibleDuplicateOfId != null) {
@@ -399,7 +402,7 @@ fun BankInboxModal(
                                         scope.launch {
                                             onConfirmDraft(
                                                 draft, draft.displayName, draft.amountCents, draft.direction,
-                                                draft.suggestedCategory ?: "Altro", linkedAcc?.id, false, false
+                                                draft.suggestedCategory ?: "Altro", linkedAcc?.id, null, false, false
                                             )
                                         }
                                     }
@@ -464,10 +467,11 @@ fun BankInboxModal(
             draft = draft,
             accounts = activeAccounts,
             categories = categories,
+            currencyCode = currencyCode,
             onDismiss = { editingDraft = null },
             onConfirm = { name, cents, dir, cat, accId, remAcc, remMerch ->
                 scope.launch {
-                    val ok = onConfirmDraft(draft, name, cents, dir, cat, accId, remAcc, remMerch)
+                    val ok = onConfirmDraft(draft, name, cents, dir, cat, accId, currencyCode, remAcc, remMerch)
                     if (ok) editingDraft = null
                 }
             }
@@ -480,13 +484,14 @@ private fun BankDraftEditorDialog(
     draft: BankDraftItem,
     accounts: List<AccountEntity>,
     categories: List<CategoryEntity>,
+    currencyCode: String,
     onDismiss: () -> Unit,
     onConfirm: (String, Long, String, String, String?, Boolean, Boolean) -> Unit
 ) {
     val c = Bt.colors
     var name by remember { mutableStateOf(draft.displayName) }
-    var amountStr by remember {
-        mutableStateOf(draft.amountCents?.takeIf { draft.foreignCurrencyNotice == null }
+    var amountStr by remember(currencyCode) {
+        mutableStateOf(draft.amountCents?.takeIf { draft.foreignAmount(currencyCode) == null }
             ?.let { Amounts.fromCents(it).toPlainString() }.orEmpty())
     }
     var direction by remember { mutableStateOf(draft.direction) }
@@ -522,7 +527,7 @@ private fun BankDraftEditorDialog(
                     Text("${stringResource(R.string.bank_notif_original_merchant)}: $orig", style = Typo.caption, color = c.smoke)
                 }
                 if (draft.awaitsSettlement) WarningBadge(stringResource(R.string.bank_notif_awaits_settlement))
-                draft.foreignCurrencyNotice?.let { WarningBadge(stringResource(R.string.bank_notif_fx_notice, it)) }
+                draft.foreignAmount(currencyCode)?.let { WarningBadge(stringResource(R.string.bank_notif_fx_notice, it)) }
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.nome)) })
                 OutlinedTextField(value = amountStr, onValueChange = { amountStr = it }, label = { Text(stringResource(R.string.importo)) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

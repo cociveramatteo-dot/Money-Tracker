@@ -183,4 +183,23 @@ class BankInboxStoreAndroidTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun currencyOfStoredAmountIsComparedAgainstCurrentCurrency(): Unit = runBlocking {
+        val dir = createTempDirectory("bank-currency").toFile()
+        try {
+            val store = BankInboxStore(File(dir, "inbox.json")) { emptyList() }
+            val envelope = NotificationEnvelope(
+                NotificationChannel.ANDROID_NOTIFICATION, "bank", "Banca", "Carta", "",
+                "Pagamento 10 CAD presso BAR ROSSI", 1796047500L,
+            )
+            val draft = requireNotNull(store.ingest(envelope, appCurrency = "CAD", nowEpochSeconds = 1796047500))
+            assertEquals(BankDraftStatus.PENDING, draft.status)
+            assertNull(draft.foreignAmount("CAD"))
+            assertEquals("10 CAD", draft.foreignAmount("EUR"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
 }

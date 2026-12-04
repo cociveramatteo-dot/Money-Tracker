@@ -7,6 +7,7 @@ import java.text.Normalizer
 
 object TextNormalizer {
     const val MAX_LENGTH = 2_000
+    private val fullCardNumber = Regex("""\b(?:[0-9]{4}[ -][0-9]{6}[ -][0-9]{5}|[0-9]{4}(?:[ -][0-9]{4}){2,4}(?:[ -][0-9]{3})?|[0-9]{12,})\b""")
 
     fun normalizeWorkingText(title: String, subtitle: String, body: String): String {
         val raw = listOf(title, subtitle, body).filter { it.isNotEmpty() }.joinToString("\n")
@@ -32,12 +33,19 @@ object TextNormalizer {
                     }
                 }
                 else -> {
-                    sb.append(ch)
+                    when {
+                        ch == '\u066B' -> sb.append('.')
+                        ch == '\u066C' -> sb.append(',')
+                        ch == '\uFFE5' -> sb.append('¥')
+                        ch in '\uFF01'..'\uFF5E' -> sb.append((ch.code - 0xFEE0).toChar())
+                        ch.isDigit() -> sb.append(ch.digitToInt())
+                        else -> sb.append(ch)
+                    }
                     lastWasSpace = false
                 }
             }
         }
-        return sb.toString().trim()
+        return fullCardNumber.replace(sb.toString().trim(), "[CARD]")
     }
 
     fun foldForMatch(text: String): String {
@@ -159,30 +167,54 @@ object AmountParser {
     private val maxAmount = BigDecimal("1000000000.00")
     private val isoCurrencies = setOf(
         "EUR", "USD", "GBP", "CHF", "JPY", "KRW", "CAD", "AUD", "PLN",
-        "SEK", "NOK", "DKK", "CZK", "HUF", "RON", "BRL", "MXN", "INR", "CNY"
+        "SEK", "NOK", "DKK", "CZK", "HUF", "RON", "BRL", "MXN", "INR", "CNY",
+        "NZD", "HKD", "SGD", "EGP", "RUB", "AED", "SAR", "TRY", "ZAR", "HRK"
     )
     private val excludedPrecedingWords = listOf(
         "saldo", "disponibil", "residuo", "plafond", "limite", "soglia",
         "balance", "available", "cashback", "commissione", "massimale"
     )
 
-    private val numPattern = """[+\-\u2212]?[ \t]*(?:[0-9]{1,3}(?:[ \t'’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*"""
-    private val prefixRegex = Regex("""(?<![A-Za-z0-9.,])(US\$|Fr\.|€|\$|£|EUR|USD|GBP|CHF|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)[ \t]*($numPattern)(?![0-9A-Za-z])""")
-    private val suffixRegex = Regex("""(?<![A-Za-z0-9.,])($numPattern)[ \t]*(€|\$|£|EUR|euro|EURO|USD|GBP|CHF|Fr\.|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)(?![A-Za-z0-9])""")
-
-    data class RawCandidate(
-        val startIndex: Int,
-        val endIndex: Int,
-        val rawNumber: String,
-        val currencyCode: String
+    private val numPattern = """(?:[+\-\u2212][ \t]*)?(?:[0-9]{1,3}(?:[ \t'’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*"""
+    private val currencyPattern = """(?:USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL)[ \t]*\$|(?:JPY|CNY)[ \t]*¥|(?:GBP|EGP)[ \t]*£|US\$|CA\$|AU\$|A\$|NZ\$|HK\$|SG\$|MX\$|R\$|Fr\.|€|\$|£|¥|₣|円|元|₹|₽|euro|""" +
+        isoCurrencies.sorted().joinToString("|")
+    private val prefixRegex = Regex(
+        """(?<![A-Za-z0-9.,])($currencyPattern)[ \t]*($numPattern)(?![0-9A-Za-z.,])""", RegexOption.IGNORE_CASE,
+    )
+    private val suffixRegex = Regex(
+        """(?<![A-Za-z0-9.,])($numPattern)[ \t]*($currencyPattern)(?![0-9A-Za-z])""", RegexOption.IGNORE_CASE,
     )
 
-    private fun mapCurrency(raw: String): String? = when (raw) {
-        "€", "EUR", "euro", "EURO" -> "EUR"
-        "$", "US$", "USD" -> "USD"
-        "£", "GBP" -> "GBP"
-        "CHF", "Fr." -> "CHF"
-        else -> raw.uppercase().takeIf { it in isoCurrencies }
+    private data class RawCandidate(val fullRange: IntRange, val numberRange: IntRange, val currency: String)
+
+    private val ambiguousSymbols = mapOf(
+        "$" to setOf("USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN"),
+        "¥" to setOf("JPY", "CNY"),
+        "£" to setOf("GBP", "EGP"),
+    )
+
+    private fun mapCurrency(raw: String): String {
+        val normalized = raw.uppercase().filterNot(Char::isWhitespace)
+        if (normalized.length == 4 && normalized.last().toString() in ambiguousSymbols) {
+            return normalized.dropLast(1)
+        }
+        return when (normalized) {
+            "€", "EURO" -> "EUR"
+            "US$" -> "USD"
+            "CA$" -> "CAD"
+            "AU$", "A$" -> "AUD"
+            "NZ$" -> "NZD"
+            "HK$" -> "HKD"
+            "SG$" -> "SGD"
+            "MX$" -> "MXN"
+            "R$" -> "BRL"
+            "FR.", "₣" -> "CHF"
+            "円" -> "JPY"
+            "元" -> "CNY"
+            "₹" -> "INR"
+            "₽" -> "RUB"
+            else -> normalized
+        }
     }
 
     fun extract(normalizedText: String, afterAnchor: String? = null): AmountExtractionResult {
@@ -192,29 +224,36 @@ object AmountParser {
             if (idx >= 0) normalizedText.substring(minOf(idx + afterAnchor.length, normalizedText.length)) else normalizedText
         } else normalizedText
 
-        val rawCandidates = mutableListOf<RawCandidate>()
-        for (m in prefixRegex.findAll(searchText)) {
-            val cur = mapCurrency(m.groupValues[1]) ?: continue
-            rawCandidates.add(RawCandidate(m.range.first, m.range.last + 1, m.groupValues[2], cur))
+        val prefixes = prefixRegex.findAll(searchText).map {
+            RawCandidate(it.range, requireNotNull(it.groups[2]).range, mapCurrency(it.groupValues[1]))
         }
-        for (m in suffixRegex.findAll(searchText)) {
-            val cur = mapCurrency(m.groupValues[2]) ?: continue
-            val overlaps = rawCandidates.any { m.range.first < it.endIndex && (m.range.last + 1) > it.startIndex }
-            if (!overlaps) {
-                rawCandidates.add(RawCandidate(m.range.first, m.range.last + 1, m.groupValues[1], cur))
-            }
+        val suffixes = suffixRegex.findAll(searchText).map {
+            RawCandidate(it.range, requireNotNull(it.groups[1]).range, mapCurrency(it.groupValues[2]))
         }
-        rawCandidates.sortBy { it.startIndex }
-
-        if (rawCandidates.isEmpty()) return AmountExtractionResult.None
+        val rawCandidates = (prefixes + suffixes).toList()
 
         val parsed = mutableListOf<ParsedAmount>()
         val settled = mutableListOf<ParsedAmount>()
+        var unresolvedCurrency = false
         var sawInvalidValue = false
-        for (candidate in rawCandidates) {
-            val role = amountRole(searchText, candidate.startIndex)
+        val groups = rawCandidates.groupBy { it.numberRange }.entries.sortedBy { it.key.first }
+        for ((numberRange, group) in groups) {
+            val role = amountRole(searchText, group.minOf { it.fullRange.first })
             if (role == AmountRole.AUXILIARY) continue
-            when (val result = parseNumber(candidate.rawNumber, candidate.currencyCode)) {
+            val compatible = group.map { ambiguousSymbols[it.currency] ?: setOf(it.currency) }
+                .reduce { first, second -> first intersect second }
+            val overlapsAnotherAmount = group.any { candidate ->
+                rawCandidates.any { other ->
+                    other.numberRange != numberRange && other.fullRange.first <= candidate.fullRange.last &&
+                        candidate.fullRange.first <= other.fullRange.last
+                }
+            }
+            val currency = compatible.singleOrNull()
+            if (overlapsAnotherAmount || currency == null) {
+                unresolvedCurrency = true
+                continue
+            }
+            when (val result = parseNumber(searchText.substring(numberRange), currency)) {
                 is NumberParseOutcome.Ok -> {
                     parsed.add(result.amount)
                     if (role == AmountRole.SETTLED) settled.add(result.amount)
@@ -224,6 +263,7 @@ object AmountParser {
             }
         }
 
+        if (unresolvedCurrency) return AmountExtractionResult.Ambiguous
         if (parsed.isEmpty()) {
             return if (sawInvalidValue) AmountExtractionResult.InvalidValue else AmountExtractionResult.None
         }
@@ -243,7 +283,7 @@ object AmountParser {
 
     private val roleBoundary = Regex("""[\n;|!?]|\.\s""")
     private val roleLabel = Regex(
-        """\b(?:importo (?:addebitato|contabilizzato)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"""
+        """\b(?:importo (?:addebitato|contabilizzato|definitivo)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"""
     )
 
     private fun amountRole(text: String, offset: Int): AmountRole {
@@ -251,7 +291,7 @@ object AmountParser {
         val boundary = roleBoundary.findAll(prefix).lastOrNull()?.range?.last?.plus(1) ?: 0
         val label = roleLabel.findAll(prefix, boundary).lastOrNull()?.value ?: return AmountRole.UNSPECIFIED
         if (label == "fee" || excludedPrecedingWords.any { label.startsWith(it) }) return AmountRole.AUXILIARY
-        if (label in setOf("importo addebitato", "importo contabilizzato", "addebitato", "addebitati",
+        if (label in setOf("importo addebitato", "importo contabilizzato", "importo definitivo", "addebitato", "addebitati",
                 "charged", "debited", "posted amount")) return AmountRole.SETTLED
         return AmountRole.UNSPECIFIED
     }

@@ -63,6 +63,9 @@ class BankNotificationEngineTest {
             c["expectedAmountCents"]?.jsonPrimitive?.longOrNull?.let {
                 assertEquals("$id cents", it, res.amount?.cents)
             }
+            if (c["expectedNoAmount"]?.jsonPrimitive?.boolean == true) {
+                assertEquals("$id amount should be unresolved", null, res.amount)
+            }
             c["expectedCurrency"]?.jsonPrimitive?.content?.let {
                 assertEquals("$id currency", it, res.amount?.currency)
             }
@@ -75,6 +78,14 @@ class BankNotificationEngineTest {
             if (c.containsKey("expectedLast4")) {
                 val exp = c["expectedLast4"]?.jsonPrimitive?.content?.takeIf { it != "null" }
                 assertEquals("$id last4", exp, res.last4)
+            }
+            if (c["expectedNoLast4"]?.jsonPrimitive?.boolean == true) {
+                assertEquals("$id instrument should be unresolved", null, res.last4)
+            }
+            c["expectedAbsentText"]?.jsonPrimitive?.content?.let { absent ->
+                assertTrue("$id sensitive text must be redacted",
+                    listOfNotNull(res.rawMerchant, res.cleanedMerchant, res.displayName, res.maskedTextForTeach)
+                        .none { it.contains(absent) })
             }
             if (c.containsKey("expectedProfileId")) {
                 val exp = c["expectedProfileId"]?.jsonPrimitive?.content?.takeIf { it != "null" }

@@ -14,6 +14,7 @@ import com.bucktrail.android.banknotif.engine.NotificationEnvelope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -59,7 +60,7 @@ class BankNotificationListener : NotificationListenerService() {
             deliveryIdentity = "${statusBar.key}|${statusBar.postTime}",
         )
         app.appScope.launch {
-            app.bankInboxStore.ingest(envelope)
+            app.bankInboxStore.ingest(envelope, appCurrency = app.prefs.state.first().currencyCode)
         }
     }
 

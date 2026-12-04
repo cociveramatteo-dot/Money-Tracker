@@ -66,6 +66,7 @@ struct BankInboxSheet: View {
     @Query private var categories: [Category]
     @Query private var recentTransactions: [Transaction]
     @AppStorage("demoModeEnabled") private var demoModeEnabled = false
+    @AppStorage("currencyCode") private var currencyCode = "EUR"
 
     @State private var editingDraft: BankDraftItem?
     @State private var showSetupGuide = false
@@ -83,13 +84,14 @@ struct BankInboxSheet: View {
 
     private var vm: BankInboxViewModel { BankInboxViewModel.shared }
     private func existingMatches(for draft: BankDraftItem) -> [Transaction] {
-        BankExistingTransactionMatcher.matches(for: draft, in: recentTransactions)
+        guard draft.foreignAmount(in: currencyCode) == nil else { return [] }
+        return BankExistingTransactionMatcher.matches(for: draft, in: recentTransactions)
     }
     private var activeAccounts: [Account] { accounts.filter { !$0.isArchived } }
 
     private var readyDrafts: [BankDraftItem] {
         vm.snapshot.activeDrafts.filter { d in
-            d.status == .pending && !d.preauthSuspect &&
+            d.status == .pending && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
             d.direction != .unknown &&
             (d.amountCents ?? 0) > 0 &&
             d.possibleDuplicateOfId == nil &&
@@ -143,8 +145,10 @@ struct BankInboxSheet: View {
                 BankDraftEditorSheet(
                     draft: draft,
                     accounts: activeAccounts,
-                    categories: categories
+                    categories: categories,
+                    currencyCode: currencyCode
                 )
+                .id(currencyCode)
             }
             .sheet(isPresented: $showSetupGuide) {
                 BankSetupGuideSheet()
@@ -220,7 +224,7 @@ struct BankInboxSheet: View {
     private func draftCard(_ draft: BankDraftItem) -> some View {
         let account = resolvedAccount(for: draft)
         let existing = existingMatches(for: draft)
-        let canQuickConfirm = draft.status == .pending && !draft.preauthSuspect &&
+        let canQuickConfirm = draft.status == .pending && !draft.preauthSuspect && draft.foreignAmount(in: currencyCode) == nil &&
             draft.direction != .unknown &&
             (draft.decimalAmount ?? 0) > 0 &&
             account != nil &&
@@ -251,7 +255,7 @@ struct BankInboxSheet: View {
                     }
                 }
                 Spacer()
-                if let originalAmount = draft.foreignCurrencyNotice {
+                if let originalAmount = draft.foreignAmount(in: currencyCode) {
                     Text(originalAmount)
                         .font(DS.Typo.rowAmount)
                         .foregroundStyle(DS.plannedText)
@@ -271,7 +275,7 @@ struct BankInboxSheet: View {
             } else if draft.preauthSuspect {
                 warningPill(L("bank_notif_preauth_warning", "Preautorizzazione: l'importo potrebbe non essere definitivo"))
             }
-            if let fx = draft.foreignCurrencyNotice {
+            if let fx = draft.foreignAmount(in: currencyCode) {
                 warningPill(String(format: L("bank_notif_fx_notice", "%@: inserisci l'importo addebitato nella tua valuta"), fx))
             }
             if draft.isFromSms {
@@ -490,6 +494,7 @@ struct BankDraftEditorSheet: View {
     let draft: BankDraftItem
     let accounts: [Account]
     let categories: [Category]
+    let currencyCode: String
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -503,12 +508,13 @@ struct BankDraftEditorSheet: View {
     @State private var rememberAccount = true
     @State private var rememberMerchant = true
 
-    init(draft: BankDraftItem, accounts: [Account], categories: [Category]) {
+    init(draft: BankDraftItem, accounts: [Account], categories: [Category], currencyCode: String) {
         self.draft = draft
         self.accounts = accounts
         self.categories = categories
+        self.currencyCode = currencyCode
         _name = State(initialValue: draft.displayName)
-        if let cents = draft.amountCents, draft.foreignCurrencyNotice == nil {
+        if let cents = draft.amountCents, draft.foreignAmount(in: currencyCode) == nil {
             let dec = Decimal(cents) / Decimal(100)
             _amountText = State(initialValue: "\(dec)")
         } else {
@@ -546,7 +552,7 @@ struct BankDraftEditorSheet: View {
                     if draft.awaitsSettlement == true {
                         Text(L("bank_notif_awaits_settlement", "In attesa di contabilizzazione"))
                     }
-                    if let fx = draft.foreignCurrencyNotice {
+                    if let fx = draft.foreignAmount(in: currencyCode) {
                         Text(String(format: L("bank_notif_fx_notice", "%@: inserisci l'importo addebitato nella tua valuta"), fx))
                     }
                     TextField(NSLocalizedString("Nome", comment: ""), text: $name)
@@ -600,6 +606,7 @@ struct BankDraftEditorSheet: View {
                                 categoryName: selectedCategory,
                                 date: date,
                                 account: acc,
+                                enteredCurrency: currencyCode,
                                 rememberAccount: rememberAccount,
                                 rememberMerchant: rememberMerchant,
                                 categories: categories,

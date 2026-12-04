@@ -525,8 +525,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796400626.5399864,
-    "ast_hash": "76a035f4dcda6ec38a735bf92d1630d3",
+    "mtime": 1796411830.5085948,
+    "ast_hash": "85db58a114f7b6c041cf0636a79b0634",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796400626.54026,
-    "ast_hash": "7d8c78c59b572342fac67330ad9ab8c6",
+    "mtime": 1796411830.508946,
+    "ast_hash": "560bb4b795ab4eb66a9115726f90f640",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796400834.8394032,
-    "ast_hash": "85318d7e6c1ab301ce2c661041a89561",
+    "mtime": 1796413006.3832393,
+    "ast_hash": "7ec4574d970917a19b5dbf83601f72e3",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -1340,8 +1340,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/AppViewModel.kt": {
-    "mtime": 1796401016.9845529,
-    "ast_hash": "7522c9eb9672fcdc1d0393ab917ec183",
+    "mtime": 1796413182.4456055,
+    "ast_hash": "af0ecd1b2bfd2f1f9450384714e7cc7c",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/BucktrailApp.kt": {
@@ -3750,8 +3750,8 @@
     "semantic_hash": ""
   },
   ".cantiere/progetto-s83-notifiche-banca.md": {
-    "mtime": 1796411584.030855,
-    "ast_hash": "98582fcd3fc00871591e9b3bc407f520",
+    "mtime": 1796411756.3162158,
+    "ast_hash": "767d84310e362b04ee11738b8a8b86dd",
     "semantic_hash": ""
   },
   ".cantiere/progetto-s89-login.md": {
@@ -3805,18 +3805,18 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/BankInboxStore.kt": {
-    "mtime": 1796411656.6673164,
-    "ast_hash": "d7de6c3eb3e1a4264b9af54e8e8568b2",
+    "mtime": 1796413150.004256,
+    "ast_hash": "7ff1171d39a0786f964a8525c80be302",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/BankNotificationListener.kt": {
-    "mtime": 1796400834.8411534,
-    "ast_hash": "c259e4b394ebd7cf34862b6aa0727aa0",
+    "mtime": 1796413150.0023692,
+    "ast_hash": "59d6ca4b658c48e304540656b4e0dbe5",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/engine/BankNotificationEngine.kt": {
-    "mtime": 1796411714.449988,
-    "ast_hash": "fd9634a8c72e39a450776ae54ef2d055",
+    "mtime": 1796413420.579288,
+    "ast_hash": "9fdf21614e44cf4df3cb3d7be11c7c34",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/engine/BankNotificationModels.kt": {
@@ -3825,8 +3825,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/engine/BankNotificationParsers.kt": {
-    "mtime": 1796411714.447268,
-    "ast_hash": "9fc52e44bb8f26b6901e5ae25769513e",
+    "mtime": 1796413513.4847078,
+    "ast_hash": "1cb32f0d4fa577fd879a178f5f680a27",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/engine/BankProfilesLoader.kt": {
@@ -3835,8 +3835,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/ui/BankNotifUi.kt": {
-    "mtime": 1796401017.0025687,
-    "ast_hash": "eb8422fe4041a3a0305e7f2d1b115726",
+    "mtime": 1796413182.444788,
+    "ast_hash": "5a16c17b1ed8ad14559cdcede88bf9c6",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/store/BillingGateway.kt": {
@@ -3910,8 +3910,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/banknotif/BankInboxStoreAndroidTest.kt": {
-    "mtime": 1796411714.4505312,
-    "ast_hash": "f48a75de616be4b0894dbe62a2cc19c2",
+    "mtime": 1796413387.7349622,
+    "ast_hash": "f1b6b262b665e9cdcf86f52ef230f7d9",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/banknotif/BankNotifStringsTest.kt": {
@@ -3920,8 +3920,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/banknotif/engine/BankNotificationEngineTest.kt": {
-    "mtime": 1796400017.2708833,
-    "ast_hash": "21b7b262fc01b8882b70cf53152ea8c0",
+    "mtime": 1796413513.4892738,
+    "ast_hash": "1bcf7e6f82262c4a233792aed7e81442",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/domain/MonthlyStartNotificationTest.kt": {
@@ -3960,8 +3960,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/resources/bank-notification-vectors-v1.json": {
-    "mtime": 1796401076.071287,
-    "ast_hash": "3b00b84e31afccf1dac412d183886559",
+    "mtime": 1796413513.4877758,
+    "ast_hash": "6b4814eb7db4b61267204612c60b4eb5",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/resources/nonce-vectors.json": {
@@ -4085,18 +4085,18 @@
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/BankDraftConfirmationService.swift": {
-    "mtime": 1796401016.9835563,
-    "ast_hash": "4f7bf7e644366f18cc72fed115fb22c1",
+    "mtime": 1796413150.0037868,
+    "ast_hash": "b6aa416a60427a3a63293fe557807b64",
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/BankInboxStore.swift": {
-    "mtime": 1796411656.6668875,
-    "ast_hash": "a90caf1252434c4411b0a4a0aaeb7016",
+    "mtime": 1796413150.0028522,
+    "ast_hash": "4419b810a121debc75cafb68d81ae070",
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Engine/BankNotificationEngine.swift": {
-    "mtime": 1796411714.4491541,
-    "ast_hash": "d4ee4becc90a4306c210e717f0031f46",
+    "mtime": 1796413420.5786903,
+    "ast_hash": "48e64ec739a06ddd62e38abd6b575fde",
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Engine/BankNotificationModels.swift": {
@@ -4105,8 +4105,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Engine/BankNotificationParsers.swift": {
-    "mtime": 1796411714.4468555,
-    "ast_hash": "48afb243dea6503d50b1da55dccb1e04",
+    "mtime": 1796413513.4836457,
+    "ast_hash": "14fb56b384162bd898dac095502088e3",
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Engine/bank-profiles-v1.json": {
@@ -4115,18 +4115,18 @@
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Intents/RegisterFromNotificationIntent.swift": {
-    "mtime": 1796279567.040787,
-    "ast_hash": "2106e4d3d6ffe19dee2e1f7fe6bc71c2",
+    "mtime": 1796413149.999925,
+    "ast_hash": "7b2bc67b59e5c49466bd958d2c920f60",
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Intents/RegisterWalletTransactionIntent.swift": {
-    "mtime": 1796200813.6496115,
-    "ast_hash": "a14451b5d61812c2aacee7152d8edbec",
+    "mtime": 1796413150.0019765,
+    "ast_hash": "6ceddffb70e8add1031e66ce46eade86",
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Views/BankInboxViews.swift": {
-    "mtime": 1796401017.0018694,
-    "ast_hash": "17b72daf9509d6ac87c95a0337e68591",
+    "mtime": 1796413182.4433322,
+    "ast_hash": "f6d5c363716112609bd521139ee8d0fa",
     "semantic_hash": ""
   },
   "MoneyTracker/Store/EntitlementPolicy.swift": {
@@ -4195,8 +4195,8 @@
     "semantic_hash": ""
   },
   "MoneyTrackerTests/BankInboxStoreTests.swift": {
-    "mtime": 1796411714.4502623,
-    "ast_hash": "203bf73243344af58ca17c09254c22ed",
+    "mtime": 1796413387.734483,
+    "ast_hash": "9a2e6ca9e711245589403b1d50c624ca",
     "semantic_hash": ""
   },
   "MoneyTrackerTests/BankNotifLocalizationTests.swift": {
@@ -4205,8 +4205,8 @@
     "semantic_hash": ""
   },
   "MoneyTrackerTests/BankNotificationEngineTests.swift": {
-    "mtime": 1796400017.270734,
-    "ast_hash": "ca8b061f60d218eaa7f96e572e22ca71",
+    "mtime": 1796413513.4886844,
+    "ast_hash": "3c09e66819a07d2ae34f4c45bdd7ba28",
     "semantic_hash": ""
   },
   "MoneyTrackerTests/CoreLocalizationAuditTests.swift": {
@@ -4220,8 +4220,8 @@
     "semantic_hash": ""
   },
   "MoneyTrackerTests/Fixtures/bank-notification-vectors-v1.json": {
-    "mtime": 1796401076.0715225,
-    "ast_hash": "3b00b84e31afccf1dac412d183886559",
+    "mtime": 1796413513.4873538,
+    "ast_hash": "6b4814eb7db4b61267204612c60b4eb5",
     "semantic_hash": ""
   },
   "MoneyTrackerTests/Fixtures/nonce-vectors.json": {
