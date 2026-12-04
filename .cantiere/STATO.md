@@ -2,7 +2,7 @@
 
 In turno: nessuno
 Ultimo checkpoint: 2026-12-03 18:19 (checkpoint-2026-12-03-1819, locale)
-Fase: Bucktrail personale «2.0 COCI» aggiornata sull’iPhone di Matteo. Saldo conti ha la scheda a righe e la nuova frase di Siri «Mostra il riepilogo conti di Bucktrail» (S-83siri).
+Fase: 2.0 COCI sull’iPhone di Matteo. Saldo conti a righe verificato con il comando Siri personale «Bilancio Sentiero».
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
 S-41: competenza mensile delle spese fisse singole in Home, implementata e verificata con la suite BalanceTrailTests e una prova mirata; da collaudare in UI.
 S-42: annullamento eliminazione serie e layout Ultimi movimenti verificati in modalità demo su iPhone 18 Pro.
@@ -86,3 +86,5 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 2026-12-04 15:01: 2.0 COCI installata sopra Bucktrail con installa-coci.sh e confermata su iPhone 2.0 build 3. Resta la prova della nuova frase del saldo.
 
 2026-12-04 15:03: Siri offre ancora Wallet con la nuova frase. Pronta la prova del comando personale Bilancio Sentiero sull’iPhone.
+
+2026-12-04 15:08: Matteo conferma la prova Siri del comando Bilancio Sentiero su iPhone.

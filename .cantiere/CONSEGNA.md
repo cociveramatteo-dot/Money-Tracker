@@ -1,7 +1,6 @@
-# CONSEGNA — 2026-12-04 15:03 · seconda impresa (Codex · GPT-6)
+# CONSEGNA — 2026-12-04 15:08 · seconda impresa (Codex · GPT-6)
 
-- Matteo conferma che Siri, anche con la nuova frase, propone Bucktrail o Wallet. La scelta avviene prima del comando di Bucktrail.
-- Verificata nella Release la disponibilità in Comandi Rapidi dell’azione «Controlla saldo», senza parametri. Percorso da provare sull’iPhone: creare il comando personale «Bilancio Sentiero» con la sola azione di Bucktrail e richiamarlo per nome. Istruzioni in PER-MATTEO. Nessuna modifica all’app.
+- **Saldo conti verificato su iPhone da Matteo:** «Ehi Siri, Bilancio Sentiero» attiva il comando personale con l’azione «Controlla saldo» di Bucktrail. La prova risolve la scelta Bucktrail o Wallet per questo percorso.
 
 ## Versione installata
 

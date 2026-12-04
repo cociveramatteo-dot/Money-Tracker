@@ -12,8 +12,6 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 4. 📍 iPhone, prova S-83siri. ▶️ Apri Bucktrail una volta per registrare le scorciatoie aggiornate, poi dì «Ehi Siri, aggiungi spesa su Bucktrail» e «Ehi Siri, aggiungi entrata su Bucktrail». Prova un nome di conto inesistente prima di quello corretto. Per provare la richiesta della categoria, usa una descrizione nuova senza suggerimenti e prova una categoria inesistente prima di quella corretta. ↩️ Controlla in Movimenti che ciascuna registrazione abbia salvato una sola riga con descrizione, importo, conto e categoria corretti. Riporta eventuali domande generiche, salvataggi anticipati o differenze nel saldo e nell’ordine dei conti.
 
-5. 📍 iPhone → Comandi Rapidi. ▶️ Tocca **+**, cerca **Bucktrail** e aggiungi l’azione **Controlla saldo** con l’icona di Bucktrail. Tocca il nome in alto → **Rinomina** → `Bilancio Sentiero` → **Fine**. Dì «Ehi Siri, Bilancio Sentiero». ↩️ Dimmi se Siri mostra subito i saldi a righe o chiede ancora quale app usare.
-
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.
 - Nelle build di prova da Xcode (Debug) è nascosta apposta. 📍 Per vederla: Xcode → Product → Scheme → Edit Scheme… → Run → Arguments → «Arguments Passed On Launch» → + → `-E2EEnabled YES` → Close → ▶︎ Run (resta solo sul tuo Mac, non va in git).
@@ -22,6 +20,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 
 ## Fatte
+- 2026-12-04 15:08 · Matteo conferma su iPhone «Ehi Siri, Bilancio Sentiero»: Saldo conti richiama direttamente Bucktrail.
 - 2026-12-04 15:01 · S-83siri: installata 2.0 COCI con la frase «Mostra il riepilogo conti di Bucktrail», confermata su iPhone.
 - 2026-12-04 14:54 · S-83siri: installata 2.0 COCI con la scheda Saldo conti a righe, verificata su iPhone.
 - 2026-12-04 01:30 · S-83siri: installata 2.0 COCI con dialoghi guidati e nuovo Saldo conti sull’iPhone con `installa-coci.sh`.
