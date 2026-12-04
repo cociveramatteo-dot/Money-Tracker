@@ -1230,7 +1230,7 @@
       "body": "Preautorizzazione pagamento 50,00 € presso SERVIZIO",
       "postedAt": 1796047500,
       "appCurrency": "EUR",
-      "expectedOutcome": "draft",
+      "expectedOutcome": "incomplete",
       "expectedAmountCents": 5000,
       "expectedDirection": "out",
       "expectedPreauth": true

@@ -50,6 +50,10 @@ internal object BankInboxCodec {
                     put("isFromSms", d.isFromSms)
                     d.foreignCurrencyNotice?.let { put("foreignCurrencyNotice", it) }
                     d.fingerprint?.let { put("fingerprint", it) }
+                    d.deliveryHash?.let { put("deliveryHash", it) }
+                    d.operationHash?.let { put("operationHash", it) }
+                    if (d.awaitsSettlement) put("awaitsSettlement", true)
+                    if (d.settledAuthorization) put("settledAuthorization", true)
                     put("duplicateCount", d.duplicateCount)
                     d.possibleDuplicateOfId?.let { put("possibleDuplicateOfId", it) }
                     d.linkedTransactionId?.let { put("linkedTransactionId", it) }
@@ -111,6 +115,9 @@ internal object BankInboxCodec {
                 })
             }
         })
+        put("authorizationReleases", buildJsonObject {
+            s.authorizationReleases.forEach { (hash, epoch) -> put(hash, epoch) }
+        })
         put("acceptedBySource", buildJsonObject {
             s.acceptedBySource.forEach { (sourceKey, timestamps) ->
                 if (timestamps.isNotEmpty()) {
@@ -151,6 +158,10 @@ internal object BankInboxCodec {
                 isFromSms = d["isFromSms"]?.jsonPrimitive?.booleanOrNull ?: false,
                 foreignCurrencyNotice = d.str("foreignCurrencyNotice"),
                 fingerprint = d.str("fingerprint"),
+                deliveryHash = d.str("deliveryHash"),
+                operationHash = d.str("operationHash"),
+                awaitsSettlement = d["awaitsSettlement"]?.jsonPrimitive?.booleanOrNull ?: false,
+                settledAuthorization = d["settledAuthorization"]?.jsonPrimitive?.booleanOrNull ?: false,
                 duplicateCount = d["duplicateCount"]?.jsonPrimitive?.intOrNull ?: 0,
                 possibleDuplicateOfId = d.str("possibleDuplicateOfId"),
                 linkedTransactionId = d.str("linkedTransactionId"),
@@ -233,7 +244,10 @@ internal object BankInboxCodec {
                     ignored = h["ignored"]?.jsonPrimitive?.intOrNull ?: 0
                 )
             }.orEmpty(),
-            acceptedBySource = acceptedBySource
+            acceptedBySource = acceptedBySource,
+            authorizationReleases = (o["authorizationReleases"] as? JsonObject).orEmpty().mapNotNull { (hash, value) ->
+                value.jsonPrimitive.longOrNull?.let { hash to it }
+            }.toMap()
         )
     }
 }

@@ -45,8 +45,18 @@ nonisolated enum BankNotificationEngine {
         try! NSRegularExpression(pattern: "\\b\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?\\b"),
         try! NSRegularExpression(pattern: "\\b\\d{1,2}[:.]\\d{2}\\b"),
         try! NSRegularExpression(pattern: "[;|]|\\.\\s"),
-        try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\\b", options: .caseInsensitive)
+        try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\\b", options: .caseInsensitive)
     ]
+
+    private static let waitingPattern = try! NSRegularExpression(
+        pattern: #"\b(?:pre[- ]?autorizzazione|importo bloccat[oa]|in attesa di contabilizzazione|pre[- ]?authorisation|pre[- ]?authorization|pending card payment|authorization hold)\b"#
+    )
+    private static let releasedPattern = try! NSRegularExpression(
+        pattern: #"\b(?:pre[- ]?autorizzazione (?:e stata )?(?:rilasciata|sbloccata|revocata|annullata|scaduta)|rilascio (?:della )?pre[- ]?autorizzazione|(?:pre[- ]?authori[sz]ation|authorization hold) (?:was )?(?:released|expired|reversed))\b"#
+    )
+    private static let settlementPattern = try! NSRegularExpression(
+        pattern: #"\b(?:importo (?:definitivo|contabilizzato)|addebito contabilizzato|pagamento contabilizzato|final amount|posted amount|payment posted)\b"#
+    )
 
     static func loadBundledProfiles() -> [BankProfile] {
         guard let url = Bundle.main.url(forResource: "bank-profiles-v1", withExtension: "json"),
@@ -77,6 +87,17 @@ nonisolated enum BankNotificationEngine {
         let foldedBody = BankTextNormalizer.foldForMatch(
             BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body)
         )
+
+        let operationHash = BankFingerprint.operationHash(folded, envelope: envelope)
+        let explicitSettlement = settlementPattern.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) != nil
+        let awaitsSettlement = !explicitSettlement && waitingPattern.firstMatch(
+            in: folded, range: NSRange(folded.startIndex..., in: folded)
+        ) != nil
+        let releasesAuthorization = releasedPattern.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) != nil
+        if releasesAuthorization && !explicitSettlement && !BankNoiseFilter.containsAuthenticationCode(folded) {
+            return BankParseResult(outcome: .drop, last4: extractLast4(text: working, afterAnchor: nil),
+                                   releasesAuthorization: true, operationHash: operationHash)
+        }
 
         // 1. NoiseFilter sempre prima (§7.1)
         if BankNoiseFilter.shouldDrop(foldedText: folded) {
@@ -147,7 +168,7 @@ nonisolated enum BankNotificationEngine {
         let eventAt = extractEventTimestamp(text: working, postedAt: envelope.postedAtEpochSeconds, timeZone: timeZone)
 
         guard let parsedAmount else {
-            guard direction != .unknown || matchedProfile != nil ||
+            guard direction != .unknown || matchedProfile != nil || awaitsSettlement ||
                     BankNoiseFilter.movementKeywords.contains(where: { folded.contains($0) }) else {
                 return BankParseResult(
                     outcome: .teach,
@@ -168,16 +189,20 @@ nonisolated enum BankNotificationEngine {
                 memoryAppliedCategory: memRule?.categoryName,
                 ruleAppliedCategory: matchedRule?.categoryName,
                 eventAtEpochSeconds: eventAt,
-                matchedProfileId: matchedProfile?.id
+                preauthSuspect: awaitsSettlement,
+                matchedProfileId: matchedProfile?.id,
+                awaitsSettlement: awaitsSettlement,
+                explicitSettlement: explicitSettlement,
+                operationHash: operationHash
             )
         }
 
         // 9. Preauth & Amount update
         let foldedMerchant = BankTextNormalizer.foldForMatch(cleaned ?? "")
-        let preauth = kind == .cardPayment && (
+        let preauth = awaitsSettlement || (!explicitSettlement && kind == .cardPayment && (
             preauthMerchantTokens.contains(where: { foldedMerchant.contains($0) }) ||
             preauthTextTokens.contains(where: { folded.contains($0) })
-        )
+        ))
         let isAmountUpdate = amountUpdateTokens.contains(where: { folded.contains($0) })
 
         // 10. Fingerprint
@@ -194,7 +219,7 @@ nonisolated enum BankNotificationEngine {
 
         // 11. Valuta estera -> incomplete (§8.6)
         let isForeign = parsedAmount.currency.caseInsensitiveCompare(appCurrency) != .orderedSame
-        let outcome: BankParseOutcome = isForeign || direction == .unknown ? .incomplete : .draft
+        let outcome: BankParseOutcome = isForeign || direction == .unknown || awaitsSettlement ? .incomplete : .draft
         let foreignNotice = isForeign ? "\(parsedAmount.value) \(parsedAmount.currency)" : nil
 
         return BankParseResult(
@@ -215,7 +240,10 @@ nonisolated enum BankNotificationEngine {
             isAmountUpdate: isAmountUpdate,
             matchedProfileId: matchedProfile?.id,
             fingerprint: fp,
-            foreignCurrencyNotice: foreignNotice
+            foreignCurrencyNotice: foreignNotice,
+            awaitsSettlement: awaitsSettlement,
+            explicitSettlement: explicitSettlement,
+            operationHash: operationHash
         )
     }
 

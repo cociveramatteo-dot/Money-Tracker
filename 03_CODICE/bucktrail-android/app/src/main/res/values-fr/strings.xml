@@ -991,6 +991,7 @@
     <string name="bank_notif_open_guide_cta">Configurer les notifications</string>
     <string name="bank_notif_amount_missing">Montant manquant</string>
     <string name="bank_notif_preauth_warning">Pré-autorisation : le montant final peut changer</string>
+    <string name="bank_notif_awaits_settlement">En attente de comptabilisation</string>
     <string name="bank_notif_fx_notice">%1$s : saisissez le montant débité dans votre devise</string>
     <string name="bank_notif_sms_notice">Par SMS : vérifiez l\'expéditeur et le montant</string>
     <string name="bank_notif_possible_dup">Doublon possible d\'une autre notification</string>

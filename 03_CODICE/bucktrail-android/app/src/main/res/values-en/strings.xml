@@ -980,6 +980,7 @@
     <string name="bank_notif_open_guide_cta">Set up notifications</string>
     <string name="bank_notif_amount_missing">Amount missing</string>
     <string name="bank_notif_preauth_warning">Pre-authorization: final amount may change</string>
+    <string name="bank_notif_awaits_settlement">Awaiting settlement</string>
     <string name="bank_notif_fx_notice">%1$s: enter the billed amount in your currency</string>
     <string name="bank_notif_sms_notice">From SMS: verify sender and amount</string>
     <string name="bank_notif_possible_dup">Possible duplicate of another notification</string>

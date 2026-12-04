@@ -1,4 +1,11 @@
-# CONSEGNA — 2026-12-04 17:10 · primo intervento e piano di passaggio S-83
+# CONSEGNA — 2026-12-04 20:17 · identità, autorizzazioni e conferme S-83
+
+- **Fatto su iOS e Android:** distingue riconsegna e movimenti simili. Una preautorizzazione esplicita resta in attesa. Addebito e rilascio si collegano con riferimento, sorgente e carta compatibili. Il rilascio anticipato rimane riconoscibile anche dopo il riavvio. Rimborsi effettivi separati. Un OTP non può chiudere una bozza.
+- **Conferma:** ID stabile della bozza, controllo sullo stato corrente e recupero di una riga già scritta se la cassetta non è stata aggiornata. Nessun cambio allo schema dei movimenti. Il test iOS verifica che il retry non sovrascriva la riga né apprenda una seconda volta.
+- **Verifiche:** 13 test iOS su iPhone 18 Pro B e 20 test Android più assembleDebug, tutti verdi. Vettori condivisi identici, sette lingue, grafo aggiornato. Collaudo indipendente del diff con correzioni verificate a lettura. Nessuna prova di questo giro su telefoni reali.
+- **Ripresa:** §23.2 e §23.5 del progetto S-83. Aperti gli aggiornamenti di operazioni già confermate, la riconciliazione fra sorgenti, trasferimenti e i casi residui del filtro. S-83n resta nel piano per la memoria SQLite condivisa. La COCI sull'iPhone di Matteo è ancora quella precedente.
+
+## Riferimento precedente · filtro e piano di passaggio
 
 - **App:** filtro e conferma aggiornati su iOS e Android. Nessun primo conto o direzione presunti. Una regola generica di banca già presente resta nello store ma non precompila un conto. Le associazioni per carta riconosciuta continuano a funzionare. Importo e titolo conservano i campi interpretabili nelle bozze incomplete. Il parser separa saldo, commissioni e importo addebitato dove i segnali sono chiari, e taglia i metadati dal titolo.
 - **Verifiche:** 10 test mirati iOS (incluse suite stress, store e motore), 1 regressione UI iOS sul conto obbligatorio (build Debug, iPhone 18 Pro B), 19 test mirati Android e assembleDebug verdi. I 153 vettori condivisi sono identici e passano su entrambe le piattaforme. Grafo aggiornato.

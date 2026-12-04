@@ -43,6 +43,16 @@ object BankNotificationEngine {
     private val dateTimeRegex = Regex("""\b(\d{1,2})[/.](\d{1,2})[/.](\d{2,4})\s*[, ]*\s*(?:alle\s*(?:ore\s*)?)?(\d{1,2})[:.](\d{2})\b""")
     private val timeOnlyRegex = Regex("""(?i)(?:alle\s*(?:ore\s*)?|ore\s+)(\d{1,2})[:.](\d{2})\b""")
 
+    private val waitingPattern = Regex(
+        """\b(?:pre[- ]?autorizzazione|importo bloccat[oa]|in attesa di contabilizzazione|pre[- ]?authorisation|pre[- ]?authorization|pending card payment|authorization hold)\b"""
+    )
+    private val releasedPattern = Regex(
+        """\b(?:pre[- ]?autorizzazione (?:e stata )?(?:rilasciata|sbloccata|revocata|annullata|scaduta)|rilascio (?:della )?pre[- ]?autorizzazione|(?:pre[- ]?authori[sz]ation|authorization hold) (?:was )?(?:released|expired|reversed))\b"""
+    )
+    private val settlementPattern = Regex(
+        """\b(?:importo (?:definitivo|contabilizzato)|addebito contabilizzato|pagamento contabilizzato|final amount|posted amount|payment posted)\b"""
+    )
+
     fun parse(
         envelope: NotificationEnvelope,
         profiles: List<BankProfile> = emptyList(),
@@ -57,6 +67,15 @@ object BankNotificationEngine {
         val foldedBody = TextNormalizer.foldForMatch(TextNormalizer.normalizeWorkingText("", envelope.subtitle, envelope.body))
 
         // 1. NoiseFilter SEMPRE per primo (§7.1)
+        val operationHash = Fingerprint.operationHash(folded, envelope)
+        val explicitSettlement = settlementPattern.containsMatchIn(folded)
+        val awaitsSettlement = !explicitSettlement && waitingPattern.containsMatchIn(folded)
+        val releasesAuthorization = releasedPattern.containsMatchIn(folded)
+        if (releasesAuthorization && !explicitSettlement && !NoiseFilter.containsAuthenticationCode(folded)) {
+            return ParseResult(outcome = ParseOutcome.DROP, last4 = extractLast4(working, null),
+                releasesAuthorization = true, operationHash = operationHash)
+        }
+
         if (NoiseFilter.shouldDrop(folded)) {
             return ParseResult(outcome = ParseOutcome.DROP)
         }
@@ -112,7 +131,7 @@ object BankNotificationEngine {
         val eventAt = extractEventTimestamp(working, envelope.postedAtEpochSeconds, zone)
 
         if (parsedAmount == null) {
-            val hasMovement = direction != MovementDirection.UNKNOWN || matchedProfile != null ||
+            val hasMovement = direction != MovementDirection.UNKNOWN || matchedProfile != null || awaitsSettlement ||
                 NoiseFilter.movementKeywords.any { folded.contains(it) }
             return if (hasMovement) {
                 ParseResult(
@@ -128,7 +147,11 @@ object BankNotificationEngine {
                     memoryAppliedCategory = memRule?.categoryName,
                     ruleAppliedCategory = matchedRule?.categoryName,
                     eventAtEpochSeconds = eventAt,
+                    preauthSuspect = awaitsSettlement,
                     matchedProfileId = matchedProfile?.id,
+                    awaitsSettlement = awaitsSettlement,
+                    explicitSettlement = explicitSettlement,
+                    operationHash = operationHash,
                 )
             } else {
                 ParseResult(
@@ -141,10 +164,10 @@ object BankNotificationEngine {
 
         // 9. Preauth & Amount update (§8.4)
         val foldedMerchant = TextNormalizer.foldForMatch(cleaned.orEmpty())
-        val preauth = kind == MovementKind.CARD_PAYMENT && (
+        val preauth = awaitsSettlement || (!explicitSettlement && kind == MovementKind.CARD_PAYMENT && (
             preauthMerchantTokens.any { foldedMerchant.contains(it) } ||
                 preauthTextTokens.any { folded.contains(it) }
-            )
+            ))
         val isAmountUpdate = amountUpdateTokens.any { folded.contains(it) }
 
         // 10. Fingerprint (§6.4)
@@ -161,7 +184,7 @@ object BankNotificationEngine {
 
         // 11. Foreign currency -> incomplete (§8.6)
         val isForeign = !parsedAmount.currency.equals(appCurrency, ignoreCase = true)
-        val outcome = if (isForeign || direction == MovementDirection.UNKNOWN) ParseOutcome.INCOMPLETE else ParseOutcome.DRAFT
+        val outcome = if (isForeign || direction == MovementDirection.UNKNOWN || awaitsSettlement) ParseOutcome.INCOMPLETE else ParseOutcome.DRAFT
         val foreignNotice = if (isForeign) "${parsedAmount.value.toPlainString()} ${parsedAmount.currency}" else null
 
         return ParseResult(
@@ -182,7 +205,10 @@ object BankNotificationEngine {
             isAmountUpdate = isAmountUpdate,
             matchedProfileId = matchedProfile?.id,
             fingerprint = fp,
-            foreignCurrencyNotice = foreignNotice
+            foreignCurrencyNotice = foreignNotice,
+            awaitsSettlement = awaitsSettlement,
+            explicitSettlement = explicitSettlement,
+            operationHash = operationHash,
         )
     }
 
@@ -315,7 +341,7 @@ object BankNotificationEngine {
             Regex("""\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b"""),
             Regex("""\b\d{1,2}[:.]\d{2}\b"""),
             Regex("""[;|]|\.\s"""),
-            Regex("""(?i)\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\b""")
+            Regex("""(?i)\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\b""")
         )
         for (rx in stops) {
             rx.find(rawTail)?.range?.first?.let { if (it < cut) cut = it }

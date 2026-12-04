@@ -992,6 +992,7 @@
 "bank_notif_open_guide_cta" = "Configurar notificaciones";
 "bank_notif_amount_missing" = "Falta el importe";
 "bank_notif_preauth_warning" = "Preautorización: el importe final podría cambiar";
+"bank_notif_awaits_settlement" = "Pendiente de contabilización";
 "bank_notif_fx_notice" = "%@: introduce el importe cobrado en tu moneda";
 "bank_notif_sms_notice" = "Por SMS: comprueba remitente e importe";
 "bank_notif_possible_dup" = "Posible duplicado de otra notificación";

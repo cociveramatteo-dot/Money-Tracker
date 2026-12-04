@@ -992,6 +992,7 @@
 "bank_notif_open_guide_cta" = "通知を設定";
 "bank_notif_amount_missing" = "金額なし";
 "bank_notif_preauth_warning" = "仮承認：最終金額が変わる可能性があります";
+"bank_notif_awaits_settlement" = "売上確定待ち";
 "bank_notif_fx_notice" = "%@：実際の請求金額を入力してください";
 "bank_notif_sms_notice" = "SMS受信：送信元と金額を確認してください";
 "bank_notif_possible_dup" = "別の通知と重複している可能性があります";

@@ -266,7 +266,9 @@ struct BankInboxSheet: View {
                 }
             }
 
-            if draft.preauthSuspect {
+            if draft.awaitsSettlement == true {
+                warningPill(L("bank_notif_awaits_settlement", "In attesa di contabilizzazione"))
+            } else if draft.preauthSuspect {
                 warningPill(L("bank_notif_preauth_warning", "Preautorizzazione: l'importo potrebbe non essere definitivo"))
             }
             if let fx = draft.foreignCurrencyNotice {
@@ -541,6 +543,9 @@ struct BankDraftEditorSheet: View {
                     }
                 }
                 Section {
+                    if draft.awaitsSettlement == true {
+                        Text(L("bank_notif_awaits_settlement", "In attesa di contabilizzazione"))
+                    }
                     if let fx = draft.foreignCurrencyNotice {
                         Text(String(format: L("bank_notif_fx_notice", "%@: inserisci l'importo addebitato nella tua valuta"), fx))
                     }
@@ -603,7 +608,7 @@ struct BankDraftEditorSheet: View {
                             if tx != nil { dismiss() }
                         }
                     }
-                    .disabled(parsedDecimal == nil || selectedAccountID == nil || direction == .unknown)
+                    .disabled(draft.awaitsSettlement == true || parsedDecimal == nil || selectedAccountID == nil || direction == .unknown)
                     .accessibilityIdentifier("bank_draft_confirm")
                 }
             }

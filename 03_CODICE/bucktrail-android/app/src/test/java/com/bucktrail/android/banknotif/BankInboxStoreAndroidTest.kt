@@ -32,13 +32,14 @@ class BankInboxStoreAndroidTest {
             title = "Pagamento carta",
             subtitle = "",
             body = "Pagamento di 4,50 € carta ***2813 presso BAR NNAO MM",
-            postedAtEpochSeconds = 1_796_047_500L
+            postedAtEpochSeconds = 1_796_047_500L,
+            deliveryIdentity = "delivery-1",
         )
         val d1 = store.ingest(env, nowEpochSeconds = 1_796_047_500L)
         assertNotNull(d1)
         assertEquals(1, store.state.value.activeDrafts.size)
 
-        // 2. Duplicate within 10 min increments duplicateCount without creating new draft
+        // 2. Replay of the same delivery increments duplicateCount without creating new draft
         val d2 = store.ingest(env.copy(postedAtEpochSeconds = 1_796_047_620L), nowEpochSeconds = 1_796_047_620L)
         assertNull(d2)
         assertEquals(1, store.state.value.activeDrafts.size)
@@ -104,5 +105,82 @@ class BankInboxStoreAndroidTest {
         assertTrue(manifest.contains("BankNotificationListener"))
         assertTrue(manifest.contains("BIND_NOTIFICATION_LISTENER_SERVICE"))
         assertTrue(!manifest.contains("QUERY_ALL_PACKAGES"))
+    }
+
+    @Test
+    fun identicalPurchasesRemainSeparateAndAuthorizationRequiresReference(): Unit = runBlocking {
+        val dir = createTempDirectory("bank-lifecycle").toFile()
+        try {
+            val store = BankInboxStore(File(dir, "bank-inbox-v1.json")) { emptyList() }
+            val now = 1_796_047_500L
+            suspend fun ingest(body: String, offset: Long, source: String = "bank", delivery: String? = null) =
+                store.ingest(
+                    NotificationEnvelope(
+                        NotificationChannel.ANDROID_NOTIFICATION, source, "Banca", "Carta", "", body, now + offset, delivery,
+                    ),
+                    nowEpochSeconds = now + offset,
+                )
+
+            val purchase = "Pagamento 5,00 EUR carta ***2813 presso BAR ROSSI"
+            val first = requireNotNull(ingest(purchase, 301))
+            val second = requireNotNull(ingest(purchase, 299))
+            assertTrue(first.id != second.id)
+            assertEquals(first.id, second.possibleDuplicateOfId)
+
+            val holdText = "Preautorizzazione pagamento 100,00 EUR presso HOTEL ROSSI; ID operazione ABC-12345"
+            val hold = requireNotNull(ingest(holdText, 30, delivery = "key"))
+            assertTrue(hold.awaitsSettlement)
+            assertNull(ingest(holdText, 31))
+            val sameReferenceRefund = requireNotNull(ingest("Rimborso 17,00 EUR; importo contabilizzato; ID operazione ABC-12345", 32))
+            assertEquals("in", sameReferenceRefund.direction)
+            assertTrue(sameReferenceRefund.id != hold.id)
+            assertTrue(store.state.value.activeDrafts.any { it.id == hold.id && it.awaitsSettlement })
+            store.markConfirmed(hold.id, "should-not-save", nowEpochSeconds = now + 30)
+            assertTrue(store.state.value.activeDrafts.any { it.id == hold.id })
+            assertNull(ingest("Preautorizzazione rilasciata; ID operazione ABC-12345; OTP 654321", 35))
+            assertTrue(store.state.value.activeDrafts.any { it.id == hold.id && it.awaitsSettlement })
+            val postedText = "Pagamento contabilizzato 83,00 EUR presso HOTEL ROSSI; ID operazione ABC-12345"
+            val otherBank = requireNotNull(ingest(postedText, 40, source = "other-bank"))
+            assertTrue(otherBank.id != hold.id)
+            assertTrue(store.state.value.activeDrafts.any { it.id == hold.id })
+            val posted = requireNotNull(ingest(postedText, 60, delivery = "key"))
+            assertEquals(hold.id, posted.id)
+            assertEquals(8300L, posted.amountCents)
+            assertTrue(!posted.awaitsSettlement)
+            assertNull(ingest(holdText, 61))
+
+            val anotherHold = requireNotNull(ingest(holdText.replace("ABC-12345", "DEF-34567"), 70))
+            assertNull(ingest("Preautorizzazione rilasciata 100,00 EUR; ID operazione DEF-34567", 80))
+            assertEquals(BankDraftStatus.DISMISSED, store.state.value.drafts.first { it.id == anotherHold.id }.status)
+            val refund = requireNotNull(ingest("Rimborso 17,00 EUR presso HOTEL ROSSI", 90))
+            assertEquals("in", refund.direction)
+            assertEquals(1700L, refund.amountCents)
+
+            val refundFirst = requireNotNull(ingest("Rimborso 17,00 EUR; importo contabilizzato; ID operazione XYZ-12345", 91))
+            assertEquals("in", refundFirst.direction)
+            assertTrue(requireNotNull(ingest(holdText.replace("ABC-12345", "XYZ-12345"), 92)).awaitsSettlement)
+
+            assertNull(ingest("Preautorizzazione rilasciata 100,00 EUR; ID operazione MNO-34567", 93))
+            val restarted = BankInboxStore(File(dir, "bank-inbox-v1.json")) { emptyList() }
+            val delayed = NotificationEnvelope(
+                NotificationChannel.ANDROID_NOTIFICATION, "bank", "Banca", "Carta", "",
+                holdText.replace("ABC-12345", "MNO-34567"), now + 92,
+            )
+            assertNull(restarted.ingest(delayed, nowEpochSeconds = now + 94))
+            val releaseDifferentCard = delayed.copy(
+                body = "Preautorizzazione rilasciata 100,00 EUR carta ***1111; ID operazione OPP-34567",
+                postedAtEpochSeconds = now + 100,
+            )
+            assertNull(restarted.ingest(releaseDifferentCard, nowEpochSeconds = now + 100))
+            val otherCardHold = delayed.copy(
+                body = "Preautorizzazione pagamento 100,00 EUR carta ***2222; ID operazione OPP-34567",
+                postedAtEpochSeconds = now + 101,
+            )
+            val otherCardDraft = requireNotNull(restarted.ingest(otherCardHold, nowEpochSeconds = now + 101))
+            assertNull(restarted.ingest(releaseDifferentCard, nowEpochSeconds = now + 102))
+            assertTrue(restarted.state.value.activeDrafts.any { it.id == otherCardDraft.id })
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

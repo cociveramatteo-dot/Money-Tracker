@@ -992,6 +992,7 @@
 "bank_notif_open_guide_cta" = "Benachrichtigungen einrichten";
 "bank_notif_amount_missing" = "Betrag fehlt";
 "bank_notif_preauth_warning" = "Vorautorisierung: Endbetrag kann sich ändern";
+"bank_notif_awaits_settlement" = "Buchung steht noch aus";
 "bank_notif_fx_notice" = "%@: abgerechneten Betrag in deiner Währung eingeben";
 "bank_notif_sms_notice" = "Per SMS: Absender und Betrag prüfen";
 "bank_notif_possible_dup" = "Mögliches Duplikat einer anderen Meldung";

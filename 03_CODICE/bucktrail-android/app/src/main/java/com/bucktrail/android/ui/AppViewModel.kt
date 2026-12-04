@@ -51,6 +51,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -669,6 +671,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Conferma una bozza bancaria (S-83g + S-83n) con importo esatto in centesimi (`Long`) e gate S-92. */
+    private val bankConfirmationMutex = Mutex()
+
     suspend fun confirmBankDraft(
         draft: com.bucktrail.android.banknotif.BankDraftItem,
         name: String,
@@ -678,14 +682,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         accountId: String?,
         rememberAccount: Boolean,
         rememberMerchant: Boolean,
-    ): Boolean {
-        if (!fullAccessGate.allowWriteOrPrompt()) return false
-        if (amountCents <= 0L || (direction != "in" && direction != "out")) return false
-        if (accountId == null || data.value.ledger.accounts.none { it.id == accountId && !it.isArchived }) return false
+    ): Boolean = bankConfirmationMutex.withLock {
+        if (!fullAccessGate.allowWriteOrPrompt()) return@withLock false
+        if (draft.awaitsSettlement || amountCents <= 0L || (direction != "in" && direction != "out")) return@withLock false
+        if (accountId == null || data.value.ledger.accounts.none { it.id == accountId && !it.isArchived }) return@withLock false
+        val current = bankInboxStore.state.value.activeDrafts.firstOrNull { it.id == draft.id } ?: return@withLock false
+        if (current.awaitsSettlement || current.possibleDuplicateOfId != null ||
+            current.eventAtEpochSeconds != draft.eventAtEpochSeconds || current.amountCents != draft.amountCents) return@withLock false
+        val dao = repository.dao
+        val transactions = runCatching { dao.transactions() }.getOrNull() ?: return@withLock false
+        if (repository.dao !== dao || bankInboxStore.state.value.activeDrafts.none { it.id == draft.id }) return@withLock false
+        val previous = transactions.firstOrNull { it.id == draft.id }
+        if (previous != null) {
+            afterTransactionSaved(previous)
+            bankInboxStore.markConfirmed(draftId = draft.id, linkedTransactionId = previous.id)
+            return@withLock true
+        }
         val finalName = name.trim().ifEmpty { draft.displayName }
         val resolvedCat = categoryName.trim().ifEmpty { "Altro" }
         val catIcon = data.value.ledger.categories.firstOrNull { it.name == resolvedCat }?.icon ?: "tag.fill"
         val tx = TransactionEntity(
+            id = draft.id,
             name = finalName,
             amountCents = amountCents,
             type = if (direction == "in") Amounts.TYPE_INCOME else Amounts.TYPE_EXPENSE,
@@ -697,7 +714,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             accountId = accountId,
         )
         val ok = saveTransaction(tx, isNew = true)
-        if (!ok) return false
+        if (!ok || repository.dao !== dao) return@withLock false
         val learn = if (rememberMerchant && !draft.cleanedMerchant.isNullOrBlank()) {
             val changedName = !finalName.equals(draft.cleanedMerchant, ignoreCase = true)
             val changedCat = resolvedCat != "Altro"
@@ -710,7 +727,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             accountId = accountId,
             learnMerchant = learn,
         )
-        return true
+        true
     }
 
     // Preferenze

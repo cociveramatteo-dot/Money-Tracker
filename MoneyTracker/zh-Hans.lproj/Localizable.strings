@@ -995,6 +995,7 @@
 "bank_notif_open_guide_cta" = "配置通知";
 "bank_notif_amount_missing" = "缺少金额";
 "bank_notif_preauth_warning" = "预授权：最终扣款金额可能会变动";
+"bank_notif_awaits_settlement" = "等待入账";
 "bank_notif_fx_notice" = "%@：请输入您本币的实际入账金额";
 "bank_notif_sms_notice" = "来自短信：请核对发送者与金额";
 "bank_notif_possible_dup" = "可能与另一条通知重复";

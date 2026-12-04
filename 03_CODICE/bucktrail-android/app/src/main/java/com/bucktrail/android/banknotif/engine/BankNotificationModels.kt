@@ -45,7 +45,8 @@ data class NotificationEnvelope(
     val title: String,
     val subtitle: String,
     val body: String,
-    val postedAtEpochSeconds: Long
+    val postedAtEpochSeconds: Long,
+    val deliveryIdentity: String? = null,
 )
 
 data class ParsedAmount(
@@ -107,7 +108,11 @@ data class ParseResult(
     val matchedProfileId: String? = null,
     val fingerprint: String? = null,
     val foreignCurrencyNotice: String? = null,
-    val maskedTextForTeach: String? = null
+    val maskedTextForTeach: String? = null,
+    val awaitsSettlement: Boolean = false,
+    val releasesAuthorization: Boolean = false,
+    val explicitSettlement: Boolean = false,
+    val operationHash: String? = null
 )
 
 data class DraftSnapshotForDedup(

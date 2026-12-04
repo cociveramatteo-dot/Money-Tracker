@@ -55,7 +55,8 @@ class BankNotificationListener : NotificationListenerService() {
             title = title,
             subtitle = subtitle,
             body = body,
-            postedAtEpochSeconds = statusBar.postTime / 1000L
+            postedAtEpochSeconds = statusBar.postTime / 1000L,
+            deliveryIdentity = "${statusBar.key}|${statusBar.postTime}",
         )
         app.appScope.launch {
             app.bankInboxStore.ingest(envelope)

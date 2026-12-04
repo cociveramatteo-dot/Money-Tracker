@@ -174,8 +174,8 @@ class BankInboxLimitsAndDupTest {
             )
             assertNull(store.ingest(otp, nowEpochSeconds = t0 + i))
         }
-        // 1 bozza + 10 duplicati identici nella finestra di 10 min -> conta 1 sola voce
-        val first = env(450, t0 + 100)
+        // La riconsegna dello stesso avviso non consuma la quota di una nuova bozza.
+        val first = env(450, t0 + 100).copy(deliveryIdentity = "first-delivery")
         assertNotNull(store.ingest(first, nowEpochSeconds = t0 + 100))
         for (i in 1..10) {
             assertNull(store.ingest(first.copy(postedAtEpochSeconds = t0 + 100 + i), nowEpochSeconds = t0 + 100 + i))

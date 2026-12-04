@@ -992,6 +992,7 @@
     <string name="bank_notif_open_guide_cta">Configura le notifiche</string>
     <string name="bank_notif_amount_missing">Importo mancante</string>
     <string name="bank_notif_preauth_warning">Preautorizzazione: l\'importo potrebbe non essere definitivo</string>
+    <string name="bank_notif_awaits_settlement">In attesa di contabilizzazione</string>
     <string name="bank_notif_fx_notice">%1$s: inserisci l\'importo addebitato nella tua valuta</string>
     <string name="bank_notif_sms_notice">Da SMS: verifica mittente e importo</string>
     <string name="bank_notif_possible_dup">Possibile doppione di un\'altra notifica</string>

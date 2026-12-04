@@ -362,7 +362,9 @@ fun BankInboxModal(
                             )
                         }
 
-                        if (draft.preauthSuspect) {
+                        if (draft.awaitsSettlement) {
+                            WarningBadge(stringResource(R.string.bank_notif_awaits_settlement))
+                        } else if (draft.preauthSuspect) {
                             WarningBadge(stringResource(R.string.bank_notif_preauth_warning))
                         }
                         draft.foreignCurrencyNotice?.let { fx ->
@@ -504,7 +506,7 @@ private fun BankDraftEditorDialog(
         if (bd > BigDecimal.ZERO) Amounts.toCents(bd) else null
     }.getOrNull()
 
-    val canConfirm = parsedCents != null && direction in setOf("in", "out") &&
+    val canConfirm = !draft.awaitsSettlement && parsedCents != null && direction in setOf("in", "out") &&
         accounts.any { it.id == selectedAccountId && !it.isArchived }
 
     AlertDialog(
@@ -519,6 +521,7 @@ private fun BankDraftEditorDialog(
                 draft.cleanedMerchant?.let { orig ->
                     Text("${stringResource(R.string.bank_notif_original_merchant)}: $orig", style = Typo.caption, color = c.smoke)
                 }
+                if (draft.awaitsSettlement) WarningBadge(stringResource(R.string.bank_notif_awaits_settlement))
                 draft.foreignCurrencyNotice?.let { WarningBadge(stringResource(R.string.bank_notif_fx_notice, it)) }
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.nome)) })
                 OutlinedTextField(value = amountStr, onValueChange = { amountStr = it }, label = { Text(stringResource(R.string.importo)) })

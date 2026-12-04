@@ -5,6 +5,8 @@ import SwiftData
 /// rispetta il gate S-92 (`FullAccessGate`), applica S-83n memoria esercenti e segna dirty per sync (§9.3).
 @MainActor
 enum BankDraftConfirmationService {
+    private static var inFlight: Set<String> = []
+
     @discardableResult
     static func confirmDraft(
         _ draft: BankDraftItem,
@@ -25,7 +27,25 @@ enum BankDraftConfirmationService {
             entitlementStore.presentedPaywallContext = .writeAttempt
             return nil
         }
-        guard amount > 0, direction != .unknown, let account, !account.isArchived else { return nil }
+        guard amount > 0, direction != .unknown, draft.awaitsSettlement != true, let account, !account.isArchived else { return nil }
+
+        guard let transactionID = UUID(uuidString: draft.id), inFlight.insert(draft.id).inserted else { return nil }
+        defer { inFlight.remove(draft.id) }
+
+        await viewModel.reload()
+        guard let current = viewModel.snapshot.activeDrafts.first(where: { $0.id == draft.id }),
+              current.awaitsSettlement != true, current.possibleDuplicateOfId == nil,
+              current.eventAtEpochSeconds == draft.eventAtEpochSeconds,
+              current.amountCents == draft.amountCents, !account.isArchived else { return nil }
+        var existingDescriptor = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == transactionID })
+        existingDescriptor.fetchLimit = 1
+        guard let existing = try? context.fetch(existingDescriptor) else { return nil }
+        if let saved = existing.first {
+            SyncService.shared.markTransactionDirty(saved.id)
+            await viewModel.markConfirmed(draftId: draft.id, linkedTransactionId: saved.id.uuidString,
+                                          rememberAccountSource: nil, accountId: nil, learnMerchant: nil)
+            return saved
+        }
 
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalName = trimmedName.isEmpty ? draft.displayName : trimmedName
@@ -44,6 +64,7 @@ enum BankDraftConfirmationService {
             notes: "",
             account: account
         )
+        tx.id = transactionID
         context.insert(tx)
         guard context.safeSave() else {
             context.delete(tx)

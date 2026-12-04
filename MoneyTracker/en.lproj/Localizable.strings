@@ -993,6 +993,7 @@
 "bank_notif_open_guide_cta" = "Set up notifications";
 "bank_notif_amount_missing" = "Amount missing";
 "bank_notif_preauth_warning" = "Pre-authorization: final amount may change";
+"bank_notif_awaits_settlement" = "Awaiting settlement";
 "bank_notif_fx_notice" = "%@: enter the billed amount in your currency";
 "bank_notif_sms_notice" = "From SMS: verify sender and amount";
 "bank_notif_possible_dup" = "Possible duplicate of another notification";

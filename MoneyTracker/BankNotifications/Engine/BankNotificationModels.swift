@@ -39,6 +39,7 @@ nonisolated struct BankNotificationEnvelope: Codable, Equatable, Sendable {
     let subtitle: String
     let body: String
     let postedAtEpochSeconds: Int64
+    var deliveryIdentity: String? = nil
 }
 
 /// Importo rigorosamente in `Decimal` + centesimi `Int64` (mai `Double`, §7.2).
@@ -118,6 +119,10 @@ nonisolated struct BankParseResult: Equatable, Sendable {
     var fingerprint: String? = nil
     var foreignCurrencyNotice: String? = nil
     var maskedTextForTeach: String? = nil
+    var awaitsSettlement = false
+    var releasesAuthorization = false
+    var explicitSettlement = false
+    var operationHash: String? = nil
 }
 
 nonisolated struct DraftSnapshotForDedup: Equatable, Sendable {

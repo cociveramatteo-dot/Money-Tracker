@@ -19,19 +19,19 @@ struct BankInboxStressTests {
         FileManager.default.temporaryDirectory.appendingPathComponent("bank-stress-\(UUID().uuidString)")
     }
 
-    private func env(_ body: String, at: Int64, source: String = "unicredit", title: String = "Pagamento carta") -> BankNotificationEnvelope {
+    private func env(_ body: String, at: Int64, source: String = "unicredit", title: String = "Pagamento carta", delivery: String? = nil) -> BankNotificationEnvelope {
         BankNotificationEnvelope(channel: .iosNotification, sourceId: source, sourceLabel: "UniCredit",
-                                 title: title, subtitle: "", body: body, postedAtEpochSeconds: at)
+                                 title: title, subtitle: "", body: body, postedAtEpochSeconds: at, deliveryIdentity: delivery)
     }
 
-    @Test("1000 identical notifications in a burst produce one draft, no crash")
+    @Test("1000 replays of one delivery produce one draft, no crash")
     func identicalBurst() async throws {
         let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
         let store = try makeStore(dir)
         await store.setEnabled(true)
         for i in 0..<1000 {
             let at = Self.t0 + Int64(i % 60)
-            _ = await store.ingest(envelope: env("Pagamento di 12,00 € carta ***2813 presso BAR ROSSI", at: at), nowEpochSeconds: at)
+            _ = await store.ingest(envelope: env("Pagamento di 12,00 € carta ***2813 presso BAR ROSSI", at: at, delivery: "same-delivery"), nowEpochSeconds: at)
         }
         let snap = await store.currentSnapshot()
         #expect(snap.drafts.count == 1)

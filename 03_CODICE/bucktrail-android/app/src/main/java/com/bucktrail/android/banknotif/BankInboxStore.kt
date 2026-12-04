@@ -51,6 +51,10 @@ data class BankDraftItem(
     val isFromSms: Boolean = false,
     val foreignCurrencyNotice: String? = null,
     val fingerprint: String? = null,
+    val deliveryHash: String? = null,
+    val operationHash: String? = null,
+    val awaitsSettlement: Boolean = false,
+    val settledAuthorization: Boolean = false,
     val duplicateCount: Int = 0,
     val possibleDuplicateOfId: String? = null,
     val linkedTransactionId: String? = null,
@@ -110,7 +114,8 @@ data class BankInboxSnapshot(
     val merchantMemory: List<StoredMerchantMemory> = emptyList(),
     val sourceHealth: List<SourceHealth> = emptyList(),
     /** Istanti (epoch s) delle voci accettate nelle ultime 24 h per fonte (chiave lowercase), persistiti su disco (R-00b). */
-    val acceptedBySource: Map<String, List<Long>> = emptyMap()
+    val acceptedBySource: Map<String, List<Long>> = emptyMap(),
+    val authorizationReleases: Map<String, Long> = emptyMap(),
 ) {
     val activeDrafts: List<BankDraftItem>
         get() = drafts.filter { it.status == BankDraftStatus.PENDING || it.status == BankDraftStatus.INCOMPLETE }
@@ -132,6 +137,7 @@ class BankInboxStore(
 
     companion object {
         private const val MAX_ACTIVE_DRAFTS = 200
+        private const val AUTHORIZATION_WINDOW_SECONDS = 7 * 86400L
         private const val MAX_TEACH_ITEMS = 20
         private const val MAX_MERCHANT_MEMORY = 500
         private const val CONFIRMED_TTL_SEC = 35L * 86_400L
@@ -224,9 +230,30 @@ class BankInboxStore(
         val updatedHealth = cur.sourceHealth.filterNot { it.sourceId == envelope.sourceId } +
             SourceHealth(envelope.sourceId, envelope.sourceLabel, nowEpochSeconds, prevHealth?.errorCount ?: 0, prevHealth?.ignored ?: 0)
 
+        val releaseKey = parsed.operationHash?.let { hash -> hash + (parsed.last4?.let { ":$it" } ?: "") }
+        val related = parsed.operationHash?.let { hash ->
+            cur.drafts.filter {
+                it.operationHash == hash &&
+                    (it.last4 == null || parsed.last4 == null || it.last4 == parsed.last4) &&
+                    isNear(it.eventAtEpochSeconds, envelope.postedAtEpochSeconds, AUTHORIZATION_WINDOW_SECONDS)
+            }
+        }.orEmpty()
+        val waiting = related.filter { it.awaitsSettlement && it.status == BankDraftStatus.INCOMPLETE }
         when (parsed.outcome) {
             ParseOutcome.DROP -> {
-                writeLocked(cur.copy(sourceHealth = updatedHealth))
+                val releaseHash = releaseKey?.takeIf { parsed.releasesAuthorization }
+                val match = waiting.singleOrNull()
+                val drafts = if (releaseHash != null && match != null) {
+                    cur.drafts.map {
+                        if (it.id == match.id) it.copy(status = BankDraftStatus.DISMISSED, resolvedAtEpochSeconds = nowEpochSeconds)
+                        else it
+                    }
+                } else cur.drafts
+                val releases = if (releaseHash != null) {
+                    (cur.authorizationReleases + (releaseHash to nowEpochSeconds)).entries
+                        .sortedByDescending { it.value }.take(MAX_ACTIVE_DRAFTS).associate { it.toPair() }
+                } else cur.authorizationReleases
+                writeLocked(cur.copy(drafts = drafts, sourceHealth = updatedHealth, authorizationReleases = releases))
                 return@withLock null
             }
             ParseOutcome.TEACH -> {
@@ -246,32 +273,40 @@ class BankInboxStore(
                 return@withLock null
             }
             ParseOutcome.DRAFT, ParseOutcome.INCOMPLETE -> {
-                // Deduplica interna via impronta (finestra 10 min corrente o precedente, §6.4)
                 val amt = parsed.amount
-                if (amt != null && parsed.fingerprint != null) {
-                    val dupIndex = cur.drafts.indexOfFirst { existing ->
-                        existing.fingerprint != null && Fingerprint.matchesRecent(
-                            existingFingerprint = existing.fingerprint,
-                            channel = envelope.channel,
-                            sourceId = envelope.sourceId,
-                            direction = parsed.direction,
-                            amountCents = amt.cents,
-                            currency = amt.currency,
-                            last4 = parsed.last4,
-                            normalizedMerchant = parsed.merchantKey.orEmpty(),
-                            eventAtEpochSeconds = parsed.eventAtEpochSeconds
-                        )
+                if (parsed.awaitsSettlement) {
+                    val wasReleased = releaseKey?.let { it in cur.authorizationReleases } == true ||
+                        parsed.operationHash?.let { it in cur.authorizationReleases } == true
+                    if (wasReleased || related.any { it.settledAuthorization }) {
+                        writeLocked(cur.copy(sourceHealth = updatedHealth))
+                        return@withLock null
                     }
-                    if (dupIndex >= 0) {
-                        val updatedDrafts = cur.drafts.toMutableList()
-                        val old = updatedDrafts[dupIndex]
-                        updatedDrafts[dupIndex] = old.copy(duplicateCount = old.duplicateCount + 1)
-                        writeLocked(cur.copy(drafts = updatedDrafts, sourceHealth = updatedHealth))
+                    val matching = waiting.firstOrNull {
+                        it.amountCents == amt?.cents && it.currency == (amt?.currency ?: appCurrency) &&
+                            it.direction == parsed.direction.wireName && it.last4 == parsed.last4 && it.merchantKey == parsed.merchantKey
+                    }
+                    if (matching != null) {
+                        val drafts = cur.drafts.map {
+                            if (it.id == matching.id) it.copy(duplicateCount = it.duplicateCount + 1) else it
+                        }
+                        writeLocked(cur.copy(drafts = drafts, sourceHealth = updatedHealth))
                         return@withLock null
                     }
                 }
+                val settlesAuthorization = parsed.explicitSettlement && parsed.outcome == ParseOutcome.DRAFT &&
+                    parsed.direction == MovementDirection.OUT && parsed.kind == MovementKind.CARD_PAYMENT
+                val replaces = waiting.singleOrNull()?.takeIf { settlesAuthorization }
+                val deliveryHash = Fingerprint.deliveryHash(envelope)
+                val duplicate = deliveryHash?.let { hash -> cur.drafts.firstOrNull { it.deliveryHash == hash } }
+                if (duplicate != null) {
+                    val updated = cur.drafts.map {
+                        if (it.id == duplicate.id) it.copy(duplicateCount = it.duplicateCount + 1) else it
+                    }
+                    writeLocked(cur.copy(drafts = updated, sourceHealth = updatedHealth))
+                    return@withLock null
+                }
 
-                if (isOverSourceLimit(cur, envelope.sourceId, nowEpochSeconds)) {
+                if (replaces == null && isOverSourceLimit(cur, envelope.sourceId, nowEpochSeconds)) {
                     writeLocked(cur.copy(sourceHealth = incrementIgnored(updatedHealth, envelope.sourceId)))
                     return@withLock null
                 }
@@ -285,6 +320,7 @@ class BankInboxStore(
 
                 val status = if (parsed.outcome == ParseOutcome.INCOMPLETE) BankDraftStatus.INCOMPLETE else BankDraftStatus.PENDING
                 val newDraft = BankDraftItem(
+                    id = replaces?.id ?: UUID.randomUUID().toString(),
                     status = status,
                     channel = envelope.channel.wireName,
                     sourceId = envelope.sourceId,
@@ -305,12 +341,17 @@ class BankInboxStore(
                     preauthSuspect = parsed.preauthSuspect,
                     isFromSms = envelope.channel == NotificationChannel.IOS_SMS,
                     foreignCurrencyNotice = parsed.foreignCurrencyNotice,
-                    fingerprint = parsed.fingerprint
+                    fingerprint = parsed.fingerprint,
+                    deliveryHash = deliveryHash,
+                    operationHash = parsed.operationHash,
+                    awaitsSettlement = parsed.awaitsSettlement,
+                    settledAuthorization = settlesAuthorization,
                 )
 
                 // Rilevamento doppione tra sorgenti diverse (§8.2)
                 val possibleDup = if (amt != null) {
                     val existingSnapshots = cur.activeDrafts.mapNotNull { d ->
+                        if (d.awaitsSettlement) return@mapNotNull null
                         val c = d.amountCents ?: return@mapNotNull null
                         DraftSnapshotForDedup(
                             id = d.id,
@@ -323,7 +364,15 @@ class BankInboxStore(
                             eventAtEpochSeconds = d.eventAtEpochSeconds
                         )
                     }
-                    BankNotificationEngine.findCrossSourceDuplicate(
+                    val similar = cur.activeDrafts.firstOrNull { existing ->
+                        !existing.awaitsSettlement && existing.channel == envelope.channel.wireName &&
+                            existing.sourceId.equals(envelope.sourceId, ignoreCase = true) &&
+                            existing.direction == parsed.direction.wireName && existing.amountCents == amt.cents &&
+                            existing.currency == amt.currency && existing.last4 == parsed.last4 &&
+                            existing.merchantKey == parsed.merchantKey &&
+                            isNear(existing.eventAtEpochSeconds, parsed.eventAtEpochSeconds, 600)
+                    }
+                    similar?.id ?: BankNotificationEngine.findCrossSourceDuplicate(
                         DraftSnapshotForDedup(
                             id = newDraft.id,
                             sourceId = newDraft.sourceId,
@@ -340,7 +389,9 @@ class BankInboxStore(
 
                 val finalDraft = newDraft.copy(possibleDuplicateOfId = possibleDup)
                 val activeCount = cur.activeDrafts.size
-                val nextDrafts = if (activeCount >= MAX_ACTIVE_DRAFTS) {
+                val nextDrafts = if (replaces != null) {
+                    cur.drafts.filterNot { it.id == replaces.id } + finalDraft
+                } else if (activeCount >= MAX_ACTIVE_DRAFTS) {
                     val oldestActiveId = cur.activeDrafts.lastOrNull()?.id
                     cur.drafts.filterNot { it.id == oldestActiveId } + finalDraft
                 } else {
@@ -353,6 +404,9 @@ class BankInboxStore(
         }
     }
 
+    private fun isNear(first: Long, second: Long, within: Long): Boolean =
+        runCatching { Math.subtractExact(first, second) in -within..within }.getOrDefault(false)
+
     suspend fun markConfirmed(
         draftId: String,
         linkedTransactionId: String?,
@@ -362,6 +416,7 @@ class BankInboxStore(
         nowEpochSeconds: Long = System.currentTimeMillis() / 1000L
     ) = mutex.withLock {
         val cur = _state.value
+        if (cur.activeDrafts.none { it.id == draftId && !it.awaitsSettlement }) return@withLock
         val updatedDrafts = cur.drafts.map {
             if (it.id == draftId) it.copy(
                 status = BankDraftStatus.CONFIRMED,
@@ -460,6 +515,9 @@ class BankInboxStore(
             val fresh = list.filter { nowEpoch - it < 86_400L }
             if (fresh.isEmpty()) null else k to fresh
         }.toMap()
-        return snap.copy(drafts = keptDrafts, teachItems = keptTeach, acceptedBySource = keptAccepted)
+        val releases = snap.authorizationReleases.filterValues {
+            isNear(nowEpoch, it, AUTHORIZATION_WINDOW_SECONDS)
+        }
+        return snap.copy(drafts = keptDrafts, teachItems = keptTeach, acceptedBySource = keptAccepted, authorizationReleases = releases)
     }
 }

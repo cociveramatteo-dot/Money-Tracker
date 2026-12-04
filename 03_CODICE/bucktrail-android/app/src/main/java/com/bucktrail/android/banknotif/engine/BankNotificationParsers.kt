@@ -102,14 +102,16 @@ object NoiseFilter {
 
     private val isolatedCodeDigits = Regex("""(?<![0-9€$£.,])\b\d{4,8}\b(?![.,]\d|\s?(?:€|eur|euro|\$|usd|£|gbp|chf))""")
 
+    fun containsAuthenticationCode(foldedText: String): Boolean {
+        val securityText = foldedText.replace(Regex("""\bcodice (?:dell['’])?operazione\b"""), "")
+        return codeKeywords.any { securityText.contains(it) } && isolatedCodeDigits.containsMatchIn(foldedText)
+    }
+
     fun shouldDrop(foldedText: String): Boolean {
         if (foldedText.isBlank()) return true
 
         // 1. Codice OTP/PIN/3DS con gruppo isolato di 4-8 cifre
-        val securityText = foldedText.replace(Regex("""\bcodice (?:dell['’])?operazione\b"""), "")
-        if (codeKeywords.any { securityText.contains(it) } && isolatedCodeDigits.containsMatchIn(foldedText)) {
-            return true
-        }
+        if (containsAuthenticationCode(foldedText)) return true
         // 2. Approvazione 3DS / accesso / login (anche se c'è un importo)
         if (approvalOrLoginKeywords.any { foldedText.contains(it) }) {
             return true
@@ -383,6 +385,29 @@ object MerchantNameCleaner {
 }
 
 object Fingerprint {
+    private val operationReference = Regex(
+        """\b(?:id operazione|riferimento operazione|transaction id)(?:[ \t]*[:#][ \t]*|[ \t]+)([a-z0-9][a-z0-9-]{7,39})(?![a-z0-9-])"""
+    )
+
+    fun operationHash(folded: String, envelope: NotificationEnvelope): String? {
+        val references = operationReference.findAll(folded).map { it.groupValues[1] }
+            .filter { ref -> ref.any(Char::isDigit) }.toSet()
+        val reference = references.singleOrNull() ?: return null
+        return hash(listOf(envelope.channel.wireName, envelope.sourceId, reference))
+    }
+
+    fun deliveryHash(envelope: NotificationEnvelope): String? {
+        val identity = envelope.deliveryIdentity?.takeIf { it.isNotEmpty() } ?: return null
+        return hash(listOf(envelope.channel.wireName, envelope.sourceId, identity,
+            envelope.title, envelope.subtitle, envelope.body))
+    }
+
+    private fun hash(fields: List<String>): String {
+        val payload = fields.joinToString("") { "${it.toByteArray(Charsets.UTF_8).size}:$it" }
+        val digest = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
     fun compute(
         channel: NotificationChannel,
         sourceId: String,

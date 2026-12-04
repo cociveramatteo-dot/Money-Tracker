@@ -98,17 +98,19 @@ nonisolated enum BankNoiseFilter {
     )
     private static let verifyWordRegex = try! NSRegularExpression(pattern: "\\bverify\\b")
 
+    static func containsAuthenticationCode(_ foldedText: String) -> Bool {
+        let securityText = foldedText.replacingOccurrences(
+            of: #"\bcodice (?:dell['’])?operazione\b"#, with: "", options: .regularExpression
+        )
+        return codeKeywords.contains(where: { securityText.contains($0) }) &&
+            isolatedCodeRegex.firstMatch(in: foldedText, range: NSRange(foldedText.startIndex..., in: foldedText)) != nil
+    }
+
     static func shouldDrop(foldedText: String) -> Bool {
         if foldedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
         let fullRange = NSRange(foldedText.startIndex..., in: foldedText)
 
-        let securityText = foldedText.replacingOccurrences(
-            of: #"\bcodice (?:dell['’])?operazione\b"#, with: "", options: .regularExpression
-        )
-        if codeKeywords.contains(where: { securityText.contains($0) }),
-           isolatedCodeRegex.firstMatch(in: foldedText, range: fullRange) != nil {
-            return true
-        }
+        if containsAuthenticationCode(foldedText) { return true }
         if approvalOrLoginKeywords.contains(where: { foldedText.contains($0) }) {
             return true
         }
@@ -426,6 +428,30 @@ nonisolated enum BankMerchantNameCleaner {
 }
 
 nonisolated enum BankFingerprint {
+    private static let operationReference = try! NSRegularExpression(
+        pattern: #"\b(?:id operazione|riferimento operazione|transaction id)(?:[ \t]*[:#][ \t]*|[ \t]+)([a-z0-9][a-z0-9-]{7,39})(?![a-z0-9-])"#
+    )
+
+    static func operationHash(_ folded: String, envelope: BankNotificationEnvelope) -> String? {
+        let ns = folded as NSString
+        let references = Set(operationReference.matches(in: folded, range: NSRange(location: 0, length: ns.length))
+            .map { ns.substring(with: $0.range(at: 1)) }
+            .filter { $0.contains(where: \.isNumber) })
+        guard references.count == 1, let reference = references.first else { return nil }
+        return hash([envelope.channel.rawValue, envelope.sourceId, reference])
+    }
+
+    static func deliveryHash(_ envelope: BankNotificationEnvelope) -> String? {
+        guard let identity = envelope.deliveryIdentity, !identity.isEmpty else { return nil }
+        return hash([envelope.channel.rawValue, envelope.sourceId, identity,
+                     envelope.title, envelope.subtitle, envelope.body])
+    }
+
+    private static func hash(_ fields: [String]) -> String {
+        let payload = fields.map { "\($0.utf8.count):\($0)" }.joined()
+        return SHA256.hash(data: Data(payload.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
     static func compute(
         channel: BankNotificationChannel,
         sourceId: String,

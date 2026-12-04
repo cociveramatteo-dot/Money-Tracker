@@ -32,6 +32,10 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     let isFromSms: Bool
     let foreignCurrencyNotice: String?
     let fingerprint: String?
+    var deliveryHash: String? = nil
+    var operationHash: String? = nil
+    var awaitsSettlement: Bool? = nil
+    var settledAuthorization: Bool? = nil
     var duplicateCount: Int
     var possibleDuplicateOfId: String?
     var linkedTransactionId: String?
@@ -99,6 +103,7 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var userRules: [UserBankRule] = []
     var merchantMemory: [MerchantMemoryRule] = []
     var sourceHealth: [BankSourceHealth] = []
+    var authorizationReleases: [String: Int64]? = nil
 
     var activeDrafts: [BankDraftItem] {
         drafts
@@ -115,6 +120,7 @@ actor BankInboxStore {
     static let shared = BankInboxStore()
 
     private static let maxActiveDrafts = 200
+    private static let authorizationWindow: Int64 = 7 * 86400
     private static let maxTeachItems = 20
     private static let maxMerchantMemory = 500
     private static let confirmedTTLSeconds: Int64 = 35 * 86_400
@@ -228,8 +234,31 @@ actor BankInboxStore {
             ignoredCount: previousIgnored
         ))
 
+        let releaseKey = parsed.operationHash.map { $0 + (parsed.last4.map { ":" + $0 } ?? "") }
+        let related = parsed.operationHash.map { hash in
+            snapshot.drafts.filter {
+                $0.operationHash == hash && ($0.last4 == nil || parsed.last4 == nil || $0.last4 == parsed.last4) &&
+                    Self.isNear($0.eventAtEpochSeconds, envelope.postedAtEpochSeconds, within: Self.authorizationWindow)
+            }
+        } ?? []
+        let waiting = related.filter { $0.awaitsSettlement == true && $0.status == .incomplete }
+        let uniqueWaiting = waiting.count == 1 ? waiting.first : nil
+
         switch parsed.outcome {
         case .drop:
+            if parsed.releasesAuthorization, let releaseKey {
+                var releases = snapshot.authorizationReleases ?? [:]
+                releases[releaseKey] = nowEpochSeconds
+                if releases.count > Self.maxActiveDrafts, let oldest = releases.min(by: { $0.value < $1.value }) {
+                    releases.removeValue(forKey: oldest.key)
+                }
+                snapshot.authorizationReleases = releases
+                if let waiting = uniqueWaiting,
+                   let index = snapshot.drafts.firstIndex(where: { $0.id == waiting.id }) {
+                    snapshot.drafts[index].status = .dismissed
+                    snapshot.drafts[index].resolvedAtEpochSeconds = nowEpochSeconds
+                }
+            }
             persist()
             return nil
         case .teach:
@@ -252,28 +281,34 @@ actor BankInboxStore {
             persist()
             return nil
         case .draft, .incomplete:
-            if let amt = parsed.amount, parsed.fingerprint != nil {
-                if let dupIdx = snapshot.drafts.firstIndex(where: { existing in
-                    guard let fp = existing.fingerprint else { return false }
-                    return BankFingerprint.matchesRecent(
-                        existingFingerprint: fp,
-                        channel: envelope.channel,
-                        sourceId: envelope.sourceId,
-                        direction: parsed.direction,
-                        amountCents: amt.cents,
-                        currency: amt.currency,
-                        last4: parsed.last4,
-                        normalizedMerchant: parsed.merchantKey ?? "",
-                        eventAtEpochSeconds: parsed.eventAtEpochSeconds
-                    )
-                }) {
-                    snapshot.drafts[dupIdx].duplicateCount += 1
+            let wasReleased = releaseKey.flatMap { snapshot.authorizationReleases?[$0] } != nil ||
+                parsed.operationHash.flatMap { snapshot.authorizationReleases?[$0] } != nil
+            if parsed.awaitsSettlement {
+                if wasReleased || related.contains(where: { $0.settledAuthorization == true }) {
+                    persist()
+                    return nil
+                }
+                if let matching = waiting.first(where: {
+                    $0.amountCents == parsed.amount?.cents && $0.currency == (parsed.amount?.currency ?? appCurrency) &&
+                        $0.direction == parsed.direction && $0.last4 == parsed.last4 && $0.merchantKey == parsed.merchantKey
+                }), let index = snapshot.drafts.firstIndex(where: { $0.id == matching.id }) {
+                    snapshot.drafts[index].duplicateCount += 1
                     persist()
                     return nil
                 }
             }
+            let settlesAuthorization = parsed.explicitSettlement && parsed.outcome == .draft &&
+                parsed.direction == .out && parsed.kind == .cardPayment
+            let replaces = settlesAuthorization ? uniqueWaiting : nil
+            let deliveryHash = BankFingerprint.deliveryHash(envelope)
+            if let deliveryHash,
+               let index = snapshot.drafts.firstIndex(where: { $0.deliveryHash == deliveryHash }) {
+                snapshot.drafts[index].duplicateCount += 1
+                persist()
+                return nil
+            }
 
-            if isOverSourceLimit(sourceId: envelope.sourceId, nowEpochSeconds: nowEpochSeconds) {
+            if replaces == nil && isOverSourceLimit(sourceId: envelope.sourceId, nowEpochSeconds: nowEpochSeconds) {
                 registerIgnored(sourceId: envelope.sourceId)
                 persist()
                 return nil
@@ -286,7 +321,7 @@ actor BankInboxStore {
             }
 
             var draft = BankDraftItem(
-                id: UUID().uuidString,
+                id: replaces?.id ?? UUID().uuidString,
                 status: parsed.outcome == .incomplete ? .incomplete : .pending,
                 channel: envelope.channel,
                 sourceId: envelope.sourceId,
@@ -309,6 +344,10 @@ actor BankInboxStore {
                 isFromSms: envelope.channel == .iosSms,
                 foreignCurrencyNotice: parsed.foreignCurrencyNotice,
                 fingerprint: parsed.fingerprint,
+                deliveryHash: deliveryHash,
+                operationHash: parsed.operationHash,
+                awaitsSettlement: parsed.awaitsSettlement ? true : nil,
+                settledAuthorization: settlesAuthorization ? true : nil,
                 duplicateCount: 0,
                 possibleDuplicateOfId: nil,
                 linkedTransactionId: nil
@@ -316,7 +355,7 @@ actor BankInboxStore {
 
             if let amt = parsed.amount {
                 let existingSnaps: [DraftSnapshotForDedup] = snapshot.activeDrafts.compactMap { d in
-                    guard let c = d.amountCents else { return nil }
+                    guard d.awaitsSettlement != true, let c = d.amountCents else { return nil }
                     return DraftSnapshotForDedup(
                         id: d.id,
                         sourceId: d.sourceId,
@@ -328,7 +367,15 @@ actor BankInboxStore {
                         eventAtEpochSeconds: d.eventAtEpochSeconds
                     )
                 }
-                draft.possibleDuplicateOfId = BankNotificationEngine.findCrossSourceDuplicate(
+                let similar = snapshot.activeDrafts.first { existing in
+                    existing.awaitsSettlement != true && existing.channel == envelope.channel &&
+                        existing.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame &&
+                        existing.direction == parsed.direction && existing.amountCents == amt.cents &&
+                        existing.currency == amt.currency && existing.last4 == parsed.last4 &&
+                        existing.merchantKey == parsed.merchantKey &&
+                        Self.isNear(existing.eventAtEpochSeconds, parsed.eventAtEpochSeconds, within: 600)
+                }
+                draft.possibleDuplicateOfId = similar?.id ?? BankNotificationEngine.findCrossSourceDuplicate(
                     candidate: DraftSnapshotForDedup(
                         id: draft.id,
                         sourceId: draft.sourceId,
@@ -343,13 +390,20 @@ actor BankInboxStore {
                 )
             }
 
-            if snapshot.activeDrafts.count >= Self.maxActiveDrafts, let oldest = snapshot.activeDrafts.last {
+            if let replaces {
+                snapshot.drafts.removeAll { $0.id == replaces.id }
+            } else if snapshot.activeDrafts.count >= Self.maxActiveDrafts, let oldest = snapshot.activeDrafts.last {
                 snapshot.drafts.removeAll { $0.id == oldest.id }
             }
             snapshot.drafts.append(draft)
             persist()
             return draft
         }
+    }
+
+    private static func isNear(_ first: Int64, _ second: Int64, within window: Int64) -> Bool {
+        let (delta, overflow) = first.subtractingReportingOverflow(second)
+        return !overflow && (-window...window).contains(delta)
     }
 
     func markConfirmed(
@@ -361,11 +415,12 @@ actor BankInboxStore {
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
     ) {
         snapshot = Self.loadFromDisk(url: fileURL)
-        if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
-            snapshot.drafts[idx].status = .confirmed
-            snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
-            snapshot.drafts[idx].linkedTransactionId = linkedTransactionId
-        }
+        guard let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }),
+              snapshot.drafts[idx].status == .pending || snapshot.drafts[idx].status == .incomplete,
+              snapshot.drafts[idx].awaitsSettlement != true else { return }
+        snapshot.drafts[idx].status = .confirmed
+        snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
+        snapshot.drafts[idx].linkedTransactionId = linkedTransactionId
         if let src = rememberAccountSource, let accountId {
             snapshot.cardLinks.removeAll {
                 $0.sourceId.caseInsensitiveCompare(src.sourceId) == .orderedSame && $0.last4 == src.last4
@@ -467,6 +522,9 @@ actor BankInboxStore {
     }
 
     private func prune(nowEpochSeconds: Int64) {
+        snapshot.authorizationReleases = snapshot.authorizationReleases?.filter {
+            Self.isNear(nowEpochSeconds, $0.value, within: Self.authorizationWindow)
+        }
         snapshot.drafts.removeAll { d in
             guard d.status == .pending || d.status == .incomplete else { return false }
             return (nowEpochSeconds - d.createdAtEpochSeconds) > Self.pendingTTLSeconds

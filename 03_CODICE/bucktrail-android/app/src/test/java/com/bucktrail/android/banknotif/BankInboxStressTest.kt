@@ -20,19 +20,19 @@ class BankInboxStressTest {
     private fun newStore(dir: File = createTempDirectory("bank-stress").toFile()): BankInboxStore =
         BankInboxStore(File(dir, "bank-inbox-v1.json")) { profiles() }
 
-    private fun env(body: String, at: Long, src: String = "com.unicredit", title: String = "Pagamento carta") =
+    private fun env(body: String, at: Long, src: String = "com.unicredit", title: String = "Pagamento carta", delivery: String? = null) =
         NotificationEnvelope(
             channel = NotificationChannel.ANDROID_NOTIFICATION,
-            sourceId = src, sourceLabel = "UniCredit", title = title, subtitle = "", body = body, postedAtEpochSeconds = at
+            sourceId = src, sourceLabel = "UniCredit", title = title, subtitle = "", body = body, postedAtEpochSeconds = at, deliveryIdentity = delivery
         )
 
     @Test
-    fun identicalBurstKeepsOneDraft(): Unit = runBlocking {
+    fun replayBurstKeepsOneDraft(): Unit = runBlocking {
         val store = newStore()
         val t0 = 1_796_047_500L
         for (i in 0 until 1000) {
             val at = t0 + (i % 60)
-            store.ingest(env("Pagamento di 12,00 € carta ***2813 presso BAR ROSSI", at), nowEpochSeconds = at)
+            store.ingest(env("Pagamento di 12,00 € carta ***2813 presso BAR ROSSI", at, delivery = "same-delivery"), nowEpochSeconds = at)
         }
         assertEquals(1, store.state.value.drafts.size)
     }
