@@ -1,4 +1,9 @@
-# CONSEGNA — 2026-12-04 22:16 · correzione secondo avviso del giroconto
+# CONSEGNA — 2026-12-04 22:38 · gestione conti collegati e passaggio UI ad Antigravity
+
+- **S-80hero:** task e criteri in PIANO. Badge crediti Sentiero cliccabile con la navigazione esistente e visibile anche con previsione OFF. Esecuzione assegnata ad Antigravity via CLI, da avviare da Matteo.
+- **S-83:** proposta per «Conti collegati», strumenti, sorgenti e regole di blocco in §23.9. Serve confermare il flusso prima dell’implementazione. Nessuna modifica al codice.
+
+## Riferimento precedente · correzione secondo avviso del giroconto
 
 - **Correzione:** l’avviso collegato mostra il percorso del giroconto registrato e «Collega avviso». Il collegamento riusa la coppia in Movimenti anche se la data contabile o il conto sono cambiati dopo la prima conferma. L’importo richiesto resta quello registrato. Cambia solo lo stato della bozza, senza nuove scritture dei conti.
 - **Verifiche:** iOS 11 test mirati verdi, compreso il secondo avviso dopo modifica della data e del conto, tentativi incompatibili e conferme concorrenti. Android 19 test mirati e build Debug verdi. Collaudo del diff e grafo aggiornato.
