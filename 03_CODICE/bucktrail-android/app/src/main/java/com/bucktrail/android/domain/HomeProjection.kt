@@ -34,8 +34,10 @@ data class HomeProjection(
         }
 
         fun countsInMonth(t: TransactionData, month: YearMonth, zone: ZoneId): Boolean {
-            val isSingleOneOff = !t.isTransfer && t.templateId.isEmpty() && t.recurringFrequency.isEmpty()
-            if (t.isDone || !isSingleOneOff) return true
+            if (t.isDone) return true
+            if (t.isTransfer) return false
+            val isSingleOneOff = t.templateId.isEmpty() && t.recurringFrequency.isEmpty()
+            if (!isSingleOneOff) return true
             return YearMonth.from(t.date.atZone(zone)) == month
         }
 

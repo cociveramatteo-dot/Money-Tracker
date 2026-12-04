@@ -48,6 +48,7 @@ import com.bucktrail.android.ui.components.PrimaryButton
 import com.bucktrail.android.ui.components.SectionLabel
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Typo
+import com.bucktrail.android.ui.TransferPresentation
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -69,6 +70,7 @@ fun AddTransferForm(
     val active = accounts.filter { !it.isArchived }
     val originalDate = editingOut?.let { Instant.ofEpochMilli(it.date).atZone(zone).toLocalDate() }
 
+    var title by rememberSaveable { mutableStateOf(TransferPresentation(editingOut, editingIn).customTitle.orEmpty()) }
     var amountText by rememberSaveable { mutableStateOf(editingOut?.let { Amounts.editableString(Amounts.fromCents(it.amountCents)) }.orEmpty()) }
     var fromId by rememberSaveable { mutableStateOf(editingOut?.accountId ?: active.getOrNull(0)?.id) }
     var toId by rememberSaveable { mutableStateOf(editingIn?.accountId ?: active.getOrNull(1)?.id) }
@@ -96,6 +98,15 @@ fun AddTransferForm(
                         cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth().testTag("tf_amount"))
                 }
+            }
+            FieldLine()
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box {
+                if (title.isEmpty()) Text(stringResource(R.string.transfer_optional_title), style = Typo.formNote, color = c.smoke.copy(alpha = 0.45f))
+                BasicTextField(title, { title = it }, singleLine = true, textStyle = Typo.formNote.copy(color = c.ink),
+                    cursorBrush = SolidColor(c.accent), modifier = Modifier.fillMaxWidth().testTag("tf_transferTitle"))
             }
             FieldLine()
         }
@@ -148,7 +159,8 @@ fun AddTransferForm(
                             checkNotNull(from).id, from.name, checkNotNull(to).id, to.name, Amounts.toCents(checkNotNull(amount)), dateMillis, done, notes.trim(),
                         )
                         val legs = if (editing) TransactionOps.updateTransfer(editingOut!!, editingIn!!, input) else TransactionOps.newTransfer(input)
-                        val ok = onSave(legs)
+                        val storedTitle = title.trim().ifEmpty { TransferPresentation.DEFAULT_STORED_TITLE }
+                        val ok = onSave(legs.map { it.copy(name = storedTitle) })
                         saving = false
                         if (ok) onClose() else failed = true
                     }

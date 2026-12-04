@@ -801,3 +801,5 @@
 "Su quale conto hai ricevuto i soldi?" = "Su quale conto hai ricevuto i soldi?";
 "Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "Non trovo quel conto tra i tuoi. Prova a dire il nome esatto.";
 "Non esiste questa categoria. Prova a dirmene un’altra." = "Non esiste questa categoria. Prova a dirmene un’altra.";
+
+"transfer_optional_title" = "Titolo (opzionale)";

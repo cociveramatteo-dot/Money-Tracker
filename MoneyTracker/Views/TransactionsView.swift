@@ -124,7 +124,7 @@ struct TransactionsView: View {
 
     // MARK: - Filtering
 
-    private func filtered(for f: TxFilter) -> [Transaction] {
+    private func filtered(for f: TxFilter, transfers: TransferPresentation.Index) -> [Transaction] {
         let minAmt = Decimal.parseAmount(filterMinAmount)
         let maxAmt = Decimal.parseAmount(filterMaxAmount)
         let query  = hubSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -143,7 +143,7 @@ struct TransactionsView: View {
                 toDate: filterToDate
             ).sortedForDisplay()
         }
-        return all.filter { t in
+        let matching = all.filter { t in
             if filterUseCustomDates {
                 let from = Calendar.current.startOfDay(for: filterFromDate)
                 let to   = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: filterToDate)) ?? filterToDate
@@ -151,10 +151,10 @@ struct TransactionsView: View {
             } else if query.isEmpty {
                 guard t.date.isSameMonth(as: selectedMonth) else { return false }
             }
-            guard query.isEmpty || t.name.localizedCaseInsensitiveContains(query) else { return false }
+            guard query.isEmpty || (transfers.presentation(for: t)?.matches(query) ?? t.name.localizedCaseInsensitiveContains(query)) else { return false }
             switch f {
             case .tutti:      break
-            case .fisse:      if !t.isFixed    { return false }
+            case .fisse:      if !t.isFixed || t.isTransfer { return false }
             case .ricorrenti: break
             case .trasf:      if !t.isTransfer { return false }
             // Una gamba di trasferimento ha comunque type .uscita/.entrata (serve a far
@@ -164,11 +164,12 @@ struct TransactionsView: View {
             // Mostrato da SplitCreditsFilterView (lista dedicata, senza filtro per mese).
             case .daRimborsare: return false
             }
-            if !selectedCat.isEmpty && t.category != selectedCat { return false }
+            if !selectedCat.isEmpty && (t.isTransfer || t.category != selectedCat) { return false }
             if let min = minAmt, t.amount < min { return false }
             if let max = maxAmt, t.amount > max { return false }
             return true
-        }.sortedForDisplay()
+        }
+        return transfers.oneRowPerTransfer(in: matching).sortedForDisplay()
     }
 
     private var recentMonths: [Date] {
@@ -244,7 +245,8 @@ struct TransactionsView: View {
                 } else {
                     secondaryChips
 
-                    let currentList = filtered(for: selectedType)
+                    let transfers = TransferPresentation.Index(all)
+                    let currentList = filtered(for: selectedType, transfers: transfers)
                     let virtual = virtualOccurrences
                     let overdue = overduePlanned
                     if currentList.isEmpty && virtual.isEmpty && overdue.isEmpty {
@@ -260,7 +262,7 @@ struct TransactionsView: View {
                         )
                         Spacer()
                     } else {
-                        movementList(currentList, virtual: virtual, overdue: overdue)
+                        movementList(currentList, virtual: virtual, overdue: overdue, transfers: transfers)
                     }
                 }
             }
@@ -471,7 +473,7 @@ struct TransactionsView: View {
         )
     }
 
-    private func movementList(_ snapshot: [Transaction], virtual: [Occurrence], overdue: [Transaction]) -> some View {
+    private func movementList(_ snapshot: [Transaction], virtual: [Occurrence], overdue: [Transaction], transfers: TransferPresentation.Index) -> some View {
         let splitIndex = splitIndexCache.index(
             splits: splits,
             payments: splitPayments,
@@ -503,7 +505,7 @@ struct TransactionsView: View {
             if !layout.planned.isEmpty {
                 Section {
                     ForEach(layout.planned) { item in
-                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == layout.planned.first?.id, isLast: item.id == layout.planned.last?.id)
+                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfers: transfers, isFirst: item.id == layout.planned.first?.id, isLast: item.id == layout.planned.last?.id)
                     }
                 } header: {
                     groupHeader(NSLocalizedString("In arrivo · pianificati", comment: ""), items: layout.planned, splitIndex: splitIndex, planned: true)
@@ -517,7 +519,7 @@ struct TransactionsView: View {
                 ForEach(orderedDays, id: \.day) { group in
                     Section {
                         ForEach(group.items) { item in
-                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
+                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfers: transfers, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
                         }
                     } header: {
                         groupHeader(dayTitle(group.day), items: group.items, splitIndex: splitIndex)
@@ -529,7 +531,7 @@ struct TransactionsView: View {
                 if !flatItems.isEmpty {
                     Section {
                         ForEach(flatItems) { item in
-                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: item.id == flatItems.first?.id, isLast: item.id == flatItems.last?.id)
+                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfers: transfers, isFirst: item.id == flatItems.first?.id, isLast: item.id == flatItems.last?.id)
                         }
                     } header: {
                         groupHeader("\(sortSpec.key.localizedTitle) \(sortSpec.ascending ? "↑" : "↓")", items: flatItems, splitIndex: splitIndex)
@@ -618,10 +620,10 @@ struct TransactionsView: View {
     }
 
     @ViewBuilder
-    private func listItemRow(_ item: MovementListItem, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, isFirst: Bool, isLast: Bool) -> some View {
+    private func listItemRow(_ item: MovementListItem, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, transfers: TransferPresentation.Index, isFirst: Bool, isLast: Bool) -> some View {
         switch item {
         case .real(let t):
-            swipeableRow(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, isFirst: isFirst, isLast: isLast)
+            swipeableRow(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfer: transfers.presentation(for: t), isFirst: isFirst, isLast: isLast)
         case .virtual(let occ):
             virtualCell(occ)
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
@@ -697,13 +699,14 @@ struct TransactionsView: View {
     }
 
     @ViewBuilder
-    private func transactionCell(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup) -> some View {
+    private func transactionCell(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, transfer: TransferPresentation?) -> some View {
         let splitPresentation = MovementRow.SplitPresentation.make(
             for: t,
             splitIndex: splitIndex,
             money: formattedMoney
         )
         let metadata: String = {
+            if let transfer { return transfer.route }
             if let splitResult = splitIndex.splitResult(forExpenseId: t.id), splitResult.isValid {
                 if splitResult.status == .archived {
                     return NSLocalizedString("Archiviato", comment: "Archived")
@@ -727,11 +730,11 @@ struct TransactionsView: View {
                 .filter { !$0.isEmpty }.joined(separator: " · ")
         }()
         let row = MovementRow(
-            name: t.name,
+            name: transfer?.title ?? t.name,
             metadata: metadata,
             amount: money(t.amount),
-            categoryName: t.category,
-            categorySymbol: OverduePlannedMovements.resolvedCategorySymbol(for: t),
+            categoryName: transfer == nil ? t.category : "",
+            categorySymbol: transfer == nil ? OverduePlannedMovements.resolvedCategorySymbol(for: t) : "arrow.left.arrow.right",
             kind: t.isTransfer ? .transfer : t.transactionType == .entrata ? .income : .expense,
             isPlanned: !t.isDone,
             compact: true,
@@ -805,8 +808,8 @@ struct TransactionsView: View {
     // MARK: - Riga con swipe actions (riusata da tutte le sezioni)
 
     @ViewBuilder
-    private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, isFirst: Bool, isLast: Bool) -> some View {
-        transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup)
+    private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, transfer: TransferPresentation?, isFirst: Bool, isLast: Bool) -> some View {
+        transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfer: transfer)
             .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
             .listRowInsets(EdgeInsets())
             .listRowBackground(
@@ -871,11 +874,7 @@ struct TransactionsView: View {
         guard FullAccessGate.allowWrite() else { return }
         let newValue = !t.isDone
         t.isDone = newValue
-        if t.isTransfer, !t.transferGroupId.isEmpty {
-            if let pair = all.first(where: { $0.isTransfer && $0.id != t.id && $0.transferGroupId == t.transferGroupId }) {
-                pair.isDone = newValue
-            }
-        }
+        TransferPresentation.pairedLeg(of: t, in: all)?.isDone = newValue
         context.safeSave()
     }
 

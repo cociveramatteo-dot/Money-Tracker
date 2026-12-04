@@ -492,12 +492,8 @@ enum SplitDeletion {
         context: ModelContext
     ) -> Bool {
         guard FullAccessGate.allowWrite() else { return false }
-        if transaction.isTransfer, !transaction.transferGroupId.isEmpty {
-            if let pair = allTransactions.first(where: {
-                $0.isTransfer && $0.id != transaction.id && $0.transferGroupId == transaction.transferGroupId
-            }) {
-                context.delete(pair)
-            }
+        if let pair = TransferPresentation.pairedLeg(of: transaction, in: allTransactions) {
+            context.delete(pair)
         }
         context.delete(transaction)
         return context.safeSave()

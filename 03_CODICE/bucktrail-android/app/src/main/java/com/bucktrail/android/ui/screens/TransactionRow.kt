@@ -28,6 +28,7 @@ import com.bucktrail.android.domain.SplitIndex
 import com.bucktrail.android.domain.SplitStatus
 import com.bucktrail.android.domain.SwipeRules
 import com.bucktrail.android.domain.canMarkForReimbursement
+import com.bucktrail.android.ui.TransferPresentation
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.OverduePlannedMovements
 import com.bucktrail.android.ui.categoryLabel
@@ -70,11 +71,14 @@ fun TransactionRow(
     rowLookup: SplitDeletion.RowLookup = SplitDeletion.RowLookup.EMPTY,
     onOpenSplit: ((UUID) -> Unit)? = null,
     onMarkForReimbursement: ((TransactionEntity) -> Unit)? = null,
+    transfer: TransferPresentation? = null,
+    transferAccounts: Map<String, AccountEntity> = emptyMap(),
 ) {
     val c = Bt.colors
     var menu by remember { mutableStateOf(false) }
     val date = t.localDate(zone)
     val planned = !t.isDone
+    val title = transfer?.let { it.customTitle ?: res.getString(R.string.trasferimento) } ?: t.name
     val account = accountName(accounts, t.accountId)
     val category = categoryLabel(t.category, res)
 
@@ -96,6 +100,7 @@ fun TransactionRow(
         val splitResult = txUuid?.let { splitIndex.splitResultForExpense(it) }
         val reimbursementOutcome = txUuid?.let { splitIndex.reimbursementOutcome(it) }
         when {
+            transfer != null -> transfer.route(transferAccounts)
             splitResult != null && splitResult.isValid -> when {
                 splitResult.status == SplitStatus.ARCHIVED -> res.getString(R.string.split_archived)
                 homeMeta -> category
@@ -141,12 +146,12 @@ fun TransactionRow(
     ) {
         Box {
             MovementRow(
-                title = t.name,
+                title = title,
                 meta = meta,
                 amount = money(t.amountValue(), currency, hidden),
                 kind = t.kind(),
-                categoryName = t.category,
-                categoryIcon = OverduePlannedMovements.resolvedCategoryIcon(t),
+                categoryName = if (transfer == null) t.category else "",
+                categoryIcon = if (transfer == null) OverduePlannedMovements.resolvedCategoryIcon(t) else "arrow.left.arrow.right",
                 planned = planned,
                 recurring = recurring,
                 compact = compact,
@@ -157,7 +162,7 @@ fun TransactionRow(
                 },
                 onLongClick = { menu = true },
                 modifier = Modifier.semantics {
-                    contentDescription = "${t.name}, " + (if (planned) res.getString(R.string.pianificato) else res.getString(R.string.fatto))
+                    contentDescription = "$title, " + (if (planned) res.getString(R.string.pianificato) else res.getString(R.string.fatto))
                     customActions = buildList {
                         if (splitTargetId != null) add(CustomAccessibilityAction(res.getString(R.string.modifica)) { onEdit(t); true })
                         if (canToggle) add(CustomAccessibilityAction(res.getString(if (planned) R.string.conferma else R.string.pianificato)) { onToggleDone?.invoke(t); true })

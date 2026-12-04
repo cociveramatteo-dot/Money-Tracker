@@ -80,9 +80,7 @@ struct DeleteConfirmationItem: Identifiable {
         hideBalance: Bool,
         onConfirm: @escaping () -> Void
     ) -> DeleteConfirmationItem {
-        let twin: Transaction? = t.transferGroupId.isEmpty ? nil : allTransactions.first {
-            $0.id != t.id && $0.transferGroupId == t.transferGroupId
-        }
+        let twin = TransferPresentation.pairedLeg(of: t, in: allTransactions)
         let fallbackAccount = NSLocalizedString("Conto", comment: "Fallback account name")
         let fromAccount: String
         let toAccount: String

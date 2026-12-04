@@ -49,6 +49,7 @@ object MovementSectionFilter {
         from: LocalDate?,
         to: LocalDate?,
         zone: ZoneId,
+        searchableName: (TransactionEntity) -> String = { it.name },
     ): List<TransactionEntity> {
         val typeFilter = section.toTypeFilter()
         if (section == MovementSection.ToReimburse) return emptyList()
@@ -66,11 +67,11 @@ object MovementSectionFilter {
             )
             return TransactionFiltering.filter(transactions, criteria, zone) {
                 TransactionFiltering.Row(
-                    it.name,
+                    searchableName(it),
                     it.type,
-                    it.isFixed,
+                    it.isFixed && !it.isTransfer,
                     it.isTransfer,
-                    it.category,
+                    if (it.isTransfer) "" else it.category,
                     it.amountValue(),
                     Instant.ofEpochMilli(it.date),
                 )

@@ -1,4 +1,13 @@
-# CONSEGNA — 2026-12-04 20:48 · valute, titoli e identificativi S-83
+# CONSEGNA — 2026-12-04 21:09 · giroconti manuali S-83
+
+- **Giroconti su iOS e Android:** una riga in Movimenti con importo senza segno, percorso da conto a conto e titolo facoltativo. «Trasferimento» è il titolo predefinito. Il modulo e la riga non mostrano categoria.
+- **Contabilità:** le due scritture collegate aggiornano i saldi correnti. Il raggruppamento e le azioni riconoscono gli ID con maiuscole diverse e le coppie importate con orari diversi nello stesso giorno. I giroconti restano fuori da statistiche, spese fisse, budget e previsione, che ora esclude anche quelli ancora da effettuare.
+- **Verifiche iOS:** 20 test mirati verdi e un test UI su iPhone 18 Pro B. Il test crea un giroconto con titolo, verifica una riga senza segno e riapre il modulo, verificando titolo e assenza di categoria nella scheda.
+- **Verifiche Android:** 30 test mirati, build Debug, creazione e conferma del giroconto e aggiornamento di una coppia con ID misto sull’emulatore API 36. I due test strumentali passano eseguiti separatamente. Nel primo avvio congiunto, il secondo test ha lasciato entrambe le gambe pianificate.
+- **Collaudo del diff:** risolti i casi di identificativo e orario individuati dal collaudatore indipendente. Grafo aggiornato.
+- **Ripresa:** §23.7 del progetto S-83. Aggiungere i giroconti nella cassetta bancaria con il titolo «Trasferimento», poi completare l’aggiornamento delle operazioni già confermate e il collaudo del filtro. S-83n resta successivo. Nessuna installazione su telefoni reali.
+
+## Riferimento precedente · valute, titoli e identificativi S-83
 
 - **Fatto su iOS e Android:** lettura delle cifre Unicode e dei codici valuta qualificati. Simboli ambigui e conflitti lasciano l'importo da completare. Gli importi di saldo e commissioni restano esclusi. La valuta effettiva della bozza è confrontata con quella corrente anche al momento della conferma.
 - **Conti e nomi:** se sono presenti più identificativi discordanti non si propone un conto e non si usa quel riferimento per saldare una preautorizzazione. Il filtro conserva il beneficiario quando lo riconosce e oscura i numeri carta completi, anche raggruppati, prima della bozza o del testo da insegnare.

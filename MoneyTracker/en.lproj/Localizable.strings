@@ -1222,3 +1222,5 @@
 "Su quale conto hai ricevuto i soldi?" = "Which account received the money?";
 "Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "I couldn't find that account. Try saying its exact name.";
 "Non esiste questa categoria. Prova a dirmene un’altra." = "That category doesn't exist. Try another one.";
+
+"transfer_optional_title" = "Title (optional)";

@@ -1224,3 +1224,5 @@
 "Su quale conto hai ricevuto i soldi?" = "哪个账户收到了这笔钱？";
 "Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "在你的账户中找不到这个账户。请说出准确的账户名称。";
 "Non esiste questa categoria. Prova a dirmene un’altra." = "该分类不存在。请试试其他分类。";
+
+"transfer_optional_title" = "标题（可选）";

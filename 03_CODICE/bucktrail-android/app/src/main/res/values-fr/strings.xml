@@ -1117,4 +1117,5 @@
     <string name="store_p2_title">Débloquez Bucktrail complet</string>
     <string name="store_p2_body">Votre essai gratuit se termine bientôt. Payez une seule fois pour continuer sans interruption, sans abonnement.</string>
     <string name="bank_notif_home_banner_title_one">1 opération bancaire à confirmer</string>
+    <string name="transfer_optional_title">Titre (facultatif)</string>
 </resources>

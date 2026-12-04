@@ -11,6 +11,7 @@ import com.bucktrail.android.data.BudgetEntity
 import com.bucktrail.android.data.GoalEntity
 import com.bucktrail.android.data.RecurringOps
 import com.bucktrail.android.data.TransactionEntity
+import com.bucktrail.android.data.TransactionOps
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.ui.Fmt
 import com.bucktrail.android.ui.categoryLabel
@@ -89,9 +90,7 @@ object DeleteConfirmationBuilder {
         res: Resources,
         onConfirm: () -> Unit,
     ): DeleteConfirmation {
-        val twin = if (t.transferGroupId.isEmpty()) null else allTransactions.firstOrNull {
-            it.id != t.id && it.transferGroupId == t.transferGroupId
-        }
+        val twin = TransactionOps.twinsOf(t, allTransactions).firstOrNull()
         val fallback = res.getString(R.string.conto)
         val accById = accounts.associateBy { it.id }
         val isOut = t.type == Amounts.TYPE_EXPENSE

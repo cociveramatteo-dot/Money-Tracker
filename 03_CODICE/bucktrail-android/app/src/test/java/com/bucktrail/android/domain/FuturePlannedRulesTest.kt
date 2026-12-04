@@ -31,7 +31,9 @@ class FuturePlannedRulesTest {
         assertTrue(HomeProjection.countsInMonth(incomeNextMonth, dec, zone))
         assertTrue(HomeProjection.countsInMonth(nonFixedThisMonth, nov, zone))
         assertTrue(HomeProjection.countsInMonth(recurringNextMonth, nov, zone))
-        assertTrue(HomeProjection.countsInMonth(transferNextMonth, nov, zone))
+        assertFalse(HomeProjection.countsInMonth(transferNextMonth, nov, zone))
+        assertFalse(HomeProjection.countsInMonth(transferNextMonth, dec, zone))
+        assertTrue(HomeProjection.countsInMonth(transferNextMonth.copy(isDone = true), nov, zone))
 
         val account = AccountData("a1", "Conto", "Conto Bancario", BigDecimal("1000.00"))
         val projection = HomeProjection.make(listOf(account), listOf(nonFixedNextMonth, incomeNextMonth, nonFixedThisMonth), LocalDate.of(2026, 11, 28), zone)

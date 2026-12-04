@@ -1221,3 +1221,5 @@
 "Su quale conto hai ricevuto i soldi?" = "どの口座で受け取りましたか？";
 "Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "その口座が見つかりません。正確な口座名を言ってください。";
 "Non esiste questa categoria. Prova a dirmene un’altra." = "そのカテゴリはありません。別のカテゴリを言ってください。";
+
+"transfer_optional_title" = "タイトル（任意）";

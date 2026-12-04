@@ -1106,4 +1106,5 @@
     <string name="store_p2_title">Unlock full Bucktrail</string>
     <string name="store_p2_body">Your free trial is ending soon. Pay once to keep using Bucktrail without interruption — no subscription.</string>
     <string name="bank_notif_home_banner_title_one">1 bank transaction to confirm</string>
+    <string name="transfer_optional_title">Title (optional)</string>
 </resources>

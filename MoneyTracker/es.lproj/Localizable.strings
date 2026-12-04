@@ -1221,3 +1221,5 @@
 "Su quale conto hai ricevuto i soldi?" = "¿En qué cuenta recibiste el dinero?";
 "Non trovo quel conto tra i tuoi. Prova a dire il nome esatto." = "No encuentro esa cuenta entre las tuyas. Prueba a decir su nombre exacto.";
 "Non esiste questa categoria. Prova a dirmene un’altra." = "Esa categoría no existe. Prueba a decir otra.";
+
+"transfer_optional_title" = "Título (opcional)";

@@ -310,7 +310,7 @@ Grafico a barre crescenti in stile minimale (`DS.ink` su light, `DS.paper`-inver
 - **Ultimi movimenti** — collassabile, con link «Vedi tutti» verso il tab Movimenti. Ultime 4 transazioni non fisse (`MovementRow`). Swipe sinistra = Elimina, tap o menu contestuale = Modifica
 - **Cache della proiezione** — la curva del saldo e la proiezione Home sono in cache e si ricalcolano solo quando cambiano i dati (correzione della Commissione del 2026-11-24)
 - **Da confermare** (S-73f/g) — sezione ambra per i movimenti pianificati con data già passata e non confermati. Solo segnalazione: conferma con un tocco (✓) o swipe, il saldo scala nel giorno della data originale. I movimenti di conti archiviati non compaiono. Sezione nascosta se vuota; i calcoli non cambiano
-- **Regola della previsione** (S-41, S-73c) — un movimento singolo non ricorrente e non trasferimento, se non ancora effettuato, pesa sulla previsione solo nel mese della sua data. Fatti, trasferimenti e serie ricorrenti contano sempre (`ProjectionRules.swift`)
+- **Regola della previsione** (S-41, S-73c) — un movimento singolo non ricorrente, se ancora da effettuare, pesa sulla previsione solo nel mese della sua data. I giroconti pianificati restano fuori dalla previsione. I movimenti effettuati fanno parte del saldo registrato. Le serie ricorrenti conservano la propria regola (`ProjectionRules.swift`)
 - Il tema non si sceglie: l'app segue il sistema (chiaro/scuro)
 
 ### Movimenti (TransactionsView)
@@ -338,10 +338,10 @@ Grafico a barre crescenti in stile minimale (`DS.ink` su light, `DS.paper`-inver
 
 ### Trasferimenti (AddTransferView)
 
-- Seleziona conto "Da" e "A", inserisci importo
-- Toggle "Già effettuato" (default: attivo)
-- Genera due transazioni collegate con stesso `transferGroupId`
-- Bottone dinamico: "Trasferisci" o "Pianifica" in base allo stato
+- Seleziona i conti «Da» e «A», inserisci l’importo e aggiungi un titolo facoltativo. Con il campo vuoto appare «Trasferimento».
+- In Movimenti il giroconto compare una volta, con il percorso tra i conti e l’importo senza segno. Il modulo e la riga non mostrano una categoria.
+- Le due scritture collegate dal `transferGroupId` alimentano i rispettivi saldi correnti quando il giroconto è effettuato. Statistiche, spese fisse, budget e previsione escludono i giroconti come voci di entrata o spesa.
+- «Già effettuato» è attivo all’apertura. Il pulsante passa fra «Trasferisci» e «Pianifica».
 
 ### Conti (AccountsView)
 

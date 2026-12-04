@@ -12,6 +12,7 @@ struct AddTransferView: View {
     /// `transferGroupId`). Nil = crea un nuovo trasferimento.
     var editing: Transaction? = nil
 
+    @State private var title = ""
     @State private var amount:      String   = ""
     @State private var fromAccount: Account? = nil
     @State private var toAccount:   Account? = nil
@@ -24,6 +25,7 @@ struct AddTransferView: View {
     private var active: [Account] { accounts.filter { !$0.isArchived } }
 
     private var canSave: Bool {
+        if let editing, TransferPresentation.pairedLeg(of: editing, in: allTransactions) == nil { return false }
         let v = Decimal.parseAmount(amount) ?? 0
         return v > 0 && v <= 1_000_000_000 && fromAccount != nil && toAccount != nil
             && fromAccount?.id != toAccount?.id
@@ -49,9 +51,18 @@ struct AddTransferView: View {
                                 .foregroundStyle(DS.ink)
                                 .keyboardType(.decimalPad)
                                 .focused($amountFocused)
+                                .accessibilityIdentifier("tf_transferAmount")
                                 .submitLabel(.done)
                                 .onSubmit { amountFocused = false }
                         }
+                        ThinDivider()
+                    }
+
+                    VStack(alignment: .leading, spacing: DS.Space.m) {
+                        TextField("transfer_optional_title", text: $title)
+                            .scaledFont(size: 15)
+                            .foregroundStyle(DS.ink)
+                            .accessibilityIdentifier("tf_transferTitle")
                         ThinDivider()
                     }
 
@@ -121,6 +132,7 @@ struct AddTransferView: View {
 
                     PrimaryButton(title: editing == nil ? (isDone ? "Trasferisci" : "Pianifica") : "Aggiorna") { save() }
                         .disabled(!canSave)
+                        .accessibilityIdentifier("btn_saveTransfer")
                 }
                 .padding(.horizontal, DS.Layout.margin)
                 .padding(.top, DS.Space.xl)
@@ -164,13 +176,9 @@ struct AddTransferView: View {
         }
     }
 
-    /// Trova la gamba gemella di `t` (stesso `transferGroupId`, id diverso).
-    private func pairedLeg(of t: Transaction) -> Transaction? {
-        allTransactions.first { $0.isTransfer && $0.id != t.id && $0.transferGroupId == t.transferGroupId }
-    }
-
     private func load() {
         guard let t = editing else {
+            title     = ""
             amount    = ""
             notes     = ""
             date      = Date()
@@ -180,7 +188,12 @@ struct AddTransferView: View {
             else { fromAccount = nil; toAccount = nil }
             return
         }
-        let pair = pairedLeg(of: t)
+        let pair = TransferPresentation.pairedLeg(of: t, in: allTransactions)
+        let legs = TransferPresentation(
+            debit: t.transactionType == .uscita ? t : pair,
+            credit: t.transactionType == .entrata ? t : pair
+        )
+        title       = legs.customTitle ?? ""
         amount      = t.amount.editableString
         date        = t.date
         notes       = t.notes
@@ -194,33 +207,30 @@ struct AddTransferView: View {
 
     private func save() {
         guard FullAccessGate.allowWrite() else { return }
-        guard let from = fromAccount, let to = toAccount else { return }
-        let amt = Decimal.parseAmount(amount) ?? 0
-        guard amt > 0 else { return }
+        guard canSave, let from = fromAccount, let to = toAccount,
+              let amt = Decimal.parseAmount(amount) else { return }
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let storedTitle = trimmedTitle.isEmpty ? TransferPresentation.defaultStoredTitle : trimmedTitle
 
         if let t = editing {
-            let pair = pairedLeg(of: t)
-            let uscitaLeg  = t.transactionType == .uscita  ? t : pair
-            let entrataLeg = t.transactionType == .entrata ? t : pair
+            guard let pair = TransferPresentation.pairedLeg(of: t, in: allTransactions) else { return }
+            let debit = t.transactionType == .uscita ? t : pair
+            let credit = t.transactionType == .entrata ? t : pair
 
-            uscitaLeg?.name    = "Trasferimento → \(to.name)"
-            uscitaLeg?.amount  = amt
-            uscitaLeg?.date    = date
-            uscitaLeg?.notes   = notes
-            uscitaLeg?.isDone  = isDone
-            uscitaLeg?.account = from
-
-            entrataLeg?.name    = "Trasferimento ← \(from.name)"
-            entrataLeg?.amount  = amt
-            entrataLeg?.date    = date
-            entrataLeg?.notes   = notes
-            entrataLeg?.isDone  = isDone
-            entrataLeg?.account = to
+            for leg in [debit, credit] {
+                leg.name = storedTitle
+                leg.amount = amt
+                leg.date = date
+                leg.notes = notes
+                leg.isDone = isDone
+            }
+            debit.account = from
+            credit.account = to
         } else {
             let groupId = UUID().uuidString
 
             context.insert(Transaction(
-                name:            "Trasferimento → \(to.name)",
+                name:            storedTitle,
                 amount:          amt,
                 type:            .uscita,
                 category:        "Giroconto",
@@ -235,7 +245,7 @@ struct AddTransferView: View {
             ))
 
             context.insert(Transaction(
-                name:            "Trasferimento ← \(from.name)",
+                name:            storedTitle,
                 amount:          amt,
                 type:            .entrata,
                 category:        "Giroconto",
@@ -250,7 +260,6 @@ struct AddTransferView: View {
             ))
         }
 
-        context.safeSave()
-        dismiss()
+        if context.safeSave() { dismiss() }
     }
 }

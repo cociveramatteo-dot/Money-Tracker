@@ -1,5 +1,6 @@
 package com.bucktrail.android.ui.screens
 
+import com.bucktrail.android.ui.TransferPresentation
 import com.bucktrail.android.ui.components.FitText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -159,8 +160,11 @@ fun MovementsScreen(
         )
     }
 
-    val filtered = remember(ledger.transactions, ruleIds, query, section, month, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, fromDay, toDay, zone) {
-        MovementSectionFilter.filterTransactions(
+    val transferIndex = remember(ledger.transactions, zone) { TransferPresentation.Index(ledger.transactions, zone) }
+    val transferAccounts = remember(ledger.accounts) { ledger.accounts.associateBy { it.id } }
+    val transferLabel = stringResource(R.string.trasferimento)
+    val filtered = remember(ledger.transactions, ruleIds, query, section, month, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, fromDay, toDay, zone, transferIndex, transferAccounts, transferLabel) {
+        val matching = MovementSectionFilter.filterTransactions(
             transactions = ledger.transactions,
             section = section,
             ruleIds = ruleIds,
@@ -173,7 +177,13 @@ fun MovementsScreen(
             from = LocalDate.ofEpochDay(fromDay),
             to = LocalDate.ofEpochDay(toDay),
             zone = zone,
+            searchableName = { transaction ->
+                transferIndex.presentationFor(transaction)?.let {
+                    "${it.customTitle ?: transferLabel} ${it.route(transferAccounts)}"
+                } ?: transaction.name
+            },
         )
+        transferIndex.oneRowPerTransfer(matching)
     }
     val isFutureMonth = month.isAfter(YearMonth.from(today))
     val virtual = remember(ledger.rules, ledger.transactions, month, today, zone, category, query, section, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, fromDay, toDay) {
@@ -393,6 +403,8 @@ fun MovementsScreen(
                     deleteOpensEditor = item.tx.templateId.lowercase() in ruleIds,
                     tagOverride = if (isRecurringSection) "editRecurrence_${item.tx.name}" else null,
                     splitIndex = splitIndex,
+                    transfer = transferIndex.presentationFor(item.tx),
+                    transferAccounts = transferAccounts,
                     rowLookup = rowLookup,
                     onOpenSplit = if (isRecurringSection) null else actions.onOpenSplit,
                     onMarkForReimbursement = actions.onMarkForReimbursement,

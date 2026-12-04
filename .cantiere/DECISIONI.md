@@ -467,3 +467,7 @@ La riparazione in chiaro usa una RPC condizionale che aggiorna soltanto `account
 ### 2026-12-04 16:50 · S-83 include la memoria di sistema
 
 Matteo include nel perimetro di S-83 una memoria interna a tutta l’app, condivisa dai flussi e isolata per account. Scelta tecnica di Codex per la prima versione: grafo logico con relazioni tipizzate, persistito in SQLite locale dedicato. Le inferenze previste si risolvono con collegamenti indicizzati e vincoli, senza richiedere un motore a grafo dedicato o un archivio di note. La sincronizzazione fra dispositivi resta da decidere. Dettagli e collaudo nel progetto S-83 §22.6.
+
+### 2026-12-04 · Giroconti come un solo movimento (S-83)
+
+Matteo chiede una riga senza segno e categoria, con titolo facoltativo nei giroconti manuali e titolo «Trasferimento» da notifica bancaria. Esclude i giroconti da statistiche, spese fisse, budget e saldo futuro. Codex mantiene le due scritture contabili sotto lo stesso gruppo perché i saldi correnti devono continuare a riflettere addebito e accredito. Si evita la migrazione dello schema richiesta da un unico record fisico.
