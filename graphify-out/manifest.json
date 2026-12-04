@@ -525,8 +525,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796393300.316772,
-    "ast_hash": "34371fed9c5c04844e5d2deea9f4567b",
+    "mtime": 1796394031.2265046,
+    "ast_hash": "983132a28debddee4bda9e901f17e0cd",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796393300.3168392,
-    "ast_hash": "3f69fdea9104d596c5f71f2acd3874cd",
+    "mtime": 1796394031.2267258,
+    "ast_hash": "5d86b76caead40de9a41df19a38a2596",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -550,13 +550,13 @@
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796393300.31641,
-    "ast_hash": "871d191bd1d6eeb013e3ba5fdce5d09e",
+    "mtime": 1796394031.2257974,
+    "ast_hash": "7cc73f394bae573cc1f30edeadd5f8c5",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796393300.3160448,
-    "ast_hash": "f46b14e74dd61d0cb2bd968b32708ffb",
+    "mtime": 1796394031.2254248,
+    "ast_hash": "5fa8a1e3b323ca716c2a119a9871716d",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796393654.827683,
-    "ast_hash": "2fe93870b35251f346761ee9518dc905",
+    "mtime": 1796395996.144013,
+    "ast_hash": "a2f81bb2dc798675631921f0a45294e8",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {

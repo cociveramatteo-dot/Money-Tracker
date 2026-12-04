@@ -1,4 +1,9 @@
-# CONSEGNA — 2026-12-04 15:20 · seconda impresa (Codex · GPT-6)
+# CONSEGNA — 2026-12-04 15:54 · checkpoint veloce locale
+
+- **Collaudo di Matteo:** pulsante + di Bilancio Sentiero funzionante sull’iPhone. S-83siri-ui chiuso.
+- **Ripresa:** leggere CHECKPOINT.md (`checkpoint-2026-12-04-1554`). Controlli rapidi eseguiti. Restano le prove già registrate in PER-MATTEO.
+
+## Installazione e collaudo
 
 - **S-83siri-ui:** la schermata Automazioni Siri indica che spese ed entrate sono già pronte. Saldo conti mostra la frase «Ehi Siri, Bilancio Sentiero» e il pulsante + allineato a destra. Il modello iCloud fornito da Matteo contiene la sola azione Controlla saldo di Bucktrail.
 - **Collaudo:** due test UI verdi, italiano con testo L e tedesco AX-XL. Ispezionate le schermate e verificato sul simulatore il pannello di importazione Apple con «Aggiungi comando rapido». Localizzazioni controllate in sette lingue.
