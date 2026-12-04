@@ -75,6 +75,29 @@ import java.util.UUID
 
 private val EPS = BigDecimal("0.001")
 
+internal data class HomeHeroFooterState(
+    val expectedBalance: BigDecimal?,
+    val openCreditsTotal: BigDecimal?,
+) {
+    val hasFooter: Boolean get() = expectedBalance != null || openCreditsTotal != null
+
+    companion object {
+        fun make(
+            plannedDelta: BigDecimal,
+            expectedWithCredits: BigDecimal,
+            appliedCredits: BigDecimal,
+            openCreditsTotal: BigDecimal,
+        ): HomeHeroFooterState {
+            val hasPlanned = plannedDelta.abs() > EPS
+            val showExpected = hasPlanned || appliedCredits.compareTo(BigDecimal.ZERO) > 0
+            return HomeHeroFooterState(
+                expectedBalance = if (showExpected) expectedWithCredits else null,
+                openCreditsTotal = if (openCreditsTotal.compareTo(BigDecimal.ZERO) > 0) openCreditsTotal else null,
+            )
+        }
+    }
+}
+
 /** Home (§4.1 + S-80 §6.3): hero con sentiero e crediti, carosello conti, fissi del mese, ultimi movimenti, «Da recuperare». */
 @Composable
 fun HomeScreen(
@@ -252,61 +275,78 @@ fun HomeScreen(
                     todayLabel = stringResource(R.string.oggi),
                     lastLabel = "${trail.daysInMonth} ${Fmt.shortMonth(month, locale).lowercase(locale)}",
                 )
-                val hasPlanned = trail.plannedDelta.abs() > EPS
-                val hasCredits = projection.appliedCredits.compareTo(BigDecimal.ZERO) > 0
-                if (hasPlanned || hasCredits) {
+                val footer = HomeHeroFooterState.make(
+                    plannedDelta = trail.plannedDelta,
+                    expectedWithCredits = projection.expectedWithCredits,
+                    appliedCredits = projection.appliedCredits,
+                    openCreditsTotal = openCreditsTotal,
+                )
+                if (footer.hasFooter) {
                     Spacer(Modifier.height(10.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(c.heroDivider))
                     Spacer(Modifier.height(10.dp))
+                    val expectedValue = footer.expectedBalance
+                    val creditsValue = footer.openCreditsTotal
                     val leadingBlock: @Composable (Modifier) -> Unit = { m ->
-                        Column(m) {
-                            Text(stringResource(R.string.saldo_atteso_a_fine_mese), style = Typo.caption, color = c.heroSecondary)
-                            FitText(
-                                money(projection.expectedWithCredits, currency, hidden, hiddenText),
-                                Typo.sectionTitle,
-                                c.heroPlanned,
-                                Modifier.testTag("home_expectedBalance"),
-                                minScale = 0.6f,
-                            )
+                        if (expectedValue != null) {
+                            Column(m) {
+                                Text(stringResource(R.string.saldo_atteso_a_fine_mese), style = Typo.caption, color = c.heroSecondary)
+                                FitText(
+                                    money(expectedValue, currency, hidden, hiddenText),
+                                    Typo.sectionTitle,
+                                    c.heroPlanned,
+                                    Modifier.testTag("home_expectedBalance"),
+                                    minScale = 0.6f,
+                                )
+                            }
                         }
                     }
                     val creditsPill: @Composable (Modifier) -> Unit = { modifier ->
-                        val amount = money(projection.appliedCredits, currency, hidden, hiddenText)
-                        Row(
-                            modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(c.heroPlanned.copy(alpha = 0.12f))
-                                .dashedBorder(c.heroPlanned.copy(alpha = 0.65f), 16.dp, 4.dp, 3.dp)
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                                .semantics(mergeDescendants = true) {}
-                                .testTag("home_openCredits"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(SfIcons.forName("person.2.fill"), null, tint = c.heroPlanned, modifier = Modifier.size(16.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                FitText(stringResource(R.string.split_to_recover), Typo.caption, c.heroPlanned, minScale = 0.75f)
-                                FitText(if (hidden) amount else "+$amount", Typo.sectionTitle, c.heroPlanned, minScale = 0.65f)
+                        if (creditsValue != null) {
+                            val amount = money(creditsValue, currency, hidden, hiddenText)
+                            Row(
+                                modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(c.heroPlanned.copy(alpha = 0.12f))
+                                    .dashedBorder(c.heroPlanned.copy(alpha = 0.65f), 16.dp, 4.dp, 3.dp)
+                                    .clickable(role = Role.Button, onClick = onOpenReimbursements)
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                                    .testTag("home_openCredits"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(SfIcons.forName("person.2.fill"), null, tint = c.heroPlanned, modifier = Modifier.size(16.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    FitText(stringResource(R.string.split_to_recover), Typo.caption, c.heroPlanned, minScale = 0.75f)
+                                    FitText(if (hidden) amount else "+$amount", Typo.sectionTitle, c.heroPlanned, minScale = 0.65f)
+                                }
                             }
                         }
                     }
 
-                    if (hasCredits && largeFont) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    when {
+                        expectedValue != null && creditsValue != null && largeFont -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                leadingBlock(Modifier.fillMaxWidth())
+                                creditsPill(Modifier)
+                            }
+                        }
+                        expectedValue != null && creditsValue != null -> {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                leadingBlock(Modifier.weight(1f))
+                                creditsPill(Modifier.weight(1f, fill = false))
+                            }
+                        }
+                        expectedValue != null -> {
                             leadingBlock(Modifier.fillMaxWidth())
+                        }
+                        else -> {
                             creditsPill(Modifier)
                         }
-                    } else if (hasCredits) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            leadingBlock(Modifier.weight(1f))
-                            creditsPill(Modifier.weight(1f, fill = false))
-                        }
-                    } else {
-                        leadingBlock(Modifier.fillMaxWidth())
                     }
                 }
             }

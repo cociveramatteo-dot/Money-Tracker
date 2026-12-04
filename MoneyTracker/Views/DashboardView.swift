@@ -197,6 +197,7 @@ struct DashboardView: View {
             includeInForecast: includeSplitsInForecast
         )
         let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
+        let openCreditsTotal = openCredits.reduce(Decimal.zero) { $0 + $1.0.openCredit }
         let reminderPlan = splitReminderPlan(splitIndex: splitIndex, openCredits: openCredits)
         NavigationStack {
             ScrollView {
@@ -204,7 +205,7 @@ struct DashboardView: View {
                     header
                     StoreHomeBannerView()
                     BankHomeBannerView()
-                    saldoHeroSection(appliedCredits: forecast.appliedCredits)
+                    saldoHeroSection(appliedCredits: forecast.appliedCredits, openCreditsTotal: openCreditsTotal)
                     contiSection(plannedByAccount: projection.plannedByAccount)
                     fisseDelMeseSection(splitIndex: splitIndex)
                     daConfermareSection(overduePlanned)
@@ -382,21 +383,25 @@ struct DashboardView: View {
     // MARK: - Hero (saldo attuale + TrailView + saldo atteso)
 
     @ViewBuilder
-    private func saldoHeroSection(appliedCredits: Decimal) -> some View {
+    private func saldoHeroSection(appliedCredits: Decimal, openCreditsTotal: Decimal) -> some View {
         if let trail {
             let cal = Calendar.current
             let start = cal.dateInterval(of: .month, for: projectionDay)?.start ?? projectionDay
             let end = cal.date(byAdding: .day, value: trail.daysInMonth - 1, to: start) ?? start
-            let hasPlanned = abs(trail.plannedDelta) > 0.001
-            let hasCredits = appliedCredits > 0
-            let showExpected = hasPlanned || hasCredits
+            let footer = HomeHeroFooterState.make(
+                plannedDelta: trail.plannedDelta,
+                expectedBalance: trail.expectedBalance,
+                appliedCredits: appliedCredits,
+                openCreditsTotal: openCreditsTotal
+            )
             HomeHeroCard(
                 amount: Text(money(totalCurrent)),
                 trail: trail,
                 monthStart: start,
                 monthEnd: end,
-                expectedAmount: showExpected ? Text(money(trail.expectedBalance + appliedCredits)) : nil,
-                creditsAmount: hasCredits ? Text(hideBalance ? money(appliedCredits) : "+" + money(appliedCredits)) : nil
+                expectedAmount: footer.expectedBalance.map { Text(money($0)) },
+                creditsAmount: footer.openCreditsTotal.map { Text(hideBalance ? money($0) : "+" + money($0)) },
+                onOpenCredits: openReimbursements
             )
             .padding(.horizontal, 16)
         }

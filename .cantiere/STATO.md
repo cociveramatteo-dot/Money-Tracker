@@ -90,3 +90,4 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 2026-12-04 15:08: Matteo conferma la prova Siri del comando Bilancio Sentiero su iPhone.
 
 2026-12-04 15:20: 2.0 COCI installata sopra Bucktrail con pulsante Bilancio Sentiero e confermata 2.0 build 3 su iPhone.
+2026-12-04 23:10: S-80hero [~] completato da impresa (Antigravity · Gemini 4 Neon) su iOS e Android: badge «Da recuperare» della card Sentiero interamente cliccabile (apre Movimenti → Da rimborsare → Aperti via callback «Vedi tutti») e visibile per ogni credito aperto residuo > 0 anche con «Includi nelle previsioni» OFF, senza saldo atteso ridondante. Verifiche: iOS 20/20 (6 unit + 9 SplitConsumers + 5 UI), Android assembleDebug/lintDebug + 8/8 unit mirati + 4/4 Compose UI su Bucktrail_API_36, grafo aggiornato. Da collaudare.
