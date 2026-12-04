@@ -34,6 +34,8 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     let fingerprint: String?
     var deliveryHash: String? = nil
     var operationHash: String? = nil
+    var suggestsOwnTransfer: Bool? = nil
+    var transferReferenceHash: String? = nil
     var awaitsSettlement: Bool? = nil
     var settledAuthorization: Bool? = nil
     var duplicateCount: Int
@@ -325,6 +327,9 @@ actor BankInboxStore {
                 }?.accountId
             }
 
+            let transfer = BankTransferDraft.signals(in: [envelope.title, envelope.subtitle, envelope.body].joined(separator: "\n"))
+            let transferReference = transfer.explicit || parsed.kind == .transferIn || parsed.kind == .transferOut
+                ? transfer.referenceHash : nil
             var draft = BankDraftItem(
                 id: replaces?.id ?? UUID().uuidString,
                 status: parsed.outcome == .incomplete ? .incomplete : .pending,
@@ -351,6 +356,8 @@ actor BankInboxStore {
                 fingerprint: parsed.fingerprint,
                 deliveryHash: deliveryHash,
                 operationHash: parsed.operationHash,
+                suggestsOwnTransfer: transfer.explicit ? true : nil,
+                transferReferenceHash: transferReference,
                 awaitsSettlement: parsed.awaitsSettlement ? true : nil,
                 settledAuthorization: settlesAuthorization ? true : nil,
                 duplicateCount: 0,

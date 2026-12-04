@@ -1223,3 +1223,5 @@
 "Non esiste questa categoria. Prova a dirmene un’altra." = "Esa categoría no existe. Prueba a decir otra.";
 
 "transfer_optional_title" = "Título (opcional)";
+
+"bank_notif_transfer_review" = "No se pudo guardar la transferencia. Revisa las cuentas y las notificaciones relacionadas.";

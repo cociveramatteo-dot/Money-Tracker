@@ -803,3 +803,5 @@
 "Non esiste questa categoria. Prova a dirmene un’altra." = "Non esiste questa categoria. Prova a dirmene un’altra.";
 
 "transfer_optional_title" = "Titolo (opzionale)";
+
+"bank_notif_transfer_review" = "Giroconto non salvato. Controlla i conti e le notifiche collegate.";

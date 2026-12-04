@@ -1107,4 +1107,5 @@
     <string name="store_p2_body">Deine kostenlose Testphase endet bald. Einmal zahlen und ohne Unterbrechung weiter nutzen – kein Abo.</string>
     <string name="bank_notif_home_banner_title_one">1 Bankbuchung zu bestätigen</string>
     <string name="transfer_optional_title">Titel (optional)</string>
+    <string name="bank_notif_transfer_review">Überweisung nicht gespeichert. Prüfe die Konten und zugehörigen Mitteilungen.</string>
 </resources>

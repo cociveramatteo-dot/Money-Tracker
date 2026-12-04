@@ -1,4 +1,12 @@
-# CONSEGNA — 2026-12-04 21:09 · giroconti manuali S-83
+# CONSEGNA — 2026-12-04 21:26 · giroconti bancari e card Sentiero
+
+- **Giroconti bancari:** revisione «Trasferimento tra conti» su iOS e Android. Servono due conti attivi distinti, conferma esplicita e importo valido. Titolo «Trasferimento», senza categoria. Le due scritture alimentano i conti e compaiono come una riga.
+- **Riconciliazione:** riferimenti qualificati conservati come impronte, ID stabili per entrambi i lati, verifica dei movimenti già collegati e conferme serializzate localmente. Conti, importi o collegamenti incompatibili richiedono revisione. L’autosuggerimento usa criteri più restrittivi e i soli avvisi di importo simile non vengono uniti.
+- **Home:** rimossi numero e delta dei pianificati dalla card Sentiero. Il badge «Da recuperare» mostra etichetta e importo su due righe. A caratteri di accessibilità va sotto il saldo atteso. Previsione e opzione di inclusione dei crediti conservate.
+- **Verifiche:** iOS 24 test mirati e 2 prove UI verdi, schermate iPhone ispezionate in italiano normale e Accessibilità XL. Android 31 test mirati e build Debug verdi. Prove con avvisi sintetici, inclusi riferimento in ritardo, modifica del conto, movimento singolo già registrato e tentativi concorrenti. Nessuna prova bancaria reale o installazione su telefoni. Grafo aggiornato.
+- **Ripresa:** §23.8 del progetto S-83. Aperti i casi di aggiornamenti delle operazioni già confermate, la prova con notifiche vere e la memoria di sistema S-83n.
+
+## Riferimento precedente · giroconti manuali S-83
 
 - **Giroconti su iOS e Android:** una riga in Movimenti con importo senza segno, percorso da conto a conto e titolo facoltativo. «Trasferimento» è il titolo predefinito. Il modulo e la riga non mostrano categoria.
 - **Contabilità:** le due scritture collegate aggiornano i saldi correnti. Il raggruppamento e le azioni riconoscono gli ID con maiuscole diverse e le coppie importate con orari diversi nello stesso giorno. I giroconti restano fuori da statistiche, spese fisse, budget e previsione, che ora esclude anche quelli ancora da effettuare.

@@ -350,7 +350,7 @@ object BankNotificationEngine {
             Regex("""\b\d{1,2}[:.]\d{2}\b"""),
             Regex("""[;|]|\.\s"""),
             Regex("""(?i)(?:\b(?:carta|card)\s*)?\[card\]|\bIBAN\s*:"""),
-            Regex("""(?i)\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\b""")
+            Regex("""(?i)\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|trn|cro|end[- ]to[- ]end (?:id|reference)|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\b""")
         )
         for (rx in stops) {
             rx.find(rawTail)?.range?.first?.let { if (it < cut) cut = it }

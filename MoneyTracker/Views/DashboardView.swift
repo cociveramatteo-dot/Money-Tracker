@@ -396,23 +396,10 @@ struct DashboardView: View {
                 monthStart: start,
                 monthEnd: end,
                 expectedAmount: showExpected ? Text(money(trail.expectedBalance + appliedCredits)) : nil,
-                plannedSummary: hasPlanned
-                    ? plannedSummary(count: trail.plannedCount, delta: trail.plannedDelta) : nil,
-                creditsSummary: hasCredits
-                    ? Text(String(format: NSLocalizedString("+%@ da recuperare", comment: "Home hero open credits"), money(appliedCredits)))
-                    : nil
+                creditsAmount: hasCredits ? Text(hideBalance ? money(appliedCredits) : "+" + money(appliedCredits)) : nil
             )
             .padding(.horizontal, 16)
         }
-    }
-
-    private func plannedSummary(count: Int, delta: Decimal) -> Text {
-        let amount = money(delta)
-        let sign = delta > 0 && !hideBalance ? "+" : ""
-        let label = count == 1
-            ? Text("1 movimento pianificato")
-            : Text("\(count) movimenti pianificati")
-        return Text("\(label)\n\(sign)\(amount)")
     }
 
     // MARK: - Conti (scroll orizzontale)

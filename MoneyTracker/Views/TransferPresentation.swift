@@ -53,8 +53,12 @@ struct TransferPresentation {
             for group in groups.values where group.count == 2 {
                 guard let debit = group.first(where: { $0.type == TransactionType.uscita.rawValue }),
                       let credit = group.first(where: { $0.type == TransactionType.entrata.rawValue }),
-                      debit.id != credit.id, debit.amount == credit.amount,
-                      Calendar.current.isDate(debit.date, inSameDayAs: credit.date), debit.isDone == credit.isDone else { continue }
+                      debit.id != credit.id, debit.amount == credit.amount, debit.isDone == credit.isDone else { continue }
+                if !Calendar.current.isDate(debit.date, inSameDayAs: credit.date) {
+                    guard let groupID = UUID(uuidString: debit.transferGroupId),
+                          debit.id == BankTransferDraft.legID(groupID, credit: false),
+                          credit.id == BankTransferDraft.legID(groupID, credit: true) else { continue }
+                }
                 let transfer = TransferPresentation(debit: debit, credit: credit)
                 pairs[debit.id] = transfer
                 pairs[credit.id] = transfer

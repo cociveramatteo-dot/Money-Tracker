@@ -1090,4 +1090,5 @@
     <string name="store_p2_body">無料トライアルがまもなく終了します。買い切りで引き続きそのまま利用でき、サブスクリプションはありません。</string>
     <string name="bank_notif_home_banner_title_one">確認待ちの銀行通知が 1 件あります</string>
     <string name="transfer_optional_title">タイトル（任意）</string>
+    <string name="bank_notif_transfer_review">振替を保存できませんでした。口座と関連する通知を確認してください。</string>
 </resources>

@@ -10,9 +10,8 @@ struct HomeHeroCard: View {
     let monthEnd: Date
     /// Presenti solo se ci sono pianificati o crediti aperti inclusi nella previsione.
     var expectedAmount: Text? = nil
-    var plannedSummary: Text? = nil
     /// Presente solo se esistono crediti aperti (> 0) e l'impostazione «Includi nelle previsioni» è attiva (§6.3, mockup 05/06).
-    var creditsSummary: Text? = nil
+    var creditsAmount: Text? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
@@ -43,55 +42,37 @@ struct HomeHeroCard: View {
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .accessibilityIdentifier("home_expectedBalance")
         }
-        let hasTrailing = plannedSummary != nil || creditsSummary != nil
-
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: DS.Space.s) {
-                leading
-                if let plannedSummary {
-                    plannedSummary.font(DS.Typo.caption).foregroundStyle(DS.heroSecondary)
-                        .multilineTextAlignment(.leading)
-                }
-                if let creditsSummary {
-                    creditsPill(creditsSummary)
-                }
+        if let creditsAmount {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: DS.Space.s))
+            layout {
+                leading.frame(maxWidth: .infinity, alignment: .leading)
+                creditsPill(creditsAmount)
             }
         } else {
-            HStack(alignment: .top, spacing: DS.Space.m) {
-                leading
-                if hasTrailing {
-                    Spacer(minLength: DS.Space.s)
-                    VStack(alignment: .trailing, spacing: 6) {
-                        if let plannedSummary {
-                            plannedSummary.font(DS.Typo.caption).foregroundStyle(DS.heroSecondary)
-                                .multilineTextAlignment(.trailing)
-                        }
-                        if let creditsSummary {
-                            creditsPill(creditsSummary)
-                        }
-                    }
-                }
-            }
+            leading
         }
     }
 
-    private func creditsPill(_ text: Text) -> some View {
-        HStack(spacing: 5) {
+    private func creditsPill(_ amount: Text) -> some View {
+        HStack(spacing: DS.Space.s) {
             Image(systemName: "person.2.fill")
-                .scaledFont(size: 11, weight: .semibold)
+                .scaledFont(size: 14, weight: .semibold)
                 .accessibilityHidden(true)
-            text
-                .font(DS.Typo.caption.weight(.medium))
-                .monospacedDigit()
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                .minimumScaleFactor(0.75)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Da recuperare").font(DS.Typo.caption)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                amount.font(DS.Typo.sectionTitle).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.65)
+            }
         }
         .foregroundStyle(DS.heroPlanned)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(DS.heroPlanned.opacity(0.12), in: Capsule())
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(DS.heroPlanned.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
         .overlay(
-            Capsule()
+            RoundedRectangle(cornerRadius: 16)
                 .strokeBorder(
                     DS.heroPlanned.opacity(0.65),
                     style: StrokeStyle(lineWidth: 1, dash: [4, 3])

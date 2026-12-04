@@ -1223,3 +1223,5 @@
 "Non esiste questa categoria. Prova a dirmene un’altra." = "そのカテゴリはありません。別のカテゴリを言ってください。";
 
 "transfer_optional_title" = "タイトル（任意）";
+
+"bank_notif_transfer_review" = "振替を保存できませんでした。口座と関連する通知を確認してください。";

@@ -1090,4 +1090,5 @@
     <string name="store_p2_body">你的免费试用即将结束。一次性买断即可无缝继续使用，无需订阅。</string>
     <string name="bank_notif_home_banner_title_one">有 1 条银行通知待确认</string>
     <string name="transfer_optional_title">标题（可选）</string>
+    <string name="bank_notif_transfer_review">无法保存转账。请检查账户和相关通知。</string>
 </resources>

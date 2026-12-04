@@ -303,7 +303,7 @@ Grafico a barre crescenti in stile minimale (`DS.ink` su light, `DS.paper`-inver
 
 - **Header** — data del giorno, wordmark «Bucktrail», pulsanti occhio (nascondi importi) e ingranaggio (Impostazioni)
 - **Hero con sentiero** — `HomeHeroCard`: «Saldo attuale» (totale dei conti inclusi) con sotto la `TrailView`, la curva del mese (verde pieno = reale, ambra tratteggiato = proiezione, serie da `Domain/BalanceTrail`, ricalcolata solo al cambio dei dati)
-- **Saldo atteso** — appare nella hero solo se ci sono movimenti pianificati: saldo futuro, numero di pianificati e delta. Senza pianificati niente tratto ambra
+- **Saldo atteso** — la card Sentiero mostra il saldo di fine mese quando la previsione varia per effetto dei movimenti pianificati o dei crediti inclusi. «Da recuperare» ha un badge su due righe con etichetta e importo. Il riepilogo numerico dei pianificati non appare più nella card.
 - **Conti** — carte in scroll orizzontale (nome, saldo, saldo futuro se diverso). Link «Gestisci» porta al tab Conti; il pulsante a cursori apre selezione/ordinamento (`HomeAccountOrderSheet`), ordine persistito via `@AppStorage`
 - **Nascondi saldo** — pulsante occhio: hero, carte conti e tile mostrano gli importi oscurati (`•••• ` + simbolo della valuta). Stato persistito via `@AppStorage("hideBalance")`
 - **Fissi del mese** — mini-card affiancate "Spese fisse"/"Entrate fisse": somma di tutte le transazioni `isFixed` del mese corrente (pagate o da pagare, `isDone` ignorato). Ciascuna mostrabile/nascondibile indipendentemente da Impostazioni → Home (`@AppStorage("showFixedExpensesTotal")`/`("showFixedIncomeTotal")`); rispetta "Nascondi saldo" (`hideBalance`)

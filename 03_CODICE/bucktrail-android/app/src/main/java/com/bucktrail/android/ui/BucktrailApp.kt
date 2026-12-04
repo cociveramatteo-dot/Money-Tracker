@@ -735,6 +735,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             isDemo = ledger.demo,
             transactions = ledger.transactions,
             onConfirmDraft = vm::confirmBankDraft,
+            onConfirmTransfer = vm::confirmBankTransfer,
             onOpenSetup = { bankInboxOpen = false; bankSetupOpen = true },
             onDismiss = { bankInboxOpen = false },
         )

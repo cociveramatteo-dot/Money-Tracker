@@ -48,7 +48,7 @@ nonisolated enum BankNotificationEngine {
         try! NSRegularExpression(pattern: "\\b\\d{1,2}[:.]\\d{2}\\b"),
         try! NSRegularExpression(pattern: "[;|]|\\.\\s"),
         try! NSRegularExpression(pattern: #"(?:\b(?:carta|card)\s*)?\[card\]|\bIBAN\s*:"#, options: .caseInsensitive),
-        try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\\b", options: .caseInsensitive)
+        try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|trn|cro|end[- ]to[- ]end (?:id|reference)|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\\b", options: .caseInsensitive)
     ]
 
     private static let waitingPattern = try! NSRegularExpression(

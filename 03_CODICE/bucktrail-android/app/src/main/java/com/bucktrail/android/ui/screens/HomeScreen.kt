@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -39,7 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bucktrail.android.R
 import com.bucktrail.android.data.TransactionEntity
@@ -272,52 +270,43 @@ fun HomeScreen(
                             )
                         }
                     }
-                    val plannedText: String? = if (hasPlanned) {
-                        val count = trail.plannedCount
-                        val delta = (if (trail.plannedDelta.signum() > 0 && !hidden) "+" else "") + money(trail.plannedDelta, currency, hidden, hiddenText)
-                        (if (count == 1) stringResource(R.string.s_1_movimento_pianificato) else stringResource(R.string.lld_movimenti_pianificati, count)) + "\n" + delta
-                    } else null
-                    val creditsPill: @Composable () -> Unit = {
-                        val creditStr = if (hidden) "•••• ${Fmt.currencySymbol(currency)}" else Fmt.currency(projection.appliedCredits, currency)
+                    val creditsPill: @Composable (Modifier) -> Unit = { modifier ->
+                        val amount = money(projection.appliedCredits, currency, hidden, hiddenText)
                         Row(
-                            Modifier
-                                .clip(CircleShape)
+                            modifier
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(c.heroPlanned.copy(alpha = 0.12f))
-                                .dashedBorder(c.heroPlanned.copy(alpha = 0.65f), 20.dp, 4.dp, 3.dp)
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .dashedBorder(c.heroPlanned.copy(alpha = 0.65f), 16.dp, 4.dp, 3.dp)
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
                                 .semantics(mergeDescendants = true) {}
                                 .testTag("home_openCredits"),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(SfIcons.forName("person.2.fill"), null, tint = c.heroPlanned, modifier = Modifier.size(12.dp))
-                            Text(
-                                stringResource(R.string.da_recuperare, creditStr),
-                                style = Typo.caption.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
-                                color = c.heroPlanned,
-                                maxLines = if (largeFont) 2 else 1,
-                            )
+                            Icon(SfIcons.forName("person.2.fill"), null, tint = c.heroPlanned, modifier = Modifier.size(16.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                FitText(stringResource(R.string.split_to_recover), Typo.caption, c.heroPlanned, minScale = 0.75f)
+                                FitText(if (hidden) amount else "+$amount", Typo.sectionTitle, c.heroPlanned, minScale = 0.65f)
+                            }
                         }
                     }
 
-                    if (largeFont) {
+                    if (hasCredits && largeFont) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             leadingBlock(Modifier.fillMaxWidth())
-                            plannedText?.let { Text(it, style = Typo.caption, color = c.heroSecondary) }
-                            if (hasCredits) creditsPill()
+                            creditsPill(Modifier)
+                        }
+                    } else if (hasCredits) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            leadingBlock(Modifier.weight(1f))
+                            creditsPill(Modifier.weight(1f, fill = false))
                         }
                     } else {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                            leadingBlock(Modifier.weight(1f))
-                            Column(
-                                Modifier.padding(start = 8.dp),
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                plannedText?.let { Text(it, style = Typo.caption, color = c.heroSecondary, textAlign = TextAlign.End) }
-                                if (hasCredits) creditsPill()
-                            }
-                        }
+                        leadingBlock(Modifier.fillMaxWidth())
                     }
                 }
             }

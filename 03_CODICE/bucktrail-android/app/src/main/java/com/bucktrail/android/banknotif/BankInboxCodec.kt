@@ -52,6 +52,8 @@ internal object BankInboxCodec {
                     d.fingerprint?.let { put("fingerprint", it) }
                     d.deliveryHash?.let { put("deliveryHash", it) }
                     d.operationHash?.let { put("operationHash", it) }
+                    if (d.suggestsOwnTransfer) put("suggestsOwnTransfer", true)
+                    d.transferReferenceHash?.let { put("transferReferenceHash", it) }
                     if (d.awaitsSettlement) put("awaitsSettlement", true)
                     if (d.settledAuthorization) put("settledAuthorization", true)
                     put("duplicateCount", d.duplicateCount)
@@ -160,6 +162,8 @@ internal object BankInboxCodec {
                 fingerprint = d.str("fingerprint"),
                 deliveryHash = d.str("deliveryHash"),
                 operationHash = d.str("operationHash"),
+                suggestsOwnTransfer = d["suggestsOwnTransfer"]?.jsonPrimitive?.booleanOrNull ?: false,
+                transferReferenceHash = d.str("transferReferenceHash"),
                 awaitsSettlement = d["awaitsSettlement"]?.jsonPrimitive?.booleanOrNull ?: false,
                 settledAuthorization = d["settledAuthorization"]?.jsonPrimitive?.booleanOrNull ?: false,
                 duplicateCount = d["duplicateCount"]?.jsonPrimitive?.intOrNull ?: 0,

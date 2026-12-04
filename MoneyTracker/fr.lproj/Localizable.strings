@@ -1225,3 +1225,5 @@
 "Non esiste questa categoria. Prova a dirmene un’altra." = "Cette catégorie n’existe pas. Essaie d’en dire une autre.";
 
 "transfer_optional_title" = "Titre (facultatif)";
+
+"bank_notif_transfer_review" = "Virement non enregistré. Vérifiez les comptes et les notifications associées.";

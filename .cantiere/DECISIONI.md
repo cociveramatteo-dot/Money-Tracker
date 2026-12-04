@@ -471,3 +471,7 @@ Matteo include nel perimetro di S-83 una memoria interna a tutta l’app, condiv
 ### 2026-12-04 · Giroconti come un solo movimento (S-83)
 
 Matteo chiede una riga senza segno e categoria, con titolo facoltativo nei giroconti manuali e titolo «Trasferimento» da notifica bancaria. Esclude i giroconti da statistiche, spese fisse, budget e saldo futuro. Codex mantiene le due scritture contabili sotto lo stesso gruppo perché i saldi correnti devono continuare a riflettere addebito e accredito. Si evita la migrazione dello schema richiesta da un unico record fisico.
+
+### 2026-12-04 · Conferma esplicita dei giroconti bancari (S-83)
+
+Per riconoscere proprietà dei conti, il suggerimento combina due avvisi di verso opposto, stesso riferimento qualificato, valuta e importo uguali e due conti attivi distinti da verificare. In assenza di tali elementi l’utente sceglie i conti. Si scarta l’accorpamento per importo e orario soli. La conferma usa due scritture con ID stabili per coppia e riferimento, verifica le conferme già registrate e tiene fuori dalla modalità rapida i riferimenti da rivedere.

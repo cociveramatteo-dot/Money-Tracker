@@ -44,6 +44,7 @@ import com.bucktrail.android.BuildConfig
 import com.bucktrail.android.R
 import com.bucktrail.android.banknotif.BankDraftItem
 import com.bucktrail.android.banknotif.BankDraftStatus
+import com.bucktrail.android.banknotif.BankTransferDraft
 import com.bucktrail.android.banknotif.BankInboxStore
 import com.bucktrail.android.banknotif.BankListenerRuntime
 import com.bucktrail.android.banknotif.KnownBankApps
@@ -273,6 +274,7 @@ fun BankInboxModal(
         rememberAccount: Boolean,
         rememberMerchant: Boolean
     ) -> Boolean,
+    onConfirmTransfer: suspend (BankDraftItem, Long, String, String, String) -> Boolean,
     onOpenSetup: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -321,11 +323,12 @@ fun BankInboxModal(
                 }
             } else {
                 for (draft in snap.activeDrafts) {
+                    val ownTransfer = draft.suggestsOwnTransfer || BankTransferDraft.counterpart(draft, snap.drafts) != null
                     val linkedAcc = activeAccounts.firstOrNull { it.id.equals(draft.suggestedAccountId, ignoreCase = true) }
-                    val txMatch = if (draft.txMatchDismissed || draft.status != BankDraftStatus.PENDING ||
+                    val txMatch = if (ownTransfer || draft.txMatchDismissed || draft.status != BankDraftStatus.PENDING ||
                         draft.foreignAmount(currencyCode) != null) null
                         else remember(draft.id, transactions) { findTransactionMatch(draft, transactions) }
-                    val canQuickConfirm = draft.status == BankDraftStatus.PENDING && !draft.preauthSuspect &&
+                    val canQuickConfirm = draft.status == BankDraftStatus.PENDING && draft.transferReferenceHash == null && !ownTransfer && !draft.preauthSuspect &&
                         draft.foreignAmount(currencyCode) == null &&
                         draft.direction != "unknown" &&
                         (draft.amountCents ?: 0L) > 0L &&
@@ -344,7 +347,7 @@ fun BankInboxModal(
                     ) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
-                                Text(draft.displayName, style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+                                Text(if (ownTransfer) stringResource(R.string.trasferimento) else draft.displayName, style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
                                 val dirLabel = when (draft.direction) {
                                     "in" -> stringResource(R.string.entrata)
                                     "out" -> stringResource(R.string.uscita)
@@ -463,16 +466,26 @@ fun BankInboxModal(
 
     com.bucktrail.android.ui.components.DeleteConfirmationDialog(pendingDelete) { pendingDelete = null }
     editingDraft?.let { draft ->
+        var transferNeedsReview by remember(draft.id) { mutableStateOf(false) }
         BankDraftEditorDialog(
             draft = draft,
             accounts = activeAccounts,
             categories = categories,
             currencyCode = currencyCode,
+            counterpart = BankTransferDraft.counterpart(draft, snap.drafts),
+            transferNeedsReview = transferNeedsReview,
+            onConfirmTransfer = { cents, debitId, creditId ->
+                scope.launch {
+                    if (onConfirmTransfer(draft, cents, debitId, creditId, currencyCode)) editingDraft = null
+                    else transferNeedsReview = true
+                }
+            },
             onDismiss = { editingDraft = null },
             onConfirm = { name, cents, dir, cat, accId, remAcc, remMerch ->
                 scope.launch {
                     val ok = onConfirmDraft(draft, name, cents, dir, cat, accId, currencyCode, remAcc, remMerch)
                     if (ok) editingDraft = null
+                    else if (draft.transferReferenceHash != null) transferNeedsReview = true
                 }
             }
         )
@@ -485,6 +498,9 @@ private fun BankDraftEditorDialog(
     accounts: List<AccountEntity>,
     categories: List<CategoryEntity>,
     currencyCode: String,
+    counterpart: BankDraftItem?,
+    transferNeedsReview: Boolean,
+    onConfirmTransfer: (Long, String, String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: (String, Long, String, String, String?, Boolean, Boolean) -> Unit
 ) {
@@ -500,6 +516,11 @@ private fun BankDraftEditorDialog(
             accounts.firstOrNull { it.id.equals(draft.suggestedAccountId, ignoreCase = true) }?.id
         )
     }
+    var ownTransfer by remember { mutableStateOf(draft.suggestsOwnTransfer || counterpart != null) }
+    val localAccountId = accounts.firstOrNull { it.id.equals(draft.suggestedAccountId, ignoreCase = true) }?.id
+    val otherAccountId = accounts.firstOrNull { it.id.equals(counterpart?.suggestedAccountId, ignoreCase = true) }?.id
+    var debitId by remember { mutableStateOf(if (draft.direction == "out") localAccountId else otherAccountId) }
+    var creditId by remember { mutableStateOf(if (draft.direction == "in") localAccountId else otherAccountId) }
     var selectedCategory by remember { mutableStateOf(draft.suggestedCategory ?: categories.firstOrNull()?.name ?: "Altro") }
     var rememberAccount by remember { mutableStateOf(true) }
     var rememberMerchant by remember { mutableStateOf(true) }
@@ -511,8 +532,9 @@ private fun BankDraftEditorDialog(
         if (bd > BigDecimal.ZERO) Amounts.toCents(bd) else null
     }.getOrNull()
 
-    val canConfirm = !draft.awaitsSettlement && parsedCents != null && direction in setOf("in", "out") &&
-        accounts.any { it.id == selectedAccountId && !it.isArchived }
+    val validTransfer = debitId != creditId && accounts.any { it.id == debitId } && accounts.any { it.id == creditId }
+    val canConfirm = !draft.awaitsSettlement && draft.possibleDuplicateOfId == null && parsedCents != null &&
+        if (ownTransfer) validTransfer else direction in setOf("in", "out") && accounts.any { it.id == selectedAccountId }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -523,41 +545,51 @@ private fun BankDraftEditorDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                draft.cleanedMerchant?.let { orig ->
+                draft.cleanedMerchant?.takeUnless { ownTransfer }?.let { orig ->
                     Text("${stringResource(R.string.bank_notif_original_merchant)}: $orig", style = Typo.caption, color = c.smoke)
                 }
+                if (transferNeedsReview) WarningBadge(stringResource(R.string.bank_notif_transfer_review))
                 if (draft.awaitsSettlement) WarningBadge(stringResource(R.string.bank_notif_awaits_settlement))
                 draft.foreignAmount(currencyCode)?.let { WarningBadge(stringResource(R.string.bank_notif_fx_notice, it)) }
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.nome)) })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = ownTransfer, onCheckedChange = { ownTransfer = it })
+                    Text(stringResource(R.string.trasferimento_tra_conti), style = Typo.caption, color = c.ink)
+                }
+                if (!ownTransfer) OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.nome)) })
                 OutlinedTextField(value = amountStr, onValueChange = { amountStr = it }, label = { Text(stringResource(R.string.importo)) })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallPill(stringResource(R.string.uscita), primary = direction == "out") { direction = "out" }
-                    SmallPill(stringResource(R.string.entrata), primary = direction == "in") { direction = "in" }
-                }
-                if (accounts.isNotEmpty()) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        accounts.forEach { acc ->
-                            SmallPill(acc.name, primary = selectedAccountId == acc.id) { selectedAccountId = acc.id }
+                if (ownTransfer) {
+                    DraftTransferAccount(stringResource(R.string.da), accounts, debitId) { debitId = it }
+                    DraftTransferAccount(stringResource(R.string.a), accounts, creditId) { creditId = it }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SmallPill(stringResource(R.string.uscita), primary = direction == "out") { direction = "out" }
+                        SmallPill(stringResource(R.string.entrata), primary = direction == "in") { direction = "in" }
+                    }
+                    if (accounts.isNotEmpty()) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            accounts.forEach { acc ->
+                                SmallPill(acc.name, primary = selectedAccountId == acc.id) { selectedAccountId = acc.id }
+                            }
                         }
                     }
-                }
-                if (categories.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        categories.take(4).forEach { cat ->
-                            SmallPill(cat.name, primary = selectedCategory == cat.name) { selectedCategory = cat.name }
+                    if (categories.isNotEmpty()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            categories.take(4).forEach { cat ->
+                                SmallPill(cat.name, primary = selectedCategory == cat.name) { selectedCategory = cat.name }
+                            }
                         }
                     }
-                }
-                if (draft.last4 != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = rememberAccount, onCheckedChange = { rememberAccount = it })
-                        Text(stringResource(R.string.bank_notif_remember_account), style = Typo.caption, color = c.ink)
+                    if (draft.last4 != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = rememberAccount, onCheckedChange = { rememberAccount = it })
+                            Text(stringResource(R.string.bank_notif_remember_account), style = Typo.caption, color = c.ink)
+                        }
                     }
-                }
-                if (draft.cleanedMerchant != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = rememberMerchant, onCheckedChange = { rememberMerchant = it })
-                        Text(stringResource(R.string.bank_notif_remember_merchant), style = Typo.caption, color = c.ink)
+                    if (draft.cleanedMerchant != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = rememberMerchant, onCheckedChange = { rememberMerchant = it })
+                            Text(stringResource(R.string.bank_notif_remember_merchant), style = Typo.caption, color = c.ink)
+                        }
                     }
                 }
             }
@@ -569,7 +601,13 @@ private fun BankDraftEditorDialog(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable(enabled = canConfirm) {
                     val cents = parsedCents ?: return@clickable
-                    onConfirm(name, cents, direction, selectedCategory, selectedAccountId, rememberAccount, rememberMerchant)
+                    if (ownTransfer) {
+                        val from = debitId ?: return@clickable
+                        val to = creditId ?: return@clickable
+                        onConfirmTransfer(cents, from, to)
+                    } else {
+                        onConfirm(name, cents, direction, selectedCategory, selectedAccountId, rememberAccount, rememberMerchant)
+                    }
                 }.padding(8.dp)
             )
         },
@@ -581,6 +619,16 @@ private fun BankDraftEditorDialog(
             )
         }
     )
+}
+
+@Composable
+private fun DraftTransferAccount(label: String, accounts: List<AccountEntity>, selection: String?, onSelect: (String) -> Unit) {
+    Text(label, style = Typo.caption, color = Bt.colors.smoke)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        accounts.forEach { account ->
+            SmallPill(account.name, primary = selection == account.id) { onSelect(account.id) }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

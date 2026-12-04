@@ -84,14 +84,18 @@ struct BankInboxSheet: View {
 
     private var vm: BankInboxViewModel { BankInboxViewModel.shared }
     private func existingMatches(for draft: BankDraftItem) -> [Transaction] {
-        guard draft.foreignAmount(in: currencyCode) == nil else { return [] }
+        guard draft.foreignAmount(in: currencyCode) == nil, !suggestsOwnTransfer(draft) else { return [] }
         return BankExistingTransactionMatcher.matches(for: draft, in: recentTransactions)
     }
     private var activeAccounts: [Account] { accounts.filter { !$0.isArchived } }
 
+    private func suggestsOwnTransfer(_ draft: BankDraftItem) -> Bool {
+        draft.suggestsOwnTransfer == true || BankTransferDraft.counterpart(for: draft, in: vm.snapshot.drafts) != nil
+    }
+
     private var readyDrafts: [BankDraftItem] {
         vm.snapshot.activeDrafts.filter { d in
-            d.status == .pending && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
+            d.status == .pending && d.transferReferenceHash == nil && !suggestsOwnTransfer(d) && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
             d.direction != .unknown &&
             (d.amountCents ?? 0) > 0 &&
             d.possibleDuplicateOfId == nil &&
@@ -146,7 +150,8 @@ struct BankInboxSheet: View {
                     draft: draft,
                     accounts: activeAccounts,
                     categories: categories,
-                    currencyCode: currencyCode
+                    currencyCode: currencyCode,
+                    counterpart: BankTransferDraft.counterpart(for: draft, in: vm.snapshot.drafts)
                 )
                 .id(currencyCode)
             }
@@ -224,7 +229,8 @@ struct BankInboxSheet: View {
     private func draftCard(_ draft: BankDraftItem) -> some View {
         let account = resolvedAccount(for: draft)
         let existing = existingMatches(for: draft)
-        let canQuickConfirm = draft.status == .pending && !draft.preauthSuspect && draft.foreignAmount(in: currencyCode) == nil &&
+        let ownTransfer = suggestsOwnTransfer(draft)
+        let canQuickConfirm = draft.status == .pending && draft.transferReferenceHash == nil && !ownTransfer && !draft.preauthSuspect && draft.foreignAmount(in: currencyCode) == nil &&
             draft.direction != .unknown &&
             (draft.decimalAmount ?? 0) > 0 &&
             account != nil &&
@@ -234,7 +240,7 @@ struct BankInboxSheet: View {
         return VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(draft.displayName)
+                    Text(ownTransfer ? NSLocalizedString("Trasferimento", comment: "") : draft.displayName)
                         .font(DS.Typo.rowName.weight(.semibold))
                         .foregroundStyle(DS.ink)
                     HStack(spacing: 6) {
@@ -505,10 +511,14 @@ struct BankDraftEditorSheet: View {
     @State private var selectedAccountID: UUID?
     @State private var selectedCategory: String
     @State private var date: Date
+    @State private var ownTransfer: Bool
+    @State private var transferNeedsReview = false
+    @State private var debitID: UUID?
+    @State private var creditID: UUID?
     @State private var rememberAccount = true
     @State private var rememberMerchant = true
 
-    init(draft: BankDraftItem, accounts: [Account], categories: [Category], currencyCode: String) {
+    init(draft: BankDraftItem, accounts: [Account], categories: [Category], currencyCode: String, counterpart: BankDraftItem? = nil) {
         self.draft = draft
         self.accounts = accounts
         self.categories = categories
@@ -525,6 +535,12 @@ struct BankDraftEditorSheet: View {
             accounts.first { !$0.isArchived && $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
         }
         _selectedAccountID = State(initialValue: matchedAcc?.id)
+        let otherID = counterpart?.suggestedAccountId.flatMap { id in
+            accounts.first { !$0.isArchived && $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }?.id
+        }
+        _ownTransfer = State(initialValue: draft.suggestsOwnTransfer == true || counterpart != nil)
+        _debitID = State(initialValue: draft.direction == .out ? matchedAcc?.id : otherID)
+        _creditID = State(initialValue: draft.direction == .in ? matchedAcc?.id : otherID)
         _selectedCategory = State(initialValue: draft.suggestedCategory ?? "Altro")
         _date = State(initialValue: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)))
     }
@@ -543,7 +559,7 @@ struct BankDraftEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let orig = draft.cleanedMerchant, !orig.isEmpty {
+                if !ownTransfer, let orig = draft.cleanedMerchant, !orig.isEmpty {
                     Section {
                         LabeledContent(L("bank_notif_original_merchant", "Esercente originale"), value: orig)
                     }
@@ -552,38 +568,57 @@ struct BankDraftEditorSheet: View {
                     if draft.awaitsSettlement == true {
                         Text(L("bank_notif_awaits_settlement", "In attesa di contabilizzazione"))
                     }
+                    if transferNeedsReview {
+                        Text(L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate."))
+                            .foregroundStyle(DS.negative)
+                    }
                     if let fx = draft.foreignAmount(in: currencyCode) {
                         Text(String(format: L("bank_notif_fx_notice", "%@: inserisci l'importo addebitato nella tua valuta"), fx))
                     }
-                    TextField(NSLocalizedString("Nome", comment: ""), text: $name)
+                    Toggle(NSLocalizedString("Trasferimento tra conti", comment: ""), isOn: $ownTransfer)
+                        .accessibilityIdentifier("bank_draft_own_transfer")
+                    if !ownTransfer {
+                        TextField(NSLocalizedString("Nome", comment: ""), text: $name)
+                    }
                     TextField(NSLocalizedString("Importo", comment: ""), text: $amountText)
                         .keyboardType(.decimalPad)
-                    Picker(NSLocalizedString("Tipo", comment: ""), selection: $direction) {
-                        Text("—").tag(BankMovementDirection.unknown)
-                        Text(NSLocalizedString("Uscita", comment: "")).tag(BankMovementDirection.out)
-                        Text(NSLocalizedString("Entrata", comment: "")).tag(BankMovementDirection.in)
+                    if !ownTransfer {
+                        Picker(NSLocalizedString("Tipo", comment: ""), selection: $direction) {
+                            Text("—").tag(BankMovementDirection.unknown)
+                            Text(NSLocalizedString("Uscita", comment: "")).tag(BankMovementDirection.out)
+                            Text(NSLocalizedString("Entrata", comment: "")).tag(BankMovementDirection.in)
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
                     DatePicker(NSLocalizedString("Data", comment: ""), selection: $date, displayedComponents: [.date, .hourAndMinute])
                 }
-                Section {
-                    Picker(NSLocalizedString("Conto", comment: ""), selection: $selectedAccountID) {
-                        Text("—").tag(nil as UUID?)
-                        ForEach(accounts.filter { !$0.isArchived }) { acc in
-                            Text(acc.name).tag(Optional(acc.id))
+                if ownTransfer {
+                    Section {
+                        accountPicker("Da", selection: $debitID)
+                            .accessibilityIdentifier("bank_draft_transfer_from")
+                        accountPicker("A", selection: $creditID)
+                            .accessibilityIdentifier("bank_draft_transfer_to")
+                    }
+                } else {
+                    Section {
+                        Picker(NSLocalizedString("Conto", comment: ""), selection: $selectedAccountID) {
+                            Text("—").tag(nil as UUID?)
+                            ForEach(accounts.filter { !$0.isArchived }) { acc in
+                                Text(acc.name).tag(Optional(acc.id))
+                            }
                         }
-                    }
-                    .accessibilityIdentifier("bank_draft_account")
-                    if draft.last4 != nil {
-                        Toggle(L("bank_notif_remember_account", "Ricorda questo conto per le prossime notifiche"), isOn: $rememberAccount)
-                    }
-                    Picker(NSLocalizedString("Categoria", comment: ""), selection: $selectedCategory) {
-                        ForEach(categories.map(\.name), id: \.self) { cat in
-                            Text(cat).tag(cat)
+                        .accessibilityIdentifier("bank_draft_account")
+                        if draft.last4 != nil {
+                            Toggle(L("bank_notif_remember_account", "Ricorda questo conto per le prossime notifiche"), isOn: $rememberAccount)
                         }
-                    }
-                    if draft.cleanedMerchant != nil {
-                        Toggle(L("bank_notif_remember_merchant", "Ricorda nome e categoria per questo esercente"), isOn: $rememberMerchant)
+                        Picker(NSLocalizedString("Categoria", comment: ""), selection: $selectedCategory) {
+                            ForEach(categories.map(\.name), id: \.self) { cat in
+                                Text(cat).tag(cat)
+                            }
+                        }
+                        if draft.cleanedMerchant != nil {
+                            Toggle(L("bank_notif_remember_merchant", "Ricorda nome e categoria per questo esercente"), isOn: $rememberMerchant)
+                        }
                     }
                 }
             }
@@ -596,6 +631,18 @@ struct BankDraftEditorSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("bank_notif_confirm_cta", "Conferma")) {
                         guard let dec = parsedDecimal else { return }
+                        if ownTransfer {
+                            guard let debit = accounts.first(where: { $0.id == debitID }),
+                                  let credit = accounts.first(where: { $0.id == creditID }) else { return }
+                            Task {
+                                let ok = await BankDraftConfirmationService.confirmOwnTransfer(
+                                    draft, amount: dec, date: date, debit: debit, credit: credit,
+                                    currency: currencyCode, context: context
+                                )
+                                if ok { dismiss() } else { transferNeedsReview = true }
+                            }
+                            return
+                        }
                         guard let acc = accounts.first(where: { $0.id == selectedAccountID && !$0.isArchived }) else { return }
                         Task {
                             let tx = await BankDraftConfirmationService.confirmDraft(
@@ -612,12 +659,23 @@ struct BankDraftEditorSheet: View {
                                 categories: categories,
                                 context: context
                             )
-                            if tx != nil { dismiss() }
+                            if tx != nil { dismiss() } else if draft.transferReferenceHash != nil { transferNeedsReview = true }
                         }
                     }
-                    .disabled(draft.awaitsSettlement == true || parsedDecimal == nil || selectedAccountID == nil || direction == .unknown)
+                    .disabled(draft.awaitsSettlement == true || draft.possibleDuplicateOfId != nil || parsedDecimal == nil ||
+                              (ownTransfer ? debitID == nil || creditID == nil || debitID == creditID
+                                           : selectedAccountID == nil || direction == .unknown))
                     .accessibilityIdentifier("bank_draft_confirm")
                 }
+            }
+        }
+    }
+
+    private func accountPicker(_ label: String, selection: Binding<UUID?>) -> some View {
+        Picker(NSLocalizedString(label, comment: ""), selection: selection) {
+            Text("—").tag(nil as UUID?)
+            ForEach(accounts.filter { !$0.isArchived }) { account in
+                Text(account.name).tag(Optional(account.id))
             }
         }
     }

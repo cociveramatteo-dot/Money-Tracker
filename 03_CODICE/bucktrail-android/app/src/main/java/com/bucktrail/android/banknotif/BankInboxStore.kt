@@ -60,7 +60,9 @@ data class BankDraftItem(
     val possibleDuplicateOfId: String? = null,
     val linkedTransactionId: String? = null,
     /** Vero se l'utente ha detto «È un altro» al confronto con i movimenti già registrati (§8.3). */
-    val txMatchDismissed: Boolean = false
+    val txMatchDismissed: Boolean = false,
+    val suggestsOwnTransfer: Boolean = false,
+    val transferReferenceHash: String? = null
 ) {
     fun foreignAmount(currencyCode: String): String? {
         if (currency.equals(currencyCode, ignoreCase = true)) return null
@@ -325,6 +327,10 @@ class BankInboxStore(
                 }
 
                 val status = if (parsed.outcome == ParseOutcome.INCOMPLETE) BankDraftStatus.INCOMPLETE else BankDraftStatus.PENDING
+                val (explicitTransfer, reference) = BankTransferDraft.signals(listOf(envelope.title, envelope.subtitle, envelope.body).joinToString("\n"))
+                val transferReference = reference.takeIf {
+                    explicitTransfer || parsed.kind == MovementKind.TRANSFER_IN || parsed.kind == MovementKind.TRANSFER_OUT
+                }
                 val newDraft = BankDraftItem(
                     id = replaces?.id ?: UUID.randomUUID().toString(),
                     status = status,
@@ -350,6 +356,8 @@ class BankInboxStore(
                     fingerprint = parsed.fingerprint,
                     deliveryHash = deliveryHash,
                     operationHash = parsed.operationHash,
+                    suggestsOwnTransfer = explicitTransfer,
+                    transferReferenceHash = transferReference,
                     awaitsSettlement = parsed.awaitsSettlement,
                     settledAuthorization = settlesAuthorization,
                 )

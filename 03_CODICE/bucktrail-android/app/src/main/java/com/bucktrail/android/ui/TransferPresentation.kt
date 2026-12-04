@@ -1,5 +1,6 @@
 package com.bucktrail.android.ui
 
+import com.bucktrail.android.banknotif.BankTransferDraft
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.data.TransactionOps
@@ -32,7 +33,10 @@ data class TransferPresentation(val debit: TransactionEntity?, val credit: Trans
                 if (debit.id == credit.id || debit.amountCents != credit.amountCents || debit.isDone != credit.isDone) continue
                 val debitDay = Instant.ofEpochMilli(debit.date).atZone(zone).toLocalDate()
                 val creditDay = Instant.ofEpochMilli(credit.date).atZone(zone).toLocalDate()
-                if (debitDay != creditDay) continue
+                if (debitDay != creditDay &&
+                    (!debit.id.equals(BankTransferDraft.legId(debit.transferGroupId, credit = false), ignoreCase = true) ||
+                        !credit.id.equals(BankTransferDraft.legId(debit.transferGroupId, credit = true), ignoreCase = true))
+                ) continue
                 val transfer = TransferPresentation(debit, credit)
                 put(debit.id, transfer)
                 put(credit.id, transfer)

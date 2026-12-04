@@ -1224,3 +1224,5 @@
 "Non esiste questa categoria. Prova a dirmene un’altra." = "That category doesn't exist. Try another one.";
 
 "transfer_optional_title" = "Title (optional)";
+
+"bank_notif_transfer_review" = "Transfer could not be saved. Check the accounts and related notifications.";
