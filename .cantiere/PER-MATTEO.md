@@ -7,10 +7,12 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
-2. 📍 iPhone con iOS 27, Bucktrail → Impostazioni → Automazioni → Notifiche banca. ▶️ Attiva «Ricevi bozze dalle notifiche bancarie», poi apri «Configura con Comandi» → «Aggiungi in Comandi». Aggiungi il modello, seleziona l’app della banca nel riquadro «Quando ricevo una notifica» e sostituisci `BANK_NAME` con il nome della banca in «Registra da notifica». Salva e consenti l’esecuzione automatica se richiesta. Alla prossima notifica di spesa, apri la cassetta dalla Home o dalle Impostazioni. ↩️ Dimmi se appare la bozza e se importo ed esercente sono corretti. Puoi lasciarla in cassetta durante la prova.
-3. 📍 In chat. ▶️ Mandami i testi veri delle notifiche delle tue banche (almeno un pagamento con carta e un prelievo), coprendo numeri di conto e dati personali. ↩️ testo o screenshot.
+2. 📍 In chat. ▶️ Descrivi cosa vuoi cambiare nelle Notifiche banca. ↩️ Indica cosa succede oggi e cosa vorresti ottenere.
 
-4. 📍 iPhone, prova S-83siri. ▶️ Apri Bucktrail una volta per registrare le scorciatoie aggiornate, poi dì «Ehi Siri, aggiungi spesa su Bucktrail» e «Ehi Siri, aggiungi entrata su Bucktrail». Prova un nome di conto inesistente prima di quello corretto. Per provare la richiesta della categoria, usa una descrizione nuova senza suggerimenti e prova una categoria inesistente prima di quella corretta. ↩️ Controlla in Movimenti che ciascuna registrazione abbia salvato una sola riga con descrizione, importo, conto e categoria corretti. Riporta eventuali domande generiche, salvataggi anticipati o differenze nel saldo e nell’ordine dei conti.
+### Notifiche banca · prova da riprendere dopo le modifiche
+- 📍 iPhone con iOS 27, Bucktrail → Impostazioni → Automazioni → Notifiche banca. ▶️ Attiva «Ricevi bozze dalle notifiche bancarie», poi apri «Configura con Comandi» → «Aggiungi in Comandi». Aggiungi il modello, seleziona l’app della banca nel riquadro «Quando ricevo una notifica» e sostituisci `BANK_NAME` con il nome della banca in «Registra da notifica». Salva e consenti l’esecuzione automatica se richiesta. Alla prossima notifica di spesa, apri la cassetta dalla Home o dalle Impostazioni. ↩️ Dimmi se appare la bozza e se importo ed esercente sono corretti. Puoi lasciarla in cassetta durante la prova.
+- 📍 In chat. ▶️ Mandami i testi veri delle notifiche delle tue banche (almeno un pagamento con carta e un prelievo), coprendo numeri di conto e dati personali. ↩️ testo o screenshot.
+
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.
@@ -20,6 +22,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 
 ## Fatte
+- 2026-12-04 16:07 · Matteo conferma su iPhone spesa ed entrata via Siri e Tocco posteriore.
 - 2026-12-04 15:54 · Matteo conferma su iPhone il pulsante + di «Bilancio Sentiero» nella riga Saldo conti.
 - 2026-12-04 15:20 · S-83siri-ui: installata 2.0 COCI con il pulsante di importazione Bilancio Sentiero sull’iPhone.
 - 2026-12-04 15:08 · Matteo conferma su iPhone «Ehi Siri, Bilancio Sentiero»: Saldo conti richiama direttamente Bucktrail.

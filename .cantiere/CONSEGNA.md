@@ -1,4 +1,9 @@
-# CONSEGNA — 2026-12-04 15:54 · checkpoint veloce locale
+# CONSEGNA — 2026-12-04 16:07 · collaudo su iPhone
+
+- Matteo conferma su Bucktrail 2.0 COCI spesa ed entrata via Siri e Tocco posteriore. S-83siri chiuso.
+- S-83 resta aperto per le modifiche alle Notifiche banca e la prova della prima bozza. In attesa dei dettagli di Matteo.
+
+## Riferimento precedente · checkpoint locale del 2026-12-04 15:54
 
 - **Collaudo di Matteo:** pulsante + di Bilancio Sentiero funzionante sull’iPhone. S-83siri-ui chiuso.
 - **Ripresa:** leggere CHECKPOINT.md (`checkpoint-2026-12-04-1554`). Controlli rapidi eseguiti. Restano le prove già registrate in PER-MATTEO.
