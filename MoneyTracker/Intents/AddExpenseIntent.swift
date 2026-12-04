@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftData
 import Foundation
+import SwiftUI
 
 // MARK: - Shared ModelContainer helper
 //
@@ -239,14 +240,17 @@ struct CheckBalanceIntent: AppIntent {
     // Protezione biometrica da re-implementare quando l'API stabile sarà documentata.
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         guard let container = IntentContainer.shared else {
             throw NSError(domain: "MoneyTracker", code: 1,
                           userInfo: [NSLocalizedDescriptionKey: NSLocalizedString(
                               "Il database non è disponibile. Apri l'app per risolvere il problema.", comment: "")])
         }
         let text = try Self.balanceReport(in: container.mainContext)
-        return .result(dialog: IntentDialog(stringLiteral: text))
+        return .result(
+            dialog: IntentDialog(full: "\(text)", supporting: ""),
+            view: BalanceReportSnippet(report: text)
+        )
     }
 
     @MainActor
@@ -266,6 +270,24 @@ struct CheckBalanceIntent: AppIntent {
         let heading = String(localized: "Ecco il saldo dei tuoi conti:")
         let rows = sorted.map { "• \($0.name): \($0.amount.currencyFormatted)" }
         return ([heading] + rows).joined(separator: "\n")
+    }
+}
+
+private struct BalanceReportSnippet: View {
+    let report: String
+
+    var body: some View {
+        let lines = report.components(separatedBy: "\n")
+        VStack(alignment: .leading, spacing: DS.Space.xs) {
+            ForEach(lines.indices, id: \.self) { index in
+                Text(verbatim: lines[index])
+                    .font(index == 0 ? .headline : .body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DS.Space.m)
     }
 }
 

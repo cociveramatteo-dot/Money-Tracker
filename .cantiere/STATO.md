@@ -78,3 +78,5 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 2026-12-03 21:22: S-83siri [~], dialoghi guidati per spese ed entrate e saldo conti a elenco completati. Release 2.0 COCI firmata sul Mac, pronta per installazione al via di Matteo. Prova vocale su iPhone aperta.
 
 2026-12-04 01:30: S-83siri installata sopra Bucktrail da `ad658c7` con `installa-coci.sh`. Verificata sul dispositivo 2.0 build 3. Prova vocale sul telefono aperta.
+
+2026-12-04 14:46: Siri su iPhone comprime il saldo in un paragrafo. Scheda a righe completata; Release 2.0 COCI firmata. Restano installazione al via di Matteo e prova visiva su Siri.

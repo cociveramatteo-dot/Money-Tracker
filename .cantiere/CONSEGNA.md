@@ -1,4 +1,10 @@
-# CONSEGNA — 2026-12-04 01:30 · seconda impresa (Codex · GPT-6)
+# CONSEGNA — 2026-12-04 14:46 · seconda impresa (Codex · GPT-6)
+
+- **S-83siri, Saldo conti:** sul telefono Siri ha compattato il dialogo in un paragrafo. Il comando restituisce ora una scheda SwiftUI con il titolo e una vista di testo per ogni riga. Mantiene il dialogo completo per la lettura vocale.
+- **Verifica:** 4 test unitari mirati superati. Release 2.0 COCI firmata, profilo valido per l’iPhone COCI; nei metadati Saldo conti espone dialogo e scheda.
+- **Aperto:** installazione al via di Matteo, poi verifica della resa nella scheda Siri su iPhone.
+
+## Ultima versione installata
 
 - **Installazione verificata:** 2.0 COCI da `ad658c7` installata sopra Bucktrail sull’iPhone con `installa-coci.sh`. Il dispositivo conferma `com.bucktrail.app` 2.0 build 3. Lo schema dati è lo stesso. Xcode ha emesso un diagnostico anomalo di compilazione con exit code 0 e l’avviso di deprecazione in AppleSignInCoordinator. Lo script è terminato con exit code 0 e il dispositivo ha confermato l’installazione.
 - **Aperto:** dopo aver aperto Bucktrail una volta, Matteo prova spesa, entrata e saldo con Siri sull’iPhone.
