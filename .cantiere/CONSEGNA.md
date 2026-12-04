@@ -1,4 +1,10 @@
-# CONSEGNA — 2026-12-04 16:07 · collaudo su iPhone
+# CONSEGNA — 2026-12-04 16:29 · specifica filtro notifiche bancarie
+
+- Matteo conferma la ricezione su iPhone. Il filtro corrente assegna Portafoglio, può perdere l’importo e conserva descrizioni troppo lunghe.
+- Estesi nel progetto S-83 §0.1 gli esiti e i casi di accettazione del filtro generico. Lavoro di specifica, codice da implementare.
+- Prossimo punto con Matteo: memoria degli identificativi e collegamenti ai crediti.
+
+## Riferimento precedente · collaudo Siri e Tocco posteriore
 
 - Matteo conferma su Bucktrail 2.0 COCI spesa ed entrata via Siri e Tocco posteriore. S-83siri chiuso.
 - S-83 resta aperto per le modifiche alle Notifiche banca e la prova della prima bozza. In attesa dei dettagli di Matteo.

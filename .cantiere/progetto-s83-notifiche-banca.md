@@ -1,7 +1,7 @@
 # Progetto S-83 — Movimenti dalle notifiche della banca (iOS + Android)
 
 > Architetto (Claude Code · Opus), 2026-12-01, lavoro notturno. **Proposta: va approvata (S-83z) prima del codice.**
-> **Per chi esegue:** file autosufficiente. Leggi §1–§6 e la sezione del tuo task in §17. Non serve la chat.
+> **Per chi esegue:** file autosufficiente. Leggi §0.1, §1–§6 e la sezione del tuo task in §17. Non serve la chat.
 > Fonti: `.cantiere/ricerca-s83-banche.md` (ricerca 2026-12-01), `.cantiere/banca-modello-economico.md` (prova reale iOS 27 e testi UniCredit),
 > `.cantiere/progetto-s92-prova-acquisto.md` (§7, §15), `.cantiere/progetto-s89-login.md` (account, cancellazione).
 > Nessun codice scritto: solo progetto. Dove scritto **«non verificato»** manca la fonte primaria.
@@ -20,6 +20,56 @@ Verifiche web fatte il 2026-12-01 per questo progetto: Google Play Help (permess
 (`NotificationListenerService`), notizie e segnalazioni sulle «notifiche sensibili» di Android 15 (contenuto OTP nascosto ai listener non di
 sistema). **Non trovata** nessuna regola Play specifica sul listener delle notifiche (nessun modulo di dichiarazione dedicato): valgono la
 policy «User Data» (avviso evidente + consenso) e la dichiarazione «Financial features» → **non verificato** che basti (S-83v).
+
+---
+
+## 0.1 Filtro generico · revisione del 2026-12-04
+
+Questa sezione aggiorna i criteri delle §§6–9, 16 e 17 per il filtro. Matteo ha confermato la ricezione su iPhone. I problemi riscontrati sono l’assegnazione sistematica a Portafoglio, l’importo a volte assente e la descrizione troppo lunga. Il filtro opera sull’input già ricevuto, funziona anche con una sorgente sconosciuta e usa i profili verificati per interpretare formati particolari. La memoria di identificativi, i collegamenti ai crediti e le relative precedenze saranno concordati a parte.
+
+### Interpretazione ed esiti
+
+1. **Riconoscere l’evento.** Considerare titolo e corpo insieme, tenendo separate le righe. Distinguere movimento effettuato, operazione in attesa, annullamento, rifiuto e avviso informativo. Una parola isolata come «pagamento» in «pagamento rifiutato» o «verifica il pagamento» non prova un addebito. Nelle notifiche con più eventi, valutare ciascuna operazione separatamente se i dati sono attribuibili.
+2. **Estrarre i dati.** Per ogni operazione individuare importo, valuta, data, eventuale controparte, riferimenti e indizi sul conto o sui conti coinvolti. Mantenere distinti i dati letti dalla notifica e le associazioni fatte da Bucktrail. Un campo può essere certo, assente o ambiguo. Un conflitto fra titolo e corpo su un dato essenziale va mostrato in cassetta.
+3. **Proporre la macrocategoria.** Uscita, entrata o trasferimento fra conti propri. Tenere separati mezzo (carta, bonifico, contanti), sottotipo (stipendio, bolletta, commissione, rimborso ecc.) e direzione. Una ricarica, un bonifico verso una banca o il nome di un intermediario richiedono riscontro prima di proporre il trasferimento. Un pagamento di carta di credito va trattato come regolamento fra conti propri se entrambi sono identificati e gli acquisti sono già tracciati sul conto carta. Negli altri casi si chiede verifica per evitare di contare le spese due volte.
+4. **Assegnare un esito.** Bozza pronta con tipo, importo, valuta e conto validi, entrambi i conti per un trasferimento. Bozza da completare con il motivo visibile per ogni campo essenziale mancante o ambiguo. In attesa per un evento bancario esplicitamente provvisorio o programmato. Nessun movimento per avvisi informativi, rifiuti e autenticazioni. Già ricevuta quando il riferimento all’evento è certo. Un testo troncato o di formato sconosciuto con indizi di movimento finisce tra le bozze da completare. Un avviso senza indizi di movimento non riempie la cassetta.
+5. **Confermare.** Solo una conferma dell’utente crea o modifica un movimento. Le bozze in attesa o incomplete sono escluse dalla conferma in blocco. Prima di salvare si ricontrollano i conti e la presenza di un movimento già confermato, anche se la stessa azione viene ripetuta o arriva un aggiornamento mentre la bozza è aperta.
+
+### Regole per i campi
+
+- **Importi e valute.** Usare importi decimali esatti e conservare l’associazione con valuta e ruolo. Distinguere importo del movimento, saldo, plafond, tasso, commissione, rate e totali aggregati. Riconoscere simboli e codici, separatori locali e spazi Unicode. Un valore come `1.234` o un simbolo come `$` richiedono contesto affidabile. Mai ricavare l’importo dal saldo né calcolare una conversione dalla notifica per riempire un dato assente. Se sono espliciti l’importo originario e l’importo addebitato, proporre il secondo con la sua valuta. In caso di trasferimento con cambio, conservare distinti addebito e accredito e lasciare la bozza da completare se il flusso di conferma non può rappresentarli. Una commissione inclusa nel totale non genera una seconda voce.
+- **Conti.** Proporre solo conti attivi con riscontro affidabile e compatibili con il movimento. Nessun ripiego sul primo conto o su Portafoglio. Portafoglio è ammesso per contanti con associazione esplicita o se l’utente lo sceglie. Per un trasferimento i due conti devono essere distinti e ciascun lato deve avere un ruolo.
+- **Titolo.** Estrarre l’esercente, la controparte o una breve causale. Puntare a 1–3 parole quando bastano a riconoscerla. Tenere il nome leggibile senza includere importi, saldo, riferimenti, codice di autenticazione o frasi promozionali. Usare il sottotipo se è noto, altrimenti «Uscita» o «Entrata» solo se la direzione è nota. Applicare le regole di conservazione locale e mascheramento della §12 al testo sorgente.
+- **Data e stato.** Preferire la data dell’operazione se è distinguibile da data valuta, scadenza e data della notifica. Per date ambigue o assenti usare la data di ricezione indicandola come tale. Una data futura esplicitamente riferita a un pagamento programmato lo lascia in attesa. Se manca la conferma definitiva, il passare del tempo da solo non trasforma l’autorizzazione in spesa.
+
+### Doppioni, aggiornamenti e storni
+
+- Separare l’identità della **consegna della notifica** dall’identità del **movimento**. Una chiave di consegna stabile o un riferimento bancario verificato e qualificato dalla sorgente possono dare un legame certo. Testo, importo, data vicina, nome e ultime cifre da soli segnalano solo una possibile corrispondenza. Questo criterio prevale sull’unione per impronta temporale della §6.4.
+- Collegare autorizzazione, addebito, correzione o annullamento solo se il legame è certo. Gli eventi fuori ordine non riportano in attesa una voce già confermata dalla banca. In caso di conflitto, esporre la differenza per la revisione. Dopo la conferma in Bucktrail, un nuovo evento può proporre una correzione senza modificare il movimento esistente automaticamente.
+- Il rilascio di una preautorizzazione chiude l’attesa senza generare un’entrata. Lo storno contabilizzato o rimborso effettivo è un evento finanziario separato, anche se parziale. Se il testo dice solo «storno» e lo stato contabile è incerto, chiedere verifica.
+- Per due notifiche sui lati di un giroconto, o per una spesa già inserita a mano, mostrare la possibile corrispondenza se manca un legame certo. Un riepilogo o saldo di fine giornata non genera più movimenti. Un messaggio con operazioni distinte genera più bozze solo quando i campi sono attribuibili a ciascuna.
+
+### Casi di accettazione aggiuntivi
+
+Esempi sintetici, da aggiungere ai vettori condivisi iOS e Android. Il criterio vale anche con profili disabilitati.
+
+| Caso | Esito atteso |
+|---|---|
+| Banca sconosciuta, pagamento `24,90 EUR`, disponibile `340,10 EUR` | Uscita da 24,90 EUR. Conto da scegliere. |
+| `Addebito 1 234,50 EUR` e `Paid USD 1,234.50` | In entrambi i casi valore decimale 1234,50, nella valuta esplicita. |
+| `Pagato 1.234` oppure `Pagato $20` senza altro contesto | Chiedere rispettivamente l’importo o la valuta. |
+| `20 USD · addebitato 18,42 EUR · commissione inclusa 0,50 EUR` | Un’uscita di 18,42 EUR. |
+| Trasferimento con 100 EUR addebitati, 108 USD accreditati e due conti propri | Due importi distinti nella stessa proposta. Nessuna conferma se il formato di salvataggio non può rappresentarli. |
+| Acquisti 32 EUR, rata mensile 8 EUR, totale del piano 36 EUR | Chiarire quale evento è stato contabilizzato se il testo non lo specifica. Nessuna bozza dal totale del piano. |
+| Notifica carta preceduta da OTP, poi conferma pagamento | L’OTP è scartato. La conferma è valutata autonomamente. |
+| Preautorizzazione 100 EUR, poi addebito 83 EUR, infine arrivo tardivo della prima notifica | Con un legame certo resta una sola proposta a 83 EUR. |
+| Rilascio preautorizzazione, rimborso parziale effettivo, semplice «storno» | Rispettivamente chiusura dell’attesa, proposta di entrata e verifica. |
+| Due caffè uguali, o Wallet e banca mostrano apparentemente lo stesso acquisto | Segnalare la possibile corrispondenza senza fondere le voci solo per somiglianza. |
+| Già confermata la stessa operazione, riconsegnata con riferimento certo | Nessun nuovo movimento. |
+| `Disponibile 1200 EUR · carta •7554 · pratica 123456` | Nessun movimento. I numeri non diventano importi. |
+| Conto archiviato, due conti candidati, o bonifico verso un conto di titolarità ignota | Bozza da completare. Nessuna assegnazione a Portafoglio. |
+| Testo vuoto, avviso troncato, riassunto di più movimenti, due righe con importi attribuibili | Nessun movimento se vuoto. Verifica se troncato o ambiguo con indizi di movimento. Due bozze solo nell’ultimo caso. |
+| Conferma ripetuta o contemporanea da due punti d’ingresso | Al massimo un salvataggio per la stessa bozza. |
 
 ---
 

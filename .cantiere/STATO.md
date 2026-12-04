@@ -2,7 +2,7 @@
 
 In turno: nessuno
 Ultimo checkpoint: 2026-12-04 15:54 (checkpoint-2026-12-04-1554, locale)
-Fase: 2.0 COCI sull’iPhone di Matteo. Saldo a righe, comando Bilancio Sentiero e pulsante di importazione confermati da Matteo. Spese ed entrate via Siri e Tocco posteriore confermati su iPhone. Notifiche banca da rivedere con Matteo.
+Fase: 2.0 COCI sull’iPhone di Matteo. Saldo a righe, comando Bilancio Sentiero e pulsante di importazione confermati da Matteo. Spese ed entrate via Siri e Tocco posteriore confermati su iPhone. Ricezione bancaria confermata. Specifica del filtro generico aggiornata, memoria degli identificativi da concordare.
 Social: direttive in `SOCIAL/direttive-social.md`; Post-3 «Guida: HOME» approvato come tema, sequenza e impostazione delle slide 2–3; data e grafica finale da confermare. Post-4–12 approvati come tema e sequenza. Intero piano fino al Post-42 approvato da Matteo con copertura dell’app. Archivio permanente locale in `SOCIAL/schermate-app/`.
 S-41: competenza mensile delle spese fisse singole in Home, implementata e verificata con la suite BalanceTrailTests e una prova mirata; da collaudare in UI.
 S-42: annullamento eliminazione serie e layout Ultimi movimenti verificati in modalità demo su iPhone 18 Pro.
