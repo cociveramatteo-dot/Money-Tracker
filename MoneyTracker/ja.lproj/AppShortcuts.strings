@@ -7,5 +7,4 @@
 "Ho speso con ${applicationName}" = "${applicationName}で支払いを記録";
 "Aggiungi entrata su ${applicationName}" = "${applicationName}で収入を追加";
 "Ho ricevuto soldi con ${applicationName}" = "${applicationName}で入金を記録";
-"Controlla saldo ${applicationName}" = "${applicationName}で残高を確認";
-"Quanto ho su ${applicationName}" = "${applicationName}にいくらある";
+"Mostra il riepilogo conti di ${applicationName}" = "${applicationName}で口座の一覧を表示";

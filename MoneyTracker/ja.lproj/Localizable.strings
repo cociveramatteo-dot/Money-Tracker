@@ -1132,7 +1132,7 @@
 "siri_shortcut_add_income" = "収入を追加";
 "siri_phrase_add_income" = "「Hey Siri、Bucktrailで収入を追加」";
 "siri_shortcut_balance" = "口座残高";
-"siri_phrase_balance" = "「Hey Siri、Bucktrailの残高を確認」";
+"siri_phrase_balance" = "「Hey Siri、Bucktrailで口座の一覧を表示」";
 "siri_bank_automation_title" = "銀行通知の自動取り込み";
 "siri_bank_automation_subtitle" = "iOSではショートカットAppで一度だけ個人用オートメーションを有効にする必要があります。";
 "account_bank_notif_linked_badge" = "通知連携済み";

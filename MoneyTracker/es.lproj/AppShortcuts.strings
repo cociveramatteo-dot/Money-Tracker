@@ -7,5 +7,4 @@
 "Ho speso con ${applicationName}" = "He gastado con ${applicationName}";
 "Aggiungi entrata su ${applicationName}" = "Añadir ingreso en ${applicationName}";
 "Ho ricevuto soldi con ${applicationName}" = "He recibido dinero con ${applicationName}";
-"Controlla saldo ${applicationName}" = "Consultar saldo en ${applicationName}";
-"Quanto ho su ${applicationName}" = "Cuánto tengo en ${applicationName}";
+"Mostra il riepilogo conti di ${applicationName}" = "Muestra el resumen de cuentas en ${applicationName}";

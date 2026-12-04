@@ -10,7 +10,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 2. 📍 iPhone con iOS 27, Bucktrail → Impostazioni → Automazioni → Notifiche banca. ▶️ Attiva «Ricevi bozze dalle notifiche bancarie», poi apri «Configura con Comandi» → «Aggiungi in Comandi». Aggiungi il modello, seleziona l’app della banca nel riquadro «Quando ricevo una notifica» e sostituisci `BANK_NAME` con il nome della banca in «Registra da notifica». Salva e consenti l’esecuzione automatica se richiesta. Alla prossima notifica di spesa, apri la cassetta dalla Home o dalle Impostazioni. ↩️ Dimmi se appare la bozza e se importo ed esercente sono corretti. Puoi lasciarla in cassetta durante la prova.
 3. 📍 In chat. ▶️ Mandami i testi veri delle notifiche delle tue banche (almeno un pagamento con carta e un prelievo), coprendo numeri di conto e dati personali. ↩️ testo o screenshot.
 
-4. 📍 iPhone, prova S-83siri. ▶️ Apri Bucktrail una volta per registrare le scorciatoie aggiornate, poi dì «Ehi Siri, aggiungi spesa su Bucktrail» e «Ehi Siri, aggiungi entrata su Bucktrail». Prova un nome di conto inesistente prima di quello corretto. Per provare la richiesta della categoria, usa una descrizione nuova senza suggerimenti e prova una categoria inesistente prima di quella corretta. Per verificare la correzione installata di Saldo conti, apri Bucktrail e dì «Ehi Siri, controlla saldo Bucktrail». Verifica che la scheda riporti un conto per riga, anche per un conto escluso dal totale. ↩️ Controlla in Movimenti che ciascuna registrazione abbia salvato una sola riga con descrizione, importo, conto e categoria corretti. Riporta eventuali domande generiche, salvataggi anticipati o differenze nel saldo e nell’ordine dei conti.
+4. 📍 iPhone, prova S-83siri. ▶️ Apri Bucktrail una volta per registrare le scorciatoie aggiornate, poi dì «Ehi Siri, aggiungi spesa su Bucktrail» e «Ehi Siri, aggiungi entrata su Bucktrail». Prova un nome di conto inesistente prima di quello corretto. Per provare la richiesta della categoria, usa una descrizione nuova senza suggerimenti e prova una categoria inesistente prima di quella corretta. Per provare la nuova frase di Saldo conti già installata, apri Bucktrail e dì «Ehi Siri, mostra il riepilogo conti di Bucktrail». Riporta se Siri apre subito la scheda o chiede ancora di scegliere tra Bucktrail e Wallet. ↩️ Controlla in Movimenti che ciascuna registrazione abbia salvato una sola riga con descrizione, importo, conto e categoria corretti. Riporta eventuali domande generiche, salvataggi anticipati o differenze nel saldo e nell’ordine dei conti.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.
@@ -20,6 +20,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 
 ## Fatte
+- 2026-12-04 15:01 · S-83siri: installata 2.0 COCI con la frase «Mostra il riepilogo conti di Bucktrail», confermata su iPhone.
 - 2026-12-04 14:54 · S-83siri: installata 2.0 COCI con la scheda Saldo conti a righe, verificata su iPhone.
 - 2026-12-04 01:30 · S-83siri: installata 2.0 COCI con dialoghi guidati e nuovo Saldo conti sull’iPhone con `installa-coci.sh`.
 - 2026-12-03 18:14 · S-83: rifinitura Siri e Tocco posteriore aggiornata sopra Bucktrail sull’iPhone con `installa-coci.sh`.

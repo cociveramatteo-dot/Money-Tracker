@@ -368,8 +368,7 @@ struct MoneyTrackerShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: CheckBalanceIntent(),
             phrases: [
-                "Controlla saldo \(.applicationName)",
-                "Quanto ho su \(.applicationName)"
+                "Mostra il riepilogo conti di \(.applicationName)"
             ],
             shortTitle: "Saldo conti",
             systemImageName: "creditcard.fill"

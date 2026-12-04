@@ -1135,7 +1135,7 @@
 "siri_shortcut_add_income" = "添加收入";
 "siri_phrase_add_income" = "“嘿 Siri，在 Bucktrail 添加收入”";
 "siri_shortcut_balance" = "账户余额";
-"siri_phrase_balance" = "“嘿 Siri，查看 Bucktrail 余额”";
+"siri_phrase_balance" = "“嘿 Siri，显示 Bucktrail 的账户概览”";
 "siri_bank_automation_title" = "自动银行通知";
 "siri_bank_automation_subtitle" = "在 iOS 上，Apple 要求在「快捷指令」App 中一次性启用个人自动化。";
 "account_bank_notif_linked_badge" = "已通过通知关联";

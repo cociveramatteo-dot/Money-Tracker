@@ -1,4 +1,10 @@
-# CONSEGNA — 2026-12-04 14:54 · seconda impresa (Codex · GPT-6)
+# CONSEGNA — 2026-12-04 15:01 · seconda impresa (Codex · GPT-6)
+
+- **S-83siri, selezione Bucktrail o Wallet:** Matteo conferma la scheda a righe e segnala che Siri chiede quale app usare. Sostituite le due frasi generiche di Saldo conti con «Mostra il riepilogo conti di Bucktrail». Guida e localizzazioni aggiornate nelle sette lingue.
+- **Collaudo e installazione:** 6 test superati (17 esecuzioni contando i casi parametrici). Release firmata con una sola frase registrata e scheda a righe presente. Installazione sopra Bucktrail con `installa-coci.sh`, dispositivo conferma 2.0 build 3. Il log riporta il diagnostico SwiftCompile con exit code 0 e l’avviso di deprecazione già osservati.
+- **Aperto:** aprire Bucktrail e provare «Ehi Siri, mostra il riepilogo conti di Bucktrail» per verificare se la scheda si apre direttamente.
+
+## Installazione precedente e scheda a righe
 
 - **Installazione verificata:** 2.0 COCI da `f95713c`, con scheda Siri Saldo conti a righe, sopra Bucktrail con `installa-coci.sh`. Il dispositivo conferma 2.0 build 3. Il log Xcode ripete il diagnostico SwiftCompile con exit code 0 e l’avviso di deprecazione già osservati. Lo script ha completato l’installazione.
 - **Aperto:** Matteo apre Bucktrail e verifica la scheda con «Ehi Siri, controlla saldo Bucktrail».

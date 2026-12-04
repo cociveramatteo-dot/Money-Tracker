@@ -7,5 +7,4 @@
 "Ho speso con ${applicationName}" = "Ausgabe mit ${applicationName} erfassen";
 "Aggiungi entrata su ${applicationName}" = "Einnahme in ${applicationName} hinzufügen";
 "Ho ricevuto soldi con ${applicationName}" = "Geld erhalten mit ${applicationName}";
-"Controlla saldo ${applicationName}" = "Kontostand in ${applicationName} prüfen";
-"Quanto ho su ${applicationName}" = "Wie viel habe ich in ${applicationName}";
+"Mostra il riepilogo conti di ${applicationName}" = "Zeig die Kontoübersicht in ${applicationName}";
