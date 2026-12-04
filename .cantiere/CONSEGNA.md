@@ -1,4 +1,10 @@
-# CONSEGNA — 2026-12-04 16:29 · specifica filtro notifiche bancarie
+# CONSEGNA — 2026-12-04 16:44 · ricerca filtro bancario e memoria di Bucktrail
+
+- Ricerca, architettura proposta, contratto dei campi e piano di verifica in progetto-s83-notifiche-banca.md §22. La memoria impara dalle azioni salvate e serve banca, inserimento manuale, Siri, conti e crediti.
+- Verificati i punti di integrazione esistenti via grafo e lettura dei file mirati. Il codice non è stato modificato.
+- Aperti implementazione, misure su un corpus reale indipendente e scelta sulla sincronizzazione tra dispositivi.
+
+## Riferimento precedente · filtro generico
 
 - Matteo conferma la ricezione su iPhone. Il filtro corrente assegna Portafoglio, può perdere l’importo e conserva descrizioni troppo lunghe.
 - Estesi nel progetto S-83 §0.1 gli esiti e i casi di accettazione del filtro generico. Lavoro di specifica, codice da implementare.

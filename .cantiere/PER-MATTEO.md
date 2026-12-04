@@ -7,7 +7,6 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
-2. 📍 In chat. ▶️ Concordiamo come Bucktrail deve ricordare un identificativo. Parti dai casi che hai già indicato (conto proprio, stipendio, categoria, rimborso di una spesa divisa). ↩️ Indica quale associazione ti aspetti se lo stesso riferimento potrebbe valere per più casi.
 
 ### Notifiche banca · prova da riprendere dopo le modifiche
 - 📍 iPhone con iOS 27, Bucktrail → Impostazioni → Automazioni → Notifiche banca. ▶️ Attiva «Ricevi bozze dalle notifiche bancarie», poi apri «Configura con Comandi» → «Aggiungi in Comandi». Aggiungi il modello, seleziona l’app della banca nel riquadro «Quando ricevo una notifica» e sostituisci `BANK_NAME` con il nome della banca in «Registra da notifica». Salva e consenti l’esecuzione automatica se richiesta. Alla prossima notifica di spesa, apri la cassetta dalla Home o dalle Impostazioni. ↩️ Dimmi se appare la bozza e se importo ed esercente sono corretti. Puoi lasciarla in cassetta durante la prova.
