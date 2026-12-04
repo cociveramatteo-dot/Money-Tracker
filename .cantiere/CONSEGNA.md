@@ -1,8 +1,12 @@
-# CONSEGNA — 2026-12-04 15:01 · seconda impresa (Codex · GPT-6)
+# CONSEGNA — 2026-12-04 15:03 · seconda impresa (Codex · GPT-6)
+
+- Matteo conferma che Siri, anche con la nuova frase, propone Bucktrail o Wallet. La scelta avviene prima del comando di Bucktrail.
+- Verificata nella Release la disponibilità in Comandi Rapidi dell’azione «Controlla saldo», senza parametri. Percorso da provare sull’iPhone: creare il comando personale «Bilancio Sentiero» con la sola azione di Bucktrail e richiamarlo per nome. Istruzioni in PER-MATTEO. Nessuna modifica all’app.
+
+## Versione installata
 
 - **S-83siri, selezione Bucktrail o Wallet:** Matteo conferma la scheda a righe e segnala che Siri chiede quale app usare. Sostituite le due frasi generiche di Saldo conti con «Mostra il riepilogo conti di Bucktrail». Guida e localizzazioni aggiornate nelle sette lingue.
 - **Collaudo e installazione:** 6 test superati (17 esecuzioni contando i casi parametrici). Release firmata con una sola frase registrata e scheda a righe presente. Installazione sopra Bucktrail con `installa-coci.sh`, dispositivo conferma 2.0 build 3. Il log riporta il diagnostico SwiftCompile con exit code 0 e l’avviso di deprecazione già osservati.
-- **Aperto:** aprire Bucktrail e provare «Ehi Siri, mostra il riepilogo conti di Bucktrail» per verificare se la scheda si apre direttamente.
 
 ## Installazione precedente e scheda a righe
 

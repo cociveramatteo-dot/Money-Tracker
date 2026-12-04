@@ -84,3 +84,5 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 2026-12-04 14:54: 2.0 COCI da `f95713c` installata sopra Bucktrail con `installa-coci.sh`. Verificata sul dispositivo 2.0 build 3. Resta verifica visiva della scheda Siri.
 
 2026-12-04 15:01: 2.0 COCI installata sopra Bucktrail con installa-coci.sh e confermata su iPhone 2.0 build 3. Resta la prova della nuova frase del saldo.
+
+2026-12-04 15:03: Siri offre ancora Wallet con la nuova frase. Pronta la prova del comando personale Bilancio Sentiero sull’iPhone.
