@@ -44,8 +44,8 @@ nonisolated enum BankNotificationEngine {
     private static let merchantStops: [NSRegularExpression] = [
         try! NSRegularExpression(pattern: "\\b\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?\\b"),
         try! NSRegularExpression(pattern: "\\b\\d{1,2}[:.]\\d{2}\\b"),
-        try! NSRegularExpression(pattern: "\\.\\s"),
-        try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond)\\b", options: .caseInsensitive)
+        try! NSRegularExpression(pattern: "[;|]|\\.\\s"),
+        try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\\b", options: .caseInsensitive)
     ]
 
     static func loadBundledProfiles() -> [BankProfile] {
@@ -106,13 +106,13 @@ nonisolated enum BankNotificationEngine {
         switch amountOutcome {
         case .found(let amt):
             parsedAmount = amt
-        case .ambiguous, .invalidValue:
+        case .invalidValue:
             return BankParseResult(
                 outcome: .teach,
                 eventAtEpochSeconds: envelope.postedAtEpochSeconds,
                 maskedTextForTeach: BankTextNormalizer.maskForTeach(working)
             )
-        case .none:
+        case .none, .ambiguous:
             parsedAmount = nil
         }
 
@@ -124,25 +124,6 @@ nonisolated enum BankNotificationEngine {
             profile: matchedProfile,
             rule: matchedRule
         )
-
-        guard let parsedAmount else {
-            let hasMovement = BankNoiseFilter.movementKeywords.contains(where: { folded.contains($0) }) || matchedProfile != nil
-            if hasMovement {
-                return BankParseResult(
-                    outcome: .incomplete,
-                    direction: direction,
-                    kind: kind,
-                    displayName: fallbackDisplayName(kind: kind, sourceLabel: envelope.sourceLabel),
-                    eventAtEpochSeconds: envelope.postedAtEpochSeconds
-                )
-            } else {
-                return BankParseResult(
-                    outcome: .teach,
-                    eventAtEpochSeconds: envelope.postedAtEpochSeconds,
-                    maskedTextForTeach: BankTextNormalizer.maskForTeach(working)
-                )
-            }
-        }
 
         // 6. Last4
         let last4 = extractLast4(text: working, afterAnchor: matchedProfile?.last4?.after)
@@ -164,6 +145,32 @@ nonisolated enum BankNotificationEngine {
 
         // 8. Data evento
         let eventAt = extractEventTimestamp(text: working, postedAt: envelope.postedAtEpochSeconds, timeZone: timeZone)
+
+        guard let parsedAmount else {
+            guard direction != .unknown || matchedProfile != nil ||
+                    BankNoiseFilter.movementKeywords.contains(where: { folded.contains($0) }) else {
+                return BankParseResult(
+                    outcome: .teach,
+                    eventAtEpochSeconds: envelope.postedAtEpochSeconds,
+                    maskedTextForTeach: BankTextNormalizer.maskForTeach(working)
+                )
+            }
+            return BankParseResult(
+                outcome: .incomplete,
+                direction: direction,
+                kind: kind,
+                last4: last4,
+                rawMerchant: rawMerchant,
+                cleanedMerchant: cleaned,
+                merchantKey: mKey,
+                displayName: displayName,
+                memoryAppliedName: memRule?.customName,
+                memoryAppliedCategory: memRule?.categoryName,
+                ruleAppliedCategory: matchedRule?.categoryName,
+                eventAtEpochSeconds: eventAt,
+                matchedProfileId: matchedProfile?.id
+            )
+        }
 
         // 9. Preauth & Amount update
         let foldedMerchant = BankTextNormalizer.foldForMatch(cleaned ?? "")
@@ -187,7 +194,7 @@ nonisolated enum BankNotificationEngine {
 
         // 11. Valuta estera -> incomplete (§8.6)
         let isForeign = parsedAmount.currency.caseInsensitiveCompare(appCurrency) != .orderedSame
-        let outcome: BankParseOutcome = isForeign ? .incomplete : .draft
+        let outcome: BankParseOutcome = isForeign || direction == .unknown ? .incomplete : .draft
         let foreignNotice = isForeign ? "\(parsedAmount.value) \(parsedAmount.currency)" : nil
 
         return BankParseResult(
@@ -360,7 +367,7 @@ nonisolated enum BankNotificationEngine {
 
     private static func trimMerchantTail(_ rawTail: String, extraUntil: [String]) -> String? {
         let ns = rawTail as NSString
-        var cut = ns.length
+        var cut = rawTail.rangeOfCharacter(from: .newlines).map { NSRange($0, in: rawTail).location } ?? ns.length
         let full = NSRange(location: 0, length: ns.length)
         for rx in merchantStops {
             if let m = rx.firstMatch(in: rawTail, range: full), m.range.location < cut {
@@ -375,7 +382,7 @@ nonisolated enum BankNotificationEngine {
             }
         }
         let sub = ns.substring(with: NSRange(location: 0, length: cut))
-            .trimmingCharacters(in: CharacterSet(charactersIn: " .,;:"))
+            .trimmingCharacters(in: CharacterSet(charactersIn: " .,;:|–—"))
         return sub.isEmpty ? nil : sub
     }
 

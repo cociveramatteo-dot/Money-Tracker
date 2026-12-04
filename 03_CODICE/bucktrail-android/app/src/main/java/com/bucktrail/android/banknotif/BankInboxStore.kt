@@ -277,12 +277,11 @@ class BankInboxStore(
                 }
 
                 // Abbinamento conto via CardLink (§9.2)
-                val linkedAccountId = cur.cardLinks.firstOrNull {
-                    it.sourceId.equals(envelope.sourceId, ignoreCase = true) &&
-                        parsed.last4 != null && it.last4 == parsed.last4
-                }?.accountId ?: cur.cardLinks.firstOrNull {
-                    it.sourceId.equals(envelope.sourceId, ignoreCase = true) && it.last4 == null
-                }?.accountId
+                val linkedAccountId = parsed.last4?.let { last4 ->
+                    cur.cardLinks.firstOrNull {
+                        it.sourceId.equals(envelope.sourceId, ignoreCase = true) && it.last4 == last4
+                    }?.accountId
+                }
 
                 val status = if (parsed.outcome == ParseOutcome.INCOMPLETE) BankDraftStatus.INCOMPLETE else BankDraftStatus.PENDING
                 val newDraft = BankDraftItem(

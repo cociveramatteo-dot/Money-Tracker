@@ -81,6 +81,47 @@ struct BankInboxStoreTests {
         #expect(d3?.suggestedCategory == "Caffè & Bar")
         #expect(d3?.suggestedAccountId == "acc-main")
 
+        let linked = try #require(d3)
+        await store.markConfirmed(
+            draftId: linked.id,
+            linkedTransactionId: "tx-2",
+            rememberAccountSource: ("unicredit", nil),
+            accountId: "acc-main",
+            learnMerchant: nil,
+            nowEpochSeconds: 1_796_060_100
+        )
+        let missingCard = await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification,
+                sourceId: "unicredit",
+                sourceLabel: "UniCredit",
+                title: "Pagamento carta",
+                subtitle: "",
+                body: "Pagamento di 3,60 € presso BAR NNAO MM",
+                postedAtEpochSeconds: 1_796_060_700
+            ),
+            nowEpochSeconds: 1_796_060_700
+        )
+        let noCardDraft = try #require(missingCard)
+        #expect(noCardDraft.last4 == nil)
+        #expect(noCardDraft.suggestedAccountId == nil)
+
+        let otherCard = await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification,
+                sourceId: "unicredit",
+                sourceLabel: "UniCredit",
+                title: "Pagamento carta",
+                subtitle: "",
+                body: "Pagamento di 3,80 € carta ***6344 presso BAR NNAO MM",
+                postedAtEpochSeconds: 1_796_060_800
+            ),
+            nowEpochSeconds: 1_796_060_800
+        )
+        let cardDraft = try #require(otherCard)
+        #expect(cardDraft.last4 == "6344")
+        #expect(cardDraft.suggestedAccountId == nil)
+
         // Corrupt file recovery moves broken file to .corrupt
         try Data("{corrupt".utf8).write(to: fileURL)
         let recovered = BankInboxStore(fileURL: fileURL, profilesProvider: { profiles })

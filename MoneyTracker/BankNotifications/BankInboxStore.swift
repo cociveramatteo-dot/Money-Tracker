@@ -279,12 +279,11 @@ actor BankInboxStore {
                 return nil
             }
 
-            let linkedAccountId = snapshot.cardLinks.first(where: {
-                $0.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame &&
-                parsed.last4 != nil && $0.last4 == parsed.last4
-            })?.accountId ?? snapshot.cardLinks.first(where: {
-                $0.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame && $0.last4 == nil
-            })?.accountId
+            let linkedAccountId = parsed.last4.flatMap { last4 in
+                snapshot.cardLinks.first {
+                    $0.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame && $0.last4 == last4
+                }?.accountId
+            }
 
             var draft = BankDraftItem(
                 id: UUID().uuidString,

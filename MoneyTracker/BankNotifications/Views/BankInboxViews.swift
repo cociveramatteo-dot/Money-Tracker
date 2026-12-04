@@ -89,7 +89,7 @@ struct BankInboxSheet: View {
 
     private var readyDrafts: [BankDraftItem] {
         vm.snapshot.activeDrafts.filter { d in
-            d.status == .pending &&
+            d.status == .pending && !d.preauthSuspect &&
             d.direction != .unknown &&
             (d.amountCents ?? 0) > 0 &&
             d.possibleDuplicateOfId == nil &&
@@ -220,7 +220,7 @@ struct BankInboxSheet: View {
     private func draftCard(_ draft: BankDraftItem) -> some View {
         let account = resolvedAccount(for: draft)
         let existing = existingMatches(for: draft)
-        let canQuickConfirm = draft.status == .pending &&
+        let canQuickConfirm = draft.status == .pending && !draft.preauthSuspect &&
             draft.direction != .unknown &&
             (draft.decimalAmount ?? 0) > 0 &&
             account != nil &&
@@ -251,7 +251,11 @@ struct BankInboxSheet: View {
                     }
                 }
                 Spacer()
-                if let amt = draft.decimalAmount {
+                if let originalAmount = draft.foreignCurrencyNotice {
+                    Text(originalAmount)
+                        .font(DS.Typo.rowAmount)
+                        .foregroundStyle(DS.plannedText)
+                } else if let amt = draft.decimalAmount {
                     Text(amt.currencyFormatted)
                         .font(DS.Typo.rowAmount)
                         .foregroundStyle(draft.direction == .in ? DS.accent : DS.ink)
@@ -502,17 +506,17 @@ struct BankDraftEditorSheet: View {
         self.accounts = accounts
         self.categories = categories
         _name = State(initialValue: draft.displayName)
-        if let cents = draft.amountCents {
+        if let cents = draft.amountCents, draft.foreignCurrencyNotice == nil {
             let dec = Decimal(cents) / Decimal(100)
             _amountText = State(initialValue: "\(dec)")
         } else {
             _amountText = State(initialValue: "")
         }
-        _direction = State(initialValue: draft.direction == .unknown ? .out : draft.direction)
+        _direction = State(initialValue: draft.direction)
         let matchedAcc = draft.suggestedAccountId.flatMap { id in
-            accounts.first { $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
+            accounts.first { !$0.isArchived && $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
         }
-        _selectedAccountID = State(initialValue: matchedAcc?.id ?? accounts.first?.id)
+        _selectedAccountID = State(initialValue: matchedAcc?.id)
         _selectedCategory = State(initialValue: draft.suggestedCategory ?? "Altro")
         _date = State(initialValue: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)))
     }
@@ -521,7 +525,8 @@ struct BankDraftEditorSheet: View {
         let normalized = amountText
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: ".")
-        guard let d = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")), d > 0 else {
+        guard normalized.range(of: #"^[0-9]+(?:\.[0-9]{1,2})?$"#, options: .regularExpression) != nil,
+              let d = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")), d > 0 else {
             return nil
         }
         return d
@@ -536,10 +541,14 @@ struct BankDraftEditorSheet: View {
                     }
                 }
                 Section {
+                    if let fx = draft.foreignCurrencyNotice {
+                        Text(String(format: L("bank_notif_fx_notice", "%@: inserisci l'importo addebitato nella tua valuta"), fx))
+                    }
                     TextField(NSLocalizedString("Nome", comment: ""), text: $name)
                     TextField(NSLocalizedString("Importo", comment: ""), text: $amountText)
                         .keyboardType(.decimalPad)
                     Picker(NSLocalizedString("Tipo", comment: ""), selection: $direction) {
+                        Text("—").tag(BankMovementDirection.unknown)
                         Text(NSLocalizedString("Uscita", comment: "")).tag(BankMovementDirection.out)
                         Text(NSLocalizedString("Entrata", comment: "")).tag(BankMovementDirection.in)
                     }
@@ -548,11 +557,15 @@ struct BankDraftEditorSheet: View {
                 }
                 Section {
                     Picker(NSLocalizedString("Conto", comment: ""), selection: $selectedAccountID) {
-                        ForEach(accounts) { acc in
+                        Text("—").tag(nil as UUID?)
+                        ForEach(accounts.filter { !$0.isArchived }) { acc in
                             Text(acc.name).tag(Optional(acc.id))
                         }
                     }
-                    Toggle(L("bank_notif_remember_account", "Ricorda questo conto per le prossime notifiche"), isOn: $rememberAccount)
+                    .accessibilityIdentifier("bank_draft_account")
+                    if draft.last4 != nil {
+                        Toggle(L("bank_notif_remember_account", "Ricorda questo conto per le prossime notifiche"), isOn: $rememberAccount)
+                    }
                     Picker(NSLocalizedString("Categoria", comment: ""), selection: $selectedCategory) {
                         ForEach(categories.map(\.name), id: \.self) { cat in
                             Text(cat).tag(cat)
@@ -572,7 +585,7 @@ struct BankDraftEditorSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("bank_notif_confirm_cta", "Conferma")) {
                         guard let dec = parsedDecimal else { return }
-                        let acc = accounts.first { $0.id == selectedAccountID }
+                        guard let acc = accounts.first(where: { $0.id == selectedAccountID && !$0.isArchived }) else { return }
                         Task {
                             let tx = await BankDraftConfirmationService.confirmDraft(
                                 draft,
@@ -590,7 +603,8 @@ struct BankDraftEditorSheet: View {
                             if tx != nil { dismiss() }
                         }
                     }
-                    .disabled(parsedDecimal == nil || selectedAccountID == nil)
+                    .disabled(parsedDecimal == nil || selectedAccountID == nil || direction == .unknown)
+                    .accessibilityIdentifier("bank_draft_confirm")
                 }
             }
         }

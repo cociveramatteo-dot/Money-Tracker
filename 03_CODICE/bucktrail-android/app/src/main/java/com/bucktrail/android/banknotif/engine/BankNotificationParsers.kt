@@ -106,7 +106,8 @@ object NoiseFilter {
         if (foldedText.isBlank()) return true
 
         // 1. Codice OTP/PIN/3DS con gruppo isolato di 4-8 cifre
-        if (codeKeywords.any { foldedText.contains(it) } && isolatedCodeDigits.containsMatchIn(foldedText)) {
+        val securityText = foldedText.replace(Regex("""\bcodice (?:dell['’])?operazione\b"""), "")
+        if (codeKeywords.any { securityText.contains(it) } && isolatedCodeDigits.containsMatchIn(foldedText)) {
             return true
         }
         // 2. Approvazione 3DS / accesso / login (anche se c'è un importo)
@@ -163,9 +164,9 @@ object AmountParser {
         "balance", "available", "cashback", "commissione", "massimale"
     )
 
-    private val numPattern = """[+\-\u2212]?\s*(?:[0-9]{1,3}(?:[\s'’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*"""
-    private val prefixRegex = Regex("""(?<![A-Za-z0-9.,])(US\$|Fr\.|€|\$|£|EUR|USD|GBP|CHF|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)\s*($numPattern)(?![0-9A-Za-z])""")
-    private val suffixRegex = Regex("""(?<![A-Za-z0-9.,])($numPattern)\s*(€|\$|£|EUR|euro|EURO|USD|GBP|CHF|Fr\.|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)(?![A-Za-z0-9])""")
+    private val numPattern = """[+\-\u2212]?[ \t]*(?:[0-9]{1,3}(?:[ \t'’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*"""
+    private val prefixRegex = Regex("""(?<![A-Za-z0-9.,])(US\$|Fr\.|€|\$|£|EUR|USD|GBP|CHF|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)[ \t]*($numPattern)(?![0-9A-Za-z])""")
+    private val suffixRegex = Regex("""(?<![A-Za-z0-9.,])($numPattern)[ \t]*(€|\$|£|EUR|euro|EURO|USD|GBP|CHF|Fr\.|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)(?![A-Za-z0-9])""")
 
     data class RawCandidate(
         val startIndex: Int,
@@ -206,11 +207,16 @@ object AmountParser {
         if (rawCandidates.isEmpty()) return AmountExtractionResult.None
 
         val parsed = mutableListOf<ParsedAmount>()
+        val settled = mutableListOf<ParsedAmount>()
         var sawInvalidValue = false
-        for (cand in rawCandidates) {
-            if (isExcludedByContext(searchText, cand.startIndex)) continue
-            when (val res = parseNumber(cand.rawNumber, cand.currencyCode)) {
-                is NumberParseOutcome.Ok -> parsed.add(res.amount)
+        for (candidate in rawCandidates) {
+            val role = amountRole(searchText, candidate.startIndex)
+            if (role == AmountRole.AUXILIARY) continue
+            when (val result = parseNumber(candidate.rawNumber, candidate.currencyCode)) {
+                is NumberParseOutcome.Ok -> {
+                    parsed.add(result.amount)
+                    if (role == AmountRole.SETTLED) settled.add(result.amount)
+                }
                 NumberParseOutcome.OutOfRangeOrZero -> sawInvalidValue = true
                 NumberParseOutcome.Malformed -> Unit
             }
@@ -220,25 +226,32 @@ object AmountParser {
             return if (sawInvalidValue) AmountExtractionResult.InvalidValue else AmountExtractionResult.None
         }
 
-        if (!afterAnchor.isNullOrBlank()) {
-            return AmountExtractionResult.Found(parsed.first())
-        }
-
-        val distinct = parsed.map { it.cents to it.currency }.distinct()
-        return if (distinct.size == 1) {
-            AmountExtractionResult.Found(parsed.first())
-        } else {
-            AmountExtractionResult.Ambiguous
-        }
+        // An explicitly settled value can disambiguate a foreign original, not another charge in the same currency.
+        val settledCurrencies = settled.map { it.currency }.toSet()
+        val candidates = if (settledCurrencies.size == 1) {
+            parsed.filter { it.currency in settledCurrencies }
+        } else parsed
+        val distinct = candidates.map { it.cents to it.currency }.distinct()
+        val signs = candidates.map { it.explicitSign }.filter { it != 0 }.distinct()
+        if (distinct.size != 1 || signs.size > 1) return AmountExtractionResult.Ambiguous
+        return AmountExtractionResult.Found(candidates.firstOrNull { it.explicitSign != 0 } ?: candidates.first())
     }
 
-    private fun isExcludedByContext(text: String, startIndex: Int): Boolean {
-        val prefix = text.substring(maxOf(0, startIndex - 45), startIndex)
-        val words = TextNormalizer.foldForMatch(prefix)
-            .split(Regex("""[\s:;.,!?()/\-]+"""))
-            .filter { it.isNotBlank() }
-            .takeLast(4)
-        return words.any { w -> excludedPrecedingWords.any { ex -> w.startsWith(ex) } }
+    private enum class AmountRole { AUXILIARY, SETTLED, UNSPECIFIED }
+
+    private val roleBoundary = Regex("""[\n;|!?]|\.\s""")
+    private val roleLabel = Regex(
+        """\b(?:importo (?:addebitato|contabilizzato)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"""
+    )
+
+    private fun amountRole(text: String, offset: Int): AmountRole {
+        val prefix = TextNormalizer.foldForMatch(text.substring(maxOf(0, offset - 45), offset))
+        val boundary = roleBoundary.findAll(prefix).lastOrNull()?.range?.last?.plus(1) ?: 0
+        val label = roleLabel.findAll(prefix, boundary).lastOrNull()?.value ?: return AmountRole.UNSPECIFIED
+        if (label == "fee" || excludedPrecedingWords.any { label.startsWith(it) }) return AmountRole.AUXILIARY
+        if (label in setOf("importo addebitato", "importo contabilizzato", "addebitato", "addebitati",
+                "charged", "debited", "posted amount")) return AmountRole.SETTLED
+        return AmountRole.UNSPECIFIED
     }
 
     private sealed interface NumberParseOutcome {

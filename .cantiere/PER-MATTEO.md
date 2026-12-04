@@ -8,8 +8,8 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
 
-### Notifiche banca · campioni e collaudo
-- 📍 In chat, dalle notifiche già ricevute sul tuo iPhone. ▶️ Mandami due o tre testi o screenshot rappresentativi: uno con importo mancante e uno con descrizione troppo lunga, anche nello stesso messaggio. Copri dati personali, codici, numeri completi e saldi che non vuoi condividere. Mantieni la struttura, la valuta e la posizione delle cifre, eventualmente sostituendole con cifre fittizie. ↩️ Per ciascuno, indica conto atteso, importo atteso e titolo breve che vorresti.
+### Notifiche banca · collaudo dopo le modifiche
+- I vecchi avvisi sono stati eliminati. Il lavoro parte dai campioni sintetici e dal corpus esistente. Per il collaudo reale useremo le prossime notifiche effettivamente ricevute.
 - 📍 iPhone, dopo l’aggiornamento della COCI. ▶️ Usa l’automazione già funzionante e confronta le prossime bozze con le notifiche. ↩️ Per ciascuna indica se conto, importo e titolo sono corretti e se il messaggio ambiguo chiede il dato mancante. Puoi lasciarle in cassetta.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)

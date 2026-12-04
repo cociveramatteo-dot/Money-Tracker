@@ -240,4 +240,38 @@ final class NewFlowsR15UITests: MoneyTrackerUITestCase {
             isOtherBtn.tap()
         }
     }
+
+    func testBankDraftRequiresExplicitAccountWhenNoCardLinkExists() {
+        app.launchArguments = ["--uitesting", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+
+        let settings = app.buttons["Impostazioni"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 8))
+        settings.tap()
+        let bankSettings = app.buttons["btn_siriBankAutomation"].firstMatch
+        let scroll = app.scrollViews.firstMatch
+        for _ in 0..<8 where !bankSettings.isHittable { scroll.swipeUp() }
+        guard bankSettings.isHittable else { return XCTFail("Notifiche banca non raggiungibili") }
+        bankSettings.tap()
+        let inbox = app.buttons["btn_bankOpenInbox"].firstMatch
+        XCTAssertTrue(inbox.waitForExistence(timeout: 6))
+        inbox.tap()
+
+        let simulate = app.buttons["bank_btn_simulate"].firstMatch
+        XCTAssertTrue(simulate.waitForExistence(timeout: 6))
+        simulate.tap()
+        let edit = app.buttons["Modifica"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 6))
+        edit.tap()
+
+        let confirm = app.buttons["bank_draft_confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 6))
+        XCTAssertFalse(confirm.isEnabled)
+        app.buttons["bank_draft_account"].firstMatch.tap()
+        let wallet = app.buttons["Contanti"].firstMatch
+        XCTAssertTrue(wallet.waitForExistence(timeout: 6))
+        wallet.tap()
+        XCTAssertTrue(confirm.isEnabled)
+    }
+
 }

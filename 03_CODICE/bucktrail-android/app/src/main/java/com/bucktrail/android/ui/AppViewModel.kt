@@ -680,7 +680,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         rememberMerchant: Boolean,
     ): Boolean {
         if (!fullAccessGate.allowWriteOrPrompt()) return false
-        if (amountCents <= 0L || direction == "unknown") return false
+        if (amountCents <= 0L || (direction != "in" && direction != "out")) return false
+        if (accountId == null || data.value.ledger.accounts.none { it.id == accountId && !it.isArchived }) return false
         val finalName = name.trim().ifEmpty { draft.displayName }
         val resolvedCat = categoryName.trim().ifEmpty { "Altro" }
         val catIcon = data.value.ledger.categories.firstOrNull { it.name == resolvedCat }?.icon ?: "tag.fill"
@@ -705,7 +706,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         bankInboxStore.markConfirmed(
             draftId = draft.id,
             linkedTransactionId = tx.id,
-            rememberAccountForSource = if (rememberAccount) (draft.sourceId to draft.last4) else null,
+            rememberAccountForSource = if (rememberAccount) draft.last4?.let { draft.sourceId to it } else null,
             accountId = accountId,
             learnMerchant = learn,
         )

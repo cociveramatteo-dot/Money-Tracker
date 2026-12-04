@@ -74,14 +74,14 @@ object BankNotificationEngine {
         val amountOutcome = AmountParser.extract(working, afterAnchor = matchedProfile?.amountAfter)
         val parsedAmount = when (amountOutcome) {
             is AmountExtractionResult.Found -> amountOutcome.amount
-            AmountExtractionResult.Ambiguous, AmountExtractionResult.InvalidValue -> {
+            AmountExtractionResult.InvalidValue -> {
                 return ParseResult(
                     outcome = ParseOutcome.TEACH,
                     eventAtEpochSeconds = envelope.postedAtEpochSeconds,
                     maskedTextForTeach = TextNormalizer.maskForTeach(working)
                 )
             }
-            AmountExtractionResult.None -> null
+            AmountExtractionResult.None, AmountExtractionResult.Ambiguous -> null
         }
 
         // 5. Direction & Kind
@@ -92,26 +92,6 @@ object BankNotificationEngine {
             profile = matchedProfile,
             rule = matchedRule
         )
-
-        // Nessun importo ma parole di movimento -> incomplete (Nexi Pull, §8.5)
-        if (parsedAmount == null) {
-            val hasMovement = NoiseFilter.movementKeywords.any { folded.contains(it) } || matchedProfile != null
-            return if (hasMovement) {
-                ParseResult(
-                    outcome = ParseOutcome.INCOMPLETE,
-                    direction = direction,
-                    kind = kind,
-                    displayName = fallbackDisplayName(kind, envelope.sourceLabel),
-                    eventAtEpochSeconds = envelope.postedAtEpochSeconds
-                )
-            } else {
-                ParseResult(
-                    outcome = ParseOutcome.TEACH,
-                    eventAtEpochSeconds = envelope.postedAtEpochSeconds,
-                    maskedTextForTeach = TextNormalizer.maskForTeach(working)
-                )
-            }
-        }
 
         // 6. Last4 (mai PAN >= 12 cifre)
         val last4 = extractLast4(working, matchedProfile?.last4After)
@@ -130,6 +110,34 @@ object BankNotificationEngine {
 
         // 8. Event Date (§7.5)
         val eventAt = extractEventTimestamp(working, envelope.postedAtEpochSeconds, zone)
+
+        if (parsedAmount == null) {
+            val hasMovement = direction != MovementDirection.UNKNOWN || matchedProfile != null ||
+                NoiseFilter.movementKeywords.any { folded.contains(it) }
+            return if (hasMovement) {
+                ParseResult(
+                    outcome = ParseOutcome.INCOMPLETE,
+                    direction = direction,
+                    kind = kind,
+                    last4 = last4,
+                    rawMerchant = rawMerchant,
+                    cleanedMerchant = cleaned,
+                    merchantKey = mKey,
+                    displayName = baseDisplayName,
+                    memoryAppliedName = memRule?.customName,
+                    memoryAppliedCategory = memRule?.categoryName,
+                    ruleAppliedCategory = matchedRule?.categoryName,
+                    eventAtEpochSeconds = eventAt,
+                    matchedProfileId = matchedProfile?.id,
+                )
+            } else {
+                ParseResult(
+                    outcome = ParseOutcome.TEACH,
+                    eventAtEpochSeconds = envelope.postedAtEpochSeconds,
+                    maskedTextForTeach = TextNormalizer.maskForTeach(working)
+                )
+            }
+        }
 
         // 9. Preauth & Amount update (§8.4)
         val foldedMerchant = TextNormalizer.foldForMatch(cleaned.orEmpty())
@@ -153,7 +161,7 @@ object BankNotificationEngine {
 
         // 11. Foreign currency -> incomplete (§8.6)
         val isForeign = !parsedAmount.currency.equals(appCurrency, ignoreCase = true)
-        val outcome = if (isForeign) ParseOutcome.INCOMPLETE else ParseOutcome.DRAFT
+        val outcome = if (isForeign || direction == MovementDirection.UNKNOWN) ParseOutcome.INCOMPLETE else ParseOutcome.DRAFT
         val foreignNotice = if (isForeign) "${parsedAmount.value.toPlainString()} ${parsedAmount.currency}" else null
 
         return ParseResult(
@@ -302,12 +310,12 @@ object BankNotificationEngine {
     }
 
     private fun trimMerchantTail(rawTail: String, extraUntil: List<String>): String? {
-        var cut = rawTail.length
+        var cut = rawTail.indexOfFirst { it == '\n' }.takeIf { it >= 0 } ?: rawTail.length
         val stops = listOf(
             Regex("""\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b"""),
             Regex("""\b\d{1,2}[:.]\d{2}\b"""),
-            Regex("""\.\s"""),
-            Regex("""(?i)\b(?:per info|info|alle|saldo|disponibile|plafond)\b""")
+            Regex("""[;|]|\.\s"""),
+            Regex("""(?i)\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\b""")
         )
         for (rx in stops) {
             rx.find(rawTail)?.range?.first?.let { if (it < cut) cut = it }
@@ -317,7 +325,7 @@ object BankNotificationEngine {
             val idx = TextNormalizer.foldForMatch(rawTail).indexOf(TextNormalizer.foldForMatch(u))
             if (idx >= 0 && idx < cut) cut = idx
         }
-        return rawTail.substring(0, cut).trim(' ', '.', ',', ';', ':').takeIf { it.isNotBlank() }
+        return rawTail.substring(0, cut).trim(' ', '.', ',', ';', ':', '|', '–', '—').takeIf { it.isNotBlank() }
     }
 
     private fun extractEventTimestamp(text: String, postedAt: Long, zone: ZoneId): Long {

@@ -102,7 +102,10 @@ nonisolated enum BankNoiseFilter {
         if foldedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
         let fullRange = NSRange(foldedText.startIndex..., in: foldedText)
 
-        if codeKeywords.contains(where: { foldedText.contains($0) }),
+        let securityText = foldedText.replacingOccurrences(
+            of: #"\bcodice (?:dell['’])?operazione\b"#, with: "", options: .regularExpression
+        )
+        if codeKeywords.contains(where: { securityText.contains($0) }),
            isolatedCodeRegex.firstMatch(in: foldedText, range: fullRange) != nil {
             return true
         }
@@ -153,12 +156,12 @@ nonisolated enum BankAmountParser {
         "balance", "available", "cashback", "commissione", "massimale"
     ]
 
-    private static let numPattern = "[+\\-\\u2212]?\\s*(?:[0-9]{1,3}(?:[\\s'’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*"
+    private static let numPattern = "[+\\-\\u2212]?[ \t]*(?:[0-9]{1,3}(?:[ \t'’][0-9]{3})+|[0-9]+)(?:[.,][0-9]+)*"
     private static let prefixRegex = try! NSRegularExpression(
-        pattern: "(?<![A-Za-z0-9.,])(US\\$|Fr\\.|€|\\$|£|EUR|USD|GBP|CHF|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)\\s*(\(numPattern))(?![0-9A-Za-z.,])"
+        pattern: "(?<![A-Za-z0-9.,])(US\\$|Fr\\.|€|\\$|£|EUR|USD|GBP|CHF|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)[ \t]*(\(numPattern))(?![0-9A-Za-z.,])"
     )
     private static let suffixRegex = try! NSRegularExpression(
-        pattern: "(?<![A-Za-z0-9.,])(\(numPattern))\\s*(€|\\$|£|EUR|euro|EURO|USD|GBP|CHF|Fr\\.|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)(?![0-9A-Za-z])"
+        pattern: "(?<![A-Za-z0-9.,])(\(numPattern))[ \t]*(€|\\$|£|EUR|euro|EURO|USD|GBP|CHF|Fr\\.|JPY|KRW|CAD|AUD|PLN|SEK|NOK|DKK|CZK|HUF|RON|BRL|MXN|INR|CNY)(?![0-9A-Za-z])"
     )
 
     private struct RawCandidate {
@@ -234,34 +237,53 @@ nonisolated enum BankAmountParser {
         if rawCandidates.isEmpty { return .none }
 
         var parsed: [BankParsedAmount] = []
+        var settled: [BankParsedAmount] = []
         var sawInvalid = false
-        for cand in rawCandidates {
-            if isExcludedByContext(nsText: ns, startLocation: cand.startOffset) { continue }
-            switch parseNumber(cand.rawNumber, currency: cand.currencyCode) {
-            case .ok(let amt): parsed.append(amt)
+        for candidate in rawCandidates {
+            let role = amountRole(in: ns, before: candidate.startOffset)
+            if role == .auxiliary { continue }
+            switch parseNumber(candidate.rawNumber, currency: candidate.currencyCode) {
+            case .ok(let amount):
+                parsed.append(amount)
+                if role == .settled { settled.append(amount) }
             case .outOfRangeOrZero: sawInvalid = true
             case .malformed: break
             }
         }
 
-        if parsed.isEmpty {
-            return sawInvalid ? .invalidValue : .none
-        }
-        if let anchor = afterAnchor, !anchor.isEmpty {
-            return .found(parsed[0])
-        }
+        if parsed.isEmpty { return sawInvalid ? .invalidValue : .none }
 
-        let unique = Set(parsed.map { "\($0.cents)|\($0.currency)" })
-        return unique.count == 1 ? .found(parsed[0]) : .ambiguous
+        // An explicitly settled value can disambiguate a foreign original, not another charge in the same currency.
+        let settledCurrencies = Set(settled.map(\.currency))
+        let sameCurrencyAmounts = parsed.filter { settledCurrencies.contains($0.currency) }
+        let candidates = settledCurrencies.count == 1 ? sameCurrencyAmounts : parsed
+        let unique = Set(candidates.map { "\($0.cents)|\($0.currency)" })
+        let signs = Set(candidates.map(\.explicitSign).filter { $0 != 0 })
+        guard unique.count == 1, signs.count < 2 else { return .ambiguous }
+        return .found(candidates.first(where: { $0.explicitSign != 0 }) ?? candidates[0])
     }
 
-    private static func isExcludedByContext(nsText: NSString, startLocation: Int) -> Bool {
-        let lo = max(0, startLocation - 45)
-        let prefix = nsText.substring(with: NSRange(location: lo, length: startLocation - lo))
-        let folded = BankTextNormalizer.foldForMatch(prefix)
-        let separators = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ":;.,!?()/-"))
-        let words = folded.components(separatedBy: separators).filter { !$0.isEmpty }.suffix(4)
-        return words.contains { w in excludedPrecedingWords.contains { w.hasPrefix($0) } }
+    private enum AmountRole {
+        case auxiliary, settled, unspecified
+    }
+
+    private static let roleBoundary = try! NSRegularExpression(pattern: #"[\n;|!?]|\.\s"#)
+    private static let roleLabel = try! NSRegularExpression(
+        pattern: #"\b(?:importo (?:addebitato|contabilizzato)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"#
+    )
+
+    private static func amountRole(in text: NSString, before offset: Int) -> AmountRole {
+        let start = max(0, offset - 45)
+        let prefix = BankTextNormalizer.foldForMatch(text.substring(with: NSRange(location: start, length: offset - start)))
+        let full = NSRange(prefix.startIndex..., in: prefix)
+        let boundary = roleBoundary.matches(in: prefix, range: full).last.map { NSMaxRange($0.range) } ?? 0
+        let clause = NSRange(location: boundary, length: full.length - boundary)
+        guard let match = roleLabel.matches(in: prefix, range: clause).last else { return .unspecified }
+        let label = (prefix as NSString).substring(with: match.range)
+        if label == "fee" || excludedPrecedingWords.contains(where: { label.hasPrefix($0) }) { return .auxiliary }
+        if ["importo addebitato", "importo contabilizzato", "addebitato", "addebitati",
+            "charged", "debited", "posted amount"].contains(label) { return .settled }
+        return .unspecified
     }
 
     private enum NumberParseOutcome {

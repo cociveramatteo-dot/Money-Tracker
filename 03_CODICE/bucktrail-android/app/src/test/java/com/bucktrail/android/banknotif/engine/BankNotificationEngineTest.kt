@@ -31,7 +31,7 @@ class BankNotificationEngineTest {
         requireNotNull(javaClass.classLoader?.getResource(name)) { "Missing $name" }.readText()
 
     @Test
-    fun all145SharedVectorsPassAndRespectPerformanceLimit() {
+    fun allSharedVectorsPassAndRespectPerformanceLimit() {
         val profiles = loadProfiles()
         val root = json.parseToJsonElement(loadResource("bank-notification-vectors-v1.json")).jsonObject
         val cases = root["cases"]!!.jsonArray
@@ -82,6 +82,9 @@ class BankNotificationEngineTest {
             }
             c["expectedPreauth"]?.jsonPrimitive?.boolean?.let {
                 assertEquals("$id preauth", it, res.preauthSuspect)
+            }
+            c["expectedDisplayName"]?.jsonPrimitive?.content?.let {
+                assertEquals("$id displayName", it, res.displayName)
             }
             c["expectedMerchantContains"]?.jsonPrimitive?.content?.let { sub ->
                 assertTrue(

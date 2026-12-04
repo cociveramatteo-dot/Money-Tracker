@@ -23,6 +23,7 @@ struct BankNotificationEngineTests {
         let expectedProfileId: String?
         let expectedPreauth: Bool?
         let expectedMerchantContains: String?
+        let expectedDisplayName: String?
     }
 
     private struct FingerprintParity: Decodable {
@@ -80,7 +81,7 @@ struct BankNotificationEngineTests {
         return try JSONDecoder().decode(BankProfilesFile.self, from: Data(contentsOf: url)).profiles
     }
 
-    @Test("All 145 shared vectors pass and run < 50ms each")
+    @Test("All shared vectors pass and run < 50ms each")
     func sharedVectorsPass() throws {
         let profiles = try loadProfiles()
         let url = repoRoot().appendingPathComponent("MoneyTrackerTests/Fixtures/bank-notification-vectors-v1.json")
@@ -129,6 +130,9 @@ struct BankNotificationEngineTests {
             }
             if let expPreauth = c.expectedPreauth {
                 #expect(res.preauthSuspect == expPreauth, "\(c.id): preauth mismatch")
+            }
+            if let name = c.expectedDisplayName {
+                #expect(res.displayName == name, "\(c.id): display name mismatch (\(res.displayName))")
             }
             if let expMerch = c.expectedMerchantContains {
                 #expect(res.cleanedMerchant?.localizedCaseInsensitiveContains(expMerch) == true, "\(c.id): merchant '\(res.cleanedMerchant ?? "nil")' missing '\(expMerch)'")

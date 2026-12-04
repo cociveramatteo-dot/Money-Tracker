@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -322,7 +323,7 @@ fun BankInboxModal(
                     val linkedAcc = activeAccounts.firstOrNull { it.id.equals(draft.suggestedAccountId, ignoreCase = true) }
                     val txMatch = if (draft.txMatchDismissed || draft.status != BankDraftStatus.PENDING) null
                         else remember(draft.id, transactions) { findTransactionMatch(draft, transactions) }
-                    val canQuickConfirm = draft.status == BankDraftStatus.PENDING &&
+                    val canQuickConfirm = draft.status == BankDraftStatus.PENDING && !draft.preauthSuspect &&
                         draft.direction != "unknown" &&
                         (draft.amountCents ?: 0L) > 0L &&
                         linkedAcc != null &&
@@ -353,7 +354,8 @@ fun BankInboxModal(
                                 )
                             }
                             Text(
-                                text = draft.amountCents?.let { Fmt.currency(Amounts.fromCents(it), currencyCode) }
+                                text = draft.foreignCurrencyNotice
+                                    ?: draft.amountCents?.let { Fmt.currency(Amounts.fromCents(it), currencyCode) }
                                     ?: stringResource(R.string.bank_notif_amount_missing),
                                 style = Typo.rowAmount,
                                 color = if (draft.direction == "in") c.accent else c.ink
@@ -482,13 +484,13 @@ private fun BankDraftEditorDialog(
     val c = Bt.colors
     var name by remember { mutableStateOf(draft.displayName) }
     var amountStr by remember {
-        mutableStateOf(draft.amountCents?.let { Amounts.fromCents(it).toPlainString() }.orEmpty())
+        mutableStateOf(draft.amountCents?.takeIf { draft.foreignCurrencyNotice == null }
+            ?.let { Amounts.fromCents(it).toPlainString() }.orEmpty())
     }
-    var direction by remember { mutableStateOf(if (draft.direction == "in") "in" else "out") }
+    var direction by remember { mutableStateOf(draft.direction) }
     var selectedAccountId by remember {
         mutableStateOf(
             accounts.firstOrNull { it.id.equals(draft.suggestedAccountId, ignoreCase = true) }?.id
-                ?: accounts.firstOrNull()?.id
         )
     }
     var selectedCategory by remember { mutableStateOf(draft.suggestedCategory ?: categories.firstOrNull()?.name ?: "Altro") }
@@ -496,9 +498,14 @@ private fun BankDraftEditorDialog(
     var rememberMerchant by remember { mutableStateOf(true) }
 
     val parsedCents: Long? = runCatching {
-        val bd = BigDecimal(amountStr.trim().replace(",", "."))
+        val normalized = amountStr.trim().replace(",", ".")
+        val bd = normalized.takeIf { it.matches(Regex("""[0-9]+(?:\.[0-9]{1,2})?""")) }
+            ?.toBigDecimal() ?: return@runCatching null
         if (bd > BigDecimal.ZERO) Amounts.toCents(bd) else null
     }.getOrNull()
+
+    val canConfirm = parsedCents != null && direction in setOf("in", "out") &&
+        accounts.any { it.id == selectedAccountId && !it.isArchived }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -512,6 +519,7 @@ private fun BankDraftEditorDialog(
                 draft.cleanedMerchant?.let { orig ->
                     Text("${stringResource(R.string.bank_notif_original_merchant)}: $orig", style = Typo.caption, color = c.smoke)
                 }
+                draft.foreignCurrencyNotice?.let { WarningBadge(stringResource(R.string.bank_notif_fx_notice, it)) }
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.nome)) })
                 OutlinedTextField(value = amountStr, onValueChange = { amountStr = it }, label = { Text(stringResource(R.string.importo)) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -519,8 +527,8 @@ private fun BankDraftEditorDialog(
                     SmallPill(stringResource(R.string.entrata), primary = direction == "in") { direction = "in" }
                 }
                 if (accounts.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        accounts.take(3).forEach { acc ->
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        accounts.forEach { acc ->
                             SmallPill(acc.name, primary = selectedAccountId == acc.id) { selectedAccountId = acc.id }
                         }
                     }
@@ -532,9 +540,11 @@ private fun BankDraftEditorDialog(
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = rememberAccount, onCheckedChange = { rememberAccount = it })
-                    Text(stringResource(R.string.bank_notif_remember_account), style = Typo.caption, color = c.ink)
+                if (draft.last4 != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = rememberAccount, onCheckedChange = { rememberAccount = it })
+                        Text(stringResource(R.string.bank_notif_remember_account), style = Typo.caption, color = c.ink)
+                    }
                 }
                 if (draft.cleanedMerchant != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -547,12 +557,11 @@ private fun BankDraftEditorDialog(
         confirmButton = {
             Text(
                 text = stringResource(R.string.bank_notif_confirm_cta),
-                color = if (parsedCents != null) c.accent else c.smoke,
+                color = if (canConfirm) c.accent else c.smoke,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable(enabled = parsedCents != null) {
-                    if (parsedCents != null) {
-                        onConfirm(name, parsedCents, direction, selectedCategory, selectedAccountId, rememberAccount, rememberMerchant)
-                    }
+                modifier = Modifier.clickable(enabled = canConfirm) {
+                    val cents = parsedCents ?: return@clickable
+                    onConfirm(name, cents, direction, selectedCategory, selectedAccountId, rememberAccount, rememberMerchant)
                 }.padding(8.dp)
             )
         },

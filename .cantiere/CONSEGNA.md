@@ -1,4 +1,11 @@
-# CONSEGNA — 2026-12-04 16:55 · piano esecutivo S-83
+# CONSEGNA — 2026-12-04 17:10 · primo intervento e piano di passaggio S-83
+
+- **App:** filtro e conferma aggiornati su iOS e Android. Nessun primo conto o direzione presunti. Una regola generica di banca già presente resta nello store ma non precompila un conto. Le associazioni per carta riconosciuta continuano a funzionare. Importo e titolo conservano i campi interpretabili nelle bozze incomplete. Il parser separa saldo, commissioni e importo addebitato dove i segnali sono chiari, e taglia i metadati dal titolo.
+- **Verifiche:** 10 test mirati iOS (incluse suite stress, store e motore), 1 regressione UI iOS sul conto obbligatorio (build Debug, iPhone 18 Pro B), 19 test mirati Android e assembleDebug verdi. I 153 vettori condivisi sono identici e passano su entrambe le piattaforme. Grafo aggiornato.
+- **Piano:** progetto-s83-notifiche-banca.md §23 con fasi, dipendenze, file, prove e istruzioni di passaggio. I precedenti campioni di Matteo sono stati eliminati. Test iniziali con sintetici e corpus già presente. La prova reale userà notifiche future.
+- **Aperto:** estendere il filtro ai casi rimanenti della §23.2, sistemare ciclo di vita e conferme concorrenti, costruire la memoria di sistema S-83n, collaudo indipendente e prove sui telefoni. Nessuna installazione su iPhone di Matteo. La suite completa e l'interfaccia Android non sono state eseguite.
+
+## Riferimento precedente · piano esecutivo
 
 - Confermato nel codice il ripiego su primo conto su iOS e Android. Identificati il ripiego iOS su uscita in caso di direzione ignota e i limiti dell’estrazione di importo ed esercente.
 - Ordine esecutivo e criteri di verifica in §22.8. Campioni della banca di Matteo in PER-MATTEO. Il codice non è stato modificato.

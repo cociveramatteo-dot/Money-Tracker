@@ -31,7 +31,7 @@ class BankInboxStoreAndroidTest {
             sourceLabel = "UniCredit",
             title = "Pagamento carta",
             subtitle = "",
-            body = "Pagamento di 4,50 € presso BAR NNAO MM",
+            body = "Pagamento di 4,50 € carta ***2813 presso BAR NNAO MM",
             postedAtEpochSeconds = 1_796_047_500L
         )
         val d1 = store.ingest(env, nowEpochSeconds = 1_796_047_500L)
@@ -48,7 +48,7 @@ class BankInboxStoreAndroidTest {
         store.markConfirmed(
             draftId = d1!!.id,
             linkedTransactionId = "tx-1",
-            rememberAccountForSource = "com.unicredit" to null,
+            rememberAccountForSource = "com.unicredit" to "2813",
             accountId = "acc-1",
             learnMerchant = Triple("Bar Nnao Mm", "Bar", "Caffè & Bar"),
             nowEpochSeconds = 1_796_047_700L
@@ -58,13 +58,35 @@ class BankInboxStoreAndroidTest {
 
         // 4. Subsequent notification from same merchant applies learned name, category and linked account!
         val d3 = store.ingest(
-            env.copy(body = "Pagamento di 2,80 € presso BAR NNAO MM", postedAtEpochSeconds = 1_796_060_000L),
+            env.copy(body = "Pagamento di 2,80 € carta ***2813 presso BAR NNAO MM", postedAtEpochSeconds = 1_796_060_000L),
             nowEpochSeconds = 1_796_060_000L
         )
         assertNotNull(d3)
         assertEquals("Bar", d3!!.displayName)
         assertEquals("Caffè & Bar", d3.suggestedCategory)
         assertEquals("acc-1", d3.suggestedAccountId)
+
+        store.markConfirmed(
+            draftId = d3.id,
+            linkedTransactionId = "tx-2",
+            rememberAccountForSource = "com.unicredit" to null,
+            accountId = "acc-1",
+            learnMerchant = null,
+            nowEpochSeconds = 1_796_060_100L,
+        )
+        val missingCard = requireNotNull(store.ingest(
+            env.copy(body = "Pagamento di 3,60 € presso BAR NNAO MM", postedAtEpochSeconds = 1_796_060_700L),
+            nowEpochSeconds = 1_796_060_700L,
+        ))
+        assertNull(missingCard.last4)
+        assertNull(missingCard.suggestedAccountId)
+
+        val otherCard = requireNotNull(store.ingest(
+            env.copy(body = "Pagamento di 3,80 € carta ***6344 presso BAR NNAO MM", postedAtEpochSeconds = 1_796_060_800L),
+            nowEpochSeconds = 1_796_060_800L,
+        ))
+        assertEquals("6344", otherCard.last4)
+        assertNull(otherCard.suggestedAccountId)
 
         // 5. Corrupt JSON recovery renames to .corrupt without crashing
         file.writeText("{corrupt json")

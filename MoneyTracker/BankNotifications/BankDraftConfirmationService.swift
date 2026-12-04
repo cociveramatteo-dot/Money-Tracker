@@ -25,7 +25,7 @@ enum BankDraftConfirmationService {
             entitlementStore.presentedPaywallContext = .writeAttempt
             return nil
         }
-        guard amount > 0, direction != .unknown else { return nil }
+        guard amount > 0, direction != .unknown, let account, !account.isArchived else { return nil }
 
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalName = trimmedName.isEmpty ? draft.displayName : trimmedName
@@ -45,12 +45,15 @@ enum BankDraftConfirmationService {
             account: account
         )
         context.insert(tx)
-        context.safeSave()
+        guard context.safeSave() else {
+            context.delete(tx)
+            return nil
+        }
         AccountBalanceCache.shared.invalidateAll()
         SyncService.shared.markTransactionDirty(tx.id)
 
         let rememberSrc: (sourceId: String, last4: String?)? = rememberAccount
-            ? (draft.sourceId, draft.last4)
+            ? draft.last4.map { (draft.sourceId, $0) }
             : nil
         let learnTuple: (rawCleaned: String, customName: String, categoryName: String?)? = {
             guard rememberMerchant, let cleaned = draft.cleanedMerchant, !cleaned.isEmpty else { return nil }
@@ -64,7 +67,7 @@ enum BankDraftConfirmationService {
             draftId: draft.id,
             linkedTransactionId: tx.id.uuidString,
             rememberAccountSource: rememberSrc,
-            accountId: account?.id.uuidString,
+            accountId: account.id.uuidString,
             learnMerchant: learnTuple
         )
         return tx

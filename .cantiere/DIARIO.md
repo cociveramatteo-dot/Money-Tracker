@@ -391,3 +391,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-04 16:50 | seconda impresa (Codex · GPT-6) | S-83 / S-83n | Memoria di sistema inclusa in S-83 e specificata come grafo logico in SQLite locale per account | Implementazione e collaudo |
 | 2026-12-04 16:53 | seconda impresa (Codex · GPT-6) | S-83n | Inventario delle fonti e degli utilizzi della memoria su iOS e Android nella §22.7 | Implementazione e verifiche funzionali |
 | 2026-12-04 16:55 | seconda impresa (Codex · GPT-6) | S-83 | Verifica dei difetti nel codice e completamento del piano esecutivo §22.8 | Correzioni, campioni reali e collaudo |
+| 2026-12-04 17:10 | seconda impresa (Codex · GPT-6) | S-83 / S-83n | Prima correzione filtro e conferma su iOS e Android. Piano di passaggio §23. Verifiche: iOS 10 mirati + 1 UI, Android 19 + assembleDebug, 153 vettori condivisi identici, grafo aggiornato | Estensione filtro, ciclo di vita, memoria condivisa e prova reale |
