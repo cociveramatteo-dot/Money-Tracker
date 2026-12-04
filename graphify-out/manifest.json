@@ -20,8 +20,8 @@
     "semantic_hash": "9deb2ada1cc834bbebf8bbad9c8978a1"
   },
   "MoneyTracker/Auth/AppLockGate.swift": {
-    "mtime": 1796070573.0340075,
-    "ast_hash": "50c62659ee145fd48453688890c9df6b",
+    "mtime": 1796423210.2967255,
+    "ast_hash": "ceb645098c4ef500e0c7ac8c9f240680",
     "semantic_hash": ""
   },
   "MoneyTracker/Auth/BiometricAuthenticating.swift": {
@@ -525,8 +525,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796420280.8406086,
-    "ast_hash": "618e46beac2a60dfb892ac6c0fe7d2c9",
+    "mtime": 1796422966.9591062,
+    "ast_hash": "3802a0caeb951cb4a1d06f4f750cee06",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796420280.840868,
-    "ast_hash": "13365dd227951f41a1e396a56fe20eee",
+    "mtime": 1796422966.9346437,
+    "ast_hash": "c9b4866d1985d628e41c3053e89d1aef",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -555,8 +555,8 @@
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796420280.8393312,
-    "ast_hash": "80428bd659ba8b436afa4f425e3ba2b2",
+    "mtime": 1796422966.9933429,
+    "ast_hash": "6738dbc70adb844382e7f604c171e8b9",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796420363.2691205,
-    "ast_hash": "b197f857f44ef2eaf2f73728f74977a9",
+    "mtime": 1796423187.7397401,
+    "ast_hash": "97f2b71cdb80f44a027a86cfa331f185",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -1255,8 +1255,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/security/AppLockGate.kt": {
-    "mtime": 1795483198.281389,
-    "ast_hash": "75dde83a796f3258d2db1c972e047409",
+    "mtime": 1796422840.0443583,
+    "ast_hash": "8b605c12993ef786393292dd2a338a5b",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/security/Authenticator.kt": {
@@ -5597,6 +5597,11 @@
   "MoneyTrackerUITests/HomeHeroCreditsNavigationUITests.swift": {
     "mtime": 1796420677.7481565,
     "ast_hash": "9c67ccbcf31c67961672bbb4ff32af98",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/AppLockStateTests.swift": {
+    "mtime": 1796423216.8935971,
+    "ast_hash": "2ecf3c202edf3c75a787c6fe485fbda3",
     "semantic_hash": ""
   }
 }

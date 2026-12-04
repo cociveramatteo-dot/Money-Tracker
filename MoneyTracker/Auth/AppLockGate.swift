@@ -106,8 +106,8 @@ final class AppLockState: ObservableObject {
 // MARK: - Privacy Cover Window (copre anche sheet/modali e snapshot immediati su willResignActive)
 
 @MainActor
-private final class AppLockCoverWindowController {
-    private var window: UIWindow?
+final class AppLockCoverWindowController {
+    private(set) var window: UIWindow?
     private var hostingController: UIHostingController<LockOverlay>?
 
     func sync(visible: Bool, showUnlockButton: Bool, onUnlock: @escaping () -> Void) {
@@ -134,6 +134,7 @@ private final class AppLockCoverWindowController {
         let coverWindow = UIWindow(windowScene: scene)
         // Sopra tutte le modali/sheet dell'app (.normal), sotto gli avvisi di sistema (Face ID / passcode).
         coverWindow.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue + 100)
+        coverWindow.accessibilityViewIsModal = true
         coverWindow.rootViewController = host
         coverWindow.backgroundColor = .clear
         coverWindow.isHidden = false
@@ -243,7 +244,7 @@ struct AppLockGate: ViewModifier {
     }
 }
 
-private struct LockOverlay: View {
+struct LockOverlay: View {
     let showUnlockButton: Bool
     let onUnlock: () -> Void
 
@@ -262,10 +263,12 @@ private struct LockOverlay: View {
                     Button(action: onUnlock) {
                         Text("Sblocca")
                             .scaledFont(size: 15, weight: .semibold)
+                            .foregroundStyle(DS.paper)
                             .frame(minWidth: 160, minHeight: DS.Layout.buttonHeight)
+                            .padding(.horizontal, DS.Space.l)
+                            .background(DS.ink, in: RoundedRectangle(cornerRadius: 14))
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(DS.ink)
+                    .buttonStyle(.plain)
                     .padding(.top, DS.Space.m)
                     .accessibilityIdentifier("btn_unlock")
                 }
