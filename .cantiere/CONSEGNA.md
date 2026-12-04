@@ -1,4 +1,9 @@
-# CONSEGNA — 2026-12-04 16:50 · memoria di sistema inclusa in S-83
+# CONSEGNA — 2026-12-04 16:53 · inventario della memoria di sistema
+
+- Inventario dei flussi iOS e Android nella §22.7 del progetto S-83: associazioni persistenti, contesto dal dato esistente e dati estranei all’apprendimento. Verificati grafo, modelli e file mirati.
+- Aggiornato S-83n. È progettazione, codice e verifiche funzionali restano da realizzare.
+
+## Riferimento precedente · architettura della memoria
 
 - S-83 include filtro e memoria di sistema. S-83n realizza un grafo di associazioni tipizzate in SQLite locale dedicato per account, usato da cassetta, manuale, Siri, conti e rimborsi.
 - Specifica, scelta e criteri di verifica in progetto-s83-notifiche-banca.md §22.6. Implementazione aperta.
