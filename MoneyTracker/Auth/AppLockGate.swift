@@ -1,38 +1,160 @@
 import SwiftUI
 import Combine
+import UIKit
 
 // MARK: - AppLockState
 
 /// Stato del blocco applicativo (Face ID / Touch ID / passcode). Non sostituisce il
-/// login Supabase: si applica DOPO — protegge i dati finanziari già caricati quando
-/// l'app torna in foreground o al cold start, così un dispositivo sbloccato ma
-/// "prestato" non espone conti/transazioni senza un secondo fattore locale.
+/// login Supabase: si applica DOPO — copre subito i dati finanziari dal momento dello
+/// swoosh / app switcher (`willResignActive`), blocca al passaggio in background e
+/// mantiene la copertura Bucktrail al rientro finché lo sblocco locale non riesce.
 @MainActor
 final class AppLockState: ObservableObject {
     @Published private(set) var isLocked: Bool
+    @Published private(set) var isObscured: Bool = false
+    @Published private(set) var isAuthenticating: Bool = false
+    @Published private(set) var needsAutoUnlock: Bool
+
+    var isShieldVisible: Bool { isLocked || isObscured }
+    var showUnlockButton: Bool { isLocked && !isAuthenticating && !needsAutoUnlock }
 
     private let authenticator: BiometricAuthenticating
-    private static let enabledKey = "appLockEnabled"
+    private let defaults: UserDefaults
+    static let enabledKey = "appLockEnabled"
 
-    init(authenticator: BiometricAuthenticating = LAContextAuthenticator()) {
-        self.authenticator = authenticator
-        let enabled = UserDefaults.standard.bool(forKey: Self.enabledKey)
-        self.isLocked = enabled && authenticator.isAvailable
+    var isProtectionEnabled: Bool {
+        defaults.bool(forKey: Self.enabledKey) && authenticator.isAvailable
     }
 
-    /// Richiamato quando l'app va in background: blocca solo se l'utente ha attivato
-    /// l'opzione nelle Impostazioni e il dispositivo supporta un metodo di sblocco locale.
+    init(
+        authenticator: BiometricAuthenticating = LAContextAuthenticator(),
+        defaults: UserDefaults = .standard
+    ) {
+        self.authenticator = authenticator
+        self.defaults = defaults
+        let locked = defaults.bool(forKey: Self.enabledKey) && authenticator.isAvailable
+        self.isLocked = locked
+        self.needsAutoUnlock = locked
+    }
+
+    /// Chiamato subito su `willResignActive` / `.inactive` (es. gesto di uscita / app switcher):
+    /// copre immediatamente lo schermo solo se il blocco app è attivo e disponibile.
+    func handleWillResignActive() {
+        guard isProtectionEnabled else {
+            isObscured = false
+            return
+        }
+        isObscured = true
+    }
+
+    /// Richiamato quando l'app entra in background: blocca e predispone lo sblocco
+    /// automatico al prossimo rientro, solo se il blocco è attivo e disponibile.
     func lock() {
-        guard UserDefaults.standard.bool(forKey: Self.enabledKey), authenticator.isAvailable else { return }
+        guard isProtectionEnabled else {
+            isLocked = false
+            isObscured = false
+            needsAutoUnlock = false
+            return
+        }
+        isObscured = true
         isLocked = true
+        needsAutoUnlock = true
+    }
+
+    /// Richiamato al ritorno in stato attivo (`didBecomeActive` / `.active`).
+    /// Se non è bloccato (es. solo Centro Notifiche senza background) scopre l'app;
+    /// se è bloccato avvia l'autenticazione locale una sola volta per ciclo di blocco.
+    func handleDidBecomeActive() async {
+        guard isProtectionEnabled else {
+            isLocked = false
+            isObscured = false
+            needsAutoUnlock = false
+            return
+        }
+        if !isLocked {
+            isObscured = false
+            return
+        }
+        guard needsAutoUnlock, !isAuthenticating else { return }
+        await authenticate()
     }
 
     /// Richiamato al cold start e al ritorno in foreground. No-op se non è bloccato.
     func unlockIfNeeded() async {
-        guard isLocked else { return }
-        if await authenticator.authenticate() {
+        await handleDidBecomeActive()
+    }
+
+    /// Richiamato dal pulsante manuale «Sblocca» (es. dopo annullamento di Face ID).
+    func unlockManually() async {
+        guard isLocked, !isAuthenticating else { return }
+        await authenticate()
+    }
+
+    private func authenticate() async {
+        guard isLocked, !isAuthenticating else { return }
+        needsAutoUnlock = false
+        isAuthenticating = true
+        let unlocked = await authenticator.authenticate()
+        isAuthenticating = false
+        if unlocked {
             isLocked = false
+            isObscured = false
         }
+    }
+}
+
+// MARK: - Privacy Cover Window (copre anche sheet/modali e snapshot immediati su willResignActive)
+
+@MainActor
+private final class AppLockCoverWindowController {
+    private var window: UIWindow?
+    private var hostingController: UIHostingController<LockOverlay>?
+
+    func sync(visible: Bool, showUnlockButton: Bool, onUnlock: @escaping () -> Void) {
+        if !visible {
+            window?.isHidden = true
+            return
+        }
+
+        let overlay = LockOverlay(showUnlockButton: showUnlockButton, onUnlock: onUnlock)
+
+        if let hostingController, let window {
+            hostingController.rootView = overlay
+            if window.isHidden {
+                window.isHidden = false
+            }
+            window.layoutIfNeeded()
+            return
+        }
+
+        guard let scene = activeWindowScene() else { return }
+        let host = UIHostingController(rootView: overlay)
+        host.view.backgroundColor = .clear
+
+        let coverWindow = UIWindow(windowScene: scene)
+        // Sopra tutte le modali/sheet dell'app (.normal), sotto gli avvisi di sistema (Face ID / passcode).
+        coverWindow.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue + 100)
+        coverWindow.rootViewController = host
+        coverWindow.backgroundColor = .clear
+        coverWindow.isHidden = false
+        coverWindow.layoutIfNeeded()
+
+        self.hostingController = host
+        self.window = coverWindow
+    }
+
+    func tearDown() {
+        window?.isHidden = true
+        window?.rootViewController = nil
+        window = nil
+        hostingController = nil
+    }
+
+    private func activeWindowScene() -> UIWindowScene? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.first(where: { $0.activationState == .foregroundActive })
+            ?? scenes.first(where: { $0.activationState == .foregroundInactive })
+            ?? scenes.first
     }
 }
 
@@ -40,6 +162,7 @@ final class AppLockState: ObservableObject {
 
 struct AppLockGate: ViewModifier {
     @StateObject private var lockState: AppLockState
+    @State private var coverWindow = AppLockCoverWindowController()
     @Environment(\.scenePhase) private var scenePhase
 
     init(authenticator: BiometricAuthenticating = LAContextAuthenticator()) {
@@ -49,45 +172,107 @@ struct AppLockGate: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                if lockState.isLocked {
-                    LockOverlay { Task { await lockState.unlockIfNeeded() } }
-                        .transition(.opacity)
+                if lockState.isShieldVisible {
+                    LockOverlay(showUnlockButton: lockState.showUnlockButton) {
+                        Task { await lockState.unlockManually() }
+                    }
+                    .ignoresSafeArea()
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: lockState.isLocked)
-            .task { await lockState.unlockIfNeeded() }
+            // Copertura istantanea senza fade-in per non esporre nemmeno un frame durante swoosh/rientro.
+            .transaction { tx in
+                if lockState.isShieldVisible {
+                    tx.animation = nil
+                }
+            }
+            .onAppear {
+                syncCoverWindow()
+            }
+            .onDisappear {
+                coverWindow.tearDown()
+            }
+            .onChange(of: lockState.isShieldVisible) { _, _ in
+                syncCoverWindow()
+            }
+            .onChange(of: lockState.showUnlockButton) { _, _ in
+                syncCoverWindow()
+            }
+            .task {
+                syncCoverWindow()
+                await lockState.unlockIfNeeded()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+                lockState.handleWillResignActive()
+                syncCoverWindow()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+                lockState.lock()
+                syncCoverWindow()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                Task {
+                    await lockState.handleDidBecomeActive()
+                    syncCoverWindow()
+                }
+            }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
-                case .background: lockState.lock()
-                case .active:      Task { await lockState.unlockIfNeeded() }
-                default:           break
+                case .inactive:
+                    lockState.handleWillResignActive()
+                    syncCoverWindow()
+                case .background:
+                    lockState.lock()
+                    syncCoverWindow()
+                case .active:
+                    Task {
+                        await lockState.handleDidBecomeActive()
+                        syncCoverWindow()
+                    }
+                @unknown default:
+                    break
                 }
             }
+    }
+
+    private func syncCoverWindow() {
+        coverWindow.sync(
+            visible: lockState.isShieldVisible,
+            showUnlockButton: lockState.showUnlockButton,
+            onUnlock: { Task { await lockState.unlockManually() } }
+        )
     }
 }
 
 private struct LockOverlay: View {
+    let showUnlockButton: Bool
     let onUnlock: () -> Void
 
     var body: some View {
         ZStack {
             DS.paper.ignoresSafeArea()
-            VStack(spacing: DS.Space.l) {
-                Image(systemName: "lock.fill")
-                    .scaledFont(size: 44, weight: .light)
+            VStack(spacing: DS.Space.m) {
+                Image(systemName: "chart.pie.fill")
+                    .scaledFont(size: 52, weight: .ultraLight)
                     .foregroundStyle(DS.ink)
-                Text("Bucktrail è bloccato")
-                    .scaledFont(size: 17, weight: .medium)
+                    .accessibilityHidden(true)
+                Text("Bucktrail")
+                    .scaledFont(size: 22, weight: .semibold)
                     .foregroundStyle(DS.ink)
-                Button(action: onUnlock) {
-                    Text("Sblocca")
-                        .scaledFont(size: 15, weight: .semibold)
-                        .frame(minWidth: 160, minHeight: DS.Layout.buttonHeight)
+                if showUnlockButton {
+                    Button(action: onUnlock) {
+                        Text("Sblocca")
+                            .scaledFont(size: 15, weight: .semibold)
+                            .frame(minWidth: 160, minHeight: DS.Layout.buttonHeight)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(DS.ink)
+                    .padding(.top, DS.Space.m)
+                    .accessibilityIdentifier("btn_unlock")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(DS.ink)
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("app_lock_cover")
     }
 }
 
