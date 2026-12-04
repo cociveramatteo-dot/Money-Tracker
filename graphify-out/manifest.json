@@ -525,18 +525,18 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796414983.444679,
-    "ast_hash": "a82a784d0e7be0233346295e517102f1",
+    "mtime": 1796417055.0166726,
+    "ast_hash": "91c220e2e85f867edeb058192818efb8",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1796414658.2386842,
-    "ast_hash": "4541823af4b1f9edc5c15f754a487c94",
+    "mtime": 1796415924.1044526,
+    "ast_hash": "c5df40fb41f90f31ea2b3c88251bd208",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796414983.445548,
-    "ast_hash": "09f2e46f177e065522e0988fe587112b",
+    "mtime": 1796417055.018289,
+    "ast_hash": "2749dff8f0f642bbac168c2e941d1cc6",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -550,13 +550,13 @@
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796400344.495215,
-    "ast_hash": "ba9d9bc3a57b7c7e3fa6363e32594c0a",
+    "mtime": 1796418807.0639312,
+    "ast_hash": "41270e9a4865bb20abf3dc0521542596",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796415838.6012557,
-    "ast_hash": "4bbcd450b59ba5fcee99d692ea34361c",
+    "mtime": 1796417055.0179834,
+    "ast_hash": "8b4a46b23c291a6ed468efb3975d393e",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796415203.5893772,
-    "ast_hash": "35598db9e21ec0010439d7c1188eeaaa",
+    "mtime": 1796418698.3269374,
+    "ast_hash": "b99868681b1c97a495a8cfc800486339",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -1340,8 +1340,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/AppViewModel.kt": {
-    "mtime": 1796415809.5840082,
-    "ast_hash": "47c5d1d4ac216b86e885954cb565fe92",
+    "mtime": 1796418749.5075395,
+    "ast_hash": "27cdbf5ddd51b6a557805ec4d3e5b7c5",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/BucktrailApp.kt": {
@@ -3750,8 +3750,8 @@
     "semantic_hash": ""
   },
   ".cantiere/progetto-s83-notifiche-banca.md": {
-    "mtime": 1796415838.5982993,
-    "ast_hash": "d41acebca3a19d64faa16be519b0a187",
+    "mtime": 1796418807.0634372,
+    "ast_hash": "1e256dd58fd081fa800adf1b9d5007c6",
     "semantic_hash": ""
   },
   ".cantiere/progetto-s89-login.md": {
@@ -3835,8 +3835,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/ui/BankNotifUi.kt": {
-    "mtime": 1796415709.1219296,
-    "ast_hash": "3b60247855cbb8ab017fc8e0a2c698bf",
+    "mtime": 1796418749.508322,
+    "ast_hash": "d44d98a755ac6ce43c99fe12f02c6732",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/store/BillingGateway.kt": {
@@ -4085,8 +4085,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/BankDraftConfirmationService.swift": {
-    "mtime": 1796415882.360335,
-    "ast_hash": "04727a33ab20181d39cf92954aea78b8",
+    "mtime": 1796418821.1475554,
+    "ast_hash": "81476fc691ee565dad074901ac2c0ded",
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/BankInboxStore.swift": {
@@ -4125,8 +4125,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Views/BankInboxViews.swift": {
-    "mtime": 1796415709.1208816,
-    "ast_hash": "e96a2e0f2f5c87b8f6bcc8ad8bea61cc",
+    "mtime": 1796418698.3283584,
+    "ast_hash": "1f1ffc6205850dfcad264182106c53f3",
     "semantic_hash": ""
   },
   "MoneyTracker/Store/EntitlementPolicy.swift": {
@@ -5555,8 +5555,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/BankTransferDraft.kt": {
-    "mtime": 1796415838.5970426,
-    "ast_hash": "f5fc2f80ed2f40cb10f83b1a5b5259f2",
+    "mtime": 1796418749.5068305,
+    "ast_hash": "b80a2dc13daabccdd02c9a0f6b4fb61d",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/banknotif/BankTransferDraftTest.kt": {
@@ -5570,8 +5570,8 @@
     "semantic_hash": ""
   },
   "MoneyTrackerTests/BankTransferDraftTests.swift": {
-    "mtime": 1796415896.6308043,
-    "ast_hash": "b31f9853c443be64f1961e75ce290e41",
+    "mtime": 1796418821.1482427,
+    "ast_hash": "fc13f240811fce5f3b7f94fe1986ae70",
     "semantic_hash": ""
   },
   "MoneyTrackerUITests/HomeTrailCreditsUITests.swift": {

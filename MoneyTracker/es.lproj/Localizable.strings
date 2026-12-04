@@ -1225,3 +1225,6 @@
 "transfer_optional_title" = "Título (opcional)";
 
 "bank_notif_transfer_review" = "No se pudo guardar la transferencia. Revisa las cuentas y las notificaciones relacionadas.";
+
+"bank_notif_transfer_already_recorded" = "Transferencia ya registrada";
+"bank_notif_transfer_link" = "Vincular aviso";

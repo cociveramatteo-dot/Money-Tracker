@@ -107,6 +107,26 @@ enum BankDraftConfirmationService {
         return tx
     }
 
+    static func recordedTransfer(
+        for draft: BankDraftItem,
+        in drafts: [BankDraftItem],
+        context: ModelContext
+    ) -> TransferPresentation? {
+        let confirmed = BankTransferDraft.relatedNotices(for: draft, in: drafts).filter { $0.status == .confirmed }
+        let links = Set(confirmed.map { $0.linkedTransactionId.flatMap(UUID.init(uuidString:)) })
+        guard links.count == 1, let linkedID = links.compactMap({ $0 }).first else { return nil }
+        let linked = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == linkedID })
+        guard let debit = try? context.fetch(linked).first, debit.isTransfer, debit.isDone,
+              debit.transactionType == .uscita, let from = debit.account, !from.isArchived else { return nil }
+        let group = debit.transferGroupId
+        let grouped = FetchDescriptor<Transaction>(predicate: #Predicate { $0.transferGroupId == group })
+        guard let rows = try? context.fetch(grouped), rows.count == 2,
+              let credit = TransferPresentation.pairedLeg(of: debit, in: rows), credit.isDone,
+              credit.transactionType == .entrata, credit.amount == debit.amount,
+              let to = credit.account, !to.isArchived, from.id != to.id else { return nil }
+        return TransferPresentation(debit: debit, credit: credit)
+    }
+
     @discardableResult
     static func confirmOwnTransfer(
         _ draft: BankDraftItem,
@@ -130,18 +150,31 @@ enum BankDraftConfirmationService {
 
         await viewModel.reload()
         guard let current = viewModel.snapshot.activeDrafts.first(where: { $0.id == draft.id }),
-              current == draft, current.awaitsSettlement != true, current.possibleDuplicateOfId == nil,
+              current.eventAtEpochSeconds == draft.eventAtEpochSeconds, current.amountCents == draft.amountCents,
+              current.transferReferenceHash == draft.transferReferenceHash, current.currency == draft.currency,
+              current.awaitsSettlement != true, current.possibleDuplicateOfId == nil,
               !debit.isArchived, !credit.isArchived,
               debit.modelContext === context, credit.modelContext === context,
-              (UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR").caseInsensitiveCompare(currency) == .orderedSame,
-              let group = BankTransferDraft.groupID(for: current, debit: debit.id, credit: credit.id)
+              (UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR").caseInsensitiveCompare(currency) == .orderedSame
         else { return false }
 
-        let groupID = group.uuidString
-        let related = BankTransferDraft.relatedNotices(for: current, in: viewModel.snapshot.drafts)
-        let confirmed = related.filter { $0.status == .confirmed }
+        let drafts = viewModel.snapshot.drafts
+        let confirmed = BankTransferDraft.relatedNotices(for: current, in: drafts).filter { $0.status == .confirmed }
         let linkedIDs = Set(confirmed.map { $0.linkedTransactionId.flatMap(UUID.init(uuidString:)) })
-        guard linkedIDs.count <= 1, !linkedIDs.contains(nil) else { return false }
+        let group: UUID
+        let groupID: String
+        if confirmed.isEmpty {
+            guard let newGroup = BankTransferDraft.groupID(for: current, debit: debit.id, credit: credit.id) else { return false }
+            group = newGroup
+            groupID = group.uuidString
+        } else {
+            guard let recorded = recordedTransfer(for: current, in: drafts, context: context),
+                  let savedDebit = recorded.debit, savedDebit.account?.id == debit.id,
+                  recorded.credit?.account?.id == credit.id, savedDebit.amount == amount,
+                  let savedGroup = UUID(uuidString: savedDebit.transferGroupId) else { return false }
+            group = savedGroup
+            groupID = savedDebit.transferGroupId
+        }
         let debitID = group == draftID ? draftID : BankTransferDraft.legID(group, credit: false)
         let creditID = BankTransferDraft.legID(group, credit: true)
         let request = FetchDescriptor<Transaction>(predicate: #Predicate {
@@ -172,12 +205,14 @@ enum BankDraftConfirmationService {
             guard existing.count == 2, existing.allSatisfy({ $0.isTransfer && $0.isDone && $0.transferGroupId.caseInsensitiveCompare(groupID) == .orderedSame && $0.amount == amount }),
                   let out = existing.first(where: { $0.transactionType == .uscita && $0.account?.id == debit.id }),
                   let incoming = existing.first(where: { $0.transactionType == .entrata && $0.account?.id == credit.id }),
-                  out.id == draftID || abs(out.date.timeIntervalSince(eventDate)) <= 604800 else { return false }
+                  !confirmed.isEmpty || out.id == draftID || abs(out.date.timeIntervalSince(eventDate)) <= 604800 else { return false }
             source = out
             destination = incoming
         }
-        SyncService.shared.markTransactionDirty(source.id)
-        SyncService.shared.markTransactionDirty(destination.id)
+        if confirmed.isEmpty {
+            SyncService.shared.markTransactionDirty(source.id)
+            SyncService.shared.markTransactionDirty(destination.id)
+        }
 
         let counterpart = BankTransferDraft.counterpart(for: current, in: viewModel.snapshot.drafts)
         let localAccount = current.direction == .out ? debit.id : credit.id

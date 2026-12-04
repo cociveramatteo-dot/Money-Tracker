@@ -1228,3 +1228,6 @@
 "transfer_optional_title" = "标题（可选）";
 
 "bank_notif_transfer_review" = "无法保存转账。请检查账户和相关通知。";
+
+"bank_notif_transfer_already_recorded" = "转账已记录";
+"bank_notif_transfer_link" = "关联通知";

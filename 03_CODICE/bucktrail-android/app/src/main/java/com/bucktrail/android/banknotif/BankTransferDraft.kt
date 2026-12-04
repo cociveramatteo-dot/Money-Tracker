@@ -1,6 +1,8 @@
 package com.bucktrail.android.banknotif
 
 import com.bucktrail.android.banknotif.engine.TextNormalizer
+import com.bucktrail.android.data.TransactionEntity
+import com.bucktrail.android.domain.Amounts
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.Locale
@@ -44,6 +46,28 @@ internal object BankTransferDraft {
         val other = relatedNotices(draft, drafts).singleOrNull { it.direction == opposite } ?: return null
         return other.takeIf { amount > 0 && it.amountCents == amount && it.currency.equals(draft.currency, ignoreCase = true) &&
             it.suggestedAccountId != null && !it.suggestedAccountId.equals(account, ignoreCase = true) }
+    }
+
+    fun recordedTransfer(
+        draft: BankDraftItem,
+        drafts: List<BankDraftItem>,
+        transactions: List<TransactionEntity>,
+    ): Pair<TransactionEntity, TransactionEntity>? {
+        val links = relatedNotices(draft, drafts).filter { it.status == BankDraftStatus.CONFIRMED }
+            .map { it.linkedTransactionId?.lowercase(Locale.ROOT) }.toSet()
+        val linked = links.singleOrNull() ?: return null
+        val debit = transactions.firstOrNull {
+            it.id.equals(linked, ignoreCase = true) && it.isTransfer && it.isDone && it.type == Amounts.TYPE_EXPENSE
+        } ?: return null
+        if (debit.transferGroupId.isBlank() || debit.accountId == null) return null
+        val rows = transactions.filter { it.transferGroupId.equals(debit.transferGroupId, ignoreCase = true) }
+        if (rows.size != 2) return null
+        val credit = rows.firstOrNull {
+            it.id != debit.id && it.isTransfer && it.isDone && it.type == Amounts.TYPE_INCOME &&
+                it.amountCents == debit.amountCents && it.accountId != null &&
+                !it.accountId.equals(debit.accountId, ignoreCase = true)
+        } ?: return null
+        return debit to credit
     }
 
     fun areNear(first: Long, second: Long): Boolean =

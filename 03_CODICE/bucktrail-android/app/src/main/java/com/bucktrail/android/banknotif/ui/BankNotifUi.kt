@@ -466,6 +466,9 @@ fun BankInboxModal(
 
     com.bucktrail.android.ui.components.DeleteConfirmationDialog(pendingDelete) { pendingDelete = null }
     editingDraft?.let { draft ->
+        val recorded = BankTransferDraft.recordedTransfer(draft, snap.drafts, transactions)?.takeIf { (debit, credit) ->
+            activeAccounts.any { it.id == debit.accountId } && activeAccounts.any { it.id == credit.accountId }
+        }
         var transferNeedsReview by remember(draft.id) { mutableStateOf(false) }
         BankDraftEditorDialog(
             draft = draft,
@@ -473,6 +476,10 @@ fun BankInboxModal(
             categories = categories,
             currencyCode = currencyCode,
             counterpart = BankTransferDraft.counterpart(draft, snap.drafts),
+            recordedRoute = recorded?.let { overrides ->
+                activeAccounts.first { it.id == overrides.first.accountId } to
+                    activeAccounts.first { it.id == overrides.second.accountId }
+            },
             transferNeedsReview = transferNeedsReview,
             onConfirmTransfer = { cents, debitId, creditId ->
                 scope.launch {
@@ -499,6 +506,7 @@ private fun BankDraftEditorDialog(
     categories: List<CategoryEntity>,
     currencyCode: String,
     counterpart: BankDraftItem?,
+    recordedRoute: Pair<AccountEntity, AccountEntity>?,
     transferNeedsReview: Boolean,
     onConfirmTransfer: (Long, String, String) -> Unit,
     onDismiss: () -> Unit,
@@ -516,11 +524,11 @@ private fun BankDraftEditorDialog(
             accounts.firstOrNull { it.id.equals(draft.suggestedAccountId, ignoreCase = true) }?.id
         )
     }
-    var ownTransfer by remember { mutableStateOf(draft.suggestsOwnTransfer || counterpart != null) }
+    var ownTransfer by remember { mutableStateOf(recordedRoute != null || draft.suggestsOwnTransfer || counterpart != null) }
     val localAccountId = accounts.firstOrNull { it.id.equals(draft.suggestedAccountId, ignoreCase = true) }?.id
     val otherAccountId = accounts.firstOrNull { it.id.equals(counterpart?.suggestedAccountId, ignoreCase = true) }?.id
-    var debitId by remember { mutableStateOf(if (draft.direction == "out") localAccountId else otherAccountId) }
-    var creditId by remember { mutableStateOf(if (draft.direction == "in") localAccountId else otherAccountId) }
+    var debitId by remember { mutableStateOf(recordedRoute?.first?.id ?: if (draft.direction == "out") localAccountId else otherAccountId) }
+    var creditId by remember { mutableStateOf(recordedRoute?.second?.id ?: if (draft.direction == "in") localAccountId else otherAccountId) }
     var selectedCategory by remember { mutableStateOf(draft.suggestedCategory ?: categories.firstOrNull()?.name ?: "Altro") }
     var rememberAccount by remember { mutableStateOf(true) }
     var rememberMerchant by remember { mutableStateOf(true) }
@@ -551,13 +559,19 @@ private fun BankDraftEditorDialog(
                 if (transferNeedsReview) WarningBadge(stringResource(R.string.bank_notif_transfer_review))
                 if (draft.awaitsSettlement) WarningBadge(stringResource(R.string.bank_notif_awaits_settlement))
                 draft.foreignAmount(currencyCode)?.let { WarningBadge(stringResource(R.string.bank_notif_fx_notice, it)) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = ownTransfer, onCheckedChange = { ownTransfer = it })
-                    Text(stringResource(R.string.trasferimento_tra_conti), style = Typo.caption, color = c.ink)
+                if (recordedRoute != null) {
+                    Text(stringResource(R.string.bank_notif_transfer_already_recorded), style = Typo.caption, color = c.ink)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = ownTransfer, onCheckedChange = { ownTransfer = it })
+                        Text(stringResource(R.string.trasferimento_tra_conti), style = Typo.caption, color = c.ink)
+                    }
                 }
                 if (!ownTransfer) OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.nome)) })
                 OutlinedTextField(value = amountStr, onValueChange = { amountStr = it }, label = { Text(stringResource(R.string.importo)) })
-                if (ownTransfer) {
+                if (recordedRoute != null) {
+                    Text("${recordedRoute.first.name} → ${recordedRoute.second.name}", style = Typo.caption, color = c.ink)
+                } else if (ownTransfer) {
                     DraftTransferAccount(stringResource(R.string.da), accounts, debitId) { debitId = it }
                     DraftTransferAccount(stringResource(R.string.a), accounts, creditId) { creditId = it }
                 } else {
@@ -596,7 +610,7 @@ private fun BankDraftEditorDialog(
         },
         confirmButton = {
             Text(
-                text = stringResource(R.string.bank_notif_confirm_cta),
+                text = stringResource(if (recordedRoute == null) R.string.bank_notif_confirm_cta else R.string.bank_notif_transfer_link),
                 color = if (canConfirm) c.accent else c.smoke,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable(enabled = canConfirm) {

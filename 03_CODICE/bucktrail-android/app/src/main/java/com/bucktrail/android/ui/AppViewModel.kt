@@ -756,22 +756,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ) return@withLock false
         val current = bankInboxStore.state.value.activeDrafts.firstOrNull { it.id == draft.id }
             ?: return@withLock false
-        if (current != draft || current.awaitsSettlement || current.possibleDuplicateOfId != null) return@withLock false
+        if (current.eventAtEpochSeconds != draft.eventAtEpochSeconds || current.amountCents != draft.amountCents ||
+            current.transferReferenceHash != draft.transferReferenceHash || current.currency != draft.currency ||
+            current.awaitsSettlement || current.possibleDuplicateOfId != null
+        ) return@withLock false
 
         val dao = repository.dao
         val accounts = runCatching { dao.accounts() }.getOrNull() ?: return@withLock false
         val debit = accounts.firstOrNull { it.id == debitId && !it.isArchived } ?: return@withLock false
         val credit = accounts.firstOrNull { it.id == creditId && !it.isArchived } ?: return@withLock false
-        val group = BankTransferDraft.groupId(current, debitId, creditId)
         val rows = runCatching { dao.transactions() }.getOrNull() ?: return@withLock false
         if (repository.dao !== dao || !data.value.prefs.currencyCode.equals(currency, ignoreCase = true) ||
             bankInboxStore.state.value.activeDrafts.firstOrNull { it.id == draft.id } != current
         ) return@withLock false
 
-        val related = BankTransferDraft.relatedNotices(current, bankInboxStore.state.value.drafts)
-        val confirmed = related.filter { it.status == BankDraftStatus.CONFIRMED }
+        val drafts = bankInboxStore.state.value.drafts
+        val confirmed = BankTransferDraft.relatedNotices(current, drafts).filter { it.status == BankDraftStatus.CONFIRMED }
         val linkedIds = confirmed.map { it.linkedTransactionId?.lowercase() }.toSet()
-        if (linkedIds.size > 1 || null in linkedIds) return@withLock false
+        val group = if (confirmed.isEmpty()) {
+            BankTransferDraft.groupId(current, debitId, creditId)
+        } else {
+            val (savedDebit, savedCredit) = BankTransferDraft.recordedTransfer(current, drafts, rows)
+                ?: return@withLock false
+            if (savedDebit.accountId != debitId || savedCredit.accountId != creditId || savedDebit.amountCents != amountCents)
+                return@withLock false
+            savedDebit.transferGroupId
+        }
         val sourceId = if (group == draft.id) draft.id else BankTransferDraft.legId(group, credit = false)
         val destinationId = BankTransferDraft.legId(group, credit = true)
         val existing = rows.filter {
@@ -797,7 +807,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val out = existing.firstOrNull { it.type == Amounts.TYPE_EXPENSE && it.accountId == debitId }
                 ?: return@withLock false
             if (existing.none { it.type == Amounts.TYPE_INCOME && it.accountId == creditId } ||
-                (out.id != draft.id && !BankTransferDraft.areNear(out.date / 1000L, current.eventAtEpochSeconds))
+                (confirmed.isEmpty() && out.id != draft.id && !BankTransferDraft.areNear(out.date / 1000L, current.eventAtEpochSeconds))
             ) return@withLock false
             out
         }

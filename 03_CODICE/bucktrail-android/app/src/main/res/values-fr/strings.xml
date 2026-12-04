@@ -1119,4 +1119,6 @@
     <string name="bank_notif_home_banner_title_one">1 opération bancaire à confirmer</string>
     <string name="transfer_optional_title">Titre (facultatif)</string>
     <string name="bank_notif_transfer_review">Virement non enregistré. Vérifiez les comptes et les notifications associées.</string>
+    <string name="bank_notif_transfer_already_recorded">Virement déjà enregistré</string>
+    <string name="bank_notif_transfer_link">Associer la notification</string>
 </resources>

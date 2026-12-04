@@ -1225,3 +1225,6 @@
 "transfer_optional_title" = "タイトル（任意）";
 
 "bank_notif_transfer_review" = "振替を保存できませんでした。口座と関連する通知を確認してください。";
+
+"bank_notif_transfer_already_recorded" = "登録済みの振替";
+"bank_notif_transfer_link" = "通知を関連付ける";

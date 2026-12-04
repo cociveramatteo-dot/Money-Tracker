@@ -151,7 +151,8 @@ struct BankInboxSheet: View {
                     accounts: activeAccounts,
                     categories: categories,
                     currencyCode: currencyCode,
-                    counterpart: BankTransferDraft.counterpart(for: draft, in: vm.snapshot.drafts)
+                    counterpart: BankTransferDraft.counterpart(for: draft, in: vm.snapshot.drafts),
+                    recordedTransfer: BankDraftConfirmationService.recordedTransfer(for: draft, in: vm.snapshot.drafts, context: context)
                 )
                 .id(currencyCode)
             }
@@ -501,6 +502,7 @@ struct BankDraftEditorSheet: View {
     let accounts: [Account]
     let categories: [Category]
     let currencyCode: String
+    let recordedTransfer: TransferPresentation?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -518,11 +520,13 @@ struct BankDraftEditorSheet: View {
     @State private var rememberAccount = true
     @State private var rememberMerchant = true
 
-    init(draft: BankDraftItem, accounts: [Account], categories: [Category], currencyCode: String, counterpart: BankDraftItem? = nil) {
+    init(draft: BankDraftItem, accounts: [Account], categories: [Category], currencyCode: String,
+         counterpart: BankDraftItem? = nil, recordedTransfer: TransferPresentation? = nil) {
         self.draft = draft
         self.accounts = accounts
         self.categories = categories
         self.currencyCode = currencyCode
+        self.recordedTransfer = recordedTransfer
         _name = State(initialValue: draft.displayName)
         if let cents = draft.amountCents, draft.foreignAmount(in: currencyCode) == nil {
             let dec = Decimal(cents) / Decimal(100)
@@ -538,9 +542,9 @@ struct BankDraftEditorSheet: View {
         let otherID = counterpart?.suggestedAccountId.flatMap { id in
             accounts.first { !$0.isArchived && $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }?.id
         }
-        _ownTransfer = State(initialValue: draft.suggestsOwnTransfer == true || counterpart != nil)
-        _debitID = State(initialValue: draft.direction == .out ? matchedAcc?.id : otherID)
-        _creditID = State(initialValue: draft.direction == .in ? matchedAcc?.id : otherID)
+        _ownTransfer = State(initialValue: recordedTransfer != nil || draft.suggestsOwnTransfer == true || counterpart != nil)
+        _debitID = State(initialValue: recordedTransfer?.debit?.account?.id ?? (draft.direction == .out ? matchedAcc?.id : otherID))
+        _creditID = State(initialValue: recordedTransfer?.credit?.account?.id ?? (draft.direction == .in ? matchedAcc?.id : otherID))
         _selectedCategory = State(initialValue: draft.suggestedCategory ?? "Altro")
         _date = State(initialValue: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)))
     }
@@ -575,8 +579,12 @@ struct BankDraftEditorSheet: View {
                     if let fx = draft.foreignAmount(in: currencyCode) {
                         Text(String(format: L("bank_notif_fx_notice", "%@: inserisci l'importo addebitato nella tua valuta"), fx))
                     }
-                    Toggle(NSLocalizedString("Trasferimento tra conti", comment: ""), isOn: $ownTransfer)
-                        .accessibilityIdentifier("bank_draft_own_transfer")
+                    if recordedTransfer != nil {
+                        Text(L("bank_notif_transfer_already_recorded", "Giroconto già registrato"))
+                    } else {
+                        Toggle(NSLocalizedString("Trasferimento tra conti", comment: ""), isOn: $ownTransfer)
+                            .accessibilityIdentifier("bank_draft_own_transfer")
+                    }
                     if !ownTransfer {
                         TextField(NSLocalizedString("Nome", comment: ""), text: $name)
                     }
@@ -594,10 +602,14 @@ struct BankDraftEditorSheet: View {
                 }
                 if ownTransfer {
                     Section {
-                        accountPicker("Da", selection: $debitID)
-                            .accessibilityIdentifier("bank_draft_transfer_from")
-                        accountPicker("A", selection: $creditID)
-                            .accessibilityIdentifier("bank_draft_transfer_to")
+                        if let recordedTransfer {
+                            LabeledContent(NSLocalizedString("Trasferimento", comment: ""), value: recordedTransfer.route)
+                        } else {
+                            accountPicker("Da", selection: $debitID)
+                                .accessibilityIdentifier("bank_draft_transfer_from")
+                            accountPicker("A", selection: $creditID)
+                                .accessibilityIdentifier("bank_draft_transfer_to")
+                        }
                     }
                 } else {
                     Section {
@@ -629,7 +641,9 @@ struct BankDraftEditorSheet: View {
                     Button(NSLocalizedString("Annulla", comment: "")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L("bank_notif_confirm_cta", "Conferma")) {
+                    Button(recordedTransfer == nil
+                           ? L("bank_notif_confirm_cta", "Conferma")
+                           : L("bank_notif_transfer_link", "Collega avviso")) {
                         guard let dec = parsedDecimal else { return }
                         if ownTransfer {
                             guard let debit = accounts.first(where: { $0.id == debitID }),

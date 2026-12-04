@@ -1226,3 +1226,6 @@
 "transfer_optional_title" = "Title (optional)";
 
 "bank_notif_transfer_review" = "Transfer could not be saved. Check the accounts and related notifications.";
+
+"bank_notif_transfer_already_recorded" = "Transfer already recorded";
+"bank_notif_transfer_link" = "Link notification";

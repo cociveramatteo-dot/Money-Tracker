@@ -1091,4 +1091,6 @@
     <string name="bank_notif_home_banner_title_one">有 1 条银行通知待确认</string>
     <string name="transfer_optional_title">标题（可选）</string>
     <string name="bank_notif_transfer_review">无法保存转账。请检查账户和相关通知。</string>
+    <string name="bank_notif_transfer_already_recorded">转账已记录</string>
+    <string name="bank_notif_transfer_link">关联通知</string>
 </resources>

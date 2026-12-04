@@ -1227,3 +1227,6 @@
 "transfer_optional_title" = "Titre (facultatif)";
 
 "bank_notif_transfer_review" = "Virement non enregistré. Vérifiez les comptes et les notifications associées.";
+
+"bank_notif_transfer_already_recorded" = "Virement déjà enregistré";
+"bank_notif_transfer_link" = "Associer la notification";

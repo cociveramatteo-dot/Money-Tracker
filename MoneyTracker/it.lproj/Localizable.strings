@@ -805,3 +805,6 @@
 "transfer_optional_title" = "Titolo (opzionale)";
 
 "bank_notif_transfer_review" = "Giroconto non salvato. Controlla i conti e le notifiche collegate.";
+
+"bank_notif_transfer_already_recorded" = "Giroconto già registrato";
+"bank_notif_transfer_link" = "Collega avviso";

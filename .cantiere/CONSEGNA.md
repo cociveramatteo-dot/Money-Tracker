@@ -1,4 +1,11 @@
-# CONSEGNA — 2026-12-04 21:44 · 2.0 COCI e checklist S-83
+# CONSEGNA — 2026-12-04 22:16 · correzione secondo avviso del giroconto
+
+- **Correzione:** l’avviso collegato mostra il percorso del giroconto registrato e «Collega avviso». Il collegamento riusa la coppia in Movimenti anche se la data contabile o il conto sono cambiati dopo la prima conferma. L’importo richiesto resta quello registrato. Cambia solo lo stato della bozza, senza nuove scritture dei conti.
+- **Verifiche:** iOS 11 test mirati verdi, compreso il secondo avviso dopo modifica della data e del conto, tentativi incompatibili e conferme concorrenti. Android 19 test mirati e build Debug verdi. Collaudo del diff e grafo aggiornato.
+- **iPhone:** 2.0 COCI installata sopra Bucktrail con lo script di progetto. CoreDevice conferma app installata, versione 2.0 build 3. Xcode ha ripetuto il diagnostico SwiftCompile con exit code 0 e l’avviso AppleSignIn già visto.
+- **Prova aperta:** Matteo può riaprire la seconda bozza esistente in Demo e collegarla al giroconto. Cercare una sola riga e gli stessi saldi dopo il collegamento. Indicazioni in PER-MATTEO e progetto S-83 §23.8.
+
+## Riferimento precedente · installazione COCI e checklist S-83
 
 - **Installato su iPhone:** Bucktrail 2.0 COCI da `dfa5d1c` con lo script ufficiale sopra l’app. CoreDevice conferma installazione riuscita di `com.bucktrail.app`, versione 2.0 build 3. La release contiene il filtro, i giroconti manuali e bancari e la card Sentiero.
 - **Verifica:** lo script è terminato con exit code 0. Xcode ha ripetuto il diagnostico SwiftCompile con exit code 0 e l’avviso su AppleSignIn già visto nelle installazioni precedenti. Nessuna prova funzionale sui dati reali.

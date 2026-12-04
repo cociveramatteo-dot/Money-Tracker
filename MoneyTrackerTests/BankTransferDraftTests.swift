@@ -45,20 +45,23 @@ struct BankTransferDraftTests {
         #expect(out.transferReferenceHash != nil)
         #expect(out.direction == .out)
 
-        func confirm(_ draft: BankDraftItem, creditAccount: Account) async -> Bool {
+        func confirm(_ draft: BankDraftItem, creditAccount: Account, dateOffset: TimeInterval = 0) async -> Bool {
             await BankDraftConfirmationService.confirmOwnTransfer(
-                draft, amount: 25, date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)),
+                draft, amount: 25, date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds) + dateOffset),
                 debit: debit, credit: creditAccount, currency: currency,
                 context: context, viewModel: model, entitlementStore: entitlement
             )
         }
 
         #expect(await !confirm(out, creditAccount: debit))
-        #expect(await confirm(out, creditAccount: credit))
+        #expect(await confirm(out, creditAccount: credit, dateOffset: -864_000))
 
         let incoming = try await notification("b", "Bonifico ricevuto 25,00 \(currency). TRN: AB12345678977", delay: 600)
         #expect(incoming.direction == .in)
         #expect(incoming.transferReferenceHash == out.transferReferenceHash)
+        let drafts = await store.currentSnapshot().drafts
+        let recorded = BankDraftConfirmationService.recordedTransfer(for: incoming, in: drafts, context: context)
+        #expect(recorded?.route == "Origine → Destinazione")
 
         var linkedOut = out
         linkedOut.suggestedAccountId = debit.id.uuidString
@@ -85,6 +88,15 @@ struct BankTransferDraftTests {
         #expect(snapshot.drafts.filter { $0.status == .confirmed }.count == 2)
         #expect(Set(snapshot.drafts.compactMap(\.linkedTransactionId)).count == 1)
         #expect(snapshot.merchantMemory.isEmpty)
+
+        let savedCredit = try #require(rows.first { $0.transactionType == .entrata })
+        savedCredit.account = other
+        try context.save()
+        let afterEdit = try await notification("c", "Bonifico ricevuto 25,00 \(currency). TRN: AB12345678977", delay: 900)
+        #expect(await !confirm(afterEdit, creditAccount: credit))
+        #expect(await confirm(afterEdit, creditAccount: other))
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 2)
+
 
         let otherOut = try await notification("a", "Bonifico inviato 25,00 \(currency) verso MARIO ROSSI TRN CD12345678977", delay: 1200)
         #expect(otherOut.cleanedMerchant?.contains("12345678977") == false)

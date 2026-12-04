@@ -1120,4 +1120,6 @@
     <string name="bank_notif_home_banner_title_one">1 movimento dalla banca da confermare</string>
     <string name="transfer_optional_title">Titolo (opzionale)</string>
     <string name="bank_notif_transfer_review">Giroconto non salvato. Controlla i conti e le notifiche collegate.</string>
+    <string name="bank_notif_transfer_already_recorded">Giroconto già registrato</string>
+    <string name="bank_notif_transfer_link">Collega avviso</string>
 </resources>
