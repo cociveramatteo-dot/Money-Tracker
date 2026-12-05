@@ -1,4 +1,9 @@
-# CONSEGNA — 2026-12-05 11:36 · Commissione Suprema 6×10/10 e Checkpoint su main
+# CONSEGNA — 2026-12-05 11:55 · 2.0 COCI da 3c1a332 installata
+
+- Installata con `installa-coci.sh` sopra l’app sull’iPhone di Matteo, con le correzioni della Commissione Suprema (sostituisce la nota su `5508d01` qui sotto). La firma NON si è allungata: il profilo scade il 10/12 alle 00:06.
+- Da fare (Matteo): controllare apertura e dati, poi i casi 1–3 e 11–14 dei Conti collegati in Demo (`PER-MATTEO.md`).
+
+## Riferimento precedente — 2026-12-05 11:36 · Commissione Suprema 6×10/10 e Checkpoint su main
 
 - **Ripresa e riunione.** Recuperati tutti e quattro i rami lasciati da Codex (`commissione-ios` `9a51b20`, `commissione-privacy` `f2b24c6`, `commissione-android` e `commissione-transfer`), fermati i processi residui bloccati e unito tutto senza conflitti su `redesign-sentiero` e `main` (tag `checkpoint-2026-12-05-1136`). Rimossi i 3 worktree temporanei e i 4 rami di appoggio.
 - **Correzioni aggiunte in audit (Commissione Suprema 6×10/10):**
