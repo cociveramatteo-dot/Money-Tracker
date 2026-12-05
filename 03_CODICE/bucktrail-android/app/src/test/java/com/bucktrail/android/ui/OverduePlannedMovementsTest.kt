@@ -31,11 +31,11 @@ class OverduePlannedMovementsTest {
         val overdue = OverduePlannedMovements.list(all, nov28, zone)
         assertEquals(listOf("t1", "t2"), overdue.map { it.id })
 
-        // Previsione di novembre esclude i pianificati singoli di ottobre e dicembre (solo -40 fatta, -50 trasferimento, -30 nov -> 880).
+        // Il giroconto pianificato resta fuori dalla previsione. I 40 già pagati e i 30 di novembre portano il saldo atteso a 930.
         val account = AccountData("a1", "Conto", "Conto Bancario", BigDecimal("1000.00"))
         val txData = all.map { it.toData() }
         assertEquals(0, BigDecimal("960.00").compareTo(Balance.current(account, txData)))
-        assertEquals(0, BigDecimal("880.00").compareTo(HomeProjection.make(listOf(account), txData, nov28, zone).trail.expectedBalance))
+        assertEquals(0, BigDecimal("930.00").compareTo(HomeProjection.make(listOf(account), txData, nov28, zone).trail.expectedBalance))
 
         // Confermando pastPlanned: sparisce da Da confermare e scala Balance.current di 80.
         val afterConfirm = all.map { if (it.id == "t1") it.copy(isDone = true) else it }

@@ -20,6 +20,8 @@ final class AppLockState: ObservableObject {
 
     private let authenticator: BiometricAuthenticating
     private let defaults: UserDefaults
+    private var lockGeneration = 0
+    private var isActive = false
     static let enabledKey = "appLockEnabled"
 
     var isProtectionEnabled: Bool {
@@ -40,6 +42,7 @@ final class AppLockState: ObservableObject {
     /// Chiamato subito su `willResignActive` / `.inactive` (es. gesto di uscita / app switcher):
     /// copre immediatamente lo schermo solo se il blocco app è attivo e disponibile.
     func handleWillResignActive() {
+        isActive = false
         guard isProtectionEnabled else {
             isObscured = false
             return
@@ -50,6 +53,8 @@ final class AppLockState: ObservableObject {
     /// Richiamato quando l'app entra in background: blocca e predispone lo sblocco
     /// automatico al prossimo rientro, solo se il blocco è attivo e disponibile.
     func lock() {
+        isActive = false
+        lockGeneration &+= 1
         guard isProtectionEnabled else {
             isLocked = false
             isObscured = false
@@ -65,6 +70,7 @@ final class AppLockState: ObservableObject {
     /// Se non è bloccato (es. solo Centro Notifiche senza background) scopre l'app;
     /// se è bloccato avvia l'autenticazione locale una sola volta per ciclo di blocco.
     func handleDidBecomeActive() async {
+        isActive = true
         guard isProtectionEnabled else {
             isLocked = false
             isObscured = false
@@ -92,13 +98,20 @@ final class AppLockState: ObservableObject {
 
     private func authenticate() async {
         guard isLocked, !isAuthenticating else { return }
+        let generation = lockGeneration
         needsAutoUnlock = false
         isAuthenticating = true
         let unlocked = await authenticator.authenticate()
         isAuthenticating = false
+        guard generation == lockGeneration else {
+            // A previous prompt cannot unlock a later background cycle. If the
+            // app has already returned, offer manual retry without a prompt loop.
+            if isActive { needsAutoUnlock = false }
+            return
+        }
         if unlocked {
             isLocked = false
-            isObscured = false
+            if isActive { isObscured = false }
         }
     }
 }
@@ -130,6 +143,7 @@ final class AppLockCoverWindowController {
         guard let scene = activeWindowScene() else { return }
         let host = UIHostingController(rootView: overlay)
         host.view.backgroundColor = .clear
+        host.view.accessibilityViewIsModal = true
 
         let coverWindow = UIWindow(windowScene: scene)
         // Sopra tutte le modali/sheet dell'app (.normal), sotto gli avvisi di sistema (Face ID / passcode).
@@ -172,6 +186,7 @@ struct AppLockGate: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .accessibilityHidden(lockState.isShieldVisible)
             .overlay {
                 if lockState.isShieldVisible {
                     LockOverlay(showUnlockButton: lockState.showUnlockButton) {

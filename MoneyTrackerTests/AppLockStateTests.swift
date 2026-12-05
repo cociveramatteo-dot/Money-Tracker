@@ -22,6 +22,51 @@ struct AppLockStateTests {
         }
     }
 
+    private final class DeferredAuthenticator: BiometricAuthenticating {
+        let isAvailable = true
+        private(set) var result: CheckedContinuation<Bool, Never>?
+
+        func authenticate() async -> Bool {
+            await withCheckedContinuation { result = $0 }
+        }
+
+        func complete(_ unlocked: Bool) {
+            let continuation = result
+            result = nil
+            continuation?.resume(returning: unlocked)
+        }
+    }
+
+    @Test("Un esito del prompt precedente non scopre un nuovo ciclo di blocco")
+    func staleAuthenticationNeverUnlocksNewBackgroundCycle() async {
+        let auth = DeferredAuthenticator()
+        let state = AppLockState(authenticator: auth, defaults: makeDefaults(enabled: true))
+        let pending = Task { await state.handleDidBecomeActive() }
+        while auth.result == nil { await Task.yield() }
+        state.handleWillResignActive()
+        state.lock()
+        await state.handleDidBecomeActive()
+        auth.complete(true)
+        await pending.value
+        #expect(state.isLocked)
+        #expect(state.isShieldVisible)
+        #expect(state.showUnlockButton)
+    }
+
+    @Test("Face ID completato durante il gesto di uscita lascia lo schermo coperto")
+    func resultDuringInactiveKeepsCoverUntilActive() async {
+        let auth = DeferredAuthenticator()
+        let state = AppLockState(authenticator: auth, defaults: makeDefaults(enabled: true))
+        let pending = Task { await state.handleDidBecomeActive() }
+        while auth.result == nil { await Task.yield() }
+        state.handleWillResignActive()
+        auth.complete(true)
+        await pending.value
+        #expect(state.isShieldVisible)
+        await state.handleDidBecomeActive()
+        #expect(!state.isShieldVisible)
+    }
+
     private func makeDefaults(enabled: Bool) -> UserDefaults {
         let suite = "AppLockStateTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard

@@ -8,7 +8,33 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
 
-### S-83 · Collaudo su iPhone con la COCI aggiornata
+### S-83 · Collaudo dei Conti collegati dopo l’aggiornamento COCI
+
+**Dove.** In Bucktrail attiva la **Modalità Demo**, verifica **Impostazioni → Automazioni → Notifiche banca → Ricevi bozze** e apri **Conti collegati**. Devono esserci i conti digitali impilati; «Contanti» resta fuori. Indichiamo con **A** il conto corrente demo e con **B** un altro conto digitale demo. In **Comandi** riusa «Prova banca» con l’azione Bucktrail **Registra da notifica**, campo **Testo** impostato su «Chiedi ogni volta». Lascia **Titolo** e **Data** vuoti. Usa una riga di testo per esecuzione. Imposta il campo **App** come indicato; gli esempi usano EUR.
+
+| # | App | Testo da incollare / azione | Risultato atteso |
+|---|---|---|---|
+| 1 | Banco collaudo link | `Pagamento carta ***7554 12,40 EUR presso CAFFE ROMA` | Prima bozza con conto vuoto. Scegli A, lascia attivo «Conserva l’identificativo…» e conferma. In Conti collegati → A compare una carta **7554 da verificare**. |
+| 2 | Banco collaudo link | `Pagamento carta ***7554 8,30 EUR presso CAFFE ROMA` | Prima di verificare la regola, la bozza resta da assegnare. In Conti collegati → A apri 7554 e premi **Verifica e salva**. Riapri la stessa bozza: A compare con il lucchetto. |
+| 3 | Banco collaudo link | Sulla bozza precedente, apri **Gestisci associazione**, modifica il collegamento 7554 da A a B e verifica/salva. | Tornando alla bozza compare B con il lucchetto. Il movimento da €12,40 già registrato rimane su A. Per proseguire puoi riportare la regola su A. |
+| 4 | Banco collaudo link | `Pagamento carta ***8899 7,60 EUR presso PANETTERIA ROMA` | Conto vuoto anche se la sorgente è la stessa. Per provare l’uso una tantum, scegli A e disattiva «Conserva l’identificativo» prima di confermare. Nessuna osservazione 8899 per questo test. |
+| 5 | Banco collaudo link B | `Pagamento carta ***7554 9,40 EUR presso CAFFE ROMA` | Stesse ultime cifre, sorgente diversa: conto vuoto. |
+| 6 | Banco collaudo link | Aggiungi manualmente **Conto o IBAN 7554 → B** per la stessa App. Invia `Bonifico ricevuto 15,00 EUR sul tuo conto ••••7554 da LUCA ROSSI`. | Entrata, conto B bloccato. Un pagamento con **carta 7554** continua a indicare A. |
+| 7 | Banco collaudo link | `Bonifico inviato 20,00 EUR verso LUCA ROSSI, IBAN ••••7554, causale giroconto` | Uscita ordinaria verso altri. L’IBAN di Luca e «giroconto» in causale lasciano il conto da scegliere e non creano un collegamento. |
+| 8 | Banco collaudo link | `Bonifico inviato 21,00 EUR dal tuo conto ••••7554 verso IBAN ••••9876` | Il proprio conto B è bloccato. Il suffisso del beneficiario resta fuori dalle associazioni del proprio conto. |
+| 9 | Banco collaudo link | Crea una seconda regola verificata **carta 7554 → B** per la stessa sorgente. Invia `Pagamento carta ***7554 11,20 EUR presso CAFFE ROMA`. | Con due destinazioni verificate entrambe le regole sono da rivedere e la bozza ha il conto vuoto. Disattiva la regola duplicata e riapri la bozza: torna A con il lucchetto. |
+| 10 | Banco collaudo link | `Pagamento 10,00 EUR carta ***7554 oppure carta ***8899 presso BAR` | Identificativi incompatibili nella stessa notifica. Il campo resta vuoto e il messaggio chiede revisione. |
+| 11 | Banco collaudo link | Aggiungi **Conto o IBAN 6344 → A**. Invia `Giroconto 25,00 EUR dal tuo conto ••••6344 al tuo conto ••••7788`. | Giroconto con «Da» = A bloccato e «A» ancora da scegliere. Aggiungi **Conto o IBAN 7788 → B** e riapri: entrambi bloccati. Conferma solo in Demo. In Movimenti una sola riga da €25, nessun segno né categoria, saldi −25/+25. |
+| 12 | Banco collaudo link | `Bonifico inviato 26,00 EUR. Giroconto. TRN: AB12345678977. Dal tuo conto ••••6344 al tuo conto ••••7788` e poi `Bonifico ricevuto 26,00 EUR. Giroconto. TRN: AB12345678977. Dal tuo conto ••••6344 al tuo conto ••••7788` | Conferma il primo dalla cassetta. Nel secondo premi **Collega avviso**: una sola riga e nessuna nuova variazione dei saldi. Cambia il TRN in entrambi i testi se ripeti il test. |
+| 13 | Banco collaudo fonte unica | In A aggiungi «Sorgente dedicata a una carta», inserisci esattamente questo nome App, conferma il perimetro e salva. Invia `Pagamento carta 8,10 EUR presso BAR`. | Perimetro esplicito, pagamento carta senza suffisso: A con lucchetto. |
+| 14 | Banco collaudo fonte unica | `Pagamento carta di credito **** 12 EUR presso BAR`, poi `Pagamento carta 9,10 EUR presso BAR`. | La carta illeggibile non applica la regola. La regola passa a **Da rivedere** e anche il successivo pagamento senza suffisso resta vuoto. Riattivala solo dopo aver verificato il perimetro. |
+| 15 | Banco collaudo fonte unica | `Bonifico ricevuto 18,00 EUR da LUCA ROSSI` | Una sorgente dichiarata per una sola carta non assegna il conto su un bonifico e va a revisione. |
+| 16 | Banco collaudo link | `Addebito mensile carta 150,00 EUR`, poi `Pagamento PayPal con carta 7,00 EUR presso CAFFE ROMA`. | L’addebito cumulativo richiede revisione e segnala il possibile giroconto di regolamento. Un wallet senza strumento di addebito certo lascia da scegliere il conto. |
+| 17 | Banco collaudo link | Crea un conto demo temporaneo, associa **carta 7711** a quel conto, poi archivialo. Invia `Pagamento carta ***7711 6,10 EUR presso BAR`. | Il conto archiviato resta consultabile a parte nel catalogo. Il suo collegamento non blocca un conto in bozza. |
+
+**Sul telefono.** Prova per primi 1–3 e 11–14. Usa il resto per i casi limite. Riporta il numero della prova e se il conto era vuoto, bloccato o errato, e se in Movimenti c’è la riga attesa. Scarta le bozze sintetiche rimaste prima di uscire dalla Demo. Per gli avvisi veri maschera numeri completi e codici autentici.
+
+### S-83 · Casi del filtro bancario base
 
 **Preparazione.** In Bucktrail apri Impostazioni → Automazioni → Notifiche banca e verifica che «Ricevi bozze dalle notifiche bancarie» sia attivo. Per confermare esempi fittizi usa la modalità Demo, con due conti demo e senza spostare soldi veri. La «Cassetta bozze» è nella stessa schermata delle notifiche.
 
@@ -16,8 +42,8 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 | Prova | Testo da incollare | Risultato da verificare |
 |---|---|---|
-| 1. Pagamento e associazione carta | `Saldo disponibile 90,00 EUR. Pagamento 12,40 EUR carta ***6344 presso CAFFE ROMA` | Uscita di €12,40, nome breve, nessun Portafoglio implicito. In modifica scegli un conto demo, lascia «Ricorda questo conto» e conferma. |
-| 2. Stessa carta, importo diverso | `Pagamento 8,30 EUR carta ***6344 presso CAFFE ROMA` | Nella nuova bozza è proposto il conto scelto al punto 1. Se hai corretto nome o categoria e lasciato attivo il promemoria esercente, verifica anche la proposta di quei campi. È la memoria locale già disponibile nella cassetta. |
+| 1. Pagamento e associazione carta | `Saldo disponibile 90,00 EUR. Pagamento 12,40 EUR carta ***6344 presso CAFFE ROMA` | Uscita di €12,40, nome breve, nessun Portafoglio implicito. In modifica scegli un conto demo, lascia «Conserva l’identificativo» e conferma. Verifica la nuova associazione in Conti collegati prima della prova 2. |
+| 2. Stessa carta, importo diverso | `Pagamento 8,30 EUR carta ***6344 presso CAFFE ROMA` | Nella nuova bozza è proposto il conto scelto al punto 1. Se hai corretto nome o categoria e lasciato attivo il promemoria esercente, verifica anche la proposta di quei campi. |
 | 3. Bonifico a un’altra persona | `Bonifico inviato 40,00 EUR verso LUCA ROSSI` | Uscita ordinaria. Il nome resta breve e il conto va scelto se manca un’associazione. |
 | 4. Bonifico da un’altra persona | `Bonifico ricevuto 15,00 EUR da LUCA ROSSI` | Entrata ordinaria. Nessun abbinamento automatico a un credito esistente in questa fase. |
 | 5a. Giroconto in uscita | `Bonifico inviato 25,00 EUR. Giroconto. TRN: AB12345678977` | In modifica «Trasferimento tra conti». Imposta due conti demo distinti, annota i loro saldi e conferma. In Movimenti compare una sola riga «Trasferimento» da €25, senza segno né categoria. I saldi cambiano di −25/+25. |
@@ -30,6 +56,20 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 **Movimenti e Home.** Sempre in Demo, crea da Movimenti → + → Trasferimento tra conti un giroconto con titolo «Fondo viaggio», importo €37 e «Già effettuato» disattivato. In Movimenti appare una sola riga, senza segno né categoria. Saldi correnti, saldo futuro, statistiche, spese fisse e budget non variano. Poi apri Home. Nella card Sentiero vedi il badge «Da recuperare» su due righe se ci sono crediti inclusi, senza il riepilogo dei pianificati. Il saldo atteso continua a comparire quando applicabile.
 
 **Prova reale.** Esci da Demo dopo aver chiuso o scartato gli esempi di prova. Usa l’automazione già funzionante con i prossimi avvisi della tua banca. Puoi lasciarli in cassetta. Riporta tipo, conto proposto, importo, titolo e cosa ti aspettavi. Maschera IBAN, numeri completi e codici autentici.
+
+### S-80hero · Crediti nella card Sentiero
+
+1. **Home in Demo, con un credito aperto.** Tocca il badge «Da recuperare», anche sull’icona. Verifica l’apertura di **Movimenti → Da rimborsare → Aperti** e confronta l’importo con la riga del credito.
+2. **Impostazioni → Crediti da recuperare → Includi nelle previsioni.** Ripeti con ON e OFF. Con OFF il badge resta visibile e cliccabile, mentre l’importo del credito è escluso da «Saldo atteso a fine mese» e da «A conti fatti» in Conti. Se non ci sono altri pianificati, il badge resta senza una riga di saldo atteso superflua.
+3. **Crediti azzerati.** Con tutti i crediti Demo saldati, il badge sparisce. Con saldi nascosti, la cifra del badge è oscurata e il collegamento continua a funzionare. Con caratteri di accessibilità, titolo e importo del badge devono restare leggibili.
+
+### S-80lock · Schermata di privacy
+
+1. **Blocco app ON, con Face ID/Touch ID o codice attivo.** Apri un foglio modale con un importo, per esempio «Aggiungi spesa». Fai lo swoosh e fermati nell’app switcher. Nella scheda Bucktrail devono vedersi solo simbolo e nome, anche se il foglio era aperto.
+2. **Rientro e annullamento.** Torna in Bucktrail e annulla lo sblocco. La copertura rimane. Deve apparire «Sblocca», leggibile anche in tema scuro. Non deve ripartire da solo il prompt. Tocca «Sblocca» e autenticati: ritorna al foglio aperto.
+3. **Centro Notifiche senza uscire dall’app.** Apri e chiudi il Centro Notifiche. Al ritorno, se Bucktrail non è andata in background, il foglio torna visibile senza una nuova richiesta.
+4. **Secondo giro rapido e VoiceOver.** Ripeti swoosh e rientro due volte, anche a prompt aperto. Il ritorno non deve mostrare i dati prima dello sblocco del ciclo corrente. Se usi VoiceOver, mentre la copertura è attiva scorri tra gli elementi e verifica che non legga importi o pulsanti della schermata sotto.
+5. **Blocco OFF.** Disattivalo nelle impostazioni e ripeti il passaggio all’app switcher e il rientro. L’app non deve mostrare una schermata di blocco né richiedere lo sblocco locale.
 
 ### E2E · Protezione avanzata: promemoria (2026-11-27)
 - Nella versione pubblicata (Release) la Protezione avanzata c'è SEMPRE: non c'è niente da «accendere» prima del lancio.

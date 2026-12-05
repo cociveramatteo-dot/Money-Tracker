@@ -1,4 +1,13 @@
-# CONSEGNA — 2026-12-04 23:32 · verifiche estese S-80lock + passaggio completo a Codex (S-80hero + S-80lock)
+# CONSEGNA — 2026-12-05 09:59 · 2.0 COCI integrata e firmata
+
+- **Build pronta sul Mac, in attesa di installazione:** `/Users/matteo/Library/Developer/Xcode/DerivedData/Bucktrail-COCI-2026-12-05.qSoogh/MoneyTracker.app`. Release `-D COCI` verificata nei log, firma valida, bundle `com.bucktrail.app` 2.0 build 3 e iPhone incluso nel profilo. Profilo in scadenza il 10 dicembre alle 00:06 ora italiana. Nessuna modifica allo schema SwiftData o Room. Da installare sopra Bucktrail tramite lo script di progetto dopo il via di Matteo.
+- **Conti collegati S-83:** integrati iOS `ed1e409` e Android `375bb52` con i tre commit Antigravity. Il conto viene bloccato solo con un collegamento verificato e univoco. Conti propri, sorgenti dedicate, causali, ambiguità e archivio coperti dalle prove. Restano avvisi reali, rettifiche e memoria generale S-83n.
+- **Collaudo S-80hero:** lettura indipendente del diff, regola ON/OFF e tre prove UI integrate verdi. Badge cliccabile verso Aperti, indipendente dall’inclusione dei crediti nella previsione.
+- **Collaudo S-80lock:** corretti avvio Android, prompt seriale, proprietà condivisa del flag sicuro e risultati d’autenticazione di cicli precedenti. iOS copre i fogli e mantiene il velo tra pausa e background. Prove reali del gesto e della biometria da fare al telefono.
+- **Verifiche:** iOS 33 test mirati nel primo giro integrato, 8 AppLock sul codice finale e 4 casi UI riusciti complessivi, con rilancio del test Conti collegati dopo la correzione dello scroll. Android build, lint senza errori, unit mirati e prova strumentale di FLAG_SECURE verdi. Corretto l’atteso 930 € per il test S-83 che includeva un giroconto pianificato. Grafo aggiornato.
+- **Prove di Matteo:** `PER-MATTEO.md` raccoglie testi sintetici e attesi per Conti collegati, filtro bancario, card Sentiero e privacy. Dopo l’installazione partire dalle prove 1–3 e 11–14 del catalogo, poi Sentiero e privacy.
+
+## Riferimento precedente · consegna Antigravity
 
 - **S-80lock (`[~]` — verifiche estese completate):**
   - Aggiunto `accessibilityViewIsModal = true` su `AppLockCoverWindowController` (VoiceOver isolato mentre la copertura è attiva) e corretto un bug di contrasto del pulsante «Sblocca» in tema scuro emerso dall’ispezione visiva delle catture (`.foregroundStyle(DS.paper)` su `.background(DS.ink, in: RoundedRectangle(cornerRadius: 14))` al posto di `.borderedProminent`).

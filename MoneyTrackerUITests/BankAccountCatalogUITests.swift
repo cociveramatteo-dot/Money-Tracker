@@ -56,8 +56,11 @@ final class BankAccountCatalogUITests: XCTestCase {
         XCTAssertTrue(locked.waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["bank_draft_account"].exists)
         let manage = app.buttons["bank_draft_manage_accounts"]
-        if !manage.isHittable { app.collectionViews.firstMatch.swipeUp() }
-        XCTAssertTrue(manage.isHittable)
+        let editor = app.collectionViews.containing(.any, identifier: "bank_draft_account_locked").firstMatch
+        for _ in 0..<5 where !manage.isHittable {
+            if editor.isHittable { editor.swipeUp() } else { app.swipeUp() }
+        }
+        guard manage.isHittable else { return XCTFail("Gestisci associazione non raggiungibile nell’editor") }
         manage.tap()
         XCTAssertTrue(app.buttons["bank_accounts_add"].waitForExistence(timeout: 6))
     }

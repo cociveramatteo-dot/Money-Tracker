@@ -1,6 +1,10 @@
 package com.bucktrail.android.security
 
-import android.view.WindowManager
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
+import androidx.biometric.BiometricPrompt
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
@@ -27,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -62,60 +68,58 @@ fun AppLockGate(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as BucktrailApplication
     val prefs by app.prefs.state.collectAsStateWithLifecycle(initialValue = null)
-    val enabled by rememberUpdatedState(prefs?.appLockEnabled == true)
+    val protectionActive = prefs?.appLockEnabled == true && Authenticator.isAvailable(context)
+    val enabled by rememberUpdatedState(protectionActive)
     var locked by remember { mutableStateOf<Boolean?>(null) }
     var obscured by remember { mutableStateOf(false) }
-    var needsAutoUnlock by remember { mutableStateOf(false) }
-    var manualRequest by remember { mutableIntStateOf(0) }
+    var request by remember { mutableIntStateOf(0) }
+    var consumedRequest by remember { mutableIntStateOf(0) }
     var prompting by remember { mutableStateOf(false) }
     val owner = LocalLifecycleOwner.current
     var isForeground by remember { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
-    val activity = context as? FragmentActivity
+    var isResumed by remember { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    var backgroundGeneration by remember { mutableIntStateOf(0) }
+    val activity = context.fragmentActivity()
     val appName = stringResource(R.string.app_name)
     val reason = stringResource(R.string.blocco_motivo)
 
-    val protectionActive = prefs?.appLockEnabled == true && Authenticator.isAvailable(context)
-
-    LaunchedEffect(prefs != null) {
-        if (prefs != null && locked == null) {
-            val initialLocked = enabled && Authenticator.isAvailable(context)
-            locked = initialLocked
-            needsAutoUnlock = initialLocked
-        }
-    }
-    LaunchedEffect(protectionActive, activity) {
-        val window = activity?.window ?: return@LaunchedEffect
-        if (protectionActive) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    LaunchedEffect(prefs != null, protectionActive) {
+        if (prefs == null) return@LaunchedEffect
+        if (locked == null) {
+            locked = protectionActive
+            if (protectionActive) request++
+        } else if (!protectionActive) {
             locked = false
             obscured = false
-            needsAutoUnlock = false
+            consumedRequest = request
         }
+    }
+    DisposableEffect(activity, protectionActive) {
+        val window = activity?.window
+        if (window != null && protectionActive) SecureWindowProtection.acquire(window)
+        onDispose { if (window != null && protectionActive) SecureWindowProtection.release(window) }
     }
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> isForeground = true
                 Lifecycle.Event.ON_PAUSE -> {
-                    if (enabled && !prompting && Authenticator.isAvailable(context)) {
-                        obscured = true
-                    }
+                    isResumed = false
+                    if (enabled) obscured = true
                 }
                 Lifecycle.Event.ON_STOP -> {
                     isForeground = false
-                    if (enabled && !prompting && Authenticator.isAvailable(context)) {
+                    backgroundGeneration++
+                    if (enabled) {
                         obscured = true
                         locked = true
-                        needsAutoUnlock = true
+                        if (!prompting) request++
                     }
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     isForeground = true
-                    if (locked == false) {
-                        obscured = false
-                    }
+                    isResumed = true
+                    if (locked == false) obscured = false
                 }
                 else -> Unit
             }
@@ -123,39 +127,64 @@ fun AppLockGate(content: @Composable () -> Unit) {
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(isForeground, locked, needsAutoUnlock, manualRequest) {
-        val shouldPrompt = isForeground && locked == true && (needsAutoUnlock || manualRequest > 0)
-        if (shouldPrompt && activity != null && !prompting) {
-            needsAutoUnlock = false
-            manualRequest = 0
-            prompting = true
-            try {
-                if (Authenticator.authenticate(activity, appName, reason)) {
-                    locked = false
-                    obscured = false
+    LaunchedEffect(activity, protectionActive) {
+        if (activity == null || !protectionActive) return@LaunchedEffect
+        // Consume one request without restarting the coroutine that owns the prompt.
+        snapshotFlow { request.takeIf { isForeground && locked == true && it != consumedRequest } }
+            .collect { next ->
+                if (next == null || next == consumedRequest) return@collect
+                consumedRequest = next
+                val generation = backgroundGeneration
+                prompting = true
+                try {
+                    val method = Authenticator.authenticateMethod(activity, appName, reason)
+                    if (enabled && acceptsAppUnlock(method, Build.VERSION.SDK_INT, generation, backgroundGeneration, isForeground)) {
+                        locked = false
+                        if (isResumed) obscured = false
+                    }
+                } finally {
+                    prompting = false
                 }
-            } finally {
-                prompting = false
             }
-        }
     }
 
     val shieldVisible = locked != false || obscured
-    val showUnlockButton = locked == true && !prompting && !needsAutoUnlock
+    val showUnlockButton = locked == true && !prompting && request == consumedRequest
+    val retry: () -> Unit = {
+        if (locked == true && !prompting && request == consumedRequest) request++
+    }
 
     Box(Modifier.fillMaxSize().background(Bt.colors.paper)) {
         if (locked != null) content()
         AnimatedVisibility(shieldVisible, enter = EnterTransition.None, exit = fadeOut(tween(150))) {
-            LockOverlay(showUnlockButton = showUnlockButton) { manualRequest++ }
+            LockOverlay(showUnlockButton = showUnlockButton, onUnlock = retry)
         }
     }
     if (locked == true || obscured) Dialog(
         onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, securePolicy = SecureFlagPolicy.SecureOn, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         DialogStatusBarEffect()
-        LockOverlay(showUnlockButton = showUnlockButton) { manualRequest++ }
+        LockOverlay(showUnlockButton = showUnlockButton, onUnlock = retry)
     }
+}
+
+internal fun acceptsAppUnlock(
+    method: Int?, sdk: Int, attemptGeneration: Int, backgroundGeneration: Int, isForeground: Boolean,
+): Boolean {
+    if (method == null) return false
+    // Older Android launches a dedicated Activity for its system credential.
+    // Its result can be delivered before ON_START; the cover itself stays until ON_RESUME.
+    val returningFromCredential = sdk < Build.VERSION_CODES.R &&
+        method == BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL &&
+        backgroundGeneration == attemptGeneration + 1
+    return returningFromCredential || (isForeground && backgroundGeneration == attemptGeneration)
+}
+
+private tailrec fun Context.fragmentActivity(): FragmentActivity? = when (this) {
+    is FragmentActivity -> this
+    is ContextWrapper -> baseContext.fragmentActivity()
+    else -> null
 }
 
 @Composable

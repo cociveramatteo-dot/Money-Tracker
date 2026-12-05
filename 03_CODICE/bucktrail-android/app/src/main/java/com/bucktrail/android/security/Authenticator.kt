@@ -18,13 +18,17 @@ object Authenticator {
     fun isAvailable(context: Context): Boolean = BiometricManager.from(context).canAuthenticate(ALLOWED) == BiometricManager.BIOMETRIC_SUCCESS
 
     /** Vero solo se l'utente si autentica; falso se annulla o fallisce. */
-    suspend fun authenticate(activity: FragmentActivity, title: String, reason: String): Boolean = suspendCancellableCoroutine { cont ->
-        val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { if (cont.isActive) cont.resume(true) }
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) { if (cont.isActive) cont.resume(false) }
-        })
-        val info = BiometricPrompt.PromptInfo.Builder().setTitle(title).setSubtitle(reason).setAllowedAuthenticators(ALLOWED).build()
-        prompt.authenticate(info)
-        cont.invokeOnCancellation { runCatching { prompt.cancelAuthentication() } }
-    }
+    suspend fun authenticate(activity: FragmentActivity, title: String, reason: String): Boolean =
+        authenticateMethod(activity, title, reason) != null
+
+    suspend fun authenticateMethod(activity: FragmentActivity, title: String, reason: String): Int? =
+        suspendCancellableCoroutine { cont ->
+            val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { if (cont.isActive) cont.resume(result.authenticationType) }
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) { if (cont.isActive) cont.resume(null) }
+            })
+            val info = BiometricPrompt.PromptInfo.Builder().setTitle(title).setSubtitle(reason).setAllowedAuthenticators(ALLOWED).build()
+            prompt.authenticate(info)
+            cont.invokeOnCancellation { runCatching { prompt.cancelAuthentication() } }
+        }
 }

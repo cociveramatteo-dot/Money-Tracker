@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
-import android.view.WindowManager
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,6 +58,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import com.bucktrail.android.security.SecureWindowProtection
 import com.bucktrail.android.R
 import com.bucktrail.android.security.Authenticator
 import com.bucktrail.android.sync.SyncService
@@ -435,8 +435,8 @@ private fun SecureWindowEffect() {
     val context = LocalContext.current
     DisposableEffect(view, context) {
         val windows = listOfNotNull((view.parent as? DialogWindowProvider)?.window, context.findActivity()?.window).distinct()
-        windows.forEach { it.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-        onDispose { windows.forEach { it.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }
+        windows.forEach(SecureWindowProtection::acquire)
+        onDispose { windows.forEach(SecureWindowProtection::release) }
     }
 }
 
