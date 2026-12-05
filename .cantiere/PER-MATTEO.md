@@ -10,7 +10,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ### S-83 · Collaudo dei Conti collegati dopo l’aggiornamento COCI
 
-**Controllo visivo al prossimo aggiornamento.** Riapri la bozza con il lucchetto della prova 2, poi quella della prova 11. In «Modifica bozza» la riga «Conto» deve stare subito sopra il messaggio del collegamento verificato e la riga «Da» subito sopra «A». Segnalaci se resta uno spazio bianco in una delle due schermate.
+**Controllo visivo dopo l’aggiornamento installato.** Riapri la bozza con il lucchetto della prova 2, poi quella della prova 11. In «Modifica bozza» la riga «Conto» deve stare subito sopra il messaggio del collegamento verificato e la riga «Da» subito sopra «A». Segnalaci se resta uno spazio bianco in una delle due schermate.
 
 **Dove.** In Bucktrail attiva la **Modalità Demo**, verifica **Impostazioni → Automazioni → Notifiche banca → Ricevi bozze** e apri **Conti collegati**. Devono esserci i conti digitali impilati; «Contanti» resta fuori. Indichiamo con **A** il conto corrente demo e con **B** un altro conto digitale demo. In **Comandi** riusa «Prova banca» con l’azione Bucktrail **Registra da notifica**, campo **Testo** impostato su «Chiedi ogni volta». Lascia **Titolo** e **Data** vuoti. Usa una riga di testo per esecuzione. Imposta il campo **App** come indicato; gli esempi usano EUR.
 

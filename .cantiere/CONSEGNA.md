@@ -1,7 +1,12 @@
-# CONSEGNA — 2026-12-05 10:23 · Riga del conto verificato
+# CONSEGNA — 2026-12-05 10:27 · COCI con correzione S-83 installata
+
+- **Installazione verificata.** La release 2.0 COCI, build 3, da `5508d01` è stata aggiornata sopra Bucktrail via `installa-coci.sh`. CoreDevice conferma `com.bucktrail.app` installata.
+- **Prova sul telefono.** Riaprire una bozza con il conto verificato e controllare che la riga con il lucchetto sia compatta. Per il giroconto «A» deve comparire subito sotto «Da».
+
+## Riferimento precedente — 2026-12-05 10:23 · Riga del conto verificato
 
 - **Segnalazione di Matteo.** Le prove funzionali sulla COCI sono riuscite. Le due schermate di «Modifica bozza» mostravano uno spazio bianco sotto il conto verificato.
-- **Correzione iOS.** La riga condivisa usa un layout compatto e mantiene nome del conto, lucchetto accessibile e accesso a «Gestisci associazione». La correzione è nel ramo `redesign-sentiero`. L’iPhone ha ancora la 2.0 COCI da `3d42f91`.
+- **Correzione iOS.** La riga condivisa usa un layout compatto e mantiene nome del conto, lucchetto accessibile e accesso a «Gestisci associazione». La correzione è nel ramo `redesign-sentiero`. La precedente 2.0 COCI era quella da `3d42f91`.
 - **Verifica.** `BankAccountCatalogUITests` verde sul simulatore iPhone 18 Pro B. Ispezionate le catture di pagamento e giroconto. Nel giroconto «A» segue subito «Da» e nel pagamento «Gestisci associazione» apre Conti collegati. Grafo aggiornato.
 
 ## Riferimento precedente — 2026-12-05 10:03 · 2.0 COCI integrata installata
