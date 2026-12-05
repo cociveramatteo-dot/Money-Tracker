@@ -710,9 +710,17 @@ struct BankDraftEditorSheet: View {
                               selection: Binding<UUID?>, identifier: String) -> some View {
         let title = NSLocalizedString(label, comment: "")
         if let id = resolution.accountID, let account = activeAccounts.first(where: { $0.id == id }) {
-            LabeledContent(title) {
-                Label(account.name, systemImage: "lock").foregroundStyle(DS.ink)
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+                Text(title)
+                Spacer(minLength: DS.Space.s)
+                Image(systemName: "lock")
+                    .accessibilityHidden(true)
+                Text(account.name)
+                    .multilineTextAlignment(.trailing)
             }
+            .foregroundStyle(DS.ink)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(Text("bank_accounts_verified"))
             .accessibilityIdentifier(identifier + "_locked")
         } else {
             Picker(title, selection: selection) {

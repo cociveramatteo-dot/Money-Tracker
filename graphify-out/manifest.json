@@ -525,8 +525,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796423553.2023065,
-    "ast_hash": "2bdb87d72f7131feb192be6a91461712",
+    "mtime": 1796462537.11523,
+    "ast_hash": "687cd0539f4379b70ac699776855afa5",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796423553.1873052,
-    "ast_hash": "f938eb86450aa47393f4888086b9b3c2",
+    "mtime": 1796461430.402204,
+    "ast_hash": "a75c2eb297c3296f12e9a49dc29b6821",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -550,13 +550,13 @@
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796460400.084733,
-    "ast_hash": "3666f9908092a72e08d9d27c215c3a7c",
+    "mtime": 1796462479.4222171,
+    "ast_hash": "eb02a0c2e1ea4b3439f2814145c269f7",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796460842.1319437,
-    "ast_hash": "a76defaefea5a974153c3d44363196bd",
+    "mtime": 1796462466.1713576,
+    "ast_hash": "f943bb43c2b94f9512b08223bb2233ed",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796460168.6165311,
-    "ast_hash": "d3b13d12f653f3f2a7e36eb5d27adb9e",
+    "mtime": 1796462289.5686717,
+    "ast_hash": "9c6f99fbe20c411ac6b37f3b06be2233",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -4125,8 +4125,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Views/BankInboxViews.swift": {
-    "mtime": 1796460297.8343856,
-    "ast_hash": "e87881733eac2e227753b641e922c8eb",
+    "mtime": 1796462289.5691,
+    "ast_hash": "b691b92bc3c46061daa58ad19c7af3de",
     "semantic_hash": ""
   },
   "MoneyTracker/Store/EntitlementPolicy.swift": {
@@ -5650,8 +5650,8 @@
     "semantic_hash": ""
   },
   "MoneyTrackerUITests/BankAccountCatalogUITests.swift": {
-    "mtime": 1796460822.0234253,
-    "ast_hash": "4cb6b289b69cb075481e51e4e6e41563",
+    "mtime": 1796462518.8016233,
+    "ast_hash": "a6279344fab3c2d5e0c4ceb42c6adcca",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/security/AppLockUnlockResultTest.kt": {

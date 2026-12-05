@@ -55,12 +55,44 @@ final class BankAccountCatalogUITests: XCTestCase {
         let locked = app.descendants(matching: .any)["bank_draft_account_locked"].firstMatch
         XCTAssertTrue(locked.waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["bank_draft_account"].exists)
+        XCTAssertLessThan(locked.frame.height, 85, "La riga del conto occupa troppo spazio nel pagamento")
+
+        let payment = XCTAttachment(screenshot: app.screenshot())
+        payment.name = "bozza-pagamento-conto-bloccato"
+        payment.lifetime = .keepAlways
+        self.add(payment)
+
+        let transferToggle = app.switches["bank_draft_own_transfer"].firstMatch
+        for _ in 0..<4 where !transferToggle.isHittable { app.swipeDown() }
+        guard transferToggle.isHittable else { return XCTFail("Selettore giroconto non raggiungibile") }
+        func tapTransferToggle() {
+            // In a SwiftUI Form, the switch's accessibility frame includes its label.
+            let control = CGVector(dx: 0.84, dy: (transferToggle.frame.midY - app.frame.minY) / app.frame.height)
+            app.coordinate(withNormalizedOffset: control).tap()
+        }
+        tapTransferToggle()
+        let from = app.descendants(matching: .any)["bank_draft_transfer_from_locked"].firstMatch
+        guard from.waitForExistence(timeout: 6) else { return XCTFail("Conto di origine verificato assente nel giroconto") }
+        XCTAssertLessThan(from.frame.height, 85, "La riga del conto occupa troppo spazio nel giroconto")
+        let destination = app.buttons["bank_draft_transfer_to"].firstMatch
+        XCTAssertTrue(destination.exists)
+        XCTAssertLessThan(destination.frame.minY - from.frame.maxY, 20)
+
+        let transfer = XCTAttachment(screenshot: app.screenshot())
+        transfer.name = "bozza-giroconto-conto-bloccato"
+        transfer.lifetime = .keepAlways
+        self.add(transfer)
+
+        tapTransferToggle()
+        XCTAssertTrue(locked.waitForExistence(timeout: 6))
+
         let manage = app.buttons["bank_draft_manage_accounts"]
         let editor = app.collectionViews.containing(.any, identifier: "bank_draft_account_locked").firstMatch
         for _ in 0..<5 where !manage.isHittable {
             if editor.isHittable { editor.swipeUp() } else { app.swipeUp() }
         }
         guard manage.isHittable else { return XCTFail("Gestisci associazione non raggiungibile nell’editor") }
+        XCTAssertLessThan(manage.frame.minY - locked.frame.maxY, 125)
         manage.tap()
         XCTAssertTrue(app.buttons["bank_accounts_add"].waitForExistence(timeout: 6))
     }
