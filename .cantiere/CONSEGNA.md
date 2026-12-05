@@ -1,4 +1,10 @@
-# CONSEGNA — 2026-12-05 09:59 · 2.0 COCI integrata e firmata
+# CONSEGNA — 2026-12-05 10:03 · 2.0 COCI integrata installata
+
+- **Installazione verificata:** 2.0 COCI dal commit `3d42f91`, installata sopra Bucktrail con `.cantiere/strumenti/installa-coci.sh`. CoreDevice conferma installazione riuscita di `com.bucktrail.app`, versione 2.0 build 3.
+- **Contenuto:** Conti collegati (S-83), badge Da recuperare interamente cliccabile e visibile con previsione OFF (S-80hero), copertura privacy (S-80lock).
+- **Prossima prova:** usare `PER-MATTEO.md` per simulare le notifiche in Demo e provare Sentiero e blocco app sull’iPhone. Le prove funzionali sul dispositivo spettano al collaudo di Matteo.
+
+## Riferimento precedente · build integrata e firmata
 
 - **Build pronta sul Mac, in attesa di installazione:** `/Users/matteo/Library/Developer/Xcode/DerivedData/Bucktrail-COCI-2026-12-05.qSoogh/MoneyTracker.app`. Release `-D COCI` verificata nei log, firma valida, bundle `com.bucktrail.app` 2.0 build 3 e iPhone incluso nel profilo. Profilo in scadenza il 10 dicembre alle 00:06 ora italiana. Nessuna modifica allo schema SwiftData o Room. Da installare sopra Bucktrail tramite lo script di progetto dopo il via di Matteo.
 - **Conti collegati S-83:** integrati iOS `ed1e409` e Android `375bb52` con i tre commit Antigravity. Il conto viene bloccato solo con un collegamento verificato e univoco. Conti propri, sorgenti dedicate, causali, ambiguità e archivio coperti dalle prove. Restano avvisi reali, rettifiche e memoria generale S-83n.
