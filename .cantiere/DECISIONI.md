@@ -480,3 +480,6 @@ Per riconoscere proprietà dei conti, il suggerimento combina due avvisi di vers
 
 - Matteo conferma il fix visivo sull’iPhone e chiede checkpoint, merge, push e backup. `main` può avanzare fino a `checkpoint-2026-12-05-1035`.
 - La COCI installata resta la Release da `5508d01`. La riunione riguarda il repository e il magazzino. Il filtro conserva le prove aperte e S-83n resta in piano.
+
+## 2026-12-05 18:55 · S-83c: quando un conto è «Collegato»
+Matteo: solo dopo la prima notifica arrivata da quella banca; prima è «In attesa». Nessun interruttore ON se «Ricevi bozze dalle notifiche bancarie» è spento. Scartato: conferma a mano «Ho creato l'automazione» (l'app non può verificarlo).

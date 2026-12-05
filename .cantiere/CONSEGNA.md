@@ -1,4 +1,9 @@
-# CONSEGNA — 2026-12-05 12:15 · Casi Conti collegati provati da Matteo
+# CONSEGNA — 2026-12-05 18:55 · S-83c assegnato a Codex
+
+- Cartella `../MoneyTracker-s83c`, ramo `s-83c-conti`. Requisiti in PIANO (S-83c). Alla consegna: riunione, collaudo del diff (chiedere a Matteo chi rifà i test).
+- Aperto: S-83v, poi S-83n. Firma COCI in scadenza il 10/12 alle 00:06.
+
+## Riferimento precedente — 2026-12-05 12:15 · Casi Conti collegati provati da Matteo
 
 - Matteo conferma di aver provato sull’iPhone i casi Conti collegati 1–3 e 11–14 (COCI da 3c1a332), senza segnalare problemi.
 - Aperto: S-83 notifiche reali e rettifiche del filtro, poi S-83n. Firma COCI in scadenza il 10/12 alle 00:06.
