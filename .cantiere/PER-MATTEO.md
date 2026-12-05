@@ -10,6 +10,8 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ### S-83 · Collaudo dei Conti collegati dopo l’aggiornamento COCI
 
+✅ 2026-12-05: provati da Matteo i casi 1–3 e 11–14. Gli altri (4–10, 15–17) sono casi limite, non confermati.
+
 **Dove.** In Bucktrail attiva la **Modalità Demo**, verifica **Impostazioni → Automazioni → Notifiche banca → Ricevi bozze** e apri **Conti collegati**. Devono esserci i conti digitali impilati; «Contanti» resta fuori. Indichiamo con **A** il conto corrente demo e con **B** un altro conto digitale demo. In **Comandi** riusa «Prova banca» con l’azione Bucktrail **Registra da notifica**, campo **Testo** impostato su «Chiedi ogni volta». Lascia **Titolo** e **Data** vuoti. Usa una riga di testo per esecuzione. Imposta il campo **App** come indicato; gli esempi usano EUR.
 
 | # | App | Testo da incollare / azione | Risultato atteso |

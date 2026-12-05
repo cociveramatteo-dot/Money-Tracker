@@ -1,4 +1,9 @@
-# CONSEGNA — 2026-12-05 11:55 · 2.0 COCI da 3c1a332 installata
+# CONSEGNA — 2026-12-05 12:15 · Casi Conti collegati provati da Matteo
+
+- Matteo conferma di aver provato sull’iPhone i casi Conti collegati 1–3 e 11–14 (COCI da 3c1a332), senza segnalare problemi.
+- Aperto: S-83 notifiche reali e rettifiche del filtro, poi S-83n. Firma COCI in scadenza il 10/12 alle 00:06.
+
+## Riferimento precedente — 2026-12-05 11:55 · 2.0 COCI da 3c1a332 installata
 
 - Installata con `installa-coci.sh` sopra l’app sull’iPhone di Matteo, con le correzioni della Commissione Suprema (sostituisce la nota su `5508d01` qui sotto). La firma NON si è allungata: il profilo scade il 10/12 alle 00:06.
 - Da fare (Matteo): controllare apertura e dati, poi i casi 1–3 e 11–14 dei Conti collegati in Demo (`PER-MATTEO.md`).
