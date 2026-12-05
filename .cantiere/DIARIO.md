@@ -412,3 +412,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-05 12:15 | capocantiere (Claude Code · Sonnet) | S-83 | Matteo conferma di aver provato sull’iPhone i casi Conti collegati 1–3 e 11–14 (COCI da 3c1a332), senza segnalare problemi. | S-83 notifiche reali e rettifiche filtro; reinstallare COCI il 9/12 |
 | 2026-12-05 12:30 | capocantiere (Claude Code · Sonnet) | S-83c/v/n | annotate in PIANO le richieste di Matteo, nessun codice | tutto rimandato a quando c’è quota |
 | 2026-12-05 18:55 | capocantiere (Claude Code · Sonnet) | S-83c | task precisato con Matteo e assegnato a Codex, creata cartella ../MoneyTracker-s83c (ramo s-83c-conti) | Matteo: lanciare Codex |
+| 2026-12-05 19:48 | collaudatore (Claude Code · Sonnet) | S-83c | collaudo diff: NON PASSA (D1 logico + D2–D7); aggiornati e passati 4 test vecchi (5483b73) | Codex: correzioni nel ramo s-83c-conti |

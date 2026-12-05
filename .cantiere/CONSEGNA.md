@@ -1,4 +1,8 @@
-# CONSEGNA — 2026-12-05 18:55 · S-83c assegnato a Codex
+# CONSEGNA — 2026-12-05 19:48 · S-83c collaudo non passato
+
+- Ramo `s-83c-conti` (885d7e1 Codex, 5483b73 test). Difetti D1–D7 in PIANO. Non unire finché D1 non è corretto.
+
+## Riferimento precedente — 2026-12-05 18:55 · S-83c assegnato a Codex
 
 - Cartella `../MoneyTracker-s83c`, ramo `s-83c-conti`. Requisiti in PIANO (S-83c). Alla consegna: riunione, collaudo del diff (chiedere a Matteo chi rifà i test).
 - Aperto: S-83v, poi S-83n. Firma COCI in scadenza il 10/12 alle 00:06.
