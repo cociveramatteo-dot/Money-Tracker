@@ -1262,3 +1262,12 @@
 "bank_accounts_remember_candidate" = "Keep the identifier for review in Linked accounts";
 "bank_accounts_settlement_check" = "This may be a statement payment. If you recorded the purchases, review the transfer to the card before confirming.";
 "bank_accounts_confirm_review" = "Review the draft and the account.";
+
+"bank_connection_off" = "Off";
+"bank_connection_waiting" = "Waiting";
+"bank_connection_connected" = "Connected";
+"bank_connection_enable_hint" = "Turn on “Receive drafts from bank notifications” in Settings";
+"bank_connection_choose" = "Choose a bank";
+"bank_connection_other" = "Other bank";
+"bank_connection_guide_app %@" = "In Shortcuts, go to Automation → Notification, choose the %@ app and select “Run Immediately”.";
+"bank_connection_guide_action %@" = "Add Bucktrail’s “Record from Notification” action. Set Text to the Notification variable and enter “%@” in App.";

@@ -20,7 +20,7 @@ struct BankDraftAccounts {
         self.referenceIndex = referenceIndex
         let digital = accounts.filter { $0.accountType != .contanti }
         let profileIDs = Set(digital.map(\.id))
-        links = (snapshot.accountLinks ?? []).filter { profileIDs.contains($0.accountId) }
+        links = snapshot.activeAccountLinks.filter { profileIDs.contains($0.accountId) }
         activeAccountIDs = Set(digital.filter { !$0.isArchived }.map(\.id))
     }
 

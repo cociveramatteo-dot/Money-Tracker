@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 import Darwin
 import Observation
 
@@ -115,6 +116,8 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var merchantMemory: [MerchantMemoryRule] = []
     var sourceHealth: [BankSourceHealth] = []
     var authorizationReleases: [String: Int64]? = nil
+    var accountConnections: [String: BankNotificationConnection]? = nil
+    var automaticNotificationSources: Set<String>? = nil
 
     var activeDrafts: [BankDraftItem] {
         drafts
@@ -128,7 +131,22 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
 /// Condiviso nel container App Group (`BankInbox/bank-inbox-v1.json`) così gli App Intents
 /// (`openAppWhenRun = false`) scrivono nello stesso file letto dall'app, mai in iCloud/sync (§6.3).
 actor BankInboxStore {
-    static let shared = BankInboxStore()
+    static let shared: BankInboxStore = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--uitesting-bank-connection") {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let file = folder.appendingPathComponent("bank-inbox-v1.json")
+            var fixture = BankInboxSnapshot()
+            fixture.automaticNotificationSources = ["unicredit"]
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? JSONEncoder().encode(fixture).write(to: file)
+            return BankInboxStore(fileURL: file)
+        }
+        #endif
+        return BankInboxStore()
+    }()
+
+    static let connectionReceiptNotification = "com.bucktrail.app.bank-notification-received"
 
     private static let maxActiveDrafts = 200
     private static let authorizationWindow: Int64 = 7 * 86400
@@ -250,10 +268,11 @@ actor BankInboxStore {
         } catch { return false }
     }
 
-    func saveAccountLink(_ link: BankAccountLink) -> Bool {
+    func saveAccountLink(_ link: BankAccountLink, requiresEnabled: Bool = false) -> Bool {
         guard let fileLock = acquireFileLock() else { return false }
         defer { releaseFileLock(fileLock) }
         reloadSnapshot()
+        guard !requiresEnabled || snapshot.enabled else { return false }
         let source = BankAccountDirectory.sourceKey(link.sourceId)
         guard BankAccountDirectory.isConcreteSource(source), source.count <= 120,
               !BankAccountDirectory.containsSensitiveIdentifier(source),
@@ -315,17 +334,20 @@ actor BankInboxStore {
         }
     }
 
-    private func persist() {
+    @discardableResult
+    private func persist() -> Bool {
         let dir = fileURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var inbox = snapshot
         inbox.accountLinks = nil
-        guard let data = try? JSONEncoder().encode(inbox) else { return }
-        try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        guard let data = try? JSONEncoder().encode(inbox),
+              (try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+        else { return false }
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = true
         var mutableURL = fileURL
         try? mutableURL.setResourceValues(resourceValues)
+        return true
     }
 
     func reloadFromDisk() -> BankInboxSnapshot {
@@ -358,18 +380,51 @@ actor BankInboxStore {
         persist()
     }
 
+    func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID) -> Bool {
+        guard let fileLock = acquireFileLock() else { return false }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
+        guard snapshot.enabled, !connection.enabled || connection.hasBank,
+              connection.bank.isEmpty || connection.hasBank else { return false }
+        var connections = snapshot.accountConnections ?? [:]
+        connections[accountID.uuidString] = connection
+        let previous = snapshot.accountConnections
+        snapshot.accountConnections = connections
+        if persist() { return true }
+        snapshot.accountConnections = previous
+        return false
+    }
+
     @discardableResult
     func ingest(
         envelope: BankNotificationEnvelope,
         appCurrency: String = "EUR",
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
-        requiresEnabled: Bool = false
+        requiresEnabled: Bool = false,
+        fromAutomation: Bool = false
     ) -> BankDraftItem? {
         guard let fileLock = acquireFileLock() else { return nil }
         defer { releaseFileLock(fileLock) }
         // Ricarica sempre prima di scrivere nel caso un altro processo (App Intent) abbia scritto
         reloadSnapshot()
         guard !requiresEnabled || snapshot.enabled else { return nil }
+        var firstReceipt = false
+        if fromAutomation, envelope.channel == .iosNotification, snapshot.enabled {
+            let source = BankAccountDirectory.sourceKey(envelope.sourceId)
+            if BankNotificationConnection(enabled: true, bank: source).hasBank {
+                var received = snapshot.automaticNotificationSources ?? []
+                firstReceipt = received.insert(source).inserted
+                snapshot.automaticNotificationSources = received
+            }
+        }
+        defer {
+            if firstReceipt {
+                CFNotificationCenterPostNotification(
+                    CFNotificationCenterGetDarwinNotifyCenter(),
+                    CFNotificationName(Self.connectionReceiptNotification as CFString), nil, nil, true
+                )
+            }
+        }
         prune(nowEpochSeconds: nowEpochSeconds)
 
         let parsed = BankNotificationEngine.parse(
@@ -727,7 +782,21 @@ actor BankInboxStore {
 @MainActor
 @Observable
 final class BankInboxViewModel {
-    static let shared = BankInboxViewModel()
+    static let shared: BankInboxViewModel = {
+        let viewModel = BankInboxViewModel()
+        // The observer and its opaque reference both live for the lifetime of the app.
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(viewModel).toOpaque(),
+            { _, reference, _, _, _ in
+                guard let reference else { return }
+                let viewModel = Unmanaged<BankInboxViewModel>.fromOpaque(reference).takeUnretainedValue()
+                Task { @MainActor in await viewModel.reload() }
+            },
+            BankInboxStore.connectionReceiptNotification as CFString, nil, .deliverImmediately
+        )
+        return viewModel
+    }()
 
     private(set) var snapshot: BankInboxSnapshot = BankInboxSnapshot()
     private let store: BankInboxStore
@@ -794,8 +863,14 @@ final class BankInboxViewModel {
         snapshot = await store.currentSnapshot()
     }
 
+    func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID) async -> Bool {
+        let saved = await store.saveConnection(connection, for: accountID)
+        snapshot = await store.currentSnapshot()
+        return saved
+    }
+
     func saveAccountLink(_ link: BankAccountLink) async -> Bool {
-        let saved = await store.saveAccountLink(link)
+        let saved = await store.saveAccountLink(link, requiresEnabled: true)
         snapshot = await store.currentSnapshot()
         return saved
     }

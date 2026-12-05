@@ -1141,4 +1141,10 @@
     <string name="bank_account_recheck">Prüfe das Konto und bestätige erneut.</string>
     <string name="bank_account_keep_observation">Kennung zur Prüfung speichern</string>
     <string name="bank_accounts_last_seen">Erkannt am %1$s</string>
+    <string name="bank_connection_off">Aus</string>
+    <string name="bank_connection_waiting">Wartet</string>
+    <string name="bank_connection_connected">Verbunden</string>
+    <string name="bank_connection_enable_hint">Aktiviere „Entwürfe aus Bankmitteilungen empfangen“ in den Einstellungen</string>
+    <string name="bank_connection_choose">Bank auswählen</string>
+    <string name="bank_connection_other">Andere Bank</string>
 </resources>

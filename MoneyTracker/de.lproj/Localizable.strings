@@ -1261,3 +1261,12 @@
 "bank_accounts_remember_candidate" = "Kennung zur Prüfung unter Verknüpfte Konten speichern";
 "bank_accounts_settlement_check" = "Dies kann eine Sammelabrechnung sein. Wenn die Käufe erfasst sind, prüfe vor dem Bestätigen den Transfer zur Karte.";
 "bank_accounts_confirm_review" = "Prüfe den Entwurf und das Konto.";
+
+"bank_connection_off" = "Aus";
+"bank_connection_waiting" = "Wartet";
+"bank_connection_connected" = "Verbunden";
+"bank_connection_enable_hint" = "Aktiviere „Entwürfe aus Bankmitteilungen empfangen“ in den Einstellungen";
+"bank_connection_choose" = "Bank auswählen";
+"bank_connection_other" = "Andere Bank";
+"bank_connection_guide_app %@" = "Öffne in Kurzbefehle „Automation → Mitteilung“, wähle die App von %@ und dann „Sofort ausführen“.";
+"bank_connection_guide_action %@" = "Füge „Aus Mitteilung erfassen“ von Bucktrail hinzu. Wähle als Text die Variable „Mitteilung“ und gib bei App „%@“ ein.";

@@ -1261,3 +1261,12 @@
 "bank_accounts_remember_candidate" = "Guardar el identificador para verificarlo en Cuentas vinculadas";
 "bank_accounts_settlement_check" = "Puede ser un cargo acumulado. Si ya registraste las compras, revisa la transferencia a la tarjeta antes de confirmar.";
 "bank_accounts_confirm_review" = "Revisa el borrador y la cuenta.";
+
+"bank_connection_off" = "Desactivado";
+"bank_connection_waiting" = "En espera";
+"bank_connection_connected" = "Conectado";
+"bank_connection_enable_hint" = "Activa «Recibir borradores de notificaciones bancarias» en Ajustes";
+"bank_connection_choose" = "Elige un banco";
+"bank_connection_other" = "Otro banco";
+"bank_connection_guide_app %@" = "En Atajos, abre Automatización → Notificación, elige la app de %@ y selecciona «Ejecutar inmediatamente».";
+"bank_connection_guide_action %@" = "Añade «Registrar desde notificación» de Bucktrail. Usa la variable Notificación en Texto y escribe «%@» en App.";

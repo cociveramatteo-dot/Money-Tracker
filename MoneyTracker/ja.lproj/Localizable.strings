@@ -1261,3 +1261,12 @@
 "bank_accounts_remember_candidate" = "連携口座で確認するため識別子を保存";
 "bank_accounts_settlement_check" = "カードの一括請求の可能性があります。購入を登録済みの場合はカードへの振替を確認してください。";
 "bank_accounts_confirm_review" = "下書きと口座を確認してください。";
+
+"bank_connection_off" = "オフ";
+"bank_connection_waiting" = "待機中";
+"bank_connection_connected" = "連携済み";
+"bank_connection_enable_hint" = "設定で「銀行通知から下書きを受け取る」をオンにしてください";
+"bank_connection_choose" = "銀行を選択";
+"bank_connection_other" = "その他の銀行";
+"bank_connection_guide_app %@" = "ショートカットで「オートメーション → 通知」を開き、%@ のアプリを選んで「すぐに実行」を選択します。";
+"bank_connection_guide_action %@" = "Bucktrail の「通知から記録」を追加し、「テキスト」に通知変数を設定して「アプリ」に「%@」と入力します。";

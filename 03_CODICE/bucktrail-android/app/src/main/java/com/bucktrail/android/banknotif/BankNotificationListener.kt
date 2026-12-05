@@ -60,7 +60,7 @@ class BankNotificationListener : NotificationListenerService() {
             deliveryIdentity = "${statusBar.key}|${statusBar.postTime}",
         )
         app.appScope.launch {
-            app.bankInboxStore.ingest(envelope, appCurrency = app.prefs.state.first().currencyCode)
+            app.bankInboxStore.ingest(envelope, appCurrency = app.prefs.state.first().currencyCode, fromListener = true)
         }
     }
 

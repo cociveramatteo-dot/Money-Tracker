@@ -1124,4 +1124,10 @@
     <string name="bank_account_recheck">请检查账户并重新确认。</string>
     <string name="bank_account_keep_observation">保留标识符以供核验</string>
     <string name="bank_accounts_last_seen">识别日期：%1$s</string>
+    <string name="bank_connection_off">已关闭</string>
+    <string name="bank_connection_waiting">等待中</string>
+    <string name="bank_connection_connected">已连接</string>
+    <string name="bank_connection_enable_hint">请在设置中开启“接收银行通知草稿”</string>
+    <string name="bank_connection_choose">选择银行</string>
+    <string name="bank_connection_other">其他银行</string>
 </resources>

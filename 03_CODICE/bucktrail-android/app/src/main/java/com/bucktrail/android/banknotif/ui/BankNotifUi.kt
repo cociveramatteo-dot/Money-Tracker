@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bucktrail.android.BuildConfig
 import com.bucktrail.android.R
+import com.bucktrail.android.banknotif.activeAccountLinks
 import com.bucktrail.android.banknotif.BankAccountIdentity
 import com.bucktrail.android.banknotif.BankAccountMatch
 import com.bucktrail.android.banknotif.BankAccountMatchState
@@ -121,70 +122,29 @@ fun BankHomeBanner(
 }
 
 @Composable
-fun BankSettingsSection(
-    store: BankInboxStore,
-    onOpenInbox: () -> Unit,
-    onOpenSetup: () -> Unit,
-    onOpenMemory: () -> Unit,
-    onOpenLinkedAccounts: () -> Unit,
-) {
+internal fun BankReceptionToggle(store: BankInboxStore) {
     val c = Bt.colors
     val scope = rememberCoroutineScope()
     val snap by store.state.collectAsStateWithLifecycle()
     var showDisableAlert by remember { mutableStateOf(false) }
-    var showClearAlert by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.bank_notif_settings_section),
-            style = Typo.sectionTitle,
-            color = c.ink
-        )
-        BankSettingsBlock(
-            title = stringResource(R.string.bank_notif_enable_toggle),
-            icon = "bell",
-            tag = "bank_receiveNotifications",
-            trailing = {
-                Switch(
-                    checked = snap.enabled,
-                    onCheckedChange = { next ->
-                        if (!next && snap.activeDrafts.isNotEmpty()) {
-                            showDisableAlert = true
-                        } else {
-                            scope.launch { store.setEnabled(next) }
-                        }
-                    },
-                )
-            },
-        )
-        BankSettingsBlock(stringResource(R.string.bank_notif_open_guide_cta), "gearshape", onClick = onOpenSetup)
-        BankSettingsBlock(
-            stringResource(R.string.bank_notif_open_inbox), "tray", onClick = onOpenInbox,
-            trailing = { Text("${snap.activeDrafts.size} ›", style = Typo.secondary, color = c.smoke) },
-        )
-        BankSettingsBlock(
-            stringResource(R.string.bank_accounts_title), "link", tag = "bank_openLinkedAccounts",
-            onClick = onOpenLinkedAccounts,
-        )
-        BankSettingsBlock(
-            stringResource(R.string.bank_notif_merchant_memory_row), "bookmark", onClick = onOpenMemory,
-            trailing = { Text("${snap.merchantMemory.size} ›", style = Typo.secondary, color = c.smoke) },
-        )
-        if (snap.drafts.isNotEmpty() || snap.merchantMemory.isNotEmpty() || snap.accountLinks.isNotEmpty() ||
-            snap.cardLinks.isNotEmpty()
-        ) {
-            BankSettingsBlock(
-                stringResource(R.string.bank_notif_clear_all), "trash", tint = c.danger,
-                onClick = { showClearAlert = true },
+    BankSettingsBlock(
+        title = stringResource(R.string.bank_notif_enable_toggle),
+        icon = "bell",
+        tag = "bank_receiveNotifications",
+        trailing = {
+            Switch(
+                checked = snap.enabled,
+                onCheckedChange = { next ->
+                    if (!next && snap.activeDrafts.isNotEmpty()) {
+                        showDisableAlert = true
+                    } else {
+                        scope.launch { store.setEnabled(next) }
+                    }
+                },
             )
-        }
-    }
-
+        },
+    )
     if (showDisableAlert) {
         AlertDialog(
             onDismissRequest = { showDisableAlert = false },
@@ -212,6 +172,56 @@ fun BankSettingsSection(
             }
         )
     }
+}
+
+@Composable
+fun BankSettingsSection(
+    store: BankInboxStore,
+    onOpenInbox: () -> Unit,
+    onOpenSetup: () -> Unit,
+    onOpenMemory: () -> Unit,
+    onOpenLinkedAccounts: () -> Unit,
+) {
+    val c = Bt.colors
+    val scope = rememberCoroutineScope()
+    val snap by store.state.collectAsStateWithLifecycle()
+    var showClearAlert by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.bank_notif_settings_section),
+            style = Typo.sectionTitle,
+            color = c.ink
+        )
+        BankReceptionToggle(store)
+        BankSettingsBlock(stringResource(R.string.bank_notif_open_guide_cta), "gearshape", onClick = onOpenSetup)
+        BankSettingsBlock(
+            stringResource(R.string.bank_notif_open_inbox), "tray", onClick = onOpenInbox,
+            trailing = { Text("${snap.activeDrafts.size} ›", style = Typo.secondary, color = c.smoke) },
+        )
+        BankSettingsBlock(
+            stringResource(R.string.bank_accounts_title), "link", tag = "bank_openLinkedAccounts",
+            onClick = onOpenLinkedAccounts,
+        )
+        BankSettingsBlock(
+            stringResource(R.string.bank_notif_merchant_memory_row), "bookmark", onClick = onOpenMemory,
+            trailing = { Text("${snap.merchantMemory.size} ›", style = Typo.secondary, color = c.smoke) },
+        )
+        if (snap.drafts.isNotEmpty() || snap.merchantMemory.isNotEmpty() || snap.accountLinks.isNotEmpty() ||
+            snap.cardLinks.isNotEmpty() || snap.accountConnections.isNotEmpty()
+        ) {
+            BankSettingsBlock(
+                stringResource(R.string.bank_notif_clear_all), "trash", tint = c.danger,
+                onClick = { showClearAlert = true },
+            )
+        }
+    }
+
     if (showClearAlert) {
         AlertDialog(
             onDismissRequest = { showClearAlert = false },
@@ -313,8 +323,8 @@ fun BankInboxModal(
                 }
             } else {
                 items(activeDrafts, key = { it.id }) { draft ->
-                    val matched = remember(draft, snap.accountLinks, accounts) {
-                        BankAccountIdentity.resolve(draft, snap.accountLinks, accounts)
+                    val matched = remember(draft, snap.activeAccountLinks, accounts) {
+                        BankAccountIdentity.resolve(draft, snap.activeAccountLinks, accounts)
                     }
                     val ownTransfer = remember(draft, snap, transactions, accounts) {
                         draft.suggestsOwnTransfer ||
@@ -498,7 +508,7 @@ fun BankInboxModal(
             accounts = activeAccounts,
             categories = categories,
             currencyCode = currencyCode,
-            matched = BankAccountIdentity.resolve(draft, snap.accountLinks, accounts),
+            matched = BankAccountIdentity.resolve(draft, snap.activeAccountLinks, accounts),
             transferMatch = transferMatch,
             hasCounterpart = BankAccountIdentity.reciprocal(draft, snap, accounts) != null,
             onManageAssociation = {

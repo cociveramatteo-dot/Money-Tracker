@@ -1124,4 +1124,10 @@
     <string name="bank_account_recheck">口座を確認して、もう一度確定してください。</string>
     <string name="bank_account_keep_observation">確認用に識別子を保持</string>
     <string name="bank_accounts_last_seen">検出日：%1$s</string>
+    <string name="bank_connection_off">オフ</string>
+    <string name="bank_connection_waiting">待機中</string>
+    <string name="bank_connection_connected">連携済み</string>
+    <string name="bank_connection_enable_hint">設定で「銀行通知から下書きを受け取る」をオンにしてください</string>
+    <string name="bank_connection_choose">銀行を選択</string>
+    <string name="bank_connection_other">その他の銀行</string>
 </resources>

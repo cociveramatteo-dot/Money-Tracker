@@ -7,6 +7,8 @@ import com.bucktrail.android.BucktrailApplication
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.CategoryEntity
 import com.bucktrail.android.banknotif.BankAccountIdentity
+import com.bucktrail.android.banknotif.BankNotificationConnection
+import com.bucktrail.android.banknotif.activeAccountLinks
 import com.bucktrail.android.banknotif.BankAccountLink
 import com.bucktrail.android.banknotif.BankAccountMatchState
 import com.bucktrail.android.banknotif.BankDraftItem
@@ -540,17 +542,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Conti
     /** Salva il conto con l'eventuale rettifica; soglia in prefs (`null` = invariata, "" = disattivata). */
-    suspend fun saveAccount(account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean, bankNotifLinked: Boolean = false): Boolean {
+    suspend fun saveAccount(account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean, bankConnection: BankNotificationConnection? = null): Boolean {
         if (!fullAccessGate.allowWriteOrPrompt()) return false
+        if (bankConnection != null && bankInboxStore.state.value.enabled &&
+            !runCatching { bankInboxStore.saveConnection(account.id, bankConnection) }.getOrDefault(false)
+        ) return false
         val ok = runCatching { repository.dao.saveAccountWithAdjustment(account, adjustment) }.isSuccess
         if (!ok) return false
         if (threshold != null) {
             val value = AccountEditing.threshold(threshold)
             if (value == null) prefs.removeBalanceThreshold(account.id) else prefs.setBalanceThreshold(account.id, Amounts.fixedFractionString(value))
-        }
-        prefs.setAccountBankNotif(account.id, bankNotifLinked)
-        if (bankNotifLinked) {
-            runCatching { bankInboxStore.setEnabled(true) }
         }
         if (addToHome) {
             val saved = data.value.prefs.homeAccountIds
@@ -693,13 +694,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Conferma una bozza bancaria (S-83g + S-83n) con importo esatto in centesimi (`Long`) e gate S-92. */
     private val bankConfirmationMutex = Mutex()
 
+    suspend fun saveBankConnection(accountId: String, connection: BankNotificationConnection): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        return runCatching { bankInboxStore.saveConnection(accountId, connection) }.getOrDefault(false)
+    }
+
     suspend fun saveBankAccountLink(link: BankAccountLink): Boolean {
         if (!fullAccessGate.allowWriteOrPrompt()) return false
         val dao = repository.dao
         val accounts = runCatching { dao.accounts() }.getOrNull() ?: return false
         if (repository.dao !== dao || BankAccountIdentity.eligible(accounts).none { it.id == link.accountId && !it.isArchived })
             return false
-        return runCatching { bankInboxStore.saveAccountLink(link) }.getOrDefault(false)
+        return runCatching { bankInboxStore.saveAccountLink(link, requiresEnabled = true) }.getOrDefault(false)
     }
 
     suspend fun confirmBankDraft(
@@ -759,7 +765,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val ok = bankInboxStore.withAccountSnapshot { snapshot ->
             val reviewed = snapshot.activeDrafts.firstOrNull { it.id == draft.id }
             if (reviewed != current || repository.dao !== dao) return@withAccountSnapshot false
-            val match = BankAccountIdentity.resolve(current, snapshot.accountLinks, liveAccounts)
+            val match = BankAccountIdentity.resolve(current, snapshot.activeAccountLinks, liveAccounts)
             if (match.link?.accountId?.let { it != accountId } == true ||
                 (wasLocked && match.link?.accountId != accountId) ||
                 BankAccountIdentity.reciprocal(current, snapshot, liveAccounts) != null ||
@@ -881,8 +887,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val remoteId = if (current.direction == "out") creditId else debitId
         if (counterpart != null && counterpart.status != BankDraftStatus.CONFIRMED && amountCents == current.amountCents &&
             currency.equals(current.currency, ignoreCase = true) &&
-            BankAccountIdentity.resolve(current, snapshot.accountLinks, accounts).link?.accountId == localId &&
-            BankAccountIdentity.resolve(counterpart, snapshot.accountLinks, accounts).link?.accountId == remoteId
+            BankAccountIdentity.resolve(current, snapshot.activeAccountLinks, accounts).link?.accountId == localId &&
+            BankAccountIdentity.resolve(counterpart, snapshot.activeAccountLinks, accounts).link?.accountId == remoteId
         ) {
             bankInboxStore.markConfirmed(counterpart.id, source.id)
         }

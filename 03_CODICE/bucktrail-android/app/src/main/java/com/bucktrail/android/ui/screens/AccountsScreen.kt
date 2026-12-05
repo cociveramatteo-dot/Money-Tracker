@@ -24,6 +24,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bucktrail.android.R
+import com.bucktrail.android.banknotif.BankConnectionStatus
+import com.bucktrail.android.banknotif.BankInboxSnapshot
+import com.bucktrail.android.banknotif.connection
+import com.bucktrail.android.banknotif.connectionStatus
+import com.bucktrail.android.banknotif.ui.BankConnectionStatusLabel
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.toData
 import com.bucktrail.android.data.toSnapshot
@@ -90,6 +95,7 @@ fun AccountsScreen(
     actions: AccountActions,
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
+    bankSnapshot: BankInboxSnapshot = BankInboxSnapshot(),
 ) {
     val c = Bt.colors
     val ledger = data.ledger
@@ -128,7 +134,10 @@ fun AccountsScreen(
     val orderState = remember(data.prefs.accountsTabOrderJson) {
         com.bucktrail.android.domain.AccountsTabOrderState.decode(data.prefs.accountsTabOrderJson)
     }
-    val ctx = AccountRowContext(calc.current, calc.futureBy, currency, hidden, data.prefs.balanceThresholds, data.prefs.accountBankNotifIds, actions) {
+    val connectionStatuses = active.filter { AccountType.from(it.type) != AccountType.Cash }.associate { account ->
+        account.id to bankSnapshot.connectionStatus(bankSnapshot.connection(account.id, account.id in data.prefs.accountBankNotifIds))
+    }
+    val ctx = AccountRowContext(calc.current, calc.futureBy, currency, hidden, data.prefs.balanceThresholds, connectionStatuses, actions) {
         if (actions.allowDelete()) toDelete = it
     }
 
@@ -300,7 +309,7 @@ fun AccountsScreen(
 
 private class AccountRowContext(
     val current: Map<String, BigDecimal>, val future: Map<String, BigDecimal>, val currency: String, val hidden: Boolean,
-    val thresholds: Map<String, String>, val bankNotifIds: Set<String>, val actions: AccountActions, val requestDelete: (AccountEntity) -> Unit,
+    val thresholds: Map<String, String>, val bankStatuses: Map<String, BankConnectionStatus>, val actions: AccountActions, val requestDelete: (AccountEntity) -> Unit,
 )
 
 @Composable
@@ -388,20 +397,15 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(account.name, style = Typo.rowName, color = if (smoke) c.smoke else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (account.id in ctx.bankNotifIds) {
-                            Icon(
-                                SfIcons.forName("bell.fill"),
-                                contentDescription = stringResource(R.string.account_bank_notif_linked_badge),
-                                tint = if (smoke) c.smoke else c.accent,
-                                modifier = Modifier.size(13.dp),
-                            )
-                        }
                     }
                     when {
                         excluded -> Text(stringResource(R.string.escluso_dal_totale), style = Typo.caption, color = c.smoke, maxLines = 1)
                         below -> Text(stringResource(R.string.sotto_la_soglia_di, Fmt.currency(checkNotNull(threshold), ctx.currency)),
                             style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.plannedText, maxLines = 2)
                         else -> Text(stringResource(accountTypeRes(type)), style = Typo.caption, color = c.smoke, maxLines = 1)
+                    }
+                    ctx.bankStatuses[account.id]?.takeUnless { it == BankConnectionStatus.OFF }?.let {
+                        BankConnectionStatusLabel(it)
                     }
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {

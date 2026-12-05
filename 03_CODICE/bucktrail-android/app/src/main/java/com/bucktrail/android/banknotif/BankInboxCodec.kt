@@ -28,6 +28,17 @@ internal object BankInboxCodec {
         put("version", s.version)
         put("enabled", s.enabled)
         put("disclosureAccepted", s.disclosureAccepted)
+        put("accountConnections", buildJsonObject {
+            s.accountConnections.forEach { (id, connection) ->
+                put(id, buildJsonObject {
+                    put("enabled", connection.enabled)
+                    put("source", connection.source)
+                })
+            }
+        })
+        put("automaticNotificationSources", buildJsonArray {
+            s.automaticNotificationSources.forEach { add(JsonPrimitive(it)) }
+        })
         put("allowedPackages", buildJsonArray { s.allowedPackages.forEach { add(JsonPrimitive(it)) } })
         put("drafts", buildJsonArray {
             s.drafts.forEach { d ->
@@ -294,6 +305,13 @@ internal object BankInboxCodec {
                     updatedAtEpochSeconds = m["updatedAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L
                 )
             }.orEmpty(),
+            accountConnections = (o["accountConnections"] as? JsonObject).orEmpty().mapNotNull { (id, value) ->
+                val row = value as? JsonObject ?: return@mapNotNull null
+                val enabled = row["enabled"]?.jsonPrimitive?.booleanOrNull ?: return@mapNotNull null
+                id to BankNotificationConnection(enabled, row.str("source").orEmpty())
+            }.toMap(),
+            automaticNotificationSources = o["automaticNotificationSources"]?.jsonArray
+                ?.map { it.jsonPrimitive.content }?.toSet().orEmpty(),
             sourceHealth = o["sourceHealth"]?.jsonArray?.map { el ->
                 val h = el.jsonObject
                 SourceHealth(

@@ -306,14 +306,21 @@ enum AutomationLinks {
 }
 
 struct BankAutomationGuide: View {
+    var bank: String? = nil
+
     var body: some View {
         if #available(iOS 27, *) {
             AutomationStep(1, "automation_bank_import", image: "automation-bank-model") {
-                AutomationLink("automation_add_in_shortcuts", url: AutomationLinks.bank, enableBankInbox: true)
+                AutomationLink("automation_add_in_shortcuts", url: AutomationLinks.bank, enableBankInbox: bank == nil)
                     .accessibilityIdentifier("btn_bankGuideOpenShortcuts")
             }
-            AutomationStep(2, "automation_bank_app", image: "automation-bank-app")
-            AutomationStep(3, "automation_bank_name", image: "automation-bank-model")
+            if let bank {
+                AutomationStep(2, "bank_connection_guide_app \(bank)", image: "automation-bank-app")
+                AutomationStep(3, "bank_connection_guide_action \(bank)", image: "automation-bank-model")
+            } else {
+                AutomationStep(2, "automation_bank_app", image: "automation-bank-app")
+                AutomationStep(3, "automation_bank_name", image: "automation-bank-model")
+            }
             Text("bank_notif_guide_verify")
                 .font(DS.Typo.secondary)
                 .foregroundStyle(DS.smoke)
@@ -325,7 +332,7 @@ struct BankAutomationGuide: View {
         } else {
             AutomationStep(1, "account_bank_notif_step1")
             AutomationStep(2, "bank_notif_guide_legacy") {
-                AutomationLink("bank_notif_open_shortcuts", url: AutomationLinks.shortcuts, enableBankInbox: true)
+                AutomationLink("bank_notif_open_shortcuts", url: AutomationLinks.shortcuts, enableBankInbox: bank == nil)
                     .accessibilityIdentifier("btn_bankGuideOpenShortcuts")
             }
             AutomationStep(3, "bank_notif_guide_verify")
