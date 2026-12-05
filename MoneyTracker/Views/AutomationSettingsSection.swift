@@ -19,9 +19,7 @@ struct AutomationSettingsSection: View {
                         Text("bank_notif_beta_caption")
                             .font(DS.Typo.caption)
                             .foregroundStyle(DS.smoke)
-                        AutomationCard {
-                            BankSettingsSection()
-                        }
+                        BankSettingsSection()
                     }
                 } label: {
                     AutomationRow(icon: "bell", title: "automation_bank_title", subtitle: "automation_bank_subtitle", showsChevron: true)

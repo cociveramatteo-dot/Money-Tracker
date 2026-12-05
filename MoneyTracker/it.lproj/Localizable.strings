@@ -808,3 +808,32 @@
 
 "bank_notif_transfer_already_recorded" = "Giroconto già registrato";
 "bank_notif_transfer_link" = "Collega avviso";
+
+/* S-83 · Conti collegati */
+"bank_accounts_title" = "Conti collegati";
+"bank_accounts_empty" = "Qui compaiono i conti digitali creati in Bucktrail.";
+"bank_accounts_no_links" = "Questo conto non ha ancora collegamenti.";
+"bank_accounts_add" = "Aggiungi collegamento";
+"bank_accounts_manage" = "Gestisci associazione";
+"bank_accounts_source" = "Sorgente della notifica";
+"bank_accounts_observed_sources" = "Sorgenti ricevute";
+"bank_accounts_alias" = "Nome dello strumento (facoltativo)";
+"bank_accounts_card" = "Carta";
+"bank_accounts_account_suffix" = "Conto o IBAN";
+"bank_accounts_source_only" = "Sorgente dedicata a una carta";
+"bank_accounts_scope_hint" = "Vale solo per i pagamenti carta senza identificativo. Un indizio incompatibile sospende la regola.";
+"bank_accounts_scope_confirm" = "Questa sorgente inoltra i pagamenti di una sola carta";
+"bank_accounts_suffix" = "Ultimi 4 caratteri";
+"bank_accounts_enabled" = "Collegamento attivo";
+"bank_accounts_disabled" = "Disattivato";
+"bank_accounts_conflict" = "Da rivedere";
+"bank_accounts_verified" = "Verificato";
+"bank_accounts_observed" = "Rilevato · da verificare";
+"bank_accounts_last_seen %@" = "Ultima rilevazione %@";
+"bank_accounts_verify_save" = "Verifica e salva";
+"bank_accounts_save_failed" = "Impossibile salvare il collegamento.";
+"bank_accounts_verified_hint" = "Conto assegnato da un collegamento verificato.";
+"bank_accounts_conflict_hint" = "Ci sono identificativi incompatibili. Scegli il conto o verifica i collegamenti.";
+"bank_accounts_remember_candidate" = "Conserva l’identificativo da verificare in Conti collegati";
+"bank_accounts_settlement_check" = "Questo può essere un addebito cumulativo. Se hai già registrato gli acquisti, verifica il giroconto verso la carta prima di confermare.";
+"bank_accounts_confirm_review" = "Ricontrolla i dati della bozza e il conto.";

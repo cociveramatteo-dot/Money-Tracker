@@ -1231,3 +1231,32 @@
 
 "bank_notif_transfer_already_recorded" = "转账已记录";
 "bank_notif_transfer_link" = "关联通知";
+
+/* S-83 · Conti collegati */
+"bank_accounts_title" = "已关联账户";
+"bank_accounts_empty" = "在 Bucktrail 中创建的数字账户会显示在这里。";
+"bank_accounts_no_links" = "此账户还没有关联。";
+"bank_accounts_add" = "添加关联";
+"bank_accounts_manage" = "管理关联";
+"bank_accounts_source" = "通知来源";
+"bank_accounts_observed_sources" = "已接收的来源";
+"bank_accounts_alias" = "工具名称（可选）";
+"bank_accounts_card" = "银行卡";
+"bank_accounts_account_suffix" = "账户或 IBAN";
+"bank_accounts_source_only" = "单卡专用来源";
+"bank_accounts_scope_hint" = "仅用于无标识符的刷卡支付。信息冲突时会暂停规则。";
+"bank_accounts_scope_confirm" = "此来源只转发一张卡的付款";
+"bank_accounts_suffix" = "最后 4 位字符";
+"bank_accounts_enabled" = "启用关联";
+"bank_accounts_disabled" = "已停用";
+"bank_accounts_conflict" = "待核对";
+"bank_accounts_verified" = "已验证";
+"bank_accounts_observed" = "已识别 · 待验证";
+"bank_accounts_last_seen %@" = "最近识别 %@";
+"bank_accounts_verify_save" = "验证并保存";
+"bank_accounts_save_failed" = "无法保存关联。";
+"bank_accounts_verified_hint" = "账户由已验证的关联指定。";
+"bank_accounts_conflict_hint" = "标识符有冲突。请选择账户或核对关联。";
+"bank_accounts_remember_candidate" = "保留标识符以在已关联账户中核对";
+"bank_accounts_settlement_check" = "这可能是账单汇总扣款。若已记录消费，请先核对转入卡账户的转账。";
+"bank_accounts_confirm_review" = "请核对草稿和账户。";

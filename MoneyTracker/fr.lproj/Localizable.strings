@@ -1230,3 +1230,32 @@
 
 "bank_notif_transfer_already_recorded" = "Virement déjà enregistré";
 "bank_notif_transfer_link" = "Associer la notification";
+
+/* S-83 · Conti collegati */
+"bank_accounts_title" = "Comptes associés";
+"bank_accounts_empty" = "Les comptes numériques créés dans Bucktrail apparaissent ici.";
+"bank_accounts_no_links" = "Ce compte n’a encore aucun lien.";
+"bank_accounts_add" = "Ajouter un lien";
+"bank_accounts_manage" = "Gérer le lien";
+"bank_accounts_source" = "Source de la notification";
+"bank_accounts_observed_sources" = "Sources reçues";
+"bank_accounts_alias" = "Nom de l’instrument (facultatif)";
+"bank_accounts_card" = "Carte";
+"bank_accounts_account_suffix" = "Compte ou IBAN";
+"bank_accounts_source_only" = "Source dédiée à une carte";
+"bank_accounts_scope_hint" = "S’applique aux paiements par carte sans identifiant. Un indice incompatible suspend la règle.";
+"bank_accounts_scope_confirm" = "Cette source transmet les paiements d’une seule carte";
+"bank_accounts_suffix" = "4 derniers caractères";
+"bank_accounts_enabled" = "Lien actif";
+"bank_accounts_disabled" = "Désactivé";
+"bank_accounts_conflict" = "À vérifier";
+"bank_accounts_verified" = "Vérifié";
+"bank_accounts_observed" = "Détecté · à vérifier";
+"bank_accounts_last_seen %@" = "Dernière détection %@";
+"bank_accounts_verify_save" = "Vérifier et enregistrer";
+"bank_accounts_save_failed" = "Impossible d’enregistrer le lien.";
+"bank_accounts_verified_hint" = "Compte attribué via un lien vérifié.";
+"bank_accounts_conflict_hint" = "Des identifiants sont incompatibles. Choisissez un compte ou vérifiez les liens.";
+"bank_accounts_remember_candidate" = "Conserver l’identifiant à vérifier dans Comptes associés";
+"bank_accounts_settlement_check" = "Cela peut être un débit groupé. Si les achats sont déjà enregistrés, vérifiez le virement vers la carte avant de confirmer.";
+"bank_accounts_confirm_review" = "Vérifiez le brouillon et le compte.";

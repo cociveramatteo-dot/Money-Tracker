@@ -44,7 +44,7 @@ struct RegisterWalletTransactionIntent: AppIntent {
             postedAtEpochSeconds: Int64(Date().timeIntervalSince1970)
         )
         let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
-        _ = await store.ingest(envelope: envelope, appCurrency: currency)
+        _ = await store.ingest(envelope: envelope, appCurrency: currency, requiresEnabled: true)
         return .result()
     }
 }

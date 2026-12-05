@@ -17,6 +17,7 @@ enum BankDraftConfirmationService {
         date: Date,
         account: Account?,
         enteredCurrency: String? = nil,
+        requiresVerifiedAccount: Bool = false,
         rememberAccount: Bool,
         rememberMerchant: Bool,
         categories: [Category],
@@ -40,6 +41,12 @@ enum BankDraftConfirmationService {
               current.eventAtEpochSeconds == draft.eventAtEpochSeconds,
               current.amountCents == draft.amountCents, !account.isArchived else { return nil }
         if enteredCurrency == nil, current.suggestsOwnTransfer == true || current.transferReferenceHash != nil { return nil }
+        guard account.modelContext === context,
+              let accounts = try? context.fetch(FetchDescriptor<Account>()) else { return nil }
+        let accountRules = BankDraftAccounts(accounts: accounts, snapshot: viewModel.snapshot)
+        let resolved = accountRules.resolve(current)
+        if let locked = resolved.accountID, locked != account.id { return nil }
+        if requiresVerifiedAccount && (resolved.accountID == nil || current.accountEvidence?.settlement == true) { return nil }
         let appCurrency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
         guard appCurrency.caseInsensitiveCompare(enteredCurrency ?? current.currency) == .orderedSame else { return nil }
         var existingDescriptor = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == transactionID })
@@ -86,9 +93,8 @@ enum BankDraftConfirmationService {
         AccountBalanceCache.shared.invalidateAll()
         SyncService.shared.markTransactionDirty(tx.id)
 
-        let rememberSrc: (sourceId: String, last4: String?)? = rememberAccount
-            ? draft.last4.map { (draft.sourceId, $0) }
-            : nil
+        let observations = rememberAccount && account.accountType != .contanti && resolved == .unknown
+            ? [BankAccountObservation(accountId: account.id, role: .local)] : []
         let learnTuple: (rawCleaned: String, customName: String, categoryName: String?)? = {
             guard rememberMerchant, let cleaned = draft.cleanedMerchant, !cleaned.isEmpty else { return nil }
             let changedName = finalName.caseInsensitiveCompare(cleaned) != .orderedSame
@@ -100,9 +106,10 @@ enum BankDraftConfirmationService {
         await viewModel.markConfirmed(
             draftId: draft.id,
             linkedTransactionId: tx.id.uuidString,
-            rememberAccountSource: rememberSrc,
-            accountId: account.id.uuidString,
-            learnMerchant: learnTuple
+            rememberAccountSource: nil,
+            accountId: nil,
+            learnMerchant: learnTuple,
+            accountObservations: observations
         )
         return tx
     }
@@ -110,7 +117,8 @@ enum BankDraftConfirmationService {
     static func recordedTransfer(
         for draft: BankDraftItem,
         in drafts: [BankDraftItem],
-        context: ModelContext
+        context: ModelContext,
+        accountRules: BankDraftAccounts? = nil
     ) -> TransferPresentation? {
         let confirmed = BankTransferDraft.relatedNotices(for: draft, in: drafts).filter { $0.status == .confirmed }
         let links = Set(confirmed.map { $0.linkedTransactionId.flatMap(UUID.init(uuidString:)) })
@@ -124,6 +132,9 @@ enum BankDraftConfirmationService {
               let credit = TransferPresentation.pairedLeg(of: debit, in: rows), credit.isDone,
               credit.transactionType == .entrata, credit.amount == debit.amount,
               let to = credit.account, !to.isArchived, from.id != to.id else { return nil }
+        if let accountRules, !accountRules.permitsLinking(draft, debit: from.id, credit: to.id, requiresVerifiedEvidence: false) {
+            return nil
+        }
         return TransferPresentation(debit: debit, credit: credit)
     }
 
@@ -135,6 +146,7 @@ enum BankDraftConfirmationService {
         debit: Account,
         credit: Account,
         currency: String,
+        rememberAccounts: Bool = true,
         context: ModelContext,
         viewModel: BankInboxViewModel = .shared,
         entitlementStore: EntitlementStore = .shared
@@ -158,17 +170,22 @@ enum BankDraftConfirmationService {
               (UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR").caseInsensitiveCompare(currency) == .orderedSame
         else { return false }
 
+        guard let accounts = try? context.fetch(FetchDescriptor<Account>()) else { return false }
+        let accountRules = BankDraftAccounts(accounts: accounts, snapshot: viewModel.snapshot)
         let drafts = viewModel.snapshot.drafts
         let confirmed = BankTransferDraft.relatedNotices(for: current, in: drafts).filter { $0.status == .confirmed }
         let linkedIDs = Set(confirmed.map { $0.linkedTransactionId.flatMap(UUID.init(uuidString:)) })
         let group: UUID
         let groupID: String
+        let endpoints = accountRules.transferEndpoints(current)
         if confirmed.isEmpty {
+            if let locked = endpoints.debit.accountID, locked != debit.id { return false }
+            if let locked = endpoints.credit.accountID, locked != credit.id { return false }
             guard let newGroup = BankTransferDraft.groupID(for: current, debit: debit.id, credit: credit.id) else { return false }
             group = newGroup
             groupID = group.uuidString
         } else {
-            guard let recorded = recordedTransfer(for: current, in: drafts, context: context),
+            guard let recorded = recordedTransfer(for: current, in: drafts, context: context, accountRules: accountRules),
                   let savedDebit = recorded.debit, savedDebit.account?.id == debit.id,
                   recorded.credit?.account?.id == credit.id, savedDebit.amount == amount,
                   let savedGroup = UUID(uuidString: savedDebit.transferGroupId) else { return false }
@@ -214,18 +231,18 @@ enum BankDraftConfirmationService {
             SyncService.shared.markTransactionDirty(destination.id)
         }
 
-        let counterpart = BankTransferDraft.counterpart(for: current, in: viewModel.snapshot.drafts)
-        let localAccount = current.direction == .out ? debit.id : credit.id
-        let remoteAccount = current.direction == .out ? credit.id : debit.id
-        if let counterpart, counterpart.status != .confirmed, amount == current.decimalAmount,
-           currency.caseInsensitiveCompare(current.currency) == .orderedSame,
-           current.suggestedAccountId?.caseInsensitiveCompare(localAccount.uuidString) == .orderedSame,
-           counterpart.suggestedAccountId?.caseInsensitiveCompare(remoteAccount.uuidString) == .orderedSame {
+        if let counterpart = accountRules.counterpart(for: current), counterpart.status != .confirmed,
+           amount == current.decimalAmount, currency.caseInsensitiveCompare(current.currency) == .orderedSame,
+           endpoints.debit.accountID == debit.id, endpoints.credit.accountID == credit.id,
+           accountRules.permitsLinking(counterpart, debit: debit.id, credit: credit.id, requiresVerifiedEvidence: true) {
             await viewModel.markConfirmed(draftId: counterpart.id, linkedTransactionId: source.id.uuidString,
                                           rememberAccountSource: nil, accountId: nil, learnMerchant: nil)
         }
+        let observations = rememberAccounts && confirmed.isEmpty
+            ? accountRules.observations(current, debit: debit, credit: credit) : []
         await viewModel.markConfirmed(draftId: current.id, linkedTransactionId: source.id.uuidString,
-                                      rememberAccountSource: nil, accountId: nil, learnMerchant: nil)
+                                      rememberAccountSource: nil, accountId: nil, learnMerchant: nil,
+                                      accountObservations: observations)
         return true
     }
 

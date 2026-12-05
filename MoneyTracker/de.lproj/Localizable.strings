@@ -1228,3 +1228,32 @@
 
 "bank_notif_transfer_already_recorded" = "Überweisung bereits erfasst";
 "bank_notif_transfer_link" = "Mitteilung verknüpfen";
+
+/* S-83 · Conti collegati */
+"bank_accounts_title" = "Verknüpfte Konten";
+"bank_accounts_empty" = "Hier erscheinen die in Bucktrail erstellten digitalen Konten.";
+"bank_accounts_no_links" = "Dieses Konto hat noch keine Verknüpfungen.";
+"bank_accounts_add" = "Verknüpfung hinzufügen";
+"bank_accounts_manage" = "Verknüpfung verwalten";
+"bank_accounts_source" = "Mitteilungsquelle";
+"bank_accounts_observed_sources" = "Empfangene Quellen";
+"bank_accounts_alias" = "Name des Instruments (optional)";
+"bank_accounts_card" = "Karte";
+"bank_accounts_account_suffix" = "Konto oder IBAN";
+"bank_accounts_source_only" = "Quelle für genau eine Karte";
+"bank_accounts_scope_hint" = "Gilt nur für Kartenzahlungen ohne Kennung. Widersprüchliche Angaben setzen die Regel aus.";
+"bank_accounts_scope_confirm" = "Diese Quelle leitet Zahlungen für nur eine Karte weiter";
+"bank_accounts_suffix" = "Letzte 4 Zeichen";
+"bank_accounts_enabled" = "Verknüpfung aktiv";
+"bank_accounts_disabled" = "Deaktiviert";
+"bank_accounts_conflict" = "Zu prüfen";
+"bank_accounts_verified" = "Bestätigt";
+"bank_accounts_observed" = "Erkannt · zu bestätigen";
+"bank_accounts_last_seen %@" = "Zuletzt erkannt %@";
+"bank_accounts_verify_save" = "Bestätigen und speichern";
+"bank_accounts_save_failed" = "Verknüpfung konnte nicht gespeichert werden.";
+"bank_accounts_verified_hint" = "Konto über eine bestätigte Verknüpfung zugeordnet.";
+"bank_accounts_conflict_hint" = "Kennungen widersprechen sich. Wähle ein Konto oder prüfe die Verknüpfungen.";
+"bank_accounts_remember_candidate" = "Kennung zur Prüfung unter Verknüpfte Konten speichern";
+"bank_accounts_settlement_check" = "Dies kann eine Sammelabrechnung sein. Wenn die Käufe erfasst sind, prüfe vor dem Bestätigen den Transfer zur Karte.";
+"bank_accounts_confirm_review" = "Prüfe den Entwurf und das Konto.";

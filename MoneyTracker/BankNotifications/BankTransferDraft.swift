@@ -6,8 +6,15 @@ nonisolated enum BankTransferDraft {
         pattern: #"\b(trn|cro|end[- ]to[- ]end (?:id|reference))(?:[ \t]*[:#][ \t]*|[ \t]+)([a-z0-9][a-z0-9-]{9,39})(?![a-z0-9-])"#
     )
 
+    static func operationText(_ text: String) -> String {
+        BankTextNormalizer.foldForMatch(text).replacingOccurrences(
+            of: #"\b(?:causale|payment description|payment purpose|objet du virement|concepto|verwendungszweck)\b[ \t]*(?:[:=][ \t]*)?(?:\r?\n[ \t]*)?[^\r\n;|]*"#,
+            with: "", options: .regularExpression
+        )
+    }
+
     static func signals(in text: String) -> (explicit: Bool, referenceHash: String?) {
-        let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        let folded = operationText(text)
         let explicit = folded.range(of: #"\b(giroconto|tra i tuoi conti|tra conti propri|between your (own )?accounts|entre tus cuentas|entre vos comptes|zwischen ihren eigenen konten)\b"#, options: .regularExpression) != nil
         let ns = folded as NSString
         let values = Set(reference.matches(in: folded, range: NSRange(location: 0, length: ns.length)).compactMap { match -> String? in
@@ -30,12 +37,13 @@ nonisolated enum BankTransferDraft {
         }
     }
 
-    static func counterpart(for draft: BankDraftItem, in drafts: [BankDraftItem]) -> BankDraftItem? {
+    static func counterpart(for draft: BankDraftItem, in drafts: [BankDraftItem],
+                            accountID: (BankDraftItem) -> String? = { $0.suggestedAccountId }) -> BankDraftItem? {
         guard draft.direction != .unknown else { return nil }
         let matches = relatedNotices(for: draft, in: drafts).filter { $0.direction != .unknown && $0.direction != draft.direction }
         guard matches.count == 1, let other = matches.first, let amount = draft.amountCents, amount > 0,
               other.amountCents == amount, other.currency.caseInsensitiveCompare(draft.currency) == .orderedSame,
-              let account = draft.suggestedAccountId, let otherAccount = other.suggestedAccountId,
+              let account = accountID(draft), let otherAccount = accountID(other),
               otherAccount.caseInsensitiveCompare(account) != .orderedSame else { return nil }
         return other
     }
@@ -55,7 +63,7 @@ nonisolated enum BankTransferDraft {
         Array(SHA256.hash(data: Data(value.utf8)))
     }
 
-    private static func stableID(_ value: String) -> UUID {
+    static func stableID(_ value: String) -> UUID {
         var b = digest(value)
         b[6] = (b[6] & 15) | 128
         b[8] = (b[8] & 63) | 128

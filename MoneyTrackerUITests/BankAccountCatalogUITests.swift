@@ -1,0 +1,64 @@
+import XCTest
+
+final class BankAccountCatalogUITests: XCTestCase {
+    @MainActor
+    func testVerifiedCardLocksDraftAndLinksBackToAccountSettings() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launch()
+        let settings = app.buttons["Impostazioni"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        let bank = app.buttons["btn_siriBankAutomation"].firstMatch
+        for _ in 0..<8 where !bank.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(bank.isHittable)
+        bank.tap()
+
+        let catalog = app.buttons["btn_bankAccounts"]
+        XCTAssertTrue(catalog.waitForExistence(timeout: 6))
+        catalog.tap()
+        let entries = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "bank_link_account_"))
+        let account = entries.matching(NSPredicate(format: "label CONTAINS[c] %@", "Conto Corrente")).firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 6))
+        XCTAssertFalse(entries.matching(NSPredicate(format: "label CONTAINS[c] %@", "Contanti")).firstMatch.exists)
+        let accountTitle = account.label
+        XCTAssertTrue(accountTitle.contains("Conto Corrente"))
+        account.tap()
+        let add = app.buttons["bank_accounts_add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 6))
+        add.tap()
+        let source = app.textFields["bank_accounts_source"]
+        XCTAssertTrue(source.waitForExistence(timeout: 6))
+        source.tap()
+        source.typeText("unicredit")
+        let suffix = app.textFields["bank_accounts_suffix"]
+        suffix.tap()
+        suffix.typeText("2813")
+        let save = app.buttons["bank_accounts_save"]
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+
+        let nav = app.navigationBars["Conto Corrente"]
+        XCTAssertTrue(nav.waitForExistence(timeout: 6))
+        nav.buttons.firstMatch.tap()
+        app.buttons["btn_bankAccounts_close"].tap()
+        let inbox = app.buttons["btn_bankOpenInbox"]
+        XCTAssertTrue(inbox.waitForExistence(timeout: 6))
+        inbox.tap()
+        let simulate = app.buttons["bank_btn_simulate"].firstMatch
+        XCTAssertTrue(simulate.waitForExistence(timeout: 6))
+        simulate.tap()
+        let edit = app.buttons["Modifica"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 6))
+        edit.tap()
+
+        let locked = app.descendants(matching: .any)["bank_draft_account_locked"].firstMatch
+        XCTAssertTrue(locked.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["bank_draft_account"].exists)
+        let manage = app.buttons["bank_draft_manage_accounts"]
+        if !manage.isHittable { app.collectionViews.firstMatch.swipeUp() }
+        XCTAssertTrue(manage.isHittable)
+        manage.tap()
+        XCTAssertTrue(app.buttons["bank_accounts_add"].waitForExistence(timeout: 6))
+    }
+}

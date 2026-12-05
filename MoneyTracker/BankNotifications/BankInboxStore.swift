@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 import Observation
 
 nonisolated enum BankDraftStatus: String, Codable, Equatable, Sendable {
@@ -36,6 +37,7 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     var operationHash: String? = nil
     var suggestsOwnTransfer: Bool? = nil
     var transferReferenceHash: String? = nil
+    var accountEvidence: BankAccountEvidence? = nil
     var awaitsSettlement: Bool? = nil
     var settledAuthorization: Bool? = nil
     var duplicateCount: Int
@@ -107,6 +109,8 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var drafts: [BankDraftItem] = []
     var teachItems: [BankTeachItem] = []
     var cardLinks: [BankCardLink] = []
+    var accountLinks: [BankAccountLink]? = nil
+    var suspendedAccountRules: Set<UUID>? = nil
     var userRules: [UserBankRule] = []
     var merchantMemory: [MerchantMemoryRule] = []
     var sourceHealth: [BankSourceHealth] = []
@@ -150,6 +154,7 @@ actor BankInboxStore {
         self.fileURL = resolvedURL
         self.profilesProvider = profilesProvider
         self.snapshot = Self.loadFromDisk(url: resolvedURL)
+        self.snapshot.accountLinks = Self.loadAccountLinks(nextTo: resolvedURL, legacy: self.snapshot.cardLinks)
     }
 
     static func defaultFileURL() -> URL {
@@ -180,10 +185,142 @@ actor BankInboxStore {
         }
     }
 
+    // The main app and App Intents open this directory in separate processes.
+    private func acquireFileLock() -> Int32? {
+        let directory = fileURL.deletingLastPathComponent()
+        guard (try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)) != nil else { return nil }
+        let lockURL = directory.appendingPathComponent("bank-inbox.lock")
+        let descriptor = open(lockURL.path, O_RDWR | O_CREAT, S_IRUSR | S_IWUSR)
+        guard descriptor >= 0 else { return nil }
+        for _ in 0..<60 {
+            if flock(descriptor, LOCK_EX | LOCK_NB) == 0 { return descriptor }
+            if errno != EWOULDBLOCK && errno != EINTR { break }
+            usleep(25_000)
+        }
+        close(descriptor)
+        return nil
+    }
+
+    private func releaseFileLock(_ descriptor: Int32) {
+        flock(descriptor, LOCK_UN)
+        close(descriptor)
+    }
+
+    private static func accountLinksURL(nextTo inboxURL: URL) -> URL {
+        inboxURL.deletingLastPathComponent().appendingPathComponent("bank-account-links-v1.json")
+    }
+
+    private static func loadAccountLinks(nextTo inboxURL: URL, legacy: [BankCardLink]) -> [BankAccountLink] {
+        let url = accountLinksURL(nextTo: inboxURL)
+        if FileManager.default.fileExists(atPath: url.path) {
+            guard let data = try? Data(contentsOf: url) else { return [] }
+            return (try? JSONDecoder().decode([BankAccountLink].self, from: data)) ?? []
+        }
+        // Older suggestions had no proof of the instrument role. Preserve them as observations.
+        return legacy.compactMap { old in
+            guard let account = UUID(uuidString: old.accountId), let rawSuffix = old.last4,
+                  let suffix = BankAccountIdentifierKind.card.normalizedSuffix(rawSuffix),
+                  BankAccountDirectory.isConcreteSource(old.sourceId) else { return nil }
+            let key = "\(BankAccountDirectory.sourceKey(old.sourceId))|\(suffix)|\(account.uuidString)"
+            return BankAccountLink(id: BankTransferDraft.stableID("legacy-account-link|"+key),
+                                   sourceId: BankAccountDirectory.sourceKey(old.sourceId), kind: .card,
+                                   suffix: suffix, accountId: account, label: nil, verified: false,
+                                   enabled: true, updatedAtEpochSeconds: 0)
+        }
+    }
+
+    private func reloadSnapshot() {
+        snapshot = Self.loadFromDisk(url: fileURL)
+        snapshot.accountLinks = Self.loadAccountLinks(nextTo: fileURL, legacy: snapshot.cardLinks)
+    }
+
+    @discardableResult
+    private func persistAccountLinks(_ links: [BankAccountLink]) -> Bool {
+        let url = Self.accountLinksURL(nextTo: fileURL)
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let data = try JSONEncoder().encode(links)
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            var writableURL = url
+            try? writableURL.setResourceValues(values)
+            snapshot.accountLinks = links
+            return true
+        } catch { return false }
+    }
+
+    func saveAccountLink(_ link: BankAccountLink) -> Bool {
+        guard let fileLock = acquireFileLock() else { return false }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
+        let source = BankAccountDirectory.sourceKey(link.sourceId)
+        guard BankAccountDirectory.isConcreteSource(source), source.count <= 120,
+              !BankAccountDirectory.containsSensitiveIdentifier(source),
+              let suffix = link.kind.normalizedSuffix(link.suffix) else { return false }
+        let label = link.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard label.count <= 80, !BankAccountDirectory.containsSensitiveIdentifier(label) else { return false }
+        var link = link
+        link.sourceId = source
+        link.suffix = suffix
+        link.label = label.isEmpty ? nil : label
+        var links = snapshot.accountLinks ?? []
+        links.removeAll {
+            $0.id == link.id || ($0.sourceId == source && $0.identifier == link.identifier && $0.accountId == link.accountId)
+        }
+        guard links.count < 500 else { return false }
+        links.append(link)
+        guard persistAccountLinks(links) else { return false }
+        if snapshot.suspendedAccountRules?.remove(link.id) != nil { persist() }
+        return true
+    }
+
+    private func rememberAccountObservations(_ observations: [BankAccountObservation], for draft: BankDraftItem, now: Int64) {
+        guard let evidence = draft.accountEvidence, !evidence.ambiguous, !evidence.settlement,
+              BankAccountDirectory.isConcreteSource(draft.sourceId) else { return }
+        let source = BankAccountDirectory.sourceKey(draft.sourceId)
+        guard !BankAccountDirectory.containsSensitiveIdentifier(source) else { return }
+        var links = snapshot.accountLinks ?? []
+        for observation in observations {
+            let identities = evidence.identifiers(for: observation.role)
+            guard identities.count == 1, let identity = identities.first else { continue }
+            if let index = links.firstIndex(where: { $0.sourceId == source && $0.identifier == identity && $0.accountId == observation.accountId }) {
+                links[index].updatedAtEpochSeconds = now
+            } else if links.count < 500 {
+                links.append(BankAccountLink(id: UUID(), sourceId: source, kind: identity.kind, suffix: identity.suffix,
+                                             accountId: observation.accountId, label: nil, verified: false, enabled: true,
+                                             updatedAtEpochSeconds: now))
+            }
+        }
+        if links != snapshot.accountLinks ?? [] { persistAccountLinks(links) }
+    }
+
+    private func suspendConflictingSourceRules(for draft: BankDraftItem) {
+        guard let evidence = draft.accountEvidence else { return }
+        let outsideScope = draft.kind == .transferIn || draft.kind == .transferOut ||
+            draft.kind == .directDebit || draft.suggestsOwnTransfer == true || evidence.settlement
+        guard evidence.cardPayment || outsideScope else { return }
+        let source = BankAccountDirectory.sourceKey(draft.sourceId)
+        let rules = (snapshot.accountLinks ?? []).filter { $0.sourceId == source && $0.enabled && $0.verified }
+        for rule in rules where rule.kind == .sourceOnly {
+            let incompatible = outsideScope || evidence.ambiguous || evidence.local.contains { identifier in
+                let linked = Set(rules.filter { $0.identifier == identifier }.map(\.accountId))
+                return linked != [rule.accountId]
+            }
+            if incompatible {
+                var suspended = snapshot.suspendedAccountRules ?? []
+                suspended.insert(rule.id)
+                snapshot.suspendedAccountRules = suspended
+            }
+        }
+    }
+
     private func persist() {
         let dir = fileURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        guard let data = try? JSONEncoder().encode(snapshot) else { return }
+        var inbox = snapshot
+        inbox.accountLinks = nil
+        guard let data = try? JSONEncoder().encode(inbox) else { return }
         try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = true
@@ -192,7 +329,9 @@ actor BankInboxStore {
     }
 
     func reloadFromDisk() -> BankInboxSnapshot {
-        snapshot = Self.loadFromDisk(url: fileURL)
+        guard let fileLock = acquireFileLock() else { return snapshot }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
         return snapshot
     }
 
@@ -201,10 +340,16 @@ actor BankInboxStore {
     }
 
     func isEnabled() -> Bool {
-        snapshot.enabled
+        guard let fileLock = acquireFileLock() else { return snapshot.enabled }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
+        return snapshot.enabled
     }
 
     func setEnabled(_ enabled: Bool, clearDraftsOnDisable: Bool = false) {
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
         snapshot.enabled = enabled
         if !enabled && clearDraftsOnDisable {
             snapshot.drafts = []
@@ -217,10 +362,14 @@ actor BankInboxStore {
     func ingest(
         envelope: BankNotificationEnvelope,
         appCurrency: String = "EUR",
-        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
+        requiresEnabled: Bool = false
     ) -> BankDraftItem? {
+        guard let fileLock = acquireFileLock() else { return nil }
+        defer { releaseFileLock(fileLock) }
         // Ricarica sempre prima di scrivere nel caso un altro processo (App Intent) abbia scritto
-        snapshot = Self.loadFromDisk(url: fileURL)
+        reloadSnapshot()
+        guard !requiresEnabled || snapshot.enabled else { return nil }
         prune(nowEpochSeconds: nowEpochSeconds)
 
         let parsed = BankNotificationEngine.parse(
@@ -327,7 +476,10 @@ actor BankInboxStore {
                 }?.accountId
             }
 
-            let transfer = BankTransferDraft.signals(in: [envelope.title, envelope.subtitle, envelope.body].joined(separator: "\n"))
+            let notice = [envelope.title, envelope.subtitle, envelope.body].joined(separator: "\n")
+            let transfer = BankTransferDraft.signals(in: notice)
+            let accountEvidence = BankAccountEvidence.parse(notice, kind: parsed.kind,
+                                                           direction: parsed.direction, ownTransfer: transfer.explicit)
             let transferReference = transfer.explicit || parsed.kind == .transferIn || parsed.kind == .transferOut
                 ? transfer.referenceHash : nil
             var draft = BankDraftItem(
@@ -358,6 +510,7 @@ actor BankInboxStore {
                 operationHash: parsed.operationHash,
                 suggestsOwnTransfer: transfer.explicit ? true : nil,
                 transferReferenceHash: transferReference,
+                accountEvidence: accountEvidence,
                 awaitsSettlement: parsed.awaitsSettlement ? true : nil,
                 settledAuthorization: settlesAuthorization ? true : nil,
                 duplicateCount: 0,
@@ -408,6 +561,7 @@ actor BankInboxStore {
                 snapshot.drafts.removeAll { $0.id == oldest.id }
             }
             snapshot.drafts.append(draft)
+            suspendConflictingSourceRules(for: draft)
             persist()
             return draft
         }
@@ -424,15 +578,19 @@ actor BankInboxStore {
         rememberAccountSource: (sourceId: String, last4: String?)? = nil,
         accountId: String? = nil,
         learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)? = nil,
+        accountObservations: [BankAccountObservation] = [],
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
     ) {
-        snapshot = Self.loadFromDisk(url: fileURL)
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
         guard let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }),
               snapshot.drafts[idx].status == .pending || snapshot.drafts[idx].status == .incomplete,
               snapshot.drafts[idx].awaitsSettlement != true else { return }
         snapshot.drafts[idx].status = .confirmed
         snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
         snapshot.drafts[idx].linkedTransactionId = linkedTransactionId
+        rememberAccountObservations(accountObservations, for: snapshot.drafts[idx], now: nowEpochSeconds)
         if let src = rememberAccountSource, let accountId {
             snapshot.cardLinks.removeAll {
                 $0.sourceId.caseInsensitiveCompare(src.sourceId) == .orderedSame && $0.last4 == src.last4
@@ -459,7 +617,9 @@ actor BankInboxStore {
     }
 
     func dismissDraft(draftId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) {
-        snapshot = Self.loadFromDisk(url: fileURL)
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].status = .dismissed
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
@@ -468,7 +628,9 @@ actor BankInboxStore {
     }
 
     func clearPossibleDuplicateFlag(draftId: String) {
-        snapshot = Self.loadFromDisk(url: fileURL)
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].possibleDuplicateOfId = nil
         }
@@ -482,7 +644,9 @@ actor BankInboxStore {
         transactionId: String,
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
     ) {
-        snapshot = Self.loadFromDisk(url: fileURL)
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].status = .dismissed
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
@@ -493,7 +657,9 @@ actor BankInboxStore {
 
     /// «È un altro»: azzera il sospetto di doppione con i movimenti esistenti.
     func dismissExistingMatchFlag(draftId: String) {
-        snapshot = Self.loadFromDisk(url: fileURL)
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].existingMatchDismissed = true
         }
@@ -501,20 +667,27 @@ actor BankInboxStore {
     }
 
     func deleteMerchantMemory(merchantKey: String) {
-        snapshot = Self.loadFromDisk(url: fileURL)
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
         snapshot.merchantMemory.removeAll { $0.merchantKey == merchantKey }
         persist()
     }
 
     func dismissTeachItem(id: String) {
-        snapshot = Self.loadFromDisk(url: fileURL)
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadSnapshot()
         snapshot.teachItems.removeAll { $0.id == id }
         persist()
     }
 
     /// Svuota completamente la cassetta (logout, elimina account, «Cancella tutto», §6.3).
     func clearAll() {
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
         snapshot = BankInboxSnapshot()
+        persistAccountLinks([])
         persist()
     }
 
@@ -621,19 +794,27 @@ final class BankInboxViewModel {
         snapshot = await store.currentSnapshot()
     }
 
+    func saveAccountLink(_ link: BankAccountLink) async -> Bool {
+        let saved = await store.saveAccountLink(link)
+        snapshot = await store.currentSnapshot()
+        return saved
+    }
+
     func markConfirmed(
         draftId: String,
         linkedTransactionId: String?,
         rememberAccountSource: (sourceId: String, last4: String?)?,
         accountId: String?,
-        learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)?
+        learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)?,
+        accountObservations: [BankAccountObservation] = []
     ) async {
         await store.markConfirmed(
             draftId: draftId,
             linkedTransactionId: linkedTransactionId,
             rememberAccountSource: rememberAccountSource,
             accountId: accountId,
-            learnMerchant: learnMerchant
+            learnMerchant: learnMerchant,
+            accountObservations: accountObservations
         )
         snapshot = await store.currentSnapshot()
     }

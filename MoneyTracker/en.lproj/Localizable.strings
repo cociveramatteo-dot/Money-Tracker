@@ -1229,3 +1229,32 @@
 
 "bank_notif_transfer_already_recorded" = "Transfer already recorded";
 "bank_notif_transfer_link" = "Link notification";
+
+/* S-83 · Conti collegati */
+"bank_accounts_title" = "Linked accounts";
+"bank_accounts_empty" = "Digital accounts created in Bucktrail appear here.";
+"bank_accounts_no_links" = "This account has no links yet.";
+"bank_accounts_add" = "Add link";
+"bank_accounts_manage" = "Manage link";
+"bank_accounts_source" = "Notification source";
+"bank_accounts_observed_sources" = "Received sources";
+"bank_accounts_alias" = "Instrument name (optional)";
+"bank_accounts_card" = "Card";
+"bank_accounts_account_suffix" = "Account or IBAN";
+"bank_accounts_source_only" = "Source dedicated to one card";
+"bank_accounts_scope_hint" = "Applies only to card payments without an identifier. Conflicting evidence suspends the rule.";
+"bank_accounts_scope_confirm" = "This source forwards payments for just one card";
+"bank_accounts_suffix" = "Last 4 characters";
+"bank_accounts_enabled" = "Link enabled";
+"bank_accounts_disabled" = "Disabled";
+"bank_accounts_conflict" = "Needs review";
+"bank_accounts_verified" = "Verified";
+"bank_accounts_observed" = "Observed · verify";
+"bank_accounts_last_seen %@" = "Last seen %@";
+"bank_accounts_verify_save" = "Verify and save";
+"bank_accounts_save_failed" = "Could not save the link.";
+"bank_accounts_verified_hint" = "Account assigned by a verified link.";
+"bank_accounts_conflict_hint" = "Identifiers conflict. Choose an account or review the links.";
+"bank_accounts_remember_candidate" = "Keep the identifier for review in Linked accounts";
+"bank_accounts_settlement_check" = "This may be a statement payment. If you recorded the purchases, review the transfer to the card before confirming.";
+"bank_accounts_confirm_review" = "Review the draft and the account.";

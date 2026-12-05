@@ -1228,3 +1228,32 @@
 
 "bank_notif_transfer_already_recorded" = "Transferencia ya registrada";
 "bank_notif_transfer_link" = "Vincular aviso";
+
+/* S-83 · Conti collegati */
+"bank_accounts_title" = "Cuentas vinculadas";
+"bank_accounts_empty" = "Aquí aparecen las cuentas digitales creadas en Bucktrail.";
+"bank_accounts_no_links" = "Esta cuenta aún no tiene vínculos.";
+"bank_accounts_add" = "Añadir vínculo";
+"bank_accounts_manage" = "Gestionar vínculo";
+"bank_accounts_source" = "Origen de la notificación";
+"bank_accounts_observed_sources" = "Orígenes recibidos";
+"bank_accounts_alias" = "Nombre del instrumento (opcional)";
+"bank_accounts_card" = "Tarjeta";
+"bank_accounts_account_suffix" = "Cuenta o IBAN";
+"bank_accounts_source_only" = "Origen dedicado a una tarjeta";
+"bank_accounts_scope_hint" = "Solo se aplica a pagos con tarjeta sin identificador. Los datos incompatibles suspenden la regla.";
+"bank_accounts_scope_confirm" = "Este origen reenvía pagos de una sola tarjeta";
+"bank_accounts_suffix" = "Últimos 4 caracteres";
+"bank_accounts_enabled" = "Vínculo activo";
+"bank_accounts_disabled" = "Desactivado";
+"bank_accounts_conflict" = "Por revisar";
+"bank_accounts_verified" = "Verificado";
+"bank_accounts_observed" = "Detectado · por verificar";
+"bank_accounts_last_seen %@" = "Última detección %@";
+"bank_accounts_verify_save" = "Verificar y guardar";
+"bank_accounts_save_failed" = "No se pudo guardar el vínculo.";
+"bank_accounts_verified_hint" = "Cuenta asignada mediante un vínculo verificado.";
+"bank_accounts_conflict_hint" = "Los identificadores no coinciden. Elige una cuenta o revisa los vínculos.";
+"bank_accounts_remember_candidate" = "Guardar el identificador para verificarlo en Cuentas vinculadas";
+"bank_accounts_settlement_check" = "Puede ser un cargo acumulado. Si ya registraste las compras, revisa la transferencia a la tarjeta antes de confirmar.";
+"bank_accounts_confirm_review" = "Revisa el borrador y la cuenta.";

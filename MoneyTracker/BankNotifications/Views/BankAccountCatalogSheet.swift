@@ -1,0 +1,282 @@
+import SwiftData
+import SwiftUI
+
+struct BankAccountCatalogSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Query private var accounts: [Account]
+    @State private var path: [UUID]
+    private var vm: BankInboxViewModel { .shared }
+
+    init(initialAccountID: UUID? = nil) {
+        _path = State(initialValue: initialAccountID.map { [$0] } ?? [])
+    }
+
+    private var digitalAccounts: [Account] {
+        accounts.filter { $0.accountType != .contanti }.sorted {
+            if $0.name != $1.name { return $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            AutomationPage("bank_accounts_title") {
+                if digitalAccounts.isEmpty {
+                    Text("bank_accounts_empty").font(DS.Typo.secondary).foregroundStyle(DS.smoke)
+                } else {
+                    ForEach(digitalAccounts.filter { !$0.isArchived }) { account in accountRow(account) }
+                    let archived = digitalAccounts.filter(\.isArchived)
+                    if !archived.isEmpty {
+                        SectionLabel(text: "Archiviati")
+                        ForEach(archived) { account in accountRow(account) }
+                    }
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Chiudi") { dismiss() }.accessibilityIdentifier("btn_bankAccounts_close")
+                }
+            }
+            .navigationDestination(for: UUID.self) { accountID in
+                if let account = digitalAccounts.first(where: { $0.id == accountID }) {
+                    BankAccountLinkDetail(account: account, activeAccounts: Set(digitalAccounts.filter { !$0.isArchived }.map(\.id)))
+                } else {
+                    Text("bank_accounts_empty")
+                }
+            }
+        }
+        .task { await vm.reload() }
+        .accessibilityIdentifier("bank_accounts_catalog")
+    }
+
+    private func accountRow(_ account: Account) -> some View {
+        NavigationLink(value: account.id) {
+            AutomationCard {
+                HStack(spacing: DS.Space.m) {
+                    Image(systemName: "building.columns")
+                        .foregroundStyle(DS.accent)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(account.name).font(DS.Typo.rowName.weight(.semibold)).foregroundStyle(DS.ink)
+                        Text(account.accountType.localizedName).font(DS.Typo.caption).foregroundStyle(DS.smoke)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(DS.smoke).accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("bank_link_account_\(account.id.uuidString)")
+    }
+}
+
+private struct BankAccountLinkDetail: View {
+    let account: Account
+    let activeAccounts: Set<UUID>
+    @State private var editing: BankAccountLink?
+    private var vm: BankInboxViewModel { .shared }
+
+    private var links: [BankAccountLink] { vm.snapshot.accountLinks ?? [] }
+    private var accountLinks: [BankAccountLink] {
+        links.filter { $0.accountId == account.id }.sorted {
+            if $0.sourceId != $1.sourceId { return $0.sourceId.localizedStandardCompare($1.sourceId) == .orderedAscending }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.Space.m) {
+                if accountLinks.isEmpty {
+                    Text("bank_accounts_no_links").font(DS.Typo.secondary).foregroundStyle(DS.smoke)
+                }
+                ForEach(accountLinks) { link in
+                    if account.isArchived {
+                        linkRow(link)
+                    } else {
+                        Button { editing = link } label: { linkRow(link) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("bank_account_link_\(link.id.uuidString)")
+                    }
+                }
+                if !account.isArchived {
+                    Button {
+                        editing = BankAccountLink(id: UUID(), sourceId: "", kind: .card, suffix: "",
+                                                  accountId: account.id, label: nil, verified: false, enabled: true,
+                                                  updatedAtEpochSeconds: 0)
+                    } label: {
+                        Label("bank_accounts_add", systemImage: "plus")
+                            .font(DS.Typo.rowName.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(DS.accent)
+                    .accessibilityIdentifier("bank_accounts_add")
+                }
+            }
+            .padding(DS.Layout.margin)
+            .frame(maxWidth: 580)
+            .frame(maxWidth: .infinity)
+        }
+        .background(DS.paper)
+        .navigationTitle(account.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $editing) { link in BankAccountLinkEditor(link: link) }
+    }
+
+    private func linkRow(_ link: BankAccountLink) -> some View {
+        AutomationCard {
+            HStack(alignment: .top, spacing: DS.Space.m) {
+                VStack(alignment: .leading, spacing: DS.Space.xs) {
+                    Text(link.label ?? sourceLabel(link.sourceId))
+                        .font(DS.Typo.rowName.weight(.semibold)).foregroundStyle(DS.ink)
+                    if link.label != nil {
+                        Text(sourceLabel(link.sourceId)).font(DS.Typo.caption).foregroundStyle(DS.smoke)
+                    }
+                    Text(link.kind.titleKey)
+                        .font(DS.Typo.caption).foregroundStyle(DS.smoke)
+                    if !link.suffix.isEmpty {
+                        Text("•••\(link.suffix)").font(DS.Typo.caption.monospacedDigit()).foregroundStyle(DS.smoke)
+                    }
+                    Text(status(link)).font(DS.Typo.caption.weight(.semibold)).foregroundStyle(statusColor(link))
+                    if let seen = lastObserved(link) {
+                        Text("bank_accounts_last_seen \(seen.formatted(date: .abbreviated, time: .omitted))")
+                            .font(DS.Typo.caption).foregroundStyle(DS.smoke)
+                    }
+                }
+                Spacer()
+                if !account.isArchived {
+                    Image(systemName: "chevron.right").foregroundStyle(DS.smoke).accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: 44)
+        }
+    }
+
+    private func sourceLabel(_ key: String) -> String {
+        vm.snapshot.sourceHealth.first { BankAccountDirectory.sourceKey($0.sourceId) == key }?.sourceLabel ?? key
+    }
+
+    private func lastObserved(_ link: BankAccountLink) -> Date? {
+        let instant = vm.snapshot.drafts.compactMap { draft -> Int64? in
+            guard BankAccountDirectory.sourceKey(draft.sourceId) == link.sourceId,
+                  let evidence = draft.accountEvidence,
+                  (evidence.local + evidence.debit + evidence.credit).contains(link.identifier) ||
+                    (link.kind == .sourceOnly && evidence.cardPayment && !evidence.ambiguous) else { return nil }
+            return draft.eventAtEpochSeconds
+        }.max()
+        return instant.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+    }
+
+    private func isInConflict(_ link: BankAccountLink) -> Bool {
+        vm.snapshot.suspendedAccountRules?.contains(link.id) == true ||
+            BankAccountDirectory.conflicts(link, with: links, activeAccounts: activeAccounts)
+    }
+
+    private func status(_ link: BankAccountLink) -> LocalizedStringKey {
+        if !link.enabled || account.isArchived { return "bank_accounts_disabled" }
+        if isInConflict(link) { return "bank_accounts_conflict" }
+        return link.verified ? "bank_accounts_verified" : "bank_accounts_observed"
+    }
+
+    private func statusColor(_ link: BankAccountLink) -> Color {
+        if !link.enabled || account.isArchived { return DS.smoke }
+        return link.verified && !isInConflict(link) ? DS.accent : DS.plannedText
+    }
+}
+
+private struct BankAccountLinkEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @Query private var accounts: [Account]
+    @State private var link: BankAccountLink
+    @State private var confirmScope = false
+    @State private var saveFailed = false
+    private var vm: BankInboxViewModel { .shared }
+
+    init(link: BankAccountLink) {
+        _link = State(initialValue: link)
+    }
+
+    private var eligible: [Account] {
+        accounts.filter { !$0.isArchived && $0.accountType != .contanti }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Conto", selection: $link.accountId) {
+                        ForEach(eligible) { account in Text(account.name).tag(account.id) }
+                    }
+                    TextField("bank_accounts_source", text: $link.sourceId)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityIdentifier("bank_accounts_source")
+                    if !vm.snapshot.sourceHealth.isEmpty {
+                        Menu("bank_accounts_observed_sources") {
+                            ForEach(vm.snapshot.sourceHealth) { source in
+                                Button(source.sourceLabel) { link.sourceId = BankAccountDirectory.sourceKey(source.sourceId) }
+                            }
+                        }
+                    }
+                    TextField("bank_accounts_alias", text: Binding(get: { link.label ?? "" }, set: { link.label = $0 }))
+                    Picker("Tipo", selection: $link.kind) {
+                        ForEach(BankAccountIdentifierKind.allCases) { kind in Text(kind.titleKey).tag(kind) }
+                    }
+                    .accessibilityIdentifier("bank_accounts_kind")
+                    if link.kind == .sourceOnly {
+                        Text("bank_accounts_scope_hint").font(DS.Typo.caption).foregroundStyle(DS.smoke)
+                        Toggle("bank_accounts_scope_confirm", isOn: $confirmScope)
+                    } else {
+                        TextField("bank_accounts_suffix", text: $link.suffix)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("bank_accounts_suffix")
+                    }
+                    Toggle("bank_accounts_enabled", isOn: $link.enabled)
+                }
+                if saveFailed {
+                    Text("bank_accounts_save_failed").foregroundStyle(DS.danger)
+                }
+            }
+            .navigationTitle("bank_accounts_manage")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(LocalizedStringKey(link.enabled ? "bank_accounts_verify_save" : "Salva")) { save() }
+                        .disabled(!canSave)
+                        .accessibilityIdentifier("bank_accounts_save")
+                }
+            }
+        }
+    }
+
+    private var canSave: Bool {
+        BankAccountDirectory.isConcreteSource(link.sourceId) &&
+            (link.kind == .sourceOnly ? (!link.enabled || confirmScope) : link.kind.normalizedSuffix(link.suffix) != nil) &&
+            eligible.contains { $0.id == link.accountId }
+    }
+
+    private func save() {
+        guard canSave, FullAccessGate.allowWrite() else { return }
+        var update = link
+        if update.kind == .sourceOnly { update.suffix = "" }
+        update.verified = update.enabled || link.verified
+        update.updatedAtEpochSeconds = Int64(Date().timeIntervalSince1970)
+        Task {
+            if await vm.saveAccountLink(update) { dismiss() } else { saveFailed = true }
+        }
+    }
+}
+
+private extension BankAccountIdentifierKind {
+    var titleKey: LocalizedStringKey {
+        switch self {
+        case .card: "bank_accounts_card"
+        case .account: "bank_accounts_account_suffix"
+        case .sourceOnly: "bank_accounts_source_only"
+        }
+    }
+}

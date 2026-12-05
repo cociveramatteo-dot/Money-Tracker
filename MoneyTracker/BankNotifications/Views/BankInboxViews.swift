@@ -87,15 +87,15 @@ struct BankInboxSheet: View {
         guard draft.foreignAmount(in: currencyCode) == nil, !suggestsOwnTransfer(draft) else { return [] }
         return BankExistingTransactionMatcher.matches(for: draft, in: recentTransactions)
     }
-    private var activeAccounts: [Account] { accounts.filter { !$0.isArchived } }
+    private var accountRules: BankDraftAccounts { BankDraftAccounts(accounts: accounts, snapshot: vm.snapshot) }
 
     private func suggestsOwnTransfer(_ draft: BankDraftItem) -> Bool {
-        draft.suggestsOwnTransfer == true || BankTransferDraft.counterpart(for: draft, in: vm.snapshot.drafts) != nil
+        draft.suggestsOwnTransfer == true || accountRules.counterpart(for: draft) != nil
     }
 
     private var readyDrafts: [BankDraftItem] {
         vm.snapshot.activeDrafts.filter { d in
-            d.status == .pending && d.transferReferenceHash == nil && !suggestsOwnTransfer(d) && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
+            d.status == .pending && d.transferReferenceHash == nil && d.accountEvidence?.settlement != true && !suggestsOwnTransfer(d) && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
             d.direction != .unknown &&
             (d.amountCents ?? 0) > 0 &&
             d.possibleDuplicateOfId == nil &&
@@ -148,11 +148,11 @@ struct BankInboxSheet: View {
             .sheet(item: $editingDraft) { draft in
                 BankDraftEditorSheet(
                     draft: draft,
-                    accounts: activeAccounts,
+                    accounts: accounts,
                     categories: categories,
                     currencyCode: currencyCode,
-                    counterpart: BankTransferDraft.counterpart(for: draft, in: vm.snapshot.drafts),
-                    recordedTransfer: BankDraftConfirmationService.recordedTransfer(for: draft, in: vm.snapshot.drafts, context: context)
+                    suggestsTransfer: suggestsOwnTransfer(draft),
+                    recordedTransfer: BankDraftConfirmationService.recordedTransfer(for: draft, in: vm.snapshot.drafts, context: context, accountRules: accountRules)
                 )
                 .id(currencyCode)
             }
@@ -231,7 +231,7 @@ struct BankInboxSheet: View {
         let account = resolvedAccount(for: draft)
         let existing = existingMatches(for: draft)
         let ownTransfer = suggestsOwnTransfer(draft)
-        let canQuickConfirm = draft.status == .pending && draft.transferReferenceHash == nil && !ownTransfer && !draft.preauthSuspect && draft.foreignAmount(in: currencyCode) == nil &&
+        let canQuickConfirm = draft.status == .pending && draft.transferReferenceHash == nil && draft.accountEvidence?.settlement != true && !ownTransfer && !draft.preauthSuspect && draft.foreignAmount(in: currencyCode) == nil &&
             draft.direction != .unknown &&
             (draft.decimalAmount ?? 0) > 0 &&
             account != nil &&
@@ -294,7 +294,12 @@ struct BankInboxSheet: View {
             if draft.possibleDuplicateOfId == nil, let match = existing.first {
                 existingMatchBanner(draft: draft, match: match)
             }
-            if account == nil {
+            if let account, !ownTransfer {
+                Label(account.name, systemImage: "lock")
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.smoke)
+                    .accessibilityIdentifier("bank_draft_verified_summary")
+            } else if account == nil {
                 Text(L("bank_notif_select_account_hint", "Tocca Modifica per scegliere il conto."))
                     .font(DS.Typo.caption)
                     .foregroundStyle(DS.smoke)
@@ -329,6 +334,7 @@ struct BankInboxSheet: View {
                                     categoryName: draft.suggestedCategory ?? "Altro",
                                     date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)),
                                     account: account,
+                                    requiresVerifiedAccount: true,
                                     rememberAccount: false,
                                     rememberMerchant: false,
                                     categories: categories,
@@ -460,8 +466,8 @@ struct BankInboxSheet: View {
     }
 
     private func resolvedAccount(for draft: BankDraftItem) -> Account? {
-        guard let id = draft.suggestedAccountId else { return nil }
-        return activeAccounts.first { $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
+        guard let id = accountRules.resolve(draft).accountID else { return nil }
+        return accounts.first { $0.id == id }
     }
 
     private func confirmAllReady() async {
@@ -475,6 +481,7 @@ struct BankInboxSheet: View {
                 categoryName: draft.suggestedCategory ?? "Altro",
                 date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)),
                 account: acc,
+                requiresVerifiedAccount: true,
                 rememberAccount: false,
                 rememberMerchant: false,
                 categories: categories,
@@ -515,13 +522,24 @@ struct BankDraftEditorSheet: View {
     @State private var date: Date
     @State private var ownTransfer: Bool
     @State private var transferNeedsReview = false
+    @State private var showAccountDirectory = false
     @State private var debitID: UUID?
     @State private var creditID: UUID?
     @State private var rememberAccount = true
     @State private var rememberMerchant = true
 
+    private var accountRules: BankDraftAccounts { BankDraftAccounts(accounts: accounts, snapshot: BankInboxViewModel.shared.snapshot) }
+    private var local: BankAccountDirectory.Resolution { accountRules.resolve(draft) }
+    private var endpoints: (debit: BankAccountDirectory.Resolution, credit: BankAccountDirectory.Resolution) {
+        accountRules.transferEndpoints(draft)
+    }
+    private var activeAccounts: [Account] { accounts.filter { !$0.isArchived } }
+    private var accountID: UUID? { local.accountID ?? selectedAccountID }
+    private var fromID: UUID? { recordedTransfer?.debit?.account?.id ?? endpoints.debit.accountID ?? debitID }
+    private var toID: UUID? { recordedTransfer?.credit?.account?.id ?? endpoints.credit.accountID ?? creditID }
+
     init(draft: BankDraftItem, accounts: [Account], categories: [Category], currencyCode: String,
-         counterpart: BankDraftItem? = nil, recordedTransfer: TransferPresentation? = nil) {
+         suggestsTransfer: Bool = false, recordedTransfer: TransferPresentation? = nil) {
         self.draft = draft
         self.accounts = accounts
         self.categories = categories
@@ -535,16 +553,10 @@ struct BankDraftEditorSheet: View {
             _amountText = State(initialValue: "")
         }
         _direction = State(initialValue: draft.direction)
-        let matchedAcc = draft.suggestedAccountId.flatMap { id in
-            accounts.first { !$0.isArchived && $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
-        }
-        _selectedAccountID = State(initialValue: matchedAcc?.id)
-        let otherID = counterpart?.suggestedAccountId.flatMap { id in
-            accounts.first { !$0.isArchived && $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }?.id
-        }
-        _ownTransfer = State(initialValue: recordedTransfer != nil || draft.suggestsOwnTransfer == true || counterpart != nil)
-        _debitID = State(initialValue: recordedTransfer?.debit?.account?.id ?? (draft.direction == .out ? matchedAcc?.id : otherID))
-        _creditID = State(initialValue: recordedTransfer?.credit?.account?.id ?? (draft.direction == .in ? matchedAcc?.id : otherID))
+        _selectedAccountID = State(initialValue: nil)
+        _ownTransfer = State(initialValue: recordedTransfer != nil || suggestsTransfer)
+        _debitID = State(initialValue: nil)
+        _creditID = State(initialValue: nil)
         _selectedCategory = State(initialValue: draft.suggestedCategory ?? "Altro")
         _date = State(initialValue: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)))
     }
@@ -573,8 +585,12 @@ struct BankDraftEditorSheet: View {
                         Text(L("bank_notif_awaits_settlement", "In attesa di contabilizzazione"))
                     }
                     if transferNeedsReview {
-                        Text(L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate."))
+                        Text(ownTransfer ? L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate.")
+                             : L("bank_accounts_confirm_review", "Ricontrolla i dati della bozza e il conto."))
                             .foregroundStyle(DS.negative)
+                    }
+                    if draft.accountEvidence?.settlement == true {
+                        Text("bank_accounts_settlement_check").foregroundStyle(DS.plannedText)
                     }
                     if let fx = draft.foreignAmount(in: currencyCode) {
                         Text(String(format: L("bank_notif_fx_notice", "%@: inserisci l'importo addebitato nella tua valuta"), fx))
@@ -605,23 +621,24 @@ struct BankDraftEditorSheet: View {
                         if let recordedTransfer {
                             LabeledContent(NSLocalizedString("Trasferimento", comment: ""), value: recordedTransfer.route)
                         } else {
-                            accountPicker("Da", selection: $debitID)
-                                .accessibilityIdentifier("bank_draft_transfer_from")
-                            accountPicker("A", selection: $creditID)
-                                .accessibilityIdentifier("bank_draft_transfer_to")
+                            accountField("Da", resolution: endpoints.debit, selection: $debitID,
+                                         identifier: "bank_draft_transfer_from")
+                            accountField("A", resolution: endpoints.credit, selection: $creditID,
+                                         identifier: "bank_draft_transfer_to")
+                            associationHelp([endpoints.debit, endpoints.credit])
+                            if let evidence = draft.accountEvidence, !evidence.ambiguous, !evidence.settlement,
+                               [evidence.debit, evidence.credit, evidence.local].contains(where: { $0.count == 1 }) {
+                                Toggle("bank_accounts_remember_candidate", isOn: $rememberAccount)
+                            }
                         }
                     }
                 } else {
                     Section {
-                        Picker(NSLocalizedString("Conto", comment: ""), selection: $selectedAccountID) {
-                            Text("—").tag(nil as UUID?)
-                            ForEach(accounts.filter { !$0.isArchived }) { acc in
-                                Text(acc.name).tag(Optional(acc.id))
-                            }
-                        }
-                        .accessibilityIdentifier("bank_draft_account")
-                        if draft.last4 != nil {
-                            Toggle(L("bank_notif_remember_account", "Ricorda questo conto per le prossime notifiche"), isOn: $rememberAccount)
+                        accountField("Conto", resolution: local, selection: $selectedAccountID, identifier: "bank_draft_account")
+                        associationHelp([local])
+                        if local == .unknown, let evidence = draft.accountEvidence,
+                           !evidence.ambiguous, !evidence.settlement, evidence.local.count == 1 {
+                            Toggle("bank_accounts_remember_candidate", isOn: $rememberAccount)
                         }
                         Picker(NSLocalizedString("Categoria", comment: ""), selection: $selectedCategory) {
                             ForEach(categories.map(\.name), id: \.self) { cat in
@@ -633,6 +650,9 @@ struct BankDraftEditorSheet: View {
                         }
                     }
                 }
+            }
+            .sheet(isPresented: $showAccountDirectory) {
+                BankAccountCatalogSheet(initialAccountID: ownTransfer ? (fromID ?? toID) : accountID)
             }
             .navigationTitle(L("bank_notif_edit_title", "Modifica bozza"))
             .navigationBarTitleDisplayMode(.inline)
@@ -646,18 +666,18 @@ struct BankDraftEditorSheet: View {
                            : L("bank_notif_transfer_link", "Collega avviso")) {
                         guard let dec = parsedDecimal else { return }
                         if ownTransfer {
-                            guard let debit = accounts.first(where: { $0.id == debitID }),
-                                  let credit = accounts.first(where: { $0.id == creditID }) else { return }
+                            guard let debit = activeAccounts.first(where: { $0.id == fromID }),
+                                  let credit = activeAccounts.first(where: { $0.id == toID }) else { return }
                             Task {
                                 let ok = await BankDraftConfirmationService.confirmOwnTransfer(
                                     draft, amount: dec, date: date, debit: debit, credit: credit,
-                                    currency: currencyCode, context: context
+                                    currency: currencyCode, rememberAccounts: rememberAccount, context: context
                                 )
                                 if ok { dismiss() } else { transferNeedsReview = true }
                             }
                             return
                         }
-                        guard let acc = accounts.first(where: { $0.id == selectedAccountID && !$0.isArchived }) else { return }
+                        guard let acc = activeAccounts.first(where: { $0.id == accountID }) else { return }
                         Task {
                             let tx = await BankDraftConfirmationService.confirmDraft(
                                 draft,
@@ -673,24 +693,48 @@ struct BankDraftEditorSheet: View {
                                 categories: categories,
                                 context: context
                             )
-                            if tx != nil { dismiss() } else if draft.transferReferenceHash != nil { transferNeedsReview = true }
+                            if tx != nil { dismiss() } else { transferNeedsReview = true }
                         }
                     }
                     .disabled(draft.awaitsSettlement == true || draft.possibleDuplicateOfId != nil || parsedDecimal == nil ||
-                              (ownTransfer ? debitID == nil || creditID == nil || debitID == creditID
-                                           : selectedAccountID == nil || direction == .unknown))
+                              (ownTransfer ? fromID == nil || toID == nil || fromID == toID
+                                           : accountID == nil || direction == .unknown))
                     .accessibilityIdentifier("bank_draft_confirm")
                 }
             }
         }
     }
 
-    private func accountPicker(_ label: String, selection: Binding<UUID?>) -> some View {
-        Picker(NSLocalizedString(label, comment: ""), selection: selection) {
-            Text("—").tag(nil as UUID?)
-            ForEach(accounts.filter { !$0.isArchived }) { account in
-                Text(account.name).tag(Optional(account.id))
+    @ViewBuilder
+    private func accountField(_ label: String, resolution: BankAccountDirectory.Resolution,
+                              selection: Binding<UUID?>, identifier: String) -> some View {
+        let title = NSLocalizedString(label, comment: "")
+        if let id = resolution.accountID, let account = activeAccounts.first(where: { $0.id == id }) {
+            LabeledContent(title) {
+                Label(account.name, systemImage: "lock").foregroundStyle(DS.ink)
             }
+            .accessibilityIdentifier(identifier + "_locked")
+        } else {
+            Picker(title, selection: selection) {
+                Text("—").tag(nil as UUID?)
+                ForEach(activeAccounts) { account in
+                    Text(account.name).tag(Optional(account.id))
+                }
+            }
+            .accessibilityIdentifier(identifier)
+        }
+    }
+
+    @ViewBuilder
+    private func associationHelp(_ resolutions: [BankAccountDirectory.Resolution]) -> some View {
+        if resolutions.contains(.conflict) {
+            Text("bank_accounts_conflict_hint").font(DS.Typo.caption).foregroundStyle(DS.plannedText)
+        } else if resolutions.contains(where: { $0.accountID != nil }) {
+            Text("bank_accounts_verified_hint").font(DS.Typo.caption).foregroundStyle(DS.smoke)
+        }
+        if resolutions.contains(.conflict) || resolutions.contains(where: { $0.accountID != nil }) {
+            Button("bank_accounts_manage") { showAccountDirectory = true }
+                .accessibilityIdentifier("bank_draft_manage_accounts")
         }
     }
 
@@ -722,6 +766,7 @@ struct BankSetupGuideSheet: View {
 struct BankSettingsSection: View {
     @State private var showInbox = false
     @State private var showGuide = false
+    @State private var showAccountDirectory = false
     @State private var showMemoryList = false
     @State private var showDisableConfirm = false
     @State private var showClearAllConfirm = false
@@ -730,86 +775,37 @@ struct BankSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
-            Toggle(
-                L("bank_notif_enable_toggle", "Ricevi bozze dalle notifiche bancarie"),
-                isOn: Binding(
+            AutomationCard {
+                Toggle(isOn: Binding(
                     get: { vm.snapshot.enabled },
-                    set: { next in
-                        if !next && !vm.snapshot.activeDrafts.isEmpty {
+                    set: { enabled in
+                        if !enabled && !vm.snapshot.activeDrafts.isEmpty {
                             showDisableConfirm = true
                         } else {
-                            Task { await vm.setEnabled(next) }
+                            Task { await vm.setEnabled(enabled) }
                         }
                     }
-                )
-            )
-            .tint(DS.accent)
-
-            Button {
-                showGuide = true
-            } label: {
-                HStack {
-                    Text(L("bank_notif_open_guide_cta", "Configura con Comandi"))
-                        .font(DS.Typo.rowName)
-                    Spacer()
-                    Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
+                )) {
+                    Label("bank_notif_enable_toggle", systemImage: "bell.badge")
+                        .font(DS.Typo.rowName.weight(.semibold))
                 }
-                .foregroundStyle(DS.ink)
+                .tint(DS.accent)
                 .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .accessibilityIdentifier("bank_notif_enable_toggle")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("btn_bankOpenGuide")
-
-            Button {
-                showInbox = true
-            } label: {
-                HStack {
-                    Text(L("bank_notif_open_inbox", "Cassetta bozze"))
-                        .font(DS.Typo.rowName)
-                    Spacer()
-                    Text("\(vm.snapshot.activeDrafts.count)")
-                        .font(DS.Typo.secondary)
-                        .foregroundStyle(DS.smoke)
-                    Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
-                }
-                .foregroundStyle(DS.ink)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("btn_bankOpenInbox")
-
-            Button {
-                showMemoryList = true
-            } label: {
-                HStack {
-                    Text(L("bank_notif_merchant_memory_row", "Nomi esercenti memorizzati"))
-                        .font(DS.Typo.rowName)
-                    Spacer()
-                    Text("\(vm.snapshot.merchantMemory.count)")
-                        .font(DS.Typo.secondary)
-                        .foregroundStyle(DS.smoke)
-                    Image(systemName: "chevron.right").scaledFont(size: 12).foregroundStyle(DS.smoke)
-                }
-                .foregroundStyle(DS.ink)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("btn_bankOpenMemory")
-
-            if !vm.snapshot.drafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty {
-                Button(role: .destructive) {
+            block("bank_notif_open_guide_cta", icon: "gearshape", identifier: "btn_bankOpenGuide") { showGuide = true }
+            block("bank_notif_open_inbox", icon: "tray.and.arrow.down", count: vm.snapshot.activeDrafts.count,
+                  identifier: "btn_bankOpenInbox") { showInbox = true }
+            block("bank_accounts_title", icon: "building.columns", identifier: "btn_bankAccounts") { showAccountDirectory = true }
+            block("bank_notif_merchant_memory_row", icon: "person.text.rectangle", count: vm.snapshot.merchantMemory.count,
+                  identifier: "btn_bankOpenMemory") { showMemoryList = true }
+            if !vm.snapshot.drafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty || !(vm.snapshot.accountLinks ?? []).isEmpty {
+                block("bank_notif_clear_all", icon: "trash", identifier: "btn_bankClearAll", destructive: true) {
                     showClearAllConfirm = true
-                } label: {
-                    Text(L("bank_notif_clear_all", "Cancella tutte le bozze e le regole"))
-                        .font(DS.Typo.secondary.weight(.medium))
-                        .foregroundStyle(DS.danger)
                 }
-                .buttonStyle(.plain)
             }
         }
+        .sheet(isPresented: $showAccountDirectory) { BankAccountCatalogSheet() }
         .sheet(isPresented: $showInbox) { BankInboxSheet() }
         .sheet(isPresented: $showGuide) { BankSetupGuideSheet() }
         .sheet(isPresented: $showMemoryList) { BankMerchantMemorySheet() }
@@ -833,6 +829,28 @@ struct BankSettingsSection: View {
         .task {
             await vm.reload()
         }
+    }
+
+    private func block(_ title: LocalizedStringKey, icon: String, count: Int? = nil,
+                       identifier: String, destructive: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(role: destructive ? .destructive : nil, action: action) {
+            AutomationCard {
+                HStack(spacing: DS.Space.s) {
+                    Label(title, systemImage: icon)
+                        .font(DS.Typo.rowName.weight(.semibold))
+                        .foregroundStyle(destructive ? DS.danger : DS.ink)
+                    Spacer(minLength: DS.Space.xs)
+                    if let count {
+                        Text(count.formatted()).font(DS.Typo.secondary).foregroundStyle(DS.smoke)
+                    }
+                    Image(systemName: "chevron.right").foregroundStyle(DS.smoke).accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
     }
 
     private func L(_ key: String, _ fallback: String) -> String {
