@@ -1,4 +1,21 @@
-# CONSEGNA — 2026-12-05 10:35 · Checkpoint Bucktrail
+# CONSEGNA — 2026-12-05 11:36 · Commissione Suprema 6×10/10 e Checkpoint su main
+
+- **Ripresa e riunione.** Recuperati tutti e quattro i rami lasciati da Codex (`commissione-ios` `9a51b20`, `commissione-privacy` `f2b24c6`, `commissione-android` e `commissione-transfer`), fermati i processi residui bloccati e unito tutto senza conflitti su `redesign-sentiero` e `main` (tag `checkpoint-2026-12-05-1136`). Rimossi i 3 worktree temporanei e i 4 rami di appoggio.
+- **Correzioni aggiunte in audit (Commissione Suprema 6×10/10):**
+  - Parità regex `BankTransferDraft.operationText` su iOS (aggiunti `memo` e `motif` come su Android) + test su causali/memo/motif per riferimenti ed evidenze conto.
+  - Aggiunto `AccountBalanceCache.shared.invalidateAll()` su iOS in `BankDraftConfirmationService.confirmOwnTransfer` alla creazione di nuove gambe.
+  - Rilevamento conflitto tra collegamenti verificati sullo stesso identificativo in `BankDraftAccounts.transferEndpoints` (`contradictsVerifiedRoute = true`), con test di regressione.
+  - Campo importo vuoto (invece dell'importo errato dell'avviso) quando `needsAmountReview` è attivo su «Collega avviso» in `BankInboxViews.swift`, in parità con Android.
+  - Distinzione avviso ambiguo vs conflitto associazioni in `BankNotifUi.kt` su «Collega avviso», in parità con iOS.
+- **Verifiche eseguite sul codice finale:**
+  - **iOS (`iPhone 18 Pro B`, iOS 27.2):** 51/51 test unitari mirati (10 suite, incluse `BankInboxStressTests`, `BankTransferDraftTests`, `BankAccountDirectoryTests`, `BankNotifLocalizationTests`, `TransferPresentationTests`, `AppLockStateTests`, `ProjectionMonthTests`, `HomeHeroFooterTests`, `SplitConsumersTests`) e 5/5 UI tests (`BankAccountCatalogUITests`, `TransferPresentationUITests`, `HomeHeroCreditsNavigationUITests`) **verdi**.
+  - **iPad (`Bucktrail · Commissione Privacy iPad`):** `AppLockStateTests` **10/10 verdi**, incluso test multi-scena `twoIPadScenesKeepIndependentCovers`.
+  - **Android (`Bucktrail_API_36` + JVM):** `assembleDebug`, `lintDebug` (0 errori), `compileDebugAndroidTestKotlin`, **640/640** unit test (3 skipped), e **8/8** test strumentali (`RecordedBankTransferUiTest` + `PlannedExpenseSwipeUiTest`) **verdi**.
+  - **Localizzazioni e statico:** `plutil -lint` su 7 `Localizable.strings` iOS + parse XML su 7 `strings.xml` Android + `git diff --check` puliti.
+- **Documenti, grafo e copie:** aggiornati `docs/MoneyTracker.md`, `docs/MoneyTracker.pdf`, `graphify-out/` (14.102 nodi, 33.529 relazioni), GitHub (`redesign-sentiero`, `main`, tag) e backup nel magazzino Drive.
+- **Nota COCI:** sull'iPhone di Matteo resta installata la 2.0 COCI da `5508d01`; nessun aggiornamento su telefono senza il via di Matteo.
+
+## Riferimento precedente — 2026-12-05 10:35 · Checkpoint Bucktrail
 
 - **Riunione.** `redesign-sentiero` contiene filtro bancario, giroconti, Conti collegati, Sentiero, privacy e l’aggiornamento COCI verificato sull’iPhone. Il tag `checkpoint-2026-12-05-1035` identifica lo stato consegnato a `main`.
 - **Collaudo.** iOS 623 test superati nel giro senza StoreKit e suite di stress banca/E2E. Android build e lint riusciti, 634 test superati e 3 saltati. Test UI e verifica su iPhone del conto bloccato riusciti.

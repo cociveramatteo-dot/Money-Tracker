@@ -1091,6 +1091,9 @@
     <string name="bank_notif_home_banner_title_one">確認待ちの銀行通知が 1 件あります</string>
     <string name="transfer_optional_title">タイトル（任意）</string>
     <string name="bank_notif_transfer_review">振替を保存できませんでした。口座と関連する通知を確認してください。</string>
+    <string name="bank_notif_transfer_recorded_amount">登録済みの金額</string>
+    <string name="bank_notif_transfer_amount_to_confirm">確認する金額</string>
+    <string name="bank_notif_transfer_amount_review">通知を紐付けるには、口座の通貨で登録済みの金額を確認してください。</string>
     <string name="bank_notif_transfer_already_recorded">登録済みの振替</string>
     <string name="bank_notif_transfer_link">通知を関連付ける</string>
     <string name="bank_accounts_title">連携済み口座</string>

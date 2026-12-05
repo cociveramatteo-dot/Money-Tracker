@@ -86,16 +86,19 @@ private struct BankAccountLinkDetail: View {
     }
 
     var body: some View {
+        let lastSeen = lastObservations()
         ScrollView {
-            VStack(alignment: .leading, spacing: DS.Space.m) {
+            LazyVStack(alignment: .leading, spacing: DS.Space.m) {
                 if accountLinks.isEmpty {
                     Text("bank_accounts_no_links").font(DS.Typo.secondary).foregroundStyle(DS.smoke)
                 }
                 ForEach(accountLinks) { link in
+                    let timestamp = lastSeen[link.sourceId]?[link.identifier]
+                    let observed = timestamp.map { Date(timeIntervalSince1970: TimeInterval($0)) }
                     if account.isArchived {
-                        linkRow(link)
+                        linkRow(link, lastObserved: observed)
                     } else {
-                        Button { editing = link } label: { linkRow(link) }
+                        Button { editing = link } label: { linkRow(link, lastObserved: observed) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("bank_account_link_\(link.id.uuidString)")
                     }
@@ -125,8 +128,9 @@ private struct BankAccountLinkDetail: View {
         .sheet(item: $editing) { link in BankAccountLinkEditor(link: link) }
     }
 
-    private func linkRow(_ link: BankAccountLink) -> some View {
-        AutomationCard {
+    private func linkRow(_ link: BankAccountLink, lastObserved: Date?) -> some View {
+        let (statusKey, statusColor) = status(link)
+        return AutomationCard {
             HStack(alignment: .top, spacing: DS.Space.m) {
                 VStack(alignment: .leading, spacing: DS.Space.xs) {
                     Text(link.label ?? sourceLabel(link.sourceId))
@@ -139,8 +143,8 @@ private struct BankAccountLinkDetail: View {
                     if !link.suffix.isEmpty {
                         Text("•••\(link.suffix)").font(DS.Typo.caption.monospacedDigit()).foregroundStyle(DS.smoke)
                     }
-                    Text(status(link)).font(DS.Typo.caption.weight(.semibold)).foregroundStyle(statusColor(link))
-                    if let seen = lastObserved(link) {
+                    Text(statusKey).font(DS.Typo.caption.weight(.semibold)).foregroundStyle(statusColor)
+                    if let seen = lastObserved {
                         Text("bank_accounts_last_seen \(seen.formatted(date: .abbreviated, time: .omitted))")
                             .font(DS.Typo.caption).foregroundStyle(DS.smoke)
                     }
@@ -158,15 +162,22 @@ private struct BankAccountLinkDetail: View {
         vm.snapshot.sourceHealth.first { BankAccountDirectory.sourceKey($0.sourceId) == key }?.sourceLabel ?? key
     }
 
-    private func lastObserved(_ link: BankAccountLink) -> Date? {
-        let instant = vm.snapshot.drafts.compactMap { draft -> Int64? in
-            guard BankAccountDirectory.sourceKey(draft.sourceId) == link.sourceId,
-                  let evidence = draft.accountEvidence,
-                  (evidence.local + evidence.debit + evidence.credit).contains(link.identifier) ||
-                    (link.kind == .sourceOnly && evidence.cardPayment && !evidence.ambiguous) else { return nil }
-            return draft.eventAtEpochSeconds
-        }.max()
-        return instant.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+    private func lastObservations() -> [String: [BankOwnedIdentifier: Int64]] {
+        var dates: [String: [BankOwnedIdentifier: Int64]] = [:]
+        for draft in vm.snapshot.drafts {
+            guard let evidence = draft.accountEvidence else { continue }
+            let source = BankAccountDirectory.sourceKey(draft.sourceId)
+            let time = draft.eventAtEpochSeconds
+            var identifiers = evidence.local + evidence.debit + evidence.credit
+            if evidence.cardPayment && !evidence.ambiguous {
+                identifiers.append(BankOwnedIdentifier(kind: .sourceOnly, suffix: ""))
+            }
+            for identifier in identifiers {
+                let previous = dates[source]?[identifier] ?? time
+                dates[source, default: [:]][identifier] = max(previous, time)
+            }
+        }
+        return dates
     }
 
     private func isInConflict(_ link: BankAccountLink) -> Bool {
@@ -174,15 +185,10 @@ private struct BankAccountLinkDetail: View {
             BankAccountDirectory.conflicts(link, with: links, activeAccounts: activeAccounts)
     }
 
-    private func status(_ link: BankAccountLink) -> LocalizedStringKey {
-        if !link.enabled || account.isArchived { return "bank_accounts_disabled" }
-        if isInConflict(link) { return "bank_accounts_conflict" }
-        return link.verified ? "bank_accounts_verified" : "bank_accounts_observed"
-    }
-
-    private func statusColor(_ link: BankAccountLink) -> Color {
-        if !link.enabled || account.isArchived { return DS.smoke }
-        return link.verified && !isInConflict(link) ? DS.accent : DS.plannedText
+    private func status(_ link: BankAccountLink) -> (LocalizedStringKey, Color) {
+        if !link.enabled || account.isArchived { return ("bank_accounts_disabled", DS.smoke) }
+        if isInConflict(link) { return ("bank_accounts_conflict", DS.plannedText) }
+        return link.verified ? ("bank_accounts_verified", DS.accent) : ("bank_accounts_observed", DS.plannedText)
     }
 }
 

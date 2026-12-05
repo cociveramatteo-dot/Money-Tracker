@@ -2,13 +2,32 @@ import CryptoKit
 import Foundation
 
 nonisolated enum BankTransferDraft {
+    struct ReferenceIndex {
+        private let draftsByReference: [String: [BankDraftItem]]
+
+        init(_ drafts: [BankDraftItem]) {
+            var groups: [String: [BankDraftItem]] = [:]
+            for draft in drafts {
+                if let reference = draft.transferReferenceHash {
+                    groups[reference, default: []].append(draft)
+                }
+            }
+            draftsByReference = groups
+        }
+
+        func candidates(for draft: BankDraftItem) -> [BankDraftItem] {
+            guard let reference = draft.transferReferenceHash else { return [] }
+            return draftsByReference[reference] ?? []
+        }
+    }
+
     private static let reference = try! NSRegularExpression(
         pattern: #"\b(trn|cro|end[- ]to[- ]end (?:id|reference))(?:[ \t]*[:#][ \t]*|[ \t]+)([a-z0-9][a-z0-9-]{9,39})(?![a-z0-9-])"#
     )
 
     static func operationText(_ text: String) -> String {
         BankTextNormalizer.foldForMatch(text).replacingOccurrences(
-            of: #"\b(?:causale|payment description|payment purpose|objet du virement|concepto|verwendungszweck)\b[ \t]*(?:[:=][ \t]*)?(?:\r?\n[ \t]*)?[^\r\n;|]*"#,
+            of: #"\b(?:causale|payment description|payment purpose|memo|verwendungszweck|motif|objet du virement|concepto)\b[ \t]*(?:[:=][ \t]*)?(?:\r?\n[ \t]*)?[^\r\n;|]*"#,
             with: "", options: .regularExpression
         )
     }

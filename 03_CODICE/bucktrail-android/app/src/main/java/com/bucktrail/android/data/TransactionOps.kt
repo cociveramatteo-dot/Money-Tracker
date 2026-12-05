@@ -1,8 +1,11 @@
 package com.bucktrail.android.data
 
+import com.bucktrail.android.banknotif.BankTransferDraft
 import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.domain.AccountEditing
 import com.bucktrail.android.domain.Categories
+import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 
 /** Costruzione dei movimenti compositi (trasferimenti, rettifiche): funzioni pure, testabili senza Room. */
@@ -35,10 +38,33 @@ object TransactionOps {
         date = i.date, isDone = i.done, isFixed = false, isTransfer = true, transferGroupId = groupId, notes = i.notes,
     )
 
-    /** Gambe gemelle: stesso gruppo (senza distinzione di maiuscole) e id diverso. */
-    fun twinsOf(t: TransactionEntity, all: List<TransactionEntity>): List<TransactionEntity> =
-        if (!t.isTransfer || t.transferGroupId.isEmpty()) emptyList()
-        else all.filter { it.id != t.id && it.transferGroupId.equals(t.transferGroupId, ignoreCase = true) }
+    internal fun transferPair(group: List<TransactionEntity>, zone: ZoneId): Pair<TransactionEntity, TransactionEntity>? {
+        if (group.size != 2) return null
+        val debit = group.firstOrNull { it.isTransfer && it.type == Amounts.TYPE_EXPENSE } ?: return null
+        val credit = group.firstOrNull { it.isTransfer && it.type == Amounts.TYPE_INCOME } ?: return null
+        if (debit.transferGroupId.isEmpty() || !debit.transferGroupId.equals(credit.transferGroupId, ignoreCase = true) ||
+            debit.id == credit.id || debit.amountCents != credit.amountCents || debit.isDone != credit.isDone
+        ) return null
+        val debitDay = Instant.ofEpochMilli(debit.date).atZone(zone).toLocalDate()
+        val creditDay = Instant.ofEpochMilli(credit.date).atZone(zone).toLocalDate()
+        if (debitDay != creditDay &&
+            (!debit.id.equals(BankTransferDraft.legId(debit.transferGroupId, credit = false), ignoreCase = true) ||
+                !credit.id.equals(BankTransferDraft.legId(debit.transferGroupId, credit = true), ignoreCase = true))
+        ) return null
+        return debit to credit
+    }
+
+    /** Una riga può agire sulla gamba gemella solo quando il gruppo forma una coppia valida. */
+    fun twinsOf(t: TransactionEntity, all: List<TransactionEntity>, zone: ZoneId = ZoneId.systemDefault()): List<TransactionEntity> {
+        if (!t.isTransfer || t.transferGroupId.isEmpty()) return emptyList()
+        val group = all.filter { it.transferGroupId.equals(t.transferGroupId, ignoreCase = true) }
+        val (debit, credit) = transferPair(group, zone) ?: return emptyList()
+        return when (t.id) {
+            debit.id -> listOf(credit)
+            credit.id -> listOf(debit)
+            else -> emptyList()
+        }
+    }
 
     fun withDone(t: TransactionEntity, twins: List<TransactionEntity>, done: Boolean): List<TransactionEntity> =
         (listOf(t) + twins).map { it.copy(isDone = done) }

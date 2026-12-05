@@ -28,6 +28,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -188,6 +189,48 @@ class PlannedExpenseSwipeUiTest {
             assertEquals(rows.map { it.copy(isDone = true) }.toSet(), saved)
         } finally {
             runBlocking { dao.deleteTransactions(rows.map { it.id }) }
+        }
+    }
+
+    @Test
+    fun groupedOperationsRequireOneCoherentTransferPair() {
+        val app = rule.activity.application as BucktrailApplication
+        val dao = app.demoDatabase.dao()
+        val out = TransactionEntity(
+            name = "Uscita",
+            type = Amounts.TYPE_EXPENSE,
+            amountCents = 2_500,
+            date = System.currentTimeMillis(),
+            isDone = false,
+            isTransfer = true,
+            transferGroupId = "AMBIGUOUS-TRANSFER",
+        )
+        val credit = out.copy(
+            id = java.util.UUID.randomUUID().toString(),
+            type = Amounts.TYPE_INCOME,
+            transferGroupId = out.transferGroupId.lowercase(),
+        )
+        val unrelated = out.copy(id = java.util.UUID.randomUUID().toString(), name = "Spesa", isTransfer = false)
+        val rows = listOf(out, credit, unrelated)
+        val ids = rows.map { it.id }
+        runBlocking {
+            dao.upsertTransactions(rows)
+            try {
+                dao.setTransactionDone(out.id, true)
+                assertEquals(emptyList<TransactionEntity>(), dao.deleteConfirmedTransfer(out.id, credit.id))
+                val renamed = listOf(out, credit).map { it.copy(name = "Altro titolo") }
+                assertEquals(false, dao.updateExistingTransfer(renamed[0], renamed[1]))
+                assertEquals(rows.toSet(), dao.transactions().filter { it.id in ids }.toSet())
+
+                dao.delete(unrelated)
+                assertTrue(dao.updateExistingTransfer(renamed[0], renamed[1]))
+                dao.setTransactionDone(out.id, true)
+                val completed = renamed.map { it.copy(isDone = true) }.toSet()
+                assertEquals(completed, dao.deleteConfirmedTransfer(out.id, credit.id).toSet())
+                assertTrue(dao.transactions().none { it.id in ids })
+            } finally {
+                dao.deleteTransactions(ids)
+            }
         }
     }
 

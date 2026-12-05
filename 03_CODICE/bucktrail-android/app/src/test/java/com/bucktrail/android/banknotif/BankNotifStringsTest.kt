@@ -28,6 +28,7 @@ class BankNotifStringsTest {
         "bank_notif_android_choose_apps", "bank_notif_android_dup_warning",
         "bank_notif_android_apk_hint", "bank_notif_access_granted", "bank_notif_access_missing",
         "bank_notif_dup_badge", "bank_notif_dup_is_this", "bank_notif_dup_is_other",
+        "bank_notif_transfer_amount_review", "bank_notif_transfer_recorded_amount", "bank_notif_transfer_amount_to_confirm",
         "account_bank_notif_step2_android"
     )
 

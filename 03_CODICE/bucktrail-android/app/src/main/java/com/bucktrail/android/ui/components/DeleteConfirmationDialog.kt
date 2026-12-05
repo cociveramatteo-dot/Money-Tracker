@@ -90,7 +90,7 @@ object DeleteConfirmationBuilder {
         res: Resources,
         onConfirm: () -> Unit,
     ): DeleteConfirmation {
-        val twin = TransactionOps.twinsOf(t, allTransactions).firstOrNull()
+        val twin = TransactionOps.twinsOf(t, allTransactions, zone).singleOrNull()
         val fallback = res.getString(R.string.conto)
         val accById = accounts.associateBy { it.id }
         val isOut = t.type == Amounts.TYPE_EXPENSE

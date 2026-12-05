@@ -6,7 +6,7 @@ import UIKit
 
 /// Stato del blocco applicativo (Face ID / Touch ID / passcode). Non sostituisce il
 /// login Supabase: si applica DOPO — copre subito i dati finanziari dal momento dello
-/// swoosh / app switcher (`willResignActive`), blocca al passaggio in background e
+/// swoosh / app switcher (`UIScene.willDeactivateNotification`), blocca al passaggio in background e
 /// mantiene la copertura Bucktrail al rientro finché lo sblocco locale non riesce.
 @MainActor
 final class AppLockState: ObservableObject {
@@ -39,7 +39,7 @@ final class AppLockState: ObservableObject {
         self.needsAutoUnlock = locked
     }
 
-    /// Chiamato subito su `willResignActive` / `.inactive` (es. gesto di uscita / app switcher):
+    /// Chiamato subito quando la scena perde lo stato attivo (es. gesto di uscita / app switcher):
     /// copre immediatamente lo schermo solo se il blocco app è attivo e disponibile.
     func handleWillResignActive() {
         isActive = false
@@ -66,7 +66,7 @@ final class AppLockState: ObservableObject {
         needsAutoUnlock = true
     }
 
-    /// Richiamato al ritorno in stato attivo (`didBecomeActive` / `.active`).
+    /// Richiamato al ritorno della scena in stato attivo.
     /// Se non è bloccato (es. solo Centro Notifiche senza background) scopre l'app;
     /// se è bloccato avvia l'autenticazione locale una sola volta per ciclo di blocco.
     func handleDidBecomeActive() async {
@@ -83,11 +83,6 @@ final class AppLockState: ObservableObject {
         }
         guard needsAutoUnlock, !isAuthenticating else { return }
         await authenticate()
-    }
-
-    /// Richiamato al cold start e al ritorno in foreground. No-op se non è bloccato.
-    func unlockIfNeeded() async {
-        await handleDidBecomeActive()
     }
 
     /// Richiamato dal pulsante manuale «Sblocca» (es. dopo annullamento di Face ID).
@@ -116,12 +111,28 @@ final class AppLockState: ObservableObject {
     }
 }
 
-// MARK: - Privacy Cover Window (copre anche sheet/modali e snapshot immediati su willResignActive)
+// MARK: - Privacy Cover Window (copre anche sheet/modali e snapshot immediati su willDeactivate)
 
 @MainActor
 final class AppLockCoverWindowController {
     private(set) var window: UIWindow?
     private var hostingController: UIHostingController<LockOverlay>?
+    private weak var scene: UIWindowScene?
+
+    func attach(to scene: UIWindowScene?) {
+        guard self.scene !== scene else { return }
+        tearDown()
+        self.scene = scene
+    }
+
+    func handles(_ notification: Notification) -> Bool {
+        guard let scene else { return false }
+        return notification.object as? UIWindowScene === scene
+    }
+
+    func isAttached(to scene: UIWindowScene) -> Bool {
+        self.scene === scene
+    }
 
     func sync(visible: Bool, showUnlockButton: Bool, onUnlock: @escaping () -> Void) {
         if !visible {
@@ -140,7 +151,7 @@ final class AppLockCoverWindowController {
             return
         }
 
-        guard let scene = activeWindowScene() else { return }
+        guard let scene else { return }
         let host = UIHostingController(rootView: overlay)
         host.view.backgroundColor = .clear
         host.view.accessibilityViewIsModal = true
@@ -164,13 +175,6 @@ final class AppLockCoverWindowController {
         window = nil
         hostingController = nil
     }
-
-    private func activeWindowScene() -> UIWindowScene? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        return scenes.first(where: { $0.activationState == .foregroundActive })
-            ?? scenes.first(where: { $0.activationState == .foregroundInactive })
-            ?? scenes.first
-    }
 }
 
 // MARK: - AppLockGate (view modifier)
@@ -178,7 +182,6 @@ final class AppLockCoverWindowController {
 struct AppLockGate: ViewModifier {
     @StateObject private var lockState: AppLockState
     @State private var coverWindow = AppLockCoverWindowController()
-    @Environment(\.scenePhase) private var scenePhase
 
     init(authenticator: BiometricAuthenticating = LAContextAuthenticator()) {
         _lockState = StateObject(wrappedValue: AppLockState(authenticator: authenticator))
@@ -186,6 +189,7 @@ struct AppLockGate: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .background(AppLockSceneProbe(onSceneChange: attachCoverWindow))
             .accessibilityHidden(lockState.isShieldVisible)
             .overlay {
                 if lockState.isShieldVisible {
@@ -213,41 +217,36 @@ struct AppLockGate: ViewModifier {
             .onChange(of: lockState.showUnlockButton) { _, _ in
                 syncCoverWindow()
             }
-            .task {
-                syncCoverWindow()
-                await lockState.unlockIfNeeded()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: UIScene.willDeactivateNotification)) { event in
+                guard coverWindow.handles(event) else { return }
                 lockState.handleWillResignActive()
                 syncCoverWindow()
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: UIScene.didEnterBackgroundNotification)) { event in
+                guard coverWindow.handles(event) else { return }
                 lockState.lock()
                 syncCoverWindow()
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                Task {
-                    await lockState.handleDidBecomeActive()
-                    syncCoverWindow()
-                }
+            .onReceive(NotificationCenter.default.publisher(for: UIScene.didActivateNotification)) { event in
+                guard let scene = event.object as? UIWindowScene, coverWindow.handles(event) else { return }
+                unlockWhenActive(in: scene)
             }
-            .onChange(of: scenePhase) { _, phase in
-                switch phase {
-                case .inactive:
-                    lockState.handleWillResignActive()
-                    syncCoverWindow()
-                case .background:
-                    lockState.lock()
-                    syncCoverWindow()
-                case .active:
-                    Task {
-                        await lockState.handleDidBecomeActive()
-                        syncCoverWindow()
-                    }
-                @unknown default:
-                    break
-                }
-            }
+    }
+
+    private func attachCoverWindow(to scene: UIWindowScene?) {
+        coverWindow.attach(to: scene)
+        syncCoverWindow()
+        if let scene, scene.activationState == .foregroundActive {
+            unlockWhenActive(in: scene)
+        }
+    }
+
+    private func unlockWhenActive(in scene: UIWindowScene) {
+        Task {
+            guard coverWindow.isAttached(to: scene), scene.activationState == .foregroundActive else { return }
+            await lockState.handleDidBecomeActive()
+            syncCoverWindow()
+        }
     }
 
     private func syncCoverWindow() {
@@ -256,6 +255,31 @@ struct AppLockGate: ViewModifier {
             showUnlockButton: lockState.showUnlockButton,
             onUnlock: { Task { await lockState.unlockManually() } }
         )
+    }
+}
+
+/// Reads the window hosting this view, including when several iPad scenes are onscreen.
+private struct AppLockSceneProbe: UIViewRepresentable {
+    var onSceneChange: (UIWindowScene?) -> Void
+
+    func makeUIView(context: Context) -> SceneView {
+        let view = SceneView()
+        view.isUserInteractionEnabled = false
+        view.onSceneChange = onSceneChange
+        return view
+    }
+
+    func updateUIView(_ view: SceneView, context: Context) {
+        view.onSceneChange = onSceneChange
+    }
+
+    final class SceneView: UIView {
+        var onSceneChange: ((UIWindowScene?) -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            onSceneChange?(window?.windowScene)
+        }
     }
 }
 

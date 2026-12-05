@@ -68,6 +68,8 @@ struct BankTransferDraftTests {
         var linkedIn = incoming
         linkedIn.suggestedAccountId = credit.id.uuidString
         #expect(BankTransferDraft.counterpart(for: linkedIn, in: [linkedOut])?.id == out.id)
+        let index = BankTransferDraft.ReferenceIndex([linkedOut, linkedIn])
+        #expect(BankTransferDraft.counterpart(for: linkedIn, in: index.candidates(for: linkedIn))?.id == out.id)
         linkedOut.direction = .unknown
         #expect(BankTransferDraft.counterpart(for: linkedIn, in: [linkedOut]) == nil)
         #expect(BankTransferDraft.relatedNotices(for: linkedIn, in: [linkedOut]).count == 1)
@@ -118,6 +120,31 @@ struct BankTransferDraftTests {
         #expect(results.filter { $0 }.count == 1)
         #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 5)
 
+        let creditRuleID = UUID()
+        #expect(await store.saveAccountLink(BankAccountLink(id: UUID(), sourceId: "a", kind: .account,
+            suffix: "6344", accountId: debit.id, label: nil, verified: true, enabled: true, updatedAtEpochSeconds: now)))
+        #expect(await store.saveAccountLink(BankAccountLink(id: creditRuleID, sourceId: "a", kind: .account,
+            suffix: "7788", accountId: debit.id, label: nil, verified: true, enabled: true, updatedAtEpochSeconds: now)))
+        let contradictory = try await notification("a", "Giroconto 25,00 \(currency) dal tuo conto ••••6344 al tuo conto ••••7788", delay: 3600)
+        #expect(await !confirm(contradictory, creditAccount: credit))
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 5)
+        #expect(await store.saveAccountLink(BankAccountLink(id: creditRuleID, sourceId: "a", kind: .account,
+            suffix: "7788", accountId: credit.id, label: nil, verified: true, enabled: true, updatedAtEpochSeconds: now)))
+        #expect(await confirm(contradictory, creditAccount: credit))
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 7)
+
+        // Conflitto su due regole verificate sullo stesso identificativo -> blocca il giroconto finché non viene risolto.
+        let duplicateRuleID = UUID()
+        #expect(await store.saveAccountLink(BankAccountLink(id: duplicateRuleID, sourceId: "a", kind: .account,
+            suffix: "6344", accountId: other.id, label: nil, verified: true, enabled: true, updatedAtEpochSeconds: now)))
+        let conflictingSameSuffix = try await notification("a", "Giroconto 15,00 \(currency) dal tuo conto ••••6344 al tuo conto ••••7788", delay: 4200)
+        #expect(await !confirm(conflictingSameSuffix, creditAccount: credit))
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 7)
+        #expect(await store.saveAccountLink(BankAccountLink(id: duplicateRuleID, sourceId: "a", kind: .account,
+            suffix: "6344", accountId: other.id, label: nil, verified: true, enabled: false, updatedAtEpochSeconds: now)))
+        #expect(await confirm(conflictingSameSuffix, creditAccount: credit))
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 9)
+
         #endif
     }
 
@@ -126,6 +153,14 @@ struct BankTransferDraftTests {
         #expect(BankTransferDraft.signals(in: "Bonifico € 25,00. ID operazione ABC12345678").referenceHash == nil)
         #expect(BankTransferDraft.signals(in: "TRN: AB12345678977; TRN: CD12345678977").referenceHash == nil)
         #expect(BankTransferDraft.signals(in: "TRN: 11111111111").referenceHash == nil)
+        for marker in ["Causale: ", "Causale ", "Memo: ", "Motif: ", "Payment purpose: "] {
+            #expect(BankTransferDraft.signals(in: "Bonifico €25; \(marker)TRN: AB12345678977").referenceHash == nil)
+            let evidence = BankAccountEvidence.parse(
+                "Bonifico inviato 20,00 EUR. \(marker)dal tuo conto ••••6344",
+                kind: .transferOut, direction: .out, ownTransfer: false
+            )
+            #expect(evidence.local.isEmpty)
+        }
         #expect(BankTransferDraft.signals(in: "Pagamento €25").explicit == false)
     }
 }

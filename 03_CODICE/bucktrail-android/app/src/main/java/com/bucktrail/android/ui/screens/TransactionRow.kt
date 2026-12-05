@@ -119,7 +119,8 @@ fun TransactionRow(
         }
     }
 
-    val canToggle = onToggleDone != null && SwipeRules.canToggleDone(t.isFixed, t.isDone, date > today)
+    val canToggle = onToggleDone != null && (!t.isTransfer || (transfer?.debit != null && transfer.credit != null)) &&
+        SwipeRules.canToggleDone(t.isFixed, t.isDone, date > today)
     val needsConfirm = (t.isTransfer && t.transferGroupId.isNotEmpty()) || deleteOpensEditor || rowLookup.requiresConfirmation(t.id)
     val leadingSwipe = when {
         canToggle -> if (planned) {

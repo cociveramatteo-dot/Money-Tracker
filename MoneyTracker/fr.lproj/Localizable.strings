@@ -1227,6 +1227,9 @@
 "transfer_optional_title" = "Titre (facultatif)";
 
 "bank_notif_transfer_review" = "Virement non enregistré. Vérifiez les comptes et les notifications associées.";
+"bank_notif_transfer_recorded_amount" = "Montant enregistré";
+"bank_notif_transfer_amount_to_confirm" = "Montant à confirmer";
+"bank_notif_transfer_amount_review" = "Pour associer la notification, confirmez le montant enregistré dans la devise du compte.";
 
 "bank_notif_transfer_already_recorded" = "Virement déjà enregistré";
 "bank_notif_transfer_link" = "Associer la notification";
@@ -1256,6 +1259,7 @@
 "bank_accounts_save_failed" = "Impossible d’enregistrer le lien.";
 "bank_accounts_verified_hint" = "Compte attribué via un lien vérifié.";
 "bank_accounts_conflict_hint" = "Des identifiants sont incompatibles. Choisissez un compte ou vérifiez les liens.";
+"bank_accounts_transfer_conflict" = "Les associations vérifiées sont en conflit. Corrigez-les dans Comptes associés avant de confirmer.";
 "bank_accounts_remember_candidate" = "Conserver l’identifiant à vérifier dans Comptes associés";
 "bank_accounts_settlement_check" = "Cela peut être un débit groupé. Si les achats sont déjà enregistrés, vérifiez le virement vers la carte avant de confirmer.";
 "bank_accounts_confirm_review" = "Vérifiez le brouillon et le compte.";

@@ -1228,6 +1228,9 @@
 "transfer_optional_title" = "标题（可选）";
 
 "bank_notif_transfer_review" = "无法保存转账。请检查账户和相关通知。";
+"bank_notif_transfer_recorded_amount" = "已登记金额";
+"bank_notif_transfer_amount_to_confirm" = "待确认金额";
+"bank_notif_transfer_amount_review" = "要关联这条通知，请以账户币种确认已登记金额。";
 
 "bank_notif_transfer_already_recorded" = "转账已记录";
 "bank_notif_transfer_link" = "关联通知";
@@ -1257,6 +1260,7 @@
 "bank_accounts_save_failed" = "无法保存关联。";
 "bank_accounts_verified_hint" = "账户由已验证的关联指定。";
 "bank_accounts_conflict_hint" = "标识符有冲突。请选择账户或核对关联。";
+"bank_accounts_transfer_conflict" = "已验证的关联存在冲突。请先在“已关联账户”中修正，再确认。";
 "bank_accounts_remember_candidate" = "保留标识符以在已关联账户中核对";
 "bank_accounts_settlement_check" = "这可能是账单汇总扣款。若已记录消费，请先核对转入卡账户的转账。";
 "bank_accounts_confirm_review" = "请核对草稿和账户。";

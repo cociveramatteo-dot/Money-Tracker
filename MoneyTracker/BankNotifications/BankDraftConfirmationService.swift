@@ -179,6 +179,7 @@ enum BankDraftConfirmationService {
         let groupID: String
         let endpoints = accountRules.transferEndpoints(current)
         if confirmed.isEmpty {
+            guard !endpoints.contradictsVerifiedRoute else { return false }
             if let locked = endpoints.debit.accountID, locked != debit.id { return false }
             if let locked = endpoints.credit.accountID, locked != credit.id { return false }
             guard let newGroup = BankTransferDraft.groupID(for: current, debit: debit.id, credit: credit.id) else { return false }
@@ -217,6 +218,7 @@ enum BankDraftConfirmationService {
                 context.delete(destination)
                 return false
             }
+            AccountBalanceCache.shared.invalidateAll()
         } else {
             let eventDate = Date(timeIntervalSince1970: TimeInterval(current.eventAtEpochSeconds))
             guard existing.count == 2, existing.allSatisfy({ $0.isTransfer && $0.isDone && $0.transferGroupId.caseInsensitiveCompare(groupID) == .orderedSame && $0.amount == amount }),

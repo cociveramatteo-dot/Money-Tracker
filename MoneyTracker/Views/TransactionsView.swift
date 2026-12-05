@@ -766,7 +766,7 @@ struct TransactionsView: View {
                         // dei due conti coinvolti — per questo usano AddTransferView (che aggiorna
                         // entrambe le gambe) invece dell'editor generico.
                         if t.isTransfer {
-                            transferEditing = t
+                            if transfer?.debit != nil && transfer?.credit != nil { transferEditing = t }
                         } else if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                             selectedSplitId = splitId
                         } else if let selection = RecurrenceSelection.resolve(t, rules: rules) {
@@ -822,7 +822,8 @@ struct TransactionsView: View {
             )
             .listRowSeparatorTint(DS.divider)
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                if t.isFixed || !t.isDone || AddTransactionView.isFutureDate(t.date) {
+                if (!t.isTransfer || (transfer?.debit != nil && transfer?.credit != nil)) &&
+                    (t.isFixed || !t.isDone || AddTransactionView.isFutureDate(t.date)) {
                     Button {
                         haptic(.soft)
                         FullAccessGate.run {
@@ -872,9 +873,11 @@ struct TransactionsView: View {
 
     private func toggleTransferOrFixed(_ t: Transaction) {
         guard FullAccessGate.allowWrite() else { return }
+        let pair = TransferPresentation.pairedLeg(of: t, in: all)
+        guard !t.isTransfer || pair != nil else { return }
         let newValue = !t.isDone
         t.isDone = newValue
-        TransferPresentation.pairedLeg(of: t, in: all)?.isDone = newValue
+        pair?.isDone = newValue
         context.safeSave()
     }
 
@@ -883,8 +886,9 @@ struct TransactionsView: View {
             recurrenceSelection = selection
             return
         }
-        if t.isTransfer && !t.transferGroupId.isEmpty {
+        if let pairedID = TransferPresentation.pairedLeg(of: t, in: all)?.id {
             pendingDelete = .transfer(t, allTransactions: all, hideBalance: hideBalance) {
+                guard TransferPresentation.pairedLeg(of: t, in: all)?.id == pairedID else { return }
                 deleteTransactionOrPair(t)
             }
             return
@@ -894,6 +898,7 @@ struct TransactionsView: View {
             return
         }
         pendingDelete = .transaction(t, hideBalance: hideBalance) {
+            guard TransferPresentation.pairedLeg(of: t, in: all) == nil else { return }
             deleteTransactionOrPair(t)
         }
     }

@@ -617,7 +617,8 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 - **S-83:** filtro e revisione delle bozze su iOS e Android, associazioni verificate, gestione di conferme ripetute e giroconti propri a riga unica. Corretta l’altezza della riga del conto verificato in «Modifica bozza» su iOS.
 - **Siri e Tocco posteriore:** spesa, entrata e comando al tocco confermati su iPhone. «Bilancio Sentiero» mostra i conti a righe.
 - **S-80hero:** «Da recuperare» apre i crediti in corso e resta visibile con previsione disattivata finché ci sono crediti aperti. Il saldo atteso continua a rispettare l’impostazione.
-- **S-80lock:** copertura privacy immediata all’uscita dal primo piano, anche sopra le finestre modali, fino allo sblocco.
+- **S-80lock:** copertura privacy immediata all’uscita dal primo piano, anche sopra le finestre modali e legata alla singola scena UIKit (multi-scena iPad inclusa), fino allo sblocco.
+- **Commissione Suprema (6×10/10):** causali escluse da riferimenti e identificativi conto su entrambe le piattaforme; conflitti tra collegamenti verificati bloccati prima del salvataggio dei giroconti (conti sconosciuti restano selezionabili); «Collega avviso» preserva importo e data registrati chiedendo conferma esplicita in caso di scostamento o valuta estera; verifica atomica della coppia contabile su presentazione, modifica, completamento ed eliminazione dei giroconti; `LazyVStack`/`LazyColumn`, `ReferenceIndex`, invalidazione cache saldi su giroconto bancario e 7 lingue complete.
 - **Verifica su iPhone:** 2.0 COCI, build 3, da `5508d01` installata sopra Bucktrail. Matteo ha confermato il funzionamento del fix visivo. La memoria di sistema S-83n e le rettifiche del filtro restano in piano.
 
 ### v3.34 (3 dicembre 2026) — Automazioni iOS e build personale 2.0 COCI (S-83)

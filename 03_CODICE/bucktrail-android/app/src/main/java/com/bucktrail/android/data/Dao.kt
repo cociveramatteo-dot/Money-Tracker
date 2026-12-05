@@ -37,19 +37,55 @@ interface BucktrailDao {
     suspend fun transactionsOfTemplate(templateId: String): List<TransactionEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(transaction: TransactionEntity)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertTransactions(transactions: List<TransactionEntity>)
-    /** Aggiorna solo lo stato. Una riga rimossa nel frattempo non va reinserita. */
-    @Query("""
-        UPDATE transactions SET isDone = :done
-        WHERE id = :id OR transferGroupId COLLATE NOCASE = (
-            SELECT transferGroupId FROM transactions
-            WHERE id = :id AND isTransfer = 1 AND transferGroupId != ''
-        )
-    """)
-    suspend fun setTransactionDone(id: String, done: Boolean)
+    @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
+    suspend fun transaction(id: String): TransactionEntity?
+
+    @Query("SELECT * FROM transactions WHERE transferGroupId = :groupId COLLATE NOCASE")
+    suspend fun transferGroup(groupId: String): List<TransactionEntity>
+
+    @Query("UPDATE transactions SET isDone = :done WHERE id IN (:ids)")
+    suspend fun patchTransactionDone(ids: List<String>, done: Boolean)
+
+    /** Valida la coppia e aggiorna solo lo stato, senza riscrivere altre modifiche concorrenti. */
+    @Transaction
+    suspend fun setTransactionDone(id: String, done: Boolean) {
+        val current = transaction(id) ?: return
+        if (!current.isTransfer) {
+            patchTransactionDone(listOf(id), done)
+            return
+        }
+        if (current.transferGroupId.isEmpty()) return
+        val twin = TransactionOps.twinsOf(current, transferGroup(current.transferGroupId)).singleOrNull() ?: return
+        patchTransactionDone(listOf(id, twin.id), done)
+    }
+    /** La modifica dell’editor non ricrea una gamba rimossa o scollegata mentre era aperto. */
+    @Transaction
+    suspend fun updateExistingTransfer(debit: TransactionEntity, credit: TransactionEntity): Boolean {
+        val current = transaction(debit.id) ?: return false
+        if (!current.isTransfer || current.transferGroupId.isEmpty()) return false
+        val group = transferGroup(current.transferGroupId)
+        val twin = TransactionOps.twinsOf(current, group).singleOrNull() ?: return false
+        if (twin.id != credit.id || !current.transferGroupId.equals(debit.transferGroupId, ignoreCase = true)) return false
+        upsertTransactions(listOf(debit, credit))
+        return true
+    }
+
     @Query("UPDATE transactions SET date = :date WHERE id = :id AND isDone = 0")
     suspend fun reschedulePlannedTransaction(id: String, date: Long)
     @Delete suspend fun delete(transaction: TransactionEntity)
     @Query("DELETE FROM transactions WHERE id IN (:ids)") suspend fun deleteTransactions(ids: List<String>)
+
+    /** Il gruppo può cambiare mentre la conferma di eliminazione è aperta. */
+    @Transaction
+    suspend fun deleteConfirmedTransfer(id: String, expectedTwinId: String): List<TransactionEntity> {
+        val current = transaction(id) ?: return emptyList()
+        if (!current.isTransfer || current.transferGroupId.isEmpty()) return emptyList()
+        val twin = TransactionOps.twinsOf(current, transferGroup(current.transferGroupId)).singleOrNull()
+            ?: return emptyList()
+        if (twin.id != expectedTwinId) return emptyList()
+        deleteTransactions(listOf(id, twin.id))
+        return listOf(current, twin)
+    }
     @Query("UPDATE transactions SET category = :newName WHERE category = :oldName") suspend fun renameTransactionCategory(oldName: String, newName: String)
 
     /** Salva il conto e, se serve, la «Rettifica saldo» nella stessa transazione. */

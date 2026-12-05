@@ -493,12 +493,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return runCatching { repository.dao.upsertTransactions(list) }.isSuccess
     }
 
+    suspend fun updateExistingTransfer(legs: List<TransactionEntity>): Boolean {
+        if (!fullAccessGate.allowWriteOrPrompt()) return false
+        val (debit, credit) = TransactionOps.transferPair(legs, zone) ?: return false
+        return runCatching { repository.dao.updateExistingTransfer(debit, credit) }.getOrDefault(false)
+    }
+
     fun deleteTransactions(list: List<TransactionEntity>) {
         if (list.isEmpty()) return
         if (!fullAccessGate.allowWriteOrPrompt()) return
         viewModelScope.launch {
             repository.dao.deleteTransactions(list.map { it.id })
             undo.value = UndoState(list)
+        }
+    }
+
+    fun deleteConfirmedTransfer(id: String, expectedTwinId: String) {
+        if (!fullAccessGate.allowWriteOrPrompt()) return
+        viewModelScope.launch {
+            val deleted = repository.dao.deleteConfirmedTransfer(id, expectedTwinId)
+            if (deleted.isNotEmpty()) undo.value = UndoState(deleted)
         }
     }
 
@@ -780,6 +794,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         currency: String,
         debitWasLocked: Boolean = false,
         creditWasLocked: Boolean = false,
+        rememberAccounts: Boolean = true,
     ): Boolean = bankConfirmationMutex.withLock {
         if (!fullAccessGate.allowWriteOrPrompt() || debitId.equals(creditId, ignoreCase = true) ||
             amountCents !in 1L..100_000_000_000L
@@ -819,38 +834,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 it.id.equals(destinationId, ignoreCase = true) || it.transferGroupId.equals(group, ignoreCase = true)
         }
         if (confirmed.isNotEmpty() && existing.none { it.id.lowercase() in linkedIds }) return@withLock false
-        val source = if (existing.isEmpty()) {
-            val input = TransactionOps.TransferInput(debitId, debit.name, creditId, credit.name, amountCents,
-                current.eventAtEpochSeconds * 1000L, done = true, notes = "")
-            val legs = TransactionOps.newTransfer(input, groupId = group).map { leg ->
-                leg.copy(
-                    id = if (leg.type == Amounts.TYPE_EXPENSE) sourceId else destinationId,
-                    name = TransferPresentation.DEFAULT_STORED_TITLE,
-                )
+        val source = bankInboxStore.withAccountSnapshot { snapshot ->
+            val latest = snapshot.activeDrafts.firstOrNull { it.id == current.id }
+            if (latest != current || repository.dao !== dao ||
+                !data.value.prefs.currencyCode.equals(currency, ignoreCase = true)
+            ) return@withAccountSnapshot null
+
+            val latestConfirmed = BankTransferDraft.relatedNotices(current, snapshot.drafts)
+                .filter { it.status == BankDraftStatus.CONFIRMED }
+            if (latestConfirmed != confirmed) return@withAccountSnapshot null
+            val route = BankAccountIdentity.transfer(current, snapshot, accounts)
+            if (!route.permits(debitId, creditId, debitWasLocked, creditWasLocked) ||
+                (confirmed.isNotEmpty() &&
+                    !BankAccountIdentity.agreesWithRoute(current, snapshot, accounts, debitId, creditId, requiresVerifiedEvidence = false))
+            ) return@withAccountSnapshot null
+
+            if (existing.isEmpty()) {
+                val input = TransactionOps.TransferInput(debitId, debit.name, creditId, credit.name, amountCents,
+                    current.eventAtEpochSeconds * 1000L, done = true, notes = "")
+                val legs = TransactionOps.newTransfer(input, groupId = group).map { leg ->
+                    leg.copy(
+                        id = if (leg.type == Amounts.TYPE_EXPENSE) sourceId else destinationId,
+                        name = TransferPresentation.DEFAULT_STORED_TITLE,
+                    )
+                }
+                if (!runCatching { dao.upsertTransactions(legs) }.isSuccess) return@withAccountSnapshot null
+                legs.first()
+            } else {
+                if (existing.size != 2 || existing.any { !it.isTransfer || !it.isDone || it.amountCents != amountCents ||
+                        !it.transferGroupId.equals(group, ignoreCase = true) }
+                ) return@withAccountSnapshot null
+                val out = existing.firstOrNull { it.type == Amounts.TYPE_EXPENSE && it.accountId == debitId }
+                    ?: return@withAccountSnapshot null
+                if (existing.none { it.type == Amounts.TYPE_INCOME && it.accountId == creditId } ||
+                    (confirmed.isEmpty() && out.id != draft.id &&
+                        !BankTransferDraft.areNear(out.date / 1000L, current.eventAtEpochSeconds))
+                ) return@withAccountSnapshot null
+                out
             }
-            val written = bankInboxStore.withAccountSnapshot { snapshot ->
-                val latest = snapshot.activeDrafts.firstOrNull { it.id == current.id }
-                if (latest != current || repository.dao !== dao) return@withAccountSnapshot false
-                val route = BankAccountIdentity.transfer(current, snapshot, accounts)
-                if (route.debit.link?.accountId?.let { it != debitId } == true ||
-                    route.credit.link?.accountId?.let { it != creditId } == true ||
-                    (debitWasLocked && route.debit.link?.accountId != debitId) ||
-                    (creditWasLocked && route.credit.link?.accountId != creditId)) return@withAccountSnapshot false
-                runCatching { dao.upsertTransactions(legs) }.isSuccess
-            }
-            if (!written || repository.dao !== dao) return@withLock false
-            legs.first()
-        } else {
-            if (existing.size != 2 || existing.any { !it.isTransfer || !it.isDone || it.amountCents != amountCents ||
-                    !it.transferGroupId.equals(group, ignoreCase = true) }
-            ) return@withLock false
-            val out = existing.firstOrNull { it.type == Amounts.TYPE_EXPENSE && it.accountId == debitId }
-                ?: return@withLock false
-            if (existing.none { it.type == Amounts.TYPE_INCOME && it.accountId == creditId } ||
-                (confirmed.isEmpty() && out.id != draft.id && !BankTransferDraft.areNear(out.date / 1000L, current.eventAtEpochSeconds))
-            ) return@withLock false
-            out
-        }
+        } ?: return@withLock false
+        if (repository.dao !== dao) return@withLock false
 
         val snapshot = bankInboxStore.state.value
         val counterpart = BankAccountIdentity.reciprocal(current, snapshot, accounts)
@@ -865,7 +888,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         val eligible = BankAccountIdentity.eligible(accounts)
         val evidence = current.accountEvidence
-        val observations = if (confirmed.isEmpty()) buildList {
+        val observations = if (rememberAccounts && confirmed.isEmpty()) buildList {
             val debitKey = evidence?.debit ?: evidence?.local?.takeIf { current.direction == "out" }
             val creditKey = evidence?.credit ?: evidence?.local?.takeIf { current.direction == "in" }
             if (debitKey != null && eligible.any { it.id == debitId }) add(debitKey to debitId)

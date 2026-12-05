@@ -4,18 +4,29 @@ import SwiftData
 /// Resolves current rules against the accounts in the open ledger. Saved draft suggestions are historical.
 @MainActor
 struct BankDraftAccounts {
-    let accounts: [Account]
-    let snapshot: BankInboxSnapshot
+    struct TransferEndpoints {
+        let debit: BankAccountDirectory.Resolution
+        let credit: BankAccountDirectory.Resolution
+        let contradictsVerifiedRoute: Bool
+    }
 
-    private var digitalAccounts: [Account] { accounts.filter { $0.accountType != .contanti } }
+    let snapshot: BankInboxSnapshot
+    private let referenceIndex: BankTransferDraft.ReferenceIndex?
+    private let links: [BankAccountLink]
+    private let activeAccountIDs: Set<UUID>
+
+    init(accounts: [Account], snapshot: BankInboxSnapshot, referenceIndex: BankTransferDraft.ReferenceIndex? = nil) {
+        self.snapshot = snapshot
+        self.referenceIndex = referenceIndex
+        let digital = accounts.filter { $0.accountType != .contanti }
+        let profileIDs = Set(digital.map(\.id))
+        links = (snapshot.accountLinks ?? []).filter { profileIDs.contains($0.accountId) }
+        activeAccountIDs = Set(digital.filter { !$0.isArchived }.map(\.id))
+    }
 
     func resolve(_ draft: BankDraftItem, role: BankAccountEvidence.Role = .local) -> BankAccountDirectory.Resolution {
-        let candidates = digitalAccounts
-        let profile = Set(candidates.map(\.id))
-        return BankAccountDirectory.resolve(
-            draft, role: role,
-            links: (snapshot.accountLinks ?? []).filter { profile.contains($0.accountId) },
-            activeAccounts: Set(candidates.filter { !$0.isArchived }.map(\.id)),
+        BankAccountDirectory.resolve(
+            draft, role: role, links: links, activeAccounts: activeAccountIDs,
             suspendedRules: snapshot.suspendedAccountRules ?? []
         )
     }
@@ -27,33 +38,50 @@ struct BankDraftAccounts {
         case .in: role = .credit
         case .unknown: return resolve(draft)
         }
-        let explicit = resolve(draft, role: role)
-        return explicit == .unknown ? resolve(draft) : explicit
+        return combine(resolve(draft, role: role), resolve(draft))
     }
 
     func counterpart(for draft: BankDraftItem) -> BankDraftItem? {
-        BankTransferDraft.counterpart(for: draft, in: snapshot.drafts) { localEndpoint($0).accountID?.uuidString }
+        BankTransferDraft.counterpart(for: draft, in: referenceIndex?.candidates(for: draft) ?? snapshot.drafts) {
+            localEndpoint($0).accountID?.uuidString
+        }
     }
 
-    func transferEndpoints(_ draft: BankDraftItem) -> (debit: BankAccountDirectory.Resolution, credit: BankAccountDirectory.Resolution) {
-        let local = localEndpoint(draft)
+    func transferEndpoints(_ draft: BankDraftItem) -> TransferEndpoints {
+        let local = resolve(draft)
         let remote = counterpart(for: draft).map(localEndpoint) ?? .unknown
         var debit = resolve(draft, role: .debit)
         var credit = resolve(draft, role: .credit)
+        var contradictsVerifiedRoute = false
         switch draft.direction {
         case .out:
+            contradictsVerifiedRoute = disagree(debit, local) || disagree(credit, remote)
             debit = combine(debit, local)
             credit = combine(credit, remote)
         case .in:
+            contradictsVerifiedRoute = disagree(debit, remote) || disagree(credit, local)
             debit = combine(debit, remote)
             credit = combine(credit, local)
         case .unknown:
             break
         }
         if let source = debit.accountID, source == credit.accountID {
-            return (.conflict, .conflict)
+            return TransferEndpoints(debit: .conflict, credit: .conflict, contradictsVerifiedRoute: true)
         }
-        return (debit, credit)
+        let ruleConflict = hasVerifiedRuleConflict(draft) && (debit == .conflict || credit == .conflict)
+        return TransferEndpoints(
+            debit: debit,
+            credit: credit,
+            contradictsVerifiedRoute: contradictsVerifiedRoute || ruleConflict
+        )
+    }
+
+    private func hasVerifiedRuleConflict(_ draft: BankDraftItem) -> Bool {
+        guard let evidence = draft.accountEvidence, !evidence.ambiguous else { return false }
+        let roles: [BankAccountEvidence.Role] = [.local, .debit, .credit]
+        return roles.allSatisfy { role in
+            Dictionary(grouping: evidence.identifiers(for: role), by: \.kind).values.allSatisfy { $0.count <= 1 }
+        }
     }
 
     func permitsLinking(_ draft: BankDraftItem, debit: UUID, credit: UUID, requiresVerifiedEvidence: Bool) -> Bool {
@@ -89,7 +117,12 @@ struct BankDraftAccounts {
     private func combine(_ first: BankAccountDirectory.Resolution,
                          _ second: BankAccountDirectory.Resolution) -> BankAccountDirectory.Resolution {
         if first == .conflict || second == .conflict { return .conflict }
-        if let a = first.accountID, let b = second.accountID, a != b { return .conflict }
+        if disagree(first, second) { return .conflict }
         return first == .unknown ? second : first
+    }
+
+    private func disagree(_ first: BankAccountDirectory.Resolution, _ second: BankAccountDirectory.Resolution) -> Bool {
+        guard let firstID = first.accountID, let secondID = second.accountID else { return false }
+        return firstID != secondID
     }
 }

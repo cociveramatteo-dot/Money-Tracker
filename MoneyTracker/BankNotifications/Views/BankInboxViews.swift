@@ -83,39 +83,42 @@ struct BankInboxSheet: View {
     }
 
     private var vm: BankInboxViewModel { BankInboxViewModel.shared }
-    private func existingMatches(for draft: BankDraftItem) -> [Transaction] {
-        guard draft.foreignAmount(in: currencyCode) == nil, !suggestsOwnTransfer(draft) else { return [] }
+    private func existingMatches(for draft: BankDraftItem, ownTransfer: Bool) -> [Transaction] {
+        guard !ownTransfer, draft.foreignAmount(in: currencyCode) == nil else { return [] }
         return BankExistingTransactionMatcher.matches(for: draft, in: recentTransactions)
     }
-    private var accountRules: BankDraftAccounts { BankDraftAccounts(accounts: accounts, snapshot: vm.snapshot) }
 
-    private func suggestsOwnTransfer(_ draft: BankDraftItem) -> Bool {
-        draft.suggestsOwnTransfer == true || accountRules.counterpart(for: draft) != nil
+    private func suggestsOwnTransfer(_ draft: BankDraftItem, using rules: BankDraftAccounts) -> Bool {
+        draft.suggestsOwnTransfer == true || rules.counterpart(for: draft) != nil
     }
 
-    private var readyDrafts: [BankDraftItem] {
-        vm.snapshot.activeDrafts.filter { d in
-            d.status == .pending && d.transferReferenceHash == nil && d.accountEvidence?.settlement != true && !suggestsOwnTransfer(d) && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
+    private func readyDrafts(using rules: BankDraftAccounts) -> [BankDraftItem] {
+        rules.snapshot.activeDrafts.filter { d in
+            d.status == .pending && d.transferReferenceHash == nil && d.accountEvidence?.settlement != true && d.suggestsOwnTransfer != true && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
             d.direction != .unknown &&
             (d.amountCents ?? 0) > 0 &&
             d.possibleDuplicateOfId == nil &&
-            existingMatches(for: d).isEmpty &&
-            resolvedAccount(for: d) != nil
+            existingMatches(for: d, ownTransfer: false).isEmpty &&
+            resolvedAccount(for: d, using: rules) != nil
         }
     }
 
     var body: some View {
+        let snapshot = vm.snapshot
+        let index = BankTransferDraft.ReferenceIndex(snapshot.drafts)
+        let rules = BankDraftAccounts(accounts: accounts, snapshot: snapshot, referenceIndex: index)
+        let ready = readyDrafts(using: rules)
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: DS.Space.m) {
-                    if vm.snapshot.activeDrafts.isEmpty {
+                LazyVStack(alignment: .leading, spacing: DS.Space.m) {
+                    if snapshot.activeDrafts.isEmpty {
                         emptyStateCard
                     } else {
-                        if readyDrafts.count > 1 {
-                            confirmAllButton
+                        if ready.count > 1 {
+                            confirmAllButton(count: ready.count)
                         }
-                        ForEach(vm.snapshot.activeDrafts) { draft in
-                            draftCard(draft)
+                        ForEach(snapshot.activeDrafts) { draft in
+                            draftCard(draft, using: rules)
                         }
                     }
 
@@ -151,8 +154,10 @@ struct BankInboxSheet: View {
                     accounts: accounts,
                     categories: categories,
                     currencyCode: currencyCode,
-                    suggestsTransfer: suggestsOwnTransfer(draft),
-                    recordedTransfer: BankDraftConfirmationService.recordedTransfer(for: draft, in: vm.snapshot.drafts, context: context, accountRules: accountRules)
+                    suggestsTransfer: suggestsOwnTransfer(draft, using: rules),
+                    recordedTransfer: BankDraftConfirmationService.recordedTransfer(
+                        for: draft, in: index.candidates(for: draft), context: context
+                    )
                 )
                 .id(currencyCode)
             }
@@ -168,10 +173,10 @@ struct BankInboxSheet: View {
                     Task { await confirmAllReady() }
                 }
             } message: {
-                let total = readyDrafts.reduce(Decimal(0)) { $0 + ($1.decimalAmount ?? 0) }
+                let total = ready.reduce(Decimal(0)) { $0 + ($1.decimalAmount ?? 0) }
                 Text(String.localizedStringWithFormat(
                     L("bank_notif_confirm_all_message", "Registrare %lld movimenti per %@?"),
-                    Int64(readyDrafts.count),
+                    Int64(ready.count),
                     total.currencyFormatted
                 ))
             }
@@ -208,7 +213,7 @@ struct BankInboxSheet: View {
         .background(DS.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
-    private var confirmAllButton: some View {
+    private func confirmAllButton(count: Int) -> some View {
         Button {
             FullAccessGate.run { showConfirmAllAlert = true }
         } label: {
@@ -216,7 +221,7 @@ struct BankInboxSheet: View {
                 Image(systemName: "checkmark.circle.fill")
                 Text(String.localizedStringWithFormat(
                     L("bank_notif_confirm_all_btn", "Conferma tutti (%lld)"),
-                    Int64(readyDrafts.count)
+                    Int64(count)
                 ))
                 .font(DS.Typo.rowName.weight(.semibold))
             }
@@ -227,10 +232,10 @@ struct BankInboxSheet: View {
         .buttonStyle(.plain)
     }
 
-    private func draftCard(_ draft: BankDraftItem) -> some View {
-        let account = resolvedAccount(for: draft)
-        let existing = existingMatches(for: draft)
-        let ownTransfer = suggestsOwnTransfer(draft)
+    private func draftCard(_ draft: BankDraftItem, using rules: BankDraftAccounts) -> some View {
+        let account = resolvedAccount(for: draft, using: rules)
+        let ownTransfer = suggestsOwnTransfer(draft, using: rules)
+        let existing = existingMatches(for: draft, ownTransfer: ownTransfer)
         let canQuickConfirm = draft.status == .pending && draft.transferReferenceHash == nil && draft.accountEvidence?.settlement != true && !ownTransfer && !draft.preauthSuspect && draft.foreignAmount(in: currencyCode) == nil &&
             draft.direction != .unknown &&
             (draft.decimalAmount ?? 0) > 0 &&
@@ -465,14 +470,15 @@ struct BankInboxSheet: View {
         .background(DS.fog.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private func resolvedAccount(for draft: BankDraftItem) -> Account? {
-        guard let id = accountRules.resolve(draft).accountID else { return nil }
+    private func resolvedAccount(for draft: BankDraftItem, using rules: BankDraftAccounts) -> Account? {
+        guard let id = rules.resolve(draft).accountID else { return nil }
         return accounts.first { $0.id == id }
     }
 
     private func confirmAllReady() async {
-        for draft in readyDrafts {
-            guard let amt = draft.decimalAmount, let acc = resolvedAccount(for: draft) else { continue }
+        let rules = BankDraftAccounts(accounts: accounts, snapshot: vm.snapshot)
+        for draft in readyDrafts(using: rules) {
+            guard let amt = draft.decimalAmount, let acc = resolvedAccount(for: draft, using: rules) else { continue }
             _ = await BankDraftConfirmationService.confirmDraft(
                 draft,
                 name: draft.displayName,
@@ -530,8 +536,17 @@ struct BankDraftEditorSheet: View {
 
     private var accountRules: BankDraftAccounts { BankDraftAccounts(accounts: accounts, snapshot: BankInboxViewModel.shared.snapshot) }
     private var local: BankAccountDirectory.Resolution { accountRules.resolve(draft) }
-    private var endpoints: (debit: BankAccountDirectory.Resolution, credit: BankAccountDirectory.Resolution) {
+    private var endpoints: BankDraftAccounts.TransferEndpoints {
         accountRules.transferEndpoints(draft)
+    }
+    private var recordedDebit: Transaction? { recordedTransfer?.debit }
+    private var canLinkToRecorded: Bool {
+        guard let debit = recordedTransfer?.debit?.account?.id, let credit = recordedTransfer?.credit?.account?.id else { return false }
+        return accountRules.permitsLinking(draft, debit: debit, credit: credit, requiresVerifiedEvidence: false)
+    }
+    private var needsAmountReview: Bool {
+        guard let recordedDebit else { return false }
+        return draft.foreignAmount(in: currencyCode) != nil || draft.decimalAmount != recordedDebit.amount
     }
     private var activeAccounts: [Account] { accounts.filter { !$0.isArchived } }
     private var accountID: UUID? { local.accountID ?? selectedAccountID }
@@ -546,7 +561,10 @@ struct BankDraftEditorSheet: View {
         self.currencyCode = currencyCode
         self.recordedTransfer = recordedTransfer
         _name = State(initialValue: draft.displayName)
-        if let cents = draft.amountCents, draft.foreignAmount(in: currencyCode) == nil {
+        if let recordedDebit = recordedTransfer?.debit {
+            let needsReview = draft.foreignAmount(in: currencyCode) != nil || draft.decimalAmount != recordedDebit.amount
+            _amountText = State(initialValue: needsReview ? "" : "\(recordedDebit.amount)")
+        } else if let cents = draft.amountCents, draft.foreignAmount(in: currencyCode) == nil {
             let dec = Decimal(cents) / Decimal(100)
             _amountText = State(initialValue: "\(dec)")
         } else {
@@ -604,8 +622,19 @@ struct BankDraftEditorSheet: View {
                     if !ownTransfer {
                         TextField(NSLocalizedString("Nome", comment: ""), text: $name)
                     }
-                    TextField(NSLocalizedString("Importo", comment: ""), text: $amountText)
-                        .keyboardType(.decimalPad)
+                    if let recordedDebit {
+                        LabeledContent(
+                            L("bank_notif_transfer_recorded_amount", "Importo registrato"), value: recordedDebit.amount.currencyFormatted
+                        )
+                        if needsAmountReview {
+                            Text("bank_notif_transfer_amount_review").foregroundStyle(DS.plannedText)
+                            TextField("bank_notif_transfer_amount_to_confirm", text: $amountText)
+                                .keyboardType(.decimalPad)
+                        }
+                    } else {
+                        TextField(NSLocalizedString("Importo", comment: ""), text: $amountText)
+                            .keyboardType(.decimalPad)
+                    }
                     if !ownTransfer {
                         Picker(NSLocalizedString("Tipo", comment: ""), selection: $direction) {
                             Text("—").tag(BankMovementDirection.unknown)
@@ -614,18 +643,31 @@ struct BankDraftEditorSheet: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    DatePicker(NSLocalizedString("Data", comment: ""), selection: $date, displayedComponents: [.date, .hourAndMinute])
+                    if let recordedDebit {
+                        LabeledContent(NSLocalizedString("Data", comment: "")) {
+                            Text(recordedDebit.date, format: .dateTime.day().month().year().hour().minute())
+                        }
+                    } else {
+                        DatePicker(NSLocalizedString("Data", comment: ""), selection: $date, displayedComponents: [.date, .hourAndMinute])
+                    }
                 }
                 if ownTransfer {
                     Section {
                         if let recordedTransfer {
                             LabeledContent(NSLocalizedString("Trasferimento", comment: ""), value: recordedTransfer.route)
+                            if !canLinkToRecorded {
+                                if draft.accountEvidence?.ambiguous == true {
+                                    Text("bank_accounts_confirm_review").font(DS.Typo.caption).foregroundStyle(DS.plannedText)
+                                } else {
+                                    associationHelp([], requiresRuleChange: true)
+                                }
+                            }
                         } else {
                             accountField("Da", resolution: endpoints.debit, selection: $debitID,
                                          identifier: "bank_draft_transfer_from")
                             accountField("A", resolution: endpoints.credit, selection: $creditID,
                                          identifier: "bank_draft_transfer_to")
-                            associationHelp([endpoints.debit, endpoints.credit])
+                            associationHelp([endpoints.debit, endpoints.credit], requiresRuleChange: endpoints.contradictsVerifiedRoute)
                             if let evidence = draft.accountEvidence, !evidence.ambiguous, !evidence.settlement,
                                [evidence.debit, evidence.credit, evidence.local].contains(where: { $0.count == 1 }) {
                                 Toggle("bank_accounts_remember_candidate", isOn: $rememberAccount)
@@ -664,7 +706,7 @@ struct BankDraftEditorSheet: View {
                     Button(recordedTransfer == nil
                            ? L("bank_notif_confirm_cta", "Conferma")
                            : L("bank_notif_transfer_link", "Collega avviso")) {
-                        guard let dec = parsedDecimal else { return }
+                        guard let dec = confirmationAmount else { return }
                         if ownTransfer {
                             guard let debit = activeAccounts.first(where: { $0.id == fromID }),
                                   let credit = activeAccounts.first(where: { $0.id == toID }) else { return }
@@ -696,8 +738,9 @@ struct BankDraftEditorSheet: View {
                             if tx != nil { dismiss() } else { transferNeedsReview = true }
                         }
                     }
-                    .disabled(draft.awaitsSettlement == true || draft.possibleDuplicateOfId != nil || parsedDecimal == nil ||
-                              (ownTransfer ? fromID == nil || toID == nil || fromID == toID
+                    .disabled(draft.awaitsSettlement == true || draft.possibleDuplicateOfId != nil || confirmationAmount == nil ||
+                              (ownTransfer ? fromID == nil || toID == nil || fromID == toID ||
+                                           (recordedTransfer == nil ? endpoints.contradictsVerifiedRoute : !canLinkToRecorded)
                                            : accountID == nil || direction == .unknown))
                     .accessibilityIdentifier("bank_draft_confirm")
                 }
@@ -734,16 +777,23 @@ struct BankDraftEditorSheet: View {
     }
 
     @ViewBuilder
-    private func associationHelp(_ resolutions: [BankAccountDirectory.Resolution]) -> some View {
-        if resolutions.contains(.conflict) {
+    private func associationHelp(_ resolutions: [BankAccountDirectory.Resolution], requiresRuleChange: Bool = false) -> some View {
+        if requiresRuleChange {
+            Text("bank_accounts_transfer_conflict").font(DS.Typo.caption).foregroundStyle(DS.plannedText)
+        } else if resolutions.contains(.conflict) {
             Text("bank_accounts_conflict_hint").font(DS.Typo.caption).foregroundStyle(DS.plannedText)
         } else if resolutions.contains(where: { $0.accountID != nil }) {
             Text("bank_accounts_verified_hint").font(DS.Typo.caption).foregroundStyle(DS.smoke)
         }
-        if resolutions.contains(.conflict) || resolutions.contains(where: { $0.accountID != nil }) {
+        if requiresRuleChange || resolutions.contains(.conflict) || resolutions.contains(where: { $0.accountID != nil }) {
             Button("bank_accounts_manage") { showAccountDirectory = true }
                 .accessibilityIdentifier("bank_draft_manage_accounts")
         }
+    }
+
+    private var confirmationAmount: Decimal? {
+        guard let recordedDebit else { return parsedDecimal }
+        return !needsAmountReview || parsedDecimal == recordedDebit.amount ? recordedDebit.amount : nil
     }
 
     private func L(_ key: String, _ fallback: String) -> String {

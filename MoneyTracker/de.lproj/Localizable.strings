@@ -1225,6 +1225,9 @@
 "transfer_optional_title" = "Titel (optional)";
 
 "bank_notif_transfer_review" = "Überweisung nicht gespeichert. Prüfe die Konten und zugehörigen Mitteilungen.";
+"bank_notif_transfer_recorded_amount" = "Erfasster Betrag";
+"bank_notif_transfer_amount_to_confirm" = "Zu bestätigender Betrag";
+"bank_notif_transfer_amount_review" = "Bestätige den erfassten Betrag in der Kontowährung, um die Mitteilung zu verknüpfen.";
 
 "bank_notif_transfer_already_recorded" = "Überweisung bereits erfasst";
 "bank_notif_transfer_link" = "Mitteilung verknüpfen";
@@ -1254,6 +1257,7 @@
 "bank_accounts_save_failed" = "Verknüpfung konnte nicht gespeichert werden.";
 "bank_accounts_verified_hint" = "Konto über eine bestätigte Verknüpfung zugeordnet.";
 "bank_accounts_conflict_hint" = "Kennungen widersprechen sich. Wähle ein Konto oder prüfe die Verknüpfungen.";
+"bank_accounts_transfer_conflict" = "Verifizierte Verknüpfungen widersprechen sich. Korrigiere sie vor der Bestätigung unter Verknüpfte Konten.";
 "bank_accounts_remember_candidate" = "Kennung zur Prüfung unter Verknüpfte Konten speichern";
 "bank_accounts_settlement_check" = "Dies kann eine Sammelabrechnung sein. Wenn die Käufe erfasst sind, prüfe vor dem Bestätigen den Transfer zur Karte.";
 "bank_accounts_confirm_review" = "Prüfe den Entwurf und das Konto.";

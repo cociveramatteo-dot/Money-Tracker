@@ -4,7 +4,7 @@ import UIKit
 @testable import MoneyTracker
 
 @MainActor
-@Suite("AppLockState: copertura immediata su swoosh e blocco background")
+@Suite("AppLockState: copertura immediata su swoosh e blocco background", .serialized)
 struct AppLockStateTests {
     private final class StubAuthenticator: BiometricAuthenticating {
         var isAvailable: Bool
@@ -103,7 +103,7 @@ struct AppLockStateTests {
         #expect(auth.callCount == 0)
     }
 
-    @Test("Swoosh (willResignActive) copre subito; background blocca; al rientro resta coperto finché Face ID riesce")
+    @Test("Swoosh (willDeactivate) copre subito; background blocca; al rientro resta coperto finché Face ID riesce")
     func swooshCoversImmediatelyAndRemainsCoveredUntilUnlocked() async {
         let auth = StubAuthenticator(isAvailable: true, nextResult: true)
         let state = AppLockState(authenticator: auth, defaults: makeDefaults(enabled: true))
@@ -190,7 +190,75 @@ struct AppLockStateTests {
         #expect(!state.isLocked)
     }
 
-    @Test("AppLockCoverWindowController copre una modale/sheet aperta nella scena attiva con VoiceOver isolato")
+    @Test("Il velo resta nella scena del contenuto e ignora eventi estranei")
+    func coverRequiresItsOwnScene() throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let controller = AppLockCoverWindowController()
+        defer { controller.tearDown() }
+        let ownEvent = Notification(name: UIScene.willDeactivateNotification, object: scene)
+
+        controller.sync(visible: true, showUnlockButton: false, onUnlock: {})
+        #expect(controller.window == nil)
+        #expect(!controller.handles(ownEvent))
+
+        controller.attach(to: scene)
+        controller.sync(visible: true, showUnlockButton: false, onUnlock: {})
+        let cover = try #require(controller.window)
+        #expect(cover.windowScene === scene)
+        #expect(controller.handles(ownEvent))
+        #expect(!controller.handles(Notification(name: UIScene.willDeactivateNotification, object: UIApplication.shared)))
+
+        controller.attach(to: nil)
+        #expect(controller.window == nil)
+        #expect(cover.isHidden)
+        #expect(!controller.handles(ownEvent))
+    }
+
+    @Test("Due scene su iPad mantengono finestre di copertura indipendenti")
+    func twoIPadScenesKeepIndependentCovers() async throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return }
+        let app = UIApplication.shared
+        let original = try #require(app.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let sessions = Set(app.openSessions.map(\.persistentIdentifier))
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(8)
+        var additional: UIWindowScene?
+        var activationError: Error?
+        app.requestSceneSessionActivation(nil, userActivity: nil, options: nil) { activationError = $0 }
+        while clock.now < deadline, additional == nil, activationError == nil {
+            additional = app.connectedScenes.compactMap { $0 as? UIWindowScene }.first {
+                !sessions.contains($0.session.persistentIdentifier)
+            }
+            if additional == nil { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        if let activationError { throw activationError }
+        let second = try #require(additional, "UIKit non ha connesso una seconda scena iPad")
+        defer { app.requestSceneSessionDestruction(second.session, options: nil, errorHandler: nil) }
+
+        let firstCover = AppLockCoverWindowController()
+        let secondCover = AppLockCoverWindowController()
+        defer {
+            firstCover.tearDown()
+            secondCover.tearDown()
+        }
+        firstCover.attach(to: original)
+        secondCover.attach(to: second)
+        firstCover.sync(visible: true, showUnlockButton: false, onUnlock: {})
+        secondCover.sync(visible: true, showUnlockButton: false, onUnlock: {})
+
+        let firstWindow = try #require(firstCover.window)
+        let secondWindow = try #require(secondCover.window)
+        #expect(firstWindow.windowScene === original)
+        #expect(secondWindow.windowScene === second)
+        let event = Notification(name: UIScene.willDeactivateNotification, object: second)
+        #expect(!firstCover.handles(event))
+        #expect(secondCover.handles(event))
+        secondCover.sync(visible: false, showUnlockButton: false, onUnlock: {})
+        #expect(secondWindow.isHidden)
+        #expect(!firstWindow.isHidden)
+    }
+
+    @Test("AppLockCoverWindowController copre una modale/sheet nella propria scena con VoiceOver isolato")
     func coverWindowSitsAbovePresentedSheetAndHidesCleanly() async throws {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let scene = try #require(scenes.first)
@@ -210,6 +278,7 @@ struct AppLockStateTests {
 
         let controller = AppLockCoverWindowController()
         defer { controller.tearDown() }
+        controller.attach(to: scene)
 
         controller.sync(visible: true, showUnlockButton: false, onUnlock: {})
         let coverWindow = try #require(controller.window)

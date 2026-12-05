@@ -805,6 +805,9 @@
 "transfer_optional_title" = "Titolo (opzionale)";
 
 "bank_notif_transfer_review" = "Giroconto non salvato. Controlla i conti e le notifiche collegate.";
+"bank_notif_transfer_recorded_amount" = "Importo registrato";
+"bank_notif_transfer_amount_to_confirm" = "Importo da confermare";
+"bank_notif_transfer_amount_review" = "Per collegare l’avviso, conferma l’importo registrato nella valuta del conto.";
 
 "bank_notif_transfer_already_recorded" = "Giroconto già registrato";
 "bank_notif_transfer_link" = "Collega avviso";
@@ -834,6 +837,7 @@
 "bank_accounts_save_failed" = "Impossibile salvare il collegamento.";
 "bank_accounts_verified_hint" = "Conto assegnato da un collegamento verificato.";
 "bank_accounts_conflict_hint" = "Ci sono identificativi incompatibili. Scegli il conto o verifica i collegamenti.";
+"bank_accounts_transfer_conflict" = "I collegamenti verificati sono in conflitto. Correggili in Conti collegati prima di confermare.";
 "bank_accounts_remember_candidate" = "Conserva l’identificativo da verificare in Conti collegati";
 "bank_accounts_settlement_check" = "Questo può essere un addebito cumulativo. Se hai già registrato gli acquisti, verifica il giroconto verso la carta prima di confermare.";
 "bank_accounts_confirm_review" = "Ricontrolla i dati della bozza e il conto.";

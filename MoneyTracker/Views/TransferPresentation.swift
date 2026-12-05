@@ -36,32 +36,41 @@ struct TransferPresentation {
 
     static func pairedLeg(of transaction: Transaction, in transactions: [Transaction]) -> Transaction? {
         guard transaction.isTransfer, !transaction.transferGroupId.isEmpty else { return nil }
-        let matches = transactions.filter {
-            $0.isTransfer && $0.id != transaction.id && $0.type != transaction.type &&
-                $0.transferGroupId.caseInsensitiveCompare(transaction.transferGroupId) == .orderedSame
+        let group = transactions.filter {
+            $0.transferGroupId.caseInsensitiveCompare(transaction.transferGroupId) == .orderedSame
         }
-        return matches.count == 1 ? matches.first : nil
+        guard let pair = validatedPair(group) else { return nil }
+        if pair.debit.id == transaction.id { return pair.credit }
+        if pair.credit.id == transaction.id { return pair.debit }
+        return nil
+    }
+
+    private static func validatedPair(_ group: [Transaction]) -> (debit: Transaction, credit: Transaction)? {
+        guard group.count == 2,
+              let debit = group.first(where: { $0.isTransfer && $0.type == TransactionType.uscita.rawValue }),
+              let credit = group.first(where: { $0.isTransfer && $0.type == TransactionType.entrata.rawValue }),
+              debit.id != credit.id, debit.amount == credit.amount, debit.isDone == credit.isDone else { return nil }
+        if !Calendar.current.isDate(debit.date, inSameDayAs: credit.date) {
+            guard let groupID = UUID(uuidString: debit.transferGroupId),
+                  debit.id == BankTransferDraft.legID(groupID, credit: false),
+                  credit.id == BankTransferDraft.legID(groupID, credit: true) else { return nil }
+        }
+        return (debit, credit)
     }
 
     struct Index {
         private let pairs: [UUID: TransferPresentation]
 
         init(_ transactions: [Transaction]) {
-            let transfers = transactions.filter { $0.isTransfer && !$0.transferGroupId.isEmpty }
-            let groups = Dictionary(grouping: transfers) { $0.transferGroupId.lowercased() }
+            let groups = Dictionary(grouping: transactions.filter { !$0.transferGroupId.isEmpty }) {
+                $0.transferGroupId.lowercased()
+            }
             var pairs: [UUID: TransferPresentation] = [:]
-            for group in groups.values where group.count == 2 {
-                guard let debit = group.first(where: { $0.type == TransactionType.uscita.rawValue }),
-                      let credit = group.first(where: { $0.type == TransactionType.entrata.rawValue }),
-                      debit.id != credit.id, debit.amount == credit.amount, debit.isDone == credit.isDone else { continue }
-                if !Calendar.current.isDate(debit.date, inSameDayAs: credit.date) {
-                    guard let groupID = UUID(uuidString: debit.transferGroupId),
-                          debit.id == BankTransferDraft.legID(groupID, credit: false),
-                          credit.id == BankTransferDraft.legID(groupID, credit: true) else { continue }
-                }
-                let transfer = TransferPresentation(debit: debit, credit: credit)
-                pairs[debit.id] = transfer
-                pairs[credit.id] = transfer
+            for group in groups.values {
+                guard let pair = validatedPair(group) else { continue }
+                let transfer = TransferPresentation(debit: pair.debit, credit: pair.credit)
+                pairs[pair.debit.id] = transfer
+                pairs[pair.credit.id] = transfer
             }
             self.pairs = pairs
         }

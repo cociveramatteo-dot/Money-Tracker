@@ -182,8 +182,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     }
     val edit: (TransactionEntity) -> Unit = edit@ { t ->
         if (!writeGate.allowWriteOrPrompt()) return@edit
-        if (t.isTransfer && t.transferGroupId.isNotEmpty()) {
-            editor = "transfer:${t.id}"
+        if (t.isTransfer) {
+            if (TransactionOps.twinsOf(t, ledger.transactions, zone).isNotEmpty()) editor = "transfer:${t.id}"
         } else {
             val resolved = com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)
             if (resolved != null) {
@@ -200,7 +200,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     // R-09: OGNI eliminazione passa per l'alert nativo con titolo «Elimina», descrizione specifica e tasto rosso.
     val requestDelete: (TransactionEntity) -> Unit = delete@ { t ->
         if (!writeGate.allowWriteOrPrompt()) return@delete
-        if (t.isTransfer && t.transferGroupId.isNotEmpty()) {
+        val transferTwin = TransactionOps.twinsOf(t, ledger.transactions, zone).singleOrNull()
+        if (transferTwin != null) {
             pendingDelete = com.bucktrail.android.ui.components.DeleteConfirmationBuilder.transfer(
                 t = t,
                 allTransactions = ledger.transactions,
@@ -210,7 +211,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 zone = zone,
                 res = res,
             ) {
-                vm.deleteTransactions(listOf(t) + TransactionOps.twinsOf(t, ledger.transactions))
+                vm.deleteConfirmedTransfer(t.id, transferTwin.id)
             }
         } else {
             val resolvedRule = com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)
@@ -536,10 +537,10 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             }
             e.startsWith("transfer:") -> {
                 val leg = ledger.transactions.firstOrNull { it.id == e.removePrefix("transfer:") }
-                val twin = leg?.let { TransactionOps.twinsOf(it, ledger.transactions).firstOrNull() }
+                val twin = leg?.let { TransactionOps.twinsOf(it, ledger.transactions, zone).singleOrNull() }
                 if (leg == null || twin == null) LaunchedEffect(Unit) { editor = null } else {
                     val (outLeg, inLeg) = if (leg.type == com.bucktrail.android.domain.Amounts.TYPE_EXPENSE) leg to twin else twin to leg
-                    AddTransferForm(outLeg, inLeg, ledger.accounts, data.prefs.currencyCode, today, zone, onSave = { vm.saveTransactions(it) }, onClose = noopClose)
+                    AddTransferForm(outLeg, inLeg, ledger.accounts, data.prefs.currencyCode, today, zone, onSave = vm::updateExistingTransfer, onClose = noopClose)
                 }
             }
             else -> {

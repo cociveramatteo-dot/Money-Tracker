@@ -70,7 +70,16 @@ data class BankAccountMatch(
 data class BankTransferAccountMatch(
     val debit: BankAccountMatch = BankAccountMatch(),
     val credit: BankAccountMatch = BankAccountMatch(),
-)
+) {
+    val hasConflict: Boolean
+        get() = debit.state == BankAccountMatchState.CONFLICT || credit.state == BankAccountMatchState.CONFLICT
+
+    fun permits(debitId: String, creditId: String, debitWasLocked: Boolean, creditWasLocked: Boolean): Boolean =
+        !hasConflict && permitsSide(debit, debitId, debitWasLocked) && permitsSide(credit, creditId, creditWasLocked)
+
+    private fun permitsSide(match: BankAccountMatch, accountId: String, wasLocked: Boolean): Boolean =
+        match.link?.accountId?.let { it == accountId } ?: !wasLocked
+}
 
 object BankAccountIdentity {
     private const val MASKED = """(?:[*•…x]{2,}[ \t]*|(?:terminante con|termina con|finale|ending in)[ \t]+)([a-z0-9]{4})(?![a-z0-9])"""
@@ -112,7 +121,7 @@ object BankAccountIdentity {
         if (envelope.title.length.toLong() + envelope.subtitle.length + envelope.body.length >= TextNormalizer.MAX_LENGTH) {
             return BankAccountEvidence(ambiguous = true)
         }
-        val text = TextNormalizer.foldForMatch(
+        val text = BankTransferDraft.operationText(
             TextNormalizer.normalizeWorkingText(envelope.title, envelope.subtitle, envelope.body)
         )
         val outbound = debit.suffixes(text)
@@ -216,16 +225,16 @@ object BankAccountIdentity {
             .takeIf { evidence.local != null }
         val reciprocal = reciprocal(draft, snapshot, accounts)
         val other = reciprocal?.let { resolve(it, snapshot.accountLinks, accounts) }
-        val debitMatch = directDebit ?: when (draft.direction) {
-            "out" -> local
-            "in" -> other
-            else -> null
-        } ?: BankAccountMatch()
-        val creditMatch = directCredit ?: when (draft.direction) {
-            "in" -> local
-            "out" -> other
-            else -> null
-        } ?: BankAccountMatch()
+        val debitMatch = when (draft.direction) {
+            "out" -> combine(directDebit, local)
+            "in" -> combine(directDebit, other)
+            else -> directDebit ?: BankAccountMatch()
+        }
+        val creditMatch = when (draft.direction) {
+            "in" -> combine(directCredit, local)
+            "out" -> combine(directCredit, other)
+            else -> directCredit ?: BankAccountMatch()
+        }
         if (debitMatch.link != null && debitMatch.link.accountId == creditMatch.link?.accountId) {
             val conflict = BankAccountMatch(BankAccountMatchState.CONFLICT)
             return BankTransferAccountMatch(conflict, conflict)
@@ -233,17 +242,33 @@ object BankAccountIdentity {
         return BankTransferAccountMatch(debitMatch, creditMatch)
     }
 
-    /** A corroborating notice can complete both legs only when each explicit endpoint agrees. */
+    private fun combine(first: BankAccountMatch?, second: BankAccountMatch?): BankAccountMatch {
+        if (first?.state == BankAccountMatchState.CONFLICT || second?.state == BankAccountMatchState.CONFLICT ||
+            (first?.link != null && second?.link != null && first.link.accountId != second.link.accountId)
+        ) return BankAccountMatch(BankAccountMatchState.CONFLICT)
+
+        return first?.takeUnless { it.state == BankAccountMatchState.UNKNOWN } ?: second ?: BankAccountMatch()
+    }
+
+    /** Existing transfers must agree with every verified identifier from the notice. */
     fun agreesWithRoute(
         draft: BankDraftItem, snapshot: BankInboxSnapshot, accounts: List<AccountEntity>,
-        debitId: String, creditId: String,
+        debitId: String, creditId: String, requiresVerifiedEvidence: Boolean = true,
     ): Boolean {
-        val evidence = draft.accountEvidence ?: return false
+        val evidence = draft.accountEvidence ?: return !requiresVerifiedEvidence
         if (evidence.ambiguous || evidence.settlement) return false
-        val debit = evidence.debit ?: evidence.local.takeIf { draft.direction == "out" }
-        val credit = evidence.credit ?: evidence.local.takeIf { draft.direction == "in" }
-        return (debit == null || exact(draft.sourceId, debit, snapshot.accountLinks, accounts).link?.accountId == debitId) &&
-            (credit == null || exact(draft.sourceId, credit, snapshot.accountLinks, accounts).link?.accountId == creditId)
+        val debit = listOfNotNull(evidence.debit, evidence.local.takeIf { draft.direction == "out" }).distinct()
+        val credit = listOfNotNull(evidence.credit, evidence.local.takeIf { draft.direction == "in" }).distinct()
+        return listOf(debit to debitId, credit to creditId).all { (identifiers, expected) ->
+            identifiers.all { identifier ->
+                val match = exact(draft.sourceId, identifier, snapshot.accountLinks, accounts)
+                when (match.state) {
+                    BankAccountMatchState.MATCHED -> match.link?.accountId == expected
+                    BankAccountMatchState.UNKNOWN -> !requiresVerifiedEvidence
+                    BankAccountMatchState.CONFLICT -> false
+                }
+            }
+        }
     }
 
     fun reciprocal(draft: BankDraftItem, snapshot: BankInboxSnapshot, accounts: List<AccountEntity>): BankDraftItem? {

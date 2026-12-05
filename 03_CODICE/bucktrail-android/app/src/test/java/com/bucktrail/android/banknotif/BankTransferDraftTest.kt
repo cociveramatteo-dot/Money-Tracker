@@ -1,6 +1,8 @@
 package com.bucktrail.android.banknotif
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -45,5 +47,25 @@ class BankTransferDraftTest {
         assertNull(BankTransferDraft.signals("ID operazione ABC12345678").second)
         assertNull(BankTransferDraft.signals("TRN AB12345678977; TRN CD12345678977").second)
         assertNull(BankTransferDraft.signals("TRN 11111111111").second)
+    }
+    @Test
+    fun transferReferenceNeverComesFromTheNarration() {
+        for (marker in listOf("Causale: ", "Causale ", "Memo: ", "Payment purpose: ")) {
+            val text = "Bonifico inviato 25,00 EUR. ${marker}TRN AB12345678977"
+            assertNull(BankTransferDraft.signals(text).second)
+            assertEquals(
+                reference,
+                BankTransferDraft.signals("Bonifico inviato 25,00 EUR. ${marker}ABC; TRN AB12345678977").second,
+            )
+        }
+    }
+
+    @Test
+    fun recordedAmountIsReadOnlyOnlyWhenItMatchesTheNoticeInTheCurrentCurrency() {
+        val notice = draft("out", "out", debit)
+        assertTrue(BankTransferDraft.hasCompatibleRecordedAmount(notice, 2500, "eur"))
+        assertFalse(BankTransferDraft.hasCompatibleRecordedAmount(notice, 2501, "EUR"))
+        assertFalse(BankTransferDraft.hasCompatibleRecordedAmount(notice.copy(amountCents = null), 2500, "EUR"))
+        assertFalse(BankTransferDraft.hasCompatibleRecordedAmount(notice.copy(currency = "USD"), 2500, "EUR"))
     }
 }

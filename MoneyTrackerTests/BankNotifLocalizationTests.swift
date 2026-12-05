@@ -21,10 +21,12 @@ struct BankNotifLocalizationTests {
         "bank_notif_keep_drafts", "bank_notif_delete_drafts", "bank_notif_android_disclosure_title",
         "bank_notif_android_disclosure_body", "bank_notif_android_open_access",
         "bank_notif_android_choose_apps", "bank_notif_android_dup_warning",
-        "bank_notif_android_apk_hint", "bank_notif_access_granted", "bank_notif_access_missing"
+        "bank_notif_android_apk_hint", "bank_notif_access_granted", "bank_notif_access_missing",
+        "bank_notif_transfer_recorded_amount", "bank_notif_transfer_amount_to_confirm",
+        "bank_notif_transfer_amount_review", "bank_accounts_transfer_conflict"
     ]
 
-    @Test("All 49 bank_notif_* keys exist and are non-empty across all 7 iOS languages")
+    @Test("Required bank notification keys exist and are non-empty across all 7 iOS languages")
     func allKeysPresent() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()

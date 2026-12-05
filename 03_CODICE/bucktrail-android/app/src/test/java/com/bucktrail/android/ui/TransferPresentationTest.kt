@@ -1,5 +1,6 @@
 package com.bucktrail.android.ui
 
+import com.bucktrail.android.banknotif.BankTransferDraft
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.TransactionOps
 import com.bucktrail.android.data.toData
@@ -10,6 +11,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TransferPresentationTest {
@@ -34,6 +36,28 @@ class TransferPresentationTest {
 
         val mismatched = listOf(debit, credit.copy(amountCents = 2000))
         assertEquals(mismatched, TransferPresentation.Index(mismatched, zone).oneRowPerTransfer(mismatched))
+    }
+
+    @Test
+    fun ambiguousGroupsDoNotSelectAnotherMovementForAnOperation() {
+        val (debit, credit) = TransactionOps.newTransfer(input, groupId = "GROUP")
+        val unrelated = debit.copy(id = "ordinary", isTransfer = false)
+        val ambiguous = listOf(debit, credit, unrelated)
+        assertEquals(ambiguous, TransferPresentation.Index(ambiguous, zone).oneRowPerTransfer(ambiguous))
+        assertTrue(TransactionOps.twinsOf(debit, ambiguous, zone).isEmpty())
+        assertTrue(TransactionOps.twinsOf(debit, listOf(debit, credit.copy(isDone = true)), zone).isEmpty())
+        assertTrue(TransactionOps.twinsOf(debit, listOf(debit, credit.copy(amountCents = 1)), zone).isEmpty())
+    }
+
+    @Test
+    fun bankTransferWithDifferentDatesKeepsLinkedLegs() {
+        val group = java.util.UUID.randomUUID().toString()
+        val (out, incoming) = TransactionOps.newTransfer(input, groupId = group)
+        val debit = out.copy(id = BankTransferDraft.legId(group, credit = false))
+        val credit = incoming.copy(id = BankTransferDraft.legId(group, credit = true), date = date + 172_800_000L)
+        val ledger = listOf(debit, credit)
+        assertEquals(listOf(credit), TransactionOps.twinsOf(debit, ledger, zone))
+        assertEquals(listOf(debit), TransferPresentation.Index(ledger, zone).oneRowPerTransfer(ledger))
     }
 
     @Test

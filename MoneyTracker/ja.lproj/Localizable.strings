@@ -1225,6 +1225,9 @@
 "transfer_optional_title" = "タイトル（任意）";
 
 "bank_notif_transfer_review" = "振替を保存できませんでした。口座と関連する通知を確認してください。";
+"bank_notif_transfer_recorded_amount" = "登録済みの金額";
+"bank_notif_transfer_amount_to_confirm" = "確認する金額";
+"bank_notif_transfer_amount_review" = "通知を紐付けるには、口座の通貨で登録済みの金額を確認してください。";
 
 "bank_notif_transfer_already_recorded" = "登録済みの振替";
 "bank_notif_transfer_link" = "通知を関連付ける";
@@ -1254,6 +1257,7 @@
 "bank_accounts_save_failed" = "関連付けを保存できませんでした。";
 "bank_accounts_verified_hint" = "確認済みの関連付けから口座が設定されました。";
 "bank_accounts_conflict_hint" = "識別子が矛盾しています。口座の選択または関連付けの確認をしてください。";
+"bank_accounts_transfer_conflict" = "確認済みの紐付けが競合しています。確定する前に「連携口座」で修正してください。";
 "bank_accounts_remember_candidate" = "連携口座で確認するため識別子を保存";
 "bank_accounts_settlement_check" = "カードの一括請求の可能性があります。購入を登録済みの場合はカードへの振替を確認してください。";
 "bank_accounts_confirm_review" = "下書きと口座を確認してください。";

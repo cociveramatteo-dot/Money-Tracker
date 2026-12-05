@@ -98,6 +98,35 @@ class BankAccountIdentityTest {
     }
 
     @Test
+    fun narrationDoesNotSupplyAccountIdentity() {
+        val rule = link(BankIdentifierKind.ACCOUNT, "6344")
+        for (separator in listOf(": ", " ", ":\n")) {
+            val description = "Bonifico inviato 20,00 EUR. Causale${separator}dal tuo conto ••••6344"
+            assertNull(BankAccountIdentity.resolve(draft(description, "transferOut"), listOf(rule), accounts).link)
+            val operation = "${description}; dal tuo conto ••••6344"
+            assertEquals(debit.id,
+                BankAccountIdentity.resolve(draft(operation, "transferOut"), listOf(rule), accounts).link?.accountId)
+        }
+    }
+
+    @Test
+    fun verifiedConflictsBlockNewAndRecordedRoutesWhileUnknownIsManuallyResolvable() {
+        val incoming = draft("Giroconto 25,00 EUR dal tuo conto ••••6344 al tuo conto ••••9876", "transferIn", "in", own = true)
+        val rules = BankInboxSnapshot(accountLinks = listOf(link(BankIdentifierKind.ACCOUNT, "6344")))
+        val partial = BankAccountIdentity.transfer(incoming, rules, accounts)
+        assertTrue(partial.permits(debit.id, credit.id, debitWasLocked = true, creditWasLocked = false))
+        assertTrue(BankAccountIdentity.agreesWithRoute(incoming, rules, accounts, debit.id, credit.id, requiresVerifiedEvidence = false))
+        assertFalse(BankAccountIdentity.agreesWithRoute(incoming, rules, accounts, debit.id, credit.id))
+        assertFalse(BankAccountIdentity.agreesWithRoute(incoming, rules, accounts, credit.id, debit.id, requiresVerifiedEvidence = false))
+
+        val conflict = rules.copy(accountLinks = rules.accountLinks + link(BankIdentifierKind.ACCOUNT, "9876"))
+        val matched = BankAccountIdentity.transfer(incoming, conflict, accounts)
+        assertTrue(matched.hasConflict)
+        assertFalse(matched.permits(debit.id, credit.id, debitWasLocked = false, creditWasLocked = false))
+        assertFalse(BankAccountIdentity.agreesWithRoute(incoming, conflict, accounts, debit.id, credit.id, requiresVerifiedEvidence = false))
+    }
+
+    @Test
     fun sourceOnlyRequiresExplicitCardPaymentAndStopsAtConflictingEvidence() {
         val scoped = link(BankIdentifierKind.SOURCE_ONLY, null)
         val card = draft("Pagamento carta 12,40 EUR presso CAFFE ROMA")

@@ -1226,6 +1226,9 @@
 "transfer_optional_title" = "Title (optional)";
 
 "bank_notif_transfer_review" = "Transfer could not be saved. Check the accounts and related notifications.";
+"bank_notif_transfer_recorded_amount" = "Recorded amount";
+"bank_notif_transfer_amount_to_confirm" = "Amount to confirm";
+"bank_notif_transfer_amount_review" = "To link the notice, confirm the recorded amount in the account currency.";
 
 "bank_notif_transfer_already_recorded" = "Transfer already recorded";
 "bank_notif_transfer_link" = "Link notification";
@@ -1255,6 +1258,7 @@
 "bank_accounts_save_failed" = "Could not save the link.";
 "bank_accounts_verified_hint" = "Account assigned by a verified link.";
 "bank_accounts_conflict_hint" = "Identifiers conflict. Choose an account or review the links.";
+"bank_accounts_transfer_conflict" = "Verified links conflict. Correct them in Linked Accounts before confirming.";
 "bank_accounts_remember_candidate" = "Keep the identifier for review in Linked accounts";
 "bank_accounts_settlement_check" = "This may be a statement payment. If you recorded the purchases, review the transfer to the card before confirming.";
 "bank_accounts_confirm_review" = "Review the draft and the account.";

@@ -36,6 +36,49 @@ struct TransferPresentationTests {
         #expect(inconsistent.oneRowPerTransfer(in: [debit, credit]).count == 2)
     }
 
+    @Test("Righe incoerenti non sono gemelle per modifica, completamento o eliminazione")
+    func ambiguousGroupDoesNotSelectAnotherMovement() throws {
+        let group = UUID().uuidString
+        let date = Date()
+        let debit = Transaction(name: "Uscita", amount: 25, type: .uscita, date: date,
+                                isTransfer: true, transferGroupId: group)
+        let credit = Transaction(name: "Entrata", amount: 25, type: .entrata, date: date,
+                                 isTransfer: true, transferGroupId: group.lowercased())
+        let unrelated = Transaction(name: "Spesa", amount: 25, type: .uscita, date: date,
+                                   transferGroupId: group)
+        let ambiguous = [debit, credit, unrelated]
+        #expect(TransferPresentation.pairedLeg(of: debit, in: ambiguous) == nil)
+        #expect(TransferPresentation.Index(ambiguous).oneRowPerTransfer(in: ambiguous).count == 3)
+
+        credit.isDone = !debit.isDone
+        #expect(TransferPresentation.pairedLeg(of: debit, in: [debit, credit]) == nil)
+        credit.isDone = debit.isDone
+        credit.amount = 40
+        #expect(TransferPresentation.pairedLeg(of: debit, in: [debit, credit]) == nil)
+
+        let schema = Schema(versionedSchema: SchemaV4.self)
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
+        let context = container.mainContext
+        for row in ambiguous { context.insert(row) }
+        try context.save()
+        #expect(SplitDeletion.deleteStandardTransaction(debit, allTransactions: ambiguous, context: context))
+        #expect(Set(try context.fetch(FetchDescriptor<Transaction>()).map(\.id)) == [credit.id, unrelated.id])
+    }
+
+    @Test("Un giroconto da notifica con date diverse mantiene la stessa coppia")
+    func bankTransferWithDifferentDatesKeepsLinkedLegs() {
+        let group = UUID()
+        let debit = Transaction(name: "Giro", amount: 25, type: .uscita, date: Date(),
+                                isTransfer: true, transferGroupId: group.uuidString)
+        let credit = Transaction(name: "Giro", amount: 25, type: .entrata, date: debit.date.addingTimeInterval(172_800),
+                                 isTransfer: true, transferGroupId: group.uuidString.lowercased())
+        debit.id = BankTransferDraft.legID(group, credit: false)
+        credit.id = BankTransferDraft.legID(group, credit: true)
+        let ledger = [debit, credit]
+        #expect(TransferPresentation.pairedLeg(of: debit, in: ledger)?.id == credit.id)
+        #expect(TransferPresentation.Index(ledger).oneRowPerTransfer(in: ledger).count == 1)
+    }
+
     @Test("Il pianificato resta fuori dai saldi attesi, il giroconto effettuato aggiorna entrambi i conti")
     func balancesWithOneExcludedAccount() throws {
         let schema = Schema(versionedSchema: SchemaV4.self)

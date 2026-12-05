@@ -16,17 +16,19 @@ internal object BankTransferDraft {
         """(?m)(?:^|[.;])[ \t]*(?:giroconto|(?:trasferimento[ \t]+)?tra[ \t]+(?:i[ \t]+tuoi[ \t]+conti|conti[ \t]+propri)|(?:transfer[ \t]+)?between[ \t]+your[ \t]+(?:own[ \t]+)?accounts|entre tus cuentas|entre vos comptes|zwischen ihren eigenen konten)\b"""
     )
     private val narration = Regex(
-        """(?m)\b(?:causale|payment description|memo|verwendungszweck|motif|concepto)[ \t]*:[ \t]*(?:\r?\n[ \t]*)?[^\n]*"""
+        """\b(?:causale|payment description|payment purpose|memo|verwendungszweck|motif|objet du virement|concepto)\b[ \t]*(?:[:=][ \t]*)?(?:\r?\n[ \t]*)?[^\r\n;|]*"""
     )
 
+    fun operationText(text: String): String = narration.replace(TextNormalizer.foldForMatch(text), "")
+
     fun signals(text: String): Pair<Boolean, String?> {
-        val folded = TextNormalizer.foldForMatch(text)
+        val folded = operationText(text)
         val references = reference.findAll(folded).mapNotNull { match ->
             val (label, value) = match.destructured
             if (value.none(Char::isDigit) || value.toSet().size < 5) null
             else (if (label.startsWith("end")) "e2e" else label) + "|" + value
         }.toSet()
-        return explicit.containsMatchIn(narration.replace(folded, "")) to references.singleOrNull()?.let { value ->
+        return explicit.containsMatchIn(folded) to references.singleOrNull()?.let { value ->
             digest(value).joinToString("") { "%02x".format(it) }
         }
     }
@@ -72,6 +74,9 @@ internal object BankTransferDraft {
         } ?: return null
         return debit to credit
     }
+
+    fun hasCompatibleRecordedAmount(draft: BankDraftItem, recordedCents: Long, currency: String): Boolean =
+        recordedCents > 0 && draft.currency.equals(currency, ignoreCase = true) && draft.amountCents == recordedCents
 
     fun areNear(first: Long, second: Long): Boolean =
         runCatching { Math.subtractExact(first, second) in -604800L..604800L }.getOrDefault(false)
