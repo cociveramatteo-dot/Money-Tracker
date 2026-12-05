@@ -10,8 +10,6 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ### S-83 · Collaudo dei Conti collegati dopo l’aggiornamento COCI
 
-**Controllo visivo dopo l’aggiornamento installato.** Riapri la bozza con il lucchetto della prova 2, poi quella della prova 11. In «Modifica bozza» la riga «Conto» deve stare subito sopra il messaggio del collegamento verificato e la riga «Da» subito sopra «A». Segnalaci se resta uno spazio bianco in una delle due schermate.
-
 **Dove.** In Bucktrail attiva la **Modalità Demo**, verifica **Impostazioni → Automazioni → Notifiche banca → Ricevi bozze** e apri **Conti collegati**. Devono esserci i conti digitali impilati; «Contanti» resta fuori. Indichiamo con **A** il conto corrente demo e con **B** un altro conto digitale demo. In **Comandi** riusa «Prova banca» con l’azione Bucktrail **Registra da notifica**, campo **Testo** impostato su «Chiedi ogni volta». Lascia **Titolo** e **Data** vuoti. Usa una riga di testo per esecuzione. Imposta il campo **App** come indicato; gli esempi usano EUR.
 
 | # | App | Testo da incollare / azione | Risultato atteso |
@@ -81,6 +79,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 
 ## Fatte
+- 2026-12-05 · Matteo conferma su iPhone che la riga con il conto verificato in «Modifica bozza» funziona nella COCI da `5508d01`.
 - 2026-12-04 16:07 · Matteo conferma su iPhone spesa ed entrata via Siri e Tocco posteriore.
 - 2026-12-04 15:54 · Matteo conferma su iPhone il pulsante + di «Bilancio Sentiero» nella riga Saldo conti.
 - 2026-12-04 15:20 · S-83siri-ui: installata 2.0 COCI con il pulsante di importazione Bilancio Sentiero sull’iPhone.

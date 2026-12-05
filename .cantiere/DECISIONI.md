@@ -475,3 +475,8 @@ Matteo chiede una riga senza segno e categoria, con titolo facoltativo nei giroc
 ### 2026-12-04 · Conferma esplicita dei giroconti bancari (S-83)
 
 Per riconoscere proprietà dei conti, il suggerimento combina due avvisi di verso opposto, stesso riferimento qualificato, valuta e importo uguali e due conti attivi distinti da verificare. In assenza di tali elementi l’utente sceglie i conti. Si scarta l’accorpamento per importo e orario soli. La conferma usa due scritture con ID stabili per coppia e riferimento, verifica le conferme già registrate e tiene fuori dalla modalità rapida i riferimenti da rivedere.
+
+## 2026-12-05 10:35 · Riunione delle automazioni e dei ritocchi COCI
+
+- Matteo conferma il fix visivo sull’iPhone e chiede checkpoint, merge, push e backup. `main` può avanzare fino a `checkpoint-2026-12-05-1035`.
+- La COCI installata resta la Release da `5508d01`. La riunione riguarda il repository e il magazzino. Il filtro conserva le prove aperte e S-83n resta in piano.

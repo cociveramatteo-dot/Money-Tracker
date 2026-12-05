@@ -402,15 +402,20 @@ Il tab Pianifica ha un selettore a pillola Budget / Obiettivi, con hero ad anell
 
 ### Biometria (Auth/)
 
-- `AppLockGate`: blocco app con Face ID / Touch ID via `LocalAuthentication`
+- `AppLockGate` protegge Bucktrail con Face ID, Touch ID o codice su iOS e con autenticazione di sistema su Android. Se il blocco è attivo e disponibile, la copertura appare appena l’app perde il primo piano e resta fino allo sblocco. Su iOS copre anche le finestre modali. Su Android la finestra protetta usa `FLAG_SECURE`.
 - Login/SignUp Supabase (in sviluppo per sync cloud)
 
 ### Shortcuts Apple (Intents/)
 
-- Azione "Aggiungi spesa" disponibile nell'app Comandi di iOS
-- Aggiungibile come widget su schermata home o di blocco
-- Inserisci nome e importo → salvato direttamente nel database senza aprire l'app
-- `try?` safe init del ModelContainer (no crash in caso di store non disponibile)
+- «Aggiungi spesa su Bucktrail» e «Aggiungi entrata su Bucktrail» chiedono i dati mancanti, inclusi descrizione, importo, conto e categoria. «Bilancio Sentiero» restituisce i saldi dei conti su righe separate e si può importare da Automazioni Siri.
+- «Aggiungi movimento» è il comando rapido da associare al doppio o triplo tocco posteriore.
+
+### Notifiche banca e giroconti (S-83)
+
+- La cassetta su iOS e Android propone bozze da rivedere. Il filtro separa importo, valuta, direzione, esercente o causale e indizi sul conto, riconosce le autorizzazioni e riduce i duplicati. Una valuta estera o un dato ambiguo possono richiedere intervento manuale.
+- «Conti collegati» mostra i conti digitali e le associazioni a sorgenti e identificativi tipizzati. Solo un’associazione verificata e univoca blocca il conto nella bozza. Da «Gestisci associazione» si può correggere la regola per le bozze, conservando i movimenti confermati.
+- Un giroconto tra conti propri appare come una sola riga, con importo senza segno e senza categoria. Il titolo manuale è facoltativo. Dalla cassetta il titolo è «Trasferimento» e un secondo avviso identificabile può collegarsi al giroconto esistente senza ripetere gli effetti sui saldi. I giroconti restano fuori da spese, entrate, statistiche, budget e previsione.
+- La memoria personale di sistema S-83n è progettata nella specifica `.cantiere/progetto-s83-notifiche-banca.md`. Le associazioni bancarie e le regole per gli esercenti già disponibili coprono le rispettive automazioni. Restano da sviluppare l’apprendimento condiviso con il resto dell’app e altri casi di rettifica del filtro.
 
 ### Tour archiviato
 
@@ -606,6 +611,14 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 ## 10. Changelog
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
+
+### v3.35 (5 dicembre 2026) — Notifiche banca, Conti collegati e rifiniture COCI
+
+- **S-83:** filtro e revisione delle bozze su iOS e Android, associazioni verificate, gestione di conferme ripetute e giroconti propri a riga unica. Corretta l’altezza della riga del conto verificato in «Modifica bozza» su iOS.
+- **Siri e Tocco posteriore:** spesa, entrata e comando al tocco confermati su iPhone. «Bilancio Sentiero» mostra i conti a righe.
+- **S-80hero:** «Da recuperare» apre i crediti in corso e resta visibile con previsione disattivata finché ci sono crediti aperti. Il saldo atteso continua a rispettare l’impostazione.
+- **S-80lock:** copertura privacy immediata all’uscita dal primo piano, anche sopra le finestre modali, fino allo sblocco.
+- **Verifica su iPhone:** 2.0 COCI, build 3, da `5508d01` installata sopra Bucktrail. Matteo ha confermato il funzionamento del fix visivo. La memoria di sistema S-83n e le rettifiche del filtro restano in piano.
 
 ### v3.34 (3 dicembre 2026) — Automazioni iOS e build personale 2.0 COCI (S-83)
 

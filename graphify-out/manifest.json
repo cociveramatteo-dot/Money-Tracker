@@ -255,8 +255,8 @@
     "semantic_hash": ""
   },
   "docs/MoneyTracker.md": {
-    "mtime": 1796415838.5980668,
-    "ast_hash": "de2b2d9fc7999e5d3a6cc79083748c28",
+    "mtime": 1796463020.697828,
+    "ast_hash": "800b1745d028e764cb8cd2bf39031778",
     "semantic_hash": ""
   },
   "docs/MoneyTracker.pdf": {
@@ -525,8 +525,8 @@
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1796462537.11523,
-    "ast_hash": "687cd0539f4379b70ac699776855afa5",
+    "mtime": 1796462822.0400095,
+    "ast_hash": "8afc3464780477a883f2764c4ccd4531",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,28 +535,28 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1796461430.402204,
-    "ast_hash": "a75c2eb297c3296f12e9a49dc29b6821",
+    "mtime": 1796462822.0436077,
+    "ast_hash": "f5502e07951e7dc2a857d0bfe8de50d1",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
-    "mtime": 1796220144.175733,
-    "ast_hash": "9ab51dfa4d3a648c2ff6830261565d01",
+    "mtime": 1796463141.8169763,
+    "ast_hash": "cbea45157920fb4df2e01c343e663831",
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
-    "mtime": 1796283285.8438501,
-    "ast_hash": "94e82f3a55eb272eef18bf7e4086e2ac",
+    "mtime": 1796462982.440202,
+    "ast_hash": "c039b036312aeed6c1d6b40a26c001d8",
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1796462479.4222171,
-    "ast_hash": "eb02a0c2e1ea4b3439f2814145c269f7",
+    "mtime": 1796463141.8166351,
+    "ast_hash": "101e6544c052074d70206d8679c49665",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796462466.1713576,
-    "ast_hash": "f943bb43c2b94f9512b08223bb2233ed",
+    "mtime": 1796463141.81537,
+    "ast_hash": "95df4cc5af401498b240c4926da479ca",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1796462289.5686717,
-    "ast_hash": "9c6f99fbe20c411ac6b37f3b06be2233",
+    "mtime": 1796462940.0268745,
+    "ast_hash": "f9c1070c4a1b759be9ab395819f2fda2",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -1940,8 +1940,8 @@
     "semantic_hash": ""
   },
   "MoneyTrackerTests/ProjectionMonthTests.swift": {
-    "mtime": 1795864721.5762374,
-    "ast_hash": "ae66af9d852fa05ef9131fa57a13ef42",
+    "mtime": 1796463070.895107,
+    "ast_hash": "0612d6b0e44ce10e8c84937eb12aa9be",
     "semantic_hash": ""
   },
   ".cantiere/collaudo-ios-s38-s39-s40-2026-11-24.md": {

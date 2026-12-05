@@ -1,7 +1,13 @@
-# CONSEGNA — 2026-12-05 10:27 · COCI con correzione S-83 installata
+# CONSEGNA — 2026-12-05 10:35 · Checkpoint Bucktrail
+
+- **Riunione.** `redesign-sentiero` contiene filtro bancario, giroconti, Conti collegati, Sentiero, privacy e l’aggiornamento COCI verificato sull’iPhone. Il tag `checkpoint-2026-12-05-1035` identifica lo stato consegnato a `main`.
+- **Collaudo.** iOS 623 test superati nel giro senza StoreKit e suite di stress banca/E2E. Android build e lint riusciti, 634 test superati e 3 saltati. Test UI e verifica su iPhone del conto bloccato riusciti.
+- **Ripresa.** [CHECKPOINT.md](CHECKPOINT.md) raccoglie commit, verifiche e copie. Restano le rettifiche del filtro, i casi con notifiche bancarie reali e la memoria di sistema S-83n.
+
+## Riferimento precedente — 2026-12-05 10:27 · COCI con correzione S-83 installata
 
 - **Installazione verificata.** La release 2.0 COCI, build 3, da `5508d01` è stata aggiornata sopra Bucktrail via `installa-coci.sh`. CoreDevice conferma `com.bucktrail.app` installata.
-- **Prova sul telefono.** Riaprire una bozza con il conto verificato e controllare che la riga con il lucchetto sia compatta. Per il giroconto «A» deve comparire subito sotto «Da».
+- **Prova sul telefono.** Matteo ha confermato il fix della riga del conto verificato su iPhone.
 
 ## Riferimento precedente — 2026-12-05 10:23 · Riga del conto verificato
 

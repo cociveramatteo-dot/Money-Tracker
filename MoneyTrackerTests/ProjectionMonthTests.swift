@@ -34,14 +34,21 @@ struct ProjectionMonthTests {
         #expect(!counts(old, today: date(24, month: 11)))
     }
 
-    @Test("Già effettuata, trasferimento e serie ricorrente contano sempre")
-    func everythingElseAlwaysCounts() {
+    @Test("Movimenti già effettuati e serie ricorrenti contano sempre")
+    func completedAndRecurringMovementsCount() {
         let today = date(24, month: 11)
         let future = date(10, month: 12)
         #expect(counts(Transaction(name: "Pagata", amount: 50, type: .uscita, date: future, isDone: true, isFixed: true), today: today))
-        #expect(counts(Transaction(name: "Giro", amount: 100, type: .uscita, date: future, isDone: false, isFixed: true, isTransfer: true), today: today))
         #expect(counts(Transaction(name: "Affitto", amount: 700, type: .uscita, date: future, isDone: false, isFixed: true, templateId: UUID().uuidString), today: today))
         #expect(counts(Transaction(name: "Palestra", amount: 40, type: .uscita, date: future, isDone: false, isFixed: true, recurringFrequency: "mensile"), today: today))
+    }
+
+    @Test("Un giroconto pianificato resta fuori dalla previsione anche nel proprio mese")
+    func plannedTransferNeverCounts() {
+        let transfer = Transaction(name: "Giro", amount: 100, type: .uscita, date: date(10, month: 12),
+                                   isDone: false, isFixed: true, isTransfer: true)
+        #expect(!counts(transfer, today: date(24, month: 11)))
+        #expect(!counts(transfer, today: date(1, month: 12)))
     }
 
     @Test("Movimento singolo pianificato (fisso o no, uscita o entrata) conta solo nel suo mese (S-73c)")
