@@ -14,6 +14,16 @@ final class BankAccountCatalogUITests: XCTestCase {
         XCTAssertTrue(bank.isHittable)
         bank.tap()
 
+        // S-83c: le associazioni si modificano solo con «Ricevi bozze» acceso.
+        let reception = app.switches["bank_notif_enable_toggle"].firstMatch
+        XCTAssertTrue(reception.waitForExistence(timeout: 6))
+        if (reception.value as? String) != "1" {
+            let control = reception.switches.firstMatch
+            (control.exists ? control : reception).tap()
+        }
+        let on = expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: reception)
+        wait(for: [on], timeout: 5)
+
         let catalog = app.buttons["btn_bankAccounts"]
         XCTAssertTrue(catalog.waitForExistence(timeout: 6))
         catalog.tap()
