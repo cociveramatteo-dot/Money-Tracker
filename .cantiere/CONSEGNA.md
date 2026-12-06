@@ -1,4 +1,10 @@
-# CONSEGNA — 2026-12-05 19:48 · S-83c collaudo non passato
+# CONSEGNA — 2026-12-06 17:30 · S-83c unito in redesign-sentiero
+
+- Tab Conti e Conti collegati condividono i dati; nessun collegamento ON con «Ricevi bozze» spento; stati spento / In attesa / Collegato (dopo il primo avviso automatico). iOS + Android. Merge 65baa54, non su main, non su iPhone.
+- Per Matteo: la COCI sul telefono NON ha ancora S-83c. Con la reinstallazione del 9/12 (`reinstalla COCI`) arriva insieme. Dopo l'aggiornamento i conti già collegati risultano «In attesa» fino al primo avviso automatico: previsto.
+- Aperto: S-83c1 (3 rifiniture minori, opzionale), S-83v, S-83n.
+
+## Riferimento precedente — 2026-12-05 19:48 · S-83c collaudo non passato
 
 - Ramo `s-83c-conti` (885d7e1 Codex, 5483b73 test). Difetti D1–D7 in PIANO. Non unire finché D1 non è corretto.
 
