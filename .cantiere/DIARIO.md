@@ -416,3 +416,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-06 17:30 | capocantiere + collaudatore (Claude Code · Sonnet) | S-83c | ricollaudo ok, riunione in redesign-sentiero (65baa54), test mirati iOS e Android verdi sull'insieme, worktree e ramo rimossi | S-83c1 rifiniture opzionali; installare COCI entro il 9/12; S-83v |
 | 2026-12-06 19:07 | architetto (Claude Code · Opus) | S-83 filtro+memoria | progetto §§24–35 in progetto-s83-notifiche-banca.md (5 strati, 120 casi, task S-83f0…S-83ai), decisioni in DECISIONI | Matteo: risposte alle domande 1–7; poi task in PIANO |
 | 2026-12-06 19:26 | capocantiere (Claude Code · Sonnet) | S-83 | ondata 1 lanciata in autonomia: c1 (Codex), f0 (Copilot), u0 e n1 (Antigravity); n2 parte dopo lo schema di n1 | riunione al termine di ciascuno |
+| 2026-12-06 19:53 | capocantiere (Claude Code · Sonnet) | S-83u0 | mockup consegnati da Antigravity, ispezionati e approvati per delega di Matteo | S-83u1 dopo w1/w2/f1 |

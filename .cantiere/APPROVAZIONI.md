@@ -117,3 +117,7 @@ Screenshot: `.cantiere/tmp/s71/` (14: chiaro, scuro, tedesco AX-XL), commit 5ebc
 ## SC-11 · Sito: sezione «Novità» (Spese divise, Import/Export) IT/EN — 2026-11-30 20:12
 Ramo `sito-s84` commit 784c300, `SOCIAL/landing/index.html` + `en.html`. Testi completi nel cartellino del 2026-11-30 20:12. 4 segnaposto schermata da sostituire.
 | Stato | ✅ testi approvati da Matteo 2026-11-30 21:12 · schermate approvate 2026-11-30 (dettaglio-credito.png, importa-dati.png) · pubblicazione: da approvare |
+
+## S-83u0 · Mockup «Cosa ha imparato», provenienza, trasferimenti, Wallet — 2026-12-06 19:53
+File locali `.cantiere/tmp/s83/mockup-memoria/` (22 PNG chiaro/scuro + LEGGIMI.md; originali anche nel ramo `s83u0` commit d346f84).
+| Stato | ✅ approvati dal capocantiere per delega di Matteo (2026-12-06 19:53, «massima approvazione su tutto»): letti 01, 06, 10 e confrontati col Sentiero; rivedibili da Matteo in qualsiasi momento |
