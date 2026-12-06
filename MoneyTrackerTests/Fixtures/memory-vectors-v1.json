@@ -1,0 +1,951 @@
+{
+  "version": 1,
+  "constants": {
+    "consolidatedMinConfirmations": 3,
+    "consolidatedWindowSeconds": 15552000,
+    "staleObservedSeconds": 46656000,
+    "maxNodes": 20000,
+    "maxEdges": 50000,
+    "maxEvidencesPerEdge": 20,
+    "maxFormats": 300,
+    "maxIgnoreSignatures": 500
+  },
+  "scopeParity": [
+    {
+      "userId": null,
+      "expectedScope": "local"
+    },
+    {
+      "userId": "",
+      "expectedScope": "local"
+    },
+    {
+      "userId": "   ",
+      "expectedScope": "local"
+    },
+    {
+      "userId": "00000000-0000-0000-0000-000000000001",
+      "expectedScope": "34f7c2c0bdfb90fe"
+    },
+    {
+      "userId": "user-matteo-42",
+      "expectedScope": "cb4d79a28874854d"
+    },
+    {
+      "userId": "A1B2C3D4-E5F6-4789-ABCD-0123456789AB",
+      "expectedScope": "b51bb5b63da2564a"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "V01_category_correct_and_reuse",
+      "description": "Explicit correction creates a verified category link, reused on next lookup (M01/M16)",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "draft-1|confirm",
+          "at": 1796000000,
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "categoryId": "cat-spesa",
+          "categoryLabel": "Spesa"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "validCategoryIds": ["cat-spesa", "cat-altro"],
+          "now": 1796001000,
+          "expect": {
+            "topCategoryId": "cat-spesa",
+            "topState": "verified",
+            "orderedCategoryIds": ["cat-spesa"]
+          }
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "esselunga",
+          "direction": "in",
+          "validCategoryIds": ["cat-spesa", "cat-altro"],
+          "now": 1796001000,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null,
+            "orderedCategoryIds": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "V02_category_contradiction_last_wins_M17",
+      "description": "Correcting category twice lets the latest explicit correction win and demotes the previous verified edge to observed (M17)",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "ev-1",
+          "at": 1796000000,
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "categoryId": "cat-spesa",
+          "categoryLabel": "Spesa"
+        },
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "ev-2",
+          "at": 1796003600,
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "categoryId": "cat-casa",
+          "categoryLabel": "Casa"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "validCategoryIds": ["cat-spesa", "cat-casa"],
+          "now": 1796004000,
+          "expect": {
+            "topCategoryId": "cat-casa",
+            "topState": "verified",
+            "orderedCategoryIds": ["cat-casa", "cat-spesa"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "V03_account_contradiction_suspends",
+      "description": "First contradiction on a verified account link suspends it and leaves no verified preselection (§29.5)",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "account",
+          "eventId": "ev-acc-1",
+          "at": 1796000000,
+          "sourceKey": "fineco",
+          "identifierKind": "card",
+          "identifierSuffix": "2813",
+          "accountId": "acc-fineco"
+        },
+        {
+          "op": "suggestAccount",
+          "sourceKey": "fineco",
+          "identifierKind": "card",
+          "identifierSuffix": "2813",
+          "activeAccountIds": ["acc-fineco", "acc-intesa"],
+          "now": 1796000100,
+          "expect": {
+            "topAccountId": "acc-fineco",
+            "topState": "verified",
+            "conflict": false,
+            "orderedAccountIds": ["acc-fineco"]
+          }
+        },
+        {
+          "op": "contradict",
+          "target": "account",
+          "eventId": "ev-acc-2",
+          "at": 1796000200,
+          "sourceKey": "fineco",
+          "identifierKind": "card",
+          "identifierSuffix": "2813",
+          "chosenAccountId": "acc-intesa"
+        },
+        {
+          "op": "suggestAccount",
+          "sourceKey": "fineco",
+          "identifierKind": "card",
+          "identifierSuffix": "2813",
+          "activeAccountIds": ["acc-fineco", "acc-intesa"],
+          "now": 1796000300,
+          "expect": {
+            "topAccountId": null,
+            "topState": null,
+            "conflict": false,
+            "orderedAccountIds": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "V04_observed_consolidation_and_expiry",
+      "description": "3 uncontradicted confirmations within 180 days become consolidated; older than 180 days drops back to observed (§29.5)",
+      "steps": [
+        {
+          "op": "confirm",
+          "target": "account",
+          "eventId": "c1",
+          "at": 1796000000,
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "accountId": "acc-uni"
+        },
+        {
+          "op": "confirm",
+          "target": "account",
+          "eventId": "c2",
+          "at": 1796086400,
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "accountId": "acc-uni"
+        },
+        {
+          "op": "suggestAccount",
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "activeAccountIds": ["acc-uni"],
+          "now": 1796086500,
+          "expect": {
+            "topAccountId": "acc-uni",
+            "topState": "observed",
+            "conflict": false
+          }
+        },
+        {
+          "op": "confirm",
+          "target": "account",
+          "eventId": "c3",
+          "at": 1796172800,
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "accountId": "acc-uni"
+        },
+        {
+          "op": "suggestAccount",
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "activeAccountIds": ["acc-uni"],
+          "now": 1796172900,
+          "expect": {
+            "topAccountId": "acc-uni",
+            "topState": "consolidated",
+            "conflict": false
+          }
+        },
+        {
+          "op": "suggestAccount",
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "activeAccountIds": ["acc-uni"],
+          "now": 1811724801,
+          "expect": {
+            "topAccountId": "acc-uni",
+            "topState": "observed",
+            "conflict": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "V05_undo_voids_evidence_M05",
+      "description": "Immediate undo voids evidence and reverts learned link (M05)",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "tx-undo-1|1",
+          "at": 1796000000,
+          "counterpartyKey": "bar sport",
+          "direction": "out",
+          "categoryId": "cat-cibo",
+          "categoryLabel": "Cibo"
+        },
+        {
+          "op": "correct",
+          "target": "title",
+          "eventId": "tx-undo-1|1",
+          "at": 1796000000,
+          "counterpartyKey": "bar sport",
+          "title": "Bar Sport"
+        },
+        {
+          "op": "undo",
+          "eventId": "tx-undo-1|1"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "bar sport",
+          "direction": "out",
+          "validCategoryIds": ["cat-cibo"],
+          "now": 1796000500,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null,
+            "orderedCategoryIds": []
+          }
+        },
+        {
+          "op": "suggestTitle",
+          "counterpartyKey": "bar sport",
+          "now": 1796000500,
+          "expect": {
+            "topTitle": null,
+            "topState": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "V06_undo_restores_previous_verified",
+      "description": "Undoing an overriding category correction restores the previous verified category",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "ev-orig",
+          "at": 1796000000,
+          "counterpartyKey": "lidl",
+          "direction": "out",
+          "categoryId": "cat-spesa",
+          "categoryLabel": "Spesa"
+        },
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "ev-mistake",
+          "at": 1796000100,
+          "counterpartyKey": "lidl",
+          "direction": "out",
+          "categoryId": "cat-svago",
+          "categoryLabel": "Svago"
+        },
+        {
+          "op": "undo",
+          "eventId": "ev-mistake"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "lidl",
+          "direction": "out",
+          "validCategoryIds": ["cat-spesa", "cat-svago"],
+          "now": 1796000200,
+          "expect": {
+            "topCategoryId": "cat-spesa",
+            "topState": "verified",
+            "orderedCategoryIds": ["cat-spesa"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "V07_revoke_tombstone_and_relearn_M09",
+      "description": "Revoking creates a tombstone immune to old evidence/confirm; a new explicit correction recreates it (M09)",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "ev-1",
+          "at": 1796000000,
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "categoryId": "cat-spesa",
+          "categoryLabel": "Spesa"
+        },
+        {
+          "op": "revoke",
+          "target": "category",
+          "eventId": "ev-revoke-1",
+          "at": 1796000100,
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "categoryId": "cat-spesa"
+        },
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "ev-1",
+          "at": 1796000000,
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "categoryId": "cat-spesa",
+          "categoryLabel": "Spesa"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "ev-confirm-after-revoke",
+          "at": 1796000200,
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "categoryId": "cat-spesa",
+          "categoryLabel": "Spesa"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "validCategoryIds": ["cat-spesa"],
+          "now": 1796000300,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null,
+            "orderedCategoryIds": []
+          }
+        },
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "ev-explicit-new",
+          "at": 1796000400,
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "categoryId": "cat-spesa",
+          "categoryLabel": "Spesa"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "validCategoryIds": ["cat-spesa"],
+          "now": 1796000500,
+          "expect": {
+            "topCategoryId": "cat-spesa",
+            "topState": "verified",
+            "orderedCategoryIds": ["cat-spesa"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "V08_account_switch_isolation_M07",
+      "description": "Switching account opens a separate scope file; links do not leak across accounts (M07)",
+      "initialUserId": "user-alpha",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "title",
+          "eventId": "alpha-1",
+          "at": 1796000000,
+          "counterpartyKey": "bar nnao mm",
+          "title": "Bar Sotto Casa"
+        },
+        {
+          "op": "suggestTitle",
+          "counterpartyKey": "bar nnao mm",
+          "now": 1796000100,
+          "expect": {
+            "topTitle": "Bar Sotto Casa",
+            "topState": "verified"
+          }
+        },
+        {
+          "op": "switchAccount",
+          "userId": "user-beta"
+        },
+        {
+          "op": "suggestTitle",
+          "counterpartyKey": "bar nnao mm",
+          "now": 1796000200,
+          "expect": {
+            "topTitle": null,
+            "topState": null
+          }
+        },
+        {
+          "op": "switchAccount",
+          "userId": "user-alpha"
+        },
+        {
+          "op": "suggestTitle",
+          "counterpartyKey": "bar nnao mm",
+          "now": 1796000300,
+          "expect": {
+            "topTitle": "Bar Sotto Casa",
+            "topState": "verified"
+          }
+        }
+      ]
+    },
+    {
+      "id": "V09_demo_mode_noop_M08",
+      "description": "Demo mode ignores all writes and returns empty reads without touching real account data (M08)",
+      "initialUserId": "user-real",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "title",
+          "eventId": "real-1",
+          "at": 1796000000,
+          "counterpartyKey": "esselunga",
+          "title": "Esselunga"
+        },
+        {
+          "op": "setDemoMode",
+          "enabled": true
+        },
+        {
+          "op": "suggestTitle",
+          "counterpartyKey": "esselunga",
+          "now": 1796000100,
+          "expect": {
+            "topTitle": null,
+            "topState": null
+          }
+        },
+        {
+          "op": "correct",
+          "target": "title",
+          "eventId": "demo-1",
+          "at": 1796000200,
+          "counterpartyKey": "demo shop",
+          "title": "Demo Shop"
+        },
+        {
+          "op": "suggestTitle",
+          "counterpartyKey": "demo shop",
+          "now": 1796000300,
+          "expect": {
+            "topTitle": null,
+            "topState": null
+          }
+        },
+        {
+          "op": "setDemoMode",
+          "enabled": false
+        },
+        {
+          "op": "suggestTitle",
+          "counterpartyKey": "esselunga",
+          "now": 1796000400,
+          "expect": {
+            "topTitle": "Esselunga",
+            "topState": "verified"
+          }
+        },
+        {
+          "op": "suggestTitle",
+          "counterpartyKey": "demo shop",
+          "now": 1796000400,
+          "expect": {
+            "topTitle": null,
+            "topState": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "V10_forget_all_and_history_rebuild_M10",
+      "description": "forgetAll clears explicit edges; rebuilding history_index restores history suggestions only (M10)",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "ev-1",
+          "at": 1796000000,
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "categoryId": "cat-spesa",
+          "categoryLabel": "Spesa"
+        },
+        {
+          "op": "forgetAll"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "validCategoryIds": ["cat-spesa"],
+          "now": 1796000100,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null,
+            "orderedCategoryIds": []
+          }
+        },
+        {
+          "op": "rebuildHistory",
+          "entries": [
+            {
+              "counterpartyKey": "esselunga",
+              "direction": "out",
+              "categoryId": "cat-spesa",
+              "accountId": "acc-1",
+              "amountCents": 4500,
+              "at": 1795900000
+            },
+            {
+              "counterpartyKey": "esselunga",
+              "direction": "out",
+              "categoryId": "cat-spesa",
+              "accountId": "acc-1",
+              "amountCents": 4500,
+              "at": 1795950000
+            }
+          ]
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "esselunga",
+          "direction": "out",
+          "validCategoryIds": ["cat-spesa"],
+          "now": 1796000200,
+          "expect": {
+            "topCategoryId": "cat-spesa",
+            "topState": "history",
+            "orderedCategoryIds": ["cat-spesa"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "V11_idempotent_event_replay_M11",
+      "description": "Replaying the same eventId does not double-count confirmations or promote observed to consolidated (M11)",
+      "steps": [
+        {
+          "op": "confirm",
+          "target": "account",
+          "eventId": "draft-99|confirm",
+          "at": 1796000000,
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "accountId": "acc-uni"
+        },
+        {
+          "op": "confirm",
+          "target": "account",
+          "eventId": "draft-99|confirm",
+          "at": 1796000000,
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "accountId": "acc-uni"
+        },
+        {
+          "op": "confirm",
+          "target": "account",
+          "eventId": "draft-99|confirm",
+          "at": 1796000000,
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "accountId": "acc-uni"
+        },
+        {
+          "op": "suggestAccount",
+          "sourceKey": "unicredit",
+          "identifierKind": "sourceOnly",
+          "identifierSuffix": "",
+          "activeAccountIds": ["acc-uni"],
+          "now": 1796000500,
+          "expect": {
+            "topAccountId": "acc-uni",
+            "topState": "observed",
+            "conflict": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "V12_independent_fields_title_and_category",
+      "description": "Learning account or title does not implicitly create a category link (§29.4.3)",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "title",
+          "eventId": "ev-title-only",
+          "at": 1796000000,
+          "counterpartyKey": "mcdonald fidenza",
+          "title": "McDonald's"
+        },
+        {
+          "op": "suggestTitle",
+          "counterpartyKey": "mcdonald fidenza",
+          "now": 1796000100,
+          "expect": {
+            "topTitle": "McDonald's",
+            "topState": "verified"
+          }
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "mcdonald fidenza",
+          "direction": "out",
+          "validCategoryIds": ["cat-cibo"],
+          "now": 1796000100,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null,
+            "orderedCategoryIds": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "V13_transfer_pair_suggestion",
+      "description": "Confirmed transfer pair A -> B is suggested for debit account A and optional counterparty",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "transferPair",
+          "eventId": "tr-1",
+          "at": 1796000000,
+          "debitAccountId": "acc-uni",
+          "creditAccountId": "acc-tr",
+          "counterpartyKey": "trade repubblic"
+        },
+        {
+          "op": "pairTransfer",
+          "debitAccountId": "acc-uni",
+          "counterpartyKey": "trade repubblic",
+          "activeAccountIds": ["acc-uni", "acc-tr", "acc-rev"],
+          "now": 1796000500,
+          "expect": {
+            "topCreditAccountId": "acc-tr",
+            "topState": "verified",
+            "orderedCreditAccountIds": ["acc-tr"]
+          }
+        },
+        {
+          "op": "pairTransfer",
+          "debitAccountId": "acc-uni",
+          "counterpartyKey": "trade repubblic",
+          "activeAccountIds": ["acc-uni", "acc-rev"],
+          "now": 1796000500,
+          "expect": {
+            "topCreditAccountId": null,
+            "topState": null,
+            "orderedCreditAccountIds": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "V14_archived_account_and_deleted_category_filtered",
+      "description": "Archived accounts and deleted categories are excluded at query time without deleting the stored link",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "account",
+          "eventId": "a1",
+          "at": 1796000000,
+          "sourceKey": "intesa",
+          "identifierKind": "card",
+          "identifierSuffix": "5071",
+          "accountId": "acc-intesa"
+        },
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "c1",
+          "at": 1796000000,
+          "counterpartyKey": "argenta",
+          "direction": "out",
+          "categoryId": "cat-caffe",
+          "categoryLabel": "Caffè"
+        },
+        {
+          "op": "suggestAccount",
+          "sourceKey": "intesa",
+          "identifierKind": "card",
+          "identifierSuffix": "5071",
+          "activeAccountIds": ["acc-other"],
+          "now": 1796000100,
+          "expect": {
+            "topAccountId": null,
+            "topState": null,
+            "conflict": false,
+            "orderedAccountIds": []
+          }
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "argenta",
+          "direction": "out",
+          "validCategoryIds": ["cat-altro"],
+          "now": 1796000100,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null,
+            "orderedCategoryIds": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "V15_candidate_ordering_tiebreakers",
+      "description": "Ordering follows verified > consolidated > observed, then last_at desc, confirmations desc, key asc (§29.5)",
+      "steps": [
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "o1",
+          "at": 1796000100,
+          "counterpartyKey": "amazon",
+          "direction": "out",
+          "categoryId": "cat-beta",
+          "categoryLabel": "Beta"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "o2",
+          "at": 1796000100,
+          "counterpartyKey": "amazon",
+          "direction": "out",
+          "categoryId": "cat-alpha",
+          "categoryLabel": "Alpha"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "o3",
+          "at": 1796000200,
+          "counterpartyKey": "amazon",
+          "direction": "out",
+          "categoryId": "cat-gamma",
+          "categoryLabel": "Gamma"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "k1",
+          "at": 1796000010,
+          "counterpartyKey": "amazon",
+          "direction": "out",
+          "categoryId": "cat-cons",
+          "categoryLabel": "Cons"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "k2",
+          "at": 1796000020,
+          "counterpartyKey": "amazon",
+          "direction": "out",
+          "categoryId": "cat-cons",
+          "categoryLabel": "Cons"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "k3",
+          "at": 1796000030,
+          "counterpartyKey": "amazon",
+          "direction": "out",
+          "categoryId": "cat-cons",
+          "categoryLabel": "Cons"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "amazon",
+          "direction": "out",
+          "validCategoryIds": ["cat-alpha", "cat-beta", "cat-gamma", "cat-cons"],
+          "now": 1796000500,
+          "expect": {
+            "topCategoryId": "cat-cons",
+            "topState": "consolidated",
+            "orderedCategoryIds": ["cat-cons", "cat-gamma", "cat-alpha", "cat-beta"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "V16_wallet_assumed_state",
+      "description": "Wallet assumed account link yields assumed state and can be promoted to verified by explicit choice",
+      "steps": [
+        {
+          "op": "recordAssumed",
+          "target": "account",
+          "eventId": "wallet-init-1",
+          "at": 1796000000,
+          "sourceKey": "wallet",
+          "identifierKind": "walletCard",
+          "identifierSuffix": "1234",
+          "accountId": "acc-uni"
+        },
+        {
+          "op": "suggestAccount",
+          "sourceKey": "wallet",
+          "identifierKind": "walletCard",
+          "identifierSuffix": "1234",
+          "activeAccountIds": ["acc-uni"],
+          "now": 1796000100,
+          "expect": {
+            "topAccountId": "acc-uni",
+            "topState": "assumed",
+            "conflict": false
+          }
+        },
+        {
+          "op": "correct",
+          "target": "account",
+          "eventId": "wallet-verify-1",
+          "at": 1796000200,
+          "sourceKey": "wallet",
+          "identifierKind": "walletCard",
+          "identifierSuffix": "1234",
+          "accountId": "acc-uni"
+        },
+        {
+          "op": "suggestAccount",
+          "sourceKey": "wallet",
+          "identifierKind": "walletCard",
+          "identifierSuffix": "1234",
+          "activeAccountIds": ["acc-uni"],
+          "now": 1796000300,
+          "expect": {
+            "topAccountId": "acc-uni",
+            "topState": "verified",
+            "conflict": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "V17_sync_history_no_verified_M18",
+      "description": "Rebuilding history from synced transactions updates S12 without creating verified edges (M18)",
+      "steps": [
+        {
+          "op": "rebuildHistory",
+          "entries": [
+            {
+              "counterpartyKey": "conad",
+              "direction": "out",
+              "categoryId": "cat-spesa",
+              "accountId": "acc-uni",
+              "amountCents": 3250,
+              "at": 1796000000
+            },
+            {
+              "counterpartyKey": "conad",
+              "direction": "out",
+              "categoryId": "cat-spesa",
+              "accountId": "acc-uni",
+              "amountCents": 3250,
+              "at": 1796003600
+            },
+            {
+              "counterpartyKey": "conad",
+              "direction": "out",
+              "categoryId": "cat-spesa",
+              "accountId": "acc-uni",
+              "amountCents": 3250,
+              "at": 1796007200
+            }
+          ]
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "conad",
+          "direction": "out",
+          "validCategoryIds": ["cat-spesa"],
+          "now": 1796010000,
+          "expect": {
+            "topCategoryId": "cat-spesa",
+            "topState": "history",
+            "orderedCategoryIds": ["cat-spesa"]
+          }
+        }
+      ]
+    }
+  ]
+}
