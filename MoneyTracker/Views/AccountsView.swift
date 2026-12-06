@@ -478,6 +478,21 @@ struct AddAccountView: View {
                                           legacyEnabled: AccountNotificationLinkStore.isLinked(accountId: editing.id))
     }
 
+    static func bankDraftsBlockSave(
+        hasBankControls: Bool, hasDraftLinks: Bool, receptionEnabled: Bool, connectionEnabled: Bool
+    ) -> Bool {
+        hasBankControls && hasDraftLinks && (!receptionEnabled || !connectionEnabled)
+    }
+
+    private var bankDraftsBlockSave: Bool {
+        Self.bankDraftsBlockSave(
+            hasBankControls: type != .contanti,
+            hasDraftLinks: !draftBankLinks.isEmpty,
+            receptionEnabled: bankVM.snapshot.enabled,
+            connectionEnabled: bankConnection.enabled
+        )
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -595,6 +610,11 @@ struct AddAccountView: View {
                     }
 
                     if bankSaveFailed { Text("bank_accounts_save_failed").foregroundStyle(DS.danger) }
+                    if bankDraftsBlockSave {
+                        Text("bank_notif_draft_links_save_hint")
+                            .font(DS.Typo.caption)
+                            .foregroundStyle(DS.smoke)
+                    }
                     PrimaryButton(title: editing == nil ? "Aggiungi" : "Salva") {
                         saving = true
                         Task {
@@ -604,7 +624,7 @@ struct AddAccountView: View {
                     }
                     .disabled(name.isEmpty || saving ||
                               (type != .contanti && bankVM.snapshot.enabled && bankEdit?.enabled == true && !bankConnection.hasBank) ||
-                              (type != .contanti && !draftBankLinks.isEmpty && (!bankVM.snapshot.enabled || !bankConnection.enabled)))
+                              bankDraftsBlockSave)
                         .accessibilityIdentifier("btn_saveAccount")
                 }
                 .padding(.horizontal, DS.Layout.margin)

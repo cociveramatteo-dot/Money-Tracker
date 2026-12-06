@@ -264,18 +264,23 @@ struct BankAccountLinkDetail: View {
         return dates
     }
 
-    private func isInConflict(_ link: BankAccountLink) -> Bool {
-        let usable = links.filter {
-            $0.accountId == account.id ? savedConnection.enabled :
-                vm.snapshot.accountConnections?[$0.accountId.uuidString]?.enabled != false
+    static func isInConflict(
+        _ link: BankAccountLink, links: [BankAccountLink], activeAccounts: Set<UUID>,
+        snapshot: BankInboxSnapshot, legacyEnabled: (UUID) -> Bool
+    ) -> Bool {
+        if snapshot.suspendedAccountRules?.contains(link.id) == true { return true }
+        let connectedAccounts = activeAccounts.filter { id in
+            snapshot.connection(for: id, legacyEnabled: legacyEnabled(id)).enabled
         }
-        return vm.snapshot.suspendedAccountRules?.contains(link.id) == true ||
-            BankAccountDirectory.conflicts(link, with: usable, activeAccounts: activeAccounts)
+        return BankAccountDirectory.conflicts(link, with: links, activeAccounts: connectedAccounts)
     }
 
     private func status(_ link: BankAccountLink) -> (LocalizedStringKey, Color) {
         if !vm.snapshot.enabled || !savedConnection.enabled || !link.enabled || account.isArchived { return ("bank_accounts_disabled", DS.smoke) }
-        if isInConflict(link) { return ("bank_accounts_conflict", DS.plannedText) }
+        if Self.isInConflict(link, links: links, activeAccounts: activeAccounts, snapshot: vm.snapshot,
+                             legacyEnabled: { AccountNotificationLinkStore.isLinked(accountId: $0) }) {
+            return ("bank_accounts_conflict", DS.plannedText)
+        }
         return link.verified ? ("bank_accounts_verified", DS.accent) : ("bank_accounts_observed", DS.plannedText)
     }
 }
@@ -365,12 +370,14 @@ private struct BankAccountLinkEditor: View {
                 }
             }
             .tint(DS.accent)
-            .navigationTitle("bank_accounts_manage")
+            .navigationTitle("bank_notif_association_title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(LocalizedStringKey(link.enabled ? "bank_accounts_verify_save" : "Salva")) { save() }
+                    Button(LocalizedStringKey(connectionEnabled && link.enabled ? "bank_accounts_verify_save" : "Salva")) {
+                        save()
+                    }
                         .disabled(!canSave)
                         .accessibilityIdentifier("bank_accounts_save")
                 }

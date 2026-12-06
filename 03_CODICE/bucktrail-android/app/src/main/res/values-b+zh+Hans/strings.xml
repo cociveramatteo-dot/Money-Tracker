@@ -1118,6 +1118,7 @@
     <string name="bank_accounts_source_scope">我确认此来源仅转发此账户对应银行卡的支付通知。</string>
     <string name="bank_account_identified">已识别账户：%1$s</string>
     <string name="bank_account_locked">%1$s · 已验证 %2$s</string>
+    <string name="bank_notif_draft_links_save_hint">要保存待定关联，请开启银行通知接收和账户连接。</string>
     <string name="bank_account_manage">管理关联</string>
     <string name="bank_account_conflict_hint">标识符冲突，请检查关联账户。</string>
     <string name="bank_account_statement_review">信用卡账单。请检查相关消费是否已经记录。</string>

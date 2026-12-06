@@ -1237,6 +1237,8 @@
 "bank_accounts_empty" = "Bucktrailで作成したデジタル口座がここに表示されます。";
 "bank_accounts_no_links" = "この口座にはまだ関連付けがありません。";
 "bank_accounts_add" = "関連付けを追加";
+"bank_notif_draft_links_save_hint" = "保留中の関連付けを保存するには、銀行通知の受信と口座の接続をオンにしてください。";
+"bank_notif_association_title" = "関連付け";
 "bank_accounts_manage" = "関連付けを管理";
 "bank_accounts_source" = "通知元";
 "bank_accounts_observed_sources" = "受信した通知元";

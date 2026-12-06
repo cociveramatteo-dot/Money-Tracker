@@ -71,6 +71,13 @@ class AccountSaveRequest(
     val bankLinks: List<BankAccountLink> = emptyList(),
 )
 
+internal fun bankDraftsBlockSave(
+    hasBankControls: Boolean,
+    hasDraftLinks: Boolean,
+    receptionEnabled: Boolean,
+    connectionEnabled: Boolean,
+): Boolean = hasBankControls && hasDraftLinks && (!receptionEnabled || !connectionEnabled)
+
 /** Nuovo / modifica conto (§4.7 + R-13): tipo, nome, saldo attuale, esclusione dal totale, avviso saldo basso, notifiche bancarie. */
 @Composable
 fun AddAccountForm(
@@ -109,9 +116,15 @@ fun AddAccountForm(
     var failed by remember { mutableStateOf(false) }
     val value = if (balance.isBlank()) BigDecimal.ZERO else Amounts.parse(balance)
     val hasBankControls = AccountType.from(type) != AccountType.Cash && existing?.isArchived != true
+    val draftLinksBlockSave = bankDraftsBlockSave(
+        hasBankControls = hasBankControls,
+        hasDraftLinks = draftLinks.isNotEmpty(),
+        receptionEnabled = bankSnapshot.enabled,
+        connectionEnabled = connection.enabled,
+    )
     val valid = name.isNotBlank() && Amounts.isValidBalance(value) &&
         (!hasBankControls || !bankSnapshot.enabled || bankEdit?.enabled != true || bankEdit.hasBank) &&
-        (!hasBankControls || draftLinks.isEmpty() || bankSnapshot.enabled && connection.enabled)
+        !draftLinksBlockSave
 
     FullScreenForm(onDismiss = { if (!saving) onClose() }, cancelTag = "btn_cancelAddAccount") {
         Text(stringResource(if (existing == null) R.string.nuovo_conto else R.string.modifica_conto), style = Typo.sheetTitle, color = c.ink)
@@ -192,6 +205,9 @@ fun AddAccountForm(
         }
         if (failed) Text(stringResource(R.string.save_failed), style = Typo.formOption, color = c.danger)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (draftLinksBlockSave) {
+                Text(stringResource(R.string.bank_notif_draft_links_save_hint), style = Typo.formOptionSub, color = c.smoke)
+            }
             PrimaryButton(stringResource(if (existing == null) R.string.aggiungi else R.string.salva), enabled = valid && !saving, modifier = Modifier.testTag("btn_saveAccount"), onClick = {
                 saving = true; failed = false
                 scope.launch {

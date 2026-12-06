@@ -1240,6 +1240,8 @@
 "bank_accounts_empty" = "在 Bucktrail 中创建的数字账户会显示在这里。";
 "bank_accounts_no_links" = "此账户还没有关联。";
 "bank_accounts_add" = "添加关联";
+"bank_notif_draft_links_save_hint" = "要保存待定关联，请开启银行通知接收和账户连接。";
+"bank_notif_association_title" = "关联";
 "bank_accounts_manage" = "管理关联";
 "bank_accounts_source" = "通知来源";
 "bank_accounts_observed_sources" = "已接收的来源";
