@@ -6,7 +6,7 @@ data class BankNotificationConnection(val enabled: Boolean = false, val source: 
     val hasBank: Boolean get() = source.length <= 120 && PACKAGE_NAME.matches(source)
 
     private companion object {
-        val PACKAGE_NAME = Regex("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+")
+        val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
     }
 }
 

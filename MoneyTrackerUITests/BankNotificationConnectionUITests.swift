@@ -20,6 +20,7 @@ final class BankNotificationConnectionUITests: MoneyTrackerUITestCase {
         capture("s83c-ios-ricezione-bloccata")
         reveal(app.buttons["btn_saveAccount"])
         app.buttons["btn_saveAccount"].tap()
+        XCTAssertTrue(app.textFields["tf_accountName"].waitForNonExistence(timeout: 8))
 
         openAccount()
         let receptionLink = app.buttons["bank_connection_open_reception"]
@@ -39,6 +40,7 @@ final class BankNotificationConnectionUITests: MoneyTrackerUITestCase {
         showStatus("In attesa", capture: "s83c-ios-in-attesa")
         reveal(app.buttons["btn_saveAccount"])
         app.buttons["btn_saveAccount"].tap()
+        XCTAssertTrue(app.textFields["tf_accountName"].waitForNonExistence(timeout: 8))
 
         openAccount()
         showStatus("In attesa")
@@ -58,28 +60,101 @@ final class BankNotificationConnectionUITests: MoneyTrackerUITestCase {
         showStatus("Spento")
         reveal(app.buttons["btn_saveAccount"])
         app.buttons["btn_saveAccount"].tap()
+        XCTAssertTrue(app.textFields["tf_accountName"].waitForNonExistence(timeout: 8))
         openAccount()
         reveal(manage)
         manage.tap()
         showStatus("Spento")
     }
 
-    @MainActor private func openAccount() {
-        let row = app.staticTexts["Conto Corrente"].firstMatch
-        reveal(row)
-        row.tap()
-        let editName = app.textFields["tf_accountName"]
-        if !editName.waitForExistence(timeout: 4) {
-            row.press(forDuration: 0.7)
-            let edit = app.buttons["account_edit"].firstMatch
-            XCTAssertTrue(edit.waitForExistence(timeout: 5))
-            edit.tap()
+    @MainActor
+    func testDraftAssociationAndDisabledEditor() {
+        app.launch()
+        goToTab("Conti")
+        openAccount()
+        let reception = app.buttons["bank_connection_open_reception"]
+        reveal(reception)
+        reception.tap()
+        let global = app.switches["bank_notif_enable_toggle"].firstMatch
+        XCTAssertTrue(global.waitForExistence(timeout: 5))
+        setSwitch(global, on: true)
+        app.buttons["Chiudi"].firstMatch.tap()
+
+        let toggle = app.switches["toggle_accountBankNotif"].firstMatch
+        reveal(toggle)
+        setSwitch(toggle, on: true)
+        choose("Fineco")
+        let manage = app.buttons["bank_connection_manage"]
+        reveal(manage)
+        manage.tap()
+        let add = app.buttons["bank_accounts_add"].firstMatch
+        reveal(add)
+        add.tap()
+        let suffix = app.textFields["bank_accounts_suffix"].firstMatch
+        reveal(suffix)
+        suffix.tap()
+        suffix.typeText("2813")
+        let saveLink = app.buttons["bank_accounts_save"].firstMatch
+        if !saveLink.isEnabled { capture("s83c-ios-editor-prima-del-salvataggio") }
+        XCTAssertEqual(app.textFields["bank_accounts_source"].firstMatch.value as? String, "fineco")
+        XCTAssertEqual(suffix.value as? String, "2813")
+        XCTAssertTrue(saveLink.isEnabled)
+        saveLink.tap()
+        let verified = app.staticTexts["Verificato"].firstMatch
+        XCTAssertTrue(verified.waitForExistence(timeout: 5))
+        capture("s83c-ios-associazione-in-bozza")
+        app.buttons["btn_bankAccounts_close"].firstMatch.tap()
+        let saveAccount = app.buttons["btn_saveAccount"]
+        reveal(saveAccount)
+        saveAccount.tap()
+        XCTAssertTrue(app.textFields["tf_accountName"].waitForNonExistence(timeout: 8))
+
+        openAccount()
+        reveal(toggle)
+        setSwitch(toggle, on: false)
+        reveal(saveAccount)
+        saveAccount.tap()
+        XCTAssertTrue(app.textFields["tf_accountName"].waitForNonExistence(timeout: 8))
+
+        openAccount()
+        reveal(manage)
+        manage.tap()
+        XCTAssertTrue(app.staticTexts["Disattivato"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(verified.exists)
+        let rule = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bank_account_link_'")).firstMatch
+        reveal(rule)
+        rule.tap()
+        let blocked = app.switches["bank_accounts_link_enabled"].firstMatch
+        reveal(blocked)
+        XCTAssertFalse(blocked.isEnabled)
+        XCTAssertEqual(blocked.value as? String, "0")
+        XCTAssertFalse(saveLink.isEnabled)
+        let back = app.buttons["bank_accounts_back_to_connection"].firstMatch
+        reveal(back)
+        capture("s83c-ios-associazione-bloccata")
+        back.tap()
+        XCTAssertTrue(blocked.waitForNonExistence(timeout: 5))
+        let catalog = app.scrollViews.containing(.button, identifier: "bank_accounts_add").firstMatch
+        let catalogToggle = catalog.switches["toggle_accountBankNotif"].firstMatch
+        for _ in 0..<4 where !catalogToggle.isHittable { catalog.swipeDown() }
+        XCTAssertTrue(catalogToggle.isHittable)
+        setSwitch(catalogToggle, on: true)
+        XCTAssertTrue(verified.waitForExistence(timeout: 5))
+    }
+
+    @MainActor private func openAccount(named name: String = "Conto Corrente") {
+        let row = app.descendants(matching: .any)["accountRow_\(name)"].firstMatch
+        let tab = app.buttons["tab_conti"]
+        for _ in 0..<6 where !row.isHittable || row.frame.midY >= tab.frame.minY - 10 {
+            app.swipeUp()
         }
-        XCTAssertTrue(editName.waitForExistence(timeout: 7))
+        XCTAssertTrue(row.isHittable)
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap()
+        XCTAssertTrue(app.textFields["tf_accountName"].waitForExistence(timeout: 7))
     }
 
     @MainActor private func choose(_ bank: String, inCatalog: Bool = false) {
-        let menus = app.buttons.matching(identifier: "bank_connection_bank")
+        let menus = app.descendants(matching: .any).matching(identifier: "bank_connection_bank")
         let menu: XCUIElement
         if inCatalog {
             let navigation = app.navigationBars["Conto Corrente"]

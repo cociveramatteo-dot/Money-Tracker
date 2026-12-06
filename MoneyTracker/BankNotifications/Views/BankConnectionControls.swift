@@ -85,6 +85,7 @@ struct BankConnectionControls: View {
                 }
             }
         }
+        .tint(DS.accent)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("account_bankNotifCard")
         .sheet(isPresented: $showReception) {

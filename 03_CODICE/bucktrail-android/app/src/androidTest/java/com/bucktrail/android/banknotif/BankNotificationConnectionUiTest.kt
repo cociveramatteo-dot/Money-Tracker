@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -20,6 +22,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import org.junit.Assert.assertTrue
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -57,7 +62,7 @@ class BankNotificationConnectionUiTest {
                 if (form && !catalog) {
                     AddAccountForm(
                         account, BigDecimal.ZERO, false, null, emptyList(), "EUR",
-                        onSave = { request -> request.bankConnection?.let { store.saveConnection(account.id, it) } ?: true },
+                        onSave = { request -> request.bankConnection?.let { store.saveConnection(account.id, it, request.allowBankReading, request.bankLinks) } ?: true },
                         onClose = { form = false },
                         bankStore = store,
                         onOpenBankSetup = {},
@@ -67,7 +72,7 @@ class BankNotificationConnectionUiTest {
                 if (catalog) {
                     BankLinkedAccountsModal(
                         store, listOf(account), account.id, { store.saveAccountLink(it, requiresEnabled = true) },
-                        store::saveConnection, {},
+                        { id, update, allow -> store.saveConnection(id, update, allow) }, {},
                         onDismiss = { catalog = false },
                     )
                 }
@@ -89,6 +94,12 @@ class BankNotificationConnectionUiTest {
         toggle.performClick()
         rule.onNodeWithTag("bank_connection_bank").performScrollTo().performClick()
         rule.onNodeWithText("UniCredit").performScrollTo().performClick()
+        capture("s83c-android-consenso-lettura")
+        rule.onNodeWithTag("bank_connection_cancel_reading").performClick()
+        assertTrue(store.state.value.allowedPackages.isEmpty())
+        rule.onNodeWithTag("bank_connection_bank").performScrollTo().performClick()
+        rule.onNodeWithText("UniCredit").performScrollTo().performClick()
+        rule.onNodeWithTag("bank_connection_allow_reading").performClick()
         text(R.string.bank_connection_waiting).performScrollTo()
         rule.onNodeWithTag("btn_accountBankNotifActivate").performScrollTo()
         capture("s83c-android-in-attesa")
@@ -106,9 +117,23 @@ class BankNotificationConnectionUiTest {
             )
         }
         text(R.string.bank_connection_connected).assertExists()
+        val link = BankAccountLink(sourceId = "com.unicredit", kind = BankIdentifierKind.CARD,
+            suffix = "2813", accountId = account.id, verified = true)
+        runBlocking { assertTrue(store.saveAccountLink(link, requiresEnabled = true)) }
+        val linkRow = rule.onNodeWithTag("bank_account_link_${link.id}")
+        rule.onNodeWithText(context.getString(R.string.bank_accounts_verified), substring = true).assertExists()
         toggle.performScrollTo().performClick()
         text(R.string.bank_connection_off).assertExists()
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input keyevent 4").close()
+        rule.onNodeWithText(context.getString(R.string.bank_accounts_disabled), substring = true).assertExists()
+        linkRow.performScrollTo().performClick()
+        rule.onNodeWithTag("bank_accounts_link_enabled").performScrollTo().assertIsNotEnabled().assertIsOff()
+        val back = rule.onNodeWithTag("bank_accounts_back_to_connection")
+        back.performScrollTo()
+        capture("s83c-android-associazione-bloccata")
+        back.performClick()
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss) { dismiss -> dismiss() }
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("btn_saveAccount")).fetchSemanticsNodes().isNotEmpty() }
         text(R.string.bank_connection_off).performScrollTo()
         toggle.performScrollTo().assertIsOff().performClick()
         text(R.string.bank_connection_connected).performScrollTo()
@@ -119,6 +144,47 @@ class BankNotificationConnectionUiTest {
         rule.onNodeWithText("Apri conto").performClick()
         manage.performScrollTo().performClick()
         text(R.string.bank_connection_connected).assertExists()
+    }
+
+    @Test
+    fun newAccountCanStageAssociationBeforeItExists() {
+        val store = BankInboxStore(File(context.cacheDir, "${UUID.randomUUID()}.json")) { emptyList() }
+        runBlocking {
+            store.setEnabled(true)
+            store.setAllowedPackages(setOf("com.unicredit"))
+        }
+        rule.setContent {
+            BucktrailTheme {
+                var form by remember { mutableStateOf(true) }
+                if (form) AddAccountForm(
+                    null, BigDecimal.ZERO, false, null, emptyList(), "EUR",
+                    onSave = { request ->
+                        store.saveConnection(request.account.id, checkNotNull(request.bankConnection),
+                            request.allowBankReading, request.bankLinks)
+                    },
+                    onClose = { form = false },
+                    bankStore = store,
+                    onOpenBankSetup = {},
+                )
+            }
+        }
+        rule.onNodeWithTag("tf_accountName").performScrollTo().performTextInput("Nuovo test")
+        rule.onNodeWithTag("toggle_accountBankNotif").performScrollTo().performClick()
+        rule.onNodeWithTag("bank_connection_bank").performScrollTo().performClick()
+        rule.onNodeWithText("UniCredit").performScrollTo().performClick()
+        rule.onNodeWithTag("bank_connection_manage").performScrollTo().performClick()
+        rule.onNodeWithTag("bank_addAccountLink").performScrollTo().performClick()
+        text(R.string.bank_accounts_suffix).performScrollTo().performTextInput("2813")
+        text(R.string.bank_accounts_verify).performClick()
+        rule.onNodeWithText(context.getString(R.string.bank_accounts_verified), substring = true).assertExists()
+        assertTrue(store.state.value.accountConnections.isEmpty())
+        assertTrue(store.state.value.accountLinks.isEmpty())
+        capture("s83c-android-associazione-nuovo-conto")
+        text(R.string.chiudi).performClick()
+        rule.onNodeWithTag("btn_saveAccount").performScrollTo().performClick()
+        rule.waitUntil(5_000) { store.state.value.activeAccountLinks.size == 1 }
+        val saved = store.state.value.activeAccountLinks.single()
+        assertTrue(store.state.value.connection(saved.accountId).enabled)
     }
 
     private fun capture(name: String) {

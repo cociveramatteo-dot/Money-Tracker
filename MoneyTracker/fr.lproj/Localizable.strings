@@ -1272,3 +1272,5 @@
 "bank_connection_other" = "Autre banque";
 "bank_connection_guide_app %@" = "Dans Raccourcis, ouvrez Automatisation → Notification, choisissez l’app de %@ et sélectionnez « Exécuter immédiatement ».";
 "bank_connection_guide_action %@" = "Ajoutez l’action « Enregistrer depuis une notification » de Bucktrail. Utilisez la variable Notification dans Texte et saisissez « %@ » dans App.";
+
+"bank_accounts_enable_connection_hint" = "Connexion désactivée. Revenez au compte pour la réactiver.";

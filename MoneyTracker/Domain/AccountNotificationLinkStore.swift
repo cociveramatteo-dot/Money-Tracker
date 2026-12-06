@@ -1,13 +1,19 @@
 import Foundation
 
 /// Compatibility with the original per-account switch. New choices live in the bank inbox store.
-enum AccountNotificationLinkStore {
+nonisolated enum AccountNotificationLinkStore {
     static func key(for accountId: UUID) -> String {
         "accountBankNotif_\(accountId.uuidString)"
     }
 
     static func isLinked(accountId: UUID, defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: key(for: accountId))
+    }
+
+    static func clearAll(defaults: UserDefaults = .standard) {
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("accountBankNotif_") {
+            defaults.removeObject(forKey: key)
+        }
     }
 
     static func setLinked(_ linked: Bool, for accountId: UUID, defaults: UserDefaults = .standard) {

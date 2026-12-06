@@ -28,6 +28,7 @@ import com.bucktrail.android.banknotif.BankNotificationConnection
 import com.bucktrail.android.banknotif.KnownBankApps
 import com.bucktrail.android.banknotif.connectionStatus
 import com.bucktrail.android.ui.forms.FormSwitch
+import com.bucktrail.android.ui.forms.OptionRow
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Typo
 
@@ -46,32 +47,41 @@ internal fun BankConnectionControls(
     store: BankInboxStore,
     snapshot: BankInboxSnapshot,
     connection: BankNotificationConnection,
-    onChange: (BankNotificationConnection) -> Unit,
+    onChange: (BankNotificationConnection, Boolean) -> Unit,
     onOpenSetup: () -> Unit,
     saving: Boolean = false,
+    approvedSource: String? = null,
 ) {
     val status = snapshot.connectionStatus(connection)
     var chooseBank by remember { mutableStateOf(false) }
     var showReception by remember { mutableStateOf(false) }
     var otherBank by remember { mutableStateOf(false) }
     var packageName by remember { mutableStateOf("") }
+    var permissionCandidate by remember(snapshot.enabled) { mutableStateOf<BankNotificationConnection?>(null) }
+    val requestChange: (BankNotificationConnection) -> Unit = { update ->
+        if (update.enabled && update.hasBank && update.source !in snapshot.allowedPackages && update.source != approvedSource) {
+            permissionCandidate = update
+        } else {
+            onChange(update, update.enabled && update.source == approvedSource)
+        }
+    }
     val observed by BankListenerRuntime.observedPackages.collectAsStateWithLifecycle()
     val options = (KnownBankApps.entries.associate { it.packageName to it.label } +
         (snapshot.allowedPackages + observed).associateWith(KnownBankApps::labelForPackage))
         .filterKeys { BankNotificationConnection(source = it).hasBank }
         .toList().sortedBy { it.second.lowercase() }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("account_bankNotifCard")) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("account_bankNotifCard")) {
         val title = stringResource(R.string.account_bank_notif_toggle)
-        BankSettingsBlock(title, "bell", trailing = {
+        OptionRow(title) {
             FormSwitch(
                 checked = snapshot.enabled && connection.enabled,
-                onChange = { onChange(connection.copy(enabled = it)) },
+                onChange = { requestChange(connection.copy(enabled = it)) },
                 description = title,
                 modifier = Modifier.testTag("toggle_accountBankNotif"),
                 enabled = snapshot.enabled && !saving,
             )
-        })
+        }
         BankConnectionStatusLabel(status)
         if (!snapshot.enabled) {
             TextButton(
@@ -112,7 +122,7 @@ internal fun BankConnectionControls(
                     options.forEach { (id, name) ->
                         TextButton(onClick = {
                             chooseBank = false
-                            onChange(BankNotificationConnection(enabled = true, source = id))
+                            requestChange(BankNotificationConnection(enabled = true, source = id))
                         }) { Text(name) }
                     }
                     TextButton(onClick = {
@@ -141,7 +151,7 @@ internal fun BankConnectionControls(
             confirmButton = {
                 TextButton(enabled = candidate.hasBank, onClick = {
                     otherBank = false
-                    onChange(candidate)
+                    requestChange(candidate)
                 }) { Text(stringResource(R.string.salva)) }
             },
             dismissButton = {
@@ -150,4 +160,26 @@ internal fun BankConnectionControls(
         )
     }
 
+    permissionCandidate?.let { candidate ->
+        AlertDialog(
+            onDismissRequest = { permissionCandidate = null },
+            title = { Text(stringResource(R.string.bank_connection_allow_title)) },
+            text = { Text(stringResource(R.string.bank_connection_allow_message, KnownBankApps.labelForPackage(candidate.source))) },
+            confirmButton = {
+                TextButton(
+                    modifier = Modifier.testTag("bank_connection_allow_reading"),
+                    onClick = {
+                        permissionCandidate = null
+                        onChange(candidate, true)
+                    },
+                ) { Text(stringResource(R.string.bank_connection_allow_action)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { permissionCandidate = null },
+                    modifier = Modifier.testTag("bank_connection_cancel_reading"),
+                ) { Text(stringResource(R.string.annulla)) }
+            },
+        )
+    }
 }

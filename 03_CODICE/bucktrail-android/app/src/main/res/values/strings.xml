@@ -1159,4 +1159,8 @@
     <string name="bank_connection_enable_hint">Attiva «Ricevi bozze dalle notifiche bancarie» nelle impostazioni</string>
     <string name="bank_connection_choose">Scegli la banca</string>
     <string name="bank_connection_other">Altra banca</string>
+    <string name="bank_accounts_enable_connection_hint">Collegamento spento. Torna al conto per riattivarlo.</string>
+    <string name="bank_connection_allow_title">Consentire la lettura delle notifiche?</string>
+    <string name="bank_connection_allow_message">Bucktrail leggerà le notifiche di %1$s per creare bozze. Vuoi aggiungere quest’app alle fonti lette?</string>
+    <string name="bank_connection_allow_action">Consenti lettura</string>
 </resources>

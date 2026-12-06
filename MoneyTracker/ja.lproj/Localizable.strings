@@ -1270,3 +1270,5 @@
 "bank_connection_other" = "その他の銀行";
 "bank_connection_guide_app %@" = "ショートカットで「オートメーション → 通知」を開き、%@ のアプリを選んで「すぐに実行」を選択します。";
 "bank_connection_guide_action %@" = "Bucktrail の「通知から記録」を追加し、「テキスト」に通知変数を設定して「アプリ」に「%@」と入力します。";
+
+"bank_accounts_enable_connection_hint" = "連携は無効です。口座に戻って有効にしてください。";

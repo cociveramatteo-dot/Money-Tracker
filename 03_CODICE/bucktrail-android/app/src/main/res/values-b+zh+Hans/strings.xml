@@ -1130,4 +1130,8 @@
     <string name="bank_connection_enable_hint">请在设置中开启“接收银行通知草稿”</string>
     <string name="bank_connection_choose">选择银行</string>
     <string name="bank_connection_other">其他银行</string>
+    <string name="bank_accounts_enable_connection_hint">连接已关闭。请返回账户页面重新开启。</string>
+    <string name="bank_connection_allow_title">允许读取通知？</string>
+    <string name="bank_connection_allow_message">Bucktrail 将读取 %1$s 的通知来创建草稿。要将此应用添加到读取来源吗？</string>
+    <string name="bank_connection_allow_action">允许读取</string>
 </resources>

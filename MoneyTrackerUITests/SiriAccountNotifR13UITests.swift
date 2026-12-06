@@ -62,6 +62,20 @@ final class SiriAccountNotifR13UITests: MoneyTrackerUITestCase {
     }
 
     @MainActor
+    @discardableResult
+    private func openBankAccount(named name: String) -> XCUIElement {
+        let row = app.descendants(matching: .any)["accountRow_\(name)"].firstMatch
+        let tab = app.buttons["tab_conti"]
+        for _ in 0..<6 where !row.isHittable || row.frame.midY >= tab.frame.minY - 10 {
+            app.swipeUp()
+        }
+        XCTAssertTrue(row.isHittable)
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap()
+        XCTAssertTrue(app.textFields["tf_accountName"].waitForExistence(timeout: 7))
+        return row
+    }
+
+    @MainActor
     func testSiriSectionAndAccountBankNotifToggleIT() throws {
         let prev = XCUIDevice.shared.appearance
         defer { XCUIDevice.shared.appearance = prev }
@@ -87,11 +101,7 @@ final class SiriAccountNotifR13UITests: MoneyTrackerUITestCase {
 
         // 2) Conti -> Modifica conto -> toggle Collega il conto tramite notifiche espandibile
         goToTab("Conti")
-        let firstAccount = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'accountRow_'"))
-            .firstMatch
-        XCTAssertTrue(firstAccount.waitForExistence(timeout: 8), "Nessun conto trovato")
-        firstAccount.tap()
+        let account = openBankAccount(named: "Conto Corrente")
 
         let editScroll = app.scrollViews.firstMatch
         let toggle = app.switches["toggle_accountBankNotif"].firstMatch
@@ -118,7 +128,7 @@ final class SiriAccountNotifR13UITests: MoneyTrackerUITestCase {
         }
         XCTAssertTrue(saveBtn.waitForExistence(timeout: 5))
         saveBtn.tap()
-        XCTAssertTrue(firstAccount.waitForExistence(timeout: 5))
+        XCTAssertTrue(account.waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -144,11 +154,7 @@ final class SiriAccountNotifR13UITests: MoneyTrackerUITestCase {
         app.buttons["btn_closeSettings"].firstMatch.tap()
 
         goToTab("Conti")
-        let firstAccount = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'accountRow_'"))
-            .firstMatch
-        XCTAssertTrue(firstAccount.waitForExistence(timeout: 8))
-        firstAccount.tap()
+        openBankAccount(named: "Girokonto")
 
         let editScroll = app.scrollViews.firstMatch
         let toggle = app.switches["toggle_accountBankNotif"].firstMatch

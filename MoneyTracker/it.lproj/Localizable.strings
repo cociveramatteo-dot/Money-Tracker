@@ -850,3 +850,5 @@
 "bank_connection_other" = "Altra banca";
 "bank_connection_guide_app %@" = "In Comandi apri Automazione → Notifica, scegli l’app di %@ e seleziona «Esegui subito».";
 "bank_connection_guide_action %@" = "Aggiungi «Registra da notifica» di Bucktrail. Usa la variabile Notifica in Testo e scrivi «%@» in App.";
+
+"bank_accounts_enable_connection_hint" = "Collegamento spento. Torna al conto per riattivarlo.";

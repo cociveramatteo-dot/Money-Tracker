@@ -58,6 +58,55 @@ struct BankNotificationConnectionTests {
         #expect(unlinked.activeAccountLinks.isEmpty)
     }
 
+    @Test func disabledConnectionRejectsActiveUpdatesAndRestoresVerifiedRulesWhenEnabled() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = BankInboxStore(fileURL: folder.appendingPathComponent("inbox.json"), profilesProvider: { [] })
+        let accountID = UUID()
+        let on = BankNotificationConnection(enabled: true, bank: "Fineco")
+        let off = BankNotificationConnection(enabled: false, bank: "Fineco")
+        let verified = BankAccountLink(id: UUID(), sourceId: "fineco", kind: .card, suffix: "2813",
+                                       accountId: accountID, label: nil, verified: true, enabled: true,
+                                       updatedAtEpochSeconds: 0)
+        var new = verified
+        new.id = UUID()
+        new.suffix = "1234"
+
+        await store.setEnabled(true)
+        #expect(await store.saveConnection(on, for: accountID, links: [verified]))
+        #expect(await store.saveConnection(off, for: accountID))
+        #expect(!(await store.saveAccountLink(new, requiresEnabled: true)))
+        #expect(!(await store.saveConnection(off, for: accountID, links: [new])))
+        let disabled = await store.reloadFromDisk()
+        #expect(disabled.accountLinks == [verified])
+        #expect(disabled.activeAccountLinks.isEmpty)
+        #expect(await store.saveConnection(on, for: accountID))
+        #expect(await store.reloadFromDisk().activeAccountLinks == [verified])
+    }
+
+    @MainActor
+    @Test func clearAllRemovesLegacyFlagsWithoutRemovingOtherPreferences() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let store = BankInboxStore(fileURL: folder.appendingPathComponent("inbox.json"), profilesProvider: { [] })
+        let id = UUID()
+        AccountNotificationLinkStore.setLinked(true, for: id, defaults: defaults)
+        defaults.set(true, forKey: "unrelated")
+        await store.setEnabled(true)
+        #expect(await store.saveConnection(.init(), for: id))
+        await store.clearAll(legacyDefaultsSuite: suite)
+        await store.setEnabled(true)
+        let reset = await store.reloadFromDisk()
+        #expect(reset.accountConnections?.isEmpty != false)
+        #expect(!reset.connection(for: id, legacyEnabled: AccountNotificationLinkStore.isLinked(accountId: id, defaults: defaults)).enabled)
+        #expect(defaults.bool(forKey: "unrelated"))
+    }
+
     private func notice(_ name: String, channel: BankNotificationChannel = .iosNotification) -> BankNotificationEnvelope {
         BankNotificationEnvelope(channel: channel, sourceId: name, sourceLabel: name, title: "", subtitle: "",
                                  body: "Pagamento di 4,50 € carta ***2813 presso BAR TEST",

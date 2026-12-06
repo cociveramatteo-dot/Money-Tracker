@@ -42,7 +42,10 @@ struct BankAccountCatalogSheet: View {
                     BankAccountLinkDetail(
                         account: account,
                         activeAccounts: Set(digitalAccounts.filter { !$0.isArchived }.map(\.id)),
-                        onClose: { dismiss() }
+                        onClose: { dismiss() },
+                        onOpenConnection: { id in
+                            if id != account.id { path = [id] }
+                        }
                     )
                 } else {
                     Text("bank_accounts_empty")
@@ -79,17 +82,23 @@ struct BankAccountCatalogSheet: View {
     }
 }
 
-private struct BankAccountLinkDetail: View {
+struct BankAccountLinkDetail: View {
     let account: Account
     let activeAccounts: Set<UUID>
     let onClose: () -> Void
+    var draftConnection: Binding<BankNotificationConnection>?
+    var draftLinks: Binding<[BankAccountLink]>?
+    var onOpenConnection: ((UUID) -> Void)?
     @State private var editing: BankAccountLink?
     @State private var choosingBank = false
     @State private var savingConnection = false
     @State private var connectionSaveFailed = false
     private var vm: BankInboxViewModel { .shared }
 
-    private var links: [BankAccountLink] { vm.snapshot.accountLinks ?? [] }
+    private var links: [BankAccountLink] {
+        let pending = draftLinks?.wrappedValue ?? []
+        return (vm.snapshot.accountLinks ?? []).filter { saved in !pending.contains { $0.id == saved.id } } + pending
+    }
     private var accountLinks: [BankAccountLink] {
         links.filter { $0.accountId == account.id }.sorted {
             if $0.sourceId != $1.sourceId { return $0.sourceId.localizedStandardCompare($1.sourceId) == .orderedAscending }
@@ -97,16 +106,23 @@ private struct BankAccountLinkDetail: View {
         }
     }
 
+    private var savedConnection: BankNotificationConnection {
+        draftConnection?.wrappedValue ?? vm.snapshot.connection(
+            for: account.id, legacyEnabled: AccountNotificationLinkStore.isLinked(accountId: account.id)
+        )
+    }
+
     private var connection: BankNotificationConnection {
         if choosingBank { return BankNotificationConnection(enabled: true) }
-        return vm.snapshot.connection(for: account.id,
-                                      legacyEnabled: AccountNotificationLinkStore.isLinked(accountId: account.id))
+        return savedConnection
     }
 
     private func changeConnection(_ update: BankNotificationConnection) {
         guard vm.snapshot.enabled, !savingConnection, FullAccessGate.allowWrite() else { return }
         connectionSaveFailed = false
-        if update.enabled && !update.hasBank {
+        if let draftConnection {
+            draftConnection.wrappedValue = update
+        } else if update.enabled && !update.hasBank {
             choosingBank = true
         } else if !update.enabled && choosingBank {
             choosingBank = false
@@ -172,7 +188,25 @@ private struct BankAccountLinkDetail: View {
                 Button("Chiudi", action: onClose).accessibilityIdentifier("btn_bankAccounts_close")
             }
         }
-        .sheet(item: $editing) { link in BankAccountLinkEditor(link: link) }
+        .sheet(item: $editing) { link in
+            BankAccountLinkEditor(
+                link: link,
+                draftAccount: draftLinks == nil ? nil : account,
+                accountEnabled: { id in
+                    vm.snapshot.enabled && (id == account.id ? savedConnection.enabled :
+                        vm.snapshot.connection(for: id, legacyEnabled: AccountNotificationLinkStore.isLinked(accountId: id)).enabled)
+                },
+                onOpenConnection: { onOpenConnection?($0) },
+                onSave: { update in
+                    if let draftLinks {
+                        draftLinks.wrappedValue.removeAll { $0.id == update.id }
+                        draftLinks.wrappedValue.append(update)
+                        return true
+                    }
+                    return await vm.saveAccountLink(update)
+                }
+            )
+        }
         .onChange(of: vm.snapshot.enabled) { _, enabled in
             if !enabled { choosingBank = false }
         }
@@ -231,12 +265,16 @@ private struct BankAccountLinkDetail: View {
     }
 
     private func isInConflict(_ link: BankAccountLink) -> Bool {
-        vm.snapshot.suspendedAccountRules?.contains(link.id) == true ||
-            BankAccountDirectory.conflicts(link, with: links, activeAccounts: activeAccounts)
+        let usable = links.filter {
+            $0.accountId == account.id ? savedConnection.enabled :
+                vm.snapshot.accountConnections?[$0.accountId.uuidString]?.enabled != false
+        }
+        return vm.snapshot.suspendedAccountRules?.contains(link.id) == true ||
+            BankAccountDirectory.conflicts(link, with: usable, activeAccounts: activeAccounts)
     }
 
     private func status(_ link: BankAccountLink) -> (LocalizedStringKey, Color) {
-        if !vm.snapshot.enabled || !link.enabled || account.isArchived { return ("bank_accounts_disabled", DS.smoke) }
+        if !vm.snapshot.enabled || !savedConnection.enabled || !link.enabled || account.isArchived { return ("bank_accounts_disabled", DS.smoke) }
         if isInConflict(link) { return ("bank_accounts_conflict", DS.plannedText) }
         return link.verified ? ("bank_accounts_verified", DS.accent) : ("bank_accounts_observed", DS.plannedText)
     }
@@ -250,12 +288,25 @@ private struct BankAccountLinkEditor: View {
     @State private var saveFailed = false
     private var vm: BankInboxViewModel { .shared }
 
-    init(link: BankAccountLink) {
+    let draftAccount: Account?
+    let accountEnabled: (UUID) -> Bool
+    let onOpenConnection: (UUID) -> Void
+    let onSave: (BankAccountLink) async -> Bool
+
+    init(link: BankAccountLink, draftAccount: Account?, accountEnabled: @escaping (UUID) -> Bool,
+         onOpenConnection: @escaping (UUID) -> Void, onSave: @escaping (BankAccountLink) async -> Bool) {
         _link = State(initialValue: link)
+        self.draftAccount = draftAccount
+        self.accountEnabled = accountEnabled
+        self.onOpenConnection = onOpenConnection
+        self.onSave = onSave
     }
 
+    private var connectionEnabled: Bool { accountEnabled(link.accountId) }
+
     private var eligible: [Account] {
-        accounts.filter { !$0.isArchived && $0.accountType != .contanti }
+        if let draftAccount { return [draftAccount] }
+        return accounts.filter { !$0.isArchived && $0.accountType != .contanti }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
@@ -263,8 +314,10 @@ private struct BankAccountLinkEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Conto", selection: $link.accountId) {
-                        ForEach(eligible) { account in Text(account.name).tag(account.id) }
+                    if draftAccount == nil {
+                        Picker("Conto", selection: $link.accountId) {
+                            ForEach(eligible) { account in Text(account.name).tag(account.id) }
+                        }
                     }
                     TextField("bank_accounts_source", text: $link.sourceId)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -283,7 +336,9 @@ private struct BankAccountLinkEditor: View {
                     .accessibilityIdentifier("bank_accounts_kind")
                     if link.kind == .sourceOnly {
                         Text("bank_accounts_scope_hint").font(DS.Typo.caption).foregroundStyle(DS.smoke)
-                        Toggle("bank_accounts_scope_confirm", isOn: $confirmScope)
+                        if connectionEnabled && link.enabled {
+                            Toggle("bank_accounts_scope_confirm", isOn: $confirmScope)
+                        }
                     } else {
                         TextField("bank_accounts_suffix", text: $link.suffix)
                             .textInputAutocapitalization(.characters)
@@ -291,15 +346,25 @@ private struct BankAccountLinkEditor: View {
                             .accessibilityIdentifier("bank_accounts_suffix")
                     }
                     Toggle("bank_accounts_enabled", isOn: Binding(
-                        get: { vm.snapshot.enabled && link.enabled },
-                        set: { if vm.snapshot.enabled { link.enabled = $0 } }
+                        get: { connectionEnabled && link.enabled },
+                        set: { if connectionEnabled { link.enabled = $0 } }
                     ))
-                    .disabled(!vm.snapshot.enabled)
+                    .disabled(!connectionEnabled)
+                    .accessibilityIdentifier("bank_accounts_link_enabled")
+                    if !connectionEnabled {
+                        Button("bank_accounts_enable_connection_hint") {
+                            dismiss()
+                            onOpenConnection(link.accountId)
+                        }
+                            .foregroundStyle(DS.accent)
+                            .accessibilityIdentifier("bank_accounts_back_to_connection")
+                    }
                 }
                 if saveFailed {
                     Text("bank_accounts_save_failed").foregroundStyle(DS.danger)
                 }
             }
+            .tint(DS.accent)
             .navigationTitle("bank_accounts_manage")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -314,7 +379,9 @@ private struct BankAccountLinkEditor: View {
     }
 
     private var canSave: Bool {
-        vm.snapshot.enabled && BankAccountDirectory.isConcreteSource(link.sourceId) &&
+        connectionEnabled && BankAccountDirectory.isConcreteSource(link.sourceId) &&
+            link.sourceId.count <= 120 && !BankAccountDirectory.containsSensitiveIdentifier(link.sourceId) &&
+            (link.label?.count ?? 0) <= 80 && !BankAccountDirectory.containsSensitiveIdentifier(link.label ?? "") &&
             (link.kind == .sourceOnly ? (!link.enabled || confirmScope) : link.kind.normalizedSuffix(link.suffix) != nil) &&
             eligible.contains { $0.id == link.accountId }
     }
@@ -326,7 +393,7 @@ private struct BankAccountLinkEditor: View {
         update.verified = update.enabled || link.verified
         update.updatedAtEpochSeconds = Int64(Date().timeIntervalSince1970)
         Task {
-            if await vm.saveAccountLink(update) { dismiss() } else { saveFailed = true }
+            if await onSave(update) { dismiss() } else { saveFailed = true }
         }
     }
 }

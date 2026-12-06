@@ -1271,3 +1271,5 @@
 "bank_connection_other" = "Other bank";
 "bank_connection_guide_app %@" = "In Shortcuts, go to Automation → Notification, choose the %@ app and select “Run Immediately”.";
 "bank_connection_guide_action %@" = "Add Bucktrail’s “Record from Notification” action. Set Text to the Notification variable and enter “%@” in App.";
+
+"bank_accounts_enable_connection_hint" = "Connection off. Return to the account to turn it on.";

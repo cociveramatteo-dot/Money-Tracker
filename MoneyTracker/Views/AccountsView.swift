@@ -461,7 +461,14 @@ struct AddAccountView: View {
     @State private var bankEdit: BankNotificationConnection?
     @State private var saving = false
     @State private var bankSaveFailed = false
-    @State private var showBankCatalog = false
+    private enum BankCatalogRoute: String, Identifiable {
+        case saved, draft
+        var id: Self { self }
+    }
+
+    @State private var bankCatalog: BankCatalogRoute?
+    @State private var draftAccountID = UUID()
+    @State private var draftBankLinks: [BankAccountLink] = []
     private var bankVM: BankInboxViewModel { .shared }
 
     private var bankConnection: BankNotificationConnection {
@@ -576,8 +583,11 @@ struct AddAccountView: View {
 
                         if type != .contanti && editing?.isArchived != true {
                             BankConnectionControls(connection: bankConnection) { bankEdit = $0 }
-                            if editing != nil && bankEdit == nil && bankVM.snapshot.enabled {
-                                Button("bank_accounts_manage") { showBankCatalog = true }
+                            if bankVM.snapshot.enabled {
+                                Button("bank_accounts_manage") {
+                                    bankCatalog = editing == nil || bankEdit != nil || !draftBankLinks.isEmpty ? .draft : .saved
+                                }
+                                    .foregroundStyle(DS.accent)
                                     .accessibilityIdentifier("bank_connection_manage")
                             }
                             ThinDivider()
@@ -593,7 +603,8 @@ struct AddAccountView: View {
                         }
                     }
                     .disabled(name.isEmpty || saving ||
-                              (type != .contanti && bankVM.snapshot.enabled && bankEdit?.enabled == true && !bankConnection.hasBank))
+                              (type != .contanti && bankVM.snapshot.enabled && bankEdit?.enabled == true && !bankConnection.hasBank) ||
+                              (type != .contanti && !draftBankLinks.isEmpty && (!bankVM.snapshot.enabled || !bankConnection.enabled)))
                         .accessibilityIdentifier("btn_saveAccount")
                 }
                 .padding(.horizontal, DS.Layout.margin)
@@ -613,10 +624,28 @@ struct AddAccountView: View {
             .onAppear { load() }
             .task { await bankVM.reload() }
             .interactiveDismissDisabled(saving)
-            .sheet(isPresented: $showBankCatalog) {
-                BankAccountCatalogSheet(initialAccountID: editing?.id)
+            .sheet(item: $bankCatalog) { route in
+                if let editing, route == .saved {
+                    BankAccountCatalogSheet(initialAccountID: editing.id)
+                } else {
+                    NavigationStack {
+                        BankAccountLinkDetail(
+                            account: draftAccount,
+                            activeAccounts: [draftAccount.id],
+                            onClose: { bankCatalog = nil },
+                            draftConnection: Binding(get: { bankConnection }, set: { bankEdit = $0 }),
+                            draftLinks: $draftBankLinks
+                        )
+                    }
+                }
             }
         }
+    }
+
+    private var draftAccount: Account {
+        let account = Account(name: name.isEmpty ? String(localized: "Nuovo conto") : name, type: type)
+        account.id = editing?.id ?? draftAccountID
+        return account
     }
 
     private func load() {
@@ -647,9 +676,10 @@ struct AddAccountView: View {
         let newAccount = editing == nil ? Account(
             name: name, type: type, initialBalance: b, isExcludedFromTotal: excludeFromTotal
         ) : nil
-        if let bankEdit, type != .contanti, bankVM.snapshot.enabled,
+        newAccount?.id = draftAccountID
+        if type != .contanti, bankVM.snapshot.enabled, (bankEdit != nil || !draftBankLinks.isEmpty),
            let id = (editing ?? newAccount)?.id,
-           !(await bankVM.saveConnection(bankEdit, for: id)) {
+           !(await bankVM.saveConnection(bankConnection, for: id, links: draftBankLinks)) {
             bankSaveFailed = true
             return
         }

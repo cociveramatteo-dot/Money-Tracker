@@ -141,6 +141,7 @@ data class BankInboxSnapshot(
  */
 class BankInboxStore(
     private val file: File,
+    private val clearLegacyConnections: suspend () -> Unit = {},
     private val profilesProvider: () -> List<BankProfile>
 ) {
     private val mutex = Mutex()
@@ -209,16 +210,32 @@ class BankInboxStore(
         writeLocked(_state.value.copy(allowedPackages = packages.sorted()))
     }
 
-    suspend fun saveConnection(accountId: String, connection: BankNotificationConnection): Boolean = mutex.withLock {
+    suspend fun saveConnection(
+        accountId: String,
+        connection: BankNotificationConnection,
+        allowReading: Boolean = false,
+        links: List<BankAccountLink> = emptyList(),
+    ): Boolean = mutex.withLock {
         val current = _state.value
         if (!current.enabled || (connection.enabled || connection.source.isNotEmpty()) && !connection.hasBank) {
             return@withLock false
         }
-        val packages = if (connection.enabled) (current.allowedPackages + connection.source).distinct().sorted()
-        else current.allowedPackages
+        val needsPermission = connection.enabled && connection.source !in current.allowedPackages
+        if (needsPermission && !allowReading) return@withLock false
+        var updatedLinks = current.accountLinks
+        for (link in links) {
+            val normalized = link.validated() ?: return@withLock false
+            if (normalized.accountId != accountId || normalized.enabled && !connection.enabled) return@withLock false
+            updatedLinks = updatedLinks.filterNot {
+                it.id == normalized.id || it.accountId == accountId && it.sourceId == normalized.sourceId &&
+                    it.kind == normalized.kind && it.suffix == normalized.suffix
+            } + normalized
+            if (updatedLinks.size > 1000) return@withLock false
+        }
         writeLocked(current.copy(
             accountConnections = current.accountConnections + (accountId.lowercase(Locale.ROOT) to connection),
-            allowedPackages = packages,
+            allowedPackages = if (needsPermission) (current.allowedPackages + connection.source).sorted() else current.allowedPackages,
+            accountLinks = updatedLinks,
         ))
         true
     }
@@ -452,10 +469,16 @@ class BankInboxStore(
     private fun isNear(first: Long, second: Long, within: Long): Boolean =
         runCatching { Math.subtractExact(first, second) in -within..within }.getOrDefault(false)
 
-    suspend fun saveAccountLink(link: BankAccountLink, requiresEnabled: Boolean = false): Boolean = mutex.withLock {
+    suspend fun saveAccountLink(
+        link: BankAccountLink,
+        requiresEnabled: Boolean = false,
+        legacyEnabled: Boolean = false,
+    ): Boolean = mutex.withLock {
         val normalized = link.validated() ?: return@withLock false
         val current = _state.value
-        if (requiresEnabled && !current.enabled) return@withLock false
+        if (requiresEnabled && (!current.enabled ||
+                normalized.enabled && !current.connection(normalized.accountId, legacyEnabled).enabled)
+        ) return@withLock false
         val links = current.accountLinks.filterNot { it.id == normalized.id }
         if (links.size >= 1000) return@withLock false
         writeLocked(current.copy(accountLinks = links + normalized))
@@ -600,6 +623,7 @@ class BankInboxStore(
 
     /** Svuota completamente la cassetta (logout, elimina account, «Cancella tutto», §6.3). */
     suspend fun clearAll() = mutex.withLock {
+        clearLegacyConnections()
         writeLocked(BankInboxSnapshot())
     }
 

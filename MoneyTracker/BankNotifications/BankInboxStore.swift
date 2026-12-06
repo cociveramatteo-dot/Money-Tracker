@@ -272,24 +272,12 @@ actor BankInboxStore {
         guard let fileLock = acquireFileLock() else { return false }
         defer { releaseFileLock(fileLock) }
         reloadSnapshot()
-        guard !requiresEnabled || snapshot.enabled else { return false }
-        let source = BankAccountDirectory.sourceKey(link.sourceId)
-        guard BankAccountDirectory.isConcreteSource(source), source.count <= 120,
-              !BankAccountDirectory.containsSensitiveIdentifier(source),
-              let suffix = link.kind.normalizedSuffix(link.suffix) else { return false }
-        let label = link.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard label.count <= 80, !BankAccountDirectory.containsSensitiveIdentifier(label) else { return false }
-        var link = link
-        link.sourceId = source
-        link.suffix = suffix
-        link.label = label.isEmpty ? nil : label
-        var links = snapshot.accountLinks ?? []
-        links.removeAll {
-            $0.id == link.id || ($0.sourceId == source && $0.identifier == link.identifier && $0.accountId == link.accountId)
+        if requiresEnabled {
+            let legacy = AccountNotificationLinkStore.isLinked(accountId: link.accountId)
+            guard snapshot.enabled, !link.enabled || snapshot.connection(for: link.accountId, legacyEnabled: legacy).enabled
+            else { return false }
         }
-        guard links.count < 500 else { return false }
-        links.append(link)
-        guard persistAccountLinks(links) else { return false }
+        guard let links = updatedLinks([link]), persistAccountLinks(links) else { return false }
         if snapshot.suspendedAccountRules?.remove(link.id) != nil { persist() }
         return true
     }
@@ -368,6 +356,27 @@ actor BankInboxStore {
         return snapshot.enabled
     }
 
+    private func updatedLinks(_ updates: [BankAccountLink]) -> [BankAccountLink]? {
+        var links = snapshot.accountLinks ?? []
+        for var link in updates {
+            let source = BankAccountDirectory.sourceKey(link.sourceId)
+            guard BankAccountDirectory.isConcreteSource(source), source.count <= 120,
+                  !BankAccountDirectory.containsSensitiveIdentifier(source),
+                  let suffix = link.kind.normalizedSuffix(link.suffix) else { return nil }
+            let label = link.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard label.count <= 80, !BankAccountDirectory.containsSensitiveIdentifier(label) else { return nil }
+            link.sourceId = source
+            link.suffix = suffix
+            link.label = label.isEmpty ? nil : label
+            links.removeAll {
+                $0.id == link.id || ($0.sourceId == source && $0.identifier == link.identifier && $0.accountId == link.accountId)
+            }
+            guard links.count < 500 else { return nil }
+            links.append(link)
+        }
+        return links
+    }
+
     func setEnabled(_ enabled: Bool, clearDraftsOnDisable: Bool = false) {
         guard let fileLock = acquireFileLock() else { return }
         defer { releaseFileLock(fileLock) }
@@ -380,18 +389,27 @@ actor BankInboxStore {
         persist()
     }
 
-    func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID) -> Bool {
+    func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID,
+                        links updates: [BankAccountLink] = []) -> Bool {
         guard let fileLock = acquireFileLock() else { return false }
         defer { releaseFileLock(fileLock) }
         reloadSnapshot()
         guard snapshot.enabled, !connection.enabled || connection.hasBank,
               connection.bank.isEmpty || connection.hasBank else { return false }
+        guard updates.allSatisfy({ $0.accountId == accountID && (connection.enabled || !$0.enabled) }),
+              let links = updatedLinks(updates) else { return false }
+
+        let previous = snapshot
+        if !updates.isEmpty {
+            guard persistAccountLinks(links) else { return false }
+            for link in updates { snapshot.suspendedAccountRules?.remove(link.id) }
+        }
         var connections = snapshot.accountConnections ?? [:]
         connections[accountID.uuidString] = connection
-        let previous = snapshot.accountConnections
         snapshot.accountConnections = connections
         if persist() { return true }
-        snapshot.accountConnections = previous
+        if !updates.isEmpty { persistAccountLinks(previous.accountLinks ?? []) }
+        snapshot = previous
         return false
     }
 
@@ -738,12 +756,14 @@ actor BankInboxStore {
     }
 
     /// Svuota completamente la cassetta (logout, elimina account, «Cancella tutto», §6.3).
-    func clearAll() {
+    func clearAll(legacyDefaultsSuite: String? = nil) {
         guard let fileLock = acquireFileLock() else { return }
         defer { releaseFileLock(fileLock) }
         snapshot = BankInboxSnapshot()
         persistAccountLinks([])
-        persist()
+        if persist(), let defaults = legacyDefaultsSuite.map(UserDefaults.init(suiteName:)) ?? .standard {
+            AccountNotificationLinkStore.clearAll(defaults: defaults)
+        }
     }
 
     /// Conta le voci (bozze + non riconosciute) create dalla sorgente nell'ultima ora e nell'ultimo giorno.
@@ -863,8 +883,9 @@ final class BankInboxViewModel {
         snapshot = await store.currentSnapshot()
     }
 
-    func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID) async -> Bool {
-        let saved = await store.saveConnection(connection, for: accountID)
+    func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID,
+                        links: [BankAccountLink] = []) async -> Bool {
+        let saved = await store.saveConnection(connection, for: accountID, links: links)
         snapshot = await store.currentSnapshot()
         return saved
     }

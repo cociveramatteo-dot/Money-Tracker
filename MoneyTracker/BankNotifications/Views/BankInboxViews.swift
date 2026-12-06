@@ -787,6 +787,7 @@ struct BankDraftEditorSheet: View {
         }
         if requiresRuleChange || resolutions.contains(.conflict) || resolutions.contains(where: { $0.accountID != nil }) {
             Button("bank_accounts_manage") { showAccountDirectory = true }
+                .tint(DS.accent)
                 .accessibilityIdentifier("bank_draft_manage_accounts")
         }
     }

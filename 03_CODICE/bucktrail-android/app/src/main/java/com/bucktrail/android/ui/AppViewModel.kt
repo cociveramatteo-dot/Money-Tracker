@@ -542,10 +542,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Conti
     /** Salva il conto con l'eventuale rettifica; soglia in prefs (`null` = invariata, "" = disattivata). */
-    suspend fun saveAccount(account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean, bankConnection: BankNotificationConnection? = null): Boolean {
+    suspend fun saveAccount(
+        account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean,
+        bankConnection: BankNotificationConnection? = null, allowBankReading: Boolean = false,
+        bankLinks: List<BankAccountLink> = emptyList(),
+    ): Boolean {
         if (!fullAccessGate.allowWriteOrPrompt()) return false
-        if (bankConnection != null && bankInboxStore.state.value.enabled &&
-            !runCatching { bankInboxStore.saveConnection(account.id, bankConnection) }.getOrDefault(false)
+        if (bankConnection != null &&
+            !runCatching { bankInboxStore.saveConnection(account.id, bankConnection, allowBankReading, bankLinks) }.getOrDefault(false)
         ) return false
         val ok = runCatching { repository.dao.saveAccountWithAdjustment(account, adjustment) }.isSuccess
         if (!ok) return false
@@ -694,9 +698,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Conferma una bozza bancaria (S-83g + S-83n) con importo esatto in centesimi (`Long`) e gate S-92. */
     private val bankConfirmationMutex = Mutex()
 
-    suspend fun saveBankConnection(accountId: String, connection: BankNotificationConnection): Boolean {
+    suspend fun saveBankConnection(accountId: String, connection: BankNotificationConnection, allowReading: Boolean): Boolean {
         if (!fullAccessGate.allowWriteOrPrompt()) return false
-        return runCatching { bankInboxStore.saveConnection(accountId, connection) }.getOrDefault(false)
+        return runCatching { bankInboxStore.saveConnection(accountId, connection, allowReading) }.getOrDefault(false)
     }
 
     suspend fun saveBankAccountLink(link: BankAccountLink): Boolean {
@@ -705,7 +709,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val accounts = runCatching { dao.accounts() }.getOrNull() ?: return false
         if (repository.dao !== dao || BankAccountIdentity.eligible(accounts).none { it.id == link.accountId && !it.isArchived })
             return false
-        return runCatching { bankInboxStore.saveAccountLink(link, requiresEnabled = true) }.getOrDefault(false)
+        val legacyEnabled = link.accountId in data.value.prefs.accountBankNotifIds
+        return runCatching {
+            bankInboxStore.saveAccountLink(link, requiresEnabled = true, legacyEnabled = legacyEnabled)
+        }.getOrDefault(false)
     }
 
     suspend fun confirmBankDraft(

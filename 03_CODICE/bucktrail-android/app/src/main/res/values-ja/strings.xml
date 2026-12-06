@@ -1130,4 +1130,8 @@
     <string name="bank_connection_enable_hint">設定で「銀行通知から下書きを受け取る」をオンにしてください</string>
     <string name="bank_connection_choose">銀行を選択</string>
     <string name="bank_connection_other">その他の銀行</string>
+    <string name="bank_accounts_enable_connection_hint">連携は無効です。口座に戻って有効にしてください。</string>
+    <string name="bank_connection_allow_title">通知の読み取りを許可しますか？</string>
+    <string name="bank_connection_allow_message">Bucktrail は下書きを作成するために %1$s の通知を読み取ります。このアプリを読み取り対象に追加しますか？</string>
+    <string name="bank_connection_allow_action">読み取りを許可</string>
 </resources>
