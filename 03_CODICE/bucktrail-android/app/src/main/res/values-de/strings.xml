@@ -1151,4 +1151,5 @@
     <string name="bank_connection_allow_title">Lesen von Mitteilungen erlauben?</string>
     <string name="bank_connection_allow_message">Bucktrail liest Mitteilungen von %1$s, um Entwürfe zu erstellen. Möchtest du diese App als Quelle hinzufügen?</string>
     <string name="bank_connection_allow_action">Lesen erlauben</string>
+    <string name="memory_store_recovered">Der Speicher von Bucktrail wurde wiederhergestellt.</string>
 </resources>

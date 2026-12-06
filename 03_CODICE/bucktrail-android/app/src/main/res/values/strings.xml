@@ -1163,4 +1163,5 @@
     <string name="bank_connection_allow_title">Consentire la lettura delle notifiche?</string>
     <string name="bank_connection_allow_message">Bucktrail leggerà le notifiche di %1$s per creare bozze. Vuoi aggiungere quest’app alle fonti lette?</string>
     <string name="bank_connection_allow_action">Consenti lettura</string>
+    <string name="memory_store_recovered">La memoria di Bucktrail è stata ripristinata.</string>
 </resources>

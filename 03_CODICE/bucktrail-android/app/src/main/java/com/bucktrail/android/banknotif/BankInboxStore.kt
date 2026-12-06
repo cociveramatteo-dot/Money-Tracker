@@ -14,6 +14,15 @@ import com.bucktrail.android.banknotif.engine.NotificationChannel
 import com.bucktrail.android.banknotif.engine.NotificationEnvelope
 import com.bucktrail.android.banknotif.engine.ParseOutcome
 import com.bucktrail.android.banknotif.engine.UserBankRule
+import com.bucktrail.android.data.LedgerState
+import com.bucktrail.android.memory.BankLinkActivity
+import com.bucktrail.android.memory.BankMemoryAdapter
+import com.bucktrail.android.memory.BankMemoryLearning
+import com.bucktrail.android.memory.EvidenceKind
+import com.bucktrail.android.memory.MemoryEvent
+import com.bucktrail.android.memory.MemoryIdentity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +30,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.math.BigDecimal
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.UUID
 
@@ -64,6 +76,10 @@ data class BankDraftItem(
     val suggestsOwnTransfer: Boolean = false,
     val transferReferenceHash: String? = null,
     val accountEvidence: BankAccountEvidence? = null,
+    val learnedAt: Long? = null,
+    val memoryScope: String? = null,
+    val memoryTransactionId: String? = null,
+    val memoryLearning: BankMemoryLearning? = null,
 ) {
     fun foreignAmount(currencyCode: String): String? {
         if (currency.equals(currencyCode, ignoreCase = true)) return null
@@ -128,24 +144,36 @@ data class BankInboxSnapshot(
     val accountLinks: List<BankAccountLink> = emptyList(),
     val accountConnections: Map<String, BankNotificationConnection> = emptyMap(),
     val automaticNotificationSources: Set<String> = emptySet(),
+    val memoryLegacyScope: String? = null,
+    val memoryLegacyFallback: Boolean = false,
+    val memoryAvailable: Boolean = false,
+    val memoryResetScopes: Set<String> = emptySet(),
+    val memoryActivityScope: String? = null,
+    val memoryLinkActivity: Map<String, BankLinkActivity> = emptyMap(),
 ) {
     val activeDrafts: List<BankDraftItem>
         get() = drafts.filter { it.status == BankDraftStatus.PENDING || it.status == BankDraftStatus.INCOMPLETE }
             .sortedByDescending { it.eventAtEpochSeconds }
 }
 
+internal fun BankInboxSnapshot.ownsDraft(draft: BankDraftItem, scope: String?): Boolean =
+    scope != null && (draft.memoryScope ?: memoryLegacyScope) == scope
+
 /**
  * Cassetta locale Android per notifiche bancarie (S-83f + S-83n).
  * Salvata in `noBackupFilesDir/bank-inbox-v1.json` con scrittura atomica + `Mutex`.
  * Mai in sync, mai nei backup (§6.3).
  */
-class BankInboxStore(
+class BankInboxStore internal constructor(
     private val file: File,
     private val clearLegacyConnections: suspend () -> Unit = {},
+    private val memory: BankMemoryAdapter? = null,
     private val profilesProvider: () -> List<BankProfile>
 ) {
     private val mutex = Mutex()
-    private val _state = MutableStateFlow(loadInitial())
+    private var persisted = loadInitial()
+    private var visibleScope: String? = null
+    private val _state = MutableStateFlow(if (memory == null) persisted else withoutLegacy(persisted))
     val state: StateFlow<BankInboxSnapshot> = _state.asStateFlow()
 
     companion object {
@@ -181,15 +209,157 @@ class BankInboxStore(
         }
     }
 
-    private fun writeLocked(snapshot: BankInboxSnapshot) {
+    private fun withoutLegacy(snapshot: BankInboxSnapshot) =
+        snapshot.copy(drafts = emptyList(), accountLinks = emptyList(), cardLinks = emptyList(),
+            merchantMemory = emptyList(), userRules = emptyList())
+
+    private fun currentLocked(identity: MemoryIdentity?): BankInboxSnapshot =
+        if (memory == null) persisted else if (identity?.scope != null && identity.scope == visibleScope) {
+            _state.value
+        } else withoutLegacy(persisted)
+
+    private fun publishLocked(identity: MemoryIdentity?) {
+        val scope = identity?.scope
+        val projected = if (memory == null || identity == null) persisted else memory.snapshot(identity, persisted)
+        if (memory != null && memory.identity().scope != scope) {
+            visibleScope = null
+            _state.value = withoutLegacy(persisted)
+        } else {
+            visibleScope = scope
+            _state.value = projected
+        }
+    }
+
+    private fun writeLocked(snapshot: BankInboxSnapshot, view: BankInboxSnapshot = snapshot) {
+        val disk = if (memory == null) snapshot else snapshot.copy(
+            accountLinks = persisted.accountLinks, cardLinks = persisted.cardLinks,
+            merchantMemory = persisted.merchantMemory, userRules = persisted.userRules,
+            drafts = persisted.drafts.filterNot { persisted.ownsDraft(it, visibleScope) } + snapshot.drafts,
+        )
+        writeDisk(disk)
+        _state.value = view
+    }
+
+    private fun writeDisk(snapshot: BankInboxSnapshot) {
         file.parentFile?.mkdirs()
         val tmp = File(file.parentFile, "${file.name}.tmp")
         tmp.writeText(BankInboxCodec.encode(snapshot), Charsets.UTF_8)
-        if (!tmp.renameTo(file)) {
-            file.writeText(BankInboxCodec.encode(snapshot), Charsets.UTF_8)
-            tmp.delete()
+        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        persisted = snapshot
+    }
+
+    internal fun memoryIdentity(): MemoryIdentity? = memory?.identity()
+
+    internal suspend fun refreshMemory(ledger: LedgerState, expected: MemoryIdentity, indexHistory: Boolean) =
+        withContext(Dispatchers.IO) {
+            val adapter = memory ?: return@withContext
+            if (adapter.identity() != expected || ledger.demo != expected.demo) return@withContext
+            val categories = if (indexHistory) ledger.categories else emptyList()
+            val entries = if (indexHistory && !expected.demo) adapter.historyEntries(ledger.transactions, categories) else emptyList()
+            val available = mutex.withLock {
+                if (adapter.identity() != expected) return@withLock false
+                val scope = expected.scope
+                if (scope == null) {
+                    publishLocked(expected)
+                    return@withLock false
+                }
+                adapter.setDirectory(expected, categories, entries)
+                val now = System.currentTimeMillis() / 1000
+                if (indexHistory) reconcileSavedDraftsLocked(scope, ledger.transactions.map { it.id }.toSet(), now)
+                val initialized = initializeMemoryLocked(expected)
+                if (initialized) recoverMemoryLocked(expected, now)
+                publishLocked(expected)
+                initialized
+            }
+            // WAL readers can continue while the ledger index is rebuilt.
+            if (available) adapter.rebuildHistory(expected, entries)
         }
-        _state.value = snapshot
+
+    private fun initializeMemoryLocked(identity: MemoryIdentity): Boolean {
+        val adapter = memory ?: return false
+        val scope = identity.scope ?: return false
+        if (adapter.identity() != identity) return false
+        if (persisted.memoryLegacyScope == null) {
+            writeDisk(persisted.copy(memoryLegacyScope = scope))
+        }
+        return adapter.initialize(identity, persisted,
+            importLegacy = persisted.memoryLegacyScope == scope && scope !in persisted.memoryResetScopes)
+    }
+
+    private fun reconcileSavedDraftsLocked(scope: String, transactionIds: Set<String>, now: Long) {
+        val drafts = persisted.drafts.map { draft ->
+            val transactionId = draft.memoryTransactionId
+            if (draft.status in setOf(BankDraftStatus.PENDING, BankDraftStatus.INCOMPLETE) &&
+                draft.memoryScope == scope && transactionId != null && transactionId in transactionIds) {
+                draft.copy(status = BankDraftStatus.CONFIRMED, linkedTransactionId = transactionId,
+                    memoryTransactionId = null, resolvedAtEpochSeconds = now)
+            } else draft
+        }
+        if (drafts != persisted.drafts) writeDisk(persisted.copy(drafts = drafts))
+    }
+
+    private fun recoverMemoryLocked(identity: MemoryIdentity, now: Long) {
+        val adapter = memory ?: return
+        val scope = identity.scope ?: return
+        if (adapter.identity() != identity) return
+        val pending = persisted.drafts.filter {
+            it.status == BankDraftStatus.CONFIRMED && it.learnedAt == null && it.memoryLearning?.scope == scope
+        }
+        if (pending.isEmpty()) return
+        val saved = adapter.write(identity) { graph ->
+            for (draft in pending.sortedBy { it.resolvedAtEpochSeconds }) {
+                adapter.learn(graph, draft.id, draft.resolvedAtEpochSeconds ?: now, draft.merchantKey, draft.memoryLearning!!)
+            }
+            graph.prune(now)
+        }
+        if (saved != null) {
+            val ids = pending.map { it.id }.toSet()
+            writeDisk(persisted.copy(drafts = persisted.drafts.map {
+                if (it.id in ids) it.copy(learnedAt = now, memoryLearning = null) else it
+            }))
+        }
+    }
+
+    suspend fun forgetMemory(): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val adapter = memory ?: return@withLock false
+            val identity = adapter.identity()
+            val scope = identity.scope ?: return@withLock false
+            if (!initializeMemoryLocked(identity)) return@withLock false
+            // Persist the reset barrier before deleting the DB so neither old input can be replayed.
+            writeDisk(persisted.copy(
+                memoryResetScopes = persisted.memoryResetScopes + scope,
+                memoryLinkActivity = if (persisted.memoryActivityScope == scope) emptyMap() else persisted.memoryLinkActivity,
+                drafts = persisted.drafts.map {
+                    if (it.memoryLearning?.scope == scope) it.copy(memoryLearning = null) else it
+                },
+            ))
+            val forgotten = adapter.service.forgetAll(identity)
+            adapter.invalidateHistory()
+            if (forgotten && initializeMemoryLocked(identity)) adapter.rebuildCurrentHistory(identity)
+            publishLocked(identity)
+            forgotten
+        }
+    }
+
+    /** Called by an immediate confirmation undo, after the ledger operation is reversed. */
+    suspend fun undoMemoryConfirmation(draftId: String): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val adapter = memory ?: return@withLock false
+            val identity = adapter.identity()
+            if (identity.scope == null) return@withLock false
+            val draft = persisted.drafts.firstOrNull { it.id == draftId && it.status == BankDraftStatus.CONFIRMED }
+                ?: return@withLock false
+            if (draft.memoryScope != identity.scope) return@withLock false
+            val saved = adapter.write(identity) { it.undo("$draftId|confirm") } != null
+            if (saved) {
+                writeDisk(persisted.copy(drafts = persisted.drafts.map {
+                    if (it.id == draftId) it.copy(memoryLearning = null) else it
+                }))
+                publishLocked(identity)
+            }
+            saved
+        }
     }
 
     suspend fun setEnabled(enabled: Boolean, clearDraftsOnDisable: Boolean = false) = mutex.withLock {
@@ -216,7 +386,8 @@ class BankInboxStore(
         allowReading: Boolean = false,
         links: List<BankAccountLink> = emptyList(),
     ): Boolean = mutex.withLock {
-        val current = _state.value
+        val identity = memory?.identity()
+        val current = currentLocked(identity)
         if (!current.enabled || (connection.enabled || connection.source.isNotEmpty()) && !connection.hasBank) {
             return@withLock false
         }
@@ -232,10 +403,24 @@ class BankInboxStore(
             } + normalized
             if (updatedLinks.size > 1000) return@withLock false
         }
-        writeLocked(current.copy(
+        if (memory != null && identity != null && links.isNotEmpty()) {
+            val saved = withContext(Dispatchers.IO) {
+                if (!initializeMemoryLocked(identity)) false
+                else memory.write(identity) { graph ->
+                    for (link in links) memory.saveLink(graph, link.validated()!!)
+                } != null
+            }
+            if (!saved) return@withLock false
+            if (persisted.memoryActivityScope == identity.scope) {
+                val changed = links.map { it.id }.toSet()
+                writeDisk(persisted.copy(memoryLinkActivity = persisted.memoryLinkActivity - changed))
+            }
+            publishLocked(identity)
+        }
+        writeLocked((if (identity == null) current else _state.value).copy(
             accountConnections = current.accountConnections + (accountId.lowercase(Locale.ROOT) to connection),
             allowedPackages = if (needsPermission) (current.allowedPackages + connection.source).sorted() else current.allowedPackages,
-            accountLinks = updatedLinks,
+            accountLinks = if (identity == null) updatedLinks else _state.value.accountLinks,
         ))
         true
     }
@@ -246,9 +431,11 @@ class BankInboxStore(
         nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
         fromListener: Boolean = false,
     ): BankDraftItem? = mutex.withLock {
-        val current = _state.value
-        if (fromListener && (!current.enabled || envelope.sourceId !in current.allowedPackages ||
+        val identity = memory?.identity()
+        if (identity?.demo == true) return@withLock null
+        if (fromListener && (!persisted.enabled || envelope.sourceId !in persisted.allowedPackages ||
                 envelope.channel != NotificationChannel.ANDROID_NOTIFICATION)) return@withLock null
+        val current = if (memory != null && identity != null) memory.snapshot(identity, persisted) else _state.value
         val received = if (fromListener) current.copy(
             automaticNotificationSources = current.automaticNotificationSources + envelope.sourceId
         ) else current
@@ -264,11 +451,13 @@ class BankInboxStore(
                 categoryName = it.categoryName
             )
         }
-        val mem = cur.merchantMemory.map {
+        val mem = cur.merchantMemory.takeIf {
+            memory == null || cur.memoryLegacyFallback
+        }.orEmpty().map {
             MerchantMemoryRule(it.merchantKey, it.rawExample, it.customName, it.categoryName, it.updatedAtEpochSeconds)
         }
 
-        val parsed = BankNotificationEngine.parse(
+        val parsedBase = BankNotificationEngine.parse(
             envelope = envelope,
             profiles = profiles,
             userRules = rules,
@@ -276,6 +465,16 @@ class BankInboxStore(
             appCurrency = appCurrency
         )
 
+        val learned = if (memory != null && identity != null && cur.memoryAvailable) parsedBase.merchantKey?.let {
+            memory.applyMerchant(identity, it, parsedBase.direction.wireName)
+        } else null
+        val parsed = if (learned == null) parsedBase else parsedBase.copy(
+            displayName = learned.first ?: parsedBase.displayName,
+            memoryAppliedName = learned.first,
+            memoryAppliedCategory = learned.second,
+        )
+        if (memory != null && memory.identity() != identity) return@withLock null
+        visibleScope = identity?.scope
         val prevHealth = cur.sourceHealth.firstOrNull { it.sourceId == envelope.sourceId }
         val updatedHealth = cur.sourceHealth.filterNot { it.sourceId == envelope.sourceId } +
             SourceHealth(envelope.sourceId, envelope.sourceLabel, nowEpochSeconds, prevHealth?.errorCount ?: 0, prevHealth?.ignored ?: 0)
@@ -376,6 +575,7 @@ class BankInboxStore(
                 val newDraft = BankDraftItem(
                     id = replaces?.id ?: UUID.randomUUID().toString(),
                     status = status,
+                    memoryScope = identity?.scope,
                     channel = envelope.channel.wireName,
                     sourceId = envelope.sourceId,
                     sourceLabel = envelope.sourceLabel,
@@ -457,9 +657,22 @@ class BankInboxStore(
                     cur.drafts + finalDraft
                 }
                 val nextAccepted = recordAccepted(cur.acceptedBySource, envelope.sourceId, nowEpochSeconds)
+                val updatedLinks = trackAccountEvidence(suspendIncompatibleSourceOnly(cur.accountLinks, finalDraft), finalDraft)
+                val changes = cur.accountLinks.zip(updatedLinks).mapNotNull { (old, updated) ->
+                    val seen = updated.lastSeenAtEpochSeconds.takeIf { it != old.lastSeenAtEpochSeconds }
+                    val suspended = updated.suspended && !old.suspended
+                    if (seen == null && !suspended) null else updated.id to BankLinkActivity(updated.lastSeenAtEpochSeconds, updated.suspended)
+                }.toMap()
+                val scope = identity?.scope
                 writeLocked(cur.copy(
                     drafts = nextDrafts, sourceHealth = updatedHealth, acceptedBySource = nextAccepted,
-                    accountLinks = trackAccountEvidence(suspendIncompatibleSourceOnly(cur.accountLinks, finalDraft), finalDraft),
+                    accountLinks = updatedLinks,
+                    memoryActivityScope = if (changes.isEmpty() || scope == null) cur.memoryActivityScope else scope,
+                    memoryLinkActivity = if (changes.isEmpty() || scope == null) cur.memoryLinkActivity else {
+                        val activeIds = updatedLinks.map { it.id }.toSet()
+                        cur.memoryLinkActivity.takeIf { cur.memoryActivityScope == scope }.orEmpty()
+                            .filterKeys { it in activeIds } + changes
+                    },
                 ))
                 return@withLock finalDraft
             }
@@ -475,19 +688,61 @@ class BankInboxStore(
         legacyEnabled: Boolean = false,
     ): Boolean = mutex.withLock {
         val normalized = link.validated() ?: return@withLock false
-        val current = _state.value
+        val identity = memory?.identity()
+        val current = currentLocked(identity)
         if (requiresEnabled && (!current.enabled ||
                 normalized.enabled && !current.connection(normalized.accountId, legacyEnabled).enabled)
         ) return@withLock false
         val links = current.accountLinks.filterNot { it.id == normalized.id }
         if (links.size >= 1000) return@withLock false
-        writeLocked(current.copy(accountLinks = links + normalized))
+        if (identity == null) {
+            writeLocked(current.copy(accountLinks = links + normalized))
+        } else {
+            val saved = withContext(Dispatchers.IO) {
+                if (!initializeMemoryLocked(identity)) false
+                else memory.write(identity) { memory.saveLink(it, normalized) } != null
+            }
+            if (!saved) return@withLock false
+            if (persisted.memoryActivityScope == identity.scope) {
+                writeDisk(persisted.copy(memoryLinkActivity = persisted.memoryLinkActivity - normalized.id))
+            }
+            publishLocked(identity)
+        }
         true
     }
 
+    internal inner class BankConfirmationScope {
+        /** Persist the intent before Room, so a saved movement can be reconciled after process death. */
+        suspend fun stageLearning(
+            draft: BankDraftItem,
+            transactionId: String,
+            scope: String?,
+            observedAccounts: List<Pair<BankIdentifier, String>>,
+            title: String?,
+            categoryId: String?,
+            direction: String,
+            remember: Boolean = true,
+            rememberMerchant: Boolean = true,
+        ) = withContext(Dispatchers.IO) {
+            val identity = memory?.identity()
+            if (scope == null || scope != identity?.scope) return@withContext
+            val now = System.currentTimeMillis() / 1000
+            val learning = if (remember) learningFor(currentLocked(identity), draft, scope, observedAccounts,
+                title, categoryId, direction, now, rememberMerchant) else null
+            try {
+                writeDisk(persisted.copy(drafts = persisted.drafts.map {
+                    if (it.id == draft.id) it.copy(memoryScope = scope, memoryTransactionId = transactionId,
+                        memoryLearning = learning) else it
+                }))
+            } catch (_: IOException) {
+                // A failed memory journal must not prevent the authoritative ledger save.
+            }
+        }
+    }
+
     /** Keep account-link mutations and the actual ledger write in a single confirmation order. */
-    suspend fun <T> withAccountSnapshot(action: suspend (BankInboxSnapshot) -> T): T =
-        mutex.withLock { action(_state.value) }
+    internal suspend fun <T> withAccountSnapshot(action: suspend BankConfirmationScope.(BankInboxSnapshot) -> T): T =
+        mutex.withLock { BankConfirmationScope().action(currentLocked(memory?.identity())) }
 
     private fun suspendIncompatibleSourceOnly(links: List<BankAccountLink>, draft: BankDraftItem): List<BankAccountLink> {
         val evidence = draft.accountEvidence ?: return links
@@ -552,6 +807,26 @@ class BankInboxStore(
         return updated
     }
 
+    private fun learningFor(
+        current: BankInboxSnapshot,
+        draft: BankDraftItem,
+        scope: String,
+        accounts: List<Pair<BankIdentifier, String>>,
+        title: String?,
+        categoryId: String?,
+        direction: String,
+        now: Long,
+        rememberMerchant: Boolean,
+    ): BankMemoryLearning {
+        val observed = observeAccounts(emptyList(), draft, accounts, now).map { link ->
+            val prior = current.accountLinks.firstOrNull {
+                it.sourceId == link.sourceId && it.kind == link.kind && it.suffix == link.suffix && it.accountId == link.accountId
+            }
+            prior?.copy(verified = false) ?: link
+        }.filterNot { it.suspended || !it.enabled }
+        return BankMemoryLearning(scope, observed, title?.let(BankMemoryAdapter::safeTitle), categoryId, direction, rememberMerchant)
+    }
+
     suspend fun markConfirmed(
         draftId: String,
         linkedTransactionId: String?,
@@ -560,15 +835,52 @@ class BankInboxStore(
         learnMerchant: Triple<String, String, String?>? = null, // (rawCleaned, customName, categoryName)
         nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
         observedAccounts: List<Pair<BankIdentifier, String>> = emptyList(),
+        learnedTitle: String? = null,
+        learnedCategoryId: String? = null,
+        learnedDirection: String? = null,
+        expectedMemoryScope: String? = memory?.identity()?.scope,
+        reinforceMemory: Boolean = true,
+        rememberMerchantMemory: Boolean = true,
     ) = mutex.withLock {
-        val cur = _state.value
+        val identity = memory?.identity()
+        if (identity?.scope != expectedMemoryScope) return@withLock
+        val cur = currentLocked(identity)
         val current = cur.activeDrafts.firstOrNull { it.id == draftId && !it.awaitsSettlement } ?: return@withLock
-        val updatedDrafts = cur.drafts.map {
+        val scope = identity?.scope
+        val learning = if (scope != null && linkedTransactionId != null) {
+            val staged = persisted.drafts.firstOrNull {
+                it.id == draftId && it.memoryScope == scope && it.memoryTransactionId == linkedTransactionId
+            }?.memoryLearning
+            if (staged != null || !reinforceMemory) staged else {
+                val fields = learningFor(cur, current, scope, observedAccounts, learnedTitle, learnedCategoryId,
+                    learnedDirection ?: current.direction, nowEpochSeconds, rememberMerchantMemory)
+                val explicit = if (rememberAccountForSource != null && accountId != null) {
+                    val (source, suffix) = rememberAccountForSource
+                    BankAccountLink(sourceId = source, kind = if (suffix == null) BankIdentifierKind.SOURCE_ONLY else BankIdentifierKind.CARD,
+                        suffix = suffix, accountId = accountId, verified = true, updatedAtEpochSeconds = nowEpochSeconds).validated()
+                } else null
+                fields.copy(links = fields.links + listOfNotNull(explicit))
+            }
+        } else null
+        val updatedDrafts = persisted.drafts.map {
             if (it.id == draftId) it.copy(
                 status = BankDraftStatus.CONFIRMED,
                 resolvedAtEpochSeconds = nowEpochSeconds,
-                linkedTransactionId = linkedTransactionId
+                linkedTransactionId = linkedTransactionId,
+                memoryScope = scope,
+                memoryTransactionId = null,
+                memoryLearning = learning,
             ) else it
+        }
+        if (memory != null) {
+            withContext(Dispatchers.IO) {
+                writeDisk(persisted.copy(drafts = updatedDrafts))
+                if (identity != null && learning != null && initializeMemoryLocked(identity)) {
+                    recoverMemoryLocked(identity, nowEpochSeconds)
+                }
+                publishLocked(identity)
+            }
+            return@withLock
         }
         var nextLinks = cur.cardLinks
         if (rememberAccountForSource != null && accountId != null) {
@@ -613,7 +925,21 @@ class BankInboxStore(
 
     suspend fun deleteMerchantMemory(merchantKey: String) = mutex.withLock {
         val cur = _state.value
-        writeLocked(cur.copy(merchantMemory = cur.merchantMemory.filterNot { it.merchantKey == merchantKey }))
+        val adapter = memory
+        if (adapter == null) {
+            writeLocked(cur.copy(merchantMemory = cur.merchantMemory.filterNot { it.merchantKey == merchantKey }))
+        } else withContext(Dispatchers.IO) {
+            val identity = adapter.identity()
+            if (!initializeMemoryLocked(identity)) return@withContext
+            adapter.write(identity) { graph ->
+                BankMemoryAdapter.safeParty(merchantKey)?.let { party ->
+                    val event = MemoryEvent("forget:${UUID.randomUUID()}", System.currentTimeMillis() / 1000, EvidenceKind.REVOKE)
+                    graph.edges(party).filter { it.link.relation in setOf("titled", "categorized") }
+                        .forEach { graph.record(it.link, event) }
+                }
+            }
+            publishLocked(identity)
+        }
     }
 
     suspend fun dismissTeachItem(id: String) = mutex.withLock {
@@ -622,9 +948,16 @@ class BankInboxStore(
     }
 
     /** Svuota completamente la cassetta (logout, elimina account, «Cancella tutto», §6.3). */
-    suspend fun clearAll() = mutex.withLock {
-        clearLegacyConnections()
-        writeLocked(BankInboxSnapshot())
+    suspend fun clearAll() = clearAllForAccount(memory?.identity(), deleteMemory = true)
+
+    internal suspend fun clearAllForAccount(identity: MemoryIdentity?, deleteMemory: Boolean) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            clearLegacyConnections()
+            if (deleteMemory && identity != null) memory?.service?.deleteAccount(identity)
+            memory?.invalidateHistory()
+            writeDisk(BankInboxSnapshot())
+            publishLocked(memory?.identity())
+        }
     }
 
     private fun normalizeSourceKey(sourceId: String): String = sourceId.lowercase(Locale.ROOT)
