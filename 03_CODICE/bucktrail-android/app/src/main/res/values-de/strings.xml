@@ -1141,4 +1141,14 @@
     <string name="bank_account_recheck">Prüfe das Konto und bestätige erneut.</string>
     <string name="bank_account_keep_observation">Kennung zur Prüfung speichern</string>
     <string name="bank_accounts_last_seen">Erkannt am %1$s</string>
+    <string name="bank_connection_off">Aus</string>
+    <string name="bank_connection_waiting">Wartet</string>
+    <string name="bank_connection_connected">Verbunden</string>
+    <string name="bank_connection_enable_hint">Aktiviere „Entwürfe aus Bankmitteilungen empfangen“ in den Einstellungen</string>
+    <string name="bank_connection_choose">Bank auswählen</string>
+    <string name="bank_connection_other">Andere Bank</string>
+    <string name="bank_accounts_enable_connection_hint">Verbindung aus. Kehre zum Konto zurück, um sie zu aktivieren.</string>
+    <string name="bank_connection_allow_title">Lesen von Mitteilungen erlauben?</string>
+    <string name="bank_connection_allow_message">Bucktrail liest Mitteilungen von %1$s, um Entwürfe zu erstellen. Möchtest du diese App als Quelle hinzufügen?</string>
+    <string name="bank_connection_allow_action">Lesen erlauben</string>
 </resources>

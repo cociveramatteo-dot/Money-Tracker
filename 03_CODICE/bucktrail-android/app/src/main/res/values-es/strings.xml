@@ -1152,4 +1152,14 @@
     <string name="bank_account_recheck">Comprueba la cuenta y confirma de nuevo.</string>
     <string name="bank_account_keep_observation">Guardar el identificador para revisarlo</string>
     <string name="bank_accounts_last_seen">Detectada el %1$s</string>
+    <string name="bank_connection_off">Desactivado</string>
+    <string name="bank_connection_waiting">En espera</string>
+    <string name="bank_connection_connected">Conectado</string>
+    <string name="bank_connection_enable_hint">Activa «Recibir borradores de notificaciones bancarias» en Ajustes</string>
+    <string name="bank_connection_choose">Elige un banco</string>
+    <string name="bank_connection_other">Otro banco</string>
+    <string name="bank_accounts_enable_connection_hint">Conexión desactivada. Vuelve a la cuenta para activarla.</string>
+    <string name="bank_connection_allow_title">¿Permitir la lectura de notificaciones?</string>
+    <string name="bank_connection_allow_message">Bucktrail leerá las notificaciones de %1$s para crear borradores. ¿Quieres añadir esta app a las fuentes que lee?</string>
+    <string name="bank_connection_allow_action">Permitir lectura</string>
 </resources>

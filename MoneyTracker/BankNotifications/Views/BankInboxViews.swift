@@ -787,6 +787,7 @@ struct BankDraftEditorSheet: View {
         }
         if requiresRuleChange || resolutions.contains(.conflict) || resolutions.contains(where: { $0.accountID != nil }) {
             Button("bank_accounts_manage") { showAccountDirectory = true }
+                .tint(DS.accent)
                 .accessibilityIdentifier("bank_draft_manage_accounts")
         }
     }
@@ -804,11 +805,12 @@ struct BankDraftEditorSheet: View {
 /// Entry point from an account or from the bank inbox.
 struct BankSetupGuideSheet: View {
     @Environment(\.dismiss) private var dismiss
+    var bank: String? = nil
 
     var body: some View {
         NavigationStack {
             AutomationPage("bank_notif_guide_title") {
-                BankAutomationGuide()
+                BankAutomationGuide(bank: bank)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -820,53 +822,29 @@ struct BankSetupGuideSheet: View {
     }
 }
 
-/// Sezione «Movimenti dalla banca (Beta)» in `SettingsView` + lista S-83n «Nomi memorizzati».
-struct BankSettingsSection: View {
-    @State private var showInbox = false
-    @State private var showGuide = false
-    @State private var showAccountDirectory = false
-    @State private var showMemoryList = false
+struct BankReceptionToggle: View {
     @State private var showDisableConfirm = false
-    @State private var showClearAllConfirm = false
-
-    private var vm: BankInboxViewModel { BankInboxViewModel.shared }
+    private var vm: BankInboxViewModel { .shared }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.m) {
-            AutomationCard {
-                Toggle(isOn: Binding(
-                    get: { vm.snapshot.enabled },
-                    set: { enabled in
-                        if !enabled && !vm.snapshot.activeDrafts.isEmpty {
-                            showDisableConfirm = true
-                        } else {
-                            Task { await vm.setEnabled(enabled) }
-                        }
+        AutomationCard {
+            Toggle(isOn: Binding(
+                get: { vm.snapshot.enabled },
+                set: { enabled in
+                    if !enabled && !vm.snapshot.activeDrafts.isEmpty {
+                        showDisableConfirm = true
+                    } else {
+                        Task { await vm.setEnabled(enabled) }
                     }
-                )) {
-                    Label("bank_notif_enable_toggle", systemImage: "bell.badge")
-                        .font(DS.Typo.rowName.weight(.semibold))
                 }
-                .tint(DS.accent)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("bank_notif_enable_toggle")
+            )) {
+                Label("bank_notif_enable_toggle", systemImage: "bell.badge")
+                    .font(DS.Typo.rowName.weight(.semibold))
             }
-            block("bank_notif_open_guide_cta", icon: "gearshape", identifier: "btn_bankOpenGuide") { showGuide = true }
-            block("bank_notif_open_inbox", icon: "tray.and.arrow.down", count: vm.snapshot.activeDrafts.count,
-                  identifier: "btn_bankOpenInbox") { showInbox = true }
-            block("bank_accounts_title", icon: "building.columns", identifier: "btn_bankAccounts") { showAccountDirectory = true }
-            block("bank_notif_merchant_memory_row", icon: "person.text.rectangle", count: vm.snapshot.merchantMemory.count,
-                  identifier: "btn_bankOpenMemory") { showMemoryList = true }
-            if !vm.snapshot.drafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty || !(vm.snapshot.accountLinks ?? []).isEmpty {
-                block("bank_notif_clear_all", icon: "trash", identifier: "btn_bankClearAll", destructive: true) {
-                    showClearAllConfirm = true
-                }
-            }
+            .tint(DS.accent)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("bank_notif_enable_toggle")
         }
-        .sheet(isPresented: $showAccountDirectory) { BankAccountCatalogSheet() }
-        .sheet(isPresented: $showInbox) { BankInboxSheet() }
-        .sheet(isPresented: $showGuide) { BankSetupGuideSheet() }
-        .sheet(isPresented: $showMemoryList) { BankMerchantMemorySheet() }
         .alert(L("bank_notif_disable_title", "Disattivare le notifiche bancarie?"), isPresented: $showDisableConfirm) {
             Button(L("bank_notif_keep_drafts", "Tieni le bozze")) {
                 Task { await vm.setEnabled(false, clearDraftsOnDisable: false) }
@@ -876,6 +854,43 @@ struct BankSettingsSection: View {
             }
             Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {}
         }
+    }
+
+    private func L(_ key: String, _ fallback: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
+    }
+}
+
+/// Sezione «Movimenti dalla banca (Beta)» in `SettingsView` + lista S-83n «Nomi memorizzati».
+struct BankSettingsSection: View {
+    @State private var showInbox = false
+    @State private var showGuide = false
+    @State private var showAccountDirectory = false
+    @State private var showMemoryList = false
+    @State private var showClearAllConfirm = false
+
+    private var vm: BankInboxViewModel { BankInboxViewModel.shared }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            BankReceptionToggle()
+            block("bank_notif_open_guide_cta", icon: "gearshape", identifier: "btn_bankOpenGuide") { showGuide = true }
+            block("bank_notif_open_inbox", icon: "tray.and.arrow.down", count: vm.snapshot.activeDrafts.count,
+                  identifier: "btn_bankOpenInbox") { showInbox = true }
+            block("bank_accounts_title", icon: "building.columns", identifier: "btn_bankAccounts") { showAccountDirectory = true }
+            block("bank_notif_merchant_memory_row", icon: "person.text.rectangle", count: vm.snapshot.merchantMemory.count,
+                  identifier: "btn_bankOpenMemory") { showMemoryList = true }
+            if !vm.snapshot.drafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty ||
+                !(vm.snapshot.accountLinks ?? []).isEmpty || !(vm.snapshot.accountConnections ?? [:]).isEmpty {
+                block("bank_notif_clear_all", icon: "trash", identifier: "btn_bankClearAll", destructive: true) {
+                    showClearAllConfirm = true
+                }
+            }
+        }
+        .sheet(isPresented: $showAccountDirectory) { BankAccountCatalogSheet() }
+        .sheet(isPresented: $showInbox) { BankInboxSheet() }
+        .sheet(isPresented: $showGuide) { BankSetupGuideSheet() }
+        .sheet(isPresented: $showMemoryList) { BankMerchantMemorySheet() }
         .alert(NSLocalizedString("Elimina", comment: ""), isPresented: $showClearAllConfirm) {
             Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {}
             Button(NSLocalizedString("Elimina", comment: ""), role: .destructive) {

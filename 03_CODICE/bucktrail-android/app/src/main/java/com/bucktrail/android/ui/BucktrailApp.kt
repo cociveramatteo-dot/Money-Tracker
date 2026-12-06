@@ -114,6 +114,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     var bankSetupOpen by rememberSaveable { mutableStateOf(false) }
     var bankMemoryOpen by rememberSaveable { mutableStateOf(false) }
     var bankLinkedAccountsOpen by rememberSaveable { mutableStateOf(false) }
+    var bankLinkedAccountsFromEditor by rememberSaveable { mutableStateOf(false) }
+    val bankSnapshot by vm.bankInboxStore.state.collectAsStateWithLifecycle()
     var bankLinkedAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var bankLinkedAccountsFromInbox by rememberSaveable { mutableStateOf(false) }
     var homeOrderOpen by rememberSaveable { mutableStateOf(false) }
@@ -391,6 +393,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 ),
                 today = today,
                 zone = zone,
+                bankSnapshot = bankSnapshot,
             )
         }
         }
@@ -507,8 +510,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     when (val e = editor) {
         null -> Unit
         "account:new" -> AddAccountForm(null, java.math.BigDecimal.ZERO, false, null, ledger.categories, data.prefs.currencyCode,
-            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankNotifLinked) }, onClose = noopClose,
-            onOpenBankSetup = { bankSetupOpen = true })
+            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankConnection, it.allowBankReading, it.bankLinks) }, onClose = noopClose,
+            bankStore = vm.bankInboxStore, onOpenBankSetup = { bankSetupOpen = true })
         "budget:new" -> AddBudgetForm(
             java.time.YearMonth.from(today).plusMonths(planMonth.toLong()), ledger.categories, ledger.accounts, data.prefs.currencyCode,
             onSave = { vm.saveBudget(it) }, onClose = noopClose,
@@ -529,9 +532,15 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     AddAccountForm(
                         account, Balance.current(account.toData(), txs), ledger.transactions.any { it.accountId == account.id },
                         data.prefs.balanceThresholds[account.id], ledger.categories, data.prefs.currencyCode,
-                        onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankNotifLinked) }, onClose = noopClose,
+                        onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankConnection, it.allowBankReading, it.bankLinks) }, onClose = noopClose,
                         onOpenBankSetup = { bankSetupOpen = true },
-                        initialBankNotifLinked = account.id in data.prefs.accountBankNotifIds,
+                        bankStore = vm.bankInboxStore,
+                        legacyBankLink = account.id in data.prefs.accountBankNotifIds,
+                        onManageBankConnection = {
+                            bankLinkedAccountId = account.id
+                            bankLinkedAccountsFromEditor = true
+                            bankLinkedAccountsOpen = true
+                        },
                     )
                 }
             }
@@ -762,9 +771,16 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             accounts = ledger.accounts,
             initialAccountId = bankLinkedAccountId,
             onSaveLink = vm::saveBankAccountLink,
+            onSaveConnection = vm::saveBankConnection,
+            onOpenSetup = { bankSetupOpen = true },
+            legacyBankLinks = data.prefs.accountBankNotifIds,
             onDismiss = {
                 bankLinkedAccountsOpen = false
-                if (bankLinkedAccountsFromInbox) bankInboxOpen = true else settingsOpen = true
+                when {
+                    bankLinkedAccountsFromEditor -> bankLinkedAccountsFromEditor = false
+                    bankLinkedAccountsFromInbox -> bankInboxOpen = true
+                    else -> settingsOpen = true
+                }
             },
         )
     }

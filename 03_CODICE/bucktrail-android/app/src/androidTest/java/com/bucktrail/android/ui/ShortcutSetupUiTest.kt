@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +17,7 @@ import com.bucktrail.android.BucktrailApplication
 import com.bucktrail.android.MainActivity
 import com.bucktrail.android.R
 import com.bucktrail.android.data.DemoSeeder
+import com.bucktrail.android.domain.AccountType
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -32,6 +34,8 @@ class ShortcutSetupUiTest {
         runBlocking {
             app.prefs.setNotifications(false)
             app.setDemoMode(true)
+            // S-83c: i collegamenti si attivano solo con «Ricevi bozze» acceso.
+            app.bankInboxStore.setEnabled(true)
             DemoSeeder.forceReset(app.demoDatabase.dao(), app.prefs, app::demoName)
         }
 
@@ -41,8 +45,17 @@ class ShortcutSetupUiTest {
                 it.config[SemanticsProperties.TestTag].startsWith("accountRow_")
         }
         rule.waitUntil(10_000) { rule.onAllNodes(account).fetchSemanticsNodes().isNotEmpty() }
-        rule.onAllNodes(account)[0].performScrollTo().performClick()
+        // S-83c: i contanti non hanno più il collegamento bancario, si apre un conto non contante.
+        val bankAccountName = runBlocking {
+            app.demoDatabase.dao().accounts().first { !it.isArchived && AccountType.from(it.type) != AccountType.Cash }.name
+        }
+        rule.onNodeWithTag("accountRow_$bankAccountName").performScrollTo().performClick()
         rule.onNodeWithTag("toggle_accountBankNotif").performScrollTo().performClick()
+        // S-83c: la guida compare solo dopo aver scelto la banca.
+        rule.onNodeWithTag("bank_connection_bank").performScrollTo().performClick()
+        rule.onNodeWithText("UniCredit").performScrollTo().performClick()
+        val consent = rule.onNodeWithTag("bank_connection_allow_reading")
+        if (consent.isDisplayed()) consent.performClick()
         rule.onNodeWithTag("btn_accountBankNotifActivate").performScrollTo().assertIsDisplayed()
         capture("account")
         rule.onNodeWithTag("btn_accountBankNotifActivate").performClick()

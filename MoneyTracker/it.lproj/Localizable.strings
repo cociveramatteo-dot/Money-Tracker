@@ -841,3 +841,14 @@
 "bank_accounts_remember_candidate" = "Conserva l’identificativo da verificare in Conti collegati";
 "bank_accounts_settlement_check" = "Questo può essere un addebito cumulativo. Se hai già registrato gli acquisti, verifica il giroconto verso la carta prima di confermare.";
 "bank_accounts_confirm_review" = "Ricontrolla i dati della bozza e il conto.";
+
+"bank_connection_off" = "Spento";
+"bank_connection_waiting" = "In attesa";
+"bank_connection_connected" = "Collegato";
+"bank_connection_enable_hint" = "Attiva «Ricevi bozze dalle notifiche bancarie» nelle impostazioni";
+"bank_connection_choose" = "Scegli la banca";
+"bank_connection_other" = "Altra banca";
+"bank_connection_guide_app %@" = "In Comandi apri Automazione → Notifica, scegli l’app di %@ e seleziona «Esegui subito».";
+"bank_connection_guide_action %@" = "Aggiungi «Registra da notifica» di Bucktrail. Usa la variabile Notifica in Testo e scrivi «%@» in App.";
+
+"bank_accounts_enable_connection_hint" = "Collegamento spento. Torna al conto per riattivarlo.";

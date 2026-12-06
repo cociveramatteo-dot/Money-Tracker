@@ -1263,3 +1263,14 @@
 "bank_accounts_remember_candidate" = "Conserver l’identifiant à vérifier dans Comptes associés";
 "bank_accounts_settlement_check" = "Cela peut être un débit groupé. Si les achats sont déjà enregistrés, vérifiez le virement vers la carte avant de confirmer.";
 "bank_accounts_confirm_review" = "Vérifiez le brouillon et le compte.";
+
+"bank_connection_off" = "Désactivé";
+"bank_connection_waiting" = "En attente";
+"bank_connection_connected" = "Connecté";
+"bank_connection_enable_hint" = "Activez « Recevoir les brouillons des notifications bancaires » dans les réglages";
+"bank_connection_choose" = "Choisir une banque";
+"bank_connection_other" = "Autre banque";
+"bank_connection_guide_app %@" = "Dans Raccourcis, ouvrez Automatisation → Notification, choisissez l’app de %@ et sélectionnez « Exécuter immédiatement ».";
+"bank_connection_guide_action %@" = "Ajoutez l’action « Enregistrer depuis une notification » de Bucktrail. Utilisez la variable Notification dans Texte et saisissez « %@ » dans App.";
+
+"bank_accounts_enable_connection_hint" = "Connexion désactivée. Revenez au compte pour la réactiver.";

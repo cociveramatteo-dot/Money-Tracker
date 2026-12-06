@@ -1152,4 +1152,14 @@
     <string name="bank_account_recheck">Vérifiez le compte et confirmez de nouveau.</string>
     <string name="bank_account_keep_observation">Conserver l’identifiant pour vérification</string>
     <string name="bank_accounts_last_seen">Détectée le %1$s</string>
+    <string name="bank_connection_off">Désactivé</string>
+    <string name="bank_connection_waiting">En attente</string>
+    <string name="bank_connection_connected">Connecté</string>
+    <string name="bank_connection_enable_hint">Activez « Recevoir les brouillons des notifications bancaires » dans les réglages</string>
+    <string name="bank_connection_choose">Choisir une banque</string>
+    <string name="bank_connection_other">Autre banque</string>
+    <string name="bank_accounts_enable_connection_hint">Connexion désactivée. Revenez au compte pour la réactiver.</string>
+    <string name="bank_connection_allow_title">Autoriser la lecture des notifications ?</string>
+    <string name="bank_connection_allow_message">Bucktrail lira les notifications de %1$s pour créer des brouillons. Ajouter cette app aux sources lues ?</string>
+    <string name="bank_connection_allow_action">Autoriser la lecture</string>
 </resources>

@@ -85,6 +85,7 @@ class BucktrailApplication : Application() {
     val bankInboxStore by lazy {
         com.bucktrail.android.banknotif.BankInboxStore(
             file = com.bucktrail.android.banknotif.BankInboxStore.defaultFile(applicationContext),
+            clearLegacyConnections = prefs::clearAccountBankNotifications,
             profilesProvider = { com.bucktrail.android.banknotif.BankInboxStore.loadBundledProfiles(applicationContext) }
         )
     }

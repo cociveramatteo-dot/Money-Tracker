@@ -1153,4 +1153,14 @@
     <string name="bank_account_recheck">Ricontrolla il conto e conferma di nuovo.</string>
     <string name="bank_account_keep_observation">Conserva l’identificativo da verificare</string>
     <string name="bank_accounts_last_seen">Rilevata il %1$s</string>
+    <string name="bank_connection_off">Spento</string>
+    <string name="bank_connection_waiting">In attesa</string>
+    <string name="bank_connection_connected">Collegato</string>
+    <string name="bank_connection_enable_hint">Attiva «Ricevi bozze dalle notifiche bancarie» nelle impostazioni</string>
+    <string name="bank_connection_choose">Scegli la banca</string>
+    <string name="bank_connection_other">Altra banca</string>
+    <string name="bank_accounts_enable_connection_hint">Collegamento spento. Torna al conto per riattivarlo.</string>
+    <string name="bank_connection_allow_title">Consentire la lettura delle notifiche?</string>
+    <string name="bank_connection_allow_message">Bucktrail leggerà le notifiche di %1$s per creare bozze. Vuoi aggiungere quest’app alle fonti lette?</string>
+    <string name="bank_connection_allow_action">Consenti lettura</string>
 </resources>

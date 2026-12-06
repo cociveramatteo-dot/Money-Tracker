@@ -1,19 +1,16 @@
 package com.bucktrail.android.ui.forms
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +31,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bucktrail.android.banknotif.BankAccountLink
+import com.bucktrail.android.banknotif.BankInboxStore
+import com.bucktrail.android.banknotif.BankNotificationConnection
+import com.bucktrail.android.banknotif.connection
+import com.bucktrail.android.banknotif.ui.BankConnectionControls
+import com.bucktrail.android.banknotif.ui.BankSettingsBlock
+import com.bucktrail.android.banknotif.ui.BankLinkedAccountsModal
+import java.util.UUID
 import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.CategoryEntity
@@ -60,7 +66,9 @@ class AccountSaveRequest(
     val adjustment: TransactionEntity?,
     val threshold: String?,
     val addToHome: Boolean,
-    val bankNotifLinked: Boolean = false,
+    val bankConnection: BankNotificationConnection? = null,
+    val allowBankReading: Boolean = false,
+    val bankLinks: List<BankAccountLink> = emptyList(),
 )
 
 /** Nuovo / modifica conto (§4.7 + R-13): tipo, nome, saldo attuale, esclusione dal totale, avviso saldo basso, notifiche bancarie. */
@@ -68,8 +76,10 @@ class AccountSaveRequest(
 fun AddAccountForm(
     existing: AccountEntity?, currentBalance: BigDecimal, hasTransactions: Boolean, thresholdRaw: String?, categories: List<CategoryEntity>,
     currency: String, onSave: suspend (AccountSaveRequest) -> Boolean, onClose: () -> Unit,
+    bankStore: BankInboxStore,
     onOpenBankSetup: () -> Unit,
-    initialBankNotifLinked: Boolean = false,
+    onManageBankConnection: (() -> Unit)? = null,
+    legacyBankLink: Boolean = false,
 ) {
     val c = Bt.colors
     val scope = rememberCoroutineScope()
@@ -80,11 +90,28 @@ fun AddAccountForm(
     var balance by rememberSaveable { mutableStateOf(if (existing != null && currentBalance.signum() != 0) Amounts.editableString(currentBalance) else "") }
     var excluded by rememberSaveable { mutableStateOf(existing?.isExcludedFromTotal ?: false) }
     var threshold by rememberSaveable { mutableStateOf(initialThreshold) }
-    var bankNotifLinked by rememberSaveable { mutableStateOf(initialBankNotifLinked) }
+    val bankSnapshot by bankStore.state.collectAsStateWithLifecycle()
+    var bankEnabledEdit by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var bankSourceEdit by rememberSaveable { mutableStateOf("") }
+    var approvedSource by rememberSaveable { mutableStateOf<String?>(null) }
+    var draftLinks by remember { mutableStateOf(emptyList<BankAccountLink>()) }
+    var draftCatalog by remember { mutableStateOf(false) }
+    val changeConnection: (BankNotificationConnection, Boolean) -> Unit = { update, allowReading ->
+        if (allowReading || update.source != bankSourceEdit) approvedSource = update.source.takeIf { allowReading }
+        bankEnabledEdit = update.enabled
+        bankSourceEdit = update.source
+    }
+    val bankEdit = bankEnabledEdit?.let { BankNotificationConnection(it, bankSourceEdit) }
+    val connection = bankEdit ?: existing?.let { bankSnapshot.connection(it.id, legacyBankLink) }
+        ?: BankNotificationConnection()
+    val accountId = rememberSaveable(existing?.id) { existing?.id ?: UUID.randomUUID().toString() }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val value = if (balance.isBlank()) BigDecimal.ZERO else Amounts.parse(balance)
-    val valid = name.isNotBlank() && Amounts.isValidBalance(value)
+    val hasBankControls = AccountType.from(type) != AccountType.Cash && existing?.isArchived != true
+    val valid = name.isNotBlank() && Amounts.isValidBalance(value) &&
+        (!hasBankControls || !bankSnapshot.enabled || bankEdit?.enabled != true || bankEdit.hasBank) &&
+        (!hasBankControls || draftLinks.isEmpty() || bankSnapshot.enabled && connection.enabled)
 
     FullScreenForm(onDismiss = { if (!saving) onClose() }, cancelTag = "btn_cancelAddAccount") {
         Text(stringResource(if (existing == null) R.string.nuovo_conto else R.string.modifica_conto), style = Typo.sheetTitle, color = c.ink)
@@ -139,35 +166,26 @@ fun AddAccountForm(
                 }
             }
             ThinDivider(color = c.fog)
-            // R-13: Collega il conto tramite notifiche bancarie (espandibile)
-            OptionRow(
-                stringResource(R.string.account_bank_notif_toggle),
-                stringResource(R.string.account_bank_notif_subtitle),
-            ) {
-                FormSwitch(
-                    bankNotifLinked,
-                    { bankNotifLinked = it },
-                    stringResource(R.string.account_bank_notif_toggle),
-                    Modifier.testTag("toggle_accountBankNotif"),
+            if (hasBankControls) {
+                Spacer(Modifier.height(8.dp))
+                BankConnectionControls(
+                    bankStore, bankSnapshot, connection,
+                    onChange = changeConnection,
+                    onOpenSetup = onOpenBankSetup,
+                    saving = saving,
+                    approvedSource = approvedSource,
                 )
-            }
-            if (bankNotifLinked) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(c.surface)
-                        .border(1.dp, c.divider, RoundedCornerShape(14.dp))
-                        .padding(14.dp)
-                        .testTag("account_bankNotifCard"),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("1. " + stringResource(R.string.account_bank_notif_step1), style = Typo.caption, color = c.ink)
-                    Text("2. " + stringResource(R.string.account_bank_notif_step2_android), style = Typo.caption, color = c.ink)
-                    PrimaryButton(
-                        text = stringResource(R.string.attiva),
-                        modifier = Modifier.testTag("btn_accountBankNotifActivate"),
-                        onClick = onOpenBankSetup,
+                if (bankSnapshot.enabled) {
+                    Spacer(Modifier.height(12.dp))
+                    BankSettingsBlock(
+                        stringResource(R.string.bank_account_manage), "link", tag = "bank_connection_manage",
+                        onClick = {
+                            if (bankEdit == null && draftLinks.isEmpty() && onManageBankConnection != null) {
+                                onManageBankConnection()
+                            } else {
+                                draftCatalog = true
+                            }
+                        },
                     )
                 }
             }
@@ -180,7 +198,7 @@ fun AddAccountForm(
                     val newValue = checkNotNull(value)
                     var adjustment: TransactionEntity? = null
                     val account = if (existing == null) {
-                        AccountEntity(name = name.trim(), type = type, initialBalanceCents = Amounts.toCents(newValue), isExcludedFromTotal = excluded)
+                        AccountEntity(id = accountId, name = name.trim(), type = type, initialBalanceCents = Amounts.toCents(newValue), isExcludedFromTotal = excluded)
                     } else {
                         var initial = existing.initialBalanceCents
                         when (val change = AccountEditing.balanceChange(hasTransactions, currentBalance, newValue)) {
@@ -192,11 +210,38 @@ fun AddAccountForm(
                         }
                         existing.copy(name = name.trim(), type = type, initialBalanceCents = initial, isExcludedFromTotal = excluded)
                     }
-                    val ok = onSave(AccountSaveRequest(account, adjustment, threshold.trim(), addToHome = existing == null && !excluded, bankNotifLinked = bankNotifLinked))
+                    val saveBank = hasBankControls && bankSnapshot.enabled
+                    val ok = onSave(AccountSaveRequest(
+                        account, adjustment, threshold.trim(), addToHome = existing == null && !excluded,
+                        bankConnection = connection.takeIf { saveBank && (bankEdit != null || draftLinks.isNotEmpty()) },
+                        allowBankReading = saveBank && approvedSource == connection.source,
+                        bankLinks = if (saveBank) draftLinks else emptyList(),
+                    ))
                     saving = false
                     if (ok) onClose() else failed = true
                 }
             })
         }
+    }
+    if (draftCatalog) {
+        val preview = AccountEntity(
+            id = accountId, name = name.ifBlank { stringResource(R.string.nuovo_conto) }, type = type,
+        )
+        BankLinkedAccountsModal(
+            bankStore, listOf(preview), accountId,
+            onSaveLink = { update ->
+                draftLinks = draftLinks.filterNot { it.id == update.id } + update
+                true
+            },
+            onSaveConnection = { _, update, allowReading ->
+                changeConnection(update, allowReading)
+                true
+            },
+            onOpenSetup = onOpenBankSetup,
+            onDismiss = { draftCatalog = false },
+            draftConnection = connection,
+            draftLinks = draftLinks,
+            approvedSource = approvedSource,
+        )
     }
 }

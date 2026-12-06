@@ -125,6 +125,12 @@ class AppPrefs(private val context: Context) {
             val key = booleanPreferencesKey(K.BANK_NOTIF_ACCOUNT + accountId)
             if (enabled) it[key] = true else it.remove(key)
         }
+    suspend fun clearAccountBankNotifications() {
+        context.dataStore.edit { prefs ->
+            prefs.asMap().keys.filter { it.name.startsWith(K.BANK_NOTIF_ACCOUNT) }.forEach { prefs.remove(it) }
+        }
+    }
+
     suspend fun setHomeAccountSortMode(raw: String) =
         context.dataStore.edit { it[K.homeAccountSortMode] = raw }
     suspend fun setAccountsTabOrderJson(json: String) =

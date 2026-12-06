@@ -14,6 +14,16 @@ final class BankAccountCatalogUITests: XCTestCase {
         XCTAssertTrue(bank.isHittable)
         bank.tap()
 
+        // S-83c: le associazioni si modificano solo con «Ricevi bozze» acceso.
+        let reception = app.switches["bank_notif_enable_toggle"].firstMatch
+        XCTAssertTrue(reception.waitForExistence(timeout: 6))
+        if (reception.value as? String) != "1" {
+            let control = reception.switches.firstMatch
+            (control.exists ? control : reception).tap()
+        }
+        let on = expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: reception)
+        wait(for: [on], timeout: 5)
+
         let catalog = app.buttons["btn_bankAccounts"]
         XCTAssertTrue(catalog.waitForExistence(timeout: 6))
         catalog.tap()
@@ -24,13 +34,31 @@ final class BankAccountCatalogUITests: XCTestCase {
         let accountTitle = account.label
         XCTAssertTrue(accountTitle.contains("Conto Corrente"))
         account.tap()
+        let connection = app.switches["toggle_accountBankNotif"].firstMatch
+        XCTAssertTrue(connection.waitForExistence(timeout: 6))
+        if (connection.value as? String) != "1" {
+            let switchControl = connection.switches.firstMatch
+            if switchControl.exists {
+                switchControl.tap()
+            } else {
+                connection.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+            }
+            let connected = expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: connection)
+            wait(for: [connected], timeout: 5)
+            let bankPicker = app.descendants(matching: .any)["bank_connection_bank"]
+            XCTAssertTrue(bankPicker.waitForExistence(timeout: 5))
+            bankPicker.tap()
+            app.buttons["UniCredit"].firstMatch.tap()
+            let bankSelected = expectation(for: NSPredicate(format: "label CONTAINS[c] 'UniCredit'"), evaluatedWith: bankPicker)
+            wait(for: [bankSelected], timeout: 5)
+        }
         let add = app.buttons["bank_accounts_add"]
         XCTAssertTrue(add.waitForExistence(timeout: 6))
         add.tap()
         let source = app.textFields["bank_accounts_source"]
         XCTAssertTrue(source.waitForExistence(timeout: 6))
         source.tap()
-        source.typeText("unicredit")
+        if (source.value as? String) != "unicredit" { source.typeText("unicredit") }
         let suffix = app.textFields["bank_accounts_suffix"]
         suffix.tap()
         suffix.typeText("2813")

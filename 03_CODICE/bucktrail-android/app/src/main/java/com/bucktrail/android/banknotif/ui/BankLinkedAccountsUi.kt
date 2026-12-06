@@ -23,6 +23,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.bucktrail.android.ui.forms.FormSwitch
+import com.bucktrail.android.ui.forms.OptionRow
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bucktrail.android.R
 import com.bucktrail.android.banknotif.BankAccountIdentity
+import com.bucktrail.android.banknotif.BankNotificationConnection
+import com.bucktrail.android.banknotif.connection
+import com.bucktrail.android.banknotif.connectionStatus
 import com.bucktrail.android.banknotif.BankAccountLink
 import com.bucktrail.android.banknotif.BankIdentifierKind
 import com.bucktrail.android.banknotif.BankInboxStore
@@ -101,12 +106,21 @@ fun BankLinkedAccountsModal(
     accounts: List<AccountEntity>,
     initialAccountId: String?,
     onSaveLink: suspend (BankAccountLink) -> Boolean,
+    onSaveConnection: suspend (String, BankNotificationConnection, Boolean) -> Boolean,
+    onOpenSetup: () -> Unit,
+    legacyBankLinks: Set<String> = emptySet(),
     onDismiss: () -> Unit,
+    draftConnection: BankNotificationConnection? = null,
+    draftLinks: List<BankAccountLink> = emptyList(),
+    approvedSource: String? = null,
 ) {
     val c = Bt.colors
     val snap by store.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val eligible = remember(accounts) { BankAccountIdentity.eligible(accounts) }
-    val links = remember(snap.accountLinks, snap.cardLinks, eligible) { BankAccountIdentity.catalogLinks(snap, eligible) }
+    val links = remember(snap.accountLinks, snap.cardLinks, eligible, draftLinks) {
+        BankAccountIdentity.catalogLinks(snap, eligible).filterNot { saved -> draftLinks.any { it.id == saved.id } } + draftLinks
+    }
     val sources = remember(snap.sourceHealth, snap.allowedPackages, links) {
         (snap.allowedPackages.associateWith { it } + snap.sourceHealth.associate {
             BankAccountIdentity.sourceKey(it.sourceId) to it.sourceLabel
@@ -115,7 +129,13 @@ fun BankLinkedAccountsModal(
     }
     var selectedId by remember(initialAccountId) { mutableStateOf(initialAccountId) }
     val selected = eligible.firstOrNull { it.id == selectedId }
+    val connectionFor: (String) -> BankNotificationConnection = { id ->
+        draftConnection?.takeIf { id == initialAccountId } ?: snap.connection(id, id in legacyBankLinks)
+    }
     var editor by remember { mutableStateOf<BankAccountLink?>(null) }
+    var choosingBank by remember(selectedId, snap.enabled) { mutableStateOf(false) }
+    var savingConnection by remember { mutableStateOf(false) }
+    var connectionFailed by remember(selectedId) { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -142,23 +162,54 @@ fun BankLinkedAccountsModal(
                             tag = "bank_linkedAccount_${account.id}",
                             onClick = { selectedId = account.id },
                         )
+                        if (!archived) {
+                            BankConnectionStatusLabel(snap.connectionStatus(snap.connection(account.id, account.id in legacyBankLinks)))
+                        }
                     }
                 }
             } else {
-                TextButton(onClick = { selectedId = null }) { Text(stringResource(R.string.bank_accounts_title)) }
+                TextButton(onClick = { if (draftConnection == null) selectedId = null else onDismiss() }) {
+                    Text(stringResource(if (draftConnection == null) R.string.bank_accounts_title else R.string.chiudi))
+                }
                 Text(selected.name, style = Typo.sectionTitle, color = c.ink)
                 Text(stringResource(accountTypeRes(AccountType.from(selected.type))), style = Typo.caption, color = c.smoke)
+                val savedConnection = connectionFor(selected.id)
+                val connection = if (choosingBank) BankNotificationConnection(enabled = true)
+                    else savedConnection
+                if (!selected.isArchived) {
+                    BankConnectionControls(store, snap, connection, onChange = { update, allowReading ->
+                        if (!savingConnection && snap.enabled) {
+                            connectionFailed = false
+                            if (draftConnection != null) {
+                                scope.launch { onSaveConnection(selected.id, update, allowReading) }
+                            } else if (update.enabled && !update.hasBank) {
+                                choosingBank = true
+                            } else if (!update.enabled && choosingBank) {
+                                choosingBank = false
+                            } else {
+                                savingConnection = true
+                                scope.launch {
+                                    connectionFailed = !onSaveConnection(selected.id, update, allowReading)
+                                    choosingBank = false
+                                    savingConnection = false
+                                }
+                            }
+                        }
+                    }, onOpenSetup = onOpenSetup, saving = savingConnection, approvedSource = approvedSource)
+                    if (connectionFailed) Text(stringResource(R.string.save_failed), color = c.danger)
+                }
                 val selectedLinks = links.filter { it.accountId.equals(selected.id, ignoreCase = true) }
                 if (selectedLinks.isEmpty()) {
                     Text(stringResource(R.string.bank_accounts_no_links), style = Typo.caption, color = c.smoke)
                 }
                 selectedLinks.forEach { row ->
                     val conflicting = row.verified && row.enabled && links.any {
-                        it.id != row.id && it.verified && it.enabled && it.sourceId == row.sourceId &&
+                        it.id != row.id && it.verified && it.enabled && connectionFor(it.accountId).enabled && it.sourceId == row.sourceId &&
                             it.kind == row.kind && it.suffix == row.suffix && !it.accountId.equals(row.accountId, ignoreCase = true)
                     }
+                    val active = snap.enabled && savedConnection.enabled && row.enabled && !selected.isArchived
                     val status = when {
-                        !row.enabled -> R.string.bank_accounts_disabled
+                        !active -> R.string.bank_accounts_disabled
                         row.suspended || conflicting -> R.string.bank_accounts_conflict
                         row.verified -> R.string.bank_accounts_verified
                         else -> R.string.bank_accounts_observed
@@ -176,26 +227,36 @@ fun BankLinkedAccountsModal(
                     ).joinToString(" · ")
                     BankSettingsBlock(
                         title = row.label ?: mask,
-                        icon = if (row.verified && row.enabled && !row.suspended && !conflicting) "checkmark.shield" else "link",
+                        icon = if (active && row.verified && !row.suspended && !conflicting) "checkmark.shield" else "link",
                         subtitle = details,
-                        onClick = if (selected.isArchived) null else ({ editor = row }),
+                        tag = "bank_account_link_${row.id}",
+                        onClick = if (selected.isArchived || !snap.enabled) null else ({ editor = row }),
                         trailing = {
-                            if (!selected.isArchived) Icon(SfIcons.forName("chevron.right"), null, Modifier.size(14.dp), tint = c.smoke)
+                            if (!selected.isArchived && snap.enabled) Icon(SfIcons.forName("chevron.right"), null, Modifier.size(14.dp), tint = c.smoke)
                         },
                     )
                 }
-                if (!selected.isArchived) {
+                if (!selected.isArchived && snap.enabled) {
                     BankSettingsBlock(
                         stringResource(R.string.bank_accounts_add), "plus", tag = "bank_addAccountLink",
-                        onClick = { editor = BankAccountLink(sourceId = "", kind = BankIdentifierKind.CARD, suffix = null, accountId = selected.id) },
+                        onClick = { editor = BankAccountLink(sourceId = connection.source, kind = BankIdentifierKind.CARD, suffix = null, accountId = selected.id) },
                     )
                 }
             }
         }
     }
 
-    editor?.let { link ->
-        BankAccountLinkEditor(link, sources, eligible.filterNot { it.isArchived }, onSaveLink) { updated ->
+    editor?.takeIf { snap.enabled }?.let { link ->
+        BankAccountLinkEditor(
+            link, sources, eligible.filterNot { it.isArchived },
+            accountEnabled = { id -> snap.enabled && connectionFor(id).enabled },
+            fixedAccount = draftConnection != null,
+            onSave = onSaveLink,
+            onOpenConnection = { id ->
+                editor = null
+                selectedId = id
+            },
+        ) { updated ->
             editor = null
             if (updated != null) selectedId = updated.accountId
         }
@@ -207,7 +268,10 @@ private fun BankAccountLinkEditor(
     initial: BankAccountLink,
     sources: Map<String, String>,
     accounts: List<AccountEntity>,
+    accountEnabled: (String) -> Boolean,
+    fixedAccount: Boolean,
     onSave: suspend (BankAccountLink) -> Boolean,
+    onOpenConnection: (String) -> Unit,
     onClose: (BankAccountLink?) -> Unit,
 ) {
     val c = Bt.colors
@@ -226,8 +290,9 @@ private fun BankAccountLinkEditor(
         accountId = accountId, verified = true, enabled = enabled, suspended = false,
         updatedAtEpochSeconds = System.currentTimeMillis() / 1000L,
     ).validated()
-    val valid = candidate != null && accounts.any { it.id == accountId } &&
-        (candidate.sourceId in sources || candidate.sourceId.matches(Regex("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+"))) &&
+    val connectionEnabled = accountEnabled(accountId)
+    val valid = connectionEnabled && candidate != null && accounts.any { it.id == accountId } &&
+        (candidate.sourceId in sources || BankNotificationConnection(source = source.trim()).hasBank) &&
         (kind != BankIdentifierKind.SOURCE_ONLY || confirmScope || !enabled)
 
     AlertDialog(
@@ -259,7 +324,7 @@ private fun BankAccountLinkEditor(
                         value = suffix, onValueChange = { suffix = it.take(4) },
                         label = { Text(stringResource(R.string.bank_accounts_suffix)) }, singleLine = true,
                     )
-                } else if (enabled) {
+                } else if (enabled && connectionEnabled) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = confirmScope, onCheckedChange = { confirmScope = it })
                         Text(stringResource(R.string.bank_accounts_source_scope), style = Typo.caption, color = c.ink)
@@ -269,15 +334,28 @@ private fun BankAccountLinkEditor(
                     value = label, onValueChange = { label = it.take(60) },
                     label = { Text(stringResource(R.string.bank_accounts_alias)) }, singleLine = true,
                 )
-                Text(stringResource(R.string.conto), style = Typo.caption, color = c.smoke)
-                accounts.forEach { account ->
-                    TextButton(onClick = { accountId = account.id; confirmScope = false }) {
-                        Text(if (accountId == account.id) "✓ ${account.name}" else account.name, style = Typo.formOption)
+                if (!fixedAccount) {
+                    Text(stringResource(R.string.conto), style = Typo.caption, color = c.smoke)
+                    accounts.forEach { account ->
+                        TextButton(onClick = { accountId = account.id; confirmScope = false }) {
+                            Text(if (accountId == account.id) "✓ ${account.name}" else account.name, style = Typo.formOption)
+                        }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = enabled, onCheckedChange = { enabled = it })
-                    Text(stringResource(R.string.bank_accounts_enable_link), style = Typo.caption, color = c.ink)
+                val switchTitle = stringResource(R.string.bank_accounts_enable_link)
+                OptionRow(switchTitle) {
+                    FormSwitch(
+                        checked = connectionEnabled && enabled,
+                        onChange = { enabled = it },
+                        description = switchTitle,
+                        modifier = Modifier.testTag("bank_accounts_link_enabled"),
+                        enabled = connectionEnabled && !saving,
+                    )
+                }
+                if (!connectionEnabled) {
+                    TextButton(onClick = { onOpenConnection(accountId) }, modifier = Modifier.testTag("bank_accounts_back_to_connection")) {
+                        Text(stringResource(R.string.bank_accounts_enable_connection_hint), color = c.accent)
+                    }
                 }
             }
         },

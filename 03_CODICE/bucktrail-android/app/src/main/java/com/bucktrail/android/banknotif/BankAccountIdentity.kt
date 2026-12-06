@@ -219,12 +219,13 @@ object BankAccountIdentity {
     ): BankTransferAccountMatch {
         val evidence = draft.accountEvidence ?: return BankTransferAccountMatch()
         if (evidence.ambiguous || evidence.settlement) return BankTransferAccountMatch()
-        val directDebit = evidence.debit?.let { exact(draft.sourceId, it, snapshot.accountLinks, accounts) }
-        val directCredit = evidence.credit?.let { exact(draft.sourceId, it, snapshot.accountLinks, accounts) }
-        val local = resolve(draft, snapshot.accountLinks, accounts)
+        val activeLinks = snapshot.activeAccountLinks
+        val directDebit = evidence.debit?.let { exact(draft.sourceId, it, activeLinks, accounts) }
+        val directCredit = evidence.credit?.let { exact(draft.sourceId, it, activeLinks, accounts) }
+        val local = resolve(draft, activeLinks, accounts)
             .takeIf { evidence.local != null }
         val reciprocal = reciprocal(draft, snapshot, accounts)
-        val other = reciprocal?.let { resolve(it, snapshot.accountLinks, accounts) }
+        val other = reciprocal?.let { resolve(it, activeLinks, accounts) }
         val debitMatch = when (draft.direction) {
             "out" -> combine(directDebit, local)
             "in" -> combine(directDebit, other)
@@ -257,11 +258,12 @@ object BankAccountIdentity {
     ): Boolean {
         val evidence = draft.accountEvidence ?: return !requiresVerifiedEvidence
         if (evidence.ambiguous || evidence.settlement) return false
+        val activeLinks = snapshot.activeAccountLinks
         val debit = listOfNotNull(evidence.debit, evidence.local.takeIf { draft.direction == "out" }).distinct()
         val credit = listOfNotNull(evidence.credit, evidence.local.takeIf { draft.direction == "in" }).distinct()
         return listOf(debit to debitId, credit to creditId).all { (identifiers, expected) ->
             identifiers.all { identifier ->
-                val match = exact(draft.sourceId, identifier, snapshot.accountLinks, accounts)
+                val match = exact(draft.sourceId, identifier, activeLinks, accounts)
                 when (match.state) {
                     BankAccountMatchState.MATCHED -> match.link?.accountId == expected
                     BankAccountMatchState.UNKNOWN -> !requiresVerifiedEvidence
@@ -279,8 +281,9 @@ object BankAccountIdentity {
             .singleOrNull { it.direction == opposite } ?: return null
         if (counterpart.amountCents != draft.amountCents || !counterpart.currency.equals(draft.currency, ignoreCase = true) ||
             counterpart.accountEvidence?.local == null || counterpart.accountEvidence.settlement) return null
-        val left = resolve(draft, snapshot.accountLinks, accounts).link?.accountId ?: return null
-        val right = resolve(counterpart, snapshot.accountLinks, accounts).link?.accountId ?: return null
+        val activeLinks = snapshot.activeAccountLinks
+        val left = resolve(draft, activeLinks, accounts).link?.accountId ?: return null
+        val right = resolve(counterpart, activeLinks, accounts).link?.accountId ?: return null
         if (left == right) return null
         val (debit, credit) = if (draft.direction == "out") left to right else right to left
         if (!agreesWithRoute(draft, snapshot, accounts, debit, credit) ||

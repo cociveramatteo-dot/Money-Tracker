@@ -1141,4 +1141,14 @@
     <string name="bank_account_recheck">Check the account and confirm again.</string>
     <string name="bank_account_keep_observation">Keep the identifier for review</string>
     <string name="bank_accounts_last_seen">Seen on %1$s</string>
+    <string name="bank_connection_off">Off</string>
+    <string name="bank_connection_waiting">Waiting</string>
+    <string name="bank_connection_connected">Connected</string>
+    <string name="bank_connection_enable_hint">Turn on “Receive drafts from bank notifications” in Settings</string>
+    <string name="bank_connection_choose">Choose a bank</string>
+    <string name="bank_connection_other">Other bank</string>
+    <string name="bank_accounts_enable_connection_hint">Connection off. Return to the account to turn it on.</string>
+    <string name="bank_connection_allow_title">Allow notification reading?</string>
+    <string name="bank_connection_allow_message">Bucktrail will read notifications from %1$s to create drafts. Add this app to the list of sources Bucktrail reads?</string>
+    <string name="bank_connection_allow_action">Allow reading</string>
 </resources>

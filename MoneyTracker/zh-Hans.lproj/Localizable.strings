@@ -1264,3 +1264,14 @@
 "bank_accounts_remember_candidate" = "保留标识符以在已关联账户中核对";
 "bank_accounts_settlement_check" = "这可能是账单汇总扣款。若已记录消费，请先核对转入卡账户的转账。";
 "bank_accounts_confirm_review" = "请核对草稿和账户。";
+
+"bank_connection_off" = "已关闭";
+"bank_connection_waiting" = "等待中";
+"bank_connection_connected" = "已连接";
+"bank_connection_enable_hint" = "请在设置中开启“接收银行通知草稿”";
+"bank_connection_choose" = "选择银行";
+"bank_connection_other" = "其他银行";
+"bank_connection_guide_app %@" = "在“快捷指令”中打开“自动化 → 通知”，选择 %@ 的 App，然后选择“立即运行”。";
+"bank_connection_guide_action %@" = "添加 Bucktrail 的“从通知记录”操作，将“文本”设为“通知”变量，并在“App”中输入“%@”。";
+
+"bank_accounts_enable_connection_hint" = "连接已关闭。请返回账户页面重新开启。";
