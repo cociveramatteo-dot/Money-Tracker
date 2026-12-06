@@ -1237,6 +1237,8 @@
 "bank_accounts_empty" = "Hier erscheinen die in Bucktrail erstellten digitalen Konten.";
 "bank_accounts_no_links" = "Dieses Konto hat noch keine Verknüpfungen.";
 "bank_accounts_add" = "Verknüpfung hinzufügen";
+"bank_notif_draft_links_save_hint" = "Aktiviere den Empfang von Bankmitteilungen und die Kontoverknüpfung, um vorgemerkte Zuordnungen zu speichern.";
+"bank_notif_association_title" = "Zuordnung";
 "bank_accounts_manage" = "Verknüpfung verwalten";
 "bank_accounts_source" = "Mitteilungsquelle";
 "bank_accounts_observed_sources" = "Empfangene Quellen";

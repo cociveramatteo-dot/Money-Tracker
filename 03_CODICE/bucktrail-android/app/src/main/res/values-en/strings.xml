@@ -1135,6 +1135,7 @@
     <string name="bank_accounts_source_scope">I confirm this source forwards only payments by the card for this account.</string>
     <string name="bank_account_identified">Identified account: %1$s</string>
     <string name="bank_account_locked">%1$s · Verified %2$s</string>
+    <string name="bank_notif_draft_links_save_hint">Turn on bank notification reception and the account connection to save pending links.</string>
     <string name="bank_account_manage">Manage association</string>
     <string name="bank_account_conflict_hint">Conflicting identifiers. Check the linked accounts.</string>
     <string name="bank_account_statement_review">Credit-card statement. Check whether the purchases are already recorded.</string>

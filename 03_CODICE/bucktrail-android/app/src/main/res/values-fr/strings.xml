@@ -1146,6 +1146,7 @@
     <string name="bank_accounts_source_scope">Je confirme que cette source transmet uniquement les paiements par carte de ce compte.</string>
     <string name="bank_account_identified">Compte identifié : %1$s</string>
     <string name="bank_account_locked">%1$s · %2$s vérifié</string>
+    <string name="bank_notif_draft_links_save_hint">Activez la réception des notifications bancaires et la connexion du compte pour enregistrer les associations en attente.</string>
     <string name="bank_account_manage">Gérer l’association</string>
     <string name="bank_account_conflict_hint">Identifiants contradictoires. Vérifiez les comptes associés.</string>
     <string name="bank_account_statement_review">Relevé de carte de crédit. Vérifiez si les achats sont déjà enregistrés.</string>

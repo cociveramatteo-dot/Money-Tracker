@@ -1,0 +1,8 @@
+[
+  {"id":"connection-off","hasBankControls":true,"hasDraftLinks":true,"receptionEnabled":true,"connectionEnabled":false,"blocksSave":true},
+  {"id":"reception-off","hasBankControls":true,"hasDraftLinks":true,"receptionEnabled":false,"connectionEnabled":true,"blocksSave":true},
+  {"id":"both-off","hasBankControls":true,"hasDraftLinks":true,"receptionEnabled":false,"connectionEnabled":false,"blocksSave":true},
+  {"id":"connection-restored","hasBankControls":true,"hasDraftLinks":true,"receptionEnabled":true,"connectionEnabled":true,"blocksSave":false},
+  {"id":"no-draft-links","hasBankControls":true,"hasDraftLinks":false,"receptionEnabled":true,"connectionEnabled":false,"blocksSave":false},
+  {"id":"cash","hasBankControls":false,"hasDraftLinks":true,"receptionEnabled":false,"connectionEnabled":false,"blocksSave":false}
+]

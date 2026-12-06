@@ -1238,6 +1238,8 @@
 "bank_accounts_empty" = "Digital accounts created in Bucktrail appear here.";
 "bank_accounts_no_links" = "This account has no links yet.";
 "bank_accounts_add" = "Add link";
+"bank_notif_draft_links_save_hint" = "Turn on bank notification reception and the account connection to save pending links.";
+"bank_notif_association_title" = "Association";
 "bank_accounts_manage" = "Manage link";
 "bank_accounts_source" = "Notification source";
 "bank_accounts_observed_sources" = "Received sources";

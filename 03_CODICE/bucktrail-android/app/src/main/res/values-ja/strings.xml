@@ -1118,6 +1118,7 @@
     <string name="bank_accounts_source_scope">この通知元がこの口座のカード決済だけを転送することを確認します。</string>
     <string name="bank_account_identified">特定された口座：%1$s</string>
     <string name="bank_account_locked">%1$s · %2$s を確認済み</string>
+    <string name="bank_notif_draft_links_save_hint">保留中の関連付けを保存するには、銀行通知の受信と口座の接続をオンにしてください。</string>
     <string name="bank_account_manage">関連付けを管理</string>
     <string name="bank_account_conflict_hint">識別子が矛盾しています。連携済み口座を確認してください。</string>
     <string name="bank_account_statement_review">クレジットカードの請求明細です。購入が登録済みか確認してください。</string>

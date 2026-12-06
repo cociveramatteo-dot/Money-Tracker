@@ -1135,6 +1135,7 @@
     <string name="bank_accounts_source_scope">Diese Quelle leitet ausschließlich Zahlungen mit der Karte dieses Kontos weiter.</string>
     <string name="bank_account_identified">Erkanntes Konto: %1$s</string>
     <string name="bank_account_locked">%1$s · %2$s verifiziert</string>
+    <string name="bank_notif_draft_links_save_hint">Aktiviere den Empfang von Bankmitteilungen und die Kontoverknüpfung, um vorgemerkte Zuordnungen zu speichern.</string>
     <string name="bank_account_manage">Verknüpfung verwalten</string>
     <string name="bank_account_conflict_hint">Widersprüchliche Kennungen. Prüfe die verknüpften Konten.</string>
     <string name="bank_account_statement_review">Kreditkartenabrechnung. Prüfe, ob die Einkäufe bereits erfasst sind.</string>

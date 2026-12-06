@@ -1146,6 +1146,7 @@
     <string name="bank_accounts_source_scope">Confirmo que este origen solo reenvía pagos de la tarjeta de esta cuenta.</string>
     <string name="bank_account_identified">Cuenta identificada: %1$s</string>
     <string name="bank_account_locked">%1$s · %2$s verificado</string>
+    <string name="bank_notif_draft_links_save_hint">Activa la recepción de avisos bancarios y la conexión de la cuenta para guardar los vínculos pendientes.</string>
     <string name="bank_account_manage">Gestionar vínculo</string>
     <string name="bank_account_conflict_hint">Identificadores en conflicto. Revisa las cuentas vinculadas.</string>
     <string name="bank_account_statement_review">Resumen de tarjeta de crédito. Comprueba si las compras ya están registradas.</string>

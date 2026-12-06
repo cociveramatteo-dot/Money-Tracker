@@ -817,6 +817,8 @@
 "bank_accounts_empty" = "Qui compaiono i conti digitali creati in Bucktrail.";
 "bank_accounts_no_links" = "Questo conto non ha ancora collegamenti.";
 "bank_accounts_add" = "Aggiungi collegamento";
+"bank_notif_draft_links_save_hint" = "Attiva la ricezione e il collegamento al conto per salvare le associazioni in bozza.";
+"bank_notif_association_title" = "Associazione";
 "bank_accounts_manage" = "Gestisci associazione";
 "bank_accounts_source" = "Sorgente della notifica";
 "bank_accounts_observed_sources" = "Sorgenti ricevute";

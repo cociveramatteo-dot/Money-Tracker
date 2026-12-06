@@ -1147,6 +1147,7 @@
     <string name="bank_accounts_source_scope">Confermo che questa sorgente inoltra solo pagamenti della carta di questo conto.</string>
     <string name="bank_account_identified">Conto identificato: %1$s</string>
     <string name="bank_account_locked">%1$s · %2$s verificato</string>
+    <string name="bank_notif_draft_links_save_hint">Attiva la ricezione e il collegamento al conto per salvare le associazioni in bozza.</string>
     <string name="bank_account_manage">Gestisci associazione</string>
     <string name="bank_account_conflict_hint">Identificativi in conflitto. Verifica i conti collegati.</string>
     <string name="bank_account_statement_review">Riepilogo carta di credito. Verifica se gli acquisti sono già registrati.</string>
