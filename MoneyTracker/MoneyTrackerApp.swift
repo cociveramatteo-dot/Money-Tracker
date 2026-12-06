@@ -479,8 +479,13 @@ private struct RootView: View {
             if loggedIn {
                 evaluateRelayHintIfNeeded()
                 Task {
+                    await MemoryService.shared.configure(
+                        userId: auth.userID?.uuidString,
+                        demoMode: demoModeEnabled || MoneyTrackerApp.isUITesting
+                    )
                     await BankInboxViewModel.shared.reload()
                     guard !MoneyTrackerApp.isRunningUnitTests else { return }
+                    await refreshMemoryHistoryIndexIfNeeded()
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
@@ -491,7 +496,13 @@ private struct RootView: View {
                 }
             } else {
                 EntitlementStore.shared.clearServerEntitlementCache()
-                Task { await BankInboxViewModel.shared.clearAll() }
+                Task {
+                    await BankInboxViewModel.shared.clearAll()
+                    await MemoryService.shared.configure(
+                        userId: nil,
+                        demoMode: demoModeEnabled || MoneyTrackerApp.isUITesting
+                    )
+                }
             }
         }
         .onChange(of: syncService.isMigrating) { wasMigrating, isMigrating in
@@ -524,8 +535,13 @@ private struct RootView: View {
                 scheduleRecurrenceRefresh(false)
                 Task { await checkAppleCredentialStateIfNeeded() }
                 Task {
+                    await MemoryService.shared.configure(
+                        userId: auth.userID?.uuidString,
+                        demoMode: demoModeEnabled || MoneyTrackerApp.isUITesting
+                    )
                     await BankInboxViewModel.shared.reload()
                     guard !MoneyTrackerApp.isRunningUnitTests else { return }
+                    await refreshMemoryHistoryIndexIfNeeded()
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString
@@ -538,6 +554,15 @@ private struct RootView: View {
                 break
             }
         }
+    }
+
+    private func refreshMemoryHistoryIndexIfNeeded() async {
+        guard !demoModeEnabled, !MoneyTrackerApp.isUITesting, !MoneyTrackerApp.isRunningUnitTests else { return }
+        let context = realContainer.mainContext
+        guard let transactions = try? context.fetch(FetchDescriptor<Transaction>()),
+              let categories = try? context.fetch(FetchDescriptor<Category>()) else { return }
+        let snapshot = MemoryHistoryExtractor.makeEntries(transactions: transactions, categories: categories)
+        _ = await MemoryService.shared.rebuildHistoryIndex(entries: snapshot.entries, fingerprint: snapshot.fingerprint)
     }
 
     private func checkAppleCredentialStateIfNeeded() async {
@@ -705,7 +730,12 @@ private struct RootView: View {
                 .animation(.spring(response: 0.4, dampingFraction: 0.75), value: syncService.status)
                 .task(id: demoModeEnabled) {
                     scheduleRecurrenceRefresh(true)
+                    await MemoryService.shared.configure(
+                        userId: auth.userID?.uuidString,
+                        demoMode: demoModeEnabled || MoneyTrackerApp.isUITesting
+                    )
                     guard !MoneyTrackerApp.isRunningUnitTests else { return }
+                    await refreshMemoryHistoryIndexIfNeeded()
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
                         userID: auth.userID?.uuidString

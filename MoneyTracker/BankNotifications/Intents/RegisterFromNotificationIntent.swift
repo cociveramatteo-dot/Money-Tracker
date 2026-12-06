@@ -24,7 +24,7 @@ struct RegisterFromNotificationIntent: AppIntent {
     var dateText: String?
 
     func perform() async throws -> some IntentResult {
-        let store = BankInboxStore.shared
+        let store = BankInboxStore.intentShared
         let enabled = await store.isEnabled()
         guard enabled else { return .result() }
 

@@ -47,6 +47,10 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     /// `true` quando l'utente ha risposto «È un altro» al sospetto doppione con un movimento già registrato.
     /// Opzionale per restare compatibile con i file già su disco.
     var existingMatchDismissed: Bool?
+    /// Timestamp epoch dell'avvenuto apprendimento in `MemoryService` (§29.4.2, §31).
+    var learnedAt: Int64? = nil
+    /// Payload minimo non sensibile per il recupero dell'apprendimento in caso di crash (§29.4.2).
+    var pendingLearning: BankDraftLearningPayload? = nil
 
     func foreignAmount(in currencyCode: String) -> String? {
         guard currency.caseInsensitiveCompare(currencyCode) != .orderedSame, let decimalAmount else { return nil }
@@ -146,6 +150,10 @@ actor BankInboxStore {
         return BankInboxStore()
     }()
 
+    /// Istanza dedicata agli App Intent (`openAppWhenRun = false`): apre la memoria SQLite
+    /// in sola lettura (`SQLITE_OPEN_READONLY`, `busy_timeout = 200 ms`, mai scritture, §29.1).
+    static let intentShared = BankInboxStore(memoryReadOnly: true)
+
     static let connectionReceiptNotification = "com.bucktrail.app.bank-notification-received"
 
     private static let maxActiveDrafts = 200
@@ -162,17 +170,35 @@ actor BankInboxStore {
 
     private let fileURL: URL
     private let profilesProvider: @Sendable () -> [BankProfile]
+    private let memoryService: MemoryService
+    private let memoryReadOnly: Bool
+    private let usesDynamicAppScope: Bool
     private var snapshot: BankInboxSnapshot
 
     init(
         fileURL: URL? = nil,
-        profilesProvider: @escaping @Sendable () -> [BankProfile] = { BankNotificationEngine.loadBundledProfiles() }
+        profilesProvider: @escaping @Sendable () -> [BankProfile] = { BankNotificationEngine.loadBundledProfiles() },
+        memoryService: MemoryService? = nil,
+        memoryReadOnly: Bool = false
     ) {
         let resolvedURL = fileURL ?? Self.defaultFileURL()
         self.fileURL = resolvedURL
         self.profilesProvider = profilesProvider
+        self.memoryReadOnly = memoryReadOnly
+        self.usesDynamicAppScope = (memoryService == nil && memoryReadOnly && fileURL == nil)
+        if let memoryService {
+            self.memoryService = memoryService
+        } else if memoryReadOnly {
+            self.memoryService = fileURL == nil
+                ? MemoryService.readOnlyForActiveAppScope(directoryURL: resolvedURL.deletingLastPathComponent())
+                : MemoryService.readOnly(directoryURL: resolvedURL.deletingLastPathComponent())
+        } else {
+            self.memoryService = fileURL == nil
+                ? MemoryService.shared
+                : MemoryService(directoryURL: resolvedURL.deletingLastPathComponent(), accessMode: .readWrite)
+        }
         self.snapshot = Self.loadFromDisk(url: resolvedURL)
-        self.snapshot.accountLinks = Self.loadAccountLinks(nextTo: resolvedURL, legacy: self.snapshot.cardLinks)
+        self.snapshot.accountLinks = Self.loadLegacyAccountLinks(nextTo: resolvedURL, legacy: self.snapshot.cardLinks)
     }
 
     static func defaultFileURL() -> URL {
@@ -228,7 +254,8 @@ actor BankInboxStore {
         inboxURL.deletingLastPathComponent().appendingPathComponent("bank-account-links-v1.json")
     }
 
-    private static func loadAccountLinks(nextTo inboxURL: URL, legacy: [BankCardLink]) -> [BankAccountLink] {
+    /// Legge i vecchi collegamenti in sola lettura (file legacy intatto per una versione, §29.8).
+    private static func loadLegacyAccountLinks(nextTo inboxURL: URL, legacy: [BankCardLink]) -> [BankAccountLink] {
         let url = accountLinksURL(nextTo: inboxURL)
         if FileManager.default.fileExists(atPath: url.path) {
             guard let data = try? Data(contentsOf: url) else { return [] }
@@ -247,47 +274,89 @@ actor BankInboxStore {
         }
     }
 
-    private func reloadSnapshot() {
+    private func reloadInboxFileOnly() {
+        let preservedLinks = snapshot.accountLinks
         snapshot = Self.loadFromDisk(url: fileURL)
-        snapshot.accountLinks = Self.loadAccountLinks(nextTo: fileURL, legacy: snapshot.cardLinks)
+        snapshot.accountLinks = preservedLinks
     }
 
-    @discardableResult
-    private func persistAccountLinks(_ links: [BankAccountLink]) -> Bool {
-        let url = Self.accountLinksURL(nextTo: fileURL)
-        do {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let data = try JSONEncoder().encode(links)
-            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            var writableURL = url
-            try? writableURL.setResourceValues(values)
-            snapshot.accountLinks = links
-            return true
-        } catch { return false }
-    }
-
-    func saveAccountLink(_ link: BankAccountLink, requiresEnabled: Bool = false) -> Bool {
-        guard let fileLock = acquireFileLock() else { return false }
-        defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
-        if requiresEnabled {
-            let legacy = AccountNotificationLinkStore.isLinked(accountId: link.accountId)
-            guard snapshot.enabled, !link.enabled || snapshot.connection(for: link.accountId, legacyEnabled: legacy).enabled
-            else { return false }
+    private func syncAccountLinksFromMemory(nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async {
+        if memoryReadOnly {
+            let reader = usesDynamicAppScope
+                ? MemoryService.readOnlyForActiveAppScope(directoryURL: fileURL.deletingLastPathComponent())
+                : memoryService
+            let status = await reader.storeStatus()
+            switch status {
+            case .disabledDemo:
+                snapshot.accountLinks = []
+            case .ready, .corruptRecovered:
+                snapshot.accountLinks = await reader.loadAccountLinks()
+            case .readOnlyUnavailable, .disabledFutureVersion:
+                snapshot.accountLinks = Self.loadLegacyAccountLinks(nextTo: fileURL, legacy: snapshot.cardLinks)
+            }
+            if usesDynamicAppScope {
+                await reader.close()
+            }
+            return
         }
-        guard let links = updatedLinks([link]), persistAccountLinks(links) else { return false }
-        if snapshot.suspendedAccountRules?.remove(link.id) != nil { persist() }
+
+        let status = await memoryService.storeStatus()
+        switch status {
+        case .disabledDemo:
+            snapshot.accountLinks = []
+            return
+        case .disabledFutureVersion, .readOnlyUnavailable:
+            snapshot.accountLinks = Self.loadLegacyAccountLinks(nextTo: fileURL, legacy: snapshot.cardLinks)
+            return
+        case .ready, .corruptRecovered:
+            if !(await memoryService.hasCompletedLegacyImport()) {
+                let legacyLinks = Self.loadLegacyAccountLinks(nextTo: fileURL, legacy: [])
+                let legacy = MemoryLegacySnapshot(
+                    accountLinks: legacyLinks,
+                    legacyCardLinks: snapshot.cardLinks,
+                    merchantMemory: snapshot.merchantMemory,
+                    userRules: snapshot.userRules,
+                    importedAt: nowEpochSeconds
+                )
+                _ = await memoryService.importLegacyIfNeeded(legacy)
+            }
+            snapshot.accountLinks = await memoryService.loadAccountLinks()
+        }
+    }
+
+    func saveAccountLink(_ link: BankAccountLink, requiresEnabled: Bool = false) async -> Bool {
+        guard !memoryReadOnly else { return false }
+        let now = Int64(Date().timeIntervalSince1970)
+        await syncAccountLinksFromMemory(nowEpochSeconds: now)
+        let preparedLinks: [BankAccountLink]? = {
+            guard let fileLock = acquireFileLock() else { return nil }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            if requiresEnabled {
+                let legacy = AccountNotificationLinkStore.isLinked(accountId: link.accountId)
+                guard snapshot.enabled, !link.enabled || snapshot.connection(for: link.accountId, legacyEnabled: legacy).enabled
+                else { return nil }
+            }
+            return updatedLinks([link])
+        }()
+        guard let links = preparedLinks else { return false }
+        guard await memoryService.replaceAccountLinks(links, now: now) else { return false }
+        snapshot.accountLinks = links
+        if let fileLock = acquireFileLock() {
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            if snapshot.suspendedAccountRules?.remove(link.id) != nil { persist() }
+        }
         return true
     }
 
-    private func rememberAccountObservations(_ observations: [BankAccountObservation], for draft: BankDraftItem, now: Int64) {
+    private func computeUpdatedObservationLinks(_ observations: [BankAccountObservation], for draft: BankDraftItem, now: Int64) -> [BankAccountLink]? {
         guard let evidence = draft.accountEvidence, !evidence.ambiguous, !evidence.settlement,
-              BankAccountDirectory.isConcreteSource(draft.sourceId) else { return }
+              BankAccountDirectory.isConcreteSource(draft.sourceId) else { return nil }
         let source = BankAccountDirectory.sourceKey(draft.sourceId)
-        guard !BankAccountDirectory.containsSensitiveIdentifier(source) else { return }
+        guard !BankAccountDirectory.containsSensitiveIdentifier(source) else { return nil }
         var links = snapshot.accountLinks ?? []
+        let original = links
         for observation in observations {
             let identities = evidence.identifiers(for: observation.role)
             guard identities.count == 1, let identity = identities.first else { continue }
@@ -299,7 +368,7 @@ actor BankInboxStore {
                                              updatedAtEpochSeconds: now))
             }
         }
-        if links != snapshot.accountLinks ?? [] { persistAccountLinks(links) }
+        return links != original ? links : nil
     }
 
     private func suspendConflictingSourceRules(for draft: BankDraftItem) {
@@ -338,21 +407,24 @@ actor BankInboxStore {
         return true
     }
 
-    func reloadFromDisk() -> BankInboxSnapshot {
-        guard let fileLock = acquireFileLock() else { return snapshot }
-        defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
+    func reloadFromDisk() async -> BankInboxSnapshot {
+        if let fileLock = acquireFileLock() {
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+        }
+        await syncAccountLinksFromMemory()
         return snapshot
     }
 
-    func currentSnapshot() -> BankInboxSnapshot {
-        snapshot
+    func currentSnapshot() async -> BankInboxSnapshot {
+        await syncAccountLinksFromMemory()
+        return snapshot
     }
 
     func isEnabled() -> Bool {
         guard let fileLock = acquireFileLock() else { return snapshot.enabled }
         defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
+        reloadInboxFileOnly()
         return snapshot.enabled
     }
 
@@ -380,7 +452,7 @@ actor BankInboxStore {
     func setEnabled(_ enabled: Bool, clearDraftsOnDisable: Bool = false) {
         guard let fileLock = acquireFileLock() else { return }
         defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
+        reloadInboxFileOnly()
         snapshot.enabled = enabled
         if !enabled && clearDraftsOnDisable {
             snapshot.drafts = []
@@ -390,26 +462,47 @@ actor BankInboxStore {
     }
 
     func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID,
-                        links updates: [BankAccountLink] = []) -> Bool {
-        guard let fileLock = acquireFileLock() else { return false }
-        defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
-        guard snapshot.enabled, !connection.enabled || connection.hasBank,
-              connection.bank.isEmpty || connection.hasBank else { return false }
-        guard updates.allSatisfy({ $0.accountId == accountID && (connection.enabled || !$0.enabled) }),
-              let links = updatedLinks(updates) else { return false }
+                        links updates: [BankAccountLink] = []) async -> Bool {
+        let now = Int64(Date().timeIntervalSince1970)
+        await syncAccountLinksFromMemory(nowEpochSeconds: now)
+        let validation: (previousLinks: [BankAccountLink], nextLinks: [BankAccountLink])? = {
+            guard let fileLock = acquireFileLock() else { return nil }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            guard snapshot.enabled, !connection.enabled || connection.hasBank,
+                  connection.bank.isEmpty || connection.hasBank else { return nil }
+            guard updates.allSatisfy({ $0.accountId == accountID && (connection.enabled || !$0.enabled) }),
+                  let links = updatedLinks(updates) else { return nil }
+            return (snapshot.accountLinks ?? [], links)
+        }()
+        guard let validation else { return false }
 
-        let previous = snapshot
         if !updates.isEmpty {
-            guard persistAccountLinks(links) else { return false }
-            for link in updates { snapshot.suspendedAccountRules?.remove(link.id) }
+            guard !memoryReadOnly, await memoryService.replaceAccountLinks(validation.nextLinks, now: now) else {
+                return false
+            }
         }
-        var connections = snapshot.accountConnections ?? [:]
-        connections[accountID.uuidString] = connection
-        snapshot.accountConnections = connections
-        if persist() { return true }
-        if !updates.isEmpty { persistAccountLinks(previous.accountLinks ?? []) }
-        snapshot = previous
+
+        let persisted: Bool = {
+            guard let fileLock = acquireFileLock() else { return false }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            guard snapshot.enabled else { return false }
+            for link in updates { snapshot.suspendedAccountRules?.remove(link.id) }
+            var connections = snapshot.accountConnections ?? [:]
+            connections[accountID.uuidString] = connection
+            snapshot.accountConnections = connections
+            return persist()
+        }()
+
+        if persisted {
+            if !updates.isEmpty { snapshot.accountLinks = validation.nextLinks }
+            return true
+        }
+        if !updates.isEmpty {
+            _ = await memoryService.replaceAccountLinks(validation.previousLinks, now: now)
+            snapshot.accountLinks = validation.previousLinks
+        }
         return false
     }
 
@@ -420,11 +513,14 @@ actor BankInboxStore {
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
         requiresEnabled: Bool = false,
         fromAutomation: Bool = false
-    ) -> BankDraftItem? {
+    ) async -> BankDraftItem? {
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        let syncedLinks = snapshot.accountLinks
         guard let fileLock = acquireFileLock() else { return nil }
         defer { releaseFileLock(fileLock) }
         // Ricarica sempre prima di scrivere nel caso un altro processo (App Intent) abbia scritto
-        reloadSnapshot()
+        reloadInboxFileOnly()
+        snapshot.accountLinks = syncedLinks
         guard !requiresEnabled || snapshot.enabled else { return nil }
         var firstReceipt = false
         if fromAutomation, envelope.channel == .iosNotification, snapshot.enabled {
@@ -653,46 +749,159 @@ actor BankInboxStore {
         learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)? = nil,
         accountObservations: [BankAccountObservation] = [],
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
-    ) {
-        guard let fileLock = acquireFileLock() else { return }
-        defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
-        guard let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }),
-              snapshot.drafts[idx].status == .pending || snapshot.drafts[idx].status == .incomplete,
-              snapshot.drafts[idx].awaitsSettlement != true else { return }
-        snapshot.drafts[idx].status = .confirmed
-        snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
-        snapshot.drafts[idx].linkedTransactionId = linkedTransactionId
-        rememberAccountObservations(accountObservations, for: snapshot.drafts[idx], now: nowEpochSeconds)
-        if let src = rememberAccountSource, let accountId {
-            snapshot.cardLinks.removeAll {
-                $0.sourceId.caseInsensitiveCompare(src.sourceId) == .orderedSame && $0.last4 == src.last4
-            }
-            snapshot.cardLinks.append(BankCardLink(sourceId: src.sourceId, last4: src.last4, accountId: accountId))
-        }
-        if let learn = learnMerchant,
-           let key = BankMerchantNameCleaner.memoryKey(cleanedMerchant: learn.rawCleaned),
-           !learn.customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let rule = MerchantMemoryRule(
-                merchantKey: key,
-                rawExample: learn.rawCleaned,
-                customName: learn.customName.trimmingCharacters(in: .whitespacesAndNewlines),
-                categoryName: learn.categoryName,
-                updatedAtEpochSeconds: nowEpochSeconds
+    ) async {
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        let confirmedDraft: BankDraftItem? = {
+            guard let fileLock = acquireFileLock() else { return nil }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            guard let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }),
+                  snapshot.drafts[idx].status == .pending || snapshot.drafts[idx].status == .incomplete,
+                  snapshot.drafts[idx].awaitsSettlement != true else { return nil }
+            snapshot.drafts[idx].status = .confirmed
+            snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
+            snapshot.drafts[idx].linkedTransactionId = linkedTransactionId
+            snapshot.drafts[idx].learnedAt = nil
+
+            var learning = BankDraftLearningPayload(
+                accountId: accountId,
+                accountObservations: accountObservations.map(BankAccountObservationRecord.init)
             )
-            snapshot.merchantMemory.removeAll { $0.merchantKey == key }
-            snapshot.merchantMemory.insert(rule, at: 0)
-            if snapshot.merchantMemory.count > Self.maxMerchantMemory {
-                snapshot.merchantMemory = Array(snapshot.merchantMemory.prefix(Self.maxMerchantMemory))
+            if let src = rememberAccountSource, let accountId {
+                snapshot.cardLinks.removeAll {
+                    $0.sourceId.caseInsensitiveCompare(src.sourceId) == .orderedSame && $0.last4 == src.last4
+                }
+                snapshot.cardLinks.append(BankCardLink(sourceId: src.sourceId, last4: src.last4, accountId: accountId))
+            }
+            if let learn = learnMerchant,
+               let key = BankMerchantNameCleaner.memoryKey(cleanedMerchant: learn.rawCleaned),
+               !learn.customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let trimmedCustom = learn.customName.trimmingCharacters(in: .whitespacesAndNewlines)
+                let rule = MerchantMemoryRule(
+                    merchantKey: key,
+                    rawExample: learn.rawCleaned,
+                    customName: trimmedCustom,
+                    categoryName: learn.categoryName,
+                    updatedAtEpochSeconds: nowEpochSeconds
+                )
+                snapshot.merchantMemory.removeAll { $0.merchantKey == key }
+                snapshot.merchantMemory.insert(rule, at: 0)
+                if snapshot.merchantMemory.count > Self.maxMerchantMemory {
+                    snapshot.merchantMemory = Array(snapshot.merchantMemory.prefix(Self.maxMerchantMemory))
+                }
+                learning.counterpartyKey = key
+                learning.customName = trimmedCustom
+                learning.changedName = trimmedCustom.caseInsensitiveCompare(learn.rawCleaned) != .orderedSame
+                if let cat = learn.categoryName?.trimmingCharacters(in: .whitespacesAndNewlines), !cat.isEmpty {
+                    learning.categoryId = cat
+                    learning.categoryLabel = cat
+                    learning.changedCategory = true
+                }
+            }
+            snapshot.drafts[idx].pendingLearning = learning
+            persist()
+            return snapshot.drafts[idx]
+        }()
+
+        if let confirmedDraft, !memoryReadOnly {
+            await applyLearningAndStamp(draft: confirmedDraft, nowEpochSeconds: nowEpochSeconds)
+        }
+    }
+
+    /// Recupero §29.4.2 (M11): all'apertura ri-apprende in modo idempotente ogni bozza `confirmed`
+    /// con `learnedAt == nil` e imposta `learnedAt = nowEpochSeconds`.
+    @discardableResult
+    func recoverPendingLearning(nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async -> Int {
+        guard !memoryReadOnly else { return 0 }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        let pending: [BankDraftItem] = {
+            guard let fileLock = acquireFileLock() else { return [] }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            return snapshot.drafts.filter { $0.status == .confirmed && $0.learnedAt == nil }
+        }()
+        var recovered = 0
+        for draft in pending {
+            let applied = await applyLearningAndStamp(draft: draft, nowEpochSeconds: nowEpochSeconds)
+            if applied { recovered += 1 }
+        }
+        return recovered
+    }
+
+    @discardableResult
+    private func applyLearningAndStamp(draft: BankDraftItem, nowEpochSeconds: Int64) async -> Bool {
+        let status = await memoryService.storeStatus()
+        guard status == .ready || status == .corruptRecovered else { return false }
+
+        let eventId = "\(draft.id)|confirm"
+        let at = draft.resolvedAtEpochSeconds ?? nowEpochSeconds
+        let payload = draft.pendingLearning
+
+        // 1. Osservazioni carta/conto -> adattatore BankAccountLink in MemoryService
+        if let obsRecords = payload?.accountObservations, !obsRecords.isEmpty {
+            let observations = obsRecords.map { BankAccountObservation(accountId: $0.accountId, role: $0.evidenceRole) }
+            if let updatedLinks = computeUpdatedObservationLinks(observations, for: draft, now: at) {
+                if await memoryService.replaceAccountLinks(updatedLinks, now: at) {
+                    snapshot.accountLinks = updatedLinks
+                }
             }
         }
-        persist()
+
+        // 2. Titolo e categoria appresi per campo indipendente (§29.4.3, idempotente su eventId)
+        if let cp = payload?.counterpartyKey ?? draft.merchantKey, !cp.isEmpty {
+            if let customName = payload?.customName, !customName.isEmpty {
+                if payload?.changedName == true {
+                    _ = await memoryService.correctTitle(
+                        counterpartyKey: cp, title: customName, eventId: eventId, at: at, origin: "inbox"
+                    )
+                } else {
+                    _ = await memoryService.confirmTitle(
+                        counterpartyKey: cp, title: customName, eventId: eventId, at: at, origin: "inbox"
+                    )
+                }
+            }
+            if let catId = payload?.categoryId, !catId.isEmpty, draft.direction != .unknown {
+                if payload?.changedCategory == true {
+                    _ = await memoryService.correctCategory(
+                        counterpartyKey: cp, direction: draft.direction,
+                        categoryId: catId, categoryLabel: payload?.categoryLabel,
+                        eventId: eventId, at: at, origin: "inbox"
+                    )
+                } else {
+                    _ = await memoryService.confirmCategory(
+                        counterpartyKey: cp, direction: draft.direction,
+                        categoryId: catId, categoryLabel: payload?.categoryLabel,
+                        eventId: eventId, at: at, origin: "inbox"
+                    )
+                }
+            }
+        }
+
+        // 3. Marca `learnedAt` sulla bozza e pulisce il payload temporaneo
+        if let fileLock = acquireFileLock() {
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            if let idx = snapshot.drafts.firstIndex(where: { $0.id == draft.id }) {
+                snapshot.drafts[idx].learnedAt = nowEpochSeconds
+                snapshot.drafts[idx].pendingLearning = nil
+                persist()
+            }
+        }
+        return true
+    }
+
+    /// «Dimentica tutto» (§29.6, M10): azzera solo la memoria SQLite dell'account corrente.
+    /// Cassetta e movimenti SwiftData restano intatti.
+    func forgetMemory() async {
+        guard !memoryReadOnly else { return }
+        await memoryService.forgetAll()
+        snapshot.accountLinks = await memoryService.loadAccountLinks()
     }
 
     func dismissDraft(draftId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) {
         guard let fileLock = acquireFileLock() else { return }
         defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
+        reloadInboxFileOnly()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].status = .dismissed
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
@@ -703,7 +912,7 @@ actor BankInboxStore {
     func clearPossibleDuplicateFlag(draftId: String) {
         guard let fileLock = acquireFileLock() else { return }
         defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
+        reloadInboxFileOnly()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].possibleDuplicateOfId = nil
         }
@@ -719,7 +928,7 @@ actor BankInboxStore {
     ) {
         guard let fileLock = acquireFileLock() else { return }
         defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
+        reloadInboxFileOnly()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].status = .dismissed
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
@@ -732,7 +941,7 @@ actor BankInboxStore {
     func dismissExistingMatchFlag(draftId: String) {
         guard let fileLock = acquireFileLock() else { return }
         defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
+        reloadInboxFileOnly()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].existingMatchDismissed = true
         }
@@ -742,7 +951,7 @@ actor BankInboxStore {
     func deleteMerchantMemory(merchantKey: String) {
         guard let fileLock = acquireFileLock() else { return }
         defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
+        reloadInboxFileOnly()
         snapshot.merchantMemory.removeAll { $0.merchantKey == merchantKey }
         persist()
     }
@@ -750,19 +959,26 @@ actor BankInboxStore {
     func dismissTeachItem(id: String) {
         guard let fileLock = acquireFileLock() else { return }
         defer { releaseFileLock(fileLock) }
-        reloadSnapshot()
+        reloadInboxFileOnly()
         snapshot.teachItems.removeAll { $0.id == id }
         persist()
     }
 
-    /// Svuota completamente la cassetta (logout, elimina account, «Cancella tutto», §6.3).
-    func clearAll(legacyDefaultsSuite: String? = nil) {
-        guard let fileLock = acquireFileLock() else { return }
-        defer { releaseFileLock(fileLock) }
-        snapshot = BankInboxSnapshot()
-        persistAccountLinks([])
-        if persist(), let defaults = legacyDefaultsSuite.map(UserDefaults.init(suiteName:)) ?? .standard {
+    /// Svuota completamente la cassetta e la memoria dell'account corrente (logout, elimina account, «Cancella tutto», §6.3, §29.6).
+    func clearAll(legacyDefaultsSuite: String? = nil) async {
+        let clearedInbox: Bool = {
+            guard let fileLock = acquireFileLock() else { return false }
+            defer { releaseFileLock(fileLock) }
+            snapshot = BankInboxSnapshot()
+            snapshot.accountLinks = []
+            return persist()
+        }()
+        if clearedInbox, let defaults = legacyDefaultsSuite.map(UserDefaults.init(suiteName:)) ?? .standard {
             AccountNotificationLinkStore.clearAll(defaults: defaults)
+        }
+        if !memoryReadOnly {
+            await memoryService.forgetAll()
+            snapshot.accountLinks = await memoryService.loadAccountLinks()
         }
     }
 
@@ -826,7 +1042,13 @@ final class BankInboxViewModel {
     }
 
     func reload() async {
+        _ = await store.recoverPendingLearning()
         snapshot = await store.reloadFromDisk()
+    }
+
+    func forgetMemory() async {
+        await store.forgetMemory()
+        snapshot = await store.currentSnapshot()
     }
 
     func setEnabled(_ enabled: Bool, clearDraftsOnDisable: Bool = false) async {
