@@ -14,7 +14,8 @@
 9. Categoria, conto, conferma · 10. iOS (Comandi, App Intent, Wallet, Messaggi) · 11. Android (NotificationListenerService, Play) ·
 12. Privacy e sicurezza · 13. Messaggi non riconosciuti e apprendimento · 14. Legame con S-92, S-89 e modello economico ·
 15. Schermate, testi, accessibilità · 16. Test, corpus, collaudo · 17. Task · 18. Cosa serve a Matteo (passo passo) · 19. Rischi ·
-20. Decisioni da approvare da Matteo (S-83z)
+20. Decisioni da approvare da Matteo (S-83z) · 21–23. Memoria, filtro trasversale, passaggi · **24–35. Revisione 2026-12-06: classificazione,
+estrazione e formati appresi, associazione conto e Wallet, trasferimenti fra app, memoria di sistema completa, modello sul telefono, casi, rischi, task**
 
 Verifiche web fatte il 2026-12-01 per questo progetto: Google Play Help (permessi sensibili, «Financial features»), Android Developers
 (`NotificationListenerService`), notizie e segnalazioni sulle «notifiche sensibili» di Android 15 (contenuto OTP nascosto ai listener non di
@@ -26,6 +27,8 @@ policy «User Data» (avviso evidente + consenso) e la dichiarazione «Financial
 ## 0.1 Filtro generico · revisione del 2026-12-04
 
 Questa sezione aggiorna i criteri delle §§6–9, 16 e 17 per il filtro. Matteo ha confermato la ricezione su iPhone. I problemi riscontrati sono l’assegnazione sistematica a Portafoglio, l’importo a volte assente e la descrizione troppo lunga. Il filtro opera sull’input già ricevuto, funziona anche con una sorgente sconosciuta e usa i profili verificati per interpretare formati particolari. La memoria personale condivisa e i collegamenti ai crediti sono specificati nella §22.
+
+> **Aggiornamento 2026-12-06:** classificazione, estrazione, associazione del conto, trasferimenti e memoria sono ora dettagliati nelle §§24–35. Dove contraddicono questa sezione vale l'elenco della §34 (conto «probabile» dentro le fonti collegate, testo mascherato conservato per imparare, messaggi misti con codice scartati).
 
 ### Interpretazione ed esiti
 
@@ -935,6 +938,8 @@ Alla notifica successiva (o futuro movimento PSD2) dello stesso esercente, il mo
 
 ## 22. Filtro trasversale e memoria personale · ricerca e progettazione del 2026-12-04
 
+> **Aggiornamento 2026-12-06:** la memoria è completata nella §29 (schema SQL, segnali, fiducia, oblio, migrazione, sync) e i flussi che la usano nelle §§25–28. Le correzioni a questa sezione sono in §34 (punti 3–5).
+
 Questa sezione integra la §0.1 e sostituisce la proposta della §21 per il lavoro futuro. Obiettivo: un motore utilizzabile con qualsiasi sorgente configurata, anche senza un profilo specifico, e una sola memoria per account per cassetta bancaria, inserimento manuale, Siri, conti e rimborsi. Una sorgente sconosciuta con testo sufficiente può produrre una bozza completa. Se il contenuto è assente, mascherato, ambiguo o non descrive un movimento, il risultato è esplicito: richiesta mirata, assenza di dati interpretabili o scarto informativo. La copertura delle notifiche è distinta dalla precisione di estrazione.
 
 ### 22.1 Cosa cambia alla luce delle fonti
@@ -1138,3 +1143,592 @@ Matteo ha autorizzato l'avvio e chiesto di ripartire dalle regole del filtro. Ha
 - Una causale può contenere testo libero. Un conto o un riferimento che compare soltanto nella causale non prova il conto proprio e non collega gli avvisi.
 - «Collega avviso» conserva l’importo e la data del giroconto già registrato. Se il nuovo avviso è privo d’importo, riporta un importo diverso o richiede conversione, la bozza indica l’importo registrato e chiede una conferma esplicita nella valuta del conto. Il collegamento è disponibile solo se il percorso è compatibile con le associazioni correnti. Va ricontrollato prima della scrittura.
 - Una coppia contabile incoerente richiede revisione. Presentazione e azioni sui movimenti usano la stessa verifica di coppia, anche se il movimento cambia mentre è aperto il suo editor.
+
+---
+
+## 24. Revisione del 2026-12-06 · sistema completo «capire, compilare, collegare, imparare»
+
+> Architetto (Claude Code · Opus), 2026-12-06. Mandato di Matteo: il filtro generico «non funziona» (nessun esempio fornito), quindi la soluzione deve valere per qualunque banca e non essere tarata sulle sue. Le §§24–35 **estendono** quanto esiste (§0.1, §22, §23.5–23.10: identificativi tipizzati, associazioni verificate, giroconti dalla cassetta con riconciliazione). Non si rifà nulla di già collaudato. Le correzioni puntuali a sezioni precedenti sono elencate in §34.
+
+### 24.1 Cinque strati, un solo verso
+
+```
+Envelope (iOS Comandi/Wallet/SMS · Android listener)
+   │ testo solo in memoria · strati 1–2 girano anche a telefono bloccato (iOS intent / listener Android)
+   ▼
+1. CLASSIFICAZIONE (§25)  → scarto · in attesa · movimento · da insegnare
+   ▼
+2. ESTRAZIONE (§26)       → campi con provenienza: regola certa · profilo · formato appreso · [modello, §30, solo ad app aperta]
+   ▼                        (memoria letta in sola lettura: formati appresi, messaggi da ignorare)
+3. ASSOCIAZIONE CONTO (§27) → verificato · probabile · da scegliere (solo fra i conti collegati alla fonte) · conflitto
+   ▼                        (Wallet: collegamento presunto, verificato col primo pagamento vero)
+4. TRASFERIMENTI (§28)    → coppia fusa in UNA bozza · suggerimento «sembra un trasferimento» · niente
+   ▼
+Bozza → conferma dell'utente (sempre) → salvataggio con i percorsi esistenti
+   ▼
+5. MEMORIA (§29)          → impara SOLO da ciò che l'utente ha confermato o corretto; serve tutti i flussi dell'app
+```
+
+**Principi che valgono per tutti gli strati (in ordine di priorità):**
+1. **La scelta dell'utente vince su tutto**, poi i dati salvati dell'utente, poi le regole certe, poi la memoria, poi il modello. La memoria e il modello suggeriscono, non decidono.
+2. **Ogni campo ha una provenienza** (`user`, `rule`, `profile`, `template`, `memory`, `model`, `receivedAt`) e uno stato (`certain`, `probable`, `missing`, `ambiguous`). La bozza mostra la provenienza solo quando non è certa («probabile: unico conto collegato a UniCredit», «formato imparato», «suggerito dal modello del telefono»).
+3. **Mai registrazione automatica.** «Conferma tutti» prende solo bozze con tutti i campi essenziali `certain` o `probable consolidato` (§29.5), senza avvisi aperti.
+4. **Nel dubbio: «Da insegnare»** (mai scarto silenzioso di un testo che ha importo e verbo di movimento, salvo i codici di sicurezza).
+5. **Parità iOS/Android:** stessi algoritmi, stessi vettori JSON condivisi (copie identiche verificate dai test), stesso schema SQL della memoria.
+
+---
+
+## 25. Strato 1 · Classificazione (estende §7.1 e §0.1 «Interpretazione ed esiti»)
+
+### 25.1 Classi
+| Classe | Esempi | Esito | Si può riattivare con una regola? |
+|---|---|---|---|
+| `security` | OTP, codici, 3DS «conferma/approva/tocca per verificare», nuovo accesso/dispositivo, cambio password/PIN, carta bloccata/sbloccata, operazione sospetta | **scarto**, nulla salvato | **Mai** |
+| `declined` | rifiutato, negato, non autorizzato, non andato a buon fine, fallito | scarto | no |
+| `request` | «ti ha chiesto», richiesta di denaro, «Paga con Postepay», link di pagamento da approvare | scarto | no |
+| `reminder` | promemoria, «verrà/sarà addebitato», in scadenza, rata in scadenza, avvisi PagoPA/SEND | scarto | no |
+| `balance` | saldo, disponibile, riepilogo, «hai speso questa settimana», ioCONTROLLO | scarto | no |
+| `document` | estratto conto/contabile/rendiconto/comunicazione disponibile, modifica contrattuale, informativa | scarto **se senza importo di movimento**; con importo di movimento → `teach` | no |
+| `marketing` | offerta, promo, scopri, attiva, approfitta, vinci, «fino a», cashback condizionato («ricevi 50 € se…»), sondaggio, aggiornamento app | scarto | no |
+| `status` | «il tuo bonifico è in lavorazione/arriverà», preautorizzazione esplicita | `pending` (in attesa, §8.4/§23.5) | — |
+| `movement` | pagamento, prelievo, bonifico in/out, addebito diretto, rimborso, accredito, stipendio, commissione, imposta di bollo, interessi, ricarica, regolamento carta | bozza (`draft`/`incomplete`) | — |
+| `internal` | cambio valuta interno (Revolut «Exchanged»), salvadanaio/arrotondamenti, spostamento fra «pocket» | `teach` con suggerimento «movimento interno all'app: registralo come trasferimento se il salvadanaio è un tuo conto» | — |
+| `unknown` | nessuna classe certa ma importo + verbo di movimento | `teach` | — |
+| `noise` | nessuna cifra e nessuna parola di movimento | scarto silenzioso | — |
+
+### 25.2 Ordine di decisione (il primo che decide vince)
+1. Testo vuoto o solo spazi → `noise`.
+2. **Sicurezza in qualunque riga** → `security` (anche con importo, anche in un messaggio misto: è più sicuro perdere un raro messaggio misto che salvare un codice. Correzione di §22.2 punto 3, vedi §34).
+3. `declined` se il verbo di rifiuto si riferisce all'operazione (entro la stessa frase dell'importo o del verbo di movimento). Eccezione: storno/rimborso (§8.4).
+4. `request`.
+5. **Segnatura «ignora» appresa** (§25.4) della stessa fonte → scarto `learnedIgnore`.
+6. **Evento di movimento**: verbo/nome di evento **compiuto** (lessici §25.3) + importo attribuito al movimento (non saldo/plafond/rata futura/premio) → `movement` (o `status` se lo stato è esplicitamente provvisorio).
+7. Marcatori `reminder`/`balance`/`marketing`/`document` (futuro, condizionale, imperativo promozionale, «disponibile») → scarto della rispettiva classe, **salvo** la regola 9.
+8. `internal`.
+9. Importo + qualunque parola di movimento ma classe incerta → `teach`. Importo senza parole note → `teach`. Parole di movimento senza importo → `incomplete` se la fonte è attiva (Nexi «Pull», §8.5).
+10. Altrimenti `noise`.
+
+### 25.3 Lessici
+- Liste per lingua in un **file dati condiviso** `bank-lexicon-v1.json` (copie identiche iOS `MoneyTracker/BankNotifications/Engine/` e Android `app/src/main/assets/`), chiavi per classe e per ruolo dell'importo (`charged`: «addebitato», «that used», «charged», «belastet»…; `original`: «importo originale», «spent … GEL»; `balance`, `fee`, `limit`, `reward`). Lingue: it, en, de, es, fr, ja, zh-Hans (le 7 dell'app). Per ja/zh-Hans confronto per sottostringa (niente spazi tra parole).
+- Ogni voce ha un vettore che la prova. Una voce senza vettore fa fallire il test del lessico (come `samples` dei profili, §7.6).
+- I lessici sono **inferenze** (nessuna banca li pubblica): si correggono con il corpus S-83v e con gli «ignora» dell'utente.
+
+### 25.4 «Ignora messaggi come questo» (apprendimento della classificazione)
+- Azione disponibile su bozze e voci «Da insegnare». Crea una **segnatura** `ignoreSignature = sourceKey + "|" + scheletro(titolo) + "|" + scheletro(prime 8 parole del corpo)`, dove lo scheletro è il testo normalizzato (§7.0) con ogni token che contiene cifre sostituito da `#` e i token in MAIUSCOLO lunghi ≥ 3 sostituiti da `@` (nomi propri e esercenti variabili).
+- Effetto: scarto `learnedIgnore` solo per la **stessa fonte** e la stessa segnatura. Contatore visibile in «Cosa ha imparato» con «Smetti di ignorare».
+- Non può mai far passare un messaggio scartato per `security` (l'ordine §25.2 lo impedisce) e non vale per altre fonti.
+- Il contrario («Questo era un movimento») su una voce scartata non esiste: gli scarti non si salvano (§12). Se Matteo vede un movimento mancato lo incolla con «Incolla notifica» (§13.3) e la voce entra come `teach`.
+
+---
+
+## 26. Strato 2 · Estrazione e «memoria dei formati»
+
+### 26.1 Ordine delle fonti per ogni campo
+Per ciascun campo (importo+valuta, direzione+tipo, data, controparte+ruolo, identificativi, riferimento) si raccolgono **candidati con prova** (§22.2). Si sceglie per campo, nell'ordine:
+1. **Regola certa del motore** che non lascia dubbi (segno esplicito, valuta attaccata, un solo candidato).
+2. **Profilo verificato** incluso nell'app (`bank-profiles-v1.json`, solo con campioni reali).
+3. **Formato appreso** (§26.2) della stessa fonte, se le sue ancore si trovano nel testo.
+4. **Regole generiche** (§7.2–§7.5 con i lessici §25.3).
+5. **Modello sul telefono** (§30), solo per i campi rimasti `missing`/`ambiguous`, solo ad app aperta, se acceso.
+Un candidato di livello inferiore **non sovrascrive** mai uno superiore; se lo contraddice il campo diventa `ambiguous` e la bozza lo chiede.
+
+### 26.2 Formati appresi (livello A: regole + memoria, senza regex scritte dall'utente)
+Un **formato appreso** è un profilo generato automaticamente, con la stessa struttura delle ancore della §7.6 (`after`/`until`), salvato nella memoria (§29, tabella `format_template`).
+- **Quando nasce.** Alla conferma di una bozza che **non** era stata compilata da un profilo verificato, se l'utente ha confermato o corretto importo, direzione e (se c'è) controparte. Serve il testo mascherato della bozza (§26.4).
+- **Come si costruisce (deterministico).**
+  1. Si cerca nel testo il tratto che vale l'importo confermato (parsing §7.2 su ogni gruppo di cifre; se la valuta confermata non compare attaccata ma compare un prefisso o suffisso stabile di 1–3 lettere, es. `E25.00` di N26, si registra l'**alias di valuta** `E → EUR` per quella fonte).
+  2. Ancora sinistra = le ultime 1–3 parole senza cifre prima del tratto; ancora destra = la prima parola o il segnaposto `<eol>`, `<date>`, `<time>` dopo.
+  3. Stessa cosa per la controparte (tratto che contiene il nome grezzo che l'utente ha accettato o da cui è partita la rinomina), per l'identificativo (§7.4) e per la data.
+  4. `titleKey` = scheletro del titolo (§25.4). Direzione e tipo confermati diventano quelli del formato.
+  5. Ancore con cifre, con dati sensibili (§23.9 `containsSensitiveIdentifier`) o più lunghe di 40 caratteri → il formato non si crea.
+- **Quando si applica.** Stessa fonte, stesso `titleKey` (o titolo vuoto in entrambi) e tutte le ancore dei campi presenti trovate nel testo. Ogni valore estratto passa gli stessi controlli certi del motore (importo valido, non preceduto da parole di saldo, al massimo 4 cifre di identificativo…).
+- **Fiducia.** 1 conferma = `provisional`: compila i campi ma la bozza resta fuori da «Conferma tutti» e mostra «formato imparato». ≥ 2 conferme senza correzioni = `consolidated`. Una correzione di un campo compilato dal formato → `corrections+1` e il ruolo di quel campo viene ricalcolato dalla nuova conferma; 2 correzioni consecutive sullo stesso ruolo → ruolo disattivato. Se le ancore non si trovano più (la banca cambia testo) il formato semplicemente non si applica; dopo 90 giorni senza applicazioni viene proposto per la cancellazione.
+- **Limiti.** ≤ 20 formati per fonte, ≤ 300 in totale; oltre si elimina quello usato meno di recente fra i `provisional`.
+
+### 26.3 Regole certe aggiunte al motore generico (valgono senza memoria)
+- **Importo addebitato vs originale**: con due importi in valute diverse e un'ancora `charged` (lessico) si propone quello addebitato; senza ancora → `ambiguous`.
+- **Più identificativi dello stesso tipo** (es. Intesa «carta virtuale *5071 rif. carta *5605»): non sono più conflitto automatico se **tutti** risolvono allo stesso conto (§27.3).
+- **Controparte con ruolo**: `merchant` (pagamenti), `payee` (beneficiario di bonifico in uscita), `payer` (ordinante di bonifico in entrata). Il ruolo serve allo strato 4 (§28.3).
+- **Titolo breve**: dopo `MerchantNameCleaner` si tengono al massimo 3 parole significative (si tolgono forme societarie `spa srl ltd gmbh sa`, indirizzi `via viale piazza`, sigle paese finali); il nome completo resta in `rawMerchant` per la memoria.
+- **Commissioni, interessi, bollo**: tipo `fee`/`interest` (nuovi valori di `BankMovementKind`, decodifica tollerante: valore sconosciuto → `unknown`).
+
+### 26.4 Testo conservato per imparare (correzione di §6.3/§12.1)
+Per imparare un formato serve il testo al momento della conferma. Si conserva quindi `maskedText` (stesse regole di mascheramento della §13.1: numeri ≥ 12 cifre, IBAN, codici dopo `cvv/otp/pin` sostituiti) **anche** per le bozze `draft`/`incomplete` **non** compilate da un profilo verificato. Si cancella alla conferma (dopo l'apprendimento), allo scarto o dopo **7 giorni**. Mai in sync, mai nei backup, mai nei log. I messaggi `security` non vengono mai conservati (sono scartati prima).
+
+### 26.5 Livelli A, B, C: valutazione onesta
+| Livello | Cosa fa | Pro | Contro | Verdetto |
+|---|---|---|---|---|
+| **A** regole certe + memoria dei formati + memoria delle associazioni | Deterministico, spiegabile, identico su iOS/Android, funziona su ogni telefono, impara dalla prima correzione | Nessun dato esce, test riproducibili, zero costi, nessun errore «inventato» | Il primo messaggio di un formato mai visto può richiedere una correzione | **Si fa. È il sistema.** |
+| **B** modello sul telefono come ripiego (Apple Foundation Models, Gemini Nano) | Propone frammenti per i campi che A lascia vuoti, solo testi «Da insegnare»/«Da completare» | Può risparmiare la prima correzione su formati nuovi | Disponibile solo su alcuni telefoni; versioni del modello cambiano con l'OS; non deterministico; non risolve i dati assenti (Nexi «Pull», importo mancante) | **Sperimentale, dopo misura** (§30, gate) |
+| **C** modello addestrato da zero | Classificatore/estrattore proprio | Nessuno reale | Servono migliaia di testi etichettati (oggi 3 reali italiani), per 7 lingue, due runtime (Core ML/TFLite), manutenzione e riaddestramento; peggio di A+memoria per un utente singolo | **Scartato** |
+
+**Fin dove arriva A da solo: stima sui campioni della ricerca** (`ricerca-s83-banche.md`; 19 campioni di movimento, per lo più modelli in inglese di 3 neobanche: **non è una statistica**, S-83f0 la trasforma in misura vera).
+| Campione | A senza memoria | A dopo 1 correzione per fonte |
+|---|---|---|
+| UniCredit bonifico in / out (reali) | completa (2/2) | completa + conto verificato |
+| Fineco SMS «Autorizzato utilizzo Carta ***2813 Importo: 9,6 EUR…» | completa | completa + carta→conto |
+| Intesa SMS carta virtuale *5071 + rif. carta *5605 | importo, verso, esercente; conto da scegliere | completa (§27.3) |
+| Revolut «Paid €1.37 at … Balance: €185.03», «You sent», «You've received … from», «refund of» | completa (4/4) | completa |
+| Revolut «Payment updated from 1 € to 4 €» | completa se esiste la bozza da 1 €, altrimenti da insegnare | completa |
+| Revolut «You spent PLN56.74 …» | da completare (valuta ≠ app) | da completare **per scelta** (S-81) |
+| N26 5 modelli con «E25.00» | da completare (importo senza valuta) | completa (alias `E → EUR` appreso una volta vale per tutti e 5) |
+| Wise «45.30 GEL spent … That used 15.53 EUR» | completa con l'ancora `charged` (§26.3) | completa |
+| Wise «Your transfer of … MYR is now in …» | da completare (valuta) | da completare per scelta |
+| BBVA ES «Pago aceptado de … EUR en …», «Purchase of … EUR in …» | completa con lessico es/en | completa |
+| **Totale** | **≈ 11/19 (≈ 58 %)** complete | **≈ 17/19 (≈ 89 %)**; i 2 restanti sono valute estere, esclusi per scelta |
+
+Il livello B su questi campioni aggiungerebbe 0–1 casi: gli errori residui sono **dati assenti o scelte di progetto**, non incomprensione del testo. Il suo unico valore realistico è anticipare la prima correzione di un formato nuovo.
+
+---
+
+## 27. Strato 3 · Associazione fonte → conto → identificativo (estende §9.2 e §23.9)
+
+### 27.1 Definizioni
+- **Fonte** = `sourceKey` (§23.9): nome dell'app passato da Comandi, pacchetto Android, `wallet` (Apple Wallet), `com.google.android.apps.walletnfcrel` (Google Wallet), canale SMS col nome scelto.
+- **Conti collegati alla fonte** (`scope(source)`) = conti attivi con `BankNotificationConnection.enabled` e `connection.source == source` (dato già esistente, scelto dall'utente in Conti) **più** i conti che l'utente ha scelto per quella fonte con «Collega a questa app» (§27.2 passo 5). È la lista da cui si sceglie.
+- **Identificativo** = `BankOwnedIdentifier` (tipo + suffisso). Tipi esistenti `card`, `account`, `sourceOnly`; nuovi: `walletCard` (4 cifre lette da Wallet) e `alias` (nome della carta senza cifre passato dal Wallet, normalizzato, ≤ 40 caratteri).
+- **Stato del collegamento** (nella memoria, §29.4): `assumed` (presunto, solo Wallet), `observed`, `verified`, `suspended`, `revoked`.
+
+### 27.2 Regole di decisione per un movimento a un solo lato (ordinate)
+1. **Prove ambigue** (`evidence.ambiguous`, §23.9) → `conflict`: si sceglie fra `scope(source)`.
+2. **Identificativi nel testo con ruolo proprio** (carta, conto «dal tuo conto ••1234»): se tutti risolvono a collegamenti `verified` attivi dello stesso conto → **verificato** (campo precompilato e bloccato, «Gestisci associazione»). Se risolvono a conti diversi → `conflict`.
+3. Identificativo presente ma **senza collegamento verificato**:
+   - un solo collegamento `observed`/`assumed` → **probabile** (precompilato, non bloccato);
+   - `scope(source)` ha **un solo conto** → **probabile** con domanda in linea «La carta ••2813 è di *Conto UniCredit*?» [Sì] → collegamento `verified`;
+   - `scope(source)` ha **più conti** → scelta fra quei conti (ordinati dalla memoria, §29.5), con «Ricorda ••2813 per questo conto» acceso → `verified`;
+   - `scope(source)` vuoto → scelta fra tutti i conti attivi con «Collega questo conto a <fonte>» acceso.
+4. **Nessun identificativo**:
+   - `sourceOnly` verificato attivo e non sospeso (regola esplicita esistente) → verificato;
+   - `scope(source)` con **un solo conto** → **probabile** («unico conto collegato a <fonte>»: la banca può avere conti non presenti in Bucktrail, quindi mai bloccato);
+   - più conti → scelta fra `scope(source)` senza preselezione; la memoria ordina la lista;
+   - nessun conto → scelta fra tutti i conti attivi.
+5. Sempre disponibile «Un altro conto…» (tutti i conti attivi, mai Contanti/Portafoglio come ripiego): la scelta, se confermata con l'interruttore acceso, aggiunge il conto a `scope(source)`.
+6. Conto archiviato o cancellato: mai proposto; i collegamenti verso di esso restano ma non si applicano.
+7. **Bonifici**: un identificativo nel ruolo di controparte (IBAN del beneficiario o dell'ordinante) **non** è un identificativo proprio; serve solo allo strato 4 (§28.3).
+8. **Contraddizione**: se l'utente conferma un conto diverso da quello di un collegamento `verified`, il collegamento passa `suspended` e la prossima bozza con quell'identificativo chiede di nuovo (risposta → `verified` del conto scelto, l'altro `revoked`).
+
+### 27.3 Più identificativi nella stessa notifica
+Se compaiono più suffissi dello stesso tipo e **tutti** hanno un collegamento `verified` allo **stesso** conto → verificato (es. carta virtuale e carta madre). Se almeno uno è sconosciuto: «probabile» verso il conto degli altri, e alla conferma l'utente può insegnare il suffisso sconosciuto («Ricorda anche ••5071»). Se puntano a conti diversi → conflitto (regola esistente).
+
+### 27.4 Wallet (Apple Wallet e Google Wallet)
+- **Collegamento immediato.** In Conti → conto → «Pagamenti col telefono (Wallet)»: interruttore. Acceso, crea per ogni identificativo `card` verificato del conto un `walletCard` con lo stesso suffisso in stato `assumed` (Matteo ha verificato con UniCredit e Revolut che le 4 cifre mostrate dal Wallet coincidono; per altre banche il Wallet può mostrare il numero del dispositivo, diverso). Campo modificabile «Ultime 4 cifre nel Wallet» per inserirle a mano.
+- **Ingresso.** iOS: l'intent Wallet passa la carta in un campo strutturato `instrumentHint` dell'envelope (nuovo, facoltativo) invece di comporla nel corpo; se `instrumentHint` termina con 4 cifre → `walletCard`, altrimenti `alias`. Android: il testo della notifica Google Wallet passa dallo strato 2; le cifre dopo `••`/`****` sono `walletCard`.
+- **Risoluzione.** Come §27.2 con fonte `wallet`/Google Wallet: `assumed` vale **probabile** (mai bloccato) finché non è verificato.
+- **Verifica col primo pagamento vero.** Quando una bozza Wallet e una bozza della banca formano un possibile doppione (§8.2: stesso verso, stesso importo al centesimo, ≤ 6 ore) e la bozza banca è risolta `verified` al conto X:
+  - suffisso Wallet `assumed` verso X → diventa `verified` (nessuna domanda);
+  - suffisso Wallet diverso da quello della carta → domanda «Nel Wallet la carta ••9876 è la carta ••1234 di *X*?» [Sì] → `walletCard 9876 → X verified`; [No] → nessun collegamento;
+  - `assumed` verso Y ≠ X → conflitto mostrato su entrambe le bozze.
+- **Doppioni Wallet + banca** (estende §8.2, resta N12 «mai fusione automatica»): un'unica scheda «Stesso pagamento visto da Wallet e da <banca>» con azione predefinita **«Tieni uno solo»**: resta la bozza della banca (più dati), che eredita l'esercente del Wallet se il suo è vuoto; l'altra diventa `duplicateOf`. «Sono due pagamenti» le separa. Le due bozze sono escluse da «Conferma tutti» finché la scheda è aperta. Con importi diversi (preautorizzazione carburante) solo «possibile doppione» se esercente e suffisso coincidono.
+- **Wallet senza avviso della banca** (banca che non notifica): bozza normale. Wallet che scatta su pagamenti rifiutati (ricerca §4): non rilevabile; resta una bozza scartabile (scritto nella guida).
+- Le bozze Wallet non partecipano mai all'abbinamento dei trasferimenti (§28).
+
+### 27.5 Cosa si impara (passa alla memoria, §29)
+| Evento confermato | Collegamento | Stato |
+|---|---|---|
+| Risposta «Sì» a «La carta ••X è di Y?» o scelta con «Ricorda» acceso | `(source, kind, suffix) → conto` | `verified` |
+| Scelta di un conto con identificativo presente e «Ricorda» spento | — (solo quella bozza) | — |
+| Conferma di un «probabile» senza cambiarlo | rinforzo (`confirmations+1`) | invariato |
+| Scelta di un conto per una fonte senza identificativo | `source → conto` uso (ordina la lista) | `observed` |
+| Wallet accoppiato a banca verificata | `walletCard → conto` | `verified` |
+
+---
+
+## 28. Strato 4 · Trasferimenti tra conti propri su app diverse (estende §23.7–23.8)
+
+### 28.1 Principio
+Le banche non scrivono «da X a Y». Un trasferimento fra app diverse si **deduce** da due avvisi di verso opposto. Risultato: **una sola bozza** «Trasferimento · UniCredit → Revolut · 100,00 €», da confermare, salvata con il percorso esistente `confirmOwnTransfer` (due scritture con lo stesso gruppo, §23.7). L'accorpamento per soli importo e orario resta **escluso come fusione** (decisione 2026-12-04): senza indizi diventa solo un **suggerimento** che decide l'utente.
+
+### 28.2 Candidati (tutte le condizioni)
+1. Lato **uscita** D1: verso `out`, tipo `transferOut`, `cardPayment` (ricariche via carta), `unknown` con controparte; lato **entrata** D2: verso `in`, tipo `transferIn`, `incomeOther`, `topUp`/ricarica, `unknown` con controparte. Nessuno dei due è Wallet, `pending` di preautorizzazione, doppione aperto, già in una coppia o con coppia rifiutata con l'altro.
+2. **Fonti diverse**, oppure stessa fonte con conti risolti diversi (il giroconto nella stessa banca con parole esplicite resta il percorso §23.8).
+3. **Conti**: D1 risolto (verificato o probabile) a un conto proprio A, D2 a B, A ≠ B. Un lato non risolto con `scope(source)` non vuoto resta candidato (l'utente sceglie il conto).
+4. **Importo**: stessa valuta e stesso importo al centesimo → `exact`. Importi diversi solo se uno dei due testi dichiara commissione o cambio e la differenza è ≤ max(2,00, 2 %) → `approx` (mai T1). Valute diverse → nessun abbinamento (S-81). Importo mancante su un lato → nessun abbinamento (salvo stesso riferimento qualificato).
+5. **Tempo**: se uno dei due testi ha un marcatore istantaneo (`istantaneo`, `instant`, `immediato`, `sofort`, `inmediata`, `instantané`, ricarica/top-up) → |t1 − t2| ≤ **30 minuti**; altrimenti D2 fra **t1 − 30 minuti** e **t1 + 96 ore** (bonifico ordinario: fino a D+1 lavorativo, più fine settimana; i festivi lunghi restano fuori: suggerimento manuale).
+6. **Unicità**: per D2 esiste un solo D1 candidato e viceversa. Con più candidati → lista «Quale di questi?» senza fusione.
+
+### 28.3 Indizi che i due lati sono lo stesso denaro (servono per T1)
+Almeno uno fra:
+- stesso riferimento qualificato (TRN/CRO/E2E, §23.8) → il più forte;
+- la controparte di un lato è **l'utente stesso**: nome appreso come `selfName` (§29.2), o «a te stesso/to yourself/own account»;
+- la controparte di un lato è l'**istituto dell'altro lato** (es. «ben. TRADE REPUBBLIC» e l'altro avviso arriva dall'app Trade Republic; «REVOLUT**TOPUP» e avviso Revolut): confronto fra controparte normalizzata e `sourceLabel`/alias della fonte dell'altro lato;
+- un identificativo nel ruolo di controparte corrisponde a un collegamento `verified` del conto dell'altro lato (IBAN ••5678 del conto B nel bonifico in uscita da A);
+- coppia appresa: la memoria ha un `transferPair A → B` confermato con la stessa controparte normalizzata.
+**Indizi contrari** (bloccano anche T2): controparte riconosciuta come persona diversa dall'utente (alias di una persona delle spese divise, o controparte con storico di spese/entrate normali), oppure coppia rifiutata dall'utente con la stessa controparte negli ultimi 90 giorni.
+
+### 28.4 Livelli di proposta
+| Livello | Condizioni | Cosa vede l'utente | Azioni |
+|---|---|---|---|
+| **T1 · fusa** | candidati `exact` + ≥ 1 indizio, nessun indizio contrario | Una scheda «Trasferimento tra i tuoi conti» con i due conti, importo, data dell'uscita, motivo («stesso riferimento», «beneficiario: Trade Republic») | **Conferma** · **Separa** · modifica conti/data |
+| **T2 · suggerita** | candidati senza indizi (o `approx`), nessun indizio contrario | Le due bozze restano separate e collegate da «Sembra un trasferimento tra i tuoi conti» | **Sì, è un trasferimento** (→ T1) · **No, sono due movimenti** |
+| **nessuna** | condizioni non soddisfatte o indizio contrario | Due bozze normali | Il passaggio manuale a «Trasferimento tra conti» resta (§23.8) |
+
+### 28.5 Ordine di arrivo, fusione, annullamento
+- L'abbinamento si calcola **ad app aperta** (passo 7 §6.1) a ogni ricarica della cassetta, e non nel processo di ricezione. È idempotente: stessa coppia → stesso `pairId = stableID("bank-pair|" + min(id1,id2) + "|" + max(id1,id2))`.
+- La coppia sta nella cassetta (`transferPairs`, §31). Fusa = una scheda; le due bozze sono nascoste dietro di essa e non confermabili da sole.
+- **Separa** (prima della conferma) → coppia `rejected`, le bozze tornano normali e quella coppia non viene più proposta.
+- Una delle due bozze scartata, scaduta o confermata altrove → coppia sciolta.
+- **Conferma** → `confirmOwnTransfer` con `groupID` = quello del riferimento se presente (§23.8), altrimenti `stableID("bank-transfer-pair|" + pairId + "|" + debit + "|" + credit)`; le due bozze → `confirmed` con `linkedTransactionId` dei due lati. Una conferma ripetuta ritrova le stesse scritture (idempotente, come §23.5).
+- **Annullamento dopo la conferma**: si cancella il trasferimento da Movimenti (percorso esistente); le bozze restano `confirmed` (nessuna nuova proposta).
+
+### 28.6 Primo lato già confermato, movimenti già presenti
+- **Primo lato già registrato come spesa/entrata E** (dalla cassetta o a mano) e arriva l'altro lato: la nuova bozza mostra «Forse è il trasferimento di *E* del 3/12». Azione **«Trasforma in trasferimento»** (solo su tocco, con «Annulla»): in un unico salvataggio si crea la coppia e si cancella E con il percorso di cancellazione esistente. **Non offerta** se E è in una spesa divisa, è un'occorrenza di ricorrenza, ha allegati o è stato modificato da un altro dispositivo dopo la conferma: lì solo «Registra come entrata/uscita» o «Collega a *E*» (nessun nuovo movimento). Da approvare da Matteo (domanda 3).
+- **Trasferimento manuale già registrato** A → B con lo stesso importo entro la finestra §28.2.5: «Collega avviso» (§23.8) esteso anche senza riferimento, come possibile corrispondenza da confermare.
+- **Doppioni**: il rilevamento dei doppioni (stesso verso) gira **prima** dell'abbinamento (verso opposto); una bozza con doppione aperto non entra in coppia.
+- **Un solo avviso** (l'altra banca non notifica): resta spesa/entrata. Se la memoria ha un `transferPair` con la stessa controparte, la bozza mostra «L'ultima volta era un trasferimento verso *Conto TR*» con il pulsante che apre la modalità trasferimento precompilata.
+- **Regolamento carta di credito** (§0.1 e §23.9): l'avviso del conto con `settlement` + conto carta esistente in Bucktrail → suggerimento T2 verso il conto carta anche con un solo avviso; mai fusione automatica.
+- **Commissione** (`approx` con commissione dichiarata): la scheda propone importo accreditato per il trasferimento e la differenza come spesa separata sul conto di uscita (interruttore «Registra la differenza come commissione», predefinito da domanda 4).
+
+---
+
+## 29. Strato 5 · Memoria di sistema S-83n (completa §22.3, §22.6, §22.7)
+
+### 29.1 Architettura
+- **Un servizio per piattaforma**: iOS `MoneyTracker/Memory/MemoryService.swift` (+ `MemoryStore.swift` su SQLite di sistema `sqlite3`, nessuna dipendenza esterna); Android `com.bucktrail.android.memory` (`MemoryService.kt`, `MemoryStore.kt` su `SQLiteOpenHelper` del framework). **Stesso file di schema** `memory-schema-v1.sql` (copie identiche, test di uguaglianza come per i vettori).
+- **Un file per account**: `memory-v1-<scope>.sqlite`, `scope` = primi 16 caratteri esadecimali di SHA-256(`"bucktrail-memory|" + id utente`), oppure `local` senza login. Modalità demo: **nessuna memoria** (letture vuote, scritture ignorate).
+- **Posizione**: iOS nel container App Group accanto alla cassetta, protezione `SQLITE_OPEN_FILEPROTECTION_COMPLETEUNTILFIRSTUSERAUTHENTICATION`, `isExcludedFromBackup`; Android `noBackupFilesDir` + esclusione in `data_extraction_rules`/`backup_rules`.
+- **Un solo scrittore**: l'app in primo piano. L'intent iOS e il listener Android aprono in **sola lettura logica** (solo `SELECT`, `busy_timeout` 200 ms): se il file è occupato o assente si prosegue senza memoria (lo strato 2 funziona lo stesso). WAL attivo.
+- **Fonte di verità**: conti, categorie, movimenti, persone e crediti restano in SwiftData/Room. La memoria contiene solo collegamenti e indici, riferiti per **ID stabili**, risolti al momento dell'uso (rinominare non rompe nulla; archiviare/cancellare rende il collegamento inapplicabile).
+- **Nessuna modifica** a SwiftData/Room/Sync/Auth/Export. Il file di memoria non entra in backup v2, CSV, PDF né in sync.
+
+### 29.2 Inventario dei segnali (chi scrive, chi legge)
+| # | Segnale (relazione) | Scritto da (solo dopo conferma/scelta esplicita) | Letto da | Tipo |
+|---|---|---|---|---|
+| S1 | identificativo → conto (`card`, `account`, `walletCard`, `alias`, `sourceOnly`) | cassetta, Conti collegati | strato 3, Conti collegati | grafo (stato) |
+| S2 | fonte → conto (uso) | cassetta | strato 3 (ordine della lista) | grafo (contatori) |
+| S3 | controparte → nome breve (alias di titolo) | cassetta (rinomina), modulo manuale (rinomina di un suggerimento) | cassetta, manuale, Siri | grafo |
+| S4 | controparte + verso → categoria | cassetta (correzione), modulo manuale, Siri (scelta finale) | cassetta, manuale, Siri | grafo |
+| S5 | controparte → conto abituale (uso) | cassetta, manuale | manuale (ordine conti), Siri | indice ricostruibile |
+| S6 | formato appreso della fonte | cassetta (conferma) | strato 2 | tabella `format_template` |
+| S7 | segnatura da ignorare | cassetta («Ignora messaggi come questo») | strato 1 | tabella `ignore_signature` |
+| S8 | `selfName` (nome dell'utente come titolare) | risposta «Sì, sono io» su un trasferimento | strato 4 | grafo |
+| S9 | coppia di trasferimento A → B (+ controparte) | conferma di un trasferimento dalla cassetta o manuale | strato 4, modulo trasferimento (coppia frequente) | grafo |
+| S10 | controparte → persona delle spese divise (alias) | conferma di un rimborso collegato a un credito | cassetta (proposta del credito), spese divise | grafo |
+| S11 | controparte → ricorrenza attesa | «È la rata di *R*» confermato | cassetta (§8.3 esteso), ricorrenze (solo consultazione) | grafo |
+| S12 | storico per controparte: categoria, conto, importi tipici, frequenza | **ricostruito** dai movimenti salvati (manuali, importati, sincronizzati) | manuale (suggerimenti), Siri (`IntentCategoryMenu`), cassetta | indice ricostruibile |
+| S13 | frase Siri → categoria/conto | scelta finale nel dialogo guidato Siri | Siri | grafo |
+
+Non entrano mai: testo integrale delle notifiche, OTP, numeri completi, note libere, audio/trascrizioni, saldi, aggregati, dati dello scenario «E se», dati demo.
+
+### 29.3 Schema SQL v1 (`memory-schema-v1.sql`)
+```sql
+PRAGMA user_version = 1;
+CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);           -- scope, created_at, legacy_import_v1
+CREATE TABLE node(id INTEGER PRIMARY KEY, kind TEXT NOT NULL,            -- source|identifier|counterparty|self|ledger_account|category|person|recurring|phrase
+  key TEXT NOT NULL, scope TEXT NOT NULL DEFAULT '', label TEXT,           -- key normalizzata; ledger_*: UUID; mai valori sensibili
+  created_at INTEGER NOT NULL, UNIQUE(kind, key, scope));
+CREATE TABLE edge(id INTEGER PRIMARY KEY, from_id INTEGER NOT NULL REFERENCES node(id) ON DELETE CASCADE,
+  to_id INTEGER NOT NULL REFERENCES node(id) ON DELETE CASCADE, rel TEXT NOT NULL,  -- identifies|uses_account|titled|categorized|pays_with|self|transfer_pair|alias_of_person|expected_as|phrase_for
+  context TEXT NOT NULL DEFAULT '',                                         -- es. "dir=out", "source=unicredit"
+  state TEXT NOT NULL,                                                      -- assumed|observed|verified|suspended|revoked
+  confirmations INTEGER NOT NULL DEFAULT 0, corrections INTEGER NOT NULL DEFAULT 0, contradictions INTEGER NOT NULL DEFAULT 0,
+  first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, origin TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
+  UNIQUE(from_id, rel, context, to_id));
+CREATE INDEX edge_from ON edge(from_id, rel, state);
+CREATE TABLE evidence(id INTEGER PRIMARY KEY, edge_id INTEGER NOT NULL REFERENCES edge(id) ON DELETE CASCADE,
+  event_id TEXT NOT NULL, kind TEXT NOT NULL,                               -- confirm|correct|contradict|revoke|legacy
+  at INTEGER NOT NULL, void INTEGER NOT NULL DEFAULT 0, UNIQUE(edge_id, event_id));
+CREATE TABLE format_template(id INTEGER PRIMARY KEY, source_key TEXT NOT NULL, title_key TEXT NOT NULL,
+  spec TEXT NOT NULL,                                                       -- JSON: ancore per ruolo, verso, tipo, alias valuta
+  state TEXT NOT NULL, confirmations INTEGER NOT NULL, corrections INTEGER NOT NULL, last_applied_at INTEGER,
+  created_at INTEGER NOT NULL, UNIQUE(source_key, title_key, spec));
+CREATE TABLE ignore_signature(source_key TEXT NOT NULL, signature TEXT NOT NULL, hits INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL, PRIMARY KEY(source_key, signature));
+CREATE TABLE history_index(counterparty_key TEXT NOT NULL, direction TEXT NOT NULL, category_id TEXT, account_id TEXT,
+  count INTEGER NOT NULL, last_at INTEGER NOT NULL, amount_mode_cents INTEGER,
+  PRIMARY KEY(counterparty_key, direction, category_id, account_id));
+```
+- `event_id` = `"<transactionId>|<revisione>"` oppure `"<draftId>|confirm"`: la stessa conferma applicata due volte non crea doppia evidenza (vincolo `UNIQUE`).
+- Contatori di `edge` ricalcolabili dalle evidenze non `void` (funzione di riparazione eseguita all'apertura se `meta.dirty = 1`).
+- Migrazioni: script numerati `memory-migration-v1-to-v2.sql`, condivisi, applicati in transazione; `user_version` più alto di quello noto → memoria aperta **disattivata** (niente scritture, nessun crash).
+
+### 29.4 Apprendimento (scrittura) — regole
+1. Si impara **solo dopo** che il salvataggio del movimento è riuscito (prima SwiftData/Room, poi memoria). Se la memoria fallisce il movimento resta valido.
+2. **Recupero**: la cassetta è il giornale. All'apertura, ogni bozza `confirmed` con `learnedAt == nil` viene ri-appresa (idempotente per `event_id`), poi `learnedAt` = ora. Per i flussi manuali l'apprendimento è implicito tramite l'indice S12, ricostruibile.
+3. Si impara **per campo**, solo ciò che l'utente ha deciso: cambiare solo il conto non insegna il titolo (§22.3).
+4. Una conferma senza cambiamenti **rinforza** (`confirmations+1`) ma non crea un collegamento `verified` nuovo.
+5. Non si impara da: scarti, OTP, bozze abbandonate, salvataggi falliti, ripetizioni, dati demo, «E se», ricezioni da sync (che aggiornano solo S12), importazioni (solo S12 con provenienza `import`).
+6. **Annulla** subito dopo una conferma (azione «Annulla» dell'app) → evidenze di quell'`event_id` `void` e contatori ricalcolati. Una cancellazione successiva del movimento **non** disimpara (la conoscenza «Esselunga → Spesa» resta valida). Chiarimento di §22.3, vedi §34.
+
+### 29.5 Fiducia (nessun punteggio mostrato all'utente)
+- `verified`: scelta esplicita dell'utente. Precompila; per il conto anche blocca (con «Gestisci»).
+- `assumed`: solo Wallet (§27.4). Vale «probabile».
+- `observed`: visto/usato, non scelto esplicitamente. Ordina le liste, non precompila campi essenziali.
+- **Probabile consolidato** (ammesso in «Conferma tutti»): `verified`, oppure `observed` con ≥ 3 conferme, 0 contraddizioni e ultima conferma negli ultimi 180 giorni. Vale anche per il conto «unico conto collegato alla fonte» (§27.2.4) dopo 3 conferme senza correzioni.
+- **Contraddizioni**: conto → `suspended` alla prima (si richiede); categoria e titolo → vince l'ultima correzione esplicita (il vecchio collegamento torna `observed`).
+- **Ordine dei candidati**: `verified` > consolidato > `observed` per data dell'ultima conferma > numero di conferme > alfabetico.
+- **Recenza**: nessun oblio automatico dei `verified` (sono configurazione dell'utente); gli `observed` non usati da 18 mesi vengono potati per primi quando si supera il limite.
+
+### 29.6 Dimenticare, correggere, azzerare, vedere
+- **Impostazioni → Automazioni → «Cosa ha imparato Bucktrail»** con sezioni: *Conti e carte* (= Conti collegati esistente, esteso con Wallet e stati), *Nomi e categorie* (= «Nomi memorizzati» esteso: esercente → nome → categoria), *Formati delle banche* (per fonte: «3 formati imparati», elimina), *Messaggi ignorati* (con conteggio, «Smetti di ignorare»), *Trasferimenti frequenti* (coppie A → B), *Persone* (alias delle spese divise), *Il tuo nome* (`selfName`). Ogni riga: cosa, perché («imparato il 3/12 da una tua correzione»), elimina. Nessun dato grezzo.
+- **Elimina** un collegamento → `revoked` (lapide): le vecchie evidenze non lo ricreano; una nuova scelta esplicita sì.
+- **«Dimentica tutto»** (con conferma) → chiude e cancella il file della memoria dell'account corrente e lo ricrea vuoto; la cassetta e i movimenti non si toccano; l'indice S12 si ricostruisce dallo storico.
+- **Cambio account** → si apre il file dell'altro scope; nulla trapela. **Elimina account / Cancella tutti i dati** → si cancella anche il file di memoria (aggancio nello stesso punto della cassetta, §6.3).
+- Mockup obbligatorio prima del codice dell'interfaccia (task S-83u0), stile Sentiero, colori adattivi.
+
+### 29.7 Prestazioni e dimensioni
+- Limiti: ≤ 20 000 nodi, ≤ 50 000 archi, ≤ 20 evidenze per arco (le più vecchie si compattano in contatori), ≤ 300 formati, ≤ 500 segnature. Obiettivo file < 10 MB. Oltre i limiti si potano prima gli `observed` meno recenti, mai `verified`/`revoked`.
+- Tempi (iPhone 18 Pro / Android medio): risoluzione di una bozza < 20 ms; lettura nell'intent < 50 ms o si salta; ricostruzione di S12 con 10 000 movimenti < 2 s **fuori dal thread principale** (iOS: contesto di sola lettura in background con copie dei valori; Android: `Dispatchers.IO`), eseguita alla prima apertura, dopo import/ripristino e quando il numero di movimenti o il massimo `updatedAt` cambiano.
+- Ogni scrittura è una transazione SQLite breve.
+
+### 29.8 Migrazione dei dati veri (il telefono di Matteo ha dati reali)
+- Nessuna modifica allo schema SwiftData/Room. Il nuovo file nasce vuoto.
+- **Import una tantum** (flag `meta.legacy_import_v1`): `bank-account-links-v1.json` → S1 (stessi stati: `verified`/osservazioni), `merchantMemory` → S3+S4, `userRules` → S4 per fonte/parola, `accountConnections` restano dov'erano (sono la configurazione di `scope`). I file legacy restano **intatti e letti in sola lettura** per una versione (ripiego se il file nuovo è illeggibile); si eliminano in un task successivo solo con l'ok di Matteo.
+- Dopo l'import, Conti collegati legge e scrive tramite il servizio; `BankAccountDirectory.resolve` resta una **funzione pura** con la stessa firma (riceve `[BankAccountLink]` prodotti dal servizio): i test esistenti restano validi.
+- Prova di migrazione obbligatoria su una **copia** dei file reali (forniti da Matteo con backup esportato, §18) prima di installare la COCI; file corrotto → rinominato `.corrupt`, si riparte dall'import legacy.
+
+### 29.9 Sincronizzazione fra dispositivi (da decidere separatamente, domanda 5)
+| Opzione | Cosa | Costo/rischio | Consiglio |
+|---|---|---|---|
+| A · Solo locale | Ogni dispositivo impara da sé; S12 si ricostruisce dai movimenti sincronizzati, quindi categorie e nomi abituali «arrivano» già | Si perdono S1/S6/S7/S8 cambiando telefono | **Ora** |
+| B · Esporta/importa memoria | File cifrato dentro il backup v2 | Tocca Export (zona protetta) | Solo se cambia telefono |
+| C · Sync E2E su Supabase | Tabella archi con ultima scrittura vincente + lapidi | Tocca Sync/Auth, SQL, collaudo separazione utenti | Solo se usa due dispositivi con notifiche |
+
+### 29.10 Parità iOS/Android e vettori condivisi
+- `memory-vectors-v1.json`: sequenze di eventi (`confirm`, `correct`, `revoke`, `undo`, `switchAccount`, `forgetAll`) e domande con risposta attesa (`suggestAccount`, `suggestCategory`, `suggestTitle`, `pairTransfer`). Eseguite identiche da `MemoryServiceTests` (iOS) e `MemoryServiceTest` (Android).
+- `bank-association-vectors-v1.json` (strato 3 + Wallet) e `bank-transfer-pair-vectors-v1.json` (strato 4) nello stesso formato.
+- `bank-notification-vectors-v1.json` esistente: **si aggiungono** casi, non si modificano quelli esistenti.
+
+---
+
+## 30. Livello B · Modello sul telefono (sperimentale, con soglia di ingresso)
+
+### 30.1 Cosa è davvero disponibile (verificato il 2026-12-06)
+- **Apple Foundation Models**: `SystemLanguageModel` gira **sul dispositivo** (AFM Core 3 mld parametri, contesto 4–8K; AFM Core Advanced su iPhone 18 Pro con iOS 27). Disponibile su iPhone 15 Pro e successivi; non su modelli più vecchi (`.deviceNotEligible`); può essere temporaneamente non pronto (`.modelNotReady`). La versione del modello cambia con gli aggiornamenti di iOS (vanno ritestati i prompt). Esiste anche `PrivateCloudComputeLanguageModel`, che **gira sui server Apple**: **vietato** (il testo non deve uscire dal telefono) — nessuna capability/entitlement PCC nel progetto e test statico che il simbolo non compaia. Fonti: [Detecting available Apple Foundation Models](https://developer.apple.com/documentation/foundationmodels/detecting-available-apple-foundation-models).
+- **Gemini Nano (ML Kit GenAI Prompt API, AICore)**: elaborazione locale («input, inference, and output data is processed locally»), solo su dispositivi Gemini Nano 2/3/4 (elenco limitato, in parte Pixel 9/10, alcuni Samsung/Honor/Motorola), quota per app, e **solo con l'app in primo piano** (`BACKGROUND_USE_BLOCKED` in background, anche con servizio in primo piano). Fonti: [ML Kit GenAI overview](https://developers.google.com/ml-kit/genai), [Prompt API alpha](https://android-developers.googleblog.com/2025/10/ml-kit-genai-prompt-api-alpha-release.html).
+- Conseguenza: il modello può girare **solo ad app aperta** (passo 7 §6.1), mai nell'intent o nel listener. Su telefoni non idonei vale il livello A identico (parità garantita dal fatto che A è completo da solo).
+
+### 30.2 Contratto
+- **Ingresso**: solo il `maskedText` (§26.4, ≤ 1 000 caratteri) di voci `teach`/`incomplete`; nessun nome di conto, nessuna memoria, nessun'altra notifica. Temperatura 0/decodifica greedy. Output strutturato (Apple: tipo `@Generable`; Android: JSON con schema nel prompt): `{isMovement, amountText, currencyText, direction, counterpartyText, last4Text, dateText}`.
+- **Controlli certi sull'uscita** (un campo che non li passa viene scartato):
+  1. ogni `…Text` deve essere una **sottostringa esatta** del testo d'ingresso normalizzato;
+  2. `amountText` deve essere letto da `AmountParser` e coincidere con uno dei candidati deterministici, non preceduto da parole di saldo/plafond/commissione; la valuta la decide il parser, non il modello;
+  3. `direction` accettata solo se il testo contiene almeno una parola del lessico di quel verso o un segno esplicito;
+  4. `last4Text` deve rispettare il formato degli identificativi mascherati (§7.4);
+  5. `isMovement = false` non scarta mai: la voce resta «Da insegnare», raggruppata in fondo.
+- I campi compilati hanno provenienza `model`: la bozza mostra «suggerito dal modello del telefono», resta fuori da «Conferma tutti», il conto non viene mai deciso dal modello. Alla conferma la memoria impara un **formato** (§26.2) come per qualunque altra conferma: il modello serve al massimo una volta per formato.
+- Budget: ≤ 10 voci per apertura, ≤ 2 s ciascuna, in sequenza, annullate quando l'app va in background. Interruttore «Aiuto del modello sul telefono (sperimentale)» spento di serie.
+
+### 30.3 Soglia di ingresso (gate) per costruirlo
+Si costruisce S-83ai **solo se** dopo S-83f1 e almeno 4 settimane di S-83v: ≥ 10 % degli avvisi di movimento reali finisce «Da insegnare/Da completare» per **formato non capito** (non per dato assente o valuta), e una prova su campioni tenuti fuori mostra 0 importi sbagliati accettati dopo i controlli. Altrimenti non si fa.
+
+---
+
+## 31. Strutture dati (modifiche, tutte compatibili all'indietro)
+
+| Dove | Cambiamento | Compatibilità |
+|---|---|---|
+| `BankNotificationEnvelope` (iOS/Android) | `instrumentHint: String?` (Wallet) | facoltativo |
+| `BankMovementKind` | `fee`, `interest`, `topUp` | decodifica tollerante: sconosciuto → `unknown` |
+| `BankAccountIdentifierKind` | `walletCard`, `alias` | come sopra |
+| `BankDraftItem` | `fieldOrigins: [String: String]?` (campo → provenienza), `accountConfidence: String?` (`verified`/`probable`/`chosen`/`unknown`), `counterpartyRole: String?`, `maskedText: String?` (§26.4), `templateId: Int64?`, `pairId: String?`, `rejectedPairIds: [String]?`, `learnedAt: Int64?` | tutti facoltativi; bozze vecchie si leggono come prima |
+| `BankInboxSnapshot` | `transferPairs: [BankTransferPair]?` con `{id, debitDraftId, creditDraftId, tier: fused|suggested, reason, state: proposed|fused|rejected|confirmed, createdAt}` | facoltativo |
+| `BankAccountLink` | `state` (sostituisce `verified: Bool` nella memoria; nel tipo resta `verified` derivato per i chiamanti esistenti) | adattatore nel servizio |
+| File nuovi | `memory-schema-v1.sql`, `bank-lexicon-v1.json`, `memory-vectors-v1.json`, `bank-association-vectors-v1.json`, `bank-transfer-pair-vectors-v1.json` | copie identiche iOS/Android |
+Android: stessi campi in `BankInboxCodec` (decodifica tollerante già usata).
+
+---
+
+## 32. Casi di accettazione (vettori condivisi iOS/Android)
+
+Formato: ingresso → uscita attesa. «Fonte X (1 conto)» = `scope(X)` contiene un solo conto. Tutti girano anche con memoria vuota salvo dove indicato.
+
+**Classificazione**
+| # | Ingresso | Uscita attesa |
+|---|---|---|
+| C01 | «Il tuo codice OTP è 482913. Non condividerlo» | scarto `security`, nulla salvato |
+| C02 | «Conferma il pagamento di 49,90 € su AMAZON» | scarto `security` |
+| C03 | «Nuovo accesso da un nuovo dispositivo» | scarto `security` |
+| C04 | «Pagamento di 25,00 € rifiutato» | scarto `declined` |
+| C05 | «Estratto conto di novembre disponibile» | scarto `document` |
+| C06 | «È disponibile la contabile del bonifico disposto di 100,00 €» | `teach`/`incomplete` (documento con importo di movimento) |
+| C07 | «Ricevi 50 € di cashback se attivi la carta entro il 31/12» | scarto `marketing` |
+| C08 | «Ti ricordiamo che il 05/12 verrà addebitato 9,99 €» | scarto `reminder` |
+| C09 | «Saldo disponibile: 1.250,00 €» | scarto `balance` |
+| C10 | «Questa settimana hai speso 340 €» | scarto `balance` |
+| C11 | «Luca ti ha chiesto 20,00 €» | scarto `request` |
+| C12 | «Carta bloccata temporaneamente» | scarto `security` |
+| C13 | «Aggiorna l'app per continuare» | scarto `noise` |
+| C14 | «Pagamento di 12,00 € presso BAR SPORT» | bozza uscita 12,00 |
+| C15 | «Commissione tenuta conto 2,00 €» | bozza uscita, tipo `fee` |
+| C16 | «Accredito interessi 0,35 €» | bozza entrata, tipo `interest` |
+| C17 | «Movimento 12,00 EUR» (nessuna parola di verso) | `incomplete`, verso da scegliere |
+| C18 | «Zahlung von 12,00 € bei REWE» | bozza uscita 12,00 (lessico de) |
+| C19 | «12,00 EURのお支払い» | bozza uscita 12,00 (lessico ja, sottostringa) |
+| C20 | «Il tuo bonifico di 100 € è in lavorazione» | `pending` (in attesa) |
+| C21 | «Exchanged 100 EUR to 108 USD» | `teach` con suggerimento «movimento interno» |
+| C22 | Riga 1 «Pagamento 10 € a X», riga 2 «Codice 123456 per confermare» | scarto `security` (messaggio misto) |
+| C23 | «Ignora messaggi come questo» su «Novità per te: 3 offerte»; poi «Novità per te: 5 offerte» stessa fonte | scarto `learnedIgnore`, contatore +1 |
+| C24 | Come C23 ma il secondo arriva da un'altra fonte | non scartato dalla segnatura |
+| C25 | Segnatura appresa che coincide con un OTP | scarto `security` (vince l'ordine) |
+| C26 | Testo vuoto | scarto `noise` |
+
+**Estrazione**
+| # | Ingresso | Uscita attesa |
+|---|---|---|
+| E01 | UniCredit reale «…bonifico istantaneo di 10 EUR alle ore 14.03…» | 10,00 EUR, entrata, `transferIn`, ora 14:03 |
+| E02 | UniCredit reale «c/c n.xx1234 bonifico di EUR 10.00 … ben. TRADE REPUBBLIC 30/11/26 , 14:08» | 10,00, uscita, conto ••1234 ruolo proprio, controparte `payee` «Trade Repubblic», 30/11/26 14:08 |
+| E03 | Fineco SMS «Autorizzato utilizzo Carta ***2813 Importo: 9,6 EUR, per: PEPCO 220135 MONZA» | 9,60, carta ••2813, titolo «Pepco» |
+| E04 | Intesa SMS «Hai pagato 5,00 EUR con la carta virtuale *5071 rif. carta *5605 … da ARGENTA…» | 5,00, identificativi ••5071 e ••5605, titolo «Argenta» |
+| E05 | N26 «Your payment of E25.00 to AMAZON has been successfully processed.» (memoria vuota) | `incomplete`: importo senza valuta |
+| E06 | E05 completata dall'utente con 25,00 EUR; poi «Your payment of E12.50 to LIDL…» | 12,50 EUR, provenienza `template`, «formato imparato», fuori da «Conferma tutti» |
+| E07 | E06 confermata senza correzioni, poi terzo messaggio N26 | formato `consolidated`, bozza ammessa in «Conferma tutti» se il conto è certo |
+| E08 | Wise «45.30 GEL spent at Glovo. That used 15.53 EUR.» | 15,53 EUR (ancora `charged`) |
+| E09 | Revolut «Paid €1.37 at Pd Ramada Balance: €185.03» | 1,37 (saldo escluso) |
+| E10 | Revolut «Payment updated from 1 € to 4 €» con bozza da 1 € stesso esercente | bozza aggiornata a 4,00, nota «importo aggiornato» |
+| E11 | «Pagamento con carta ••1234 di 23,40 € presso SUPERMERCATO ESSELUNGA SPA VIA ROMA 12 MILANO IT» | titolo «Supermercato Esselunga» (≤ 3 parole), `rawMerchant` completo |
+| E12 | Formato appreso, poi la banca cambia testo (ancore assenti) | formato non applicato; motore generico; nessun valore inventato |
+| E13 | Formato `provisional` che compila 12,50 ma l'utente corregge in 15,20, due volte | ruolo importo del formato disattivato |
+| E14 | «Pagamento di 12,» (troncato) | `incomplete` |
+| E15 | «Addebito SDD 45,00 € ENEL ENERGIA» | `directDebit`, titolo «Enel Energia» |
+| E16 | Pagamento con due importi in valute diverse senza ancora `charged` | importo `ambiguous`, gli altri campi compilati |
+
+**Associazione e Wallet**
+| # | Ingresso | Uscita attesa |
+|---|---|---|
+| A01 | Fonte UniCredit (1 conto), nessun identificativo | conto UniCredit **probabile**, non bloccato, fuori da «Conferma tutti» |
+| A02 | A01 confermata 3 volte senza correzioni | probabile consolidato: ammesso in «Conferma tutti» |
+| A03 | Fonte con 2 conti, nessun identificativo | nessuna preselezione; lista = 2 conti, ordinati dalla memoria |
+| A04 | Carta ••2813 con collegamento `verified` | conto verificato, bloccato |
+| A05 | Carta ••2813 sconosciuta, fonte (1 conto) | probabile + domanda «La carta ••2813 è di *X*?»; «Sì» → `verified` |
+| A06 | Carta sconosciuta, fonte (2 conti), «Ricorda» acceso | scelta fra i 2; collegamento `verified` creato |
+| A07 | Scelta «Un altro conto…» (conto non collegato) con interruttore acceso | conto aggiunto a `scope(fonte)` |
+| A08 | Intesa ••5071 e ••5605 entrambi `verified` sullo stesso conto | verificato |
+| A09 | ••5071 e ••5605 verso conti diversi | conflitto, scelta |
+| A10 | Collegamento `verified` verso conto archiviato | non proposto; scelta |
+| A11 | Fonte senza conti collegati | scelta fra tutti i conti attivi + «Collega a questa app» |
+| A12 | Utente conferma conto Y su ••2813 `verified` verso X | collegamento `suspended`; la bozza seguente chiede |
+| A13 | Bonifico in uscita con IBAN beneficiario ••5678 | ••5678 non diventa identificativo proprio |
+| A14 | Portafoglio primo conto, nessuna prova | nessuna preselezione (regressione §22.8) |
+| A15 | `sourceOnly` verificato esplicito (regola esistente) | verificato come oggi |
+| W01 | Conto UniCredit con carta ••1234; acceso «Pagamenti col telefono» | `walletCard ••1234` `assumed` |
+| W02 | Pagamento Wallet carta «UniCredit ••1234» | conto UniCredit probabile |
+| W03 | W02 + avviso UniCredit ••1234 stesso importo entro 6 h | scheda «Stesso pagamento»; `walletCard` → `verified` |
+| W04 | Wallet ••9876 + banca ••1234 (verificata su X), stesso importo | domanda «••9876 nel Wallet è la carta ••1234 di X?»; «Sì» → `walletCard 9876 → X verified` |
+| W05 | Wallet con carta «Revolut» senza cifre | `alias` imparato alla prima scelta |
+| W06 | Wallet 100,00 (carburante) + banca 100,00, poi aggiornamento 42,00 | doppione, poi importo aggiornato |
+| W07 | Wallet senza avviso banca | bozza normale |
+| W08 | «Tieni uno solo» con banca senza esercente | resta la bozza banca con l'esercente del Wallet; l'altra `duplicateOf` |
+| W09 | Wallet importo 0 o vuoto | `incomplete` |
+| W10 | Android Google Wallet «€5.00 at Bar · Visa ••1234» | bozza 5,00, `walletCard ••1234` |
+| W11 | `walletCard ••1234 assumed → X`, ma la bozza banca abbinata è verificata su Y | conflitto su entrambe |
+
+**Trasferimenti**
+| # | Ingresso | Uscita attesa |
+|---|---|---|
+| T01 | UniCredit uscita 100 € «ben. MATTEO COCI» (`selfName` noto) + Revolut entrata 100 € 2 minuti dopo | T1: una scheda «UniCredit → Revolut 100,00»; conferma → 2 scritture, 1 gruppo |
+| T02 | Come T01 senza nomi né riferimenti | T2: due bozze + «Sembra un trasferimento»; «Sì» → T1 |
+| T03 | T02 «No, sono due movimenti» | coppia `rejected`, mai più proposta |
+| T04 | Entrata 100 € da «LUCA ROSSI» (alias di persona) + uscita 100 € verso «MARIO» | nessuna proposta (indizio contrario) |
+| T05 | Due uscite da 50 € e una entrata da 50 € | lista «Quale di questi?», nessuna fusione |
+| T06 | Bonifico ordinario: uscita lunedì, entrata mercoledì | proposta (finestra 96 h) |
+| T07 | Uscita lunedì, entrata martedì della settimana dopo | nessuna proposta |
+| T08 | Marcatore «istantaneo», 3 ore di distanza | nessuna proposta (finestra 30 min) |
+| T09 | Entrata arrivata 5 minuti prima dell'uscita | proposta |
+| T10 | Uscita già confermata come spesa E; arriva l'entrata | «Trasforma in trasferimento»: E cancellata + coppia creata in un salvataggio; «Annulla» ripristina E |
+| T11 | Come T10 ma E è in una spesa divisa | conversione non offerta; solo entrata o «Collega a E» |
+| T12 | Trasferimento manuale A → B già registrato ieri, stesso importo | «Collega avviso», nessun nuovo movimento |
+| T13 | Stesso TRN sui due avvisi | T1 col `groupID` del riferimento (§23.8) |
+| T14 | 100,00 in uscita, 99,00 in entrata, «commissione 1,00» | T2 con importi distinti; opzione commissione 1,00 |
+| T15 | 100 EUR in uscita, 108 USD in entrata | nessun abbinamento |
+| T16 | Solo uscita UniCredit «ben. TRADE REPUBBLIC», coppia appresa verso conto TR | banner «L'ultima volta era un trasferimento verso *Conto TR*» |
+| T17 | Giroconto nella stessa banca con «giroconto» | percorso §23.8 invariato |
+| T18 | Coppia fusa, «Separa» | due bozze normali, coppia `rejected` |
+| T19 | Coppia fusa, una bozza scaduta | coppia sciolta |
+| T20 | UniCredit carta «REVOLUT**TOPUP» 50 € + Revolut «Ricarica di 50 € da carta ••1234» | T1 (indizio istituto) |
+| T21 | Conferma ripetuta della stessa coppia | stesse due scritture, nessun doppione |
+| T22 | Bozza Wallet di 100 € + entrata Revolut 100 € | nessun abbinamento (Wallet escluso) |
+
+**Memoria**
+| # | Ingresso | Uscita attesa |
+|---|---|---|
+| M01 | Correzione in cassetta «ESSELUNGA» → categoria Spesa; seconda bozza Esselunga | Spesa proposta |
+| M02 | Dopo M01, modulo manuale con «Esselunga» e Siri «spesa da Esselunga» | Spesa proposta in entrambi |
+| M03 | Categoria Spesa rinominata «Supermercato» | proposta «Supermercato» (stesso ID) |
+| M04 | Categoria cancellata | nessuna proposta, si chiede |
+| M05 | Conferma e «Annulla» subito | evidenze `void`, nessun apprendimento |
+| M06 | Movimento cancellato dopo una settimana | collegamento resta |
+| M07 | Cambio account | collegamenti dell'altro account invisibili (file diverso) |
+| M08 | Modalità demo | nessuna lettura/scrittura di memoria |
+| M09 | «Elimina» un collegamento, poi ri-apertura con la vecchia evidenza | resta `revoked`; una nuova scelta esplicita lo ricrea |
+| M10 | «Dimentica tutto» | memoria vuota; cassetta e movimenti intatti; S12 ricostruito |
+| M11 | Crash fra salvataggio del movimento e apprendimento | al riavvio ri-appreso una volta sola |
+| M12 | Primo avvio con `bank-account-links-v1.json` e `merchantMemory` | import una volta; secondo avvio senza duplicati; file legacy intatti |
+| M13 | File di memoria corrotto | `.corrupt`, nuovo file da import legacy, avviso una volta, nessun crash |
+| M14 | `user_version` più alto di quello noto | memoria disattivata, app funzionante |
+| M15 | 50 000 archi | potatura degli `observed` più vecchi, mai `verified` |
+| M16 | Stessi `memory-vectors` su iOS e Android | stesse risposte |
+| M17 | Categoria corretta due volte in modo diverso | vince l'ultima correzione |
+| M18 | Movimenti ricevuti da sync | S12 aggiornato, nessuna evidenza esplicita |
+| M19 | SDD Enel che coincide con l'occorrenza attesa di una ricorrenza | «È la rata di *Luce*?»; nessuna seconda spesa, nessuna regola creata |
+| M20 | Bonifico in entrata da «LUCA ROSSI» alias di Luca con credito aperto di 20 € e importo 20 € | proposta «Rimborso di Luca?» su tocco; mai automatico; residuo ricontrollato al salvataggio |
+| M21 | Intent iOS con file di memoria bloccato da una scrittura | ricezione prosegue senza memoria entro 200 ms |
+| M22 | Scenario «E se» con spese ipotetiche | nessun effetto sui suggerimenti |
+
+**Modello sul telefono (solo se S-83ai viene costruito)**
+| # | Ingresso | Uscita attesa |
+|---|---|---|
+| L01 | Modello spento o non disponibile | esiti identici al livello A |
+| L02 | Il modello restituisce un importo che non è nel testo | campo scartato |
+| L03 | Il modello sceglie il saldo | scartato (controllo esclusioni) |
+| L04 | Voce «Da insegnare», il modello trova esercente e importo validi | `incomplete` con provenienza `model`, fuori da «Conferma tutti» |
+| L05 | Il modello dice «non è un movimento» | resta «Da insegnare», in fondo |
+| L06 | App in background (Android) | nessuna chiamata |
+| L07 | Tempo oltre 2 s | voce saltata |
+| L08 | Controllo statico del codice | nessun riferimento a `PrivateCloudComputeLanguageModel` né entitlement PCC |
+
+---
+
+## 33. Rischi e come si misurano
+
+| Rischio | Misura | Soglia / reazione |
+|---|---|---|
+| Conto sbagliato precompilato | Correzioni di conto su bozze `verified` / totale `verified` (contatore locale, mai inviato) | 0 attese; una correzione sospende il collegamento (§27.2.8) |
+| Conto «probabile» sbagliato | Correzioni su `probable` | Se > 1 su 10 per una fonte, la fonte smette di preselezionare (resta l'ordine) |
+| Messaggio di movimento scartato | Corpus S-83v: movimenti veri finiti in scarto | 0 nei casi critici; ogni caso diventa vettore |
+| Scarto appreso troppo largo | Conteggio `learnedIgnore` per segnatura visibile all'utente | L'utente vede e annulla |
+| Formato appreso sbagliato | Correzioni su campi `template` | 2 correzioni consecutive → ruolo disattivato |
+| Fusione di trasferimento sbagliata | «Separa» su T1 / T1 proposti | Se > 0 su un indizio, quell'indizio passa a T2 (vettore nuovo) |
+| Doppione Wallet/banca non visto | Corpus S-83v con pagamenti Apple Pay | Nuovi vettori |
+| Memoria che cresce | Dimensione del file nel pannello «Cosa ha imparato» | Limiti §29.7 |
+| Migrazione su dati veri | Prova su copia dei file reali prima della COCI | Bloccante |
+| Divergenza iOS/Android | Vettori condivisi e test di uguaglianza dei file | Bloccante in CI notturna |
+| Modello che inventa | Controlli §30.2 | Campo scartato; gate §30.3 |
+| Privacy | Grep nei log e nei test: nessun testo di notifica in `print/Logger/Log` | Bloccante (collaudo sicurezza) |
+
+---
+
+## 34. Correzioni a sezioni precedenti (annotate qui, testo originale lasciato)
+
+1. **§6.3 e §12.1** «testo solo per `teach`»: ora anche `maskedText` per bozze non compilate da un profilo verificato, cancellato alla conferma o dopo 7 giorni (§26.4).
+2. **§0.1 «Conti»** «Nessun ripiego sul primo conto»: resta. Il conto **probabile** perché unico collegato alla fonte (§27.2.4) non è un ripiego: è dentro `scope(fonte)` scelto dall'utente, mai bloccato, fuori da «Conferma tutti» finché non consolidato.
+3. **§22.2 punto 3** (messaggi misti recuperabili): un codice di sicurezza in qualunque riga scarta tutto il messaggio (§25.2.2).
+4. **§22.3 «Un annullamento invalida l'evidenza»**: vale per «Annulla» subito dopo la conferma; una cancellazione successiva non disimpara (§29.4.6).
+5. **§22.6** store SQLite: un solo scrittore (l'app), letture dall'intent/listener senza scritture; i collegamenti di Conti collegati migrano nello store (§29.8).
+6. **§23.9** «due suffissi diversi = conflitto»: non più se tutti risolvono allo stesso conto (§27.3).
+7. **§8.2** doppioni: resta «mai fusione automatica»; aggiunta l'azione predefinita «Tieni uno solo» per Wallet + banca (§27.4).
+8. **DECISIONI 2026-12-04 «si scarta l'accorpamento per importo e orario soli»**: confermata; senza indizi c'è solo il suggerimento T2 (§28.4).
+
+---
+
+## 35. Task proposti (testo per PIANO.md, lo inserisce il capocantiere)
+
+Regole comuni: ramo `redesign-sentiero` → worktree per task (`../MoneyTracker-<task>`); un commit per task; intera suite `MoneyTrackerTests` verde e Android `./gradlew testDebugUnitTest assembleDebug` da `03_CODICE/bucktrail-android`; test UI iOS solo con `.cantiere/strumenti/test-ui-ios.sh`; nessun test esistente modificato (si aggiungono); nessuna modifica a SwiftData/Room/Sync/Auth/Export; `Decimal`/centesimi; colori adattivi; testi nuovi con chiavi `bank_notif_*`/`memory_*` in 7 lingue (bozza it/en, il resto in S-83i2); niente testo di notifica nei log. Vettori: copie identiche iOS (`MoneyTrackerTests/Fixtures/`) e Android (`app/src/test/resources/`) con test di uguaglianza.
+
+| Ordine | ID · titolo | Esecutore | File principali | Fatto quando | Dipende da |
+|---|---|---|---|---|---|
+| 1 (parallelo) | **S-83f0 · Corpus di misura e baseline** | Copilot · 2 h | vettori esistenti (+casi), `.cantiere/tmp/s83/baseline.md` | I 19 campioni di §26.5 e i negativi della ricerca sono vettori (origine indicata, non «reali» se di terzi); report con esito attuale per campione su iOS e Android | — |
+| 1 (parallelo) | **S-83u0 · Mockup** «Cosa ha imparato», bozza con provenienza/probabile, scheda coppia trasferimento, scheda Wallet+banca | Antigravity · 3 h | `.cantiere/tmp/s83/mockup-memoria/` | Matteo approva in APPROVAZIONI | — |
+| 2 | **S-83n1 · Memoria base iOS** | Antigravity · 8 h | nuovo `MoneyTracker/Memory/` (`MemoryStore`, `MemoryService`), `memory-schema-v1.sql`, `memory-vectors-v1.json`, adattatore in `BankInboxStore` per i collegamenti, import legacy, «Dimentica tutto» (solo funzione), recupero §29.4.2, S12 ricostruibile | M05–M18, M21, M22 verdi; import legacy provato su copia; `BankAccountDirectoryTests` invariati e verdi; intent senza scritture | — |
+| 3 | **S-83n2 · Memoria base Android** | Codex · 7 h | `com.bucktrail.android.memory`, stesso SQL e vettori | Stessi casi e vettori di n1 verdi; file identici | schema e vettori di n1 congelati (primo commit di n1) |
+| 4 | **S-83w1 · Associazioni fonte→conto→identificativo + Wallet, iOS** | Antigravity · 8 h | `BankAccountDirectory`, `BankDraftAccounts`, `BankInboxStore`, `RegisterWalletTransactionIntent` (`instrumentHint`), `BankInboxViews` (domande in linea), Conti (interruttore Wallet), `bank-association-vectors-v1.json` | A01–A15, W01–W09, W11 verdi; nessuna preselezione fuori dalle regole §27.2 | n1 |
+| 5 | **S-83w2 · Stesso, Android** | Codex · 7 h | `BankAccountIdentity.kt`, `BankInboxStore.kt`, `BankNotifUi.kt`, `BankLinkedAccountsUi.kt` | A01–A15, W01–W11 verdi; vettori identici | n2, w1 |
+| 4 (parallelo a w1) | **S-83f1 · Classificazione estesa + formati appresi + «Ignora»** (iOS e Android, motori) | Codex · 10 h | `Engine/BankNotificationEngine|Parsers`, `banknotif/engine/*`, `bank-lexicon-v1.json`, scrittura formati/segnature via servizio memoria | C01–C26, E01–E16 verdi su entrambe; baseline f0 rieseguita e confrontata; profili spenti e accesi | n1, n2, f0 |
+| 6 | **S-83g1 · Abbinamento trasferimenti, iOS** | Antigravity · 8 h | `BankTransferDraft`, `BankInboxStore` (`transferPairs`), `BankDraftConfirmationService`, `BankExistingTransactionMatcher`, `BankInboxViews` | T01–T22 verdi; conversione T10 solo se domanda 3 = sì | w1 |
+| 7 | **S-83g2 · Stesso, Android** | Codex · 7 h | `BankTransferDraft.kt`, `BankInboxStore.kt`, `BankNotifUi.kt`, `AppViewModel.kt` | T01–T22 verdi; vettori identici | w2, g1 |
+| 8 | **S-83u1 · Interfaccia «Cosa ha imparato» iOS + Android** | Antigravity · 8 h | Impostazioni → Automazioni; schermate nuove | Come mockup approvato; elimina/ripristina/«Dimentica tutto»; test UI con app disinstallata | u0 approvato, w1/w2, f1 |
+| 9 | **S-83n3 · Riuso della memoria** in manuale, Siri, spese divise/crediti, ricorrenze (solo consultazione) | Antigravity · 8 h | modulo di aggiunta (suggerimenti), `IntentCategoryMenu`/azioni guidate Siri, proposta rimborso, §8.3 esteso | M01–M04, M19, M20 verdi su entrambe | n1, n2, autorizzazione zone (domanda 7) |
+| 10 | **S-83i2 · Testi 7 lingue** | redattore · 2 h | cataloghi iOS/Android | Nessuna chiave mancante; stessa terminologia | u1, n3 |
+| 11 | **S-83x2 · Collaudo + stress test** (persistenza, concorrenza intent/app, migrazione su copia reale, privacy log) | collaudatore · 4 h | — | Skill `stress-test`; casi §32 rieseguiti; Commissione | 1–10 |
+| 12 | **S-83r2 · Prova sul telefono** | Matteo · 30 min | `installa-coci.sh` dopo backup esportato | Bozze reali corrette per una settimana | x2 |
+| — (gate §30.3) | **S-83ai · Modello sul telefono (sperimentale)** | Antigravity (iOS) + Codex (Android) · 10 h | adattatore `ModelAssist` dietro protocollo | L01–L08 verdi; misura su campioni tenuti fuori | f1 + 4 settimane di S-83v |
+
