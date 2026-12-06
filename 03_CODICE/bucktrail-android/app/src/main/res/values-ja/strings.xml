@@ -1135,4 +1135,5 @@
     <string name="bank_connection_allow_title">通知の読み取りを許可しますか？</string>
     <string name="bank_connection_allow_message">Bucktrail は下書きを作成するために %1$s の通知を読み取ります。このアプリを読み取り対象に追加しますか？</string>
     <string name="bank_connection_allow_action">読み取りを許可</string>
+    <string name="memory_store_recovered">Bucktrailの記憶が復元されました。</string>
 </resources>

@@ -1163,4 +1163,5 @@
     <string name="bank_connection_allow_title">¿Permitir la lectura de notificaciones?</string>
     <string name="bank_connection_allow_message">Bucktrail leerá las notificaciones de %1$s para crear borradores. ¿Quieres añadir esta app a las fuentes que lee?</string>
     <string name="bank_connection_allow_action">Permitir lectura</string>
+    <string name="memory_store_recovered">Se ha recuperado la memoria de Bucktrail.</string>
 </resources>

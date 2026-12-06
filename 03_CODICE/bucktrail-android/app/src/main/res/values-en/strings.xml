@@ -1152,4 +1152,5 @@
     <string name="bank_connection_allow_title">Allow notification reading?</string>
     <string name="bank_connection_allow_message">Bucktrail will read notifications from %1$s to create drafts. Add this app to the list of sources Bucktrail reads?</string>
     <string name="bank_connection_allow_action">Allow reading</string>
+    <string name="memory_store_recovered">Bucktrail’s memory was recovered.</string>
 </resources>

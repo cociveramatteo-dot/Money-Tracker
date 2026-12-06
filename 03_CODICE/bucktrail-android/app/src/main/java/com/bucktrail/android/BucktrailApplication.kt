@@ -82,10 +82,27 @@ class BucktrailApplication : Application() {
     }
     val serverEntitlements by lazy { com.bucktrail.android.store.ServerEntitlementsClient() }
     val fullAccessGate by lazy { com.bucktrail.android.store.FullAccessGate(entitlements) }
+    internal fun bankMemoryIdentity() = com.bucktrail.android.memory.MemoryIdentity(
+        auth.session.value?.userId, repository.isDemo,
+    )
+
+    internal fun canIndexBankMemory(identity: com.bucktrail.android.memory.MemoryIdentity): Boolean =
+        if (identity.userId == null) syncState.lastUserId == null
+        else !syncConfigured || syncState.syncedUserId == identity.userId
+
     val bankInboxStore by lazy {
         com.bucktrail.android.banknotif.BankInboxStore(
             file = com.bucktrail.android.banknotif.BankInboxStore.defaultFile(applicationContext),
             clearLegacyConnections = prefs::clearAccountBankNotifications,
+            memory = com.bucktrail.android.memory.BankMemoryAdapter(
+                com.bucktrail.android.memory.MemoryService(com.bucktrail.android.memory.MemoryStore(applicationContext)),
+                identity = ::bankMemoryIdentity,
+                recovered = {
+                    appScope.launch(Dispatchers.Main) {
+                        android.widget.Toast.makeText(applicationContext, R.string.memory_store_recovered, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                },
+            ),
             profilesProvider = { com.bucktrail.android.banknotif.BankInboxStore.loadBundledProfiles(applicationContext) }
         )
     }

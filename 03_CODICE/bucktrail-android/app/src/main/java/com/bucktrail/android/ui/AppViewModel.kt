@@ -142,16 +142,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { application.auditLog.clearAll() }
             runCatching { application.socialAuth.onSignOut() }
             runCatching { entitlements.clearServerGrantCache() }
-            runCatching { application.bankInboxStore.clearAll() }
+            runCatching { application.bankInboxStore.clearAllForAccount(null, deleteMemory = false) }
         }
     }
 
     suspend fun deleteAccount(): Pair<String?, Boolean> {
         val hadApple = auth.session.value?.hasAppleIdentity == true
+        val memoryOwner = application.bankMemoryIdentity().copy(demo = false)
         return try {
             sync.deleteAccountAndClear()
             application.auditLog.clearAll()
-            runCatching { application.bankInboxStore.clearAll() }
+            runCatching { application.bankInboxStore.clearAllForAccount(memoryOwner, deleteMemory = true) }
             runCatching { application.socialAuth.onAccountDeleted() }
             null to hadApple
         } catch (e: Exception) {
@@ -727,6 +728,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         rememberMerchant: Boolean,
         wasLocked: Boolean = false,
     ): Boolean = bankConfirmationMutex.withLock {
+        val memoryScope = bankInboxStore.memoryIdentity()?.scope
         if (!fullAccessGate.allowWriteOrPrompt()) return@withLock false
         if (draft.awaitsSettlement || amountCents <= 0L || (direction != "in" && direction != "out")) return@withLock false
         if (accountId == null) return@withLock false
@@ -747,7 +749,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val previous = transactions.firstOrNull { it.id == draft.id }
         if (previous != null) {
             afterTransactionSaved(previous)
-            bankInboxStore.markConfirmed(draftId = draft.id, linkedTransactionId = previous.id)
+            bankInboxStore.markConfirmed(draftId = draft.id, linkedTransactionId = previous.id,
+                expectedMemoryScope = memoryScope, reinforceMemory = false)
             return@withLock true
         }
         val links = BankTransferDraft.relatedNotices(current, bankInboxStore.state.value.drafts)
@@ -769,9 +772,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             notes = "",
             accountId = accountId,
         )
+        val categories = data.value.ledger.categories
+        val initialCategory = current.suggestedCategory ?: categories.firstOrNull()?.name ?: "Altro"
+        val learnedCategoryId = categories.singleOrNull { it.name == resolvedCat }?.id
+            ?.takeIf { rememberMerchant && resolvedCat != initialCategory }
+        val learnedTitle = finalName.takeIf { rememberMerchant && finalName != current.displayName }
+        val observedAccounts = if (rememberAccount && BankAccountIdentity.eligible(liveAccounts).any { it.id == accountId }) {
+            listOfNotNull(current.accountEvidence?.local?.let { it to accountId })
+        } else emptyList()
         val ok = bankInboxStore.withAccountSnapshot { snapshot ->
             val reviewed = snapshot.activeDrafts.firstOrNull { it.id == draft.id }
-            if (reviewed != current || repository.dao !== dao) return@withAccountSnapshot false
+            if (reviewed != current || repository.dao !== dao || bankInboxStore.memoryIdentity()?.scope != memoryScope)
+                return@withAccountSnapshot false
             val match = BankAccountIdentity.resolve(current, snapshot.activeAccountLinks, liveAccounts)
             if (match.link?.accountId?.let { it != accountId } == true ||
                 (wasLocked && match.link?.accountId != accountId) ||
@@ -780,21 +792,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     current.accountEvidence?.settlement == true))) {
                 return@withAccountSnapshot false
             }
+            stageLearning(current, tx.id, memoryScope, observedAccounts, learnedTitle, learnedCategoryId,
+                direction, remember = rememberMerchant || rememberAccount, rememberMerchant = rememberMerchant)
             saveTransaction(tx, isNew = true)
         }
         if (!ok || repository.dao !== dao) return@withLock false
-        val learn = if (rememberMerchant && !draft.cleanedMerchant.isNullOrBlank()) {
-            val changedName = !finalName.equals(draft.cleanedMerchant, ignoreCase = true)
-            val changedCat = resolvedCat != "Altro"
-            if (changedName || changedCat) Triple(draft.cleanedMerchant, finalName, resolvedCat) else null
-        } else null
         bankInboxStore.markConfirmed(
             draftId = draft.id,
             linkedTransactionId = tx.id,
-            observedAccounts = if (rememberAccount && BankAccountIdentity.eligible(liveAccounts).any { it.id == accountId }) {
-                listOfNotNull(current.accountEvidence?.local?.let { it to accountId })
-            } else emptyList(),
-            learnMerchant = learn,
+            observedAccounts = observedAccounts,
+            learnedTitle = learnedTitle,
+            learnedCategoryId = learnedCategoryId,
+            learnedDirection = direction,
+            expectedMemoryScope = memoryScope,
+            reinforceMemory = rememberMerchant || rememberAccount,
+            rememberMerchantMemory = rememberMerchant,
         )
         true
     }
@@ -809,6 +821,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         creditWasLocked: Boolean = false,
         rememberAccounts: Boolean = true,
     ): Boolean = bankConfirmationMutex.withLock {
+        val memoryScope = bankInboxStore.memoryIdentity()?.scope
         if (!fullAccessGate.allowWriteOrPrompt() || debitId.equals(creditId, ignoreCase = true) ||
             amountCents !in 1L..100_000_000_000L
         ) return@withLock false
@@ -847,9 +860,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 it.id.equals(destinationId, ignoreCase = true) || it.transferGroupId.equals(group, ignoreCase = true)
         }
         if (confirmed.isNotEmpty() && existing.none { it.id.lowercase() in linkedIds }) return@withLock false
+        val eligible = BankAccountIdentity.eligible(accounts)
+        val evidence = current.accountEvidence
+        val observations = if (rememberAccounts && confirmed.isEmpty()) buildList {
+            val debitKey = evidence?.debit ?: evidence?.local?.takeIf { current.direction == "out" }
+            val creditKey = evidence?.credit ?: evidence?.local?.takeIf { current.direction == "in" }
+            if (debitKey != null && eligible.any { it.id == debitId }) add(debitKey to debitId)
+            if (creditKey != null && eligible.any { it.id == creditId }) add(creditKey to creditId)
+        } else emptyList()
         val source = bankInboxStore.withAccountSnapshot { snapshot ->
             val latest = snapshot.activeDrafts.firstOrNull { it.id == current.id }
-            if (latest != current || repository.dao !== dao ||
+            if (latest != current || repository.dao !== dao || bankInboxStore.memoryIdentity()?.scope != memoryScope ||
                 !data.value.prefs.currencyCode.equals(currency, ignoreCase = true)
             ) return@withAccountSnapshot null
 
@@ -870,6 +891,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         id = if (leg.type == Amounts.TYPE_EXPENSE) sourceId else destinationId,
                         name = TransferPresentation.DEFAULT_STORED_TITLE,
                     )
+                }
+                if (observations.isNotEmpty()) {
+                    stageLearning(current, sourceId, memoryScope, observations, null, null, current.direction, rememberMerchant = false)
                 }
                 if (!runCatching { dao.upsertTransactions(legs) }.isSuccess) return@withAccountSnapshot null
                 legs.first()
@@ -897,17 +921,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             BankAccountIdentity.resolve(current, snapshot.activeAccountLinks, accounts).link?.accountId == localId &&
             BankAccountIdentity.resolve(counterpart, snapshot.activeAccountLinks, accounts).link?.accountId == remoteId
         ) {
-            bankInboxStore.markConfirmed(counterpart.id, source.id)
+            bankInboxStore.markConfirmed(counterpart.id, source.id,
+                expectedMemoryScope = memoryScope, reinforceMemory = false)
         }
-        val eligible = BankAccountIdentity.eligible(accounts)
-        val evidence = current.accountEvidence
-        val observations = if (rememberAccounts && confirmed.isEmpty()) buildList {
-            val debitKey = evidence?.debit ?: evidence?.local?.takeIf { current.direction == "out" }
-            val creditKey = evidence?.credit ?: evidence?.local?.takeIf { current.direction == "in" }
-            if (debitKey != null && eligible.any { it.id == debitId }) add(debitKey to debitId)
-            if (creditKey != null && eligible.any { it.id == creditId }) add(creditKey to creditId)
-        } else emptyList()
-        bankInboxStore.markConfirmed(current.id, source.id, observedAccounts = observations)
+        bankInboxStore.markConfirmed(current.id, source.id, observedAccounts = observations,
+            expectedMemoryScope = memoryScope, reinforceMemory = observations.isNotEmpty() && existing.isEmpty(),
+            rememberMerchantMemory = false)
         true
     }
 

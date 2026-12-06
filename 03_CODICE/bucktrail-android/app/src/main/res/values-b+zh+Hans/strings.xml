@@ -1135,4 +1135,5 @@
     <string name="bank_connection_allow_title">允许读取通知？</string>
     <string name="bank_connection_allow_message">Bucktrail 将读取 %1$s 的通知来创建草稿。要将此应用添加到读取来源吗？</string>
     <string name="bank_connection_allow_action">允许读取</string>
+    <string name="memory_store_recovered">Bucktrail 的记忆已恢复。</string>
 </resources>

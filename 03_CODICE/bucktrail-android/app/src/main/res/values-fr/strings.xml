@@ -1163,4 +1163,5 @@
     <string name="bank_connection_allow_title">Autoriser la lecture des notifications ?</string>
     <string name="bank_connection_allow_message">Bucktrail lira les notifications de %1$s pour créer des brouillons. Ajouter cette app aux sources lues ?</string>
     <string name="bank_connection_allow_action">Autoriser la lecture</string>
+    <string name="memory_store_recovered">La mémoire de Bucktrail a été restaurée.</string>
 </resources>

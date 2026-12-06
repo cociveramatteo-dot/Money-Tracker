@@ -1,5 +1,7 @@
 package com.bucktrail.android.banknotif
 
+import com.bucktrail.android.memory.BankLinkActivity
+import com.bucktrail.android.memory.BankMemoryLearning
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -24,8 +26,50 @@ internal object BankInboxCodec {
         put("suffix", suffix)
     }
 
+    private fun BankAccountLink.encode() = buildJsonObject {
+        put("id", id)
+        put("sourceId", sourceId)
+        put("kind", kind.wire)
+        suffix?.let { put("suffix", it) }
+        put("accountId", accountId)
+        label?.let { put("label", it) }
+        put("verified", verified)
+        put("enabled", enabled)
+        put("updatedAtEpochSeconds", updatedAtEpochSeconds)
+        if (suspended) put("suspended", true)
+        lastSeenAtEpochSeconds?.let { put("lastSeenAtEpochSeconds", it) }
+    }
+
+    private fun JsonObject.str(k: String): String? =
+        this[k]?.jsonPrimitive?.content?.takeIf { it != "null" }
+
+    private fun decodeLink(row: JsonObject): BankAccountLink? {
+        val id = row.str("id")?.takeIf { it.isNotBlank() } ?: return null
+        val kind = BankIdentifierKind.fromWire(row.str("kind")) ?: return null
+        return BankAccountLink(
+            id = id, sourceId = row.str("sourceId").orEmpty(), kind = kind,
+            suffix = row.str("suffix"), accountId = row.str("accountId").orEmpty(),
+            label = row.str("label"), verified = row["verified"]?.jsonPrimitive?.booleanOrNull == true,
+            enabled = row["enabled"]?.jsonPrimitive?.booleanOrNull ?: true,
+            updatedAtEpochSeconds = row["updatedAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
+            suspended = row["suspended"]?.jsonPrimitive?.booleanOrNull == true,
+            lastSeenAtEpochSeconds = row["lastSeenAtEpochSeconds"]?.jsonPrimitive?.longOrNull,
+        ).validated()
+    }
+
     fun encode(s: BankInboxSnapshot): String = buildJsonObject {
         put("version", s.version)
+        s.memoryLegacyScope?.let { put("memoryLegacyScope", it) }
+        if (s.memoryResetScopes.isNotEmpty()) put("memoryResetScopes", buildJsonArray {
+            s.memoryResetScopes.sorted().forEach { add(JsonPrimitive(it)) }
+        })
+        s.memoryActivityScope?.let { put("memoryActivityScope", it) }
+        if (s.memoryLinkActivity.isNotEmpty()) put("memoryLinkActivity", buildJsonObject {
+            s.memoryLinkActivity.forEach { (id, activity) -> put(id, buildJsonObject {
+                activity.lastSeen?.let { put("lastSeen", it) }
+                if (activity.suspended) put("suspended", true)
+            }) }
+        })
         put("enabled", s.enabled)
         put("disclosureAccepted", s.disclosureAccepted)
         put("accountConnections", buildJsonObject {
@@ -83,6 +127,17 @@ internal object BankInboxCodec {
                     put("duplicateCount", d.duplicateCount)
                     d.possibleDuplicateOfId?.let { put("possibleDuplicateOfId", it) }
                     d.linkedTransactionId?.let { put("linkedTransactionId", it) }
+                    d.learnedAt?.let { put("learnedAt", it) }
+                    d.memoryScope?.let { put("memoryScope", it) }
+                    d.memoryTransactionId?.let { put("memoryTransactionId", it) }
+                    d.memoryLearning?.let { learning -> put("memoryLearning", buildJsonObject {
+                        put("scope", learning.scope)
+                        learning.title?.let { put("title", it) }
+                        learning.categoryId?.let { put("categoryId", it) }
+                        put("direction", learning.direction)
+                        put("rememberMerchant", learning.rememberMerchant)
+                        put("links", buildJsonArray { learning.links.forEach { add(it.encode()) } })
+                    }) }
                     put("txMatchDismissed", d.txMatchDismissed)
                 })
             }
@@ -108,21 +163,7 @@ internal object BankInboxCodec {
             }
         })
         put("accountLinks", buildJsonArray {
-            s.accountLinks.forEach { link ->
-                add(buildJsonObject {
-                    put("id", link.id)
-                    put("sourceId", link.sourceId)
-                    put("kind", link.kind.wire)
-                    link.suffix?.let { put("suffix", it) }
-                    put("accountId", link.accountId)
-                    link.label?.let { put("label", it) }
-                    put("verified", link.verified)
-                    put("enabled", link.enabled)
-                    put("updatedAtEpochSeconds", link.updatedAtEpochSeconds)
-                    if (link.suspended) put("suspended", true)
-                    link.lastSeenAtEpochSeconds?.let { put("lastSeenAtEpochSeconds", it) }
-                })
-            }
+            s.accountLinks.forEach { add(it.encode()) }
         })
         put("userRules", buildJsonArray {
             s.userRules.forEach { r ->
@@ -174,7 +215,6 @@ internal object BankInboxCodec {
 
     fun decode(raw: String): BankInboxSnapshot {
         val o = json.parseToJsonElement(raw).jsonObject
-        fun JsonObject.str(k: String): String? = this[k]?.jsonPrimitive?.content?.takeIf { it != "null" }
         fun JsonObject.identifier(key: String): BankIdentifier? {
             val value = this[key] as? JsonObject ?: return null
             val kind = BankIdentifierKind.fromWire(value.str("kind")) ?: return null
@@ -222,6 +262,18 @@ internal object BankInboxCodec {
                 duplicateCount = d["duplicateCount"]?.jsonPrimitive?.intOrNull ?: 0,
                 possibleDuplicateOfId = d.str("possibleDuplicateOfId"),
                 linkedTransactionId = d.str("linkedTransactionId"),
+                learnedAt = d["learnedAt"]?.jsonPrimitive?.longOrNull,
+                memoryScope = d.str("memoryScope"),
+                memoryTransactionId = d.str("memoryTransactionId"),
+                memoryLearning = (d["memoryLearning"] as? JsonObject)?.let { learning ->
+                    val scope = learning.str("scope") ?: return@let null
+                    BankMemoryLearning(
+                        scope,
+                        (learning["links"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::decodeLink) },
+                        learning.str("title"), learning.str("categoryId"), learning.str("direction") ?: d.str("direction") ?: "out",
+                        learning["rememberMerchant"]?.jsonPrimitive?.booleanOrNull ?: true,
+                    )
+                },
                 txMatchDismissed = d["txMatchDismissed"]?.jsonPrimitive?.booleanOrNull ?: false
             )
         }.orEmpty()
@@ -270,20 +322,15 @@ internal object BankInboxCodec {
                 val c = el.jsonObject
                 BankCardLink(c.str("sourceId") ?: "", c.str("last4"), c.str("accountId") ?: "")
             }.orEmpty(),
-            accountLinks = o["accountLinks"]?.jsonArray?.mapNotNull { el ->
-                val row = el as? JsonObject ?: return@mapNotNull null
-                val id = row.str("id")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val kind = BankIdentifierKind.fromWire(row.str("kind")) ?: return@mapNotNull null
-                BankAccountLink(
-                    id = id, sourceId = row.str("sourceId") ?: "", kind = kind,
-                    suffix = row.str("suffix"), accountId = row.str("accountId") ?: "",
-                    label = row.str("label"), verified = row["verified"]?.jsonPrimitive?.booleanOrNull == true,
-                    enabled = row["enabled"]?.jsonPrimitive?.booleanOrNull ?: true,
-                    updatedAtEpochSeconds = row["updatedAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
-                    suspended = row["suspended"]?.jsonPrimitive?.booleanOrNull == true,
-                    lastSeenAtEpochSeconds = row["lastSeenAtEpochSeconds"]?.jsonPrimitive?.longOrNull,
-                ).validated()
-            }.orEmpty(),
+            accountLinks = o["accountLinks"]?.jsonArray?.mapNotNull { (it as? JsonObject)?.let(::decodeLink) }.orEmpty(),
+            memoryLegacyScope = o.str("memoryLegacyScope"),
+            memoryResetScopes = (o["memoryResetScopes"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }.toSet(),
+            memoryActivityScope = o.str("memoryActivityScope"),
+            memoryLinkActivity = (o["memoryLinkActivity"] as? JsonObject).orEmpty().mapNotNull { (id, item) ->
+                val row = item as? JsonObject ?: return@mapNotNull null
+                id to BankLinkActivity(row["lastSeen"]?.jsonPrimitive?.longOrNull,
+                    row["suspended"]?.jsonPrimitive?.booleanOrNull == true)
+            }.toMap(),
             userRules = o["userRules"]?.jsonArray?.map { el ->
                 val r = el.jsonObject
                 StoredUserRule(
