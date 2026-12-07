@@ -38,17 +38,13 @@ import java.util.Locale
 
 /** Testo localizzato di ogni avviso (§5.5); costruito alla consegna, quindi segue la lingua del momento. */
 object NotificationTexts {
-    enum class Kind { BudgetNear, BudgetOver, Fixed, Goal, Balance }
+    enum class Kind { BudgetNear, BudgetOver, Goal, Balance }
     class Content(val title: String, val body: String)
 
-    /** `name` = nome budget/obiettivo/conto, `number` = percentuale (budget) o quantità (fisse). */
+    /** `name` = nome budget/obiettivo/conto, `number` = percentuale del budget. */
     fun build(context: Context, kind: Kind, name: String = "", number: Int = 0): Content = when (kind) {
         Kind.BudgetNear -> Content(context.getString(R.string.notif_budget_near_title), context.getString(R.string.notif_budget_near_body, name, number))
         Kind.BudgetOver -> Content(context.getString(R.string.notif_budget_over_title), context.getString(R.string.notif_budget_over_body, name))
-        Kind.Fixed -> Content(
-            context.getString(R.string.notif_fixed_title),
-            if (number == 1) context.getString(R.string.notif_fixed_one) else context.getString(R.string.notif_fixed_many, number),
-        )
         Kind.Goal -> Content(context.getString(R.string.notif_goal_title), context.getString(R.string.notif_goal_body, name))
         Kind.Balance -> Content(context.getString(R.string.notif_balance_title), context.getString(R.string.notif_balance_body, name))
     }
@@ -71,25 +67,20 @@ object NotificationTexts {
         return date.format(DateTimeFormatter.ofPattern(pattern, locale))
     }
 
-    /** Costruisce il messaggio del 1° del mese (S-93): titolo «<Mese> è iniziato», corpo singolare/plurale. */
+    /** La scelta delle forme plurali è delegata alle risorse della lingua. */
     fun buildMonthlyStart(
-        context: Context,
         targetMonth: YearMonth,
         count: Int,
         firstName: String,
         firstDate: LocalDate,
-        locale: Locale = Locale.getDefault(),
-    ): Content {
-        val monthName = formatMonthName(targetMonth, locale)
-        val dayStr = formatDayMonth(firstDate, locale)
-        val title = context.getString(R.string.notif_month_start_title, monthName)
-        val body = if (count == 1) {
-            context.getString(R.string.notif_month_start_body_one, firstName, dayStr)
-        } else {
-            context.getString(R.string.notif_month_start_body_many, count, firstName, dayStr)
-        }
-        return Content(title, body)
-    }
+        locale: Locale,
+        title: (String) -> String,
+        body: (Int, String, String) -> String,
+    ): Content = Content(
+        title(formatMonthName(targetMonth, locale)),
+        body(count, firstName, formatDayMonth(firstDate, locale)),
+    )
+
 }
 
 object Notifier {
@@ -125,7 +116,7 @@ object Notifier {
 
 /**
  * Pianificazione degli avvisi (§5.5). Immediati (budget dopo 2 s, saldo dopo 1 s) con un ritardo in-process;
- * programmati (fisse 1° del mese 09:00, report 1° alle 10:00, obiettivo 7 giorni prima) con `AlarmManager`
+ * programmati (inizio mese alle 09:00, obiettivo 7 giorni prima) con `AlarmManager`
  * (`setAndAllowWhileIdle`: nessun permesso di sveglie esatte) e ripianificati all'avvio e dopo il riavvio del telefono.
  */
 class NotificationScheduler(private val app: Context, private val scope: CoroutineScope) {
@@ -209,12 +200,11 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
 
     /** Programma la notifica del 1° del mese successivo con i dati reali di quel mese (S-93). */
     fun scheduleMonthlyStart(ledger: LedgerState, now: ZonedDateTime = ZonedDateTime.now()) {
-        cancelAlarm(NotificationRules.ID_FIXED)
         val summary = NotificationRules.monthlyStartSummary(
             transactions = ledger.transactionData,
             rules = ledger.rules.map { it.toSnapshot() },
             now = now,
-        ) ?: return
+        ) ?: return cancelMonthlyStart()
         setAlarm(
             id = NotificationRules.ID_FIXED,
             at = summary.fireAt.toInstant(),
@@ -226,11 +216,7 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
         )
     }
 
-    fun scheduleFixed(pendingCount: Int, now: ZonedDateTime = ZonedDateTime.now()) {
-        cancelAlarm(NotificationRules.ID_FIXED)
-        if (pendingCount <= 0) return
-        setAlarm(NotificationRules.ID_FIXED, NotificationRules.nextMonthly(now, NotificationRules.FIXED_HOUR).toInstant(), "fixed", number = pendingCount)
-    }
+    fun cancelMonthlyStart() = cancelAlarm(NotificationRules.ID_FIXED)
 
     fun scheduleGoal(goalId: String, name: String, deadlineMillis: Long, zone: ZoneId = ZoneId.systemDefault()) {
         val id = NotificationRules.goalId(goalId)
@@ -243,40 +229,44 @@ class NotificationScheduler(private val app: Context, private val scope: Corouti
 
     /** Riallinea le sveglie programmate ai dati attuali (avvio app, riavvio telefono) e pulisce l'eventuale sveglia obsoleta monthly_report (R-04). */
     fun rescheduleAll(ledger: LedgerState, zone: ZoneId = ZoneId.systemDefault()) {
-        cancelAlarm("monthly_report")
         scheduleMonthlyStart(ledger, ZonedDateTime.now(zone))
+        rescheduleGoals(ledger)
+    }
+
+    fun rescheduleGoals(ledger: LedgerState) {
+        cancelAlarm("monthly_report")
         ledger.goals.forEach { g -> if (g.deadline != null) scheduleGoal(g.id, g.name, g.deadline) else cancelGoal(g.id) }
     }
 }
 
-/** Consegna dell'avviso all'ora programmata; per i ricorrenti ripianifica il prossimo 1° del mese con i dati del mese successivo. */
+/** Consegna l'avviso una volta sola. Ignora sveglie legacy e avvisi arrivati fuori mese. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(EXTRA_ID) ?: return
         val name = intent.getStringExtra(EXTRA_NAME).orEmpty()
-        val number = intent.getIntExtra(EXTRA_NUMBER, 0)
-        val app = context.applicationContext as BucktrailApplication
         when (intent.getStringExtra(EXTRA_KIND)) {
             "fixed" -> {
-                val targetMonthRaw = intent.getStringExtra(EXTRA_TARGET_MONTH).orEmpty()
-                val firstDateRaw = intent.getStringExtra(EXTRA_FIRST_DATE).orEmpty()
-                val parsedMonth = runCatching { YearMonth.parse(targetMonthRaw) }.getOrNull()
-                val parsedDate = runCatching { LocalDate.parse(firstDateRaw) }.getOrNull()
-                if (parsedMonth != null && parsedDate != null && number > 0 && name.isNotBlank()) {
-                    Notifier.post(context, id, NotificationTexts.buildMonthlyStart(context, parsedMonth, number, name, parsedDate))
-                } else if (number > 0) {
-                    Notifier.post(context, id, NotificationTexts.build(context, NotificationTexts.Kind.Fixed, number = number))
-                }
-                // Ricalcola dal DB la notifica per il mese successivo invece di riciclare il conteggio vecchio (S-93).
-                val pendingResult = goAsync()
+                val count = intent.getIntExtra(EXTRA_NUMBER, 0)
+                val month = runCatching { YearMonth.parse(intent.getStringExtra(EXTRA_TARGET_MONTH)) }.getOrNull()
+                val date = runCatching { LocalDate.parse(intent.getStringExtra(EXTRA_FIRST_DATE)) }.getOrNull()
+                if (month == null || month != YearMonth.now() || date == null || count <= 0) return
+
+                val app = context.applicationContext as BucktrailApplication
+                val result = goAsync()
                 app.appScope.launch {
                     try {
-                        val prefs = app.prefs.state.first()
-                        if (prefs.notificationsEnabled && !app.repository.isDemo) {
-                            app.notifications.scheduleMonthlyStart(app.repository.snapshot())
-                        }
+                        if (!app.prefs.state.first().notificationsEnabled || app.repository.isDemo) return@launch
+                        val resources = context.resources
+                        val content = NotificationTexts.buildMonthlyStart(
+                            month, count, name, date, resources.configuration.locales[0],
+                            title = { context.getString(R.string.notif_month_start_title, it) },
+                            body = { quantity, firstName, firstDate ->
+                                resources.getQuantityString(R.plurals.notif_month_start_body, quantity, quantity, firstName, firstDate)
+                            },
+                        )
+                        Notifier.post(context, id, content)
                     } finally {
-                        pendingResult.finish()
+                        result.finish()
                     }
                 }
             }

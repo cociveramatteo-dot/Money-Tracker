@@ -1277,3 +1277,40 @@
 "bank_connection_guide_action %@" = "添加 Bucktrail 的“从通知记录”操作，将“文本”设为“通知”变量，并在“App”中输入“%@”。";
 
 "bank_accounts_enable_connection_hint" = "连接已关闭。请返回账户页面重新开启。";
+
+/* S-83w1 · 账户关联与钱包 */
+"bank_accounts_wallet_card" = "钱包卡片";
+"bank_accounts_wallet_alias" = "钱包别名";
+"bank_accounts_assumed" = "推测";
+"bank_notif_probable_badge" = "可能";
+"bank_notif_probable_progress" = "可能 (%lld/3)";
+"bank_notif_probable_unique_source" = "关联到 %@ 的唯一账户";
+"bank_notif_probable_wallet_assumed" = "推测的钱包卡片";
+"bank_notif_probable_observed" = "此前观察到";
+"bank_notif_inline_card_question" = "尾号 ••%@ 的卡片属于 %@ 吗？";
+"bank_notif_inline_alias_question" = "卡片 %@ 属于 %@ 吗？";
+"bank_notif_inline_yes_remember" = "是，记住";
+"bank_notif_inline_change_account" = "更换账户";
+"bank_notif_confirm_all_excluded" = "有 %lld 条草稿未包含：可能账户或钱包配对";
+"bank_notif_other_account" = "其他账户…";
+"bank_notif_link_account_to_source" = "将此账户关联到 %@";
+"bank_notif_remember_card_suffix" = "为此账户记住 ••%@";
+"bank_notif_remember_alias" = "为此账户记住 %@";
+"bank_notif_amount_updated" = "金额已更新";
+"bank_wallet_toggle_title" = "手机支付（钱包）";
+"bank_wallet_toggle_hint" = "将此账户已验证的卡片关联到钱包支付";
+"bank_wallet_linked_digits" = "已关联尾号 %@";
+"bank_wallet_custom_last4" = "钱包中的后 4 位数字";
+"bank_wallet_pair_excluded_banner" = "在您选择保留哪一条之前，钱包与银行配对不会包含在“全部确认”中。";
+"bank_wallet_pair_title" = "同一笔付款 · 钱包与 %@";
+"bank_wallet_pair_possible_title" = "可能重复 · 钱包与 %@";
+"bank_wallet_pair_keep_badge" = "保留此条 · 信息更全";
+"bank_wallet_pair_merchant_inherited" = "商户名称取自钱包";
+"bank_wallet_pair_dup_subtitle" = "已标记为重复";
+"bank_wallet_pair_dup_verified_subtitle" = "已标记为重复 · 钱包卡片已验证";
+"bank_wallet_pair_keep_one" = "只保留一条";
+"bank_wallet_pair_separate" = "是两笔付款";
+"bank_wallet_device_question" = "钱包中的尾号 ••%1$@ 是 %3$@ 的尾号 ••%2$@ 卡片吗？";
+"bank_wallet_device_yes_keep" = "是，关联并保留一条";
+"bank_wallet_device_no" = "否";
+"bank_wallet_pair_conflict" = "冲突：钱包卡片与银行通知指向不同账户，请检查两者。";

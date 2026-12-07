@@ -21,16 +21,16 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     var amountCents: Int64?
     var currency: String
     let last4: String?
-    let rawMerchant: String?
-    let cleanedMerchant: String?
-    let merchantKey: String?
+    var rawMerchant: String?
+    var cleanedMerchant: String?
+    var merchantKey: String?
     var displayName: String
     var suggestedCategory: String?
     var suggestedAccountId: String?
     var eventAtEpochSeconds: Int64
     let createdAtEpochSeconds: Int64
     var resolvedAtEpochSeconds: Int64?
-    let preauthSuspect: Bool
+    var preauthSuspect: Bool
     let isFromSms: Bool
     let foreignCurrencyNotice: String?
     let fingerprint: String?
@@ -43,6 +43,10 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     var settledAuthorization: Bool? = nil
     var duplicateCount: Int
     var possibleDuplicateOfId: String?
+    var duplicateOfId: String? = nil
+    var walletPairDismissed: Bool? = nil
+    var merchantInheritedFromWallet: Bool? = nil
+    var amountUpdated: Bool? = nil
     var linkedTransactionId: String?
     /// `true` quando l'utente ha risposto «È un altro» al sospetto doppione con un movimento già registrato.
     /// Opzionale per restare compatibile con i file già su disco.
@@ -115,6 +119,9 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var teachItems: [BankTeachItem] = []
     var cardLinks: [BankCardLink] = []
     var accountLinks: [BankAccountLink]? = nil
+    var associationEdges: [BankAssociationEdge]? = nil
+    var sourceScopes: [String: Set<String>]? = nil
+    var sourceUsage: [String: [BankSourceUsageEdge]]? = nil
     var suspendedAccountRules: Set<UUID>? = nil
     var userRules: [UserBankRule] = []
     var merchantMemory: [MerchantMemoryRule] = []
@@ -276,8 +283,14 @@ actor BankInboxStore {
 
     private func reloadInboxFileOnly() {
         let preservedLinks = snapshot.accountLinks
+        let preservedEdges = snapshot.associationEdges
+        let preservedScopes = snapshot.sourceScopes
+        let preservedUsage = snapshot.sourceUsage
         snapshot = Self.loadFromDisk(url: fileURL)
         snapshot.accountLinks = preservedLinks
+        snapshot.associationEdges = preservedEdges
+        snapshot.sourceScopes = preservedScopes
+        snapshot.sourceUsage = preservedUsage
     }
 
     private func syncAccountLinksFromMemory(nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async {
@@ -289,10 +302,19 @@ actor BankInboxStore {
             switch status {
             case .disabledDemo:
                 snapshot.accountLinks = []
+                snapshot.associationEdges = []
+                snapshot.sourceScopes = [:]
+                snapshot.sourceUsage = [:]
             case .ready, .corruptRecovered:
                 snapshot.accountLinks = await reader.loadAccountLinks()
+                snapshot.associationEdges = await reader.loadAssociationEdges()
+                snapshot.sourceScopes = await reader.loadAllSourceScopes()
+                snapshot.sourceUsage = await reader.loadAllSourceUsage()
             case .readOnlyUnavailable, .disabledFutureVersion:
                 snapshot.accountLinks = Self.loadLegacyAccountLinks(nextTo: fileURL, legacy: snapshot.cardLinks)
+                snapshot.associationEdges = nil
+                snapshot.sourceScopes = nil
+                snapshot.sourceUsage = nil
             }
             if usesDynamicAppScope {
                 await reader.close()
@@ -304,9 +326,15 @@ actor BankInboxStore {
         switch status {
         case .disabledDemo:
             snapshot.accountLinks = []
+            snapshot.associationEdges = []
+            snapshot.sourceScopes = [:]
+            snapshot.sourceUsage = [:]
             return
         case .disabledFutureVersion, .readOnlyUnavailable:
             snapshot.accountLinks = Self.loadLegacyAccountLinks(nextTo: fileURL, legacy: snapshot.cardLinks)
+            snapshot.associationEdges = nil
+            snapshot.sourceScopes = nil
+            snapshot.sourceUsage = nil
             return
         case .ready, .corruptRecovered:
             if !(await memoryService.hasCompletedLegacyImport()) {
@@ -321,6 +349,9 @@ actor BankInboxStore {
                 _ = await memoryService.importLegacyIfNeeded(legacy)
             }
             snapshot.accountLinks = await memoryService.loadAccountLinks()
+            snapshot.associationEdges = await memoryService.loadAssociationEdges()
+            snapshot.sourceScopes = await memoryService.loadAllSourceScopes()
+            snapshot.sourceUsage = await memoryService.loadAllSourceUsage()
         }
     }
 
@@ -341,7 +372,7 @@ actor BankInboxStore {
         }()
         guard let links = preparedLinks else { return false }
         guard await memoryService.replaceAccountLinks(links, now: now) else { return false }
-        snapshot.accountLinks = links
+        await syncAccountLinksFromMemory(nowEpochSeconds: now)
         if let fileLock = acquireFileLock() {
             defer { releaseFileLock(fileLock) }
             reloadInboxFileOnly()
@@ -405,6 +436,9 @@ actor BankInboxStore {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var inbox = snapshot
         inbox.accountLinks = nil
+        inbox.associationEdges = nil
+        inbox.sourceScopes = nil
+        inbox.sourceUsage = nil
         guard let data = try? JSONEncoder().encode(inbox),
               (try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
         else { return false }
@@ -504,7 +538,7 @@ actor BankInboxStore {
         }()
 
         if persisted {
-            if !updates.isEmpty { snapshot.accountLinks = validation.nextLinks }
+            if !updates.isEmpty { await syncAccountLinksFromMemory(nowEpochSeconds: now) }
             return true
         }
         if !updates.isEmpty {
@@ -524,11 +558,17 @@ actor BankInboxStore {
     ) async -> BankDraftItem? {
         await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
         let syncedLinks = snapshot.accountLinks
+        let syncedEdges = snapshot.associationEdges
+        let syncedScopes = snapshot.sourceScopes
+        let syncedUsage = snapshot.sourceUsage
         guard let fileLock = acquireFileLock() else { return nil }
         defer { releaseFileLock(fileLock) }
         // Ricarica sempre prima di scrivere nel caso un altro processo (App Intent) abbia scritto
         reloadInboxFileOnly()
         snapshot.accountLinks = syncedLinks
+        snapshot.associationEdges = syncedEdges
+        snapshot.sourceScopes = syncedScopes
+        snapshot.sourceUsage = syncedUsage
         guard !requiresEnabled || snapshot.enabled else { return nil }
         var firstReceipt = false
         if fromAutomation, envelope.channel == .iosNotification, snapshot.enabled {
@@ -577,7 +617,52 @@ actor BankInboxStore {
         let waiting = related.filter { $0.awaitsSettlement == true && $0.status == .incomplete }
         let uniqueWaiting = waiting.count == 1 ? waiting.first : nil
 
-        switch parsed.outcome {
+        let isWallet = BankAccountDirectory.isWalletSource(envelope.sourceId, channel: envelope.channel)
+        var effectiveOutcome = parsed.outcome
+        var effectiveDirection = parsed.direction
+        var effectiveKind = parsed.kind
+        var effectiveAmount = parsed.amount
+        var effectiveCleanedMerchant = parsed.cleanedMerchant
+        var effectiveRawMerchant = parsed.rawMerchant
+        var effectiveMerchantKey = parsed.merchantKey
+        var effectiveDisplayName = parsed.displayName
+
+        if isWallet {
+            // §27.4 / W09: Wallet importo 0 o vuoto -> incomplete (mai teach o drop silenzioso)
+            if effectiveOutcome == .teach || (effectiveAmount != nil && (effectiveAmount?.cents ?? 0) <= 0) {
+                effectiveOutcome = .incomplete
+                effectiveAmount = nil
+                if effectiveDirection == .unknown { effectiveDirection = .out }
+                if effectiveKind == .unknown { effectiveKind = .cardPayment }
+                if effectiveDisplayName.isEmpty {
+                    effectiveDisplayName = envelope.sourceLabel.isEmpty ? "Apple Wallet" : envelope.sourceLabel
+                }
+            } else if effectiveOutcome == .incomplete, let amt = effectiveAmount, amt.cents > 0,
+                      effectiveDirection == .unknown, !parsed.awaitsSettlement {
+                // §27.4 / W10: Google Wallet «€5.00 at Bar · Visa ••1234» senza verbo di verso -> uscita pagamento carta
+                effectiveDirection = .out
+                effectiveKind = .cardPayment
+                let isForeign = amt.currency.caseInsensitiveCompare(appCurrency) != .orderedSame
+                effectiveOutcome = isForeign ? .incomplete : .draft
+                if effectiveCleanedMerchant == nil {
+                    let bodyText = [envelope.title, envelope.subtitle, envelope.body].joined(separator: "\n")
+                    if let mRange = bodyText.range(of: #"(?i)\b(?:at|presso)\s+([^\n·|]+)"#, options: .regularExpression) {
+                        let raw = String(bodyText[mRange])
+                            .replacingOccurrences(of: #"(?i)^(?:at|presso)\s+"#, with: "", options: .regularExpression)
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                        let cleaned = BankMerchantNameCleaner.clean(raw)
+                        if !cleaned.isEmpty {
+                            effectiveRawMerchant = raw
+                            effectiveCleanedMerchant = cleaned
+                            effectiveMerchantKey = BankMerchantNameCleaner.memoryKey(cleanedMerchant: cleaned)
+                            effectiveDisplayName = cleaned
+                        }
+                    }
+                }
+            }
+        }
+
+        switch effectiveOutcome {
         case .drop:
             if parsed.releasesAuthorization, let releaseKey {
                 var releases = snapshot.authorizationReleases ?? [:]
@@ -622,16 +707,16 @@ actor BankInboxStore {
                     return nil
                 }
                 if let matching = waiting.first(where: {
-                    $0.amountCents == parsed.amount?.cents && $0.currency == (parsed.amount?.currency ?? appCurrency) &&
-                        $0.direction == parsed.direction && $0.last4 == parsed.last4 && $0.merchantKey == parsed.merchantKey
+                    $0.amountCents == effectiveAmount?.cents && $0.currency == (effectiveAmount?.currency ?? appCurrency) &&
+                        $0.direction == effectiveDirection && $0.last4 == parsed.last4 && $0.merchantKey == effectiveMerchantKey
                 }), let index = snapshot.drafts.firstIndex(where: { $0.id == matching.id }) {
                     snapshot.drafts[index].duplicateCount += 1
                     persist()
                     return nil
                 }
             }
-            let settlesAuthorization = parsed.explicitSettlement && parsed.outcome == .draft &&
-                parsed.direction == .out && parsed.kind == .cardPayment
+            let settlesAuthorization = parsed.explicitSettlement && effectiveOutcome == .draft &&
+                effectiveDirection == .out && effectiveKind == .cardPayment
             let replaces = settlesAuthorization ? uniqueWaiting : nil
             let deliveryHash = BankFingerprint.deliveryHash(envelope)
             if let deliveryHash,
@@ -641,39 +726,72 @@ actor BankInboxStore {
                 return nil
             }
 
+            // §27.4 / W06: aggiornamento importo (es. preautorizzazione carburante -> importo definitivo)
+            if !isWallet, parsed.isAmountUpdate, let amt = effectiveAmount, amt.cents > 0 {
+                if let idx = snapshot.drafts.lastIndex(where: { existing in
+                    (existing.status == .pending || existing.status == .incomplete) &&
+                    !BankWalletPairing.isWalletDraft(existing) &&
+                    existing.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame &&
+                    existing.direction == effectiveDirection &&
+                    existing.currency.caseInsensitiveCompare(amt.currency) == .orderedSame &&
+                    (existing.last4 == nil || parsed.last4 == nil || existing.last4 == parsed.last4) &&
+                    ((existing.merchantKey != nil && existing.merchantKey == effectiveMerchantKey) || existing.preauthSuspect) &&
+                    Self.isNear(existing.eventAtEpochSeconds, parsed.eventAtEpochSeconds, within: Self.authorizationWindow)
+                }) {
+                    snapshot.drafts[idx].amountCents = amt.cents
+                    snapshot.drafts[idx].preauthSuspect = false
+                    snapshot.drafts[idx].amountUpdated = true
+                    if snapshot.drafts[idx].currency.caseInsensitiveCompare(appCurrency) == .orderedSame &&
+                        snapshot.drafts[idx].direction != .unknown {
+                        snapshot.drafts[idx].status = .pending
+                    }
+                    persist()
+                    return snapshot.drafts[idx]
+                }
+            }
+
             if replaces == nil && isOverSourceLimit(sourceId: envelope.sourceId, nowEpochSeconds: nowEpochSeconds) {
                 registerIgnored(sourceId: envelope.sourceId)
                 persist()
                 return nil
             }
 
-            let linkedAccountId = parsed.last4.flatMap { last4 in
+            let notice = [envelope.title, envelope.subtitle, envelope.body].joined(separator: "\n")
+            let transfer = BankTransferDraft.signals(in: notice)
+            let accountEvidence = BankAccountEvidence.parse(
+                notice,
+                kind: effectiveKind,
+                direction: effectiveDirection,
+                ownTransfer: transfer.explicit,
+                instrumentHint: envelope.instrumentHint,
+                sourceId: envelope.sourceId,
+                channel: envelope.channel
+            )
+            let effectiveLast4 = isWallet
+                ? (accountEvidence.local.first(where: { $0.kind == .walletCard })?.suffix ?? parsed.last4)
+                : parsed.last4
+            let linkedAccountId = effectiveLast4.flatMap { last4 in
                 snapshot.cardLinks.first {
                     $0.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame && $0.last4 == last4
                 }?.accountId
             }
-
-            let notice = [envelope.title, envelope.subtitle, envelope.body].joined(separator: "\n")
-            let transfer = BankTransferDraft.signals(in: notice)
-            let accountEvidence = BankAccountEvidence.parse(notice, kind: parsed.kind,
-                                                           direction: parsed.direction, ownTransfer: transfer.explicit)
-            let transferReference = transfer.explicit || parsed.kind == .transferIn || parsed.kind == .transferOut
+            let transferReference = transfer.explicit || effectiveKind == .transferIn || effectiveKind == .transferOut
                 ? transfer.referenceHash : nil
             var draft = BankDraftItem(
                 id: replaces?.id ?? UUID().uuidString,
-                status: parsed.outcome == .incomplete ? .incomplete : .pending,
+                status: effectiveOutcome == .incomplete ? .incomplete : .pending,
                 channel: envelope.channel,
                 sourceId: envelope.sourceId,
                 sourceLabel: envelope.sourceLabel,
-                direction: parsed.direction,
-                kind: parsed.kind,
-                amountCents: parsed.amount?.cents,
-                currency: parsed.amount?.currency ?? appCurrency,
-                last4: parsed.last4,
-                rawMerchant: parsed.rawMerchant,
-                cleanedMerchant: parsed.cleanedMerchant,
-                merchantKey: parsed.merchantKey,
-                displayName: parsed.displayName,
+                direction: effectiveDirection,
+                kind: effectiveKind,
+                amountCents: effectiveAmount?.cents,
+                currency: effectiveAmount?.currency ?? appCurrency,
+                last4: effectiveLast4,
+                rawMerchant: effectiveRawMerchant,
+                cleanedMerchant: effectiveCleanedMerchant,
+                merchantKey: effectiveMerchantKey,
+                displayName: effectiveDisplayName,
                 suggestedCategory: parsed.ruleAppliedCategory ?? parsed.memoryAppliedCategory,
                 suggestedAccountId: linkedAccountId,
                 eventAtEpochSeconds: parsed.eventAtEpochSeconds,
@@ -695,7 +813,7 @@ actor BankInboxStore {
                 linkedTransactionId: nil
             )
 
-            if let amt = parsed.amount {
+            if let amt = effectiveAmount {
                 let existingSnaps: [DraftSnapshotForDedup] = snapshot.activeDrafts.compactMap { d in
                     guard d.awaitsSettlement != true, let c = d.amountCents else { return nil }
                     return DraftSnapshotForDedup(
@@ -712,9 +830,9 @@ actor BankInboxStore {
                 let similar = snapshot.activeDrafts.first { existing in
                     existing.awaitsSettlement != true && existing.channel == envelope.channel &&
                         existing.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame &&
-                        existing.direction == parsed.direction && existing.amountCents == amt.cents &&
-                        existing.currency == amt.currency && existing.last4 == parsed.last4 &&
-                        existing.merchantKey == parsed.merchantKey &&
+                        existing.direction == effectiveDirection && existing.amountCents == amt.cents &&
+                        existing.currency == amt.currency && existing.last4 == effectiveLast4 &&
+                        existing.merchantKey == effectiveMerchantKey &&
                         Self.isNear(existing.eventAtEpochSeconds, parsed.eventAtEpochSeconds, within: 600)
                 }
                 draft.possibleDuplicateOfId = similar?.id ?? BankNotificationEngine.findCrossSourceDuplicate(
@@ -756,6 +874,12 @@ actor BankInboxStore {
         accountId: String? = nil,
         learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)? = nil,
         accountObservations: [BankAccountObservation] = [],
+        rememberIdentifier: Bool = false,
+        linkAccountToSource: Bool = false,
+        contradictedVerifiedAccount: Bool = false,
+        reinforcedProbableAccount: Bool = false,
+        contradictedProbableAccount: Bool = false,
+        expectedProbableAccountId: String? = nil,
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
     ) async {
         await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
@@ -773,7 +897,13 @@ actor BankInboxStore {
 
             var learning = BankDraftLearningPayload(
                 accountId: accountId,
-                accountObservations: accountObservations.map(BankAccountObservationRecord.init)
+                accountObservations: accountObservations.map(BankAccountObservationRecord.init),
+                contradictedAccount: contradictedVerifiedAccount,
+                rememberIdentifier: rememberIdentifier,
+                linkAccountToSource: linkAccountToSource,
+                reinforcedProbableAccount: reinforcedProbableAccount,
+                contradictedProbableAccount: contradictedProbableAccount,
+                expectedProbableAccountId: expectedProbableAccountId
             )
             if let src = rememberAccountSource, let accountId {
                 snapshot.cardLinks.removeAll {
@@ -846,8 +976,72 @@ actor BankInboxStore {
         let at = draft.resolvedAtEpochSeconds ?? nowEpochSeconds
         let payload = draft.pendingLearning
 
-        // 1. Osservazioni carta/conto -> adattatore BankAccountLink in MemoryService
-        if let obsRecords = payload?.accountObservations, !obsRecords.isEmpty {
+        // 1. Osservazioni e associazioni conto -> MemoryService (§27.5, §29.8)
+        let sourceKey = BankAccountDirectory.sourceKey(draft.sourceId)
+        if let chosenAccountId = payload?.accountId, !chosenAccountId.isEmpty,
+           BankAccountDirectory.isConcreteSource(sourceKey) {
+            let localIds = draft.accountEvidence?.local ?? []
+            if payload?.contradictedAccount == true {
+                // §27.2.8 / A12: conferma di un conto diverso dal verified -> il verified passa a `suspended`
+                for id in localIds {
+                    _ = await memoryService.contradictAccount(
+                        sourceKey: sourceKey,
+                        kind: MemoryIdentifierKind(id.kind),
+                        suffix: id.suffix,
+                        chosenAccountId: chosenAccountId,
+                        eventId: "\(eventId)|contradict|\(id.kind.rawValue)|\(id.suffix)",
+                        at: at
+                    )
+                }
+            }
+            if payload?.rememberIdentifier == true,
+               draft.accountEvidence?.ambiguous != true,
+               draft.accountEvidence?.settlement != true {
+                // §27.5 / A06 / A12 / W05: verifica l'identificativo verso il conto scelto e revoca eventuali sospesi
+                for id in localIds {
+                    _ = await memoryService.verifyAccountAndRevokeSuspended(
+                        sourceKey: sourceKey,
+                        kind: MemoryIdentifierKind(id.kind),
+                        suffix: id.suffix,
+                        accountId: chosenAccountId,
+                        eventId: "\(eventId)|verify|\(id.kind.rawValue)|\(id.suffix)",
+                        at: at,
+                        origin: "inbox"
+                    )
+                }
+            }
+            if payload?.linkAccountToSource == true {
+                // §27.2.5 / A07 / A11: aggiunge il conto a scope(source)
+                _ = await memoryService.recordSourceScope(
+                    sourceKey: sourceKey,
+                    accountId: chosenAccountId,
+                    eventId: "\(eventId)|scope",
+                    at: at,
+                    origin: "inbox"
+                )
+            }
+            if payload?.contradictedProbableAccount == true,
+               let expectedProbable = payload?.expectedProbableAccountId,
+               !expectedProbable.isEmpty {
+                _ = await memoryService.contradictSourceUsage(
+                    sourceKey: sourceKey,
+                    expectedAccountId: expectedProbable,
+                    eventId: "\(eventId)|probable-contradict",
+                    at: at
+                )
+            }
+            if localIds.isEmpty || payload?.reinforcedProbableAccount == true {
+                // §27.5 / A01-A03: rinforza uso fonte -> conto per consolidamento (3 conferme) e ordinamento lista
+                _ = await memoryService.confirmSourceUsage(
+                    sourceKey: sourceKey,
+                    accountId: chosenAccountId,
+                    eventId: "\(eventId)|source-usage",
+                    at: at,
+                    origin: "inbox"
+                )
+            }
+        }
+        if payload?.rememberIdentifier != true, let obsRecords = payload?.accountObservations, !obsRecords.isEmpty {
             let observations = obsRecords.map { BankAccountObservation(accountId: $0.accountId, role: $0.evidenceRole) }
             if let updatedLinks = computeUpdatedObservationLinks(observations, for: draft, now: at) {
                 if await memoryService.replaceAccountLinks(updatedLinks, now: at) {
@@ -855,6 +1049,7 @@ actor BankInboxStore {
                 }
             }
         }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
 
         // 2. Titolo e categoria appresi per campo indipendente (§29.4.3, idempotente su eventId)
         if let cp = payload?.counterpartyKey ?? draft.merchantKey, !cp.isEmpty {
@@ -907,7 +1102,225 @@ actor BankInboxStore {
     func forgetMemory() async {
         guard !memoryReadOnly else { return }
         await memoryService.forgetAll()
-        snapshot.accountLinks = await memoryService.loadAccountLinks()
+        await syncAccountLinksFromMemory()
+    }
+
+    // MARK: - Strato 3 & Wallet Actions (§27, S-83w1)
+
+    /// Risposta «Sì» a una domanda in linea (A05 «La carta ••X è di Y?», W04 «Nel Wallet ••9876 è ••1234 di X?»).
+    @discardableResult
+    func verifyIdentifierLink(
+        sourceId: String,
+        kind: BankAccountIdentifierKind,
+        suffix: String,
+        accountId: UUID,
+        eventId: String = "inline|\(UUID().uuidString)",
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        guard !memoryReadOnly,
+              let normalized = kind.normalizedSuffix(suffix) else { return false }
+        let ok = await memoryService.verifyAccountAndRevokeSuspended(
+            sourceKey: sourceId,
+            kind: MemoryIdentifierKind(kind),
+            suffix: normalized,
+            accountId: accountId.uuidString,
+            eventId: eventId,
+            at: nowEpochSeconds,
+            origin: "inline_question"
+        )
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return ok
+    }
+
+    /// Registra un collegamento `assumed` (usato da Wallet / test W01, W10, W11).
+    @discardableResult
+    func recordAssumedIdentifierLink(
+        sourceId: String,
+        kind: BankAccountIdentifierKind,
+        suffix: String,
+        accountId: UUID,
+        eventId: String = "assumed|\(UUID().uuidString)",
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        guard !memoryReadOnly,
+              let normalized = kind.normalizedSuffix(suffix) else { return false }
+        let ok = await memoryService.recordAssumedAccount(
+            sourceKey: sourceId,
+            kind: MemoryIdentifierKind(kind),
+            suffix: normalized,
+            accountId: accountId.uuidString,
+            eventId: eventId,
+            at: nowEpochSeconds,
+            origin: "wallet"
+        )
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return ok
+    }
+
+    /// Aggiunge un conto a `scope(source)` (§27.2.5, A07, A11).
+    @discardableResult
+    func recordSourceScope(
+        sourceId: String,
+        accountId: UUID,
+        eventId: String = "scope|\(UUID().uuidString)",
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        guard !memoryReadOnly else { return false }
+        let ok = await memoryService.recordSourceScope(
+            sourceKey: sourceId,
+            accountId: accountId.uuidString,
+            eventId: eventId,
+            at: nowEpochSeconds,
+            origin: "scope"
+        )
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return ok
+    }
+
+    /// Interruttore «Pagamenti col telefono (Wallet)» in Conti (§27.4, W01).
+    @discardableResult
+    func setWalletEnabled(
+        accountId: UUID,
+        enabled: Bool,
+        walletSourceId: String = BankAccountDirectory.appleWalletSourceId,
+        customLast4: String? = nil,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        guard !memoryReadOnly else { return false }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        let verifiedCardSuffixes = (snapshot.associationEdges ?? [])
+            .filter { $0.accountId == accountId && $0.kind == .card && $0.state == .verified && $0.enabled }
+            .map(\.suffix)
+        let ok = await memoryService.setWalletEnabled(
+            accountId: accountId.uuidString,
+            enabled: enabled,
+            walletSourceKey: walletSourceId,
+            cardSuffixes: verifiedCardSuffixes,
+            customLast4: customLast4,
+            eventId: "wallet-toggle|\(accountId.uuidString)|\(nowEpochSeconds)",
+            at: nowEpochSeconds
+        )
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return ok
+    }
+
+    /// Verifica col primo pagamento vero (§27.4, W03): se una coppia Wallet+banca ha un `walletCard` `assumed`
+    /// verso lo stesso conto verificato della banca, lo promuove automaticamente a `verified` senza domande.
+    @discardableResult
+    func reconcileWalletPairs(
+        activeAccountIDs: Set<UUID>,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> [BankWalletPairMatch] {
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        let edges = snapshot.activeAssociationEdges
+        let pairs = BankWalletPairing.pairs(
+            in: snapshot.activeDrafts,
+            edges: edges,
+            activeAccountIDs: activeAccountIDs,
+            suspendedSourceOnlyRules: snapshot.suspendedAccountRules ?? []
+        )
+        guard !memoryReadOnly else { return pairs }
+        var promoted = false
+        for pair in pairs {
+            if let suffix = pair.autoVerifyWalletSuffix, let bankAccId = pair.bankAccountId,
+               let walletDraft = snapshot.activeDrafts.first(where: { $0.id == pair.walletDraftId }) {
+                let ok = await memoryService.promoteAssumedWalletCard(
+                    walletSourceKey: walletDraft.sourceId,
+                    suffix: suffix,
+                    accountId: bankAccId.uuidString,
+                    eventId: "wallet-auto-verify|\(pair.walletDraftId)|\(pair.bankDraftId)",
+                    at: nowEpochSeconds
+                )
+                if ok { promoted = true }
+            }
+        }
+        if promoted {
+            await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        }
+        return pairs
+    }
+
+    /// «Tieni uno solo» su coppia Wallet + banca (§27.4, W03, W04, W08):
+    /// resta la bozza della banca (che eredita l'esercente del Wallet se il suo è vuoto),
+    /// la bozza Wallet diventa `dismissed` con `duplicateOfId = bankDraftId`.
+    @discardableResult
+    func keepOneWalletPair(
+        walletDraftId: String,
+        bankDraftId: String,
+        verifyDeviceCard: (walletSourceId: String, walletSuffix: String, accountId: UUID)? = nil,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> BankDraftItem? {
+        if let link = verifyDeviceCard, !memoryReadOnly {
+            _ = await memoryService.verifyAccountAndRevokeSuspended(
+                sourceKey: link.walletSourceId,
+                kind: .walletCard,
+                suffix: link.walletSuffix,
+                accountId: link.accountId.uuidString,
+                eventId: "wallet-device-link|\(walletDraftId)|\(bankDraftId)",
+                at: nowEpochSeconds,
+                origin: "wallet_pair_question"
+            )
+        }
+        let keptBank: BankDraftItem? = {
+            guard let fileLock = acquireFileLock() else { return nil }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            guard let wIdx = snapshot.drafts.firstIndex(where: { $0.id == walletDraftId }),
+                  let bIdx = snapshot.drafts.firstIndex(where: { $0.id == bankDraftId }) else { return nil }
+            let wallet = snapshot.drafts[wIdx]
+            let bankHasNoMerchant = snapshot.drafts[bIdx].cleanedMerchant?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true
+            if bankHasNoMerchant, let wCleaned = wallet.cleanedMerchant, !wCleaned.isEmpty {
+                snapshot.drafts[bIdx].rawMerchant = wallet.rawMerchant
+                snapshot.drafts[bIdx].cleanedMerchant = wCleaned
+                snapshot.drafts[bIdx].merchantKey = wallet.merchantKey
+                snapshot.drafts[bIdx].displayName = wallet.displayName.isEmpty ? wCleaned : wallet.displayName
+                snapshot.drafts[bIdx].merchantInheritedFromWallet = true
+            }
+            snapshot.drafts[bIdx].possibleDuplicateOfId = nil
+            snapshot.drafts[wIdx].status = .dismissed
+            snapshot.drafts[wIdx].resolvedAtEpochSeconds = nowEpochSeconds
+            snapshot.drafts[wIdx].duplicateOfId = bankDraftId
+            snapshot.drafts[wIdx].possibleDuplicateOfId = bankDraftId
+            persist()
+            return snapshot.drafts[bIdx]
+        }()
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return keptBank
+    }
+
+    /// «Sono due pagamenti» su coppia Wallet + banca (§27.4): separa le due bozze.
+    func separateWalletPair(walletDraftId: String, bankDraftId: String) {
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadInboxFileOnly()
+        if let wIdx = snapshot.drafts.firstIndex(where: { $0.id == walletDraftId }) {
+            snapshot.drafts[wIdx].walletPairDismissed = true
+            if snapshot.drafts[wIdx].possibleDuplicateOfId == bankDraftId {
+                snapshot.drafts[wIdx].possibleDuplicateOfId = nil
+            }
+        }
+        if let bIdx = snapshot.drafts.firstIndex(where: { $0.id == bankDraftId }) {
+            snapshot.drafts[bIdx].walletPairDismissed = true
+            if snapshot.drafts[bIdx].possibleDuplicateOfId == walletDraftId {
+                snapshot.drafts[bIdx].possibleDuplicateOfId = nil
+            }
+        }
+        persist()
+    }
+
+    func accountLinkState(
+        sourceId: String,
+        kind: BankAccountIdentifierKind,
+        suffix: String,
+        accountId: UUID
+    ) async -> MemoryEdgeState? {
+        guard let normalized = kind.normalizedSuffix(suffix) else { return nil }
+        return await memoryService.accountLinkState(
+            sourceKey: sourceId,
+            kind: MemoryIdentifierKind(kind),
+            suffix: normalized,
+            accountId: accountId.uuidString
+        )
     }
 
     func dismissDraft(draftId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) {
@@ -993,7 +1406,7 @@ actor BankInboxStore {
         }
         if deleteMemory, !memoryReadOnly {
             await memoryService.forgetAll()
-            snapshot.accountLinks = await memoryService.loadAccountLinks()
+            await syncAccountLinksFromMemory()
         }
     }
 
@@ -1139,7 +1552,13 @@ final class BankInboxViewModel {
         rememberAccountSource: (sourceId: String, last4: String?)?,
         accountId: String?,
         learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)?,
-        accountObservations: [BankAccountObservation] = []
+        accountObservations: [BankAccountObservation] = [],
+        rememberIdentifier: Bool = false,
+        linkAccountToSource: Bool = false,
+        contradictedVerifiedAccount: Bool = false,
+        reinforcedProbableAccount: Bool = false,
+        contradictedProbableAccount: Bool = false,
+        expectedProbableAccountId: String? = nil
     ) async {
         await store.markConfirmed(
             draftId: draftId,
@@ -1147,8 +1566,54 @@ final class BankInboxViewModel {
             rememberAccountSource: rememberAccountSource,
             accountId: accountId,
             learnMerchant: learnMerchant,
-            accountObservations: accountObservations
+            accountObservations: accountObservations,
+            rememberIdentifier: rememberIdentifier,
+            linkAccountToSource: linkAccountToSource,
+            contradictedVerifiedAccount: contradictedVerifiedAccount,
+            reinforcedProbableAccount: reinforcedProbableAccount,
+            contradictedProbableAccount: contradictedProbableAccount,
+            expectedProbableAccountId: expectedProbableAccountId
         )
+        snapshot = await store.currentSnapshot()
+    }
+
+    func verifyIdentifierLink(
+        sourceId: String,
+        kind: BankAccountIdentifierKind,
+        suffix: String,
+        accountId: UUID
+    ) async -> Bool {
+        let ok = await store.verifyIdentifierLink(sourceId: sourceId, kind: kind, suffix: suffix, accountId: accountId)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    func setWalletEnabled(accountId: UUID, enabled: Bool, customLast4: String? = nil) async -> Bool {
+        let ok = await store.setWalletEnabled(accountId: accountId, enabled: enabled, customLast4: customLast4)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    func reconcileWalletPairs(activeAccountIDs: Set<UUID>) async {
+        _ = await store.reconcileWalletPairs(activeAccountIDs: activeAccountIDs)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func keepOneWalletPair(
+        walletDraftId: String,
+        bankDraftId: String,
+        verifyDeviceCard: (walletSourceId: String, walletSuffix: String, accountId: UUID)? = nil
+    ) async {
+        _ = await store.keepOneWalletPair(
+            walletDraftId: walletDraftId,
+            bankDraftId: bankDraftId,
+            verifyDeviceCard: verifyDeviceCard
+        )
+        snapshot = await store.currentSnapshot()
+    }
+
+    func separateWalletPair(walletDraftId: String, bankDraftId: String) async {
+        await store.separateWalletPair(walletDraftId: walletDraftId, bankDraftId: bankDraftId)
         snapshot = await store.currentSnapshot()
     }
 }

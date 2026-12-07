@@ -49,6 +49,7 @@ data class NotificationEnvelope(
     val body: String,
     val postedAtEpochSeconds: Long,
     val deliveryIdentity: String? = null,
+    val instrumentHint: String? = null,
 )
 
 data class ParsedAmount(

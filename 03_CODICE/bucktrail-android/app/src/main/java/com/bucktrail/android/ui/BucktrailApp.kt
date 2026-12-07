@@ -288,6 +288,9 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     // Permesso notifiche al primo avvio (la preferenza non esiste ancora) e ripianificazione degli avvisi programmati.
     val askNotifications = rememberNotificationPermission { vm.setNotifications(it) }
     LaunchedEffect(data.loaded, data.prefs.notificationsDecided) { if (data.loaded && !data.prefs.notificationsDecided) askNotifications() }
+    LaunchedEffect(owner, today, zone) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.observeMonthlyStart(zone) }
+    }
     LaunchedEffect(data.loaded, today, data.prefs.notificationsEnabled, ledger.demo) { vm.refreshNotifications() }
     LaunchedEffect(
         data.loaded, today, ledger.splits, ledger.splitPayments, ledger.transactions,
@@ -510,7 +513,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     when (val e = editor) {
         null -> Unit
         "account:new" -> AddAccountForm(null, java.math.BigDecimal.ZERO, false, null, ledger.categories, data.prefs.currencyCode,
-            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankConnection, it.allowBankReading, it.bankLinks) }, onClose = noopClose,
+            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankConnection, it.allowBankReading, it.bankLinks, it.walletEnabled, it.walletCustomLast4) }, onClose = noopClose,
             bankStore = vm.bankInboxStore, onOpenBankSetup = { bankSetupOpen = true })
         "budget:new" -> AddBudgetForm(
             java.time.YearMonth.from(today).plusMonths(planMonth.toLong()), ledger.categories, ledger.accounts, data.prefs.currencyCode,
@@ -532,7 +535,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     AddAccountForm(
                         account, Balance.current(account.toData(), txs), ledger.transactions.any { it.accountId == account.id },
                         data.prefs.balanceThresholds[account.id], ledger.categories, data.prefs.currencyCode,
-                        onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankConnection, it.allowBankReading, it.bankLinks) }, onClose = noopClose,
+                        onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankConnection, it.allowBankReading, it.bankLinks, it.walletEnabled, it.walletCustomLast4) }, onClose = noopClose,
                         onOpenBankSetup = { bankSetupOpen = true },
                         bankStore = vm.bankInboxStore,
                         legacyBankLink = account.id in data.prefs.accountBankNotifIds,
@@ -753,7 +756,10 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             currencyCode = data.prefs.currencyCode,
             isDemo = ledger.demo,
             transactions = ledger.transactions,
-            onConfirmDraft = vm::confirmBankDraft,
+            onConfirmDraft = { d, n, c, dir, cat, acc, cur, remA, remM, lock ->
+                vm.confirmBankDraft(d, n, c, dir, cat, acc, cur, remA, remM, lock)
+            },
+            onConfirmDraftExtended = vm::confirmBankDraft,
             onConfirmTransfer = vm::confirmBankTransfer,
             onManageAssociation = { accountId ->
                 bankInboxOpen = false

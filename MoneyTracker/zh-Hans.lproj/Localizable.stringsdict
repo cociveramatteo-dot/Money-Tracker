@@ -235,5 +235,20 @@
 			<string>%d天</string>
 		</dict>
 	</dict>
+
+	<key>notif_month_start_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@。第一笔：%2$@（%3$@）</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>本月有%lld笔计划支出</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

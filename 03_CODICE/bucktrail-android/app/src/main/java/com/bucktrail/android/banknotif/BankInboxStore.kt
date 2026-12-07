@@ -21,6 +21,10 @@ import com.bucktrail.android.memory.BankMemoryLearning
 import com.bucktrail.android.memory.EvidenceKind
 import com.bucktrail.android.memory.MemoryEvent
 import com.bucktrail.android.memory.MemoryIdentity
+import com.bucktrail.android.memory.MemoryLink
+import com.bucktrail.android.memory.MemoryNode
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,6 +74,10 @@ data class BankDraftItem(
     val settledAuthorization: Boolean = false,
     val duplicateCount: Int = 0,
     val possibleDuplicateOfId: String? = null,
+    val duplicateOfId: String? = null,
+    val walletPairDismissed: Boolean = false,
+    val merchantInheritedFromWallet: Boolean = false,
+    val amountUpdated: Boolean = false,
     val linkedTransactionId: String? = null,
     /** Vero se l'utente ha detto «È un altro» al confronto con i movimenti già registrati (§8.3). */
     val txMatchDismissed: Boolean = false,
@@ -142,6 +150,9 @@ data class BankInboxSnapshot(
     val acceptedBySource: Map<String, List<Long>> = emptyMap(),
     val authorizationReleases: Map<String, Long> = emptyMap(),
     val accountLinks: List<BankAccountLink> = emptyList(),
+    val associationEdges: List<BankAssociationEdge> = emptyList(),
+    val sourceScopes: Map<String, Set<String>> = emptyMap(),
+    val sourceUsage: Map<String, List<BankSourceUsageEdge>> = emptyMap(),
     val accountConnections: Map<String, BankNotificationConnection> = emptyMap(),
     val automaticNotificationSources: Set<String> = emptySet(),
     val memoryLegacyScope: String? = null,
@@ -222,8 +233,11 @@ class BankInboxStore internal constructor(
     }
 
     private fun withoutLegacy(snapshot: BankInboxSnapshot) =
-        snapshot.copy(drafts = emptyList(), accountLinks = emptyList(), cardLinks = emptyList(),
-            merchantMemory = emptyList(), userRules = emptyList())
+        snapshot.copy(
+            drafts = emptyList(), accountLinks = emptyList(), cardLinks = emptyList(),
+            associationEdges = emptyList(), sourceScopes = emptyMap(), sourceUsage = emptyMap(),
+            merchantMemory = emptyList(), userRules = emptyList(),
+        )
 
     private fun currentLocked(identity: MemoryIdentity?): BankInboxSnapshot =
         if (memory == null) persisted else if (identity?.scope != null && identity.scope == visibleScope) {
@@ -501,7 +515,52 @@ class BankInboxStore internal constructor(
             }
         }.orEmpty()
         val waiting = related.filter { it.awaitsSettlement && it.status == BankDraftStatus.INCOMPLETE }
-        when (parsed.outcome) {
+        val isWallet = BankAccountIdentity.isWalletSource(envelope.sourceId, envelope.channel)
+        var effectiveOutcome = parsed.outcome
+        var effectiveDirection = parsed.direction
+        var effectiveKind = parsed.kind
+        var effectiveAmount = parsed.amount
+        var effectiveCleanedMerchant = parsed.cleanedMerchant
+        var effectiveRawMerchant = parsed.rawMerchant
+        var effectiveMerchantKey = parsed.merchantKey
+        var effectiveDisplayName = parsed.displayName
+
+        if (isWallet) {
+            // §27.4 / W09: Wallet importo 0 o vuoto -> incomplete (mai teach o drop silenzioso)
+            if (effectiveOutcome == ParseOutcome.TEACH || (effectiveAmount != null && effectiveAmount.cents <= 0L)) {
+                effectiveOutcome = ParseOutcome.INCOMPLETE
+                effectiveAmount = null
+                if (effectiveDirection == MovementDirection.UNKNOWN) effectiveDirection = MovementDirection.OUT
+                if (effectiveKind == MovementKind.UNKNOWN) effectiveKind = MovementKind.CARD_PAYMENT
+                if (effectiveDisplayName.isEmpty()) {
+                    effectiveDisplayName = envelope.sourceLabel.ifEmpty { "Google Wallet" }
+                }
+            } else if (effectiveOutcome == ParseOutcome.INCOMPLETE && effectiveAmount != null && effectiveAmount.cents > 0L &&
+                effectiveDirection == MovementDirection.UNKNOWN && !parsed.awaitsSettlement
+            ) {
+                // §27.4 / W10: Google Wallet «€5.00 at Bar · Visa ••1234» senza verbo di verso -> uscita pagamento carta
+                effectiveDirection = MovementDirection.OUT
+                effectiveKind = MovementKind.CARD_PAYMENT
+                val isForeign = !effectiveAmount.currency.equals(appCurrency, ignoreCase = true)
+                effectiveOutcome = if (isForeign) ParseOutcome.INCOMPLETE else ParseOutcome.DRAFT
+                if (effectiveCleanedMerchant == null) {
+                    val bodyText = listOf(envelope.title, envelope.subtitle, envelope.body).joinToString("\n")
+                    val m = Regex("""(?i)\b(?:at|presso)\s+([^\n·|]+)""").find(bodyText)
+                    if (m != null) {
+                        val raw = m.groupValues[1].trim()
+                        val cleaned = MerchantNameCleaner.clean(raw)
+                        if (cleaned.isNotEmpty()) {
+                            effectiveRawMerchant = raw
+                            effectiveCleanedMerchant = cleaned
+                            effectiveMerchantKey = MerchantNameCleaner.memoryKey(cleaned)
+                            effectiveDisplayName = cleaned
+                        }
+                    }
+                }
+            }
+        }
+
+        when (effectiveOutcome) {
             ParseOutcome.DROP -> {
                 val releaseHash = releaseKey?.takeIf { parsed.releasesAuthorization }
                 val match = waiting.singleOrNull()
@@ -535,7 +594,7 @@ class BankInboxStore internal constructor(
                 return@withLock null
             }
             ParseOutcome.DRAFT, ParseOutcome.INCOMPLETE -> {
-                val amt = parsed.amount
+                val amt = effectiveAmount
                 if (parsed.awaitsSettlement) {
                     val wasReleased = releaseKey?.let { it in cur.authorizationReleases } == true ||
                         parsed.operationHash?.let { it in cur.authorizationReleases } == true
@@ -545,7 +604,7 @@ class BankInboxStore internal constructor(
                     }
                     val matching = waiting.firstOrNull {
                         it.amountCents == amt?.cents && it.currency == (amt?.currency ?: appCurrency) &&
-                            it.direction == parsed.direction.wireName && it.last4 == parsed.last4 && it.merchantKey == parsed.merchantKey
+                            it.direction == effectiveDirection.wireName && it.last4 == parsed.last4 && it.merchantKey == effectiveMerchantKey
                     }
                     if (matching != null) {
                         val drafts = cur.drafts.map {
@@ -555,8 +614,8 @@ class BankInboxStore internal constructor(
                         return@withLock null
                     }
                 }
-                val settlesAuthorization = parsed.explicitSettlement && parsed.outcome == ParseOutcome.DRAFT &&
-                    parsed.direction == MovementDirection.OUT && parsed.kind == MovementKind.CARD_PAYMENT
+                val settlesAuthorization = parsed.explicitSettlement && effectiveOutcome == ParseOutcome.DRAFT &&
+                    effectiveDirection == MovementDirection.OUT && effectiveKind == MovementKind.CARD_PAYMENT
                 val replaces = waiting.singleOrNull()?.takeIf { settlesAuthorization }
                 val deliveryHash = Fingerprint.deliveryHash(envelope)
                 val duplicate = deliveryHash?.let { hash -> cur.drafts.firstOrNull { it.deliveryHash == hash } }
@@ -568,23 +627,59 @@ class BankInboxStore internal constructor(
                     return@withLock null
                 }
 
+                // §27.4 / W06: aggiornamento importo (es. preautorizzazione carburante -> importo definitivo)
+                if (!isWallet && parsed.isAmountUpdate && amt != null && amt.cents > 0L) {
+                    val targetIdx = cur.drafts.indexOfLast { existing ->
+                        (existing.status == BankDraftStatus.PENDING || existing.status == BankDraftStatus.INCOMPLETE) &&
+                            !BankWalletPairing.isWalletDraft(existing) &&
+                            existing.sourceId.equals(envelope.sourceId, ignoreCase = true) &&
+                            existing.direction == effectiveDirection.wireName &&
+                            existing.currency.equals(amt.currency, ignoreCase = true) &&
+                            (existing.last4 == null || parsed.last4 == null || existing.last4 == parsed.last4) &&
+                            ((existing.merchantKey != null && existing.merchantKey == effectiveMerchantKey) || existing.preauthSuspect) &&
+                            isNear(existing.eventAtEpochSeconds, parsed.eventAtEpochSeconds, AUTHORIZATION_WINDOW_SECONDS)
+                    }
+                    if (targetIdx >= 0) {
+                        val existing = cur.drafts[targetIdx]
+                        val nextStatus = if (existing.currency.equals(appCurrency, ignoreCase = true) && existing.direction != "unknown") {
+                            BankDraftStatus.PENDING
+                        } else existing.status
+                        val updatedItem = existing.copy(
+                            amountCents = amt.cents,
+                            preauthSuspect = false,
+                            amountUpdated = true,
+                            status = nextStatus,
+                        )
+                        val updatedList = cur.drafts.toMutableList().apply { set(targetIdx, updatedItem) }
+                        writeLocked(cur.copy(drafts = updatedList, sourceHealth = updatedHealth))
+                        return@withLock updatedItem
+                    }
+                }
+
                 if (replaces == null && isOverSourceLimit(cur, envelope.sourceId, nowEpochSeconds)) {
                     writeLocked(cur.copy(sourceHealth = incrementIgnored(updatedHealth, envelope.sourceId)))
                     return@withLock null
                 }
 
+                val status = if (effectiveOutcome == ParseOutcome.INCOMPLETE) BankDraftStatus.INCOMPLETE else BankDraftStatus.PENDING
+                val (explicitTransfer, reference) = BankTransferDraft.signals(listOf(envelope.title, envelope.subtitle, envelope.body).joinToString("\n"))
+                val transferReference = reference.takeIf {
+                    explicitTransfer || effectiveKind == MovementKind.TRANSFER_IN || effectiveKind == MovementKind.TRANSFER_OUT
+                }
+                val accountEvidence = BankAccountIdentity.capture(
+                    envelope, effectiveKind.wireName, effectiveDirection.wireName, explicitTransfer,
+                )
+                val effectiveLast4 = if (isWallet) {
+                    accountEvidence.localIdentifiers.firstOrNull { it.kind == BankIdentifierKind.WALLET_CARD }?.suffix ?: parsed.last4
+                } else parsed.last4
+
                 // Abbinamento conto via CardLink (§9.2)
-                val linkedAccountId = parsed.last4?.let { last4 ->
+                val linkedAccountId = effectiveLast4?.let { last4 ->
                     cur.cardLinks.firstOrNull {
                         it.sourceId.equals(envelope.sourceId, ignoreCase = true) && it.last4 == last4
                     }?.accountId
                 }
 
-                val status = if (parsed.outcome == ParseOutcome.INCOMPLETE) BankDraftStatus.INCOMPLETE else BankDraftStatus.PENDING
-                val (explicitTransfer, reference) = BankTransferDraft.signals(listOf(envelope.title, envelope.subtitle, envelope.body).joinToString("\n"))
-                val transferReference = reference.takeIf {
-                    explicitTransfer || parsed.kind == MovementKind.TRANSFER_IN || parsed.kind == MovementKind.TRANSFER_OUT
-                }
                 val newDraft = BankDraftItem(
                     id = replaces?.id ?: UUID.randomUUID().toString(),
                     status = status,
@@ -592,15 +687,15 @@ class BankInboxStore internal constructor(
                     channel = envelope.channel.wireName,
                     sourceId = envelope.sourceId,
                     sourceLabel = envelope.sourceLabel,
-                    direction = parsed.direction.wireName,
-                    kind = parsed.kind.wireName,
+                    direction = effectiveDirection.wireName,
+                    kind = effectiveKind.wireName,
                     amountCents = amt?.cents,
                     currency = amt?.currency ?: appCurrency,
-                    last4 = parsed.last4,
-                    rawMerchant = parsed.rawMerchant,
-                    cleanedMerchant = parsed.cleanedMerchant,
-                    merchantKey = parsed.merchantKey,
-                    displayName = parsed.displayName,
+                    last4 = effectiveLast4,
+                    rawMerchant = effectiveRawMerchant,
+                    cleanedMerchant = effectiveCleanedMerchant,
+                    merchantKey = effectiveMerchantKey,
+                    displayName = effectiveDisplayName,
                     suggestedCategory = parsed.ruleAppliedCategory ?: parsed.memoryAppliedCategory,
                     suggestedAccountId = linkedAccountId,
                     eventAtEpochSeconds = parsed.eventAtEpochSeconds,
@@ -613,9 +708,7 @@ class BankInboxStore internal constructor(
                     operationHash = parsed.operationHash,
                     suggestsOwnTransfer = explicitTransfer,
                     transferReferenceHash = transferReference,
-                    accountEvidence = BankAccountIdentity.capture(
-                        envelope, parsed.kind.wireName, parsed.direction.wireName, explicitTransfer,
-                    ),
+                    accountEvidence = accountEvidence,
                     awaitsSettlement = parsed.awaitsSettlement,
                     settledAuthorization = settlesAuthorization,
                 )
@@ -639,9 +732,9 @@ class BankInboxStore internal constructor(
                     val similar = cur.activeDrafts.firstOrNull { existing ->
                         !existing.awaitsSettlement && existing.channel == envelope.channel.wireName &&
                             existing.sourceId.equals(envelope.sourceId, ignoreCase = true) &&
-                            existing.direction == parsed.direction.wireName && existing.amountCents == amt.cents &&
-                            existing.currency == amt.currency && existing.last4 == parsed.last4 &&
-                            existing.merchantKey == parsed.merchantKey &&
+                            existing.direction == effectiveDirection.wireName && existing.amountCents == amt.cents &&
+                            existing.currency == amt.currency && existing.last4 == effectiveLast4 &&
+                            existing.merchantKey == effectiveMerchantKey &&
                             isNear(existing.eventAtEpochSeconds, parsed.eventAtEpochSeconds, 600)
                     }
                     similar?.id ?: BankNotificationEngine.findCrossSourceDuplicate(
@@ -649,10 +742,10 @@ class BankInboxStore internal constructor(
                             id = newDraft.id,
                             sourceId = newDraft.sourceId,
                             channel = envelope.channel,
-                            direction = parsed.direction,
+                            direction = effectiveDirection,
                             amountCents = amt.cents,
                             currency = amt.currency,
-                            last4 = parsed.last4,
+                            last4 = effectiveLast4,
                             eventAtEpochSeconds = parsed.eventAtEpochSeconds
                         ),
                         existingSnapshots
@@ -737,12 +830,35 @@ class BankInboxStore internal constructor(
             direction: String,
             remember: Boolean = true,
             rememberMerchant: Boolean = true,
+            chosenAccountId: String? = null,
+            rememberIdentifier: Boolean = false,
+            linkAccountToSource: Boolean = false,
+            contradictedVerifiedAccount: Boolean = false,
+            reinforcedProbableAccount: Boolean = false,
+            contradictedProbableAccount: Boolean = false,
+            expectedProbableAccountId: String? = null,
         ) = withContext(Dispatchers.IO) {
             val identity = memory?.identity()
             if (scope == null || scope != identity?.scope) return@withContext
             val now = System.currentTimeMillis() / 1000
-            val learning = if (remember) learningFor(currentLocked(identity), draft, scope, observedAccounts,
-                title, categoryId, direction, now, rememberMerchant) else null
+            val learning = if (remember) learningFor(
+                current = currentLocked(identity),
+                draft = draft,
+                scope = scope,
+                accounts = observedAccounts,
+                title = title,
+                categoryId = categoryId,
+                direction = direction,
+                now = now,
+                rememberMerchant = rememberMerchant,
+                chosenAccountId = chosenAccountId,
+                rememberIdentifier = rememberIdentifier,
+                linkAccountToSource = linkAccountToSource,
+                contradictedVerifiedAccount = contradictedVerifiedAccount,
+                reinforcedProbableAccount = reinforcedProbableAccount,
+                contradictedProbableAccount = contradictedProbableAccount,
+                expectedProbableAccountId = expectedProbableAccountId,
+            ) else null
             try {
                 writeDisk(persisted.copy(drafts = persisted.drafts.map {
                     if (it.id == draft.id) it.copy(memoryScope = scope, memoryTransactionId = transactionId,
@@ -784,7 +900,7 @@ class BankInboxStore internal constructor(
     private fun trackAccountEvidence(links: List<BankAccountLink>, draft: BankDraftItem): List<BankAccountLink> {
         val evidence = draft.accountEvidence ?: return links
         if (evidence.ambiguous || evidence.settlement) return links
-        val keys = setOfNotNull(evidence.local, evidence.debit, evidence.credit)
+        val keys = (evidence.localIdentifiers + listOfNotNull(evidence.debit, evidence.credit)).toSet()
         val source = BankAccountIdentity.sourceKey(draft.sourceId)
         if (keys.isEmpty()) return links
         return links.map { link ->
@@ -803,7 +919,7 @@ class BankInboxStore internal constructor(
         val evidence = draft.accountEvidence ?: return links
         if (evidence.ambiguous || evidence.settlement) return links
         val source = BankAccountIdentity.sourceKey(draft.sourceId)
-        val allowed = setOfNotNull(evidence.local, evidence.debit, evidence.credit)
+        val allowed = (evidence.localIdentifiers + listOfNotNull(evidence.debit, evidence.credit)).toSet()
         var updated = links
         for ((key, accountId) in selected) {
             if (key !in allowed) continue
@@ -831,6 +947,13 @@ class BankInboxStore internal constructor(
         direction: String,
         now: Long,
         rememberMerchant: Boolean,
+        chosenAccountId: String? = null,
+        rememberIdentifier: Boolean = false,
+        linkAccountToSource: Boolean = false,
+        contradictedVerifiedAccount: Boolean = false,
+        reinforcedProbableAccount: Boolean = false,
+        contradictedProbableAccount: Boolean = false,
+        expectedProbableAccountId: String? = null,
     ): BankMemoryLearning {
         val observed = observeAccounts(emptyList(), draft, accounts, now).map { link ->
             val prior = current.accountLinks.firstOrNull {
@@ -838,7 +961,28 @@ class BankInboxStore internal constructor(
             }
             prior?.copy(verified = false) ?: link
         }.filterNot { it.suspended || !it.enabled }
-        return BankMemoryLearning(scope, observed, title?.let(BankMemoryAdapter::safeTitle), categoryId, direction, rememberMerchant)
+        val identifiers = if (draft.accountEvidence?.ambiguous == true || draft.accountEvidence?.settlement == true) {
+            emptyList()
+        } else {
+            draft.accountEvidence?.localIdentifiers.orEmpty()
+        }
+        return BankMemoryLearning(
+            scope = scope,
+            links = observed,
+            title = title?.let(BankMemoryAdapter::safeTitle),
+            categoryId = categoryId,
+            direction = direction,
+            rememberMerchant = rememberMerchant,
+            chosenAccountId = chosenAccountId,
+            sourceId = draft.sourceId,
+            identifiers = identifiers,
+            rememberIdentifier = rememberIdentifier,
+            linkAccountToSource = linkAccountToSource,
+            contradictedVerifiedAccount = contradictedVerifiedAccount,
+            reinforcedProbableAccount = reinforcedProbableAccount,
+            contradictedProbableAccount = contradictedProbableAccount,
+            expectedProbableAccountId = expectedProbableAccountId,
+        )
     }
 
     suspend fun markConfirmed(
@@ -855,6 +999,12 @@ class BankInboxStore internal constructor(
         expectedMemoryScope: String? = memory?.identity()?.scope,
         reinforceMemory: Boolean = true,
         rememberMerchantMemory: Boolean = true,
+        rememberIdentifier: Boolean = false,
+        linkAccountToSource: Boolean = false,
+        contradictedVerifiedAccount: Boolean = false,
+        reinforcedProbableAccount: Boolean = false,
+        contradictedProbableAccount: Boolean = false,
+        expectedProbableAccountId: String? = null,
     ) = mutex.withLock {
         val identity = memory?.identity()
         if (identity?.scope != expectedMemoryScope) return@withLock
@@ -866,8 +1016,24 @@ class BankInboxStore internal constructor(
                 it.id == draftId && it.memoryScope == scope && it.memoryTransactionId == linkedTransactionId
             }?.memoryLearning
             if (staged != null || !reinforceMemory) staged else {
-                val fields = learningFor(cur, current, scope, observedAccounts, learnedTitle, learnedCategoryId,
-                    learnedDirection ?: current.direction, nowEpochSeconds, rememberMerchantMemory)
+                val fields = learningFor(
+                    current = cur,
+                    draft = current,
+                    scope = scope,
+                    accounts = observedAccounts,
+                    title = learnedTitle,
+                    categoryId = learnedCategoryId,
+                    direction = learnedDirection ?: current.direction,
+                    now = nowEpochSeconds,
+                    rememberMerchant = rememberMerchantMemory,
+                    chosenAccountId = accountId,
+                    rememberIdentifier = rememberIdentifier,
+                    linkAccountToSource = linkAccountToSource,
+                    contradictedVerifiedAccount = contradictedVerifiedAccount,
+                    reinforcedProbableAccount = reinforcedProbableAccount,
+                    contradictedProbableAccount = contradictedProbableAccount,
+                    expectedProbableAccountId = expectedProbableAccountId,
+                )
                 val explicit = if (rememberAccountForSource != null && accountId != null) {
                     val (source, suffix) = rememberAccountForSource
                     BankAccountLink(sourceId = source, kind = if (suffix == null) BankIdentifierKind.SOURCE_ONLY else BankIdentifierKind.CARD,
@@ -913,6 +1079,240 @@ class BankInboxStore internal constructor(
         }
         writeLocked(cur.copy(drafts = updatedDrafts, cardLinks = nextLinks, merchantMemory = nextMemory,
             accountLinks = observeAccounts(cur.accountLinks, current, observedAccounts, nowEpochSeconds)))
+    }
+
+    // MARK: - Strato 3 & Wallet Store Operations (§27, S-83w2)
+
+    suspend fun accountLinkState(
+        sourceId: String,
+        kind: BankIdentifierKind,
+        suffix: String,
+        accountId: String,
+    ): String? = mutex.withLock {
+        val adapter = memory ?: return@withLock null
+        val identity = adapter.identity()
+        withContext(Dispatchers.IO) {
+            adapter.service.read(identity) { graph ->
+                graph.accountLinkState(BankAccountIdentity.sourceKey(sourceId), kind.wire, suffix, accountId)
+            }
+        }
+    }
+
+    suspend fun verifyIdentifierLink(
+        sourceId: String,
+        kind: BankIdentifierKind,
+        suffix: String,
+        accountId: String,
+        eventId: String = "verify:${UUID.randomUUID()}",
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): Boolean = mutex.withLock {
+        val src = BankAccountIdentity.sourceKey(sourceId)
+        val cleanSuffix = if (kind == BankIdentifierKind.SOURCE_ONLY) "" else (kind.suffix(suffix) ?: return@withLock false)
+        val adapter = memory ?: return@withLock false
+        val identity = adapter.identity()
+        val ok = withContext(Dispatchers.IO) {
+            if (!initializeMemoryLocked(identity)) false
+            else adapter.write(identity) { graph ->
+                val node = MemoryNode.identifier(src, kind.wire, cleanSuffix)
+                val payload = buildJsonObject {
+                    put("enabled", true)
+                    put("updatedAt", nowEpochSeconds)
+                }.toString()
+                graph.verifyAccountAndRevokeSuspended(
+                    identifier = node,
+                    accountId = accountId,
+                    event = MemoryEvent(eventId, nowEpochSeconds, EvidenceKind.CORRECT),
+                    payload = payload,
+                )
+            } != null
+        }
+        if (ok) withContext(Dispatchers.IO) { publishLocked(identity) }
+        ok
+    }
+
+    suspend fun recordAssumedIdentifierLink(
+        sourceId: String,
+        kind: BankIdentifierKind,
+        suffix: String,
+        accountId: String,
+        eventId: String = "assume:${UUID.randomUUID()}",
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): Boolean = mutex.withLock {
+        val src = BankAccountIdentity.sourceKey(sourceId)
+        val cleanSuffix = kind.suffix(suffix) ?: return@withLock false
+        val adapter = memory ?: return@withLock false
+        val identity = adapter.identity()
+        val ok = withContext(Dispatchers.IO) {
+            if (!initializeMemoryLocked(identity)) false
+            else adapter.write(identity) { graph ->
+                val node = MemoryNode.identifier(src, kind.wire, cleanSuffix)
+                val payload = buildJsonObject {
+                    put("enabled", true)
+                    put("updatedAt", nowEpochSeconds)
+                }.toString()
+                graph.record(
+                    MemoryLink(node, MemoryNode.account(accountId), "uses_account", "source=$src"),
+                    MemoryEvent(eventId, nowEpochSeconds, EvidenceKind.ASSUME),
+                    payload,
+                )
+            } != null
+        }
+        if (ok) withContext(Dispatchers.IO) { publishLocked(identity) }
+        ok
+    }
+
+    /** §27.4 / W01: interruttore «Pagamenti col telefono (Wallet)» in Conti. */
+    suspend fun setWalletEnabled(
+        accountId: String,
+        enabled: Boolean,
+        walletSourceId: String = BankAccountIdentity.GOOGLE_WALLET_SOURCE_ID,
+        customLast4: String? = null,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): Boolean = mutex.withLock {
+        val adapter = memory ?: return@withLock false
+        val identity = adapter.identity()
+        val current = currentLocked(identity)
+        val verifiedCards = current.associationEdges
+            .filter { it.accountId.equals(accountId, ignoreCase = true) && it.kind == BankIdentifierKind.CARD && it.state == "verified" && it.enabled }
+            .map { it.suffix }
+            .distinct()
+        val ok = withContext(Dispatchers.IO) {
+            if (!initializeMemoryLocked(identity)) false
+            else adapter.write(identity) { graph ->
+                graph.setWalletEnabled(
+                    accountId = accountId,
+                    enabled = enabled,
+                    walletSourceKey = walletSourceId,
+                    cardSuffixes = verifiedCards,
+                    customLast4 = customLast4,
+                    eventId = "wallet-toggle:${UUID.randomUUID()}",
+                    at = nowEpochSeconds,
+                )
+            } != null
+        }
+        if (ok) withContext(Dispatchers.IO) { publishLocked(identity) }
+        ok
+    }
+
+    /** §27.4 / W03: rileva coppie Wallet + banca e promuove automaticamente i `walletCard` `assumed` verso lo stesso conto verificato. */
+    suspend fun reconcileWalletPairs(
+        activeAccountIds: Set<String>,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): List<BankWalletPairMatch> = mutex.withLock {
+        val adapter = memory
+        val identity = adapter?.identity()
+        val current = currentLocked(identity)
+        val pairs = BankWalletPairing.pairs(current.activeDrafts, current.activeAssociationEdges, activeAccountIds)
+        if (adapter != null && identity != null) {
+            var promoted = false
+            withContext(Dispatchers.IO) {
+                for (pair in pairs) {
+                    val suffix = pair.autoVerifyWalletSuffix ?: continue
+                    val bankAccountId = pair.bankAccountId ?: continue
+                    val wallet = current.activeDrafts.firstOrNull { it.id == pair.walletDraftId } ?: continue
+                    if (initializeMemoryLocked(identity)) {
+                        val did = adapter.write(identity) { graph ->
+                            graph.promoteAssumedWalletCard(
+                                walletSourceKey = wallet.sourceId,
+                                suffix = suffix,
+                                accountId = bankAccountId,
+                                eventId = "wallet-autoverify|${wallet.id}|${pair.bankDraftId}",
+                                at = nowEpochSeconds,
+                            )
+                        } == true
+                        if (did) promoted = true
+                    }
+                }
+                if (promoted) publishLocked(identity)
+            }
+        }
+        pairs
+    }
+
+    /** §27.4 / W08: «Tieni uno solo» -> resta la bozza banca (eredita esercente del Wallet se vuoto); Wallet diventa `duplicateOfId`. */
+    suspend fun keepOneWalletPair(
+        walletDraftId: String,
+        bankDraftId: String,
+        verifyDeviceCard: Triple<String, String, String>? = null, // (walletSourceId, walletSuffix, bankAccountId)
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): BankDraftItem? = mutex.withLock {
+        val adapter = memory
+        val identity = adapter?.identity()
+        val current = currentLocked(identity)
+        val wallet = current.activeDrafts.firstOrNull { it.id == walletDraftId } ?: return@withLock null
+        val bank = current.activeDrafts.firstOrNull { it.id == bankDraftId } ?: return@withLock null
+
+        val bankHasNoMerchant = bank.cleanedMerchant.isNullOrBlank()
+        val walletHasMerchant = !wallet.cleanedMerchant.isNullOrBlank()
+        val updatedBank = if (bankHasNoMerchant && walletHasMerchant) {
+            bank.copy(
+                rawMerchant = wallet.rawMerchant,
+                cleanedMerchant = wallet.cleanedMerchant,
+                merchantKey = wallet.merchantKey,
+                displayName = wallet.displayName,
+                merchantInheritedFromWallet = true,
+                possibleDuplicateOfId = if (bank.possibleDuplicateOfId == wallet.id) null else bank.possibleDuplicateOfId,
+            )
+        } else {
+            bank.copy(
+                possibleDuplicateOfId = if (bank.possibleDuplicateOfId == wallet.id) null else bank.possibleDuplicateOfId,
+            )
+        }
+        val updatedWallet = wallet.copy(
+            status = BankDraftStatus.DISMISSED,
+            resolvedAtEpochSeconds = nowEpochSeconds,
+            duplicateOfId = bank.id,
+        )
+        val nextDrafts = current.drafts.map {
+            when (it.id) {
+                bank.id -> updatedBank
+                wallet.id -> updatedWallet
+                else -> it
+            }
+        }
+        writeLocked(current.copy(drafts = nextDrafts))
+
+        if (verifyDeviceCard != null && adapter != null && identity != null) {
+            val (wSource, wSuffix, bAccId) = verifyDeviceCard
+            withContext(Dispatchers.IO) {
+                if (initializeMemoryLocked(identity)) {
+                    adapter.write(identity) { graph ->
+                        val node = MemoryNode.identifier(BankAccountIdentity.sourceKey(wSource), "walletCard", wSuffix)
+                        val payload = buildJsonObject {
+                            put("enabled", true)
+                            put("updatedAt", nowEpochSeconds)
+                        }.toString()
+                        graph.verifyAccountAndRevokeSuspended(
+                            identifier = node,
+                            accountId = bAccId,
+                            event = MemoryEvent("wallet-device|$walletDraftId|$bankDraftId", nowEpochSeconds, EvidenceKind.CORRECT),
+                            payload = payload,
+                        )
+                    }
+                    publishLocked(identity)
+                }
+            }
+        }
+        updatedBank
+    }
+
+    /** §27.4: «Sono due pagamenti» -> separa la coppia Wallet + banca. */
+    suspend fun separateWalletPair(walletDraftId: String, bankDraftId: String) = mutex.withLock {
+        val current = currentLocked(memory?.identity())
+        val updated = current.drafts.map { d ->
+            when (d.id) {
+                walletDraftId -> d.copy(
+                    walletPairDismissed = true,
+                    possibleDuplicateOfId = if (d.possibleDuplicateOfId == bankDraftId) null else d.possibleDuplicateOfId,
+                )
+                bankDraftId -> d.copy(
+                    walletPairDismissed = true,
+                    possibleDuplicateOfId = if (d.possibleDuplicateOfId == walletDraftId) null else d.possibleDuplicateOfId,
+                )
+                else -> d
+            }
+        }
+        writeLocked(current.copy(drafts = updated))
     }
 
     suspend fun dismissDraft(draftId: String, nowEpochSeconds: Long = System.currentTimeMillis() / 1000L) = mutex.withLock {

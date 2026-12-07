@@ -49,6 +49,7 @@ struct AccountsView: View {
         count: Int,
         expectedByID: [PersistentIdentifier: Decimal]
     ) -> some View {
+        let swipeSpec = SwipeRules.accountSpec(isArchived: acc.isArchived)
         AccountRow(
             account: acc,
             expectedBalance: expectedByID[acc.persistentModelID],
@@ -57,15 +58,25 @@ struct AccountsView: View {
         .contentShape(Rectangle())
         .accessibilityIdentifier("accountRow_\(acc.name)")
         .onTapGesture { FullAccessGate.run { editing = acc } }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button {
-                haptic(.medium)
-                FullAccessGate.run { accountToDelete = acc }
-            } label: {
-                Label("Elimina", systemImage: "trash")
+        // S-91u: swipe centralizzato via SwipeRules, uniforme a Movimenti (sinistra = Elimina con conferma,
+        // senza full swipe né role .destructive; nessuno swipe a destra; tap = Modifica; pressione lunga = menu).
+        .swipeActions(
+            edge: SwipeRules.deleteEdge.horizontalEdge,
+            allowsFullSwipe: SwipeRules.deleteAllowsFullSwipe
+        ) {
+            ForEach(Array(swipeSpec.trailing.enumerated()), id: \.offset) { _, desc in
+                switch desc.action {
+                case .delete:
+                    Button {
+                        haptic(.medium)
+                        FullAccessGate.run { accountToDelete = acc }
+                    } label: {
+                        Label("Elimina", systemImage: desc.systemImage)
+                    }
+                    .tint(desc.tone.tintColor)
+                    .accessibilityIdentifier("btn_deleteAccount")
+                }
             }
-            .tint(.red)
-            .accessibilityIdentifier("btn_deleteAccount")
         }
         .contextMenu {
             Button {
@@ -469,7 +480,23 @@ struct AddAccountView: View {
     @State private var bankCatalog: BankCatalogRoute?
     @State private var draftAccountID = UUID()
     @State private var draftBankLinks: [BankAccountLink] = []
+    @State private var walletEditEnabled: Bool? = nil
+    @State private var walletCustomLast4: String = ""
     private var bankVM: BankInboxViewModel { .shared }
+
+    private var savedWalletEnabled: Bool {
+        guard let editing else { return false }
+        return (bankVM.snapshot.associationEdges ?? []).contains {
+            $0.accountId == editing.id && $0.kind == .walletCard && $0.enabled && ($0.state == .assumed || $0.state == .verified)
+        }
+    }
+
+    private var walletEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { walletEditEnabled ?? savedWalletEnabled },
+            set: { walletEditEnabled = $0 }
+        )
+    }
 
     private var bankConnection: BankNotificationConnection {
         if let bankEdit { return bankEdit }
@@ -599,6 +626,12 @@ struct AddAccountView: View {
                         if type != .contanti && editing?.isArchived != true {
                             BankConnectionControls(connection: bankConnection) { bankEdit = $0 }
                             if bankVM.snapshot.enabled {
+                                BankWalletAccountToggleCard(
+                                    accountId: editing?.id ?? draftAccountID,
+                                    accountName: name.isEmpty ? String(localized: "Nuovo conto") : name,
+                                    pendingEnabled: walletEnabledBinding,
+                                    pendingCustomLast4: $walletCustomLast4
+                                )
                                 Button("bank_accounts_manage") {
                                     bankCatalog = editing == nil || bankEdit != nil || !draftBankLinks.isEmpty ? .draft : .saved
                                 }
@@ -697,11 +730,23 @@ struct AddAccountView: View {
             name: name, type: type, initialBalance: b, isExcludedFromTotal: excludeFromTotal
         ) : nil
         newAccount?.id = draftAccountID
-        if type != .contanti, bankVM.snapshot.enabled, (bankEdit != nil || !draftBankLinks.isEmpty),
-           let id = (editing ?? newAccount)?.id,
-           !(await bankVM.saveConnection(bankConnection, for: id, links: draftBankLinks)) {
-            bankSaveFailed = true
-            return
+        if type != .contanti, bankVM.snapshot.enabled,
+           let id = (editing ?? newAccount)?.id {
+            if bankEdit != nil || !draftBankLinks.isEmpty,
+               !(await bankVM.saveConnection(bankConnection, for: id, links: draftBankLinks)) {
+                bankSaveFailed = true
+                return
+            }
+            let walletChanged = walletEditEnabled != nil ||
+                BankAccountIdentifierKind.walletCard.normalizedSuffix(walletCustomLast4) != nil
+            if walletChanged {
+                let targetEnabled = walletEditEnabled ?? savedWalletEnabled
+                _ = await bankVM.setWalletEnabled(
+                    accountId: id,
+                    enabled: targetEnabled,
+                    customLast4: targetEnabled ? BankAccountIdentifierKind.walletCard.normalizedSuffix(walletCustomLast4) : nil
+                )
+            }
         }
         if let a = editing {
             a.name                  = name

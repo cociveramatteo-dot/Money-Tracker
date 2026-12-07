@@ -1,6 +1,7 @@
 package com.bucktrail.android.ui
 
 import com.bucktrail.android.data.TransactionEntity
+import com.bucktrail.android.domain.movementOrderOnSameDay
 import com.bucktrail.android.ui.screens.localDate
 import java.time.ZoneId
 
@@ -13,6 +14,5 @@ import java.time.ZoneId
 fun List<TransactionEntity>.sortedForDisplay(zone: ZoneId): List<TransactionEntity> =
     sortedWith(
         compareByDescending<TransactionEntity> { it.localDate(zone) }
-            .thenByDescending { it.createdAt }
-            .thenBy { it.id }
+            .then(movementOrderOnSameDay({ it.createdAt }, { it.id }))
     )

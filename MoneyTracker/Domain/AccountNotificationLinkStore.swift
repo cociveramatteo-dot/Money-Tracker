@@ -60,4 +60,11 @@ extension BankInboxSnapshot {
     nonisolated var activeAccountLinks: [BankAccountLink] {
         (accountLinks ?? []).filter { accountConnections?[$0.accountId.uuidString]?.enabled != false }
     }
+
+    nonisolated var activeAssociationEdges: [BankAssociationEdge] {
+        (associationEdges ?? []).filter { edge in
+            if BankAccountDirectory.isWalletSource(edge.sourceId) { return true }
+            return accountConnections?[edge.accountId.uuidString]?.enabled != false
+        }
+    }
 }

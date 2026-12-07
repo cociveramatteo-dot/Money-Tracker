@@ -271,5 +271,22 @@
 			<string>%d días</string>
 		</dict>
 	</dict>
+
+	<key>notif_month_start_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@. El primero: %2$@, el %3$@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld gasto programado este mes</string>
+			<key>other</key>
+			<string>%lld gastos programados este mes</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -56,6 +56,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -421,15 +424,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         refreshSplitReminders()
     }
 
-    /** Dopo il salvataggio (§5.5): ripianifica notifica 1° del mese (S-93); Uscita fatta → avvisi budget; conto → soglia saldo. */
+    /** Dopo il salvataggio (§5.5): Uscita fatta → avvisi budget; conto → soglia saldo. */
     private fun afterTransactionSaved(t: TransactionEntity) {
         if (!data.value.prefs.notificationsEnabled) return
         viewModelScope.launch {
             runCatching {
                 val ledger = repository.snapshot()
-                if (!ledger.demo) {
-                    scheduler.scheduleMonthlyStart(ledger)
-                }
                 if (!t.isDone) return@runCatching
                 if (t.type == Amounts.TYPE_EXPENSE) {
                     scheduler.checkBudgets(
@@ -547,11 +547,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         account: AccountEntity, adjustment: TransactionEntity?, threshold: String?, addToHome: Boolean,
         bankConnection: BankNotificationConnection? = null, allowBankReading: Boolean = false,
         bankLinks: List<BankAccountLink> = emptyList(),
+        walletEnabled: Boolean? = null,
+        walletCustomLast4: String? = null,
     ): Boolean {
         if (!fullAccessGate.allowWriteOrPrompt()) return false
         if (bankConnection != null &&
             !runCatching { bankInboxStore.saveConnection(account.id, bankConnection, allowBankReading, bankLinks) }.getOrDefault(false)
         ) return false
+        if (walletEnabled != null) {
+            runCatching {
+                bankInboxStore.setWalletEnabled(
+                    accountId = account.id,
+                    enabled = walletEnabled,
+                    customLast4 = walletCustomLast4,
+                )
+            }
+        }
         val ok = runCatching { repository.dao.saveAccountWithAdjustment(account, adjustment) }.isSuccess
         if (!ok) return false
         if (threshold != null) {
@@ -727,6 +738,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         rememberAccount: Boolean,
         rememberMerchant: Boolean,
         wasLocked: Boolean = false,
+        linkAccountToSource: Boolean = false,
+        allowProbableQuickConfirm: Boolean = false,
     ): Boolean = bankConfirmationMutex.withLock {
         val memoryScope = bankInboxStore.memoryIdentity()?.scope
         if (!fullAccessGate.allowWriteOrPrompt()) return@withLock false
@@ -777,36 +790,86 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val learnedCategoryId = categories.singleOrNull { it.name == resolvedCat }?.id
             ?.takeIf { rememberMerchant && resolvedCat != initialCategory }
         val learnedTitle = finalName.takeIf { rememberMerchant && finalName != current.displayName }
-        val observedAccounts = if (rememberAccount && BankAccountIdentity.eligible(liveAccounts).any { it.id == accountId }) {
-            listOfNotNull(current.accountEvidence?.local?.let { it to accountId })
+        val isDigitalAccount = BankAccountIdentity.eligible(liveAccounts).any { it.id == accountId }
+        val observedAccounts = if (rememberAccount && isDigitalAccount) {
+            current.accountEvidence?.localIdentifiers.orEmpty().map { it to accountId }
         } else emptyList()
+        var associationSnapshot: com.bucktrail.android.banknotif.BankAccountAssociation? = null
         val ok = bankInboxStore.withAccountSnapshot { snapshot ->
             val reviewed = snapshot.activeDrafts.firstOrNull { it.id == draft.id }
             if (reviewed != current || repository.dao !== dao || bankInboxStore.memoryIdentity()?.scope != memoryScope)
                 return@withAccountSnapshot false
+            val rules = com.bucktrail.android.banknotif.BankDraftAccounts(liveAccounts, snapshot)
+            val assoc = rules.resolveAssociation(current)
+            associationSnapshot = assoc
             val match = BankAccountIdentity.resolve(current, snapshot.activeAccountLinks, liveAccounts)
+            val quickAllowed = assoc.state == com.bucktrail.android.banknotif.BankAssociationState.VERIFIED ||
+                (allowProbableQuickConfirm && assoc.state == com.bucktrail.android.banknotif.BankAssociationState.PROBABLE &&
+                    assoc.accountId == accountId && assoc.inlineQuestion == null)
             if (match.link?.accountId?.let { it != accountId } == true ||
                 (wasLocked && match.link?.accountId != accountId) ||
                 BankAccountIdentity.reciprocal(current, snapshot, liveAccounts) != null ||
-                (enteredCurrency == null && (match.state != BankAccountMatchState.MATCHED ||
-                    current.accountEvidence?.settlement == true))) {
+                (enteredCurrency == null && (!quickAllowed || current.accountEvidence?.settlement == true))) {
                 return@withAccountSnapshot false
             }
-            stageLearning(current, tx.id, memoryScope, observedAccounts, learnedTitle, learnedCategoryId,
-                direction, remember = rememberMerchant || rememberAccount, rememberMerchant = rememberMerchant)
+            val contradictedVerified = assoc.state == com.bucktrail.android.banknotif.BankAssociationState.VERIFIED &&
+                assoc.accountId != null && !assoc.accountId.equals(accountId, ignoreCase = true)
+            val reinforcedProbable = assoc.state == com.bucktrail.android.banknotif.BankAssociationState.PROBABLE &&
+                assoc.accountId.equals(accountId, ignoreCase = true)
+            val contradictedProbable = assoc.state == com.bucktrail.android.banknotif.BankAssociationState.PROBABLE &&
+                assoc.accountId != null && !assoc.accountId.equals(accountId, ignoreCase = true)
+            val shouldRememberId = rememberAccount && isDigitalAccount &&
+                assoc.state != com.bucktrail.android.banknotif.BankAssociationState.VERIFIED &&
+                !current.accountEvidence?.localIdentifiers.isNullOrEmpty()
+            val shouldLinkSource = linkAccountToSource && isDigitalAccount
+            stageLearning(
+                draft = current,
+                transactionId = tx.id,
+                scope = memoryScope,
+                observedAccounts = observedAccounts,
+                title = learnedTitle,
+                categoryId = learnedCategoryId,
+                direction = direction,
+                remember = rememberMerchant || rememberAccount || isDigitalAccount,
+                rememberMerchant = rememberMerchant,
+                chosenAccountId = accountId.takeIf { isDigitalAccount },
+                rememberIdentifier = shouldRememberId,
+                linkAccountToSource = shouldLinkSource,
+                contradictedVerifiedAccount = contradictedVerified,
+                reinforcedProbableAccount = reinforcedProbable,
+                contradictedProbableAccount = contradictedProbable,
+                expectedProbableAccountId = assoc.accountId.takeIf { contradictedProbable },
+            )
             saveTransaction(tx, isNew = true)
         }
         if (!ok || repository.dao !== dao) return@withLock false
+        val assoc = associationSnapshot
+        val contradictedVerified = assoc?.state == com.bucktrail.android.banknotif.BankAssociationState.VERIFIED &&
+            assoc.accountId != null && !assoc.accountId.equals(accountId, ignoreCase = true)
+        val reinforcedProbable = assoc?.state == com.bucktrail.android.banknotif.BankAssociationState.PROBABLE &&
+            assoc.accountId.equals(accountId, ignoreCase = true)
+        val contradictedProbable = assoc?.state == com.bucktrail.android.banknotif.BankAssociationState.PROBABLE &&
+            assoc.accountId != null && !assoc.accountId.equals(accountId, ignoreCase = true)
+        val shouldRememberId = rememberAccount && isDigitalAccount &&
+            assoc?.state != com.bucktrail.android.banknotif.BankAssociationState.VERIFIED &&
+            !current.accountEvidence?.localIdentifiers.isNullOrEmpty()
         bankInboxStore.markConfirmed(
             draftId = draft.id,
             linkedTransactionId = tx.id,
+            accountId = accountId.takeIf { isDigitalAccount },
             observedAccounts = observedAccounts,
             learnedTitle = learnedTitle,
             learnedCategoryId = learnedCategoryId,
             learnedDirection = direction,
             expectedMemoryScope = memoryScope,
-            reinforceMemory = rememberMerchant || rememberAccount,
+            reinforceMemory = rememberMerchant || rememberAccount || isDigitalAccount,
             rememberMerchantMemory = rememberMerchant,
+            rememberIdentifier = shouldRememberId,
+            linkAccountToSource = linkAccountToSource && isDigitalAccount,
+            contradictedVerifiedAccount = contradictedVerified,
+            reinforcedProbableAccount = reinforcedProbable,
+            contradictedProbableAccount = contradictedProbable,
+            expectedProbableAccountId = assoc?.accountId.takeIf { contradictedProbable },
         )
         true
     }
@@ -966,11 +1029,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Ripianifica fisse e scadenze obiettivi sui dati reali (avvio app, ritorno in primo piano). */
+    /** Ripianifica le scadenze obiettivi sui dati reali. */
     fun refreshNotifications(force: Boolean = false) {
         val state = data.value
         if (!state.loaded || state.ledger.demo || !(state.prefs.notificationsEnabled || force)) return
-        scheduler.rescheduleAll(state.ledger)
+        scheduler.rescheduleGoals(state.ledger)
+    }
+
+    /** Ricalcola al ritorno in primo piano e quando cambiano movimenti o serie, anche da sync. */
+    suspend fun observeMonthlyStart(zone: ZoneId) {
+        data.filter { it.loaded }.map { state ->
+            state.ledger.takeIf { state.prefs.notificationsEnabled && !it.demo }
+        }.distinctUntilChanged { old, new ->
+            old?.transactions == new?.transactions && old?.rules == new?.rules
+        }.collect { ledger ->
+            if (ledger == null) scheduler.cancelMonthlyStart()
+            else scheduler.scheduleMonthlyStart(ledger, java.time.ZonedDateTime.now(zone))
+        }
     }
 
     /** Ripianifica i promemoria crediti aperti (`split-*`) sui dati reali (§6.7; no-op in modalità demo). */

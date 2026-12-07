@@ -271,5 +271,22 @@
 			<string>%d Tage</string>
 		</dict>
 	</dict>
+
+	<key>notif_month_start_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@. Erste: %2$@, am %3$@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld geplante Ausgabe diesen Monat</string>
+			<key>other</key>
+			<string>%lld geplante Ausgaben diesen Monat</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

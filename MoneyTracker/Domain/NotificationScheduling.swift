@@ -15,7 +15,7 @@ protocol NotificationScheduling: AnyObject {
 
     func checkBudgets(context: ModelContext, forMonth date: Date)
     func scheduleFixedReminderIfNeeded(context: ModelContext)
-    func scheduleFixedReminder(pendingCount: Int)
+    func cancelMonthlyStart()
 
     func scheduleGoalDeadline(name: String, goalId: String, deadline: Date)
     func cancelGoalDeadline(goalId: String)

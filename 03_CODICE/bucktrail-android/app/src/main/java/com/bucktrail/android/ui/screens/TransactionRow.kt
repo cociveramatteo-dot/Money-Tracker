@@ -23,10 +23,12 @@ import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.data.toSplitTxSnapshot
+import com.bucktrail.android.domain.MovementSwipeAction
 import com.bucktrail.android.domain.SplitDeletion
 import com.bucktrail.android.domain.SplitIndex
 import com.bucktrail.android.domain.SplitStatus
 import com.bucktrail.android.domain.SwipeRules
+import com.bucktrail.android.domain.SwipeTone
 import com.bucktrail.android.domain.canMarkForReimbursement
 import com.bucktrail.android.ui.TransferPresentation
 import com.bucktrail.android.ui.Fmt
@@ -122,24 +124,41 @@ fun TransactionRow(
     val canToggle = onToggleDone != null && (!t.isTransfer || (transfer?.debit != null && transfer.credit != null)) &&
         SwipeRules.canToggleDone(t.isFixed, t.isDone, date > today)
     val needsConfirm = (t.isTransfer && t.transferGroupId.isNotEmpty()) || deleteOpensEditor || rowLookup.requiresConfirmation(t.id)
-    val leadingSwipe = when {
-        canToggle -> if (planned) {
-            SwipeAction(stringResource(R.string.conferma), SfIcons.forName("checkmark.circle.fill"), c.accent, c.onAccent)
-        } else {
-            SwipeAction(stringResource(R.string.pianificato), SfIcons.forName("clock"), c.smoke, c.surface)
+    val swipeSpec = SwipeRules.movementSpec(
+        canToggleDone = canToggle,
+        isDone = t.isDone,
+        canMarkForReimbursement = canMark,
+    )
+    val leadingDesc = swipeSpec.leading.firstOrNull()
+    val leadingSwipe = leadingDesc?.let { desc ->
+        val (bg, fg) = when (desc.tone) {
+            SwipeTone.ACCENT -> c.accent to c.onAccent
+            SwipeTone.SMOKE -> c.smoke to c.surface
+            SwipeTone.PLANNED -> c.planned to c.onAccent
+            SwipeTone.DANGER -> c.danger to c.onAccent
         }
-        canMark -> SwipeAction(stringResource(R.string.split_mark_for_reimbursement), SfIcons.forName("person.2.fill"), c.planned, c.onAccent)
-        else -> null
+        val label = when (desc.action) {
+            MovementSwipeAction.CONFIRM -> stringResource(R.string.conferma)
+            MovementSwipeAction.MARK_PLANNED -> stringResource(R.string.pianificato)
+            MovementSwipeAction.MARK_FOR_REIMBURSEMENT -> stringResource(R.string.split_mark_for_reimbursement)
+            MovementSwipeAction.DELETE -> stringResource(R.string.elimina)
+        }
+        SwipeAction(label, SfIcons.forName(desc.iconName), bg, fg)
+    }
+    val deleteSwipe = swipeSpec.trailing.firstOrNull()?.let { desc ->
+        val bg = if (desc.tone == SwipeTone.DANGER) c.danger else c.smoke
+        SwipeAction(stringResource(R.string.elimina), SfIcons.forName(desc.iconName), bg, c.onAccent)
     }
     val onLeadingSwipe: () -> Unit = {
-        when {
-            canToggle -> onToggleDone?.invoke(t)
-            canMark -> onMarkForReimbursement?.invoke(t)
+        when (leadingDesc?.action) {
+            MovementSwipeAction.CONFIRM, MovementSwipeAction.MARK_PLANNED -> onToggleDone?.invoke(t)
+            MovementSwipeAction.MARK_FOR_REIMBURSEMENT -> onMarkForReimbursement?.invoke(t)
+            MovementSwipeAction.DELETE, null -> Unit
         }
     }
 
     SwipeableRow(
-        deleteAction = SwipeAction(stringResource(R.string.elimina), SfIcons.forName("trash"), c.danger, c.onAccent),
+        deleteAction = deleteSwipe,
         onDelete = { onDelete(t); false },
         toggleAction = leadingSwipe,
         onToggle = onLeadingSwipe,
