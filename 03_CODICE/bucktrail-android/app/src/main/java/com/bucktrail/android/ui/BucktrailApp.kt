@@ -791,6 +791,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             onLinkNoticeToExistingTransfer = { draft, transfer ->
                 vm.linkNoticeToExistingTransfer(draft, transfer)
             },
+            splits = ledger.splits,
+            onConfirmRefund = vm::confirmBankRefund,
         )
     }
     if (bankLinkedAccountsOpen) {
@@ -865,6 +867,8 @@ private fun TransactionEditor(
         today = today,
         zone = zone,
         classify = vm::classify,
+        memoryCategory = vm::rememberedCategory,
+        memoryScope = vm.bankInboxStore.memoryIdentity()?.scope,
         onManageCategories = onManageCategories,
         onUnlinkReimbursement = vm::unlinkReimbursement,
         onSave = { t, frequency, splitAction -> vm.saveTransactionWithSplit(t, frequency, splitAction, isNew = existing == null) },

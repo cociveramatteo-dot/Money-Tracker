@@ -1282,4 +1282,8 @@
     <string name="memory_panel_back">Zurück</string>
     <string name="memory_panel_automations">Automatisierungen</string>
     <string name="memory_panel_from">Von %s</string>
+    <string name="memory_category_proposal">Vorgeschlagene Kategorie: %1$s</string>
+    <string name="memory_recurring_proposal">Ist das die Rate für %1$s?</string>
+    <string name="memory_refund_proposal">Rückzahlung von %1$s?</string>
+    <string name="memory_refund_unavailable">Der Rückzahlungsvorschlag ist nicht mehr verfügbar.</string>
 </resources>

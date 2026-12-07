@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -92,6 +93,17 @@ private fun QuickAddCard(kind: QuickAdd.Kind, link: QuickAdd.Link.Add?, onClose:
     }
     val categories by produceState(emptyList<String>()) { value = app.database.dao().categories().sortedBy { it.sortOrder }.map { it.name } }
     val expense = kind == QuickAdd.Kind.Expense
+    val session by app.auth.session.collectAsState()
+    val memoryScope = session?.userId
+    val proposal by produceState<String?>(null, name, category, memoryScope, categories) {
+        value = null
+        if (name.isBlank() || category != null || categories.isEmpty()) return@produceState
+        kotlinx.coroutines.delay(280)
+        val identity = app.bankMemoryIdentity()
+        if (!app.canIndexBankMemory(identity)) return@produceState
+        val live = app.database.dao().categories()
+        value = app.bankInboxStore.suggestedCategory(name, if (expense) "out" else "in", live, identity)?.name
+    }
 
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(onClick = onClose).systemBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
         Column(
@@ -113,6 +125,13 @@ private fun QuickAddCard(kind: QuickAdd.Kind, link: QuickAdd.Link.Add?, onClose:
                     }
                 }
                 if (categories.isNotEmpty()) {
+                    proposal?.takeIf { it in categories && category == null }?.let { suggested ->
+                        TextChip(
+                            stringResource(R.string.memory_category_proposal, com.bucktrail.android.ui.categoryLabel(suggested)),
+                            selected = false,
+                            onClick = { category = suggested },
+                        )
+                    }
                     Text(stringResource(R.string.categoria_opzionale), style = Typo.formOptionSub, color = c.smoke)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         categories.forEach { n -> TextChip(com.bucktrail.android.ui.categoryLabel(n), selected = category == n, onClick = { category = if (category == n) null else n }) }

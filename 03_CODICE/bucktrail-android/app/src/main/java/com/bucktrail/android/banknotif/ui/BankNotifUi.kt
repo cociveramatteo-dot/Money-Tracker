@@ -28,6 +28,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.bucktrail.android.data.SplitEntity
+import com.bucktrail.android.data.SplitPaymentEntity
+import com.bucktrail.android.data.TransactionEntity
+import com.bucktrail.android.memory.MemoryReuse
+import com.bucktrail.android.ui.splits.AddSplitPaymentSheet
+import com.bucktrail.android.ui.splits.BankSplitPayment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -269,9 +275,22 @@ fun BankSettingsSection(
     }
 }
 
+private data class InboxMemoryProposal(
+    val category: CategoryEntity?,
+    val recurringTitle: String?,
+    val personIds: Set<String>,
+)
+
+private data class RefundSelection(
+    val draft: BankDraftItem,
+    val credit: MemoryReuse.Credit,
+    val accountId: String,
+    val memoryScope: String,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BankInboxModal(
+internal fun BankInboxModal(
     store: BankInboxStore,
     accounts: List<AccountEntity>,
     categories: List<CategoryEntity>,
@@ -328,6 +347,8 @@ fun BankInboxModal(
         draft: BankDraftItem,
         transfer: Pair<com.bucktrail.android.data.TransactionEntity, com.bucktrail.android.data.TransactionEntity>,
     ) -> Boolean)? = null,
+    splits: List<SplitEntity> = emptyList(),
+    onConfirmRefund: (suspend (BankDraftItem, String, MemoryReuse.Credit, TransactionEntity, SplitPaymentEntity) -> Boolean)? = null,
 ) {
     val c = Bt.colors
     val scope = rememberCoroutineScope()
@@ -380,6 +401,44 @@ fun BankInboxModal(
     var pairFeeToggles by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var lastConversionUndo by remember { mutableStateOf<BankTransferConversionUndoToken?>(null) }
     var showConfirmAllAlert by remember { mutableStateOf(false) }
+    val memoryIdentity = store.memoryIdentity()
+    val memoryScope = memoryIdentity?.scope
+    var refundSelection by remember(memoryIdentity) { mutableStateOf<RefundSelection?>(null) }
+    var memoryProposals by remember(standaloneDrafts, categories, memoryIdentity, isDemo) {
+        mutableStateOf<Map<String, InboxMemoryProposal>>(emptyMap())
+    }
+    LaunchedEffect(standaloneDrafts, categories, memoryIdentity, isDemo) {
+        if (isDemo || memoryIdentity?.scope == null) return@LaunchedEffect
+        val now = System.currentTimeMillis() / 1000
+        memoryProposals = store.readReuse(memoryIdentity) { graph ->
+            standaloneDrafts.mapNotNull { draft ->
+                val party = draft.merchantKey ?: return@mapNotNull null
+                if (draft.status != BankDraftStatus.PENDING) return@mapNotNull null
+                val category = MemoryReuse.category(graph, party, draft.direction, categories, now)
+                val title = if (draft.kind == "directDebit") graph.suggestTitle(party, now).firstOrNull()?.key else null
+                val aliases = if (draft.kind == "transferIn") graph.personAliasTargets(party) else emptySet()
+                draft.id to InboxMemoryProposal(category, title, aliases)
+            }.toMap()
+        }.orEmpty()
+    }
+    val activeIds = remember(activeAccounts) { activeAccounts.map { it.id }.toSet() }
+    val recurringMatches = remember(standaloneDrafts, memoryProposals, rules, transactions, activeIds, currencyCode) {
+        standaloneDrafts.mapNotNull { draft ->
+            MemoryReuse.recurringTransaction(
+                draft, memoryProposals[draft.id]?.recurringTitle, rules.resolveAssociation(draft).accountId,
+                currencyCode, transactions, activeIds,
+            )?.let { draft.id to it }
+        }.toMap()
+    }
+    val refundMatches = remember(standaloneDrafts, memoryProposals, splitIndex, currencyCode, rules, onConfirmRefund) {
+        if (onConfirmRefund == null) emptyMap() else standaloneDrafts.mapNotNull { draft ->
+            val association = rules.resolveAssociation(draft)
+            if (association.accountId == null || association.inlineQuestion != null || draft.transferReferenceHash != null)
+                return@mapNotNull null
+            MemoryReuse.refundCredit(draft, memoryProposals[draft.id]?.personIds.orEmpty(), splitIndex, currencyCode)
+                ?.let { draft.id to it }
+        }.toMap()
+    }
 
     LaunchedEffect(activeDrafts.size, activeDigitalIds) {
         if (activeDrafts.isNotEmpty()) {
@@ -398,7 +457,7 @@ fun BankInboxModal(
         }
     }
 
-    val readyForConfirmAll = remember(standaloneDrafts, rules, currencyCode, transactions, accounts, transferExcludedIds) {
+    val readyForConfirmAll = remember(standaloneDrafts, rules, currencyCode, transactions, accounts, transferExcludedIds, recurringMatches, refundMatches) {
         standaloneDrafts.filter { d ->
             if (d.id in transferExcludedIds) return@filter false
             val assoc = rules.resolveAssociation(d)
@@ -417,7 +476,7 @@ fun BankInboxModal(
                 d.direction != "unknown" &&
                 (d.amountCents ?: 0L) > 0L &&
                 d.possibleDuplicateOfId == null &&
-                txMatch == null &&
+                txMatch == null && d.id !in recurringMatches && d.id !in refundMatches &&
                 !d.templateProvisional && assoc.eligibleForConfirmAll
         }
     }
@@ -677,11 +736,14 @@ fun BankInboxModal(
                             BankAccountIdentity.reciprocal(draft, snap, accounts) != null
                     }
                     val linkedAcc = activeAccounts.firstOrNull { it.id == association.accountId }
-                    val txMatch = if (ownTransfer || draft.txMatchDismissed || draft.status != BankDraftStatus.PENDING ||
+                    val recurring = recurringMatches[draft.id].takeUnless { ownTransfer }
+                    val txMatch = recurring ?: if (ownTransfer || draft.txMatchDismissed || draft.status != BankDraftStatus.PENDING ||
                         draft.foreignAmount(currencyCode) != null) null
                         else remember(draft, linkedAcc?.id, transactions) {
                             findTransactionMatch(draft.copy(suggestedAccountId = linkedAcc?.id), transactions)
                         }
+                    val refund = refundMatches[draft.id].takeIf { !ownTransfer && txMatch == null && linkedAcc != null }
+                    val categoryProposal = memoryProposals[draft.id]?.category.takeUnless { ownTransfer }
                     val canQuickConfirm = draft.status == BankDraftStatus.PENDING &&
                         draft.transferReferenceHash == null &&
                         !ownTransfer &&
@@ -693,7 +755,7 @@ fun BankInboxModal(
                         association.inlineQuestion == null &&
                         draft.accountEvidence?.settlement != true &&
                         draft.possibleDuplicateOfId == null &&
-                        txMatch == null
+                        txMatch == null && refund == null
 
                     Column(
                         Modifier
@@ -727,6 +789,10 @@ fun BankInboxModal(
                             )
                         }
 
+                        if (categoryProposal != null) {
+                            Text(stringResource(R.string.memory_category_proposal, categoryProposal.name),
+                                style = Typo.caption, color = c.smoke)
+                        }
                         if (draft.accountEvidence?.settlement == true) {
                             WarningBadge(stringResource(R.string.bank_account_statement_review))
                         }
@@ -744,7 +810,7 @@ fun BankInboxModal(
                         if (draft.possibleDuplicateOfId != null) {
                             WarningBadge(stringResource(R.string.bank_notif_possible_dup))
                         }
-                        if (draft.possibleDuplicateOfId == null && !ownTransfer) {
+                        if (draft.possibleDuplicateOfId == null && !ownTransfer && recurring == null && refund == null) {
                             val manualMatch = remember(draft, association.accountId, transactions, accounts, snap, currencyCode) {
                                 BankTransferPairing.manualTransferMatch(
                                     draft = draft,
@@ -905,7 +971,8 @@ fun BankInboxModal(
                             }
                         }
                         if (txMatch != null) {
-                            WarningBadge(stringResource(R.string.bank_notif_dup_badge) + " · " + txMatch.name)
+                            WarningBadge(if (recurring != null) stringResource(R.string.memory_recurring_proposal, txMatch.name)
+                                else stringResource(R.string.bank_notif_dup_badge) + " · " + txMatch.name)
                         }
 
                         if (!ownTransfer) {
@@ -949,9 +1016,22 @@ fun BankInboxModal(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (txMatch != null) {
                                 SmallPill(stringResource(R.string.bank_notif_dup_is_this), primary = false) {
-                                    scope.launch { store.markConfirmed(draft.id, txMatch.id) }
+                                    scope.launch {
+                                        if (recurring == null) store.markConfirmed(draft.id, txMatch.id)
+                                        else if (store.memoryIdentity() == memoryIdentity) {
+                                            store.markConfirmed(draft.id, txMatch.id, expectedMemoryScope = memoryIdentity?.scope,
+                                                reinforceMemory = false, rememberMerchantMemory = false)
+                                        }
+                                    }
                                 }
                                 SmallPill(stringResource(R.string.bank_notif_dup_is_other), primary = true) {
+                                    scope.launch { store.dismissTransactionMatch(draft.id) }
+                                }
+                            } else if (refund != null && linkedAcc != null && memoryScope != null) {
+                                SmallPill(stringResource(R.string.memory_refund_proposal, refund.name), primary = false) {
+                                    refundSelection = RefundSelection(draft, refund, linkedAcc.id, memoryScope)
+                                }
+                                SmallPill(stringResource(R.string.bank_notif_dup_is_other), primary = false) {
                                     scope.launch { store.dismissTransactionMatch(draft.id) }
                                 }
                             } else if (draft.possibleDuplicateOfId != null) {
@@ -967,7 +1047,7 @@ fun BankInboxModal(
                                         scope.launch {
                                             confirmDraftCall(
                                                 draft, draft.displayName, draft.amountCents, draft.direction,
-                                                draft.suggestedCategory ?: "Altro", linkedAcc?.id, null,
+                                                categoryProposal?.name ?: draft.suggestedCategory ?: "Altro", linkedAcc?.id, null,
                                                 false, false,
                                                 association.state == BankAssociationState.VERIFIED,
                                                 false,
@@ -1064,7 +1144,7 @@ fun BankInboxModal(
                                 val accId = assoc.accountId ?: continue
                                 confirmDraftCall(
                                     d, d.displayName, cents, d.direction,
-                                    d.suggestedCategory ?: "Altro", accId, null,
+                                    memoryProposals[d.id]?.category?.name ?: d.suggestedCategory ?: "Altro", accId, null,
                                     false, false,
                                     assoc.state == BankAssociationState.VERIFIED,
                                     false,
@@ -1132,7 +1212,7 @@ fun BankInboxModal(
         }
         var transferNeedsReview by remember(draft.id) { mutableStateOf(false) }
         BankDraftEditorDialog(
-            draft = draft,
+            draft = memoryProposals[draft.id]?.category?.let { draft.copy(suggestedCategory = it.name) } ?: draft,
             accounts = activeAccounts,
             categories = categories,
             currencyCode = currencyCode,
@@ -1165,6 +1245,27 @@ fun BankInboxModal(
                 }
             }
         )
+    }
+
+    refundSelection?.let { selection ->
+        val split = splits.firstOrNull { it.id.equals(selection.credit.splitId, ignoreCase = true) }
+        val expense = split?.let { item -> transactions.firstOrNull { it.id.equals(item.expenseTransactionId, ignoreCase = true) } }
+        val result = splitIndex.resultsBySplitId[java.util.UUID.fromString(selection.credit.splitId)]
+        val cents = selection.draft.amountCents
+        if (split != null && expense != null && result != null && cents != null && onConfirmRefund != null) {
+            val zone = java.time.ZoneId.systemDefault()
+            AddSplitPaymentSheet(
+                split = split, expense = expense, result = result, accounts = accounts,
+                currencyCode = currencyCode, today = java.time.LocalDate.now(zone), zone = zone,
+                initialParticipantId = java.util.UUID.fromString(selection.credit.participantId),
+                bankPayment = BankSplitPayment(selection.draft.id, selection.accountId, cents, selection.draft.eventAtEpochSeconds * 1000),
+                onCreateCashAccount = { null },
+                onSave = { tx, payment ->
+                    tx != null && onConfirmRefund(selection.draft, selection.memoryScope, selection.credit, tx, payment)
+                },
+                onClose = { refundSelection = null },
+            )
+        }
     }
 }
 

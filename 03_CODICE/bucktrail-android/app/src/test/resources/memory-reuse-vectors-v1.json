@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "categoryId": "f5022335-6995-4e8d-90aa-2a194f900001",
+  "participantId": "f5022335-6995-4e8d-90aa-2a194f900002",
+  "splitId": "f5022335-6995-4e8d-90aa-2a194f900003",
+  "epoch": 1796630400,
+  "cases": [
+    { "id": "M01", "party": "ESSELUNGA", "category": "Spesa", "expected": "Spesa" },
+    { "id": "M02", "party": "Esselunga", "guided": "spesa da Esselunga", "category": "Spesa", "expected": "Spesa" },
+    { "id": "M03", "party": "Esselunga", "category": "Supermercato", "expected": "Supermercato" },
+    { "id": "M04", "party": "Esselunga", "category": null, "expected": null },
+    { "id": "M19", "party": "Enel", "title": "Luce", "accountId": "bank-account", "cents": 4790, "expected": "recurring-transaction" },
+    { "id": "M20", "party": "LUCA ROSSI", "title": "Luca", "cents": 2000, "expected": "f5022335-6995-4e8d-90aa-2a194f900002" }
+  ]
+}

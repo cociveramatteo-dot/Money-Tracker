@@ -1264,4 +1264,8 @@
     <string name="memory_panel_back">戻る</string>
     <string name="memory_panel_automations">オートメーション</string>
     <string name="memory_panel_from">元の名前 %s</string>
+    <string name="memory_category_proposal">候補のカテゴリ：%1$s</string>
+    <string name="memory_recurring_proposal">%1$sの支払いですか？</string>
+    <string name="memory_refund_proposal">%1$sからの返金ですか？</string>
+    <string name="memory_refund_unavailable">この返金候補は利用できなくなりました。</string>
 </resources>

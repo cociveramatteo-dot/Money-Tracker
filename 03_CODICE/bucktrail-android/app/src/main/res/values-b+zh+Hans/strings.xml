@@ -1264,4 +1264,8 @@
     <string name="memory_panel_back">返回</string>
     <string name="memory_panel_automations">自动化</string>
     <string name="memory_panel_from">来自 %s</string>
+    <string name="memory_category_proposal">建议类别：%1$s</string>
+    <string name="memory_recurring_proposal">这是%1$s的本期付款吗？</string>
+    <string name="memory_refund_proposal">这是%1$s的还款吗？</string>
+    <string name="memory_refund_unavailable">此还款建议已不可用。</string>
 </resources>

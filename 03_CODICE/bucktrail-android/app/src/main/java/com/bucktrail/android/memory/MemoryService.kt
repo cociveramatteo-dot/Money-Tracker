@@ -749,6 +749,17 @@ internal class MemoryGraph(private val sql: MemorySql) {
         return true
     }
 
+    fun personAliasTargets(counterparty: String): Set<String> = sql.rows(
+        """SELECT tn.key
+           FROM edge e
+           JOIN node fn ON fn.id=e.from_id
+           JOIN node tn ON tn.id=e.to_id
+           WHERE fn.kind='counterparty' AND fn.key=? AND fn.scope=''
+             AND tn.kind='person' AND e.rel='alias_of_person' AND e.context=''
+             AND e.state NOT IN ('revoked','suspended','void')""",
+        MemoryNode.normalizedKey(counterparty),
+    ).mapNotNull { it[0]?.takeIf(String::isNotBlank) }.toSet()
+
     fun loadPersonAliases(): Set<String> = sql.rows(
         """SELECT fn.key
            FROM edge e

@@ -333,6 +333,25 @@ class BankInboxStore internal constructor(
 
     internal fun memoryIdentity(): MemoryIdentity? = memory?.identity()
 
+    internal suspend fun <T> readReuse(
+        expected: MemoryIdentity?, read: (com.bucktrail.android.memory.MemoryGraph) -> T,
+    ): T? = withContext(Dispatchers.IO) {
+        val adapter = memory ?: return@withContext null
+        if (expected == null || adapter.identity() != expected) return@withContext null
+        val result = adapter.service.read(expected, action = read)
+        result.takeIf { adapter.identity() == expected }
+    }
+
+    internal suspend fun suggestedCategory(
+        description: String, direction: String, catalog: List<com.bucktrail.android.data.CategoryEntity>,
+        expected: MemoryIdentity? = memoryIdentity(),
+    ): com.bucktrail.android.data.CategoryEntity? {
+        val party = com.bucktrail.android.memory.MemoryReuse.counterparty(description) ?: return null
+        return readReuse(expected) {
+            com.bucktrail.android.memory.MemoryReuse.category(it, party, direction, catalog, System.currentTimeMillis() / 1000)
+        }
+    }
+
     internal suspend fun refreshMemory(ledger: LedgerState, expected: MemoryIdentity, indexHistory: Boolean) =
         withContext(Dispatchers.IO) {
             val adapter = memory ?: return@withContext

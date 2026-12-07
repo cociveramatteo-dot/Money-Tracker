@@ -84,8 +84,15 @@ import java.util.UUID
 /**
  * Foglio «Registra incasso» (§6.5, mockup 08, A5, A12, A13, casi 5, 9, 18, 21, 26–29 — parità con `AddSplitPaymentSheet.swift`).
  */
+internal data class BankSplitPayment(
+    val transactionId: String,
+    val accountId: String,
+    val amountCents: Long,
+    val dateMillis: Long,
+)
+
 @Composable
-fun AddSplitPaymentSheet(
+internal fun AddSplitPaymentSheet(
     split: SplitEntity,
     expense: TransactionEntity,
     result: SplitResult,
@@ -94,6 +101,7 @@ fun AddSplitPaymentSheet(
     today: LocalDate,
     zone: ZoneId,
     initialParticipantId: UUID? = null,
+    bankPayment: BankSplitPayment? = null,
     onCreateCashAccount: suspend () -> AccountEntity?,
     onSave: suspend (reimbursementTx: TransactionEntity?, payment: SplitPaymentEntity) -> Boolean,
     onClose: () -> Unit,
@@ -106,6 +114,7 @@ fun AddSplitPaymentSheet(
     val symbol = Fmt.currencySymbol(currencyCode)
 
     val participants = result.participants
+    val manualPayment = bankPayment == null
     val availableAccounts = remember(accounts) { accounts.filter { !it.isArchived } }
     val hasCashAccount = remember(availableAccounts) {
         availableAccounts.any { AccountType.from(it.type) == AccountType.Cash }
@@ -117,20 +126,24 @@ fun AddSplitPaymentSheet(
     val selectedParticipant = participants.firstOrNull { it.id == selectedParticipantId } ?: participants.firstOrNull()
 
     var amountText by remember(split.id, initialParticipantId) {
-        val rem = selectedParticipant?.remaining
+        val rem = bankPayment?.let { Amounts.fromCents(it.amountCents) } ?: selectedParticipant?.remaining
         mutableStateOf(if (rem != null && rem.signum() > 0) localizedEditableAmount(rem, currencyCode) else "")
     }
     var selectedAccountId by remember(split.id, expense.accountId) {
         val expAcc = availableAccounts.firstOrNull { it.id == expense.accountId }
-        mutableStateOf(expAcc?.id ?: availableAccounts.firstOrNull()?.id)
+        mutableStateOf(bankPayment?.accountId ?: expAcc?.id ?: availableAccounts.firstOrNull()?.id)
     }
-    var dateEpochDay by remember(split.id) { mutableLongStateOf(today.toEpochDay()) }
+    var dateEpochDay by remember(split.id) {
+        mutableLongStateOf(bankPayment?.let { java.time.Instant.ofEpochMilli(it.dateMillis).atZone(zone).toLocalDate().toEpochDay() }
+            ?: today.toEpochDay())
+    }
     var isOffset by remember(split.id) { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var bankPaymentUnavailable by remember { mutableStateOf(false) }
 
     // Se il conto selezionato sparisce/viene archiviato, ripiega sul primo attivo
     LaunchedEffect(availableAccounts) {
-        if (selectedAccountId != null && availableAccounts.none { it.id == selectedAccountId }) {
+        if (manualPayment && selectedAccountId != null && availableAccounts.none { it.id == selectedAccountId }) {
             selectedAccountId = availableAccounts.firstOrNull()?.id
         }
     }
@@ -153,7 +166,9 @@ fun AddSplitPaymentSheet(
         saving = true
         scope.launch {
             val safeDate = SplitPaymentLogic.clampPaymentDate(paymentDate, today)
-            val dateMillis = if (safeDate == today) System.currentTimeMillis()
+            val now = System.currentTimeMillis()
+            val dateMillis = if (bankPayment != null) minOf(bankPayment.dateMillis, now)
+            else if (safeDate == today) now
             else safeDate.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
 
             val ok = if (isOffset) {
@@ -167,12 +182,17 @@ fun AddSplitPaymentSheet(
                 )
                 onSave(null, payment)
             } else {
-                val acc = selectedAccount ?: return@launch
+                val acc = selectedAccount
+                if (acc == null) {
+                    saving = false
+                    return@launch
+                }
                 val participantName = SplitDeletion.participantDisplayName(participant.name, participant.order) {
                     res.getString(R.string.split_person_placeholder, it)
                 }
                 val txTitle = res.getString(R.string.split_reimbursement_title_format, expense.name, participantName)
                 val reimbTx = TransactionEntity(
+                    id = bankPayment?.transactionId ?: UUID.randomUUID().toString(),
                     accountId = acc.id,
                     name = txTitle,
                     amountCents = Amounts.toCents(parsed),
@@ -196,6 +216,7 @@ fun AddSplitPaymentSheet(
             }
             saving = false
             if (ok) onClose()
+            else if (!manualPayment) bankPaymentUnavailable = true
         }
     }
 
@@ -278,7 +299,7 @@ fun AddSplitPaymentSheet(
                                 .clip(CircleShape)
                                 .background(if (isSelected) c.ink else c.surface)
                                 .then(if (isSelected) Modifier else Modifier.border(1.dp, c.fog, CircleShape))
-                                .clickable(role = Role.Button) {
+                                .clickable(enabled = manualPayment, role = Role.Button) {
                                     selectedParticipantId = p.id
                                     amountText = if (p.remaining.signum() > 0) localizedEditableAmount(p.remaining, currencyCode) else ""
                                 }
@@ -309,6 +330,7 @@ fun AddSplitPaymentSheet(
                             BasicTextField(
                                 value = amountText,
                                 onValueChange = { amountText = it.take(16) },
+                                readOnly = !manualPayment,
                                 singleLine = true,
                                 textStyle = Typo.heroAmountSm.copy(color = c.ink),
                                 cursorBrush = SolidColor(c.accent),
@@ -404,7 +426,7 @@ fun AddSplitPaymentSheet(
                                     .clip(shape)
                                     .background(if (isSelected) c.ink else c.surface)
                                     .then(if (isSelected) Modifier else Modifier.border(1.dp, c.fog, shape))
-                                    .clickable(role = Role.Button) { selectedAccountId = acc.id }
+                                    .clickable(enabled = manualPayment, role = Role.Button) { selectedAccountId = acc.id }
                                     .semantics { selected = isSelected }
                                     .padding(horizontal = 14.dp)
                                     .testTag("chip_splitPayment_account_${acc.name}"),
@@ -420,7 +442,7 @@ fun AddSplitPaymentSheet(
                         }
                     }
 
-                    if (!hasCashAccount) {
+                    if (!hasCashAccount && manualPayment) {
                         val shape = RoundedCornerShape(14.dp)
                         Row(
                             Modifier
@@ -476,7 +498,7 @@ fun AddSplitPaymentSheet(
                     .clip(dateCardShape)
                     .background(c.surface)
                     .border(1.dp, c.fog.copy(alpha = 0.6f), dateCardShape)
-                    .clickable(role = Role.Button, onClick = openDatePicker)
+                    .clickable(enabled = manualPayment, role = Role.Button, onClick = openDatePicker)
                     .padding(14.dp)
                     .testTag("dp_splitPayment_date"),
             ) {
@@ -501,28 +523,34 @@ fun AddSplitPaymentSheet(
             }
 
             // Senza movimento di denaro (compensato)
-            val offsetShape = RoundedCornerShape(16.dp)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(offsetShape)
-                    .background(c.surface)
-                    .border(1.dp, c.fog.copy(alpha = 0.6f), offsetShape)
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.split_without_money_offset), style = Typo.rowName, color = c.ink)
-                    Text(stringResource(R.string.split_payment_offset_subtitle), style = Typo.caption, color = c.smoke)
+            if (manualPayment) {
+                val offsetShape = RoundedCornerShape(16.dp)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(offsetShape)
+                        .background(c.surface)
+                        .border(1.dp, c.fog.copy(alpha = 0.6f), offsetShape)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.split_without_money_offset), style = Typo.rowName, color = c.ink)
+                        Text(stringResource(R.string.split_payment_offset_subtitle), style = Typo.caption, color = c.smoke)
+                    }
+                    FormSwitch(
+                        checked = isOffset,
+                        onChange = { isOffset = it },
+                        description = stringResource(R.string.split_without_money_offset),
+                        tint = c.accent,
+                        modifier = Modifier.testTag("toggle_splitPayment_offset"),
+                    )
                 }
-                FormSwitch(
-                    checked = isOffset,
-                    onChange = { isOffset = it },
-                    description = stringResource(R.string.split_without_money_offset),
-                    tint = c.accent,
-                    modifier = Modifier.testTag("toggle_splitPayment_offset"),
-                )
+
+            }
+            if (bankPaymentUnavailable) {
+                Text(stringResource(R.string.memory_refund_unavailable), style = Typo.caption, color = c.danger)
             }
 
             // Primary CTA (green accent, mockup 08)

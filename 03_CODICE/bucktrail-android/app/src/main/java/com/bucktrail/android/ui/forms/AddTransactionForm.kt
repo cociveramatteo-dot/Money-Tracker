@@ -123,6 +123,8 @@ fun AddTransactionForm(
     today: LocalDate,
     zone: ZoneId,
     classify: suspend (String) -> String,
+    memoryCategory: suspend (String, String, List<CategoryEntity>) -> CategoryEntity? = { _, _, _ -> null },
+    memoryScope: String? = null,
     onManageCategories: () -> Unit,
     onUnlinkReimbursement: suspend (TransactionEntity) -> Unit,
     onSave: suspend (TransactionEntity, String, SplitSaveAction) -> Boolean,
@@ -193,6 +195,9 @@ fun AddTransactionForm(
     var chosenCategory by rememberSaveable(existing?.id) { mutableStateOf(existing?.category) }
     var suggested by rememberSaveable(existing?.id) { mutableStateOf<String?>(null) }
     var suggestedFromHistory by rememberSaveable(existing?.id) { mutableStateOf(false) }
+    var rememberedCategory by remember(name, income, categories, memoryScope, chosenCategory) {
+        mutableStateOf<CategoryEntity?>(null)
+    }
     var categoryPicker by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -220,9 +225,16 @@ fun AddTransactionForm(
     val date = LocalDate.ofEpochDay(dateEpochDay)
 
     // Suggerimento categoria (debounce 280 ms), solo se l'utente non l'ha scelta a mano
-    LaunchedEffect(name, categories.size, history.size) {
+    LaunchedEffect(name, income, categories, history.size, memoryScope, chosenCategory) {
         if (chosenCategory != null || name.isBlank()) { suggested = null; return@LaunchedEffect }
         delay(280)
+        if (existing == null) {
+            rememberedCategory = memoryCategory(name, if (income) "in" else "out", categories)
+            if (rememberedCategory != null) {
+                suggested = null
+                return@LaunchedEffect
+            }
+        }
         val key = KeywordCategoryClassifier.fold(name.trim().split(" ").first())
         val past = history.filter { it.isDone && !it.isTransfer && it.id != existing?.id && KeywordCategoryClassifier.fold(it.name).contains(key) }
             .map { LastUsedCategory.Movement(it.name, it.category, Instant.ofEpochMilli(it.createdAt), it.isDone, it.isTransfer) }
@@ -549,6 +561,14 @@ fun AddTransactionForm(
                             if (chosenCategory == null && suggested != null) Text(stringResource(if (suggestedFromHistory) R.string.ultima_usata else R.string.suggerita), style = Typo.formOptionSub, color = c.smoke)
                             Box(Modifier.weight(1f))
                             Icon(SfIcons.forName("chevron.right"), null, tint = c.smoke, modifier = Modifier.size(12.dp))
+                        }
+                        rememberedCategory?.let { proposal ->
+                            TextChip(
+                                stringResource(R.string.memory_category_proposal, categoryLabel(proposal.name)),
+                                false,
+                                { chosenCategory = proposal.name },
+                                Modifier.testTag("memory_category_proposal"),
+                            )
                         }
                         FieldLine()
                     }

@@ -1,6 +1,7 @@
 package com.bucktrail.android.ui
 
 import android.app.Application
+import androidx.room.withTransaction
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.bucktrail.android.BucktrailApplication
@@ -173,6 +174,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Categoria suggerita per il nome (classificatore on-device); `Altro` se nulla combacia. */
     suspend fun classify(name: String): String = com.bucktrail.android.data.ClassifierProvider.classify(application, name)
+
+    internal suspend fun rememberedCategory(
+        name: String, direction: String, categories: List<com.bucktrail.android.data.CategoryEntity>,
+    ): com.bucktrail.android.data.CategoryEntity? {
+        val identity = application.bankMemoryIdentity()
+        if (!application.canIndexBankMemory(identity)) return null
+        return bankInboxStore.suggestedCategory(name, direction, categories, identity)
+    }
+
 
     /** Ultima eliminazione, in attesa di «Annulla» (barra temporanea): movimenti oppure una serie (con la sua `restore`). */
     data class UndoState(
@@ -886,6 +896,70 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             expectedProbableAccountId = assoc?.accountId.takeIf { contradictedProbable },
             formatConfirmation = formatConfirmation,
         )
+        true
+    }
+
+    internal suspend fun confirmBankRefund(
+        draft: BankDraftItem,
+        memoryScope: String,
+        credit: com.bucktrail.android.memory.MemoryReuse.Credit,
+        transaction: TransactionEntity,
+        payment: SplitPaymentEntity,
+    ): Boolean = bankConfirmationMutex.withLock {
+        val currency = data.value.prefs.currencyCode
+        if (!fullAccessGate.allowWriteOrPrompt() || draft.status != BankDraftStatus.PENDING ||
+            draft.suggestsOwnTransfer || draft.transferReferenceHash != null ||
+            draft.foreignAmount(currency) != null || draft.txMatchDismissed || draft.possibleDuplicateOfId != null ||
+            bankInboxStore.memoryIdentity()?.scope != memoryScope ||
+            transaction.id != draft.id || transaction.amountCents != draft.amountCents ||
+            payment.transactionId != transaction.id || payment.kind != com.bucktrail.android.domain.SplitLimits.PAYMENT_KIND_MONEY ||
+            !payment.splitId.equals(credit.splitId, ignoreCase = true) ||
+            !payment.participantId.equals(credit.participantId, ignoreCase = true)
+        ) return@withLock false
+        val party = draft.merchantKey ?: return@withLock false
+        val identity = bankInboxStore.memoryIdentity()
+        val personIds = bankInboxStore.readReuse(identity) { it.personAliasTargets(party) } ?: return@withLock false
+
+        val dao = repository.dao
+        val saved = bankInboxStore.withAccountSnapshot { snapshot ->
+            if (snapshot.activeDrafts.firstOrNull { it.id == draft.id } != draft ||
+                bankInboxStore.memoryIdentity() != identity || repository.dao !== dao
+            ) return@withAccountSnapshot false
+            runCatching {
+                application.database.withTransaction {
+                    val live = com.bucktrail.android.data.LedgerState(
+                        accounts = dao.accounts(), transactions = dao.transactions(),
+                        splits = dao.splits(), splitPayments = dao.splitPayments(),
+                    )
+                    val account = transaction.accountId ?: return@withTransaction false
+                    val association = com.bucktrail.android.banknotif.BankDraftAccounts(live.accounts, snapshot).resolveAssociation(draft)
+                    if (association.accountId != account || association.inlineQuestion != null ||
+                        live.accounts.none { it.id == account && !it.isArchived } ||
+                        bankInboxStore.memoryIdentity() != identity || repository.dao !== dao ||
+                        currency != data.value.prefs.currencyCode
+                    ) return@withTransaction false
+                    val previous = live.transactions.firstOrNull { it.id == draft.id }
+                    if (previous != null) {
+                        return@withTransaction previous.amountCents == transaction.amountCents &&
+                            previous.accountId == account && live.splitPayments.any {
+                                it.transactionId == previous.id && it.splitId == payment.splitId &&
+                                    it.participantId == payment.participantId && it.kind == payment.kind
+                            }
+                    }
+                    val current = com.bucktrail.android.memory.MemoryReuse.refundCredit(
+                        draft, personIds, live.splitIndex(currency), currency,
+                    ) ?: return@withTransaction false
+                    if (current.splitId != credit.splitId || current.participantId != credit.participantId) return@withTransaction false
+                    dao.saveReimbursementPayment(transaction, payment)
+                    true
+                }
+            }.getOrDefault(false)
+        }
+        if (!saved || bankInboxStore.memoryIdentity() != identity) return@withLock false
+        afterTransactionSaved(transaction)
+        refreshSplitReminders()
+        bankInboxStore.markConfirmed(draft.id, transaction.id, expectedMemoryScope = memoryScope,
+            reinforceMemory = false, rememberMerchantMemory = false)
         true
     }
 
