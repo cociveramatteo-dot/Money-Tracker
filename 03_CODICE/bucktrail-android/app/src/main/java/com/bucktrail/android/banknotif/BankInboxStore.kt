@@ -27,6 +27,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.bucktrail.android.banknotif.engine.BankFormatConfirmation
+import com.bucktrail.android.banknotif.engine.BankFormatFeedback
+import com.bucktrail.android.banknotif.engine.BankLearnedFormat
+import com.bucktrail.android.banknotif.engine.BankNotificationClassifier
+import com.bucktrail.android.banknotif.engine.MessageClass
+import com.bucktrail.android.banknotif.engine.TextNormalizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,7 +94,30 @@ data class BankDraftItem(
     val memoryScope: String? = null,
     val memoryTransactionId: String? = null,
     val memoryLearning: BankMemoryLearning? = null,
+    val maskedText: String? = null,
+    val formatTitleKey: String? = null,
+    val ignoreSignature: String? = null,
+    val templateId: Long? = null,
+    val templateProvisional: Boolean = false,
+    val fieldOrigins: Map<String, String> = emptyMap(),
+    val counterpartyRole: String? = null,
+    val amountAmbiguous: Boolean = false,
+    val formatFeedback: BankFormatFeedback? = null,
 ) {
+    fun formatFeedbackFor(confirmation: BankFormatConfirmation, at: Long): BankFormatFeedback? {
+        val text = maskedText ?: return null
+        val title = formatTitleKey ?: return null
+        if (at - createdAtEpochSeconds > 604_800L || confirmation.cents <= 0) return null
+        val direction = MovementDirection.entries.firstOrNull { it.wireName == confirmation.direction } ?: return null
+        val kind = MovementKind.entries.firstOrNull { it.wireName == kind } ?: MovementKind.UNKNOWN
+        val spec = BankLearnedFormat.learn(text, confirmation.cents, confirmation.currency, direction, kind)
+        val amountApplied = fieldOrigins["amount"] == "template"
+        if (templateId == null && spec == null) return null
+        return BankFormatFeedback(templateId, title, spec,
+            amountApplied && (amountCents != confirmation.cents || currency != confirmation.currency ||
+                this.direction != confirmation.direction), amountApplied)
+    }
+
     fun foreignAmount(currencyCode: String): String? {
         if (currency.equals(currencyCode, ignoreCase = true)) return null
         return amountCents?.let { "${BigDecimal.valueOf(it, 2).stripTrailingZeros().toPlainString()} $currency" }
@@ -100,7 +129,8 @@ data class BankTeachItem(
     val sourceId: String,
     val sourceLabel: String,
     val maskedText: String,
-    val createdAtEpochSeconds: Long
+    val createdAtEpochSeconds: Long,
+    val ignoreSignature: String? = null,
 )
 
 data class BankCardLink(
@@ -329,19 +359,22 @@ class BankInboxStore internal constructor(
         val scope = identity.scope ?: return
         if (adapter.identity() != identity) return
         val pending = persisted.drafts.filter {
-            it.status == BankDraftStatus.CONFIRMED && it.learnedAt == null && it.memoryLearning?.scope == scope
+            it.status == BankDraftStatus.CONFIRMED && it.learnedAt == null && it.memoryScope == scope &&
+                (it.memoryLearning?.scope == scope || it.formatFeedback != null)
         }
         if (pending.isEmpty()) return
         val saved = adapter.write(identity) { graph ->
             for (draft in pending.sortedBy { it.resolvedAtEpochSeconds }) {
-                adapter.learn(graph, draft.id, draft.resolvedAtEpochSeconds ?: now, draft.merchantKey, draft.memoryLearning!!)
+                val at = draft.resolvedAtEpochSeconds ?: now
+                draft.memoryLearning?.let { adapter.learn(graph, draft.id, at, draft.merchantKey, it) }
+                draft.formatFeedback?.let { graph.learnBankFormat(draft.sourceId, it, "${draft.id}|confirm", at) }
             }
             graph.prune()
         }
         if (saved != null) {
             val ids = pending.map { it.id }.toSet()
             writeDisk(persisted.copy(drafts = persisted.drafts.map {
-                if (it.id in ids) it.copy(learnedAt = now, memoryLearning = null) else it
+                if (it.id in ids) it.copy(learnedAt = now, memoryLearning = null, formatFeedback = null, maskedText = null) else it
             }))
         }
     }
@@ -484,13 +517,23 @@ class BankInboxStore internal constructor(
             MerchantMemoryRule(it.merchantKey, it.rawExample, it.customName, it.categoryName, it.updatedAtEpochSeconds)
         }
 
+        val signature = BankNotificationClassifier.ignoreSignature(envelope)
+        val remembered = if (memory != null && identity != null) withContext(Dispatchers.IO) {
+            memory.service.read(identity) { graph ->
+                val ignored = signature?.takeIf { graph.ignoreHits(envelope.sourceId, it) != null }
+                listOfNotNull(ignored).toSet() to graph.loadBankFormats(envelope.sourceId)
+            }
+        } else null
         val parsedBase = BankNotificationEngine.parse(
             envelope = envelope,
             profiles = profiles,
             userRules = rules,
             merchantMemory = mem,
-            appCurrency = appCurrency
+            appCurrency = appCurrency,
+            ignoredSignatures = remembered?.first.orEmpty(),
+            learnedFormats = remembered?.second.orEmpty(),
         )
+        if (parsedBase.messageClass == MessageClass.SECURITY) return@withLock null
 
         val learned = if (memory != null && identity != null && cur.memoryAvailable) parsedBase.merchantKey?.let {
             memory.applyMerchant(identity, it, parsedBase.direction.wireName)
@@ -566,7 +609,7 @@ class BankInboxStore internal constructor(
                 val match = waiting.singleOrNull()
                 val drafts = if (releaseHash != null && match != null) {
                     cur.drafts.map {
-                        if (it.id == match.id) it.copy(status = BankDraftStatus.DISMISSED, resolvedAtEpochSeconds = nowEpochSeconds)
+                        if (it.id == match.id) it.copy(status = BankDraftStatus.DISMISSED, resolvedAtEpochSeconds = nowEpochSeconds, maskedText = null)
                         else it
                     }
                 } else cur.drafts
@@ -574,7 +617,12 @@ class BankInboxStore internal constructor(
                     (cur.authorizationReleases + (releaseHash to nowEpochSeconds)).entries
                         .sortedByDescending { it.value }.take(MAX_ACTIVE_DRAFTS).associate { it.toPair() }
                 } else cur.authorizationReleases
-                writeLocked(cur.copy(drafts = drafts, sourceHealth = updatedHealth, authorizationReleases = releases))
+                val ignored = parsed.messageClass == MessageClass.LEARNED_IGNORE
+                if (ignored && memory != null && identity != null && signature != null) withContext(Dispatchers.IO) {
+                    memory.write(identity) { it.incrementIgnoreHits(envelope.sourceId, signature) }
+                }
+                val health = if (ignored) incrementIgnored(updatedHealth, envelope.sourceId) else updatedHealth
+                writeLocked(cur.copy(drafts = drafts, sourceHealth = health, authorizationReleases = releases))
                 return@withLock null
             }
             ParseOutcome.TEACH -> {
@@ -586,7 +634,8 @@ class BankInboxStore internal constructor(
                     sourceId = envelope.sourceId,
                     sourceLabel = envelope.sourceLabel,
                     maskedText = parsed.maskedTextForTeach.orEmpty(),
-                    createdAtEpochSeconds = nowEpochSeconds
+                    createdAtEpochSeconds = nowEpochSeconds,
+                    ignoreSignature = parsed.ignoreSignature,
                 )
                 val nextTeach = (listOf(teach) + cur.teachItems).take(MAX_TEACH_ITEMS)
                 val nextAccepted = recordAccepted(cur.acceptedBySource, envelope.sourceId, nowEpochSeconds)
@@ -629,17 +678,22 @@ class BankInboxStore internal constructor(
 
                 // §27.4 / W06: aggiornamento importo (es. preautorizzazione carburante -> importo definitivo)
                 if (!isWallet && parsed.isAmountUpdate && amt != null && amt.cents > 0L) {
-                    val targetIdx = cur.drafts.indexOfLast { existing ->
+                    val matches = cur.drafts.indices.filter { index ->
+                        val existing = cur.drafts[index]
                         (existing.status == BankDraftStatus.PENDING || existing.status == BankDraftStatus.INCOMPLETE) &&
                             !BankWalletPairing.isWalletDraft(existing) &&
                             existing.sourceId.equals(envelope.sourceId, ignoreCase = true) &&
                             existing.direction == effectiveDirection.wireName &&
                             existing.currency.equals(amt.currency, ignoreCase = true) &&
                             (existing.last4 == null || parsed.last4 == null || existing.last4 == parsed.last4) &&
-                            ((existing.merchantKey != null && existing.merchantKey == effectiveMerchantKey) || existing.preauthSuspect) &&
+                            (parsed.previousAmountCents == null || parsed.previousAmountCents == existing.amountCents) &&
+                            ((existing.merchantKey != null && existing.merchantKey == effectiveMerchantKey) ||
+                                (parsed.previousAmountCents == null && existing.preauthSuspect) ||
+                                (parsed.operationHash != null && parsed.operationHash == existing.operationHash)) &&
                             isNear(existing.eventAtEpochSeconds, parsed.eventAtEpochSeconds, AUTHORIZATION_WINDOW_SECONDS)
                     }
-                    if (targetIdx >= 0) {
+                    val targetIdx = matches.singleOrNull()
+                    if (targetIdx != null) {
                         val existing = cur.drafts[targetIdx]
                         val nextStatus = if (existing.currency.equals(appCurrency, ignoreCase = true) && existing.direction != "unknown") {
                             BankDraftStatus.PENDING
@@ -648,6 +702,7 @@ class BankInboxStore internal constructor(
                             amountCents = amt.cents,
                             preauthSuspect = false,
                             amountUpdated = true,
+                            maskedText = null,
                             status = nextStatus,
                         )
                         val updatedList = cur.drafts.toMutableList().apply { set(targetIdx, updatedItem) }
@@ -680,6 +735,9 @@ class BankInboxStore internal constructor(
                     }?.accountId
                 }
 
+                val maskedText = if (parsed.matchedProfileId == null && !isWallet) {
+                    TextNormalizer.maskForTeach(TextNormalizer.normalizeWorkingText(envelope.title, envelope.subtitle, envelope.body))
+                } else null
                 val newDraft = BankDraftItem(
                     id = replaces?.id ?: UUID.randomUUID().toString(),
                     status = status,
@@ -711,7 +769,19 @@ class BankInboxStore internal constructor(
                     accountEvidence = accountEvidence,
                     awaitsSettlement = parsed.awaitsSettlement,
                     settledAuthorization = settlesAuthorization,
+                    maskedText = maskedText,
+                    formatTitleKey = maskedText?.let { BankNotificationClassifier.titleKey(envelope) },
+                    ignoreSignature = parsed.ignoreSignature,
+                    templateId = parsed.templateId,
+                    templateProvisional = parsed.templateProvisional,
+                    fieldOrigins = if (parsed.amountFromTemplate) mapOf("amount" to "template", "currency" to "template") else emptyMap(),
+                    counterpartyRole = parsed.counterpartyRole?.wireName,
+                    amountAmbiguous = parsed.amountAmbiguous,
                 )
+                val templateId = parsed.templateId
+                if (templateId != null && memory != null && identity != null) withContext(Dispatchers.IO) {
+                    memory.write(identity) { it.touchBankFormat(envelope.sourceId, templateId, nowEpochSeconds) }
+                }
 
                 // Rilevamento doppione tra sorgenti diverse (§8.2)
                 val possibleDup = if (amt != null) {
@@ -1005,6 +1075,7 @@ class BankInboxStore internal constructor(
         reinforcedProbableAccount: Boolean = false,
         contradictedProbableAccount: Boolean = false,
         expectedProbableAccountId: String? = null,
+        formatConfirmation: BankFormatConfirmation? = null,
     ) = mutex.withLock {
         val identity = memory?.identity()
         if (identity?.scope != expectedMemoryScope) return@withLock
@@ -1042,6 +1113,8 @@ class BankInboxStore internal constructor(
                 fields.copy(links = fields.links + listOfNotNull(explicit))
             }
         } else null
+        val feedback = formatConfirmation?.takeIf { scope != null && linkedTransactionId != null }
+            ?.let { current.formatFeedbackFor(it, nowEpochSeconds) }
         val updatedDrafts = persisted.drafts.map {
             if (it.id == draftId) it.copy(
                 status = BankDraftStatus.CONFIRMED,
@@ -1050,12 +1123,14 @@ class BankInboxStore internal constructor(
                 memoryScope = scope,
                 memoryTransactionId = null,
                 memoryLearning = learning,
+                maskedText = null,
+                formatFeedback = feedback,
             ) else it
         }
         if (memory != null) {
             withContext(Dispatchers.IO) {
                 writeDisk(persisted.copy(drafts = updatedDrafts))
-                if (identity != null && learning != null && initializeMemoryLocked(identity)) {
+                if (identity != null && (learning != null || feedback != null) && initializeMemoryLocked(identity)) {
                     recoverMemoryLocked(identity, nowEpochSeconds)
                 }
                 publishLocked(identity)
@@ -1318,7 +1393,7 @@ class BankInboxStore internal constructor(
     suspend fun dismissDraft(draftId: String, nowEpochSeconds: Long = System.currentTimeMillis() / 1000L) = mutex.withLock {
         val cur = _state.value
         val updated = cur.drafts.map {
-            if (it.id == draftId) it.copy(status = BankDraftStatus.DISMISSED, resolvedAtEpochSeconds = nowEpochSeconds) else it
+            if (it.id == draftId) it.copy(status = BankDraftStatus.DISMISSED, resolvedAtEpochSeconds = nowEpochSeconds, maskedText = null) else it
         }
         writeLocked(cur.copy(drafts = updated))
     }
@@ -1354,6 +1429,24 @@ class BankInboxStore internal constructor(
             }
             publishLocked(identity)
         }
+    }
+
+    /** Operazione del motore per bozze e voci «Da insegnare». */
+    suspend fun ignoreMessages(like: String, nowEpochSeconds: Long = System.currentTimeMillis() / 1000L): Boolean = mutex.withLock {
+        val adapter = memory ?: return@withLock false
+        val identity = adapter.identity()
+        val current = currentLocked(identity)
+        val draft = current.activeDrafts.firstOrNull { it.id == like }
+        val teach = current.teachItems.firstOrNull { it.id == like }
+        val source = draft?.sourceId ?: teach?.sourceId ?: return@withLock false
+        val signature = draft?.ignoreSignature ?: teach?.ignoreSignature ?: return@withLock false
+        val saved = withContext(Dispatchers.IO) {
+            adapter.write(identity) { it.recordIgnoreSignature(source, signature, nowEpochSeconds) }
+        }
+        if (saved != true || adapter.identity() != identity) return@withLock false
+        writeLocked(current.copy(drafts = current.drafts.filterNot { it.id == like },
+            teachItems = current.teachItems.filterNot { it.id == like }))
+        true
     }
 
     suspend fun dismissTeachItem(id: String) = mutex.withLock {
@@ -1405,6 +1498,9 @@ class BankInboxStore internal constructor(
             if (d.status == BankDraftStatus.PENDING || d.status == BankDraftStatus.INCOMPLETE) (nowEpoch - d.createdAtEpochSeconds) <= PENDING_TTL_SEC
             else (nowEpoch - (d.resolvedAtEpochSeconds ?: d.createdAtEpochSeconds)) <= CONFIRMED_TTL_SEC
         }
+        val retainedDrafts = keptDrafts.map {
+            if (it.maskedText != null && nowEpoch - it.createdAtEpochSeconds > 604_800L) it.copy(maskedText = null) else it
+        }
         val keptTeach = snap.teachItems.filter { (nowEpoch - it.createdAtEpochSeconds) <= TEACH_TTL_SEC }
         val keptAccepted = snap.acceptedBySource.mapNotNull { (k, list) ->
             val fresh = list.filter { nowEpoch - it < 86_400L }
@@ -1413,6 +1509,6 @@ class BankInboxStore internal constructor(
         val releases = snap.authorizationReleases.filterValues {
             isNear(nowEpoch, it, AUTHORIZATION_WINDOW_SECONDS)
         }
-        return snap.copy(drafts = keptDrafts, teachItems = keptTeach, acceptedBySource = keptAccepted, authorizationReleases = releases)
+        return snap.copy(drafts = retainedDrafts, teachItems = keptTeach, acceptedBySource = keptAccepted, authorizationReleases = releases)
     }
 }

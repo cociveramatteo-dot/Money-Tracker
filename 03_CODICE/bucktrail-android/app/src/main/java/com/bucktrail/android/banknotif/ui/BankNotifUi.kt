@@ -352,7 +352,7 @@ fun BankInboxModal(
                 (d.amountCents ?: 0L) > 0L &&
                 d.possibleDuplicateOfId == null &&
                 txMatch == null &&
-                assoc.eligibleForConfirmAll
+                !d.templateProvisional && assoc.eligibleForConfirmAll
         }
     }
     val excludedFromConfirmAllCount = remember(standaloneDrafts, readyForConfirmAll, rules, walletPairs) {

@@ -102,7 +102,7 @@ struct BankInboxSheet: View {
             (d.amountCents ?? 0) > 0 &&
             d.possibleDuplicateOfId == nil &&
             existingMatches(for: d, ownTransfer: false).isEmpty &&
-            rules.resolveAssociation(d).eligibleForConfirmAll
+            !d.parsedWithProvisionalFormat && rules.resolveAssociation(d).eligibleForConfirmAll
         }
     }
 

@@ -870,6 +870,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             reinforcedProbableAccount = reinforcedProbable,
             contradictedProbableAccount = contradictedProbable,
             expectedProbableAccountId = assoc?.accountId.takeIf { contradictedProbable },
+            formatConfirmation = com.bucktrail.android.banknotif.engine.BankFormatConfirmation(
+                amountCents, currency.uppercase(java.util.Locale.ROOT), direction,
+            ),
         )
         true
     }

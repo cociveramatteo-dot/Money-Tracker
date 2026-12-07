@@ -139,6 +139,10 @@ nonisolated struct BankParseResult: Equatable, Sendable {
     var amountAmbiguous = false
     /// Ruolo della controparte: merchant, payee (beneficiario), payer (ordinante) (§26.3).
     var counterpartyRole: BankCounterpartyRole? = nil
+    var templateId: Int64? = nil
+    var templateProvisional = false
+    var amountFromTemplate = false
+    var previousAmountCents: Int64? = nil
 }
 
 nonisolated enum BankCounterpartyRole: String, Codable, Equatable, Sendable {

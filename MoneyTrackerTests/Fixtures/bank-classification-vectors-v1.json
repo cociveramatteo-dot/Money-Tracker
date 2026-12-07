@@ -1,0 +1,644 @@
+{
+ "version": 1,
+ "notes": "S-83f1 · Casi di accettazione §32 (classificazione C01–C26, estrazione E01–E16 senza memoria). E06, E07, E12, E13 sono in bank-format-vectors-v1.json. E04: i due identificativi li decide lo strato 3 (§27.3). Copie identiche iOS e Android.",
+ "cases": [
+  {
+   "id": "C01",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Il tuo codice OTP è 482913. Non condividerlo",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "security",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C02",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Conferma il pagamento di 49,90 € su AMAZON",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "security",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C03",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Nuovo accesso da un nuovo dispositivo",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "security",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C04",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Pagamento di 25,00 € rifiutato",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "declined",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C05",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Estratto conto di novembre disponibile",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "document",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C06",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "È disponibile la contabile del bonifico disposto di 100,00 €",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "unknown",
+    "outcome": "teach"
+   }
+  },
+  {
+   "id": "C07",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Ricevi 50 € di cashback se attivi la carta entro il 31/12",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "marketing",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C08",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Ti ricordiamo che il 05/12 verrà addebitato 9,99 €",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "reminder",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C09",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Saldo disponibile: 1.250,00 €",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "balance",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C10",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Questa settimana hai speso 340 €",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "balance",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C11",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Luca ti ha chiesto 20,00 €",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "request",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C12",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Carta bloccata temporaneamente",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "security",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C13",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Aggiorna l'app per continuare",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "noise",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C14",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Pagamento di 12,00 € presso BAR SPORT",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "amountCents": 1200,
+    "displayName": "Bar Sport"
+   }
+  },
+  {
+   "id": "C15",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Commissione tenuta conto 2,00 €",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "kind": "fee",
+    "amountCents": 200
+   }
+  },
+  {
+   "id": "C16",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Accredito interessi 0,35 €",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "in",
+    "kind": "interest",
+    "amountCents": 35
+   }
+  },
+  {
+   "id": "C17",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Movimento 12,00 EUR",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "incomplete",
+    "direction": "unknown",
+    "amountCents": 1200
+   }
+  },
+  {
+   "id": "C18",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Zahlung von 12,00 € bei REWE",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "amountCents": 1200
+   }
+  },
+  {
+   "id": "C19",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "12,00 EURのお支払い",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "amountCents": 1200
+   }
+  },
+  {
+   "id": "C20",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Il tuo bonifico di 100 € è in lavorazione",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "status",
+    "outcome": "incomplete",
+    "awaitsSettlement": true
+   }
+  },
+  {
+   "id": "C21",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Exchanged 100 EUR to 108 USD",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "internal",
+    "outcome": "teach"
+   }
+  },
+  {
+   "id": "C22",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Pagamento 10 € a X\nCodice 123456 per confermare",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "security",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "C23",
+   "sourceId": "revolut",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "Revolut",
+   "subtitle": "",
+   "body": "Novità per te: 5 offerte",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "learnedIgnore",
+    "outcome": "drop"
+   },
+   "ignoredFrom": {
+    "sourceId": "revolut",
+    "title": "Revolut",
+    "body": "Novità per te: 3 offerte"
+   }
+  },
+  {
+   "id": "C24",
+   "sourceId": "n26",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "Revolut",
+   "subtitle": "",
+   "body": "Novità per te: 5 offerte",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "noise",
+    "outcome": "drop",
+    "notClass": "learnedIgnore"
+   },
+   "ignoredFrom": {
+    "sourceId": "revolut",
+    "title": "Revolut",
+    "body": "Novità per te: 3 offerte"
+   }
+  },
+  {
+   "id": "C25",
+   "sourceId": "revolut",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Il tuo codice OTP è 555111",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "security",
+    "outcome": "drop"
+   },
+   "ignoredFrom": {
+    "sourceId": "revolut",
+    "title": "",
+    "body": "Il tuo codice OTP è 482913"
+   }
+  },
+  {
+   "id": "C26",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "noise",
+    "outcome": "drop"
+   }
+  },
+  {
+   "id": "E01",
+   "sourceId": "unicredit",
+   "sourceLabel": "UniCredit",
+   "channel": "androidNotification",
+   "title": "Bonifico istantaneo",
+   "subtitle": "",
+   "body": "Hai appena ricevuto un bonifico istantaneo di 10 EUR alle ore 14.03",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "in",
+    "kind": "transferIn",
+    "amountCents": 1000,
+    "eventAt": 1796047380
+   }
+  },
+  {
+   "id": "E02",
+   "sourceId": "unicredit",
+   "sourceLabel": "UniCredit",
+   "channel": "androidNotification",
+   "title": "Ordine di bonifico",
+   "subtitle": "",
+   "body": "UniCredit  c/c n.xx1234  bonifico  di  EUR 10.00  disposto sul conto ben.  TRADE REPUBBLIC  30/11/26 , 14:08",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "amountCents": 1000,
+    "last4": "1234",
+    "counterpartyRole": "payee",
+    "displayName": "Trade Repubblic"
+   }
+  },
+  {
+   "id": "E03",
+   "sourceId": "sms:fineco",
+   "sourceLabel": "SMS Fineco",
+   "channel": "iosSms",
+   "title": "Fineco",
+   "subtitle": "",
+   "body": "Autorizzato utilizzo Carta ***2813 Importo: 9,6 EUR, per: PEPCO 220135 MONZA.",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "amountCents": 960,
+    "last4": "2813",
+    "displayName": "Pepco"
+   }
+  },
+  {
+   "id": "E04",
+   "sourceId": "sms:intesa",
+   "sourceLabel": "Banca",
+   "channel": "iosSms",
+   "title": "Intesa Sanpaolo",
+   "subtitle": "",
+   "body": "Hai pagato 5,00 EUR con la carta virtuale *5071 rif. carta *5605 da ARGENTA SPA",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "amountCents": 500,
+    "displayName": "Argenta"
+   }
+  },
+  {
+   "id": "E05",
+   "sourceId": "n26",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "N26",
+   "subtitle": "",
+   "body": "Your payment of E25.00 to AMAZON has been successfully processed.",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "incomplete",
+    "direction": "out",
+    "noAmount": true
+   }
+  },
+  {
+   "id": "E08",
+   "sourceId": "wise",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "Wise",
+   "subtitle": "",
+   "body": "45.30 GEL spent at Glovo. That used 15.53 EUR.",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "amountCents": 1553,
+    "currency": "EUR"
+   }
+  },
+  {
+   "id": "E09",
+   "sourceId": "revolut",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "Revolut",
+   "subtitle": "",
+   "body": "Paid €1.37 at Pd Ramada Balance: €185.03",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "amountCents": 137
+   }
+  },
+  {
+   "id": "E10",
+   "sourceId": "revolut",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "Revolut",
+   "subtitle": "",
+   "body": "Payment updated from 1 € to 4 €",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "amountCents": 400,
+    "isAmountUpdate": true
+   }
+  },
+  {
+   "id": "E11",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Pagamento con carta ••1234 di 23,40 € presso SUPERMERCATO ESSELUNGA SPA VIA ROMA 12 MILANO IT",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "amountCents": 2340,
+    "displayName": "Supermercato Esselunga",
+    "rawMerchantContains": "VIA ROMA"
+   }
+  },
+  {
+   "id": "E14",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Pagamento di 12,",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "incomplete",
+    "noAmount": true
+   }
+  },
+  {
+   "id": "E15",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Addebito SDD 45,00 € ENEL ENERGIA",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "draft",
+    "direction": "out",
+    "kind": "directDebit",
+    "amountCents": 4500,
+    "displayName": "Enel Energia"
+   }
+  },
+  {
+   "id": "E16",
+   "sourceId": "generic",
+   "sourceLabel": "Banca",
+   "channel": "androidNotification",
+   "title": "",
+   "subtitle": "",
+   "body": "Pagamento di 45,30 USD (41,20 EUR) presso SHOP",
+   "postedAt": 1796047500,
+   "appCurrency": "EUR",
+   "expected": {
+    "class": "movement",
+    "outcome": "incomplete",
+    "direction": "out",
+    "noAmount": true,
+    "amountAmbiguous": true,
+    "displayName": "Shop"
+   }
+  }
+ ]
+}

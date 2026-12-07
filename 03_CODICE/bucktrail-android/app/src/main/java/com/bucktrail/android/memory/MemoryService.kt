@@ -3,6 +3,9 @@ package com.bucktrail.android.memory
 import com.bucktrail.android.banknotif.BankAccountIdentity
 import com.bucktrail.android.banknotif.BankSourceUsageEdge
 import com.bucktrail.android.banknotif.engine.TextNormalizer
+import com.bucktrail.android.banknotif.engine.BankFormatCandidate
+import com.bucktrail.android.banknotif.engine.BankFormatFeedback
+import com.bucktrail.android.banknotif.engine.BankLearnedFormat
 import java.io.IOException
 import java.util.Locale
 import kotlinx.serialization.json.Json
@@ -176,6 +179,100 @@ internal class MemoryGraph(private val sql: MemorySql) {
 
     fun putMeta(key: String, value: String) {
         sql.execute("INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)", key, value)
+    }
+
+    fun loadBankFormats(sourceKey: String): List<BankFormatCandidate> =
+        sql.rows(
+            """SELECT id, title_key, spec, state, corrections FROM format_template
+               WHERE source_key = ? ORDER BY confirmations DESC, COALESCE(last_applied_at, created_at) DESC, id ASC""",
+            MemoryNode.normalizedKey(sourceKey),
+        ).mapNotNull { row ->
+            val spec = row[2]?.let { runCatching { Json.decodeFromString<BankLearnedFormat>(it) }.getOrNull() }
+                ?: return@mapNotNull null
+            BankFormatCandidate(requireNotNull(row[0]).toLong(), row[1].orEmpty(), spec,
+                row[3] == "consolidated", (row[4]?.toIntOrNull() ?: 0) >= 2)
+        }
+
+    fun learnBankFormat(sourceKey: String, feedback: BankFormatFeedback, eventId: String, at: Long) {
+        val source = MemoryNode.normalizedKey(sourceKey)
+        val title = MemoryNode.normalizedKey(feedback.titleKey)
+        if (source.isEmpty() || BankAccountIdentity.containsSensitiveIdentifier(source) ||
+            BankAccountIdentity.containsSensitiveIdentifier(title)) return
+        val eventKey = "bankFormatEvent:$eventId"
+        if (meta(eventKey) != null) return
+        val templateId = feedback.templateId
+        if (templateId != null && feedback.amountApplied) {
+            if (feedback.correctedAmount) {
+                sql.execute(
+                    """UPDATE format_template SET corrections = MIN(2, corrections + 1), confirmations = 0,
+                       state = 'provisional', last_applied_at = ? WHERE id = ? AND source_key = ?""",
+                    at.toString(), templateId.toString(), source,
+                )
+            } else {
+                sql.execute(
+                    """UPDATE format_template SET confirmations = confirmations + 1, corrections = 0,
+                       state = CASE WHEN confirmations >= 1 THEN 'consolidated' ELSE 'provisional' END,
+                       last_applied_at = ? WHERE id = ? AND source_key = ? AND corrections < 2""",
+                    at.toString(), templateId.toString(), source,
+                )
+            }
+        } else {
+            val spec = feedback.spec?.let { Json.encodeToString(it) }
+            if (spec != null && !BankAccountIdentity.containsSensitiveIdentifier(spec)) {
+                sql.execute(
+                    """INSERT OR IGNORE INTO format_template(source_key, title_key, spec, state, confirmations, created_at)
+                       VALUES(?, ?, ?, 'provisional', 1, ?)""",
+                    source, title, spec, at.toString(),
+                )
+                sql.execute(
+                    """DELETE FROM format_template WHERE id IN (SELECT id FROM format_template WHERE source_key = ?
+                       ORDER BY state = 'consolidated' DESC, COALESCE(last_applied_at, created_at) DESC, id DESC
+                       LIMIT -1 OFFSET 20)""", source,
+                )
+                sql.execute(
+                    """DELETE FROM format_template WHERE id IN (SELECT id FROM format_template
+                       ORDER BY state = 'consolidated' DESC, COALESCE(last_applied_at, created_at) DESC, id DESC
+                       LIMIT -1 OFFSET 300)""",
+                )
+            }
+        }
+        putMeta(eventKey, at.toString())
+        sql.execute("DELETE FROM meta WHERE key GLOB 'bankFormatEvent:*' AND CAST(value AS INTEGER) < ?",
+            (at - 90 * 86_400L).toString())
+    }
+
+    fun touchBankFormat(sourceKey: String, id: Long, at: Long) {
+        sql.execute(
+            "UPDATE format_template SET last_applied_at = MAX(COALESCE(last_applied_at, 0), ?) WHERE id = ? AND source_key = ?",
+            at.toString(), id.toString(), MemoryNode.normalizedKey(sourceKey),
+        )
+    }
+
+    fun recordIgnoreSignature(sourceKey: String, signature: String, at: Long): Boolean {
+        val source = MemoryNode.normalizedKey(sourceKey)
+        if (source.isEmpty() || signature.isBlank() || BankAccountIdentity.containsSensitiveIdentifier(source) ||
+            BankAccountIdentity.containsSensitiveIdentifier(signature)) return false
+        sql.execute("INSERT OR IGNORE INTO ignore_signature(source_key, signature, hits, created_at) VALUES (?, ?, 0, ?)",
+            source, signature, at.toString())
+        sql.execute(
+            """DELETE FROM ignore_signature WHERE rowid IN (SELECT rowid FROM ignore_signature
+               ORDER BY created_at DESC, hits DESC, rowid DESC LIMIT -1 OFFSET 500)""",
+        )
+        return true
+    }
+
+    fun ignoreHits(sourceKey: String, signature: String): Long? =
+        sql.rows("SELECT hits FROM ignore_signature WHERE source_key = ? AND signature = ?",
+            MemoryNode.normalizedKey(sourceKey), signature).firstOrNull()?.first()?.toLongOrNull()
+
+    fun incrementIgnoreHits(sourceKey: String, signature: String) {
+        sql.execute("UPDATE ignore_signature SET hits = hits + 1 WHERE source_key = ? AND signature = ?",
+            MemoryNode.normalizedKey(sourceKey), signature)
+    }
+
+    fun removeIgnoreSignature(sourceKey: String, signature: String) {
+        sql.execute("DELETE FROM ignore_signature WHERE source_key = ? AND signature = ?",
+            MemoryNode.normalizedKey(sourceKey), signature)
     }
 
     private fun node(node: MemoryNode, at: Long): String {

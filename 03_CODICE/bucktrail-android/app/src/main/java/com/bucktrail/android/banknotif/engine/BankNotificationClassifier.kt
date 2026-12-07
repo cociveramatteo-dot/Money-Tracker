@@ -53,6 +53,12 @@ class BankLexicon private constructor(
 
 /** Strato 1 (§25.2): il primo passo che decide vince. */
 object BankNotificationClassifier {
+    fun isSecurity(folded: String, lexicon: BankLexicon): Boolean =
+        NoiseFilter.isSecurity(folded) || lexicon.contains("security", folded)
+
+    fun titleKey(envelope: NotificationEnvelope): String =
+        skeleton(TextNormalizer.normalizeWorkingText(envelope.title, "", ""), null)
+
     fun classify(
         folded: String,
         hasAmount: Boolean,
@@ -61,7 +67,7 @@ object BankNotificationClassifier {
         lexicon: BankLexicon,
     ): MessageClass {
         if (folded.isBlank()) return MessageClass.NOISE
-        if (NoiseFilter.isSecurity(folded) || lexicon.contains("security", folded)) return MessageClass.SECURITY
+        if (isSecurity(folded, lexicon)) return MessageClass.SECURITY
         if (NoiseFilter.isDeclined(folded) || lexicon.contains("declined", folded)) return MessageClass.DECLINED
         if (lexicon.contains("request", folded)) return MessageClass.REQUEST
         if (learnedIgnore) return MessageClass.LEARNED_IGNORE
@@ -78,7 +84,7 @@ object BankNotificationClassifier {
         if (lexicon.contains("internal", folded)) return MessageClass.INTERNAL
         if (hasAmount) return MessageClass.UNKNOWN
         if (hasMovementWord) return MessageClass.MOVEMENT
-        return if (folded.any { it in '0'..'9' }) MessageClass.UNKNOWN else MessageClass.NOISE
+        return MessageClass.NOISE
     }
 
     // «Ignora messaggi come questo» (§25.4)
@@ -87,7 +93,7 @@ object BankNotificationClassifier {
     fun ignoreSignature(envelope: NotificationEnvelope): String? {
         val source = TextNormalizer.foldForMatch(envelope.sourceId).trim()
         if (source.isEmpty()) return null
-        val title = skeleton(TextNormalizer.normalizeWorkingText(envelope.title, "", ""), null)
+        val title = titleKey(envelope)
         val body = skeleton(TextNormalizer.normalizeWorkingText("", envelope.subtitle, envelope.body), 8)
         if (title.isEmpty() && body.isEmpty()) return null
         return "$source|$title|$body"

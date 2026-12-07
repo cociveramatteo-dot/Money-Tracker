@@ -82,7 +82,8 @@ nonisolated enum BankNotificationEngine {
         appCurrency: String = "EUR",
         timeZone: TimeZone = TimeZone(secondsFromGMT: 0)!,
         ignoredSignatures: Set<String> = [],
-        lexicon: BankLexicon = .shared
+        lexicon: BankLexicon = .shared,
+        learnedFormats: [BankFormatCandidate] = []
     ) -> BankParseResult {
         let working = BankTextNormalizer.normalizeWorkingText(
             title: envelope.title,
@@ -97,6 +98,9 @@ nonisolated enum BankNotificationEngine {
             BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body)
         )
 
+        if BankNotificationClassifier.isSecurity(folded, lexicon: lexicon) {
+            return BankParseResult(outcome: .drop, messageClass: .security)
+        }
         let reference = BankFingerprint.operationHash(folded, envelope: envelope)
         let explicitSettlement = settlementPattern.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) != nil
         let awaitsSettlement = !explicitSettlement && waitingPattern.firstMatch(
@@ -136,7 +140,9 @@ nonisolated enum BankNotificationEngine {
             learnedIgnore: signature.map(ignoredSignatures.contains) ?? false,
             lexicon: lexicon
         )
-        if messageClass == .unknown, matchedProfile != nil || matchedRule != nil { messageClass = .movement }
+        let isWallet = BankAccountDirectory.isWalletSource(envelope.sourceId, channel: envelope.channel)
+        if messageClass == .unknown, !lexicon.contains("document", in: folded),
+           matchedProfile != nil || matchedRule != nil || isWallet { messageClass = .movement }
         switch messageClass {
         case .security:
             return BankParseResult(outcome: .drop, messageClass: .security)
@@ -155,11 +161,25 @@ nonisolated enum BankNotificationEngine {
         }
         let declaredPending = messageClass == .status
 
-        // 2. Importo (Decimal); un aggiornamento «da X a Y» tiene Y (§26.3)
-        if amountOutcome == .ambiguous, amountUpdateTokens.contains(where: { folded.contains($0) }),
-           let updated = updatedAmount(in: working) {
-            amountOutcome = .found(updated)
+        let titleKey = BankNotificationClassifier.titleKey(envelope)
+        let candidates = learnedFormats.compactMap { candidate -> (BankFormatCandidate, BankParsedAmount)? in
+            guard matchedProfile == nil, !candidate.amountDisabled, candidate.titleKey == titleKey,
+                  let amount = candidate.spec.amount(in: working) else { return nil }
+            return (candidate, amount)
         }
+        var template: BankFormatCandidate?
+        if amountOutcome == .none, let first = candidates.first {
+            if candidates.allSatisfy({ $0.1 == first.1 }) {
+                amountOutcome = .found(first.1)
+                template = first.0
+            } else {
+                amountOutcome = .ambiguous
+            }
+        }
+
+        // L'aggiornamento deve riportare la coppia precedente/nuovo nella stessa valuta.
+        let update = amountUpdateTokens.contains(where: { folded.contains($0) }) ? updatedAmounts(in: working) : nil
+        if let update { amountOutcome = .found(update.new) }
         var parsedAmount: BankParsedAmount?
         switch amountOutcome {
         case .found(let amt):
@@ -177,7 +197,7 @@ nonisolated enum BankNotificationEngine {
         }
 
         // 3. Direzione & Tipo
-        let (direction, kind) = resolveDirectionAndKind(
+        var (direction, kind) = resolveDirectionAndKind(
             foldedTitle: foldedTitle,
             foldedBody: foldedBody,
             explicitSign: parsedAmount?.explicitSign ?? 0,
@@ -185,6 +205,11 @@ nonisolated enum BankNotificationEngine {
             rule: matchedRule,
             lexicon: lexicon
         )
+        if direction == .unknown, let template,
+           let learnedDirection = BankMovementDirection(rawValue: template.spec.direction) {
+            direction = learnedDirection
+            kind = BankMovementKind(rawValue: template.spec.kind) ?? .unknown
+        }
         // Commissioni: l'importo della commissione è il movimento stesso.
         if kind == .fee, parsedAmount == nil, amountOutcome == .none,
            case .found(let fee) = BankAmountParser.extract(normalizedText: working, feeIsMovement: true) {
@@ -198,7 +223,8 @@ nonisolated enum BankNotificationEngine {
         let operationHash = instrument.ambiguous ? nil : reference
 
         // 7. Merchant + Cleaner + S-83n Merchant Memory
-        let rawMerchant = extractMerchant(text: working, profile: matchedProfile)
+        let merchantText = update?.merchantText ?? working
+        let rawMerchant = extractMerchant(text: merchantText, profile: matchedProfile)
         let cleaned = rawMerchant.map(BankMerchantNameCleaner.clean).flatMap { $0.isEmpty ? nil : $0 }
         let mKey = cleaned.flatMap(BankMerchantNameCleaner.memoryKey)
         let memRule = mKey.flatMap { key in merchantMemory.first { $0.merchantKey == key } }
@@ -309,13 +335,28 @@ nonisolated enum BankNotificationEngine {
             operationHash: operationHash,
             messageClass: messageClass,
             ignoreSignature: signature,
-            counterpartyRole: role
+            counterpartyRole: role,
+            templateId: template?.id,
+            templateProvisional: template?.consolidated == false,
+            amountFromTemplate: template != nil,
+            previousAmountCents: update?.previous.cents
         )
     }
 
     private static let amountUpdateRegex = try! NSRegularExpression(
-        pattern: #"\b(?:from|da)\b.+?\b(?:to|a)\b(.+)$"#, options: [.caseInsensitive, .dotMatchesLineSeparators]
+        pattern: #"(?i)\b(?:from|da)\b([^\n]+?)\b(?:to|a)\b([^\n]+)"#
     )
+
+    private static func updatedAmounts(in text: String) -> (previous: BankParsedAmount, new: BankParsedAmount, merchantText: String)? {
+        guard let match = amountUpdateRegex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let oldRange = Range(match.range(at: 1), in: text),
+              let newRange = Range(match.range(at: 2), in: text),
+              let range = Range(match.range, in: text),
+              case .found(let previous) = BankAmountParser.extract(normalizedText: String(text[oldRange])),
+              case .found(let new) = BankAmountParser.extract(normalizedText: String(text[newRange])),
+              previous.currency == new.currency else { return nil }
+        return (previous, new, String(text[..<range.lowerBound]) + " " + text[newRange])
+    }
 
     /// «Payment updated from 1 € to 4 €»: vale l'importo dopo «to/a», se è uno solo.
     private static func updatedAmount(in working: String) -> BankParsedAmount? {

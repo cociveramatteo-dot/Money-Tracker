@@ -55,6 +55,29 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     var learnedAt: Int64? = nil
     /// Payload minimo non sensibile per il recupero dell'apprendimento in caso di crash (§29.4.2).
     var pendingLearning: BankDraftLearningPayload? = nil
+    var maskedText: String? = nil
+    var formatTitleKey: String? = nil
+    var ignoreSignature: String? = nil
+    var templateId: Int64? = nil
+    var templateProvisional: Bool? = nil
+    var fieldOrigins: [String: String]? = nil
+    var counterpartyRole: BankCounterpartyRole? = nil
+    var amountAmbiguous: Bool? = nil
+
+    var parsedWithProvisionalFormat: Bool { templateProvisional == true }
+
+    func formatFeedback(for confirmation: BankFormatConfirmation, at: Int64) -> BankFormatFeedback? {
+        guard let maskedText, let formatTitleKey, at - createdAtEpochSeconds <= 604_800,
+              confirmation.cents > 0 else { return nil }
+        let spec = BankLearnedFormat.learn(text: maskedText, cents: confirmation.cents, currency: confirmation.currency,
+                                            direction: confirmation.direction, kind: kind)
+        let amountApplied = fieldOrigins?["amount"] == "template"
+        guard templateId != nil || spec != nil else { return nil }
+        return BankFormatFeedback(templateId: templateId, titleKey: formatTitleKey, spec: spec,
+                                  correctedAmount: amountApplied && (amountCents != confirmation.cents ||
+                                    currency != confirmation.currency || direction != confirmation.direction),
+                                  amountApplied: amountApplied)
+    }
 
     func foreignAmount(in currencyCode: String) -> String? {
         guard currency.caseInsensitiveCompare(currencyCode) != .orderedSame, let decimalAmount else { return nil }
@@ -73,6 +96,7 @@ nonisolated struct BankTeachItem: Codable, Equatable, Sendable, Identifiable {
     let sourceLabel: String
     let maskedText: String
     let createdAtEpochSeconds: Int64
+    var ignoreSignature: String? = nil
 }
 
 nonisolated struct BankCardLink: Codable, Equatable, Sendable {
@@ -557,6 +581,41 @@ actor BankInboxStore {
         fromAutomation: Bool = false
     ) async -> BankDraftItem? {
         await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        let reader = usesDynamicAppScope
+            ? MemoryService.readOnlyForActiveAppScope(directoryURL: fileURL.deletingLastPathComponent())
+            : memoryService
+        let signature = BankNotificationClassifier.ignoreSignature(envelope: envelope)
+        let ignored: Set<String>
+        if let signature, await reader.isIgnoredSignature(sourceKey: envelope.sourceId, signature: signature) {
+            ignored = [signature]
+        } else {
+            ignored = []
+        }
+        let formats = await reader.loadFormatTemplates(sourceKey: envelope.sourceId).compactMap { row -> BankFormatCandidate? in
+            guard let spec = try? JSONDecoder().decode(BankLearnedFormat.self, from: Data(row.spec.utf8)) else { return nil }
+            return BankFormatCandidate(id: row.id, titleKey: row.titleKey, spec: spec,
+                                       consolidated: row.state == "consolidated", amountDisabled: row.corrections >= 2)
+        }
+        var learnedIgnore = false
+        let draft = ingestLocked(envelope: envelope, appCurrency: appCurrency, nowEpochSeconds: nowEpochSeconds,
+                                 requiresEnabled: requiresEnabled, fromAutomation: fromAutomation,
+                                 ignored: ignored, formats: formats, learnedIgnore: &learnedIgnore)
+        if !memoryReadOnly {
+            if learnedIgnore, let signature {
+                await memoryService.incrementIgnoreHits(sourceKey: envelope.sourceId, signature: signature)
+            }
+            if let templateId = draft?.templateId {
+                await memoryService.touchBankFormat(sourceKey: envelope.sourceId, id: templateId, at: nowEpochSeconds)
+            }
+        }
+        return draft
+    }
+
+    private func ingestLocked(
+        envelope: BankNotificationEnvelope, appCurrency: String, nowEpochSeconds: Int64,
+        requiresEnabled: Bool, fromAutomation: Bool, ignored: Set<String>, formats: [BankFormatCandidate],
+        learnedIgnore: inout Bool
+    ) -> BankDraftItem? {
         let syncedLinks = snapshot.accountLinks
         let syncedEdges = snapshot.associationEdges
         let syncedScopes = snapshot.sourceScopes
@@ -594,8 +653,11 @@ actor BankInboxStore {
             profiles: profilesProvider(),
             userRules: snapshot.userRules,
             merchantMemory: snapshot.merchantMemory,
-            appCurrency: appCurrency
+            appCurrency: appCurrency,
+            ignoredSignatures: ignored,
+            learnedFormats: formats
         )
+        guard parsed.messageClass != .security else { return nil }
 
         let previousIgnored = snapshot.sourceHealth.first { $0.sourceId == envelope.sourceId }?.ignoredCount ?? 0
         snapshot.sourceHealth.removeAll { $0.sourceId == envelope.sourceId }
@@ -664,6 +726,10 @@ actor BankInboxStore {
 
         switch effectiveOutcome {
         case .drop:
+            if parsed.messageClass == .learnedIgnore {
+                learnedIgnore = true
+                registerIgnored(sourceId: envelope.sourceId)
+            }
             if parsed.releasesAuthorization, let releaseKey {
                 var releases = snapshot.authorizationReleases ?? [:]
                 releases[releaseKey] = nowEpochSeconds
@@ -690,7 +756,8 @@ actor BankInboxStore {
                 sourceId: envelope.sourceId,
                 sourceLabel: envelope.sourceLabel,
                 maskedText: parsed.maskedTextForTeach ?? "",
-                createdAtEpochSeconds: nowEpochSeconds
+                createdAtEpochSeconds: nowEpochSeconds,
+                ignoreSignature: parsed.ignoreSignature
             )
             snapshot.teachItems.insert(item, at: 0)
             if snapshot.teachItems.count > Self.maxTeachItems {
@@ -728,19 +795,26 @@ actor BankInboxStore {
 
             // §27.4 / W06: aggiornamento importo (es. preautorizzazione carburante -> importo definitivo)
             if !isWallet, parsed.isAmountUpdate, let amt = effectiveAmount, amt.cents > 0 {
-                if let idx = snapshot.drafts.lastIndex(where: { existing in
+                let matches = snapshot.drafts.indices.filter { index in
+                    let existing = snapshot.drafts[index]
+                    return
                     (existing.status == .pending || existing.status == .incomplete) &&
                     !BankWalletPairing.isWalletDraft(existing) &&
                     existing.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame &&
                     existing.direction == effectiveDirection &&
                     existing.currency.caseInsensitiveCompare(amt.currency) == .orderedSame &&
                     (existing.last4 == nil || parsed.last4 == nil || existing.last4 == parsed.last4) &&
-                    ((existing.merchantKey != nil && existing.merchantKey == effectiveMerchantKey) || existing.preauthSuspect) &&
+                    (parsed.previousAmountCents == nil || parsed.previousAmountCents == existing.amountCents) &&
+                    ((existing.merchantKey != nil && existing.merchantKey == effectiveMerchantKey) ||
+                        (parsed.previousAmountCents == nil && existing.preauthSuspect) ||
+                        (parsed.operationHash != nil && parsed.operationHash == existing.operationHash)) &&
                     Self.isNear(existing.eventAtEpochSeconds, parsed.eventAtEpochSeconds, within: Self.authorizationWindow)
-                }) {
+                }
+                if matches.count == 1, let idx = matches.first {
                     snapshot.drafts[idx].amountCents = amt.cents
                     snapshot.drafts[idx].preauthSuspect = false
                     snapshot.drafts[idx].amountUpdated = true
+                    snapshot.drafts[idx].maskedText = nil
                     if snapshot.drafts[idx].currency.caseInsensitiveCompare(appCurrency) == .orderedSame &&
                         snapshot.drafts[idx].direction != .unknown {
                         snapshot.drafts[idx].status = .pending
@@ -767,9 +841,10 @@ actor BankInboxStore {
                 sourceId: envelope.sourceId,
                 channel: envelope.channel
             )
+            let owned = accountEvidence.local
             let effectiveLast4 = isWallet
                 ? (accountEvidence.local.first(where: { $0.kind == .walletCard })?.suffix ?? parsed.last4)
-                : parsed.last4
+                : (parsed.last4 ?? owned.first?.suffix)
             let linkedAccountId = effectiveLast4.flatMap { last4 in
                 snapshot.cardLinks.first {
                     $0.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame && $0.last4 == last4
@@ -777,6 +852,10 @@ actor BankInboxStore {
             }
             let transferReference = transfer.explicit || effectiveKind == .transferIn || effectiveKind == .transferOut
                 ? transfer.referenceHash : nil
+            let maskedText: String? = parsed.matchedProfileId == nil && !isWallet
+                ? BankTextNormalizer.maskForTeach(BankTextNormalizer.normalizeWorkingText(
+                    title: envelope.title, subtitle: envelope.subtitle, body: envelope.body))
+                : nil
             var draft = BankDraftItem(
                 id: replaces?.id ?? UUID().uuidString,
                 status: effectiveOutcome == .incomplete ? .incomplete : .pending,
@@ -810,7 +889,15 @@ actor BankInboxStore {
                 settledAuthorization: settlesAuthorization ? true : nil,
                 duplicateCount: 0,
                 possibleDuplicateOfId: nil,
-                linkedTransactionId: nil
+                linkedTransactionId: nil,
+                maskedText: maskedText,
+                formatTitleKey: maskedText == nil ? nil : BankNotificationClassifier.titleKey(envelope),
+                ignoreSignature: parsed.ignoreSignature,
+                templateId: parsed.templateId,
+                templateProvisional: parsed.templateId == nil ? nil : parsed.templateProvisional,
+                fieldOrigins: parsed.amountFromTemplate ? ["amount": "template", "currency": "template"] : nil,
+                counterpartyRole: parsed.counterpartyRole,
+                amountAmbiguous: parsed.amountAmbiguous ? true : nil
             )
 
             if let amt = effectiveAmount {
@@ -880,6 +967,7 @@ actor BankInboxStore {
         reinforcedProbableAccount: Bool = false,
         contradictedProbableAccount: Bool = false,
         expectedProbableAccountId: String? = nil,
+        formatConfirmation: BankFormatConfirmation? = nil,
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
     ) async {
         await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
@@ -936,6 +1024,10 @@ actor BankInboxStore {
                     learning.changedCategory = true
                 }
             }
+            if let formatConfirmation, let linkedTransactionId, !linkedTransactionId.isEmpty {
+                learning.formatFeedback = snapshot.drafts[idx].formatFeedback(for: formatConfirmation, at: nowEpochSeconds)
+            }
+            snapshot.drafts[idx].maskedText = nil
             snapshot.drafts[idx].pendingLearning = learning
             persist()
             return snapshot.drafts[idx]
@@ -1079,6 +1171,11 @@ actor BankInboxStore {
                     )
                 }
             }
+        }
+
+        if let feedback = draft.pendingLearning?.formatFeedback,
+           !(await memoryService.learnBankFormat(sourceKey: draft.sourceId, feedback: feedback, eventId: eventId, at: at)) {
+            return false
         }
 
         // 3. Marca `learnedAt` sulla bozza e pulisce il payload temporaneo, solo se nessuna scrittura è fallita:
@@ -1329,6 +1426,7 @@ actor BankInboxStore {
         reloadInboxFileOnly()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].status = .dismissed
+            snapshot.drafts[idx].maskedText = nil
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
         }
         persist()
@@ -1356,6 +1454,7 @@ actor BankInboxStore {
         reloadInboxFileOnly()
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].status = .dismissed
+            snapshot.drafts[idx].maskedText = nil
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
             snapshot.drafts[idx].linkedTransactionId = transactionId
         }
@@ -1379,6 +1478,32 @@ actor BankInboxStore {
         reloadInboxFileOnly()
         snapshot.merchantMemory.removeAll { $0.merchantKey == merchantKey }
         persist()
+    }
+
+    /// Operazione del motore per bozze e voci «Da insegnare». La memoria è l'unico archivio delle regole.
+    @discardableResult
+    func ignoreMessages(like id: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async -> Bool {
+        guard !memoryReadOnly else { return false }
+        let target: (source: String, signature: String)? = {
+            guard let fileLock = acquireFileLock() else { return nil }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            if let draft = snapshot.activeDrafts.first(where: { $0.id == id }), let signature = draft.ignoreSignature {
+                return (draft.sourceId, signature)
+            }
+            if let item = snapshot.teachItems.first(where: { $0.id == id }), let signature = item.ignoreSignature {
+                return (item.sourceId, signature)
+            }
+            return nil
+        }()
+        guard let target, await memoryService.recordIgnoreSignature(sourceKey: target.source, signature: target.signature,
+                                                                  at: nowEpochSeconds) else { return false }
+        guard let fileLock = acquireFileLock() else { return false }
+        defer { releaseFileLock(fileLock) }
+        reloadInboxFileOnly()
+        snapshot.drafts.removeAll { $0.id == id && ($0.status == .pending || $0.status == .incomplete) }
+        snapshot.teachItems.removeAll { $0.id == id }
+        return persist()
     }
 
     func dismissTeachItem(id: String) {
@@ -1437,6 +1562,9 @@ actor BankInboxStore {
             guard d.status == .confirmed || d.status == .dismissed else { return false }
             let ref = d.resolvedAtEpochSeconds ?? d.createdAtEpochSeconds
             return (nowEpochSeconds - ref) > Self.confirmedTTLSeconds
+        }
+        for index in snapshot.drafts.indices where nowEpochSeconds - snapshot.drafts[index].createdAtEpochSeconds > 604_800 {
+            snapshot.drafts[index].maskedText = nil
         }
         snapshot.teachItems.removeAll { (nowEpochSeconds - $0.createdAtEpochSeconds) > Self.teachTTLSeconds }
     }
@@ -1558,7 +1686,8 @@ final class BankInboxViewModel {
         contradictedVerifiedAccount: Bool = false,
         reinforcedProbableAccount: Bool = false,
         contradictedProbableAccount: Bool = false,
-        expectedProbableAccountId: String? = nil
+        expectedProbableAccountId: String? = nil,
+        formatConfirmation: BankFormatConfirmation? = nil
     ) async {
         await store.markConfirmed(
             draftId: draftId,
@@ -1572,7 +1701,8 @@ final class BankInboxViewModel {
             contradictedVerifiedAccount: contradictedVerifiedAccount,
             reinforcedProbableAccount: reinforcedProbableAccount,
             contradictedProbableAccount: contradictedProbableAccount,
-            expectedProbableAccountId: expectedProbableAccountId
+            expectedProbableAccountId: expectedProbableAccountId,
+            formatConfirmation: formatConfirmation
         )
         snapshot = await store.currentSnapshot()
     }

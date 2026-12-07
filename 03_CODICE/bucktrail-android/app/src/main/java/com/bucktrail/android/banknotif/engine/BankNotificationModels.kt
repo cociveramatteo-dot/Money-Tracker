@@ -122,6 +122,10 @@ data class ParseResult(
     /** Due importi in valute diverse senza ancora «addebitato»: l'importo va chiesto (§26.3). */
     val amountAmbiguous: Boolean = false,
     val counterpartyRole: CounterpartyRole? = null,
+    val templateId: Long? = null,
+    val templateProvisional: Boolean = false,
+    val amountFromTemplate: Boolean = false,
+    val previousAmountCents: Long? = null,
 )
 
 data class DraftSnapshotForDedup(

@@ -337,6 +337,7 @@ nonisolated struct BankDraftLearningPayload: Codable, Equatable, Sendable {
     var reinforcedProbableAccount: Bool = false
     var contradictedProbableAccount: Bool = false
     var expectedProbableAccountId: String? = nil
+    var formatFeedback: BankFormatFeedback? = nil
 }
 
 /// Arco ricco di associazione fonte/identificativo -> conto letto da `MemoryService` (§27, S-83w1).

@@ -56,7 +56,7 @@ enum BankDraftConfirmationService {
             let okConsolidated = allowConsolidatedProbable && association.eligibleForConfirmAll &&
                 association.accountId == account.id && accountRules.walletPair(for: current) == nil &&
                 current.accountEvidence?.settlement != true
-            guard okVerified || okConsolidated else { return nil }
+            guard !current.parsedWithProvisionalFormat, okVerified || okConsolidated else { return nil }
         }
         let appCurrency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
         guard appCurrency.caseInsensitiveCompare(enteredCurrency ?? current.currency) == .orderedSame else { return nil }
@@ -66,7 +66,11 @@ enum BankDraftConfirmationService {
         if let saved = existing.first {
             SyncService.shared.markTransactionDirty(saved.id)
             await viewModel.markConfirmed(draftId: draft.id, linkedTransactionId: saved.id.uuidString,
-                                          rememberAccountSource: nil, accountId: nil, learnMerchant: nil)
+                                          rememberAccountSource: nil, accountId: nil, learnMerchant: nil,
+                                          formatConfirmation: BankFormatConfirmation(
+                                            cents: NSDecimalNumber(decimal: saved.amount * 100).int64Value,
+                                            currency: appCurrency.uppercased(),
+                                            direction: saved.transactionType == .entrata ? .in : .out))
             return saved
         }
 
@@ -129,7 +133,9 @@ enum BankDraftConfirmationService {
             contradictedVerifiedAccount: contradictedVerified,
             reinforcedProbableAccount: reinforcedProbable,
             contradictedProbableAccount: contradictedProbable,
-            expectedProbableAccountId: contradictedProbable ? association.accountId?.uuidString : nil
+            expectedProbableAccountId: contradictedProbable ? association.accountId?.uuidString : nil,
+            formatConfirmation: BankFormatConfirmation(cents: NSDecimalNumber(decimal: amount * 100).int64Value,
+                                                       currency: appCurrency.uppercased(), direction: direction)
         )
         return tx
     }

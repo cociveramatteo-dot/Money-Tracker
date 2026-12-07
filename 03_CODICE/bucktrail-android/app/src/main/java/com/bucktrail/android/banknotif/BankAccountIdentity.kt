@@ -987,6 +987,6 @@ class BankDraftAccounts(
         nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
     ): Boolean {
         if (walletPair(draft) != null) return true
-        return !resolveAssociation(draft, nowEpochSeconds = nowEpochSeconds).eligibleForConfirmAll
+        return draft.templateProvisional || !resolveAssociation(draft, nowEpochSeconds = nowEpochSeconds).eligibleForConfirmAll
     }
 }

@@ -1,5 +1,6 @@
 package com.bucktrail.android.banknotif
 
+import com.bucktrail.android.banknotif.engine.BankFormatFeedback
 import com.bucktrail.android.memory.BankLinkActivity
 import com.bucktrail.android.memory.BankMemoryLearning
 import kotlinx.serialization.json.Json
@@ -131,6 +132,17 @@ internal object BankInboxCodec {
                     if (d.walletPairDismissed) put("walletPairDismissed", true)
                     if (d.merchantInheritedFromWallet) put("merchantInheritedFromWallet", true)
                     if (d.amountUpdated) put("amountUpdated", true)
+                    d.maskedText?.let { put("maskedText", it) }
+                    d.formatTitleKey?.let { put("formatTitleKey", it) }
+                    d.ignoreSignature?.let { put("ignoreSignature", it) }
+                    d.templateId?.let { put("templateId", it) }
+                    if (d.templateProvisional) put("templateProvisional", true)
+                    if (d.fieldOrigins.isNotEmpty()) put("fieldOrigins", buildJsonObject {
+                        d.fieldOrigins.forEach { (field, origin) -> put(field, origin) }
+                    })
+                    d.counterpartyRole?.let { put("counterpartyRole", it) }
+                    if (d.amountAmbiguous) put("amountAmbiguous", true)
+                    d.formatFeedback?.let { put("formatFeedback", json.encodeToJsonElement(BankFormatFeedback.serializer(), it)) }
                     d.linkedTransactionId?.let { put("linkedTransactionId", it) }
                     d.learnedAt?.let { put("learnedAt", it) }
                     d.memoryScope?.let { put("memoryScope", it) }
@@ -165,6 +177,7 @@ internal object BankInboxCodec {
                     put("sourceId", t.sourceId)
                     put("sourceLabel", t.sourceLabel)
                     put("maskedText", t.maskedText)
+                    t.ignoreSignature?.let { put("ignoreSignature", it) }
                     put("createdAtEpochSeconds", t.createdAtEpochSeconds)
                 })
             }
@@ -291,6 +304,19 @@ internal object BankInboxCodec {
                 walletPairDismissed = d["walletPairDismissed"]?.jsonPrimitive?.booleanOrNull ?: false,
                 merchantInheritedFromWallet = d["merchantInheritedFromWallet"]?.jsonPrimitive?.booleanOrNull ?: false,
                 amountUpdated = d["amountUpdated"]?.jsonPrimitive?.booleanOrNull ?: false,
+                maskedText = d.str("maskedText"),
+                formatTitleKey = d.str("formatTitleKey"),
+                ignoreSignature = d.str("ignoreSignature"),
+                templateId = d["templateId"]?.jsonPrimitive?.longOrNull,
+                templateProvisional = d["templateProvisional"]?.jsonPrimitive?.booleanOrNull == true,
+                fieldOrigins = (d["fieldOrigins"] as? JsonObject).orEmpty().mapNotNull { (key, value) ->
+                    (value as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { key to it }
+                }.toMap(),
+                counterpartyRole = d.str("counterpartyRole"),
+                amountAmbiguous = d["amountAmbiguous"]?.jsonPrimitive?.booleanOrNull == true,
+                formatFeedback = d["formatFeedback"]?.let {
+                    runCatching { json.decodeFromJsonElement(BankFormatFeedback.serializer(), it) }.getOrNull()
+                },
                 linkedTransactionId = d.str("linkedTransactionId"),
                 learnedAt = d["learnedAt"]?.jsonPrimitive?.longOrNull,
                 memoryScope = d.str("memoryScope"),
@@ -330,6 +356,7 @@ internal object BankInboxCodec {
                 sourceId = t.str("sourceId") ?: "",
                 sourceLabel = t.str("sourceLabel") ?: "",
                 maskedText = t.str("maskedText") ?: "",
+                ignoreSignature = t.str("ignoreSignature"),
                 createdAtEpochSeconds = t["createdAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L
             )
         }.orEmpty()

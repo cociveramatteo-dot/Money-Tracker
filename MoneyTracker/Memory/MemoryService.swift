@@ -1734,6 +1734,141 @@ actor MemoryService {
         }
     }
 
+    /// Applica una conferma una volta sola. Il journal della cassetta può ripeterla dopo un arresto.
+    func learnBankFormat(sourceKey: String, feedback: BankFormatFeedback, eventId: String, at: Int64) -> Bool {
+        let source = MemoryScope.normalizedKey(sourceKey)
+        let title = MemoryScope.normalizedKey(feedback.titleKey)
+        guard !source.isEmpty, !isSensitive(source), !isSensitive(title) else { return true }
+        guard let store = writableStore else { return false }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let spec = feedback.spec.flatMap { try? encoder.encode($0) }.flatMap { String(data: $0, encoding: .utf8) }
+        let safeSpec = spec.flatMap { isSensitive($0) ? nil : $0 }
+        let eventKey = "bankFormatEvent:" + eventId
+        do {
+            return try store.inTransaction {
+                let seen = try store.query("SELECT 1 FROM meta WHERE key = ?;",
+                                           bind: { MemoryStore.bindText($0, 1, eventKey) }, map: { _ in true })
+                guard seen.isEmpty else { return true }
+                if let id = feedback.templateId, feedback.amountApplied {
+                    if feedback.correctedAmount {
+                        try store.step(
+                            """
+                            UPDATE format_template
+                            SET corrections = MIN(2, corrections + 1), confirmations = 0,
+                                state = 'provisional', last_applied_at = ?
+                            WHERE id = ? AND source_key = ?;
+                            """,
+                            bind: {
+                                sqlite3_bind_int64($0, 1, at)
+                                sqlite3_bind_int64($0, 2, id)
+                                MemoryStore.bindText($0, 3, source)
+                            }
+                        )
+                    } else {
+                        try store.step(
+                            """
+                            UPDATE format_template
+                            SET confirmations = confirmations + 1, corrections = 0,
+                                state = CASE WHEN confirmations >= 1 THEN 'consolidated' ELSE 'provisional' END,
+                                last_applied_at = ?
+                            WHERE id = ? AND source_key = ? AND corrections < 2;
+                            """,
+                            bind: {
+                                sqlite3_bind_int64($0, 1, at)
+                                sqlite3_bind_int64($0, 2, id)
+                                MemoryStore.bindText($0, 3, source)
+                            }
+                        )
+                    }
+                } else if let safeSpec {
+                    try store.step(
+                        """
+                        INSERT INTO format_template(source_key, title_key, spec, state, confirmations, created_at)
+                        VALUES(?, ?, ?, 'provisional', 1, ?)
+                        ON CONFLICT(source_key, title_key, spec) DO NOTHING;
+                        """,
+                        bind: {
+                            MemoryStore.bindText($0, 1, source)
+                            MemoryStore.bindText($0, 2, title)
+                            MemoryStore.bindText($0, 3, safeSpec)
+                            sqlite3_bind_int64($0, 4, at)
+                        }
+                    )
+                    try store.step(
+                        """
+                        DELETE FROM format_template WHERE id IN (
+                          SELECT id FROM format_template WHERE source_key = ?
+                          ORDER BY state = 'consolidated' DESC, COALESCE(last_applied_at, created_at) DESC, id DESC
+                          LIMIT -1 OFFSET 20
+                        );
+                        """, bind: { MemoryStore.bindText($0, 1, source) }
+                    )
+                    try store.step(
+                        """
+                        DELETE FROM format_template WHERE id IN (
+                          SELECT id FROM format_template
+                          ORDER BY state = 'consolidated' DESC, COALESCE(last_applied_at, created_at) DESC, id DESC
+                          LIMIT -1 OFFSET ?
+                        );
+                        """, bind: { sqlite3_bind_int64($0, 1, Int64(limits.maxFormats)) }
+                    )
+                }
+                try store.step("INSERT INTO meta(key,value) VALUES (?, ?);", bind: {
+                    MemoryStore.bindText($0, 1, eventKey)
+                    MemoryStore.bindText($0, 2, String(at))
+                })
+                try store.step("DELETE FROM meta WHERE key GLOB 'bankFormatEvent:*' AND CAST(value AS INTEGER) < ?;",
+                               bind: { sqlite3_bind_int64($0, 1, at - 90 * 86_400) })
+                return true
+            }
+        } catch {
+            return false
+        }
+    }
+
+    func touchBankFormat(sourceKey: String, id: Int64, at: Int64) {
+        try? writableStore?.step(
+            "UPDATE format_template SET last_applied_at = MAX(COALESCE(last_applied_at, 0), ?) WHERE id = ? AND source_key = ?;",
+            bind: {
+                sqlite3_bind_int64($0, 1, at)
+                sqlite3_bind_int64($0, 2, id)
+                MemoryStore.bindText($0, 3, MemoryScope.normalizedKey(sourceKey))
+            }
+        )
+    }
+
+    func incrementIgnoreHits(sourceKey: String, signature: String) {
+        try? writableStore?.step("UPDATE ignore_signature SET hits = hits + 1 WHERE source_key = ? AND signature = ?;",
+                                 bind: {
+                                     MemoryStore.bindText($0, 1, MemoryScope.normalizedKey(sourceKey))
+                                     MemoryStore.bindText($0, 2, signature)
+                                 })
+    }
+
+    func ignoreHits(sourceKey: String, signature: String) -> Int? {
+        guard let store = readableStore else { return nil }
+        return (try? store.query("SELECT hits FROM ignore_signature WHERE source_key = ? AND signature = ?;",
+                                 bind: {
+                                     MemoryStore.bindText($0, 1, MemoryScope.normalizedKey(sourceKey))
+                                     MemoryStore.bindText($0, 2, signature)
+                                 }, map: { Int(sqlite3_column_int64($0, 0)) }))?.first
+    }
+
+    @discardableResult
+    func removeIgnoreSignature(sourceKey: String, signature: String) -> Bool {
+        guard let store = writableStore else { return false }
+        do {
+            try store.step("DELETE FROM ignore_signature WHERE source_key = ? AND signature = ?;", bind: {
+                MemoryStore.bindText($0, 1, MemoryScope.normalizedKey(sourceKey))
+                MemoryStore.bindText($0, 2, signature)
+            })
+            return true
+        } catch {
+            return false
+        }
+    }
+
     // MARK: - Diagnostics & Pruning
 
     func counts() -> MemoryStoreCounts {

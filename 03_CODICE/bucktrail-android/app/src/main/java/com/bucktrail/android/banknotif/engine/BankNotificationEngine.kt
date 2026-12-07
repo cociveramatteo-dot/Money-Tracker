@@ -61,6 +61,7 @@ object BankNotificationEngine {
         zone: ZoneId = ZoneId.of("UTC"),
         ignoredSignatures: Set<String> = emptySet(),
         lexicon: BankLexicon = BankLexicon.shared,
+        learnedFormats: List<BankFormatCandidate> = emptyList(),
     ): ParseResult {
         val working = TextNormalizer.normalizeWorkingText(envelope.title, envelope.subtitle, envelope.body)
         val folded = TextNormalizer.foldForMatch(working)
@@ -68,6 +69,9 @@ object BankNotificationEngine {
         val foldedBody = TextNormalizer.foldForMatch(TextNormalizer.normalizeWorkingText("", envelope.subtitle, envelope.body))
 
         // 1. NoiseFilter SEMPRE per primo (§7.1)
+        if (BankNotificationClassifier.isSecurity(folded, lexicon)) {
+            return ParseResult(outcome = ParseOutcome.DROP, messageClass = MessageClass.SECURITY)
+        }
         val reference = Fingerprint.operationHash(folded, envelope)
         val explicitSettlement = settlementPattern.containsMatchIn(folded)
         val awaitsSettlement = !explicitSettlement && waitingPattern.containsMatchIn(folded)
@@ -97,7 +101,9 @@ object BankNotificationEngine {
             learnedIgnore = signature != null && signature in ignoredSignatures,
             lexicon = lexicon,
         )
-        if (messageClass == MessageClass.UNKNOWN && (matchedProfile != null || matchedRule != null)) {
+        val isWallet = com.bucktrail.android.banknotif.BankAccountIdentity.isWalletSource(envelope.sourceId, envelope.channel)
+        if (messageClass == MessageClass.UNKNOWN && !lexicon.contains("document", folded) &&
+            (matchedProfile != null || matchedRule != null || isWallet)) {
             messageClass = MessageClass.MOVEMENT
         }
         when (messageClass) {
@@ -116,10 +122,24 @@ object BankNotificationEngine {
         }
         val declaredPending = messageClass == MessageClass.STATUS
 
-        // 2. Importo (BigDecimal); un aggiornamento «da X a Y» tiene Y (§26.3)
-        if (amountOutcome == AmountExtractionResult.Ambiguous && amountUpdateTokens.any { folded.contains(it) }) {
-            updatedAmount(working)?.let { amountOutcome = AmountExtractionResult.Found(it) }
+        val titleKey = BankNotificationClassifier.titleKey(envelope)
+        val candidates = learnedFormats.mapNotNull { candidate ->
+            if (matchedProfile != null || candidate.amountDisabled || candidate.titleKey != titleKey) null
+            else candidate.spec.amount(working)?.let { candidate to it }
         }
+        var template: BankFormatCandidate? = null
+        if (amountOutcome == AmountExtractionResult.None && candidates.isNotEmpty()) {
+            val (candidate, amount) = candidates.first()
+            if (candidates.all { it.second == amount }) {
+                amountOutcome = AmountExtractionResult.Found(amount)
+                template = candidate
+            } else {
+                amountOutcome = AmountExtractionResult.Ambiguous
+            }
+        }
+
+        val update = if (amountUpdateTokens.any { folded.contains(it) }) updatedAmounts(working) else null
+        if (update != null) amountOutcome = AmountExtractionResult.Found(update.new)
         var parsedAmount = when (val outcome = amountOutcome) {
             is AmountExtractionResult.Found -> outcome.amount
             AmountExtractionResult.InvalidValue -> {
@@ -135,7 +155,7 @@ object BankNotificationEngine {
         }
 
         // 3. Direzione & Tipo
-        val (direction, kind) = resolveDirectionAndKind(
+        val (genericDirection, genericKind) = resolveDirectionAndKind(
             foldedTitle = foldedTitle,
             foldedBody = foldedBody,
             explicitSign = parsedAmount?.explicitSign ?: 0,
@@ -143,6 +163,13 @@ object BankNotificationEngine {
             rule = matchedRule,
             lexicon = lexicon,
         )
+        val learnedDirection = template?.spec?.direction?.let { raw ->
+            MovementDirection.entries.firstOrNull { it.wireName == raw }
+        }.takeIf { genericDirection == MovementDirection.UNKNOWN }
+        val direction = learnedDirection ?: genericDirection
+        val kind = if (learnedDirection == null) genericKind else MovementKind.entries.firstOrNull {
+            it.wireName == template?.spec?.kind
+        } ?: MovementKind.UNKNOWN
         // Commissioni: l'importo della commissione è il movimento stesso.
         if (kind == MovementKind.FEE && parsedAmount == null && amountOutcome == AmountExtractionResult.None) {
             (AmountParser.extract(working, feeIsMovement = true) as? AmountExtractionResult.Found)?.let {
@@ -157,7 +184,7 @@ object BankNotificationEngine {
         val operationHash = reference?.takeUnless { instrument.ambiguous }
 
         // 7. Merchant + Cleaner + S-83n Merchant Memory
-        val rawMerchant = extractMerchant(working, matchedProfile)
+        val rawMerchant = extractMerchant(update?.merchantText ?: working, matchedProfile)
         val cleaned = rawMerchant?.let { MerchantNameCleaner.clean(it) }?.takeIf { it.isNotBlank() }
         val mKey = cleaned?.let { MerchantNameCleaner.memoryKey(it) }
         val memRule = mKey?.let { key -> merchantMemory.firstOrNull { it.merchantKey == key } }
@@ -267,67 +294,23 @@ object BankNotificationEngine {
             messageClass = messageClass,
             ignoreSignature = signature,
             counterpartyRole = role,
+            templateId = template?.id,
+            templateProvisional = template?.consolidated == false,
+            amountFromTemplate = template != null,
+            previousAmountCents = update?.previous?.cents,
         )
     }
 
-    private val amountUpdateRegex = Regex("""(?is)\b(?:from|da)\b.+?\b(?:to|a)\b(.+)$""")
+    private val amountUpdateRegex = Regex("""(?i)\b(?:from|da)\b([^\n]+?)\b(?:to|a)\b([^\n]+)""")
 
-    /** «Payment updated from 1 € to 4 €»: vale l'importo dopo «to/a», se è uno solo. */
-    private fun updatedAmount(working: String): ParsedAmount? {
-        val m = amountUpdateRegex.find(working) ?: return null
-        return (AmountParser.extract(m.groupValues[1]) as? AmountExtractionResult.Found)?.amount
-    }
+    private data class AmountUpdate(val previous: ParsedAmount, val new: ParsedAmount, val merchantText: String)
 
-
-
-    /** Doppione tra sorgenti diverse in cassetta (§8.2). */
-    fun findCrossSourceDuplicate(
-        candidate: DraftSnapshotForDedup,
-        existingPending: List<DraftSnapshotForDedup>
-    ): String? {
-        for (other in existingPending) {
-            if (other.id == candidate.id) continue
-            if (other.sourceId.equals(candidate.sourceId, ignoreCase = true)) continue
-            if (other.direction != candidate.direction) continue
-            if (other.amountCents != candidate.amountCents) continue
-            if (!other.currency.equals(candidate.currency, ignoreCase = true)) continue
-            if (candidate.last4 != null && other.last4 != null && candidate.last4 != other.last4) continue
-            val isWalletPair = candidate.channel == NotificationChannel.IOS_WALLET ||
-                other.channel == NotificationChannel.IOS_WALLET
-            val windowSec = if (isWalletPair) 6L * 3600L else 30L * 60L
-            if (abs(candidate.eventAtEpochSeconds - other.eventAtEpochSeconds) <= windowSec) {
-                return other.id
-            }
-        }
-        return null
-    }
-
-    /** Doppione con movimenti già presenti nel DB (§8.3). */
-    fun findExistingTransactionMatches(
-        direction: MovementDirection,
-        amountCents: Long,
-        eventAtEpochSeconds: Long,
-        accountId: String?,
-        cleanedMerchant: String?,
-        transactions: List<ExistingTxForDedup>
-    ): List<ExistingTxForDedup> {
-        val merchTokens = TextNormalizer.foldForMatch(cleanedMerchant.orEmpty())
-            .split(' ').filter { it.length >= 3 }.toSet()
-        return transactions.filter { tx ->
-            if (tx.isTransfer) return@filter false
-            if (tx.direction != direction) return@filter false
-            if (tx.amountCents != amountCents) return@filter false
-            if (accountId != null && tx.accountId != null && tx.accountId != accountId) return@filter false
-            val maxDays = if (tx.isDone) 2L else 7L
-            abs(tx.dateEpochSeconds - eventAtEpochSeconds) <= maxDays * 86_400L
-        }.sortedWith(
-            compareBy<ExistingTxForDedup> { abs(it.dateEpochSeconds - eventAtEpochSeconds) / 86_400L }
-                .thenByDescending { tx ->
-                    val txTokens = TextNormalizer.foldForMatch(MerchantNameCleaner.clean(tx.name))
-                        .split(' ').filter { it.length >= 3 }.toSet()
-                    merchTokens.intersect(txTokens).size
-                }
-        ).take(3)
+    private fun updatedAmounts(text: String): AmountUpdate? {
+        val match = amountUpdateRegex.find(text) ?: return null
+        val previous = (AmountParser.extract(match.groupValues[1]) as? AmountExtractionResult.Found)?.amount ?: return null
+        val new = (AmountParser.extract(match.groupValues[2]) as? AmountExtractionResult.Found)?.amount ?: return null
+        if (previous.currency != new.currency) return null
+        return AmountUpdate(previous, new, text.substring(0, match.range.first) + " " + match.groupValues[2])
     }
 
     private fun matchProfile(

@@ -113,7 +113,7 @@ struct BankDraftAccounts {
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
     ) -> Bool {
         if walletPair(for: draft) != nil { return true }
-        return !resolveAssociation(draft, nowEpochSeconds: nowEpochSeconds).eligibleForConfirmAll
+        return draft.parsedWithProvisionalFormat || !resolveAssociation(draft, nowEpochSeconds: nowEpochSeconds).eligibleForConfirmAll
     }
 
     private func localEndpoint(_ draft: BankDraftItem) -> BankAccountDirectory.Resolution {

@@ -65,6 +65,14 @@ nonisolated private extension BankMovementKind {
 
 /// Strato 1 (§25.2): il primo passo che decide vince.
 nonisolated enum BankNotificationClassifier {
+    static func isSecurity(_ folded: String, lexicon: BankLexicon) -> Bool {
+        BankNoiseFilter.isSecurity(folded) || lexicon.contains("security", in: folded)
+    }
+
+    static func titleKey(_ envelope: BankNotificationEnvelope) -> String {
+        skeleton(BankTextNormalizer.normalizeWorkingText(title: envelope.title, subtitle: "", body: ""), maxWords: nil)
+    }
+
     /// Esito della classificazione: la classe e, per i movimenti, se il testo lo dichiara provvisorio.
     static func classify(
         folded: String,
@@ -74,7 +82,7 @@ nonisolated enum BankNotificationClassifier {
         lexicon: BankLexicon
     ) -> BankMessageClass {
         if folded.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .noise }
-        if BankNoiseFilter.isSecurity(folded) || lexicon.contains("security", in: folded) { return .security }
+        if isSecurity(folded, lexicon: lexicon) { return .security }
         if BankNoiseFilter.isDeclined(folded) || lexicon.contains("declined", in: folded) { return .declined }
         if lexicon.contains("request", in: folded) { return .request }
         if learnedIgnore { return .learnedIgnore }
@@ -89,8 +97,7 @@ nonisolated enum BankNotificationClassifier {
         if lexicon.contains("internal", in: folded) { return .internal }
         if hasAmount { return .unknown }
         if hasMovementWord { return .movement }
-        let hasAsciiDigit = folded.unicodeScalars.contains { $0.value >= 0x30 && $0.value <= 0x39 }
-        return hasAsciiDigit ? .unknown : .noise
+        return .noise
     }
 
     // MARK: - «Ignora messaggi come questo» (§25.4)
@@ -99,7 +106,7 @@ nonisolated enum BankNotificationClassifier {
     static func ignoreSignature(envelope: BankNotificationEnvelope) -> String? {
         let source = BankTextNormalizer.foldForMatch(envelope.sourceId).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !source.isEmpty else { return nil }
-        let title = skeleton(BankTextNormalizer.normalizeWorkingText(title: envelope.title, subtitle: "", body: ""), maxWords: nil)
+        let title = titleKey(envelope)
         let body = skeleton(
             BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body),
             maxWords: 8
