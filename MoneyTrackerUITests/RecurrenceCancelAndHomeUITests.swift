@@ -56,11 +56,16 @@ final class RecurrenceCancelAndHomeUITests: MoneyTrackerUITestCase {
     @MainActor
     func testHomeRecentMovements() {
         goToTab("Home")
+        let seeAll = app.buttons.matching(
+            NSPredicate(format: "label == %@ AND identifier != %@", "Vedi tutti", "home_openCredits_seeAll")
+        ).firstMatch
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.20, dy: 0.72))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.20, dy: 0.32))
-        start.press(forDuration: 0.05, thenDragTo: end)
-        start.press(forDuration: 0.05, thenDragTo: end)
-        XCTAssertTrue(app.buttons["Vedi tutti"].isHittable)
+        for _ in 0..<6 where !seeAll.isHittable {
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        XCTAssertTrue(seeAll.waitForExistence(timeout: 5))
+        XCTAssertTrue(seeAll.isHittable)
         capture("home-recent-movements")
     }
 
