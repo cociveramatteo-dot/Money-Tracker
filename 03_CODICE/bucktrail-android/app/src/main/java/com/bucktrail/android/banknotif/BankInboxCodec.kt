@@ -120,6 +120,7 @@ internal object BankInboxCodec {
                         if (e.localExtra.isNotEmpty()) put("localExtra", buildJsonArray { e.localExtra.forEach { add(it.encode()) } })
                         e.debit?.let { put("debit", it.encode()) }
                         e.credit?.let { put("credit", it.encode()) }
+                        if (e.counterparty.isNotEmpty()) put("counterparty", buildJsonArray { e.counterparty.forEach { add(it.encode()) } })
                         if (e.ambiguous) put("ambiguous", true)
                         if (e.cardPayment) put("cardPayment", true)
                         if (e.settlement) put("settlement", true)
@@ -142,6 +143,14 @@ internal object BankInboxCodec {
                     })
                     d.counterpartyRole?.let { put("counterpartyRole", it) }
                     if (d.amountAmbiguous) put("amountAmbiguous", true)
+                    d.pairId?.let { put("pairId", it) }
+                    if (d.rejectedPairIds.isNotEmpty()) put("rejectedPairIds", buildJsonArray {
+                        d.rejectedPairIds.forEach { add(JsonPrimitive(it)) }
+                    })
+                    if (d.isInstantTransfer) put("isInstantTransfer", true)
+                    if (d.hasFeeOrFxMarker) put("hasFeeOrFxMarker", true)
+                    d.declaredFeeCents?.let { put("declaredFeeCents", it) }
+                    if (d.selfTransferPhrase) put("selfTransferPhrase", true)
                     d.formatFeedback?.let { put("formatFeedback", it.toJson()) }
                     d.linkedTransactionId?.let { put("linkedTransactionId", it) }
                     d.learnedAt?.let { put("learnedAt", it) }
@@ -243,6 +252,23 @@ internal object BankInboxCodec {
         put("authorizationReleases", buildJsonObject {
             s.authorizationReleases.forEach { (hash, epoch) -> put(hash, epoch) }
         })
+        if (s.transferPairs.isNotEmpty()) put("transferPairs", buildJsonArray {
+            s.transferPairs.forEach { p ->
+                add(buildJsonObject {
+                    put("id", p.id)
+                    put("debitDraftId", p.debitDraftId)
+                    put("creditDraftId", p.creditDraftId)
+                    put("tier", p.tier.wire)
+                    put("reason", p.reason.wire)
+                    put("state", p.state.wire)
+                    put("createdAtEpochSeconds", p.createdAtEpochSeconds)
+                    p.feeCents?.let { put("feeCents", it) }
+                    p.reasonDetail?.let { put("reasonDetail", it) }
+                    p.rejectedCounterpartyKey?.let { put("rejectedCounterpartyKey", it) }
+                    p.rejectedAtEpochSeconds?.let { put("rejectedAtEpochSeconds", it) }
+                })
+            }
+        })
         put("acceptedBySource", buildJsonObject {
             s.acceptedBySource.forEach { (sourceKey, timestamps) ->
                 if (timestamps.isNotEmpty()) {
@@ -306,6 +332,12 @@ internal object BankInboxCodec {
                             val suffix = kind.suffix(obj.str("suffix")) ?: return@mapNotNull null
                             BankIdentifier(kind, suffix)
                         },
+                        counterparty = (e["counterparty"] as? JsonArray).orEmpty().mapNotNull { el2 ->
+                            val obj = el2 as? JsonObject ?: return@mapNotNull null
+                            val kind = BankIdentifierKind.fromWire(obj.str("kind")) ?: return@mapNotNull null
+                            val suffix = kind.suffix(obj.str("suffix")) ?: return@mapNotNull null
+                            BankIdentifier(kind, suffix)
+                        },
                     )
                 },
                 awaitsSettlement = d["awaitsSettlement"]?.jsonPrimitive?.booleanOrNull ?: false,
@@ -326,6 +358,12 @@ internal object BankInboxCodec {
                 }.toMap(),
                 counterpartyRole = d.str("counterpartyRole"),
                 amountAmbiguous = d["amountAmbiguous"]?.jsonPrimitive?.booleanOrNull == true,
+                pairId = d.str("pairId"),
+                rejectedPairIds = (d["rejectedPairIds"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content },
+                isInstantTransfer = d["isInstantTransfer"]?.jsonPrimitive?.booleanOrNull == true,
+                hasFeeOrFxMarker = d["hasFeeOrFxMarker"]?.jsonPrimitive?.booleanOrNull == true,
+                declaredFeeCents = d["declaredFeeCents"]?.jsonPrimitive?.longOrNull,
+                selfTransferPhrase = d["selfTransferPhrase"]?.jsonPrimitive?.booleanOrNull == true,
                 formatFeedback = (d["formatFeedback"] as? JsonObject)?.let(BankFormatFeedback::fromJson),
                 linkedTransactionId = d.str("linkedTransactionId"),
                 learnedAt = d["learnedAt"]?.jsonPrimitive?.longOrNull,
@@ -465,7 +503,26 @@ internal object BankInboxCodec {
             },
             authorizationReleases = (o["authorizationReleases"] as? JsonObject).orEmpty().mapNotNull { (hash, value) ->
                 value.jsonPrimitive.longOrNull?.let { hash to it }
-            }.toMap()
+            }.toMap(),
+            transferPairs = (o["transferPairs"] as? JsonArray).orEmpty().mapNotNull { el ->
+                val p = el as? JsonObject ?: return@mapNotNull null
+                val id = p.str("id") ?: return@mapNotNull null
+                val debitId = p.str("debitDraftId") ?: return@mapNotNull null
+                val creditId = p.str("creditDraftId") ?: return@mapNotNull null
+                BankTransferPair(
+                    id = id,
+                    debitDraftId = debitId,
+                    creditDraftId = creditId,
+                    tier = BankTransferPairTier.fromWire(p.str("tier")),
+                    reason = BankTransferPairReason.fromWire(p.str("reason")),
+                    state = BankTransferPairState.fromWire(p.str("state")),
+                    createdAtEpochSeconds = p["createdAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    feeCents = p["feeCents"]?.jsonPrimitive?.longOrNull,
+                    reasonDetail = p.str("reasonDetail"),
+                    rejectedCounterpartyKey = p.str("rejectedCounterpartyKey"),
+                    rejectedAtEpochSeconds = p["rejectedAtEpochSeconds"]?.jsonPrimitive?.longOrNull,
+                )
+            }
         )
     }
 }

@@ -44,6 +44,7 @@ data class BankAccountEvidence(
     val cardPayment: Boolean = false,
     val settlement: Boolean = false,
     val localExtra: List<BankIdentifier> = emptyList(),
+    val counterparty: List<BankIdentifier> = emptyList(),
 ) {
     val localIdentifiers: List<BankIdentifier>
         get() = (listOfNotNull(local) + localExtra).distinct()
@@ -203,6 +204,8 @@ object BankAccountIdentity {
     private const val OWN_ACCOUNT = """(?:tuo[ \t]+(?:conto(?:[ \t]+corrente)?|iban)|your[ \t]+(?:account|iban)|votre[ \t]+compte|tu[ \t]+cuenta|ihr(?:em|en)?[ \t]+konto)"""
     private val debit = Regex("""\b(?:dal|da|from|depuis|desde|von)[ \t]+$OWN_ACCOUNT[ \t]*[:#]?[ \t]*$MASKED""")
     private val accountBeforeTransfer = Regex("""\bc/c[ \t]+n\.?[ \t]*$MASKED(?=[ \t]+bonifico\b)""")
+    private val counterpartyAccount = Regex("""\b(?:(?:a favore di|beneficiario|ben\.?|verso|ordinante|da|dal)[^,\n;]{0,30}?\b(?:iban|conto(?: corrente)?|account)|(?:iban|conto(?: corrente)?|account)[ \t]+(?:beneficiario|ordinante|destinatario))[ \t]*$MASKED""")
+    private val topUpSourceCard = Regex("""\b(?:da|from)[ \t]+(?:la[ \t]+)?(?:carta|card)[ \t]*$MASKED""")
     private val credit = Regex("""\b(?:al|sul|su|to|into|sur|a|auf)[ \t]+$OWN_ACCOUNT[ \t]*[:#]?[ \t]*$MASKED""")
     private val ownAccount = Regex("""\b$OWN_ACCOUNT[ \t]*[:#]?[ \t]*$MASKED""")
     private val card = Regex("""\b(?:carta|card|bancomat)[ \t]*(?:(?:di debito|di credito|virtuale|prepagata|debit|credit|virtual)\b[ \t]*)?[:#]?[ \t]*$MASKED""")
@@ -324,12 +327,27 @@ object BankAccountIdentity {
             accountKey?.let(::add)
             addAll(cardKeys)
         }.distinct()
+        val counterpartyIds = if (!ownTransfer) {
+            buildList {
+                if (kind == "transferOut" || kind == "transferIn") {
+                    counterpartyAccount.suffixes(text).forEach { s ->
+                        BankIdentifierKind.ACCOUNT.suffix(s)?.let { add(BankIdentifier(BankIdentifierKind.ACCOUNT, it)) }
+                    }
+                }
+                if (kind == "topUp") {
+                    topUpSourceCard.suffixes(text).forEach { s ->
+                        BankIdentifierKind.CARD.suffix(s)?.let { add(BankIdentifier(BankIdentifierKind.CARD, it)) }
+                    }
+                }
+            }.distinct().filterNot { it in localAll }
+        } else emptyList()
         return BankAccountEvidence(
             local = localAll.firstOrNull(),
             debit = outbound.singleOrNull()?.takeIf { ownTransfer }?.let { BankIdentifier(BankIdentifierKind.ACCOUNT, it) },
             credit = inbound.singleOrNull()?.takeIf { ownTransfer }?.let { BankIdentifier(BankIdentifierKind.ACCOUNT, it) },
             cardPayment = explicitCardPayment,
             localExtra = localAll.drop(1),
+            counterparty = counterpartyIds,
         )
     }
 

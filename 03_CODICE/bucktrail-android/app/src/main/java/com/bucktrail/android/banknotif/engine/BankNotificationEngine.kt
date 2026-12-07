@@ -13,7 +13,8 @@ import kotlin.math.abs
 object BankNotificationEngine {
     private val inRules: List<Pair<MovementKind, List<String>>> = listOf(
         MovementKind.TRANSFER_IN to listOf("ricevuto un bonifico", "bonifico ricevuto", "bonifico in entrata", "accredito", "accreditat", "a tuo favore", "received", "credited", "money in"),
-        MovementKind.INCOME_OTHER to listOf("stipendio", "pensione", "hai ricevuto", "ti ha inviato", "ricarica ricevuta", "you received", "sent you"),
+        MovementKind.TOP_UP to listOf("ricarica ricevuta", "ricarica di", "ricarica completata", "ricarica conto", "top-up of", "top up of", "topped up", "added money"),
+        MovementKind.INCOME_OTHER to listOf("stipendio", "pensione", "hai ricevuto", "ti ha inviato", "you received", "sent you"),
         MovementKind.REFUND to listOf("storno", "rimborso", "rimborsat", "refund", "reversal", "riaccredit")
     )
 

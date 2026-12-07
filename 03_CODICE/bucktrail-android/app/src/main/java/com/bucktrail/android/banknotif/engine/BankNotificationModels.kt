@@ -30,6 +30,7 @@ enum class MovementKind(val wireName: String) {
     INCOME_OTHER("incomeOther"),
     FEE("fee"),
     INTEREST("interest"),
+    TOP_UP("topUp"),
     UNKNOWN("unknown")
 }
 

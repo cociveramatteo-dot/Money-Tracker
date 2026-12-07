@@ -138,6 +138,8 @@ internal class BankMemoryAdapter(
             accountLinks = emptyList(), cardLinks = emptyList(),
             associationEdges = emptyList(), sourceScopes = emptyMap(), sourceUsage = emptyMap(),
             merchantMemory = emptyList(), userRules = emptyList(),
+            memorySelfNames = emptySet(), memoryPersonAliases = emptySet(),
+            memoryTransferPairs = emptyList(), memoryNormalHistoryCounterparties = emptySet(),
         )
         if (scope == null) return empty
         // Capture the category directory once so a scope change cannot mix names.
@@ -187,6 +189,10 @@ internal class BankMemoryAdapter(
                 userRules = rules,
                 cardLinks = links.filter { it.id.startsWith("legacy-card:") && it.enabled && !it.suspended }
                     .map { BankCardLink(it.sourceId, it.suffix, it.accountId) },
+                memorySelfNames = graph.loadSelfNames(),
+                memoryPersonAliases = graph.loadPersonAliases(),
+                memoryTransferPairs = graph.loadTransferPairs(),
+                memoryNormalHistoryCounterparties = graph.loadNormalHistoryCounterparties(),
             )
         } ?: if (corrupt && scope == current.memoryLegacyScope && scope !in current.memoryResetScopes) {
             visible.copy(memoryLegacyFallback = true)

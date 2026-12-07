@@ -769,6 +769,17 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             },
             onOpenSetup = { bankInboxOpen = false; bankSetupOpen = true },
             onDismiss = { bankInboxOpen = false },
+            splitIndex = data.splitIndex,
+            onConfirmTransferPair = { pair, debitId, creditId, amountCents, dateMillis, recordFee ->
+                vm.confirmBankTransferPair(pair, debitId, creditId, amountCents, dateMillis, recordFeeAsExpense = recordFee)
+            },
+            onConvertSingleSideToTransfer = { draft, existing, debitId, creditId ->
+                vm.convertSingleSideToTransfer(draft, existing, debitId, creditId)
+            },
+            onUndoTransferConversion = vm::undoTransferConversion,
+            onLinkNoticeToExistingTransfer = { draft, transfer ->
+                vm.linkNoticeToExistingTransfer(draft, transfer)
+            },
         )
     }
     if (bankLinkedAccountsOpen) {

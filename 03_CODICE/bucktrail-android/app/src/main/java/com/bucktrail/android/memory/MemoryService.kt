@@ -120,6 +120,15 @@ internal data class MemoryLink(
 
 internal data class MemoryEvent(val id: String, val at: Long, val kind: EvidenceKind)
 
+data class MemoryTransferPairRecord(
+    val debitAccountId: String,
+    val creditAccountId: String,
+    val counterpartyKey: String,
+    val state: String,
+    val confirmations: Int,
+    val lastAtEpochSeconds: Long,
+)
+
 internal data class MemoryCandidate(
     val key: String,
     val state: String,
@@ -678,6 +687,122 @@ internal class MemoryGraph(private val sql: MemorySql) {
         }
         return suggest(from, "transfer_pair", "", eligible, now)
     }
+
+    // Strato 4 · Transfer Pairing Memory APIs (S8, S9, S10, S12, §28, S-83g2)
+
+    fun recordSelfName(name: String, eventId: String, at: Long, origin: String = "user"): Boolean {
+        val key = MemoryNode.normalizedKey(name)
+        val trimmed = name.trim()
+        if (key.isEmpty() || BankAccountIdentity.containsSensitiveIdentifier(trimmed)) return false
+        record(
+            MemoryLink(
+                from = MemoryNode("self", "owner"),
+                to = MemoryNode("self", key, "name", trimmed),
+                relation = "self",
+                context = "",
+            ),
+            MemoryEvent(eventId, at, EvidenceKind.CORRECT),
+        )
+        return true
+    }
+
+    fun loadSelfNames(): Set<String> = sql.rows(
+        """SELECT tn.key
+           FROM edge e
+           JOIN node fn ON fn.id=e.from_id
+           JOIN node tn ON tn.id=e.to_id
+           WHERE fn.kind='self' AND tn.kind='self' AND e.rel='self'
+             AND e.state NOT IN ('revoked','suspended','void')""",
+    ).mapNotNull { it[0]?.takeIf(String::isNotBlank) }.toSet()
+
+    fun recordPersonAlias(
+        counterpartyKey: String,
+        personId: String,
+        personLabel: String?,
+        eventId: String,
+        at: Long,
+        origin: String = "user",
+    ): Boolean {
+        val cp = MemoryNode.normalizedKey(counterpartyKey)
+        if (cp.isEmpty() || personId.isBlank() ||
+            BankAccountIdentity.containsSensitiveIdentifier(cp) ||
+            (personLabel != null && BankAccountIdentity.containsSensitiveIdentifier(personLabel))
+        ) return false
+        record(
+            MemoryLink(
+                from = MemoryNode.party(cp),
+                to = MemoryNode("person", personId, "", personLabel),
+                relation = "alias_of_person",
+                context = "",
+            ),
+            MemoryEvent(eventId, at, EvidenceKind.CORRECT),
+        )
+        return true
+    }
+
+    fun loadPersonAliases(): Set<String> = sql.rows(
+        """SELECT fn.key
+           FROM edge e
+           JOIN node fn ON fn.id=e.from_id
+           JOIN node tn ON tn.id=e.to_id
+           WHERE fn.kind='counterparty' AND tn.kind='person' AND e.rel='alias_of_person'
+             AND e.state NOT IN ('revoked','suspended','void')""",
+    ).mapNotNull { it[0]?.takeIf(String::isNotBlank) }.toSet()
+
+    fun recordTransferPair(
+        debitAccountId: String,
+        creditAccountId: String,
+        counterpartyKey: String?,
+        eventId: String,
+        at: Long,
+        explicit: Boolean = false,
+        origin: String = "transfer",
+    ): Boolean {
+        if (debitAccountId.isBlank() || creditAccountId.isBlank() || debitAccountId.equals(creditAccountId, ignoreCase = true)) {
+            return false
+        }
+        val cp = counterpartyKey?.let(MemoryNode::normalizedKey).orEmpty()
+        if (BankAccountIdentity.containsSensitiveIdentifier(cp)) return false
+        val context = if (cp.isEmpty()) "" else "cp=$cp"
+        record(
+            MemoryLink(
+                from = MemoryNode.account(debitAccountId),
+                to = MemoryNode.account(creditAccountId),
+                relation = "transfer_pair",
+                context = context,
+            ),
+            MemoryEvent(eventId, at, if (explicit) EvidenceKind.CORRECT else EvidenceKind.CONFIRM),
+        )
+        return true
+    }
+
+    fun loadTransferPairs(): List<MemoryTransferPairRecord> = sql.rows(
+        """SELECT fn.key, tn.key, e.context, e.state, e.confirmations, e.last_at
+           FROM edge e
+           JOIN node fn ON fn.id=e.from_id
+           JOIN node tn ON tn.id=e.to_id
+           WHERE fn.kind='ledger_account' AND tn.kind='ledger_account' AND e.rel='transfer_pair'
+             AND e.state NOT IN ('revoked','suspended','void')
+           ORDER BY e.last_at DESC, e.confirmations DESC""",
+    ).mapNotNull { row ->
+        val debit = row[0]?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+        val credit = row[1]?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+        if (debit.equals(credit, ignoreCase = true)) return@mapNotNull null
+        val ctx = row[2].orEmpty()
+        val cp = if (ctx.startsWith("cp=")) ctx.removePrefix("cp=") else ""
+        MemoryTransferPairRecord(
+            debitAccountId = debit,
+            creditAccountId = credit,
+            counterpartyKey = cp,
+            state = row[3] ?: "observed",
+            confirmations = row[4]?.toIntOrNull() ?: 0,
+            lastAtEpochSeconds = row[5]?.toLongOrNull() ?: 0L,
+        )
+    }
+
+    fun loadNormalHistoryCounterparties(): Set<String> = sql.rows(
+        "SELECT DISTINCT counterparty_key FROM history_index WHERE count > 0",
+    ).mapNotNull { it[0]?.takeIf(String::isNotBlank) }.toSet()
 
     fun suggestCategory(party: String, direction: String, valid: Set<String>, now: Long): List<MemoryCandidate> {
         val explicit = suggest(MemoryNode.party(party), "categorized", "dir=$direction", valid, now)

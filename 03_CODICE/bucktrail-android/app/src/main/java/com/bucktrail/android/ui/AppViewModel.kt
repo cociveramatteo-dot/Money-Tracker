@@ -13,7 +13,12 @@ import com.bucktrail.android.banknotif.BankAccountLink
 import com.bucktrail.android.banknotif.BankAccountMatchState
 import com.bucktrail.android.banknotif.BankDraftItem
 import com.bucktrail.android.banknotif.BankDraftStatus
+import com.bucktrail.android.banknotif.BankTransferConversionUndoToken
 import com.bucktrail.android.banknotif.BankTransferDraft
+import com.bucktrail.android.banknotif.BankTransferPair
+import com.bucktrail.android.banknotif.BankTransferPairing
+import com.bucktrail.android.banknotif.BankTransferPairingResult
+import com.bucktrail.android.domain.SplitIndex
 import com.bucktrail.android.data.TransactionOps
 import com.bucktrail.android.domain.AccountEditing
 import com.bucktrail.android.data.RecurringOps
@@ -1000,6 +1005,282 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         bankInboxStore.markConfirmed(current.id, source.id, observedAccounts = observations,
             expectedMemoryScope = memoryScope, reinforceMemory = observations.isNotEmpty() && existing.isEmpty(),
             rememberMerchantMemory = false)
+        true
+    }
+
+    // MARK: - Strato 4 · Abbinamento trasferimenti (§28, S-83g2)
+
+    suspend fun reconcileBankTransferPairs(
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+        pruneExpired: Boolean = false,
+    ): BankTransferPairingResult {
+        val accounts = runCatching { repository.dao.accounts() }.getOrElse { data.value.ledger.accounts }
+        return bankInboxStore.reconcileTransferPairs(
+            accounts = accounts,
+            nowEpochSeconds = nowEpochSeconds,
+            pruneExpired = pruneExpired,
+        )
+    }
+
+    suspend fun promoteBankTransferPair(pairId: String, nowEpochSeconds: Long = System.currentTimeMillis() / 1000L) {
+        bankInboxStore.promoteTransferPair(pairId, nowEpochSeconds)
+        reconcileBankTransferPairs(nowEpochSeconds)
+    }
+
+    suspend fun promoteDraftsAsTransferPair(
+        debitDraftId: String,
+        creditDraftId: String,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ) {
+        bankInboxStore.promoteDraftsAsTransferPair(debitDraftId, creditDraftId, nowEpochSeconds)
+        reconcileBankTransferPairs(nowEpochSeconds)
+    }
+
+    suspend fun rejectBankTransferPair(pairId: String, nowEpochSeconds: Long = System.currentTimeMillis() / 1000L) {
+        bankInboxStore.rejectTransferPair(pairId, nowEpochSeconds)
+        reconcileBankTransferPairs(nowEpochSeconds)
+    }
+
+    /** Conferma una coppia di trasferimento (T01, T13, T14, T21). Idempotente. */
+    suspend fun confirmBankTransferPair(
+        pair: BankTransferPair,
+        debitId: String,
+        creditId: String,
+        transferAmountCents: Long,
+        dateMillis: Long,
+        recordFeeAsExpense: Boolean = true,
+        feeCategoryName: String = "Commissioni",
+        currency: String? = null,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): Boolean = bankConfirmationMutex.withLock {
+        if (!fullAccessGate.allowWriteOrPrompt() || debitId.equals(creditId, ignoreCase = true) ||
+            transferAmountCents !in 1L..100_000_000_000L
+        ) return@withLock false
+
+        val snapshot = bankInboxStore.state.value
+        val debitDraft = snapshot.drafts.firstOrNull { it.id == pair.debitDraftId } ?: return@withLock false
+        val creditDraft = snapshot.drafts.firstOrNull { it.id == pair.creditDraftId } ?: return@withLock false
+        val appCurrency = data.value.prefs.currencyCode
+        val effectiveCurrency = currency ?: debitDraft.currency
+        if (!appCurrency.equals(effectiveCurrency, ignoreCase = true) ||
+            !debitDraft.currency.equals(creditDraft.currency, ignoreCase = true)
+        ) return@withLock false
+
+        val dao = repository.dao
+        val accounts = runCatching { dao.accounts() }.getOrNull() ?: return@withLock false
+        val debit = accounts.firstOrNull { it.id == debitId && !it.isArchived } ?: return@withLock false
+        val credit = accounts.firstOrNull { it.id == creditId && !it.isArchived } ?: return@withLock false
+        val categories = runCatching { dao.categories() }.getOrElse { emptyList() }
+        val rows = runCatching { dao.transactions() }.getOrNull() ?: return@withLock false
+        if (repository.dao !== dao) return@withLock false
+
+        // Rispetta §27.2: se un lato è locked verificato, non può essere sovrascritto con altro conto
+        val lockedDebit = BankAccountIdentity.resolve(debitDraft, snapshot.activeAccountLinks, accounts).link?.accountId
+        val lockedCredit = BankAccountIdentity.resolve(creditDraft, snapshot.activeAccountLinks, accounts).link?.accountId
+        if (lockedDebit != null && !lockedDebit.equals(debitId, ignoreCase = true)) return@withLock false
+        if (lockedCredit != null && !lockedCredit.equals(creditId, ignoreCase = true)) return@withLock false
+
+        val group = BankTransferPairing.pairGroupId(pair, debitDraft, creditDraft, debit.id, credit.id)
+        val debitLegId = BankTransferDraft.legId(group, credit = false)
+        val creditLegId = BankTransferDraft.legId(group, credit = true)
+        val feeTxId = BankTransferPairing.feeTransactionId(group)
+        val feeCents = pair.feeCents?.takeIf { recordFeeAsExpense && it > 0L }
+
+        val existingLegs = rows.filter {
+            it.id.equals(debitLegId, ignoreCase = true) || it.id.equals(creditLegId, ignoreCase = true) ||
+                it.transferGroupId.equals(group, ignoreCase = true)
+        }
+        val source: TransactionEntity
+        val destination: TransactionEntity
+        if (existingLegs.isEmpty()) {
+            if ((debitDraft.status != BankDraftStatus.PENDING && debitDraft.status != BankDraftStatus.INCOMPLETE) ||
+                (creditDraft.status != BankDraftStatus.PENDING && creditDraft.status != BankDraftStatus.INCOMPLETE)
+            ) return@withLock false
+
+            val input = TransactionOps.TransferInput(
+                debit.id, debit.name, credit.id, credit.name,
+                transferAmountCents, dateMillis, done = true, notes = "",
+            )
+            val legs = TransactionOps.newTransfer(input, groupId = group).map { leg ->
+                leg.copy(
+                    id = if (leg.type == Amounts.TYPE_EXPENSE) debitLegId else creditLegId,
+                    name = TransferPresentation.DEFAULT_STORED_TITLE,
+                )
+            }
+            val toUpsert = buildList {
+                addAll(legs)
+                if (feeCents != null && rows.none { it.id.equals(feeTxId, ignoreCase = true) }) {
+                    val catName = if (categories.any { it.name == feeCategoryName }) feeCategoryName else "Altro"
+                    val catIcon = categories.firstOrNull { it.name == catName }?.icon ?: "circle.dotted"
+                    add(
+                        TransactionEntity(
+                            id = feeTxId,
+                            accountId = debit.id,
+                            name = "Commissione",
+                            amountCents = feeCents,
+                            type = Amounts.TYPE_EXPENSE,
+                            category = catName,
+                            categoryIcon = catIcon,
+                            date = dateMillis,
+                            isDone = true,
+                            notes = "",
+                        )
+                    )
+                }
+            }
+            if (!runCatching { dao.upsertTransactions(toUpsert) }.isSuccess) return@withLock false
+            source = legs.first { it.type == Amounts.TYPE_EXPENSE }
+            destination = legs.first { it.type == Amounts.TYPE_INCOME }
+        } else {
+            if (existingLegs.size != 2 || existingLegs.any {
+                    !it.isTransfer || !it.isDone || it.amountCents != transferAmountCents ||
+                        !it.transferGroupId.equals(group, ignoreCase = true)
+                }
+            ) return@withLock false
+            source = existingLegs.firstOrNull { it.type == Amounts.TYPE_EXPENSE && it.accountId == debit.id }
+                ?: return@withLock false
+            destination = existingLegs.firstOrNull { it.type == Amounts.TYPE_INCOME && it.accountId == credit.id }
+                ?: return@withLock false
+        }
+
+        val cpKey = BankTransferPairing.primaryCounterpartyKey(debitDraft, creditDraft)
+        bankInboxStore.markTransferPairConfirmed(
+            pairId = pair.id,
+            debitDraftId = debitDraft.id,
+            creditDraftId = creditDraft.id,
+            debitTransactionId = source.id,
+            creditTransactionId = destination.id,
+            debitAccountId = debit.id,
+            creditAccountId = credit.id,
+            counterpartyKey = cpKey,
+            nowEpochSeconds = nowEpochSeconds,
+        )
+        true
+    }
+
+    /** §28.6 (T10): trasforma in trasferimento un movimento ordinario E + bozza opposta in un unico salvataggio atomico. */
+    suspend fun convertSingleSideToTransfer(
+        draft: BankDraftItem,
+        existingTransaction: TransactionEntity,
+        debitId: String,
+        creditId: String,
+        splitIndex: SplitIndex = data.value.splitIndex,
+        modifiedRemotelyIds: Set<String> = emptySet(),
+        attachmentTransactionIds: Set<String> = emptySet(),
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): BankTransferConversionUndoToken? = bankConfirmationMutex.withLock {
+        if (!fullAccessGate.allowWriteOrPrompt() || debitId.equals(creditId, ignoreCase = true)) return@withLock null
+        if (existingTransaction.isTransfer || !existingTransaction.isDone) return@withLock null
+        val isReimb = runCatching { UUID.fromString(existingTransaction.id) }.getOrNull()?.let { splitIndex.isReimbursement(it) } == true
+        if (splitIndex.isSplitExpense(existingTransaction.id) || isReimb) return@withLock null
+        if (existingTransaction.templateId.isNotBlank() || existingTransaction.recurringFrequency.isNotBlank()) return@withLock null
+        if (existingTransaction.id in attachmentTransactionIds || existingTransaction.id in modifiedRemotelyIds) return@withLock null
+
+        val snapshot = bankInboxStore.state.value
+        val current = snapshot.activeDrafts.firstOrNull { it.id == draft.id } ?: return@withLock null
+        val amountCents = current.amountCents?.takeIf { it > 0L } ?: return@withLock null
+        if (existingTransaction.amountCents != amountCents) return@withLock null
+        if (current.direction != "in" && current.direction != "out") return@withLock null
+        if (!data.value.prefs.currencyCode.equals(current.currency, ignoreCase = true)) return@withLock null
+
+        val dao = repository.dao
+        val accounts = runCatching { dao.accounts() }.getOrNull() ?: return@withLock null
+        val debit = accounts.firstOrNull { it.id == debitId && !it.isArchived } ?: return@withLock null
+        val credit = accounts.firstOrNull { it.id == creditId && !it.isArchived } ?: return@withLock null
+        val expectedLocal = if (current.direction == "in") credit.id else debit.id
+        val lockedLocal = BankAccountIdentity.resolve(current, snapshot.activeAccountLinks, accounts).link?.accountId
+        if (lockedLocal != null && !lockedLocal.equals(expectedLocal, ignoreCase = true)) return@withLock null
+
+        val group = BankTransferDraft.stableId(
+            "bank-transfer-convert|${existingTransaction.id.lowercase()}|${current.id.lowercase()}|${debit.id.lowercase()}|${credit.id.lowercase()}"
+        )
+        val debitLegId = BankTransferDraft.legId(group, credit = false)
+        val creditLegId = BankTransferDraft.legId(group, credit = true)
+        val dateMillis = if (current.direction == "in") existingTransaction.date else current.eventAtEpochSeconds * 1000L
+        val input = TransactionOps.TransferInput(
+            debit.id, debit.name, credit.id, credit.name,
+            amountCents, dateMillis, done = true, notes = "",
+        )
+        val legs = TransactionOps.newTransfer(input, groupId = group).map { leg ->
+            leg.copy(
+                id = if (leg.type == Amounts.TYPE_EXPENSE) debitLegId else creditLegId,
+                name = TransferPresentation.DEFAULT_STORED_TITLE,
+            )
+        }
+        val atomic = RecurringOps.Changes(
+            upsertTransactions = legs,
+            deleteTransactionIds = listOf(existingTransaction.id),
+        )
+        if (!runCatching { dao.applyRecurring(atomic) }.isSuccess) return@withLock null
+
+        val linkedId = if (current.direction == "in") creditLegId else debitLegId
+        val memoryEventId = "convert|${current.id}|${existingTransaction.id.lowercase()}"
+        val memoryScope = bankInboxStore.memoryIdentity()?.scope
+        bankInboxStore.markConfirmed(
+            draftId = current.id,
+            linkedTransactionId = linkedId,
+            expectedMemoryScope = memoryScope,
+            reinforceMemory = false,
+            rememberMerchantMemory = false,
+            nowEpochSeconds = nowEpochSeconds,
+        )
+        val cp = BankTransferPairing.normalizedCounterparty(current).takeIf { it.isNotEmpty() }
+        bankInboxStore.recordLearnedTransferPair(debit.id, credit.id, cp, eventId = memoryEventId, at = nowEpochSeconds)
+
+        BankTransferConversionUndoToken(
+            draftId = current.id,
+            memoryEventId = memoryEventId,
+            debitLegId = debitLegId,
+            creditLegId = creditLegId,
+            originalTransaction = existingTransaction,
+        )
+    }
+
+    /** §28.6 (T10): Annulla la conversione ripristinando E in modo atomico e riportando la bozza a `PENDING`. */
+    suspend fun undoTransferConversion(token: BankTransferConversionUndoToken): Boolean = bankConfirmationMutex.withLock {
+        val dao = repository.dao
+        val atomic = RecurringOps.Changes(
+            upsertTransactions = listOf(token.originalTransaction),
+            deleteTransactionIds = listOf(token.debitLegId, token.creditLegId),
+        )
+        if (!runCatching { dao.applyRecurring(atomic) }.isSuccess) return@withLock false
+        bankInboxStore.revertDraftToPending(token.draftId, undoEventId = token.memoryEventId)
+        true
+    }
+
+    /** §28.6 (T12): collega una bozza bancaria a un trasferimento manuale già registrato senza creare nuovi movimenti. */
+    suspend fun linkNoticeToExistingTransfer(
+        draft: BankDraftItem,
+        transfer: Pair<TransactionEntity, TransactionEntity>,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): Boolean = bankConfirmationMutex.withLock {
+        val (debit, credit) = transfer
+        val fromId = debit.accountId ?: return@withLock false
+        val toId = credit.accountId ?: return@withLock false
+        if (!debit.isTransfer || !credit.isTransfer || !debit.isDone || !credit.isDone ||
+            debit.amountCents != credit.amountCents || fromId.equals(toId, ignoreCase = true)
+        ) return@withLock false
+
+        val snapshot = bankInboxStore.state.value
+        val current = snapshot.activeDrafts.firstOrNull { it.id == draft.id } ?: return@withLock false
+        if (current.amountCents != debit.amountCents) return@withLock false
+        if (!data.value.prefs.currencyCode.equals(current.currency, ignoreCase = true)) return@withLock false
+
+        val accounts = runCatching { repository.dao.accounts() }.getOrNull() ?: return@withLock false
+        if (!BankAccountIdentity.agreesWithRoute(current, snapshot, accounts, fromId, toId, requiresVerifiedEvidence = false)) {
+            return@withLock false
+        }
+
+        val linkedId = if (current.direction == "in") credit.id else debit.id
+        val memoryScope = bankInboxStore.memoryIdentity()?.scope
+        bankInboxStore.markConfirmed(
+            draftId = current.id,
+            linkedTransactionId = linkedId,
+            expectedMemoryScope = memoryScope,
+            reinforceMemory = false,
+            rememberMerchantMemory = false,
+            nowEpochSeconds = nowEpochSeconds,
+        )
         true
     }
 
