@@ -44,13 +44,24 @@ final class ShortcutSetupR17UITests: MoneyTrackerUITestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 6))
         attach("quick-add-\(language)")
         cancel.tap()
-        app.buttons[close].firstMatch.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 6))
+        let back = app.navigationBars.buttons[settings].firstMatch
+        if back.waitForExistence(timeout: 4) {
+            back.tap()
+        } else {
+            let closeBtn = app.buttons[close].firstMatch
+            if closeBtn.exists { closeBtn.tap() } else { navigateBack() }
+        }
 
-        let bankButton = app.buttons["btn_siriBankAutomation"]
+        let bankButton = app.buttons["btn_siriBankAutomation"].firstMatch
         reveal(bankButton)
         bankButton.tap()
-        let openShortcuts = app.buttons["btn_bankGuideOpenShortcuts"]
-        XCTAssertTrue(openShortcuts.waitForExistence(timeout: 5))
+        let openGuide = app.buttons["btn_bankOpenGuide"].firstMatch
+        XCTAssertTrue(openGuide.waitForExistence(timeout: 6))
+        reveal(openGuide)
+        openGuide.tap()
+        let openShortcuts = app.buttons["btn_bankGuideOpenShortcuts"].firstMatch
+        XCTAssertTrue(openShortcuts.waitForExistence(timeout: 6))
         attach("bank-guide-\(language)")
         reveal(openShortcuts)
         attach("bank-guide-action-\(language)")
@@ -58,9 +69,14 @@ final class ShortcutSetupR17UITests: MoneyTrackerUITestCase {
 
     @MainActor
     private func reveal(_ element: XCUIElement) {
+        let scroll = app.scrollViews.firstMatch
         for _ in 0..<18 {
             if element.isHittable { return }
-            app.scrollViews.firstMatch.swipeUp()
+            if element.exists && element.frame.minY < 140 {
+                scroll.swipeDown()
+            } else {
+                scroll.swipeUp()
+            }
         }
         XCTAssertTrue(element.isHittable)
     }
