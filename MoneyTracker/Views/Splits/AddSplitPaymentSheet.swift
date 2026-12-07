@@ -7,6 +7,16 @@ struct AddSplitPaymentSheet: View {
     let expense: Transaction
     var initialParticipantId: UUID? = nil
 
+    struct BankProposal {
+        let draft: BankDraftItem
+        let accountId: UUID
+        let participantId: UUID
+        let scope: String
+        let viewModel: BankInboxViewModel
+    }
+
+    var bankProposal: BankProposal? = nil
+
     @Query private var accounts: [Account]
     @Query private var transactions: [Transaction]
     @Query private var splits: [Split]
@@ -27,6 +37,8 @@ struct AddSplitPaymentSheet: View {
     @State private var didInitialize = false
     /// S-80s: un secondo tocco su «Salva» durante la chiusura del foglio non registra un secondo incasso.
     @State private var didSave = false
+    @State private var savingBankPayment = false
+    @State private var bankPaymentUnavailable = false
     @FocusState private var amountFocused: Bool
 
     private var currentResult: SplitResult? {
@@ -95,7 +107,7 @@ struct AddSplitPaymentSheet: View {
     }
 
     private var isSaveDisabled: Bool {
-        guard !didSave, parsedAmount != nil, selectedParticipant != nil else { return true }
+        guard !didSave, !savingBankPayment, parsedAmount != nil, selectedParticipant != nil else { return true }
         if offsetExceedsRemaining { return true }
         if !isOffset && selectedAccount == nil { return true }
         return false
@@ -106,13 +118,18 @@ struct AddSplitPaymentSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     expenseContextCard
-                    payerSection
-                    amountSection
-                    if !isOffset {
-                        accountSection
+                    Group {
+                        payerSection
+                        amountSection
+                        if !isOffset {
+                            accountSection
+                        }
+                        dateSection
                     }
-                    dateSection
-                    offsetToggleSection
+                    .disabled(bankProposal != nil)
+                    if bankProposal == nil {
+                        offsetToggleSection
+                    }
                     primaryCTAButton
                 }
                 .padding(.horizontal, 16)
@@ -156,6 +173,10 @@ struct AddSplitPaymentSheet: View {
                 }
             }
         }
+        .alert("memory_refund_unavailable", isPresented: $bankPaymentUnavailable) {
+            Button("OK", role: .cancel) {}
+        }
+        .interactiveDismissDisabled(savingBankPayment)
         .presentationBackground(DS.paper)
         .presentationDragIndicator(.visible)
     }
@@ -516,6 +537,13 @@ struct AddSplitPaymentSheet: View {
     // MARK: - Initialization & Mutations
 
     private func initializeDefaults() {
+        if let proposal = bankProposal {
+            selectedParticipantId = proposal.participantId
+            selectedAccountId = proposal.accountId
+            amountText = proposal.draft.decimalAmount.map(formattedEditableAmount) ?? ""
+            paymentDate = Date(timeIntervalSince1970: TimeInterval(proposal.draft.eventAtEpochSeconds))
+            return
+        }
         let initialP: SplitParticipantResult? = {
             if let pid = initialParticipantId, let found = participants.first(where: { $0.id == pid }) {
                 return found
@@ -553,6 +581,10 @@ struct AddSplitPaymentSheet: View {
     private func save() {
         guard FullAccessGate.allowWrite() else { return }
         guard !didSave, let amount = parsedAmount, let participant = selectedParticipant, !isSaveDisabled else { return }
+        if let proposal = bankProposal {
+            saveBankPayment(proposal)
+            return
+        }
         // A12: mai data futura.
         let safeDate = min(paymentDate, Date())
 
@@ -571,38 +603,92 @@ struct AddSplitPaymentSheet: View {
             dismiss()
         } else {
             guard let account = selectedAccount else { return }
-            let participantName = SplitDeletion.participantDisplayName(name: participant.name, order: participant.order)
-            let txTitle = String(
-                format: NSLocalizedString("split_reimbursement_title_format", comment: "Reimbursement · Expense · Person"),
-                expense.name,
-                participantName
-            )
-            let reimbursementTx = Transaction(
-                name: txTitle,
-                amount: amount,
-                type: .entrata,
-                category: expense.category,
-                categoryIcon: expense.categoryIcon,
-                date: safeDate,
-                isDone: true,
-                isFixed: false,
-                notes: "",
-                account: account
-            )
-            let payment = SplitPayment(
-                splitId: split.id,
-                participantId: participant.id,
-                kind: SplitLimits.paymentKindMoney,
-                amount: amount,
-                transactionId: reimbursementTx.id,
-                date: safeDate
-            )
-            context.insert(reimbursementTx)
-            context.insert(payment)
-            // Salvataggio atomico (§6.5): movimento + incasso nella stessa transazione SwiftData.
-            guard context.safeSave() else { return }
+            guard insertMoneyPayment(amount: amount, participant: participant, account: account, date: safeDate) else { return }
             didSave = true
             dismiss()
         }
     }
+
+    private func saveBankPayment(_ proposal: BankProposal) {
+        savingBankPayment = true
+        Task {
+            let saved = await BankDraftConfirmationService.confirmRefund(
+                proposal.draft, accountId: proposal.accountId, scope: proposal.scope,
+                context: context, viewModel: proposal.viewModel
+            ) { id in
+                guard let amount = proposal.draft.decimalAmount, let account = selectedAccount,
+                      account.id == proposal.accountId,
+                      let currentSplits = try? context.fetch(FetchDescriptor<Split>()),
+                      let currentPayments = try? context.fetch(FetchDescriptor<SplitPayment>()),
+                      let currentTransactions = try? context.fetch(FetchDescriptor<Transaction>()) else { return false }
+                if let existing = currentTransactions.first(where: { $0.id == id }) {
+                    return existing.amount == amount && existing.account?.id == account.id
+                        && currentPayments.contains { $0.transactionId == id && $0.splitId == split.id
+                            && $0.participantId == proposal.participantId && $0.kind == SplitLimits.paymentKindMoney }
+                }
+                let index = SplitSnapshotAdapter.buildIndex(
+                    splits: currentSplits, payments: currentPayments, transactions: currentTransactions,
+                    currencyCode: currencyCode
+                )
+                guard !index.hasDuplicateSplits(forExpenseId: expense.id),
+                      let result = index.result(for: split.id), result.isValid, result.status == .open,
+                      let participant = result.participants.first(where: { $0.id == proposal.participantId }),
+                      participant.remaining >= amount else { return false }
+                return insertMoneyPayment(
+                    amount: amount, participant: participant, account: account, date: min(paymentDate, Date()), id: id
+                )
+            }
+            savingBankPayment = false
+            if saved {
+                didSave = true
+                dismiss()
+            } else {
+                bankPaymentUnavailable = true
+            }
+        }
+    }
+
+    private func insertMoneyPayment(
+        amount: Decimal, participant: SplitParticipantResult, account: Account, date: Date, id: UUID? = nil
+    ) -> Bool {
+        let participantName = SplitDeletion.participantDisplayName(name: participant.name, order: participant.order)
+        let txTitle = String(
+            format: NSLocalizedString("split_reimbursement_title_format", comment: "Reimbursement · Expense · Person"),
+            expense.name,
+            participantName
+        )
+        let reimbursementTx = Transaction(
+            name: txTitle,
+            amount: amount,
+            type: .entrata,
+            category: expense.category,
+            categoryIcon: expense.categoryIcon,
+            date: date,
+            isDone: true,
+            isFixed: false,
+            notes: "",
+            account: account
+        )
+        if let id { reimbursementTx.id = id }
+        let payment = SplitPayment(
+            splitId: split.id,
+            participantId: participant.id,
+            kind: SplitLimits.paymentKindMoney,
+            amount: amount,
+            transactionId: reimbursementTx.id,
+            date: date
+        )
+        context.insert(reimbursementTx)
+        context.insert(payment)
+        // Salvataggio atomico (§6.5): movimento + incasso nella stessa transazione SwiftData.
+        guard context.safeSave() else {
+            if id != nil {
+                context.delete(payment)
+                context.delete(reimbursementTx)
+            }
+            return false
+        }
+        return true
+    }
+
 }

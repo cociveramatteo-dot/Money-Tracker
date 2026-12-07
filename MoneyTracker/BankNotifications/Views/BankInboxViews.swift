@@ -78,6 +78,8 @@ struct BankInboxSheet: View {
     @State private var showSetupGuide = false
     @State private var showConfirmAllAlert = false
     @State private var pendingDelete: DeleteConfirmationItem?
+    @State private var reuse: [String: BankMemoryProposal] = [:]
+    @State private var refundDraft: BankDraftItem?
 
     private let vm: BankInboxViewModel
 
@@ -99,6 +101,106 @@ struct BankInboxSheet: View {
         draft.suggestsOwnTransfer == true || rules.counterpart(for: draft) != nil
     }
 
+    private struct MemoryRefreshInput: Equatable {
+        let drafts: [BankDraftItem]
+        let categories: [MemoryReuse.CategoryChoice]
+        let scope: String
+        let demo: Bool
+    }
+
+    private struct BankMemoryProposal {
+        var category: MemoryReuse.CategoryChoice?
+        var recurringTitle: String?
+        var personIds: Set<String> = []
+        let scope: String
+    }
+
+    private func currentProposal(for draft: BankDraftItem) -> BankMemoryProposal? {
+        let scope = MemoryScopeDefaults.load()
+        guard !scope.demoMode, !demoModeEnabled, let proposal = reuse[draft.id],
+              proposal.scope == scope.scope else { return nil }
+        return proposal
+    }
+
+    private func refreshMemoryProposals(drafts: [BankDraftItem]) async {
+        let scope = MemoryScopeDefaults.load()
+        let reader = MemoryService.readOnlyForActiveAppScope()
+        let catalog = categories.map(\.memoryChoice)
+        let now = Int64(Date().timeIntervalSince1970)
+        var proposals: [String: BankMemoryProposal] = [:]
+        guard !scope.demoMode, !demoModeEnabled else { reuse = [:]; return }
+        for draft in drafts {
+            guard !Task.isCancelled else { return }
+            guard draft.status == .pending, let party = draft.merchantKey else { continue }
+            var proposal = BankMemoryProposal(scope: scope.scope)
+            proposal.category = await MemoryReuse.category(
+                party: party, direction: draft.direction, catalog: catalog, service: reader, now: now
+            )
+            if draft.kind == .directDebit && draft.direction == .out {
+                proposal.recurringTitle = await reader.suggestTitle(counterpartyKey: party, now: now).topTitle
+            }
+            if draft.kind == .transferIn && draft.direction == .in {
+                proposal.personIds = await reader.personAliasTargets(counterpartyKey: party)
+            }
+            proposals[draft.id] = proposal
+        }
+        guard !Task.isCancelled, MemoryScopeDefaults.load() == scope else { return }
+        reuse = proposals
+    }
+
+    private func suggestedCategory(for draft: BankDraftItem) -> MemoryReuse.CategoryChoice? {
+        guard let choice = currentProposal(for: draft)?.category,
+              let current = categories.first(where: { $0.id.uuidString == choice.id }) else { return nil }
+        return current.memoryChoice
+    }
+
+    private func draftWithCurrentCategory(_ draft: BankDraftItem) -> BankDraftItem {
+        guard let category = suggestedCategory(for: draft) else { return draft }
+        var copy = draft
+        copy.suggestedCategory = category.name
+        return copy
+    }
+
+    private func recurringMatch(for draft: BankDraftItem, account: Account?) -> Transaction? {
+        guard draft.existingMatchDismissed != true, draft.possibleDuplicateOfId == nil,
+              draft.awaitsSettlement != true, !draft.preauthSuspect, draft.foreignAmount(in: currencyCode) == nil,
+              let title = currentProposal(for: draft)?.recurringTitle, let cents = draft.amountCents else { return nil }
+        let recurring = recentTransactions.filter {
+            (!$0.templateId.isEmpty || !$0.recurringFrequency.isEmpty) && $0.account?.isArchived != true
+        }
+        let id = MemoryReuse.recurringMatches(
+            title: title, cents: cents, eventAt: draft.eventAtEpochSeconds,
+            accountId: account?.id.uuidString, candidates: recurring.map(BankExistingTransactionMatcher.existing)
+        )
+        return recurring.first { $0.id.uuidString == id }
+    }
+
+    private func refundCredit(for draft: BankDraftItem, index: SplitIndex) -> MemoryReuse.Credit? {
+        guard draft.existingMatchDismissed != true, draft.possibleDuplicateOfId == nil,
+              draft.awaitsSettlement != true, !draft.preauthSuspect,
+              draft.foreignAmount(in: currencyCode) == nil, let amount = draft.decimalAmount,
+              let personIds = currentProposal(for: draft)?.personIds, personIds.count == 1 else { return nil }
+        let candidates = index.resultsBySplitId.values.flatMap { result -> [MemoryReuse.Credit] in
+            guard result.isValid, result.status == .open,
+                  !index.hasDuplicateSplits(forExpenseId: result.expenseTransactionId) else { return [] }
+            return result.participants.map {
+                .init(splitId: result.splitId, participantId: $0.id, name: $0.name, remaining: $0.remaining)
+            }
+        }
+        return MemoryReuse.credit(personIds: personIds, amount: amount, candidates: candidates)
+    }
+
+    private func refundExpense(id: UUID) -> Transaction? {
+        try? context.fetch(FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    private var refundIndex: SplitIndex {
+        guard let transactions = try? context.fetch(FetchDescriptor<Transaction>()) else { return .empty }
+        return SplitSnapshotAdapter.buildIndex(
+            splits: splits, payments: splitPayments, transactions: transactions, currencyCode: currencyCode
+        )
+    }
+
     private func readyDrafts(using rules: BankDraftAccounts, transferExcludedIds: Set<String>) -> [BankDraftItem] {
         let pairedIds = Set(rules.walletPairs().flatMap { [$0.walletDraftId, $0.bankDraftId] }).union(transferExcludedIds)
         return rules.snapshot.activeDrafts.filter { d in
@@ -108,6 +210,8 @@ struct BankInboxSheet: View {
             (d.amountCents ?? 0) > 0 &&
             d.possibleDuplicateOfId == nil &&
             existingMatches(for: d, ownTransfer: false).isEmpty &&
+            recurringMatch(for: d, account: resolvedAccount(for: d, using: rules)) == nil &&
+            (currentProposal(for: d)?.personIds.isEmpty != false || refundCredit(for: d, index: refundIndex) == nil) &&
             !d.parsedWithProvisionalFormat && rules.resolveAssociation(d).eligibleForConfirmAll
         }
     }
@@ -229,7 +333,7 @@ struct BankInboxSheet: View {
             }
             .sheet(item: $editingDraft, onDismiss: { editingDraftPrefilledTransferTarget = nil }) { draft in
                 BankDraftEditorSheet(
-                    draft: draft,
+                    draft: draftWithCurrentCategory(draft),
                     accounts: accounts,
                     categories: categories,
                     currencyCode: currencyCode,
@@ -240,6 +344,18 @@ struct BankInboxSheet: View {
                     prefilledCreditAccountId: editingDraftPrefilledTransferTarget
                 )
                 .id(currencyCode)
+            }
+            .sheet(item: $refundDraft) { draft in
+                if let credit = refundCredit(for: draft, index: refundIndex),
+                   let split = splits.first(where: { $0.id == credit.splitId }),
+                   let expense = refundExpense(id: split.expenseTransactionId),
+                   let account = rules.resolveAssociation(draft).accountId {
+                    AddSplitPaymentSheet(
+                        split: split, expense: expense, initialParticipantId: credit.participantId,
+                        bankProposal: .init(draft: draft, accountId: account, participantId: credit.participantId,
+                                            scope: MemoryScopeDefaults.load().scope, viewModel: vm)
+                    )
+                }
             }
             .sheet(item: $editingTransferPair) { pair in
                 if let debitDraft = activeById[pair.debitDraftId],
@@ -276,6 +392,10 @@ struct BankInboxSheet: View {
                 ))
             }
             .deleteConfirmationAlert($pendingDelete)
+            .task(id: MemoryRefreshInput(drafts: snapshot.activeDrafts, categories: categories.map(\.memoryChoice),
+                                         scope: MemoryScopeDefaults.load().scope, demo: demoModeEnabled)) {
+                await refreshMemoryProposals(drafts: snapshot.activeDrafts)
+            }
             .task {
                 await vm.reload()
                 let activeDigital = Set(accounts.filter { !$0.isArchived && $0.accountType != .contanti }.map(\.id))
@@ -622,13 +742,16 @@ struct BankInboxSheet: View {
         let account = association.accountId.flatMap { id in accounts.first(where: { $0.id == id }) }
         let ownTransfer = suggestsOwnTransfer(draft, using: rules)
         let existing = existingMatches(for: draft, ownTransfer: ownTransfer)
+        let recurring = ownTransfer ? nil : recurringMatch(for: draft, account: account)
+        let refund = !ownTransfer && existing.isEmpty && association.inlineQuestion == nil && account != nil
+            && currentProposal(for: draft)?.personIds.isEmpty == false ? refundCredit(for: draft, index: refundIndex) : nil
         let canQuickConfirm = draft.status == .pending && draft.transferReferenceHash == nil && draft.accountEvidence?.settlement != true && !ownTransfer && !draft.preauthSuspect && draft.foreignAmount(in: currencyCode) == nil &&
             draft.direction != .unknown &&
             (draft.decimalAmount ?? 0) > 0 &&
             account != nil &&
             association.inlineQuestion == nil &&
             draft.possibleDuplicateOfId == nil &&
-            existing.isEmpty
+            existing.isEmpty && recurring == nil && refund == nil
 
         return VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(alignment: .firstTextBaseline) {
@@ -686,10 +809,28 @@ struct BankInboxSheet: View {
             if draft.possibleDuplicateOfId != nil {
                 warningPill(L("bank_notif_possible_dup", "Possibile doppione di un'altra notifica"))
             }
-            if draft.possibleDuplicateOfId == nil, let match = existing.first {
-                existingMatchBanner(draft: draft, match: match)
+            if !ownTransfer, let category = suggestedCategory(for: draft) {
+                Text(String.localizedStringWithFormat(L("memory_category_proposal", "Categoria suggerita: %@"), category.name))
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.smoke)
             }
-            if draft.possibleDuplicateOfId == nil, !ownTransfer {
+            if let recurring {
+                existingMatchBanner(draft: draft, match: recurring, recurring: true)
+            } else if draft.possibleDuplicateOfId == nil, let match = existing.first {
+                existingMatchBanner(draft: draft, match: match)
+            } else if let refund {
+                Button(String.localizedStringWithFormat(L("memory_refund_proposal", "Rimborso di %@?"), refund.name)) {
+                    refundDraft = draft
+                }
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(DS.accent)
+                .accessibilityIdentifier("memory_refund_proposal")
+                Button(L("bank_notif_is_other", "È un altro")) {
+                    Task { await vm.dismissExistingMatch(draft.id) }
+                }
+                .font(DS.Typo.caption)
+            }
+            if draft.possibleDuplicateOfId == nil, !ownTransfer, recurring == nil, refund == nil {
                 let manualMatch = BankExistingTransactionMatcher.manualTransferMatch(
                     for: draft,
                     resolvedAccountId: association.accountId,
@@ -767,7 +908,7 @@ struct BankInboxSheet: View {
                                     name: draft.displayName,
                                     amount: amt,
                                     direction: draft.direction,
-                                    categoryName: draft.suggestedCategory ?? "Altro",
+                                    categoryName: draftWithCurrentCategory(draft).suggestedCategory ?? "Altro",
                                     date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)),
                                     account: account,
                                     requiresVerifiedAccount: association.state == .verified,
@@ -936,9 +1077,11 @@ struct BankInboxSheet: View {
     }
 
     /// Badge «Forse l'hai già registrato» con le azioni «È questo» / «È un altro» (anti-doppioni S-83).
-    private func existingMatchBanner(draft: BankDraftItem, match: Transaction) -> some View {
+    private func existingMatchBanner(draft: BankDraftItem, match: Transaction, recurring: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
-            warningPill(L("bank_notif_maybe_registered", "Forse l'hai già registrato"))
+            warningPill(recurring
+                ? String.localizedStringWithFormat(L("memory_recurring_proposal", "È la rata di %@?"), match.name)
+                : L("bank_notif_maybe_registered", "Forse l'hai già registrato"))
             Text("\(match.name) · \(match.amount.currencyFormatted) · \(match.date.dayMonthFormatted)")
                 .font(DS.Typo.caption)
                 .foregroundStyle(DS.smoke)
@@ -1552,7 +1695,7 @@ struct BankInboxSheet: View {
                 name: draft.displayName,
                 amount: amt,
                 direction: draft.direction,
-                categoryName: draft.suggestedCategory ?? "Altro",
+                categoryName: draftWithCurrentCategory(draft).suggestedCategory ?? "Altro",
                 date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)),
                 account: acc,
                 requiresVerifiedAccount: true,

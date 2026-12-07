@@ -1,15 +1,10 @@
-# S-83u1
+# S-83n3
 
-Aggiornato 2026-12-07 15:46
+Aggiornato 2026-12-07 16:23
 
-- [x] Verificati worktree e ramo s83u
-- [x] Specifica, mockup e API verificate
-- [x] iOS
-- [x] Android
+- [x] Worktree s83n3, regole, specifica e grafo
+- [x] iOS implementato, prima build riuscita
 - [ ] Suite iOS seriale
-- [ ] Test UI e catture
-- [ ] Suite Android
-- [ ] Simulatore spento e cartellino
-
-- Prima suite iOS: 696 test, un errore preesistente. I vettori S-83g divergono già in `baceac4` (T05b presente solo nella fixture Android). Le suite del pannello e le catture sono ancora da verificare.
-- Scelta: revoca e annullamento del grafo esistente. Per formati e segnature, ripristino dal registro locale del pannello nello store dello stesso account.
+- [ ] Android
+- [ ] Suite Android seriale
+- [ ] Vettori identici e simulatore spento

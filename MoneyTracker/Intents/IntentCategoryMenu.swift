@@ -258,13 +258,25 @@ enum IntentCategoryMenu {
         return latest.category
     }
 
+    @MainActor
+    static func remembered(for name: String, type: TransactionType?, context: ModelContext?,
+                           service: MemoryService? = nil) async -> String? {
+        guard let type, let context, SharedWriteAccessFlag.canWrite(),
+              let categories = try? context.fetch(FetchDescriptor<Category>()) else { return nil }
+        return await MemoryReuse.category(
+            for: name, direction: type == .entrata ? .in : .out,
+            catalog: categories.map(\.memoryChoice), service: service
+        )?.name
+    }
+
     /// Builds the sectioned IntentItemCollection shown by Shortcuts category pickers.
     @MainActor
     static func collection(
         name: String,
         type: String,
         context: ModelContext?,
-        bundle: Bundle = .main
+        bundle: Bundle = .main,
+        memoryCategory: String? = nil
     ) -> IntentItemCollection<String> {
         guard let context else {
             let items = defaultCategories.map { item(for: $0, bundle: bundle) }
@@ -274,15 +286,19 @@ enum IntentCategoryMenu {
         let dbCats = (try? context.fetch(FetchDescriptor<Category>(sortBy: [SortDescriptor(\Category.sortOrder)]))) ?? []
         let all = allCategories(custom: dbCats.map(\.name))
         let available = Set(all)
+        let proposed = memoryCategory.flatMap { available.contains($0) ? $0 : nil }
         let topPair = top(
-            suggested: suggested(for: name, context: context, available: available),
+            suggested: proposed ?? suggested(for: name, context: context, available: available),
             lastUsed: lastUsed(type: type, context: context, available: available)
         )
         var topItems: [IntentItem<String>] = []
-        if let last = topPair.lastUsed {
+        if let proposed {
+            topItems.append(item(for: proposed, tagKey: "suggerita", bundle: bundle))
+        }
+        if let last = topPair.lastUsed, last != proposed {
             topItems.append(item(for: last, tagKey: "Ultima usata", bundle: bundle))
         }
-        if let sug = topPair.suggested {
+        if let sug = topPair.suggested, sug != proposed {
             topItems.append(item(for: sug, tagKey: "Suggerita", bundle: bundle))
         }
         let remaining = remainingCategories(all: all, excluding: topPair)
@@ -307,7 +323,8 @@ enum IntentCategoryMenu {
     static func movementChoices(
         name: String,
         context: ModelContext?,
-        bundle: Bundle = .main
+        bundle: Bundle = .main,
+        memoryCategory: String? = nil
     ) -> [CategoryChoiceDisplay] {
         guard let context else {
             return defaultCategories.map {
@@ -318,7 +335,9 @@ enum IntentCategoryMenu {
         let dbCats = (try? context.fetch(catDescriptor)) ?? []
         let all = allCategories(custom: dbCats.map(\.name))
         let available = Set(all)
-        let suggestion = suggestLikeApp(for: name, context: context, available: available)
+        let suggestion = memoryCategory.flatMap {
+            available.contains($0) ? NameSuggestion(category: $0, source: .keyword) : nil
+        } ?? suggestLikeApp(for: name, context: context, available: available)
         return movementChoices(
             all: all,
             nameSuggestion: suggestion,

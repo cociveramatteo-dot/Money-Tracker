@@ -1027,6 +1027,7 @@ actor BankInboxStore {
         rememberAccountSource: (sourceId: String, last4: String?)? = nil,
         accountId: String? = nil,
         learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)? = nil,
+        learnedCategoryID: String? = nil,
         accountObservations: [BankAccountObservation] = [],
         rememberIdentifier: Bool = false,
         linkAccountToSource: Bool = false,
@@ -1087,7 +1088,7 @@ actor BankInboxStore {
                 learning.customName = trimmedCustom
                 learning.changedName = trimmedCustom.caseInsensitiveCompare(learn.rawCleaned) != .orderedSame
                 if let cat = learn.categoryName?.trimmingCharacters(in: .whitespacesAndNewlines), !cat.isEmpty {
-                    learning.categoryId = cat
+                    learning.categoryId = learnedCategoryID ?? cat
                     learning.categoryLabel = cat
                     learning.changedCategory = true
                 }
@@ -2132,6 +2133,7 @@ final class BankInboxViewModel {
         rememberAccountSource: (sourceId: String, last4: String?)?,
         accountId: String?,
         learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)?,
+        learnedCategoryID: String? = nil,
         accountObservations: [BankAccountObservation] = [],
         rememberIdentifier: Bool = false,
         linkAccountToSource: Bool = false,
@@ -2147,6 +2149,7 @@ final class BankInboxViewModel {
             rememberAccountSource: rememberAccountSource,
             accountId: accountId,
             learnMerchant: learnMerchant,
+            learnedCategoryID: learnedCategoryID,
             accountObservations: accountObservations,
             rememberIdentifier: rememberIdentifier,
             linkAccountToSource: linkAccountToSource,

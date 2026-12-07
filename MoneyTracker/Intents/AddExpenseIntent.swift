@@ -311,10 +311,13 @@ struct CategoryOptionsProvider: DynamicOptionsProvider {
 
     func results() async throws -> IntentItemCollection<String> {
         let typed = intent?.name ?? ""
+        let context = IntentContainer.shared?.mainContext
+        let proposal = await IntentCategoryMenu.remembered(for: typed, type: .uscita, context: context)
         return IntentCategoryMenu.collection(
             name: typed,
             type: TransactionType.uscita.rawValue,
-            context: IntentContainer.shared?.mainContext
+            context: context,
+            memoryCategory: proposal
         )
     }
 }
@@ -324,10 +327,13 @@ struct IncomeCategoryOptionsProvider: DynamicOptionsProvider {
 
     func results() async throws -> IntentItemCollection<String> {
         let typed = intent?.name ?? ""
+        let context = IntentContainer.shared?.mainContext
+        let proposal = await IntentCategoryMenu.remembered(for: typed, type: .entrata, context: context)
         return IntentCategoryMenu.collection(
             name: typed,
             type: TransactionType.entrata.rawValue,
-            context: IntentContainer.shared?.mainContext
+            context: context,
+            memoryCategory: proposal
         )
     }
 }

@@ -71,24 +71,26 @@ struct IntentCategoryChoiceQuery: EntityQuery {
         name: String?,
         movementType: MovementKind?,
         context: ModelContext?,
-        bundle: Bundle = .main
+        bundle: Bundle = .main,
+        memoryCategory: String? = nil
     ) -> [IntentCategoryChoice] {
         _ = movementType
         let typedName = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return IntentCategoryMenu.movementChoices(
             name: typedName,
             context: context,
-            bundle: bundle
+            bundle: bundle,
+            memoryCategory: memoryCategory
         ).map(IntentCategoryChoice.init(choice:))
     }
 
     @MainActor
     func suggestedEntities() async throws -> [IntentCategoryChoice] {
-        Self.choices(
-            name: intent?.name,
-            movementType: intent?.movementType,
-            context: IntentContainer.shared?.mainContext
-        )
+        let name = intent?.name ?? ""
+        let type = intent?.movementType
+        let context = IntentContainer.shared?.mainContext
+        let proposal = await IntentCategoryMenu.remembered(for: name, type: type?.transactionType, context: context)
+        return Self.choices(name: name, movementType: type, context: context, memoryCategory: proposal)
     }
 }
 
@@ -147,10 +149,10 @@ struct AddMovementIntent: AppIntent {
         if let preset = category?.id.trimmingCharacters(in: .whitespacesAndNewlines), !preset.isEmpty {
             chosenCategoryName = preset
         } else {
-            let choices = IntentCategoryMenu.movementChoices(
-                name: name,
-                context: ctx
-            ).map(IntentCategoryChoice.init(choice:))
+            let proposal = await IntentCategoryMenu.remembered(for: name, type: movementType.transactionType, context: ctx)
+            let choices = IntentCategoryChoiceQuery.choices(
+                name: name, movementType: movementType, context: ctx, memoryCategory: proposal
+            )
             let selected = try await $category.requestDisambiguation(
                 among: choices,
                 dialog: IntentDialog(LocalizedStringResource("In quale categoria?"))

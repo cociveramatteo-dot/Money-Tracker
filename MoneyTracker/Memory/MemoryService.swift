@@ -824,6 +824,14 @@ actor MemoryService {
         )
     }
 
+    /// S10 targets for one counterparty. Keep ambiguous aliases visible to the caller.
+    func personAliasTargets(counterpartyKey: String) -> Set<String> {
+        guard let store = readableStore,
+              let id = try? findNodeId(store, kind: .counterparty, key: MemoryScope.normalizedKey(counterpartyKey), scope: ""),
+              let rows = try? queryEdgeCandidates(store, fromId: id, rel: .aliasOfPerson, context: "") else { return [] }
+        return Set(rows.filter { $0.state != .revoked && $0.state != .suspended && $0.state != .void }.map(\.targetKey))
+    }
+
     func loadPersonAliases() -> Set<String> {
         guard let store = readableStore else { return [] }
         do {

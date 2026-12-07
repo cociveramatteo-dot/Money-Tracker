@@ -978,3 +978,9 @@
 "memory_panel_error" = "Impossibile aggiornare la memoria.";
 "memory_panel_short_title" = "Cosa ha imparato";
 "memory_panel_from" = "Da %@";
+
+"memory_category_proposal" = "Categoria suggerita: %@";
+"memory_recurring_proposal" = "È la rata di %@?";
+"memory_refund_proposal" = "Rimborso di %@?";
+"memory_refund_unavailable" = "La proposta di rimborso non è più disponibile.";
+"memory_spoken_category_proposal" = "Ti suggerisco %@. In quale categoria vuoi registrarlo?";

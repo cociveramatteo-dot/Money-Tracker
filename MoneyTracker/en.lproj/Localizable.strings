@@ -1399,3 +1399,9 @@
 "memory_panel_error" = "Could not update memory.";
 "memory_panel_short_title" = "What Bucktrail learned";
 "memory_panel_from" = "From %@";
+
+"memory_category_proposal" = "Suggested category: %@";
+"memory_recurring_proposal" = "Is this the payment for %@?";
+"memory_refund_proposal" = "Reimbursement from %@?";
+"memory_refund_unavailable" = "The reimbursement proposal is no longer available.";
+"memory_spoken_category_proposal" = "I suggest %@. Which category would you like to use?";

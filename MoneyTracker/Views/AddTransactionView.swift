@@ -34,6 +34,7 @@ struct AddTransactionView: View {
     @State private var showCatPicker:        Bool        = false
     @State private var suggestedCat:         String      = ""
     @State private var suggestionFromHistory = false
+    @State private var memoryCategory: MemoryReuse.CategoryChoice?
     @State private var accountUsageCounts:   [UUID: Int] = [:]
     /// true = l'utente ha scelto la categoria manualmente dal picker in questa sessione.
     /// Quando è true, il cambio del nome NON sovrascrive la categoria.
@@ -285,6 +286,7 @@ struct AddTransactionView: View {
                                 if !name.isEmpty && v > 0 && v <= 1_000_000_000 { save() }
                             }
                             .onChange(of: name) { _, v in
+                                memoryCategory = nil
                                 guard !categoryManuallyOverridden else { return }
                                 // Debounce 280ms: annulla il task precedente ad ogni keystroke
                                 classifyTask?.cancel()
@@ -292,7 +294,7 @@ struct AddTransactionView: View {
                                     try? await Task.sleep(nanoseconds: 280_000_000)
                                     guard !Task.isCancelled else { return }
                                     guard !categoryManuallyOverridden else { return }
-                                    applySuggestion(for: v)
+                                    await refreshCategoryProposal(for: v, legacyFallback: true)
                                 }
                             }
                             .accessibilityIdentifier("tf_name")
@@ -322,6 +324,26 @@ struct AddTransactionView: View {
                             }
                         }
                         .accessibilityIdentifier("btn_categoryPicker")
+                        if let suggestion = memoryCategory {
+                            Button {
+                                guard let category = categories.first(where: { $0.memoryChoice == suggestion }) else { return }
+                                categoryManuallyOverridden = true
+                                memoryCategory = nil
+                                selectedCat = category
+                            } label: {
+                                Label(
+                                    String.localizedStringWithFormat(
+                                        NSLocalizedString("memory_category_proposal", comment: ""),
+                                        suggestion.name
+                                    ),
+                                    systemImage: "sparkles"
+                                )
+                                .font(DS.Typo.caption)
+                                .foregroundStyle(DS.accent)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("memory_category_proposal")
+                        }
                         ThinDivider()
                     }
 
@@ -500,6 +522,7 @@ struct AddTransactionView: View {
             .onChange(of: selectedCat) { _, newCat in
                 if let cat = newCat, cat.name != suggestedCat {
                     categoryManuallyOverridden = true
+                    memoryCategory = nil
                     suggestedCat = ""
                 }
             }
@@ -524,6 +547,11 @@ struct AddTransactionView: View {
             }
             .onAppear { load() }
             .onChange(of: type) { _, newType in
+                memoryCategory = nil
+                classifyTask?.cancel()
+                if editing == nil && !categoryManuallyOverridden {
+                    classifyTask = Task { await refreshCategoryProposal(for: name, legacyFallback: false) }
+                }
                 if newType == .entrata && formKind == .split && !splitIsLocked {
                     formKind = .normal
                 }
@@ -703,6 +731,21 @@ struct AddTransactionView: View {
     }
 
     /// Suggerisce la categoria: prima l'ultima usata per lo stesso nome, poi le parole chiave.
+    private func refreshCategoryProposal(for description: String, legacyFallback: Bool) async {
+        let direction: BankMovementDirection = type == .entrata ? .in : .out
+        let proposal = if editing == nil {
+            await MemoryReuse.category(for: description, direction: direction, catalog: categories.map(\.memoryChoice))
+        } else {
+            nil as MemoryReuse.CategoryChoice?
+        }
+        guard !Task.isCancelled, name == description, !categoryManuallyOverridden else { return }
+        if let proposal, categories.contains(where: { $0.memoryChoice == proposal }) {
+            memoryCategory = proposal
+        } else if legacyFallback {
+            applySuggestion(for: description)
+        }
+    }
+
     @MainActor private func applySuggestion(for v: String) {
         let trimmed = v.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {

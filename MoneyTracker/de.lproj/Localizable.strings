@@ -1398,3 +1398,9 @@
 "memory_panel_error" = "Der Speicher konnte nicht aktualisiert werden.";
 "memory_panel_short_title" = "Was Bucktrail gelernt hat";
 "memory_panel_from" = "Von %@";
+
+"memory_category_proposal" = "Vorgeschlagene Kategorie: %@";
+"memory_recurring_proposal" = "Ist das die Rate für %@?";
+"memory_refund_proposal" = "Rückzahlung von %@?";
+"memory_refund_unavailable" = "Der Rückzahlungsvorschlag ist nicht mehr verfügbar.";
+"memory_spoken_category_proposal" = "Ich schlage %@ vor. Welche Kategorie möchtest du verwenden?";

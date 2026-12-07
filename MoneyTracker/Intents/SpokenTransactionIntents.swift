@@ -22,7 +22,7 @@ struct AddSpokenExpenseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let dialog = try SpokenTransaction.dialog(
+        let dialog = try await SpokenTransaction.dialog(
             type: .uscita, name: $name, amount: $amount, account: $accountName, category: $categoryName
         )
         return .result(dialog: dialog)
@@ -48,7 +48,7 @@ struct AddSpokenIncomeIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let dialog = try SpokenTransaction.dialog(
+        let dialog = try await SpokenTransaction.dialog(
             type: .entrata, name: $name, amount: $amount, account: $accountName, category: $categoryName
         )
         return .result(dialog: dialog)
@@ -63,7 +63,7 @@ enum SpokenTransaction {
         amount: IntentParameter<Double?>,
         account: IntentParameter<String?>,
         category: IntentParameter<String?>
-    ) throws -> IntentDialog {
+    ) async throws -> IntentDialog {
         guard SharedWriteAccessFlag.canWrite() else {
             return IntentDialog(stringLiteral: FullAccessGate.intentBlockedMessage)
         }
@@ -104,6 +104,12 @@ enum SpokenTransaction {
                 throw category.needsValueError("Non esiste questa categoria. Prova a dirmene un’altra.")
             }
             chosenCategory = match
+        } else if let proposal = await IntentCategoryMenu.remembered(for: description, type: type, context: context) {
+            let question = String.localizedStringWithFormat(
+                NSLocalizedString("memory_spoken_category_proposal", comment: ""),
+                IntentCategoryMenu.localizedCategoryName(proposal)
+            )
+            throw category.needsValueError(IntentDialog(stringLiteral: question))
         } else if let suggestion = IntentCategoryMenu.suggested(
             for: description, context: context, available: Set(available)
         ) {

@@ -1401,3 +1401,9 @@
 "memory_panel_error" = "无法更新记忆。";
 "memory_panel_short_title" = "已学习的内容";
 "memory_panel_from" = "来自 %@";
+
+"memory_category_proposal" = "建议类别：%@";
+"memory_recurring_proposal" = "这是%@的本期付款吗？";
+"memory_refund_proposal" = "这是%@的还款吗？";
+"memory_refund_unavailable" = "此还款建议已不可用。";
+"memory_spoken_category_proposal" = "推荐使用%@。你想使用哪个类别？";

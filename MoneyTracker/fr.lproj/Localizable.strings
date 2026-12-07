@@ -1400,3 +1400,9 @@
 "memory_panel_error" = "Impossible de mettre à jour la mémoire.";
 "memory_panel_short_title" = "Apprentissages de Bucktrail";
 "memory_panel_from" = "De %@";
+
+"memory_category_proposal" = "Catégorie suggérée : %@";
+"memory_recurring_proposal" = "Est-ce l’échéance de %@ ?";
+"memory_refund_proposal" = "Remboursement de %@ ?";
+"memory_refund_unavailable" = "La proposition de remboursement n’est plus disponible.";
+"memory_spoken_category_proposal" = "Je te suggère %@. Quelle catégorie veux-tu utiliser ?";

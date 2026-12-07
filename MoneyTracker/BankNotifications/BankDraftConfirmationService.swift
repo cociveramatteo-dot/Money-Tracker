@@ -141,12 +141,14 @@ enum BankDraftConfirmationService {
             return (cleaned, finalName, resolvedCat)
         }()
 
+        let learnedCategories = categories.filter { $0.name == resolvedCat }
         await viewModel.markConfirmed(
             draftId: draft.id,
             linkedTransactionId: tx.id.uuidString,
             rememberAccountSource: nil,
             accountId: account.accountType != .contanti ? account.id.uuidString : nil,
             learnMerchant: learnTuple,
+            learnedCategoryID: learnedCategories.count == 1 ? learnedCategories.first?.id.uuidString : nil,
             accountObservations: observations,
             rememberIdentifier: verifyIdentifierOnConfirm && rememberAccount && account.accountType != .contanti,
             linkAccountToSource: linkAccountToSource && account.accountType != .contanti,
@@ -158,6 +160,37 @@ enum BankDraftConfirmationService {
                                                        currency: appCurrency.uppercased(), direction: direction)
         )
         return tx
+    }
+
+    /// Serializes the existing split-payment save with the other inbox confirmation actions.
+    static func confirmRefund(
+        _ draft: BankDraftItem, accountId: UUID, scope: String, context: ModelContext,
+        viewModel: BankInboxViewModel, savePayment: (UUID) -> Bool
+    ) async -> Bool {
+        let inbox = ObjectIdentifier(viewModel)
+        guard FullAccessGate.allowWrite(), let id = UUID(uuidString: draft.id),
+              inboxesConfirming.insert(inbox).inserted else { return false }
+        defer { inboxesConfirming.remove(inbox) }
+
+        await viewModel.reload()
+        let currentScope = MemoryScopeDefaults.load()
+        let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        guard !currentScope.demoMode, currentScope.scope == scope,
+              let current = viewModel.snapshot.activeDrafts.first(where: { $0.id == draft.id }), current == draft,
+              current.status == .pending, current.kind == .transferIn, current.direction == .in,
+              current.suggestsOwnTransfer != true, current.transferReferenceHash == nil,
+              current.existingMatchDismissed != true, current.possibleDuplicateOfId == nil, current.awaitsSettlement != true,
+              current.foreignAmount(in: currency) == nil,
+              let accounts = try? context.fetch(FetchDescriptor<Account>()) else { return false }
+        let association = BankDraftAccounts(accounts: accounts, snapshot: viewModel.snapshot).resolveAssociation(current)
+        guard association.accountId == accountId, association.inlineQuestion == nil,
+              accounts.contains(where: { $0.id == accountId && !$0.isArchived }),
+              savePayment(id) else { return false }
+        AccountBalanceCache.shared.invalidateAll()
+        SyncService.shared.markTransactionDirty(id)
+        await viewModel.markConfirmed(draftId: draft.id, linkedTransactionId: id.uuidString,
+                                      rememberAccountSource: nil, accountId: nil, learnMerchant: nil)
+        return true
     }
 
     static func recordedTransfer(
