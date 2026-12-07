@@ -92,6 +92,22 @@ struct BankNotificationEngineTests {
         #expect(file.cases.count >= 140)
 
         let utc = TimeZone(secondsFromGMT: 0)!
+        if let first = file.cases.first, let channel = BankNotificationChannel(rawValue: first.channel) {
+            _ = BankNotificationEngine.parse(
+                envelope: BankNotificationEnvelope(
+                    channel: channel,
+                    sourceId: first.sourceId,
+                    sourceLabel: first.sourceLabel,
+                    title: first.title,
+                    subtitle: first.subtitle,
+                    body: first.body,
+                    postedAtEpochSeconds: first.postedAt
+                ),
+                profiles: profiles,
+                appCurrency: first.appCurrency,
+                timeZone: utc
+            )
+        }
         for c in file.cases {
             let channel = try #require(BankNotificationChannel(rawValue: c.channel))
             let env = BankNotificationEnvelope(
