@@ -1281,4 +1281,5 @@
     <string name="memory_panel_error">Could not update memory.</string>
     <string name="memory_panel_back">Back</string>
     <string name="memory_panel_automations">Automations</string>
+    <string name="memory_panel_from">From %s</string>
 </resources>

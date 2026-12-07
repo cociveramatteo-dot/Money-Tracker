@@ -1398,3 +1398,4 @@
 "memory_panel_unavailable" = "Memory is unavailable.";
 "memory_panel_error" = "Could not update memory.";
 "memory_panel_short_title" = "What Bucktrail learned";
+"memory_panel_from" = "From %@";

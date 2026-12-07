@@ -288,10 +288,14 @@ private fun MemoryRow(entry: MemoryPanelEntry, ledger: LedgerState, busy: Boolea
                     color = if (deleted) c.smoke else c.ink,
                     textDecoration = if (deleted) TextDecoration.LineThrough else null,
                 )
-                look.badge?.let { label ->
+                val category = if (!deleted && entry.relation == "categorized") entry.categoryName(ledger) else null
+                val badge = category ?: look.badge?.let { stringResource(it) }
+                if (badge != null) {
                     Text(
-                        stringResource(label), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = look.ink,
-                        modifier = Modifier.background(look.fill, CircleShape).padding(horizontal = 6.dp, vertical = 2.dp),
+                        badge, style = Typo.caption.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (category != null) c.ink else look.ink,
+                        modifier = Modifier.background(if (category != null) c.fog else look.fill, CircleShape)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
                 Text(entry.subtitle(ledger), style = Typo.caption, color = c.smoke)
@@ -354,10 +358,12 @@ private fun MemoryPanelEntry.title(ledger: LedgerState): String {
             if (suffix.isBlank()) bank else "$bank · ••$suffix"
         }
         Kind.NAMES -> {
-            val name = if (relation == "categorized")
-                ledger.categories.firstOrNull { it.id.equals(target, ignoreCase = true) }?.name ?: label
-            else label ?: target
-            "${from.uppercase(Locale.getDefault())} → ${name ?: stringResource(R.string.memory_panel_missing_category)}"
+            val party = from.replaceFirstChar { it.titlecase(Locale.getDefault()) }
+            when {
+                relation == "titled" -> label ?: target
+                deletedAt == null -> party
+                else -> "$party → ${categoryName(ledger) ?: stringResource(R.string.memory_panel_missing_category)}"
+            }
         }
         Kind.FORMATS -> {
             val res = if (confirmations == 1) R.string.memory_panel_format_one else R.string.memory_panel_format_many
@@ -379,6 +385,7 @@ private fun MemoryPanelEntry.subtitle(ledger: LedgerState): String {
 
     val parts = mutableListOf<String>()
     if (kind == Kind.ACCOUNTS) parts += accountName(ledger, target)
+    if (relation == "titled") parts += stringResource(R.string.memory_panel_from, from.uppercase(Locale.getDefault()))
     if (detail != null) parts += stringResource(R.string.memory_panel_currency_alias, detail)
     if (relation == "self") parts += stringResource(R.string.memory_panel_self_note)
     parts += stringResource(if (corrections > 0 && kind != Kind.FORMATS) R.string.memory_panel_corrected else R.string.memory_panel_learned, date)
@@ -390,6 +397,9 @@ private fun MemoryPanelEntry.subtitle(ledger: LedgerState): String {
     }
     return parts.joinToString(" · ")
 }
+
+private fun MemoryPanelEntry.categoryName(ledger: LedgerState): String? =
+    ledger.categories.firstOrNull { it.id.equals(target, ignoreCase = true) }?.name ?: label
 
 @Composable
 private fun accountName(ledger: LedgerState, id: String): String =

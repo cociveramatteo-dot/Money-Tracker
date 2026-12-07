@@ -1,12 +1,16 @@
 package com.bucktrail.android.memory
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import java.util.Locale
 import java.util.UUID
 
@@ -33,8 +37,28 @@ internal data class MemoryPanelEntry(
 private const val panelEventPrefix = "memory-panel:"
 private const val archivePrefix = "memory-panel-deleted:"
 
-@Serializable
+// Il plugin di serializzazione non è attivo nel modulo: JSON scritto e letto a mano (stesso formato).
 private data class PanelRemoval(val id: String, val table: PanelTable, val at: Long, val rows: List<List<String?>>) {
+    fun toJson(): String = buildJsonObject {
+        put("id", id)
+        put("table", table.table)
+        put("at", at)
+        putJsonArray("rows") { rows.forEach { row -> addJsonArray { row.forEach { add(it) } } } }
+    }.toString()
+
+    companion object {
+        fun fromJson(value: String): PanelRemoval? {
+            val obj = Json.parseToJsonElement(value).jsonObject
+            val table = PanelTable.entries.firstOrNull { it.table == obj["table"]?.jsonPrimitive?.contentOrNull } ?: return null
+            val rows = obj["rows"]?.jsonArray?.map { row -> row.jsonArray.map { (it as? JsonPrimitive)?.contentOrNull } } ?: return null
+            return PanelRemoval(
+                obj["id"]?.jsonPrimitive?.contentOrNull ?: return null,
+                table,
+                obj["at"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: return null,
+                rows,
+            )
+        }
+    }
     fun entry(): MemoryPanelEntry? = rows.firstOrNull()?.let { row ->
         when (table) {
             PanelTable.FORMAT -> formatEntry(row, id, rows.size, at)
@@ -43,11 +67,8 @@ private data class PanelRemoval(val id: String, val table: PanelTable, val at: L
     }
 }
 
-@Serializable
 private enum class PanelTable(val table: String, val columns: String, val placeholders: String) {
-    @SerialName("format_template")
     FORMAT("format_template", "source_key,title_key,spec,state,confirmations,corrections,last_applied_at,created_at", "?,?,?,?,?,?,?,?"),
-    @SerialName("ignore_signature")
     IGNORE("ignore_signature", "source_key,signature,hits,created_at", "?,?,?,?"),
 }
 
@@ -77,8 +98,9 @@ internal class MemoryPanel(private val sql: MemorySql, private val graph: Memory
         val edges = sql.rows(
             """
             SELECT e.id,e.rel,a.scope,a.key,b.key,b.label,e.state,e.confirmations,e.corrections,e.last_at,
-                   e.payload,(SELECT MAX(ev.at) FROM evidence ev WHERE ev.edge_id=e.id AND ev.void=0
-                       AND ev.event_id GLOB 'memory-panel:*'),
+                   e.payload,(SELECT CASE WHEN ev.event_id GLOB 'memory-panel:*' THEN ev.at END
+                       FROM evidence ev WHERE ev.edge_id=e.id AND ev.void=0 AND ev.kind='revoke'
+                       ORDER BY ev.at DESC,ev.id DESC LIMIT 1),
                    (SELECT MIN(ev.at) FROM evidence ev WHERE ev.edge_id=e.id AND ev.void=0 AND ev.kind='correct')
             FROM edge e JOIN node a ON a.id=e.from_id JOIN node b ON b.id=e.to_id
             WHERE e.state != 'void' AND e.rel IN ('uses_account','titled','categorized','transfer_pair','alias_of_person','self')
@@ -137,7 +159,7 @@ internal class MemoryPanel(private val sql: MemorySql, private val graph: Memory
             PanelTable.IGNORE -> rows(table, "WHERE source_key=? AND signature=?", entry.source, signature)
         }
         if (archived.isEmpty()) return false
-        graph.putMeta(archivePrefix + eventId, Json.encodeToString(PanelRemoval(eventId, table, now, archived)))
+        graph.putMeta(archivePrefix + eventId, PanelRemoval(eventId, table, now, archived).toJson())
         when (table) {
             PanelTable.FORMAT -> sql.execute("DELETE FROM format_template WHERE source_key=?", entry.source)
             PanelTable.IGNORE -> graph.removeIgnoreSignature(entry.source, signature)
@@ -175,5 +197,5 @@ internal class MemoryPanel(private val sql: MemorySql, private val graph: Memory
     private fun rows(table: PanelTable, clause: String, vararg args: String) =
         sql.rows("SELECT ${table.columns} FROM ${table.table} $clause;", *args)
 
-    private fun decode(value: String) = runCatching { Json.decodeFromString<PanelRemoval>(value) }.getOrNull()
+    private fun decode(value: String) = runCatching { PanelRemoval.fromJson(value) }.getOrNull()
 }

@@ -107,7 +107,7 @@ struct MemorySettingsView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             Text("memory_panel_title")
-                .font(DS.Typo.screenTitle)
+                .font(DS.Typo.wordmark)
                 .tracking(DS.Typo.screenTitleTracking)
                 .foregroundStyle(DS.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -235,11 +235,11 @@ struct MemorySettingsView: View {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: DS.Space.s) {
                             rowTitle(entry).fixedSize()
-                            badge(appearance)
+                            rowBadge(entry, appearance: appearance)
                         }
                         VStack(alignment: .leading, spacing: DS.Space.xs) {
                             rowTitle(entry)
-                            badge(appearance)
+                            rowBadge(entry, appearance: appearance)
                         }
                     }
                     Text(subtitle(entry))
@@ -305,6 +305,23 @@ struct MemorySettingsView: View {
         }
     }
 
+    @ViewBuilder private func rowBadge(_ entry: MemoryPanelEntry, appearance: Appearance) -> some View {
+        if entry.deletedAt == nil, entry.relation == "categorized", let category = categoryName(entry) {
+            Text(category)
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(DS.ink)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(DS.fog.opacity(0.65), in: Capsule())
+        } else {
+            badge(appearance)
+        }
+    }
+
+    private func categoryName(_ entry: MemoryPanelEntry) -> String? {
+        categories.first { $0.id.uuidString.lowercased() == entry.target.lowercased() }?.name ?? entry.label
+    }
+
     private func appearance(_ entry: MemoryPanelEntry) -> Appearance {
         guard entry.deletedAt == nil else { return Appearance(icon: "", ink: DS.smoke, fill: DS.fog) }
         switch entry.kind {
@@ -342,10 +359,10 @@ struct MemorySettingsView: View {
             let suffix = entry.from.split(separator: ":", maxSplits: 1).last.map(String.init) ?? ""
             return suffix.isEmpty || entry.from.hasPrefix("sourceOnly:") ? source : "\(source) · ••\(suffix)"
         case .names:
-            let name = entry.relation == "categorized"
-                ? categories.first { $0.id.uuidString.lowercased() == entry.target.lowercased() }?.name ?? entry.label
-                : entry.label ?? entry.target
-            return "\(entry.from.uppercased()) → \(name ?? NSLocalizedString("memory_panel_missing_category", comment: ""))"
+            if entry.relation == "titled" { return entry.label ?? entry.target }
+            let party = entry.from.localizedCapitalized
+            guard entry.deletedAt != nil else { return party }
+            return "\(party) → \(categoryName(entry) ?? NSLocalizedString("memory_panel_missing_category", comment: ""))"
         case .formats:
             let key = entry.confirmations == 1 ? "memory_panel_format_one" : "memory_panel_format_many"
             return "\(source) · \(String(format: NSLocalizedString(key, comment: ""), entry.confirmations.formatted()))"
@@ -376,6 +393,9 @@ struct MemorySettingsView: View {
         }
         var detail: [String] = []
         if entry.kind == .accounts { detail.append(accountName(entry.target)) }
+        if entry.relation == "titled" {
+            detail.append(String(format: NSLocalizedString("memory_panel_from", comment: ""), entry.from.uppercased()))
+        }
         if let alias = entry.detail { detail.append(String(format: NSLocalizedString("memory_panel_currency_alias", comment: ""), alias)) }
         if entry.relation == "self" { detail.append(NSLocalizedString("memory_panel_self_note", comment: "")) }
         let dateKey = entry.corrections > 0 && entry.kind != .formats ? "memory_panel_corrected" : "memory_panel_learned"
@@ -405,7 +425,6 @@ struct MemorySettingsView: View {
         .background(DS.hero, in: RoundedRectangle(cornerRadius: DS.Layout.cardRadius))
         .padding(.horizontal, DS.Layout.margin)
         .padding(.bottom, DS.Space.s)
-        .accessibilityIdentifier("memory_undo_banner")
         .task(id: entry.id) {
             try? await Task.sleep(for: .seconds(10))
             if !Task.isCancelled { latestRemoval = nil }

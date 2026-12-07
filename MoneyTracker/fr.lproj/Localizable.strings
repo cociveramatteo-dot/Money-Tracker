@@ -1399,3 +1399,4 @@
 "memory_panel_unavailable" = "La mémoire est indisponible.";
 "memory_panel_error" = "Impossible de mettre à jour la mémoire.";
 "memory_panel_short_title" = "Apprentissages de Bucktrail";
+"memory_panel_from" = "De %@";

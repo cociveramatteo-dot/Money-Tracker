@@ -34,6 +34,23 @@ struct MemoryPanelTests {
         await service.close()
     }
 
+    @Test func restoringAnAssumedWalletCardKeepsItsStatus() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let service = MemoryService(directoryURL: directory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let now = Int64(Date().timeIntervalSince1970) - 60
+        #expect(await service.recordAssumedAccount(sourceKey: "wallet", kind: .walletCard, suffix: "1234",
+                                                  accountId: UUID().uuidString, eventId: "wallet", at: now))
+        let initial = await service.panelSnapshot()
+        let card = try #require(initial.entries.first)
+        #expect(card.state == "assumed")
+        #expect(await service.panelDelete(card, scope: initial.scope))
+        let removed = try #require(await service.panelSnapshot().entries.first)
+        #expect(await service.panelRestore(removed, scope: initial.scope))
+        #expect(await service.panelSnapshot().entries.first?.state == "assumed")
+        await service.close()
+    }
+
     @Test func removesFormatsAndIgnoreRulesAndRestoresOriginalCounts() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let service = MemoryService(directoryURL: directory)

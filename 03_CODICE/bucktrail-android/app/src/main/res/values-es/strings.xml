@@ -1292,4 +1292,5 @@
     <string name="memory_panel_error">No se pudo actualizar la memoria.</string>
     <string name="memory_panel_back">Atrás</string>
     <string name="memory_panel_automations">Automatizaciones</string>
+    <string name="memory_panel_from">De %s</string>
 </resources>

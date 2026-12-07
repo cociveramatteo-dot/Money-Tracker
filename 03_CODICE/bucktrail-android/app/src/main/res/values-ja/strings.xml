@@ -1263,4 +1263,5 @@
     <string name="memory_panel_error">記憶を更新できませんでした。</string>
     <string name="memory_panel_back">戻る</string>
     <string name="memory_panel_automations">オートメーション</string>
+    <string name="memory_panel_from">元の名前 %s</string>
 </resources>

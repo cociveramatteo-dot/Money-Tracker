@@ -977,3 +977,4 @@
 "memory_panel_unavailable" = "La memoria non è disponibile.";
 "memory_panel_error" = "Impossibile aggiornare la memoria.";
 "memory_panel_short_title" = "Cosa ha imparato";
+"memory_panel_from" = "Da %@";

@@ -368,6 +368,12 @@ struct BankTransferVectorsTests {
                 await viewModel.promoteTransferPair(pairId: pid, nowEpochSeconds: step.now ?? 1733500210)
                 lastPairing = await viewModel.reconcileTransferPairs(accounts: allAccounts, nowEpochSeconds: step.now ?? 1733500210)
 
+            case "promoteDraftsAsPair":
+                // T05b: scelta esplicita «Quale di questi?»; la riconciliazione la fa il passo successivo.
+                let debitId = try #require(step.debitAlias.flatMap { draftIdByAlias[$0] }, c)
+                let creditId = try #require(step.creditAlias.flatMap { draftIdByAlias[$0] }, c)
+                await viewModel.promoteDraftsAsTransferPair(debitDraftId: debitId, creditDraftId: creditId, nowEpochSeconds: step.now ?? 1733507410)
+
             case "rejectPair":
                 let debitId = try #require(step.debitAlias.flatMap { draftIdByAlias[$0] }, c)
                 let creditId = try #require(step.creditAlias.flatMap { draftIdByAlias[$0] }, c)

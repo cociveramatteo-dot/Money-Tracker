@@ -541,7 +541,7 @@ actor MemoryService {
 
     /// Annulla subito dopo conferma (§29.4.6, M05): marca le evidenze `void = 1` e ricalcola stato/contatori.
     @discardableResult
-    func undo(eventId: String) -> Bool {
+    func undo(eventId: String, restoringAssumedEdge: Int64? = nil) -> Bool {
         guard !eventId.isEmpty, let store = writableStore else { return false }
         do {
             return try store.inTransaction {
@@ -595,7 +595,7 @@ actor MemoryService {
                         store,
                         edgeId: item.edgeId,
                         rel: item.rel,
-                        previousState: item.currentState,
+                        previousState: item.edgeId == restoringAssumedEdge ? MemoryEdgeState.assumed.rawValue : item.currentState,
                         payloadJson: item.payloadJson
                     )
                 }
@@ -2898,8 +2898,9 @@ extension MemoryService {
         let edges = try store.query(
             """
             SELECT e.id,e.rel,a.scope,a.key,b.key,b.label,e.state,e.confirmations,e.corrections,e.last_at,
-                   e.payload,(SELECT MAX(ev.at) FROM evidence ev WHERE ev.edge_id=e.id AND ev.void=0
-                       AND ev.event_id GLOB 'memory-panel:*'),
+                   e.payload,(SELECT CASE WHEN ev.event_id GLOB 'memory-panel:*' THEN ev.at END
+                       FROM evidence ev WHERE ev.edge_id=e.id AND ev.void=0 AND ev.kind='revoke'
+                       ORDER BY ev.at DESC,ev.id DESC LIMIT 1),
                    (SELECT MIN(ev.at) FROM evidence ev WHERE ev.edge_id=e.id AND ev.void=0 AND ev.kind='correct')
             FROM edge e JOIN node a ON a.id=e.from_id JOIN node b ON b.id=e.to_id
             WHERE e.state != 'void' AND e.rel IN ('uses_account','titled','categorized','transfer_pair','alias_of_person','self')
@@ -2966,7 +2967,7 @@ extension MemoryService {
             guard let edgeId = Int64(entry.id.dropFirst(5)),
                   let record = try? store.query(
                     """
-                    SELECT a.kind,a.key,a.scope,b.kind,b.key,b.scope,e.rel,e.context
+                    SELECT a.kind,a.key,a.scope,b.kind,b.key,b.scope,e.rel,e.context,e.state
                     FROM edge e JOIN node a ON a.id=e.from_id JOIN node b ON b.id=e.to_id
                     WHERE e.id=? AND e.rel=? AND a.key=? AND b.key=? AND e.state NOT IN ('revoked','void');
                     """,
@@ -2976,14 +2977,16 @@ extension MemoryService {
                         MemoryStore.bindText($0, 3, entry.from)
                         MemoryStore.bindText($0, 4, entry.target)
                     },
-                    map: { stmt in (0..<8).map { MemoryStore.columnText(stmt, $0) ?? "" } }
+                    map: { stmt in (0..<9).map { MemoryStore.columnText(stmt, $0) ?? "" } }
                   ).first,
                   let from = MemoryNodeKind(rawValue: record[0]), let to = MemoryNodeKind(rawValue: record[3]),
                   let relation = MemoryRelation(rawValue: record[6]) else { return false }
+            // The iOS graph records a Wallet assumption as confirmation evidence.
+            let revokeEvent = record[8] == "assumed" ? "memory-panel:assumed:" + UUID().uuidString : eventID
             return applyRevoke(
                 fromKind: from, fromKey: record[1], fromScope: record[2],
                 toKind: to, toKey: record[4], toScope: record[5], rel: relation, context: record[7],
-                eventId: eventID, at: at
+                eventId: revokeEvent, at: at
             )
         }
 
@@ -3030,7 +3033,7 @@ extension MemoryService {
                     """, bind: { sqlite3_bind_int64($0, 1, edgeId) },
                     map: { MemoryStore.columnText($0, 0) ?? "" }
                   ).first, eventID.hasPrefix("memory-panel:") else { return false }
-            return undo(eventId: eventID)
+            return undo(eventId: eventID, restoringAssumedEdge: eventID.hasPrefix("memory-panel:assumed:") ? edgeId : nil)
         }
 
         let key = MemoryPanelRemoval.prefix + entry.id

@@ -1397,3 +1397,4 @@
 "memory_panel_unavailable" = "Der Speicher ist nicht verfügbar.";
 "memory_panel_error" = "Der Speicher konnte nicht aktualisiert werden.";
 "memory_panel_short_title" = "Was Bucktrail gelernt hat";
+"memory_panel_from" = "Von %@";
