@@ -105,3 +105,6 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 **Mappa reparti (2026-12-07 01:50):** riunione S-83 fatta: c1, f0, n1, n2 uniti in `redesign-sentiero` (non su main, non su iPhone, non pushato). Worktree s83c1/s83f0/s83n1/s83n2 rimossi; s83u0 resta ramo (PNG mockup). Nessun reparto aperto. Prossimo: S-83n3 (correzioni memoria) → Codex.
 
 **Mappa reparti (2026-12-07 02:07):** nessun reparto aperto. S-83n3 chiuso in `redesign-sentiero` (non su main, non su iPhone, non pushato). Prossimo: S-83n4 (bassa) → Codex.
+
+**Mappa reparti (2026-12-07 02:12):** ../MoneyTracker-s83n4 · s83n4 · S-83n4 · Codex (impresa.sh) · in corso.
+Ultimo checkpoint: 2026-12-07 02:12 (veloce) · tag `checkpoint-2026-12-07-0212`.

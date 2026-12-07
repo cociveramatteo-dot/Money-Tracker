@@ -1,31 +1,32 @@
 # CHECKPOINT — MoneyTracker (Bucktrail)
-**Data** 2026-12-05 11:36 · **Tag** `checkpoint-2026-12-05-1136` · **Responsabile** Antigravity (Gemini 4 Neon) · checkpoint completo + Commissione Suprema 6×10/10
+**Data** 2026-12-07 02:12 · **Tag** `checkpoint-2026-12-07-0212` · **Responsabile** capocantiere (Claude Code · Opus) · checkpoint veloce
 
 ## Siamo qui
 
-- Bucktrail **2.0 COCI build 3** da `5508d01` installata sopra l’app sull’iPhone. Matteo ha confermato Siri, Tocco posteriore, ricezione bancaria e correzione della riga del conto verificato.
-- Filtro bancario, Conti collegati, giroconti a riga unica, badge Sentiero, copertura privacy multi-scena e tutte le correzioni della **Commissione Suprema (6×10/10)** sono integrati su `redesign-sentiero` e `main`.
-- S-83 resta aperto per notifiche reali e rettifiche del filtro. Il progetto della memoria personale S-83n è salvato nelle §§22–23 della specifica. L’implementazione condivisa con il resto dell’app viene dopo il filtro.
+- `redesign-sentiero` @ ondata 1 di S-83 unita e corretta: S-83c1 rifiniture associazioni, S-83f0 corpus e baseline (4/19 bozze complete = 21%), S-83n1/n2 memoria bancaria iOS e Android (SQLite per account, import legacy, «Dimentica tutto»), S-83n3 correzioni dal collaudo. Non su `main`, non sull'iPhone.
+- Sul telefono resta la 2.0 COCI da `3c1a332` (senza S-83c e senza memoria). Firma in scadenza il 10/12 alle 00:06: reinstallazione prevista il 9/12.
+- **In corso:** S-83n4 (parità interna memoria iOS/Android) → Codex in `../MoneyTracker-s83n4`, ramo `s83n4`, runner `impresa.sh` (riparte da solo dopo fine crediti; se il Mac si riavvia va rilanciato). Alla consegna: «riunione S-83n4».
 
 ## Fatto dall’ultimo checkpoint
 
 | Quando | Chi | Cosa |
 |---|---|---|
-| 5 dicembre, 10:37–10:48 | Codex | Avviata la Commissione Suprema su 4 rami dedicati (`commissione-ios`, `commissione-privacy`, `commissione-android`, `commissione-transfer`): esclusione causali, conflitti verificati sui giroconti, conferma importo registrato su «Collega avviso», verifica atomica coppia giroconti su iOS/Android, copertura privacy legata alla `UIWindowScene` (multi-scena iPad), `LazyVStack`/`LazyColumn`, `ReferenceIndex` e `lastObservations()`. |
-| 5 dicembre, 10:50–11:36 | Antigravity | Ripresi e riuniti i 4 rami su `redesign-sentiero` e `main`, rimossi i 3 worktree temporanei, applicati 5 fix di parità/integrità (`operationText` iOS con `memo`/`motif`, `AccountBalanceCache.invalidateAll()` su giroconto bancario iOS, conflitto regole verificate sullo stesso suffisso iOS, campo importo vuoto su `needsAmountReview` iOS, distinzione avviso ambiguo su Android). Eseguiti tutti i test iOS, iPad multi-scena e Android (unit + strumentali), chiusa la Commissione Suprema a **6×10/10**, aggiornati manuale+PDF, grafo, GitHub e backup Drive. |
+| 6 dicembre, 17:30–19:53 | Codex, Antigravity, capocantiere | S-83c (Conti collegati) unito; progetto S-83 §§24–35; ondata 1 lanciata (c1, f0, u0, n1, n2); mockup u0 approvati per delega. |
+| 6 dicembre, 22:08–22:51 | Codex, Copilot, Antigravity | Dopo il riavvio del Mac rilanciate e finite c1, f0, n1, n2. |
+| 7 dicembre, 01:04–02:07 | capocantiere (Opus) | Riunione S-83 (4 rami uniti), collaudi, correzioni memoria B1–B7 + parità, 5 test nuovi, grafo; S-83n4 lanciato a Codex. |
 
 ## Stato di salute
 
 | Controllo | Esito | Note |
 |---|---|---|
-| Commissione Suprema | 🟢 | **6/6 giudici a 10/10** (Sicurezza & integrità, Pulizia & architettura, Logica & matematica, Performance & fluidità, Bug & robustezza, Lingua & coerenza i18n/UX). |
-| Test unitari iOS | 🟢 | 51/51 passati in 10 suite su `iPhone 18 Pro B` (incluse stress suite banca, giroconti, Conti collegati, localizzazioni 7 lingue, `TransferPresentationTests`, `ProjectionMonthTests`, `HomeHeroFooterTests`, `SplitConsumersTests`). |
-| Privacy multi-scena iPad | 🟢 | `AppLockStateTests` 10/10 su simulatore iPad (`Bucktrail · Commissione Privacy iPad`), incluso test multi-scena `twoIPadScenesKeepIndependentCovers`. |
-| Test UI iOS | 🟢 | 5/5 passati su `iPhone 18 Pro B` (`BankAccountCatalogUITests`, `TransferPresentationUITests`, `HomeHeroCreditsNavigationUITests`). |
-| Build, lint e test Android | 🟢 | `assembleDebug`, `lintDebug` (0 errori), `compileDebugAndroidTestKotlin`, **640/640** unit test (3 skipped) e **8/8** test strumentali (`RecordedBankTransferUiTest`, `PlannedExpenseSwipeUiTest`) su `Bucktrail_API_36`. |
-| Lingue app (7 lingue) | 🟢 | `plutil -lint` (7 `Localizable.strings` iOS) + XML (7 `strings.xml` Android) + `BankNotifLocalizationTests` + `BankNotifStringsTest` verdi. |
-| Grafo | 🟢 | 14.102 nodi, 33.529 relazioni, 815 comunità (`graphify update .`). |
-| Documentazione | 🟢 | `docs/MoneyTracker.md` e `docs/MoneyTracker.pdf` aggiornati. |
+| Test unitari iOS | 🟢 | 661/661 su `iPhone 18 Pro B` (seriale, escluso `storeKitSessionEndToEnd` che apre il login Apple); 31/31 mirati memoria dopo l'ultima correzione. |
+| Build, lint e test Android | 🟢 | `assembleDebug`, `lintDebug`, 660 unit test (3 saltati), 0 falliti. |
+| Collaudo | 🟢 | Riunione S-83: c1/f0 ok; memoria corretta (B1–B7 + parità archiviati) e ricollaudata ok. B8 → S-83n4. |
+| Grafo | 🟢 | 14.313 nodi, 35.585 relazioni, 831 comunità. |
+| Magazzino | 🟡 | Solo cartelle generate (cache Gradle/Kotlin/SwiftPM) segnalate. |
+| Spazio | 🟡 | 17 GB liberi (erano 40 il 3/12): da fare «pulizia» al prossimo completo. |
+| Pagella misurata | ⚪ | 97/100: riguarda il sito, in pausa per decisione di Matteo. |
+| Bibliotecario | 🟢 | Notebook allineato. |
 
 ## Commissione Suprema (2026-12-05 · Verdetto finale 6×10/10)
 
@@ -38,9 +39,10 @@
 
 ## Prossimi lavori
 
-1. Eventuale aggiornamento 2.0 COCI sull’iPhone di Matteo con `.cantiere/strumenti/installa-coci.sh` (solo su suo via libera) per portare sul telefono le correzioni della Commissione Suprema.
-2. S-83 filtro · verificare con notifiche reali disponibili e completare rettifiche e aggiornamenti di operazioni confermate (§23).
-3. S-83n memoria personale · partire dall’inventario dei segnali confermati (§22), integrare uno store locale per profilo e il servizio condiviso.
+1. Riunione di S-83n4 quando Codex scrive FINITO (`«riunione S-83n4»`).
+2. 9/12: reinstallazione COCI con `.cantiere/strumenti/installa-coci.sh` (prima chiedere a Matteo l'export di backup: la memoria è nuova sul telefono).
+3. Memoria Android da provare sul Samsung S26 Ultra con dati veri; poi ondata 2 di S-83 (filtro, vedi §35).
+4. Prossimo checkpoint: completo (Commissione Suprema, documento master e PDF).
 
 ## Copie e confini
 
