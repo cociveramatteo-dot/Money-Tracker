@@ -1,9 +1,13 @@
 package com.bucktrail.android.banknotif.engine
 
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 
 /** In memoria finiscono solo ancore e ruoli, senza valori osservati o testo della notifica. */
-@Serializable
 data class BankLearnedFormat(
     val before: String,
     val after: String,
@@ -16,6 +20,16 @@ data class BankLearnedFormat(
         private val token = Regex("""(?<![\p{L}\p{N}.,])([a-z]{0,3})([0-9]+(?:[.,][0-9]+)*)([a-z]{0,3})(?![\p{L}\p{N}.,])""")
         private val words = Regex("""[\p{L}]+(?: +[\p{L}]+){0,2} *$""")
         private val nextWord = Regex("""^ +([\p{L}]+)\b""")
+
+        fun fromJson(raw: JsonObject): BankLearnedFormat? {
+            val before = raw.text("before") ?: return null
+            val after = raw.text("after") ?: return null
+            val alias = raw.text("alias") ?: return null
+            val currency = raw.text("currency") ?: return null
+            val direction = raw.text("direction") ?: return null
+            val kind = raw.text("kind") ?: return null
+            return BankLearnedFormat(before, after, alias, currency, direction, kind)
+        }
 
         fun learn(text: String, cents: Long, currency: String, direction: MovementDirection, kind: MovementKind): BankLearnedFormat? {
             if (direction == MovementDirection.UNKNOWN || !currency.matches(Regex("[A-Z]{3}"))) return null
@@ -38,6 +52,15 @@ data class BankLearnedFormat(
                 candidate.takeIf { it.amount(text)?.cents == cents }
             }.singleOrNull()
         }
+    }
+
+    fun toJson(): JsonObject = buildJsonObject {
+        put("before", before)
+        put("after", after)
+        put("alias", alias)
+        put("currency", currency)
+        put("direction", direction)
+        put("kind", kind)
     }
 
     /** Riusa i controlli del parser, compresi saldo, valuta, importi concorrenti e precisione. */
@@ -68,11 +91,34 @@ data class BankFormatCandidate(
 
 data class BankFormatConfirmation(val cents: Long, val currency: String, val direction: String)
 
-@Serializable
 data class BankFormatFeedback(
     val templateId: Long?,
     val titleKey: String,
     val spec: BankLearnedFormat?,
     val correctedAmount: Boolean,
     val amountApplied: Boolean,
-)
+) {
+    fun toJson(): JsonObject = buildJsonObject {
+        templateId?.let { put("templateId", it) }
+        put("titleKey", titleKey)
+        spec?.let { put("spec", it.toJson()) }
+        put("correctedAmount", correctedAmount)
+        put("amountApplied", amountApplied)
+    }
+
+    companion object {
+        fun fromJson(raw: JsonObject): BankFormatFeedback? {
+            val titleKey = raw.text("titleKey") ?: return null
+            return BankFormatFeedback(
+                (raw["templateId"] as? JsonPrimitive)?.longOrNull,
+                titleKey,
+                (raw["spec"] as? JsonObject)?.let(BankLearnedFormat::fromJson),
+                (raw["correctedAmount"] as? JsonPrimitive)?.booleanOrNull == true,
+                (raw["amountApplied"] as? JsonPrimitive)?.booleanOrNull == true,
+            )
+        }
+    }
+}
+
+private fun JsonObject.text(name: String): String? =
+    (get(name) as? JsonPrimitive)?.takeIf { it.isString }?.content

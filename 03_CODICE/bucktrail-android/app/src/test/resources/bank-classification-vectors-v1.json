@@ -379,7 +379,7 @@
    "postedAt": 1796047500,
    "appCurrency": "EUR",
    "expected": {
-    "class": "noise",
+    "class": "marketing",
     "outcome": "drop",
     "notClass": "learnedIgnore"
    },
@@ -460,7 +460,11 @@
     "amountCents": 1000,
     "last4": "1234",
     "counterpartyRole": "payee",
-    "displayName": "Trade Repubblic"
+    "displayName": "Trade Repubblic",
+    "eventAt": 1796047680,
+    "ownIdentifiers": [
+     "1234"
+    ]
    }
   },
   {
@@ -497,7 +501,11 @@
     "outcome": "draft",
     "direction": "out",
     "amountCents": 500,
-    "displayName": "Argenta"
+    "displayName": "Argenta",
+    "ownIdentifiers": [
+     "5071",
+     "5605"
+    ]
    }
   },
   {

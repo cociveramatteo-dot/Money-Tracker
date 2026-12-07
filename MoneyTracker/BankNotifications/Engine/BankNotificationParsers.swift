@@ -259,14 +259,13 @@ nonisolated enum BankAmountParser {
                          currency: mapCurrency(ns.substring(with: match.range(at: 2))))
         }
         let rawCandidates = prefixes + suffixes
-        let groupRanges = Set(rawCandidates.map(\.numberRange)).sorted { $0.location < $1.location }
+        let groups = Dictionary(grouping: rawCandidates, by: \.numberRange)
+            .sorted { $0.key.location < $1.key.location }
 
         var parsed: [BankParsedAmount] = []
         var settled: [BankParsedAmount] = []
-        var unresolvedCurrency = false
         var sawInvalid = false
-        for numberRange in groupRanges {
-            let group = rawCandidates.filter { $0.numberRange == numberRange }
+        for (numberRange, group) in groups {
             guard let start = group.map(\.startOffset).min() else { continue }
             let role = amountRole(in: ns, before: start, feeIsMovement: feeIsMovement)
             if role == .auxiliary { continue }
@@ -279,8 +278,7 @@ nonisolated enum BankAmountParser {
                 }
             }
             guard !overlapsAnotherAmount, compatible.count == 1, let currency = compatible.first else {
-                unresolvedCurrency = true
-                continue
+                return .ambiguous
             }
             switch parseNumber(ns.substring(with: numberRange), currency: currency) {
             case .ok(let amount):
@@ -291,7 +289,6 @@ nonisolated enum BankAmountParser {
             }
         }
 
-        if unresolvedCurrency { return .ambiguous }
         if parsed.isEmpty { return sawInvalid ? .invalidValue : .none }
 
         // An explicitly settled value can disambiguate a foreign original, not another charge in the same currency.

@@ -10,7 +10,7 @@ nonisolated enum BankNotificationEngine {
     ]
 
     private static let outRules: [(BankMovementKind, [String])] = [
-        (.transferOut, ["ordine di bonifico", "bonifico disposto", "disposto", "bonifico inviato", "hai inviato", "you sent", "transfer sent"]),
+        (.transferOut, ["giroconto", "ordine di bonifico", "bonifico disposto", "disposto", "bonifico inviato", "hai inviato", "you sent", "transfer sent"]),
         (.withdrawal, ["prelievo", "prelevat", "atm", "bancomat", "withdrawal", "cash withdrawal"]),
         (.directDebit, ["addebito diretto", "sdd", "domiciliazione", "direct debit"]),
         (.cardPayment, ["pagamento", "pagato", "acquisto", "autorizzat", "utilizzo carta", "speso", "spesa di", "addebit", "you spent", "you paid", "payment", "purchase", "card transaction"])
@@ -23,6 +23,8 @@ nonisolated enum BankNotificationEngine {
     private static let preauthTextTokens = [
         "preautorizz", "pre-autorizz", "blocco", "bloccat", "hold", "pending"
     ]
+    private static let paymentVerb = try! NSRegularExpression(pattern: #"\b(?:paid|spent)\b"#)
+
     private static let amountUpdateTokens = ["aggiornat", "updated", "importo definitivo", "final amount"]
 
     private static let last4Regex = try! NSRegularExpression(
@@ -52,7 +54,7 @@ nonisolated enum BankNotificationEngine {
         try! NSRegularExpression(pattern: "\\b\\d{1,2}[:.]\\d{2}\\b"),
         try! NSRegularExpression(pattern: "[;|]|\\.\\s"),
         try! NSRegularExpression(pattern: #"(?:\b(?:carta|card)\s*)?\[card\]|\bIBAN\s*:"#, options: .caseInsensitive),
-        try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|trn|cro|end[- ]to[- ]end (?:id|reference)|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\\b", options: .caseInsensitive)
+        try! NSRegularExpression(pattern: "\\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|trn|cro|end[- ]to[- ]end (?:id|reference)|codice (?:operazione|autorizzazione)|commissione|reference|has been (?:successfully )?processed|(?:available )?balance)\\b", options: .caseInsensitive)
     ]
 
     private static let waitingPattern = try! NSRegularExpression(
@@ -132,7 +134,8 @@ nonisolated enum BankNotificationEngine {
         let hasAmount = amountOutcome != .none
         let hasMovementWord = BankNoiseFilter.movementKeywords.contains(where: { folded.contains($0) }) ||
             lexicon.movementKinds.contains(where: { folded.contains($0.term) }) ||
-            lexicon.contains("fee", in: folded) || lexicon.contains("interest", in: folded)
+            lexicon.contains("fee", in: folded) || lexicon.contains("interest", in: folded) ||
+            BankTransferDraft.signals(in: working).explicit || hasPaymentVerb(folded)
         var messageClass = BankNotificationClassifier.classify(
             folded: folded,
             hasAmount: hasAmount,
@@ -224,7 +227,8 @@ nonisolated enum BankNotificationEngine {
 
         // 7. Merchant + Cleaner + S-83n Merchant Memory
         let merchantText = update?.merchantText ?? working
-        let rawMerchant = extractMerchant(text: merchantText, profile: matchedProfile)
+        let rawMerchant = extractMerchant(text: merchantText, profile: matchedProfile) ??
+            revolutMerchantTitle(envelope, hasPayment: hasPaymentVerb(folded) || update != nil)
         let cleaned = rawMerchant.map(BankMerchantNameCleaner.clean).flatMap { $0.isEmpty ? nil : $0 }
         let mKey = cleaned.flatMap(BankMerchantNameCleaner.memoryKey)
         let memRule = mKey.flatMap { key in merchantMemory.first { $0.merchantKey == key } }
@@ -308,7 +312,7 @@ nonisolated enum BankNotificationEngine {
 
         // 11. Valuta estera -> incomplete (§8.6)
         let isForeign = parsedAmount.currency.caseInsensitiveCompare(appCurrency) != .orderedSame
-        let outcome: BankParseOutcome = isForeign || direction == .unknown || pending ? .incomplete : .draft
+        let outcome: BankParseOutcome = isForeign || direction == .unknown || pending || update != nil ? .incomplete : .draft
         let foreignNotice = isForeign ? "\(parsedAmount.value) \(parsedAmount.currency)" : nil
 
         return BankParseResult(
@@ -440,6 +444,20 @@ nonisolated enum BankNotificationEngine {
         }
     }
 
+    private static func revolutMerchantTitle(_ envelope: BankNotificationEnvelope, hasPayment: Bool) -> String? {
+        let source = BankTextNormalizer.foldForMatch(envelope.sourceId)
+        let title = envelope.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard hasPayment, source == "revolut" || source == "com.revolut.revolut",
+              !title.isEmpty, title.count <= 80,
+              BankTextNormalizer.foldForMatch(title) != "revolut",
+              !BankAccountDirectory.containsSensitiveIdentifier(title) else { return nil }
+        return BankTextNormalizer.maskForTeach(title)
+    }
+
+    private static func hasPaymentVerb(_ folded: String) -> Bool {
+        paymentVerb.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)) != nil
+    }
+
     private static func resolveDirectionAndKind(
         foldedTitle: String,
         foldedBody: String,
@@ -455,7 +473,8 @@ nonisolated enum BankNotificationEngine {
         let inMatch = inRules.first { _, words in words.contains { combined.contains($0) } }?.0 ??
             lexicon.movementKinds.first { $0.incoming && combined.contains($0.term) }?.kind
         let outMatch = outRules.first { _, words in words.contains { combined.contains($0) } }?.0 ??
-            lexicon.movementKinds.first { !$0.incoming && combined.contains($0.term) }?.kind
+            lexicon.movementKinds.first { !$0.incoming && combined.contains($0.term) }?.kind ??
+            (hasPaymentVerb(combined) ? .cardPayment : nil)
 
         // Interessi e commissioni (§26.3): solo se nessun altro verbo indica un movimento diverso.
         let outIsGenericDebit = outMatch == nil || (outMatch == .cardPayment &&
@@ -464,7 +483,7 @@ nonisolated enum BankNotificationEngine {
         if explicitSign <= 0, lexicon.contains("fee", in: combined), inMatch == nil, outIsGenericDebit {
             return (.out, .fee)
         }
-        if explicitSign >= 0, lexicon.contains("interest", in: combined), outMatch == nil {
+        if explicitSign >= 0, lexicon.contains("interest", in: combined), outIsGenericDebit {
             return (.in, .interest)
         }
 

@@ -1838,12 +1838,35 @@ actor MemoryService {
         )
     }
 
-    func incrementIgnoreHits(sourceKey: String, signature: String) {
-        try? writableStore?.step("UPDATE ignore_signature SET hits = hits + 1 WHERE source_key = ? AND signature = ?;",
-                                 bind: {
-                                     MemoryStore.bindText($0, 1, MemoryScope.normalizedKey(sourceKey))
-                                     MemoryStore.bindText($0, 2, signature)
-                                 })
+    /// Registra gli scarti dal journal della cassetta. Gli Intent possono restare in sola lettura.
+    func recordBankIgnoreHits(_ hits: [BankIgnoreHit], scope expectedScope: String) -> Bool {
+        guard scope == expectedScope, let store = writableStore else { return false }
+        do {
+            return try store.inTransaction {
+                for hit in hits where hit.scope == expectedScope {
+                    let event = "bankIgnoreEvent:" + hit.id
+                    let seen = try store.query("SELECT 1 FROM meta WHERE key = ?;",
+                                               bind: { MemoryStore.bindText($0, 1, event) }, map: { _ in true })
+                    if !seen.isEmpty { continue }
+                    try store.step("UPDATE ignore_signature SET hits = hits + 1 WHERE source_key = ? AND signature = ?;",
+                                   bind: {
+                                       MemoryStore.bindText($0, 1, MemoryScope.normalizedKey(hit.source))
+                                       MemoryStore.bindText($0, 2, hit.signature)
+                                   })
+                    try store.step("INSERT INTO meta(key,value) VALUES (?, ?);", bind: {
+                        MemoryStore.bindText($0, 1, event)
+                        MemoryStore.bindText($0, 2, String(hit.at))
+                    })
+                }
+                if let latest = hits.map(\.at).max() {
+                    try store.step("DELETE FROM meta WHERE key GLOB 'bankIgnoreEvent:*' AND CAST(value AS INTEGER) < ?;",
+                                   bind: { sqlite3_bind_int64($0, 1, latest - 90 * 86_400) })
+                }
+                return true
+            }
+        } catch {
+            return false
+        }
     }
 
     func ignoreHits(sourceKey: String, signature: String) -> Int? {

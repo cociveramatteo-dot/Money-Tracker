@@ -234,7 +234,6 @@ object AmountParser {
 
         val parsed = mutableListOf<ParsedAmount>()
         val settled = mutableListOf<ParsedAmount>()
-        var unresolvedCurrency = false
         var sawInvalidValue = false
         val groups = rawCandidates.groupBy { it.numberRange }.entries.sortedBy { it.key.first }
         for ((numberRange, group) in groups) {
@@ -250,8 +249,7 @@ object AmountParser {
             }
             val currency = compatible.singleOrNull()
             if (overlapsAnotherAmount || currency == null) {
-                unresolvedCurrency = true
-                continue
+                return AmountExtractionResult.Ambiguous
             }
             when (val result = parseNumber(searchText.substring(numberRange), currency)) {
                 is NumberParseOutcome.Ok -> {
@@ -263,7 +261,6 @@ object AmountParser {
             }
         }
 
-        if (unresolvedCurrency) return AmountExtractionResult.Ambiguous
         if (parsed.isEmpty()) {
             return if (sawInvalidValue) AmountExtractionResult.InvalidValue else AmountExtractionResult.None
         }

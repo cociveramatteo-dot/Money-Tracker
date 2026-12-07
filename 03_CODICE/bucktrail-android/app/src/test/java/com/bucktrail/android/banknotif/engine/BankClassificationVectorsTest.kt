@@ -1,5 +1,6 @@
 package com.bucktrail.android.banknotif.engine
 
+import com.bucktrail.android.banknotif.BankAccountIdentity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -37,6 +38,15 @@ class BankClassificationVectorsTest {
 
     @Test
     fun sharedCases() {
+        val profiles = BankProfilesLoader.parseJson(file(
+            "src/main/assets/bank-profiles-v1.json", "app/src/main/assets/bank-profiles-v1.json",
+        ).readText())
+        assertTrue(profiles.isNotEmpty())
+        checkSharedCases(emptyList())
+        checkSharedCases(profiles)
+    }
+
+    private fun checkSharedCases(profiles: List<BankProfile>) {
         val cases = Json.parseToJsonElement(vectorsFile.readText()).jsonObject["cases"]!!.jsonArray
         assertEquals(38, cases.size)
         for (el in cases) {
@@ -45,11 +55,13 @@ class BankClassificationVectorsTest {
             val ignored = c["ignoredFrom"]?.jsonObject?.let {
                 BankNotificationClassifier.ignoreSignature(envelope(it.str("sourceId")!!, it.str("title")!!, it.str("body")!!))
             }
+            val notification = NotificationEnvelope(
+                NotificationChannel.fromWire(c.str("channel")!!), c.str("sourceId")!!, c.str("sourceLabel")!!,
+                c.str("title")!!, c.str("subtitle")!!, c.str("body")!!, c.long("postedAt")!!,
+            )
             val res = BankNotificationEngine.parse(
-                envelope = NotificationEnvelope(
-                    NotificationChannel.fromWire(c.str("channel")!!), c.str("sourceId")!!, c.str("sourceLabel")!!,
-                    c.str("title")!!, c.str("subtitle")!!, c.str("body")!!, c.long("postedAt")!!,
-                ),
+                envelope = notification,
+                profiles = profiles,
                 appCurrency = c.str("appCurrency")!!,
                 ignoredSignatures = setOfNotNull(ignored),
                 lexicon = lexicon,
@@ -71,6 +83,11 @@ class BankClassificationVectorsTest {
             e.str("counterpartyRole")?.let { assertEquals("$id ruolo", it, res.counterpartyRole?.wireName) }
             e.str("rawMerchantContains")?.let { assertTrue("$id grezzo", res.rawMerchant?.contains(it) == true) }
             e.long("eventAt")?.let { assertEquals("$id ora", it, res.eventAtEpochSeconds) }
+            e["ownIdentifiers"]?.jsonArray?.let { expected ->
+                val evidence = BankAccountIdentity.capture(notification, res.kind.wireName, res.direction.wireName, false)
+                assertEquals("$id identificativi propri", expected.map { it.jsonPrimitive.content }.sorted(),
+                    evidence.localIdentifiers.map { it.suffix }.sorted())
+            }
             if (res.messageClass == MessageClass.SECURITY) assertNull("$id segnatura", res.ignoreSignature)
         }
     }

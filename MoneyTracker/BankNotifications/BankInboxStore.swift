@@ -136,6 +136,14 @@ nonisolated struct BankSourceHealth: Codable, Equatable, Sendable, Identifiable 
     }
 }
 
+nonisolated struct BankIgnoreHit: Codable, Equatable, Sendable {
+    let id: String
+    let scope: String
+    let source: String
+    let signature: String
+    let at: Int64
+}
+
 nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var version: Int = 1
     var enabled: Bool = false
@@ -151,6 +159,7 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var merchantMemory: [MerchantMemoryRule] = []
     var sourceHealth: [BankSourceHealth] = []
     var authorizationReleases: [String: Int64]? = nil
+    var pendingIgnoreHits: [BankIgnoreHit]? = nil
     var accountConnections: [String: BankNotificationConnection]? = nil
     var automaticNotificationSources: Set<String>? = nil
 
@@ -484,6 +493,7 @@ actor BankInboxStore {
 
     func currentSnapshot() async -> BankInboxSnapshot {
         await syncAccountLinksFromMemory()
+        await flushIgnoreHits()
         return snapshot
     }
 
@@ -596,14 +606,12 @@ actor BankInboxStore {
             return BankFormatCandidate(id: row.id, titleKey: row.titleKey, spec: spec,
                                        consolidated: row.state == "consolidated", amountDisabled: row.corrections >= 2)
         }
-        var learnedIgnore = false
+        let scope = await reader.currentScope()
         let draft = ingestLocked(envelope: envelope, appCurrency: appCurrency, nowEpochSeconds: nowEpochSeconds,
                                  requiresEnabled: requiresEnabled, fromAutomation: fromAutomation,
-                                 ignored: ignored, formats: formats, learnedIgnore: &learnedIgnore)
+                                 ignored: ignored, formats: formats, scope: scope)
         if !memoryReadOnly {
-            if learnedIgnore, let signature {
-                await memoryService.incrementIgnoreHits(sourceKey: envelope.sourceId, signature: signature)
-            }
+            if !ignored.isEmpty { await flushIgnoreHits() }
             if let templateId = draft?.templateId {
                 await memoryService.touchBankFormat(sourceKey: envelope.sourceId, id: templateId, at: nowEpochSeconds)
             }
@@ -614,7 +622,7 @@ actor BankInboxStore {
     private func ingestLocked(
         envelope: BankNotificationEnvelope, appCurrency: String, nowEpochSeconds: Int64,
         requiresEnabled: Bool, fromAutomation: Bool, ignored: Set<String>, formats: [BankFormatCandidate],
-        learnedIgnore: inout Bool
+        scope: String
     ) -> BankDraftItem? {
         let syncedLinks = snapshot.accountLinks
         let syncedEdges = snapshot.associationEdges
@@ -726,8 +734,10 @@ actor BankInboxStore {
 
         switch effectiveOutcome {
         case .drop:
-            if parsed.messageClass == .learnedIgnore {
-                learnedIgnore = true
+            if parsed.messageClass == .learnedIgnore, let signature = parsed.ignoreSignature {
+                let hit = BankIgnoreHit(id: UUID().uuidString, scope: scope, source: envelope.sourceId,
+                                        signature: signature, at: nowEpochSeconds)
+                snapshot.pendingIgnoreHits = Array(((snapshot.pendingIgnoreHits ?? []) + [hit]).suffix(500))
                 registerIgnored(sourceId: envelope.sourceId)
             }
             if parsed.releasesAuthorization, let releaseKey {
@@ -797,8 +807,7 @@ actor BankInboxStore {
             if !isWallet, parsed.isAmountUpdate, let amt = effectiveAmount, amt.cents > 0 {
                 let matches = snapshot.drafts.indices.filter { index in
                     let existing = snapshot.drafts[index]
-                    return
-                    (existing.status == .pending || existing.status == .incomplete) &&
+                    return (existing.status == .pending || existing.status == .incomplete) &&
                     !BankWalletPairing.isWalletDraft(existing) &&
                     existing.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame &&
                     existing.direction == effectiveDirection &&
@@ -841,10 +850,9 @@ actor BankInboxStore {
                 sourceId: envelope.sourceId,
                 channel: envelope.channel
             )
-            let owned = accountEvidence.local
             let effectiveLast4 = isWallet
                 ? (accountEvidence.local.first(where: { $0.kind == .walletCard })?.suffix ?? parsed.last4)
-                : (parsed.last4 ?? owned.first?.suffix)
+                : parsed.last4
             let linkedAccountId = effectiveLast4.flatMap { last4 in
                 snapshot.cardLinks.first {
                     $0.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame && $0.last4 == last4
@@ -1044,6 +1052,7 @@ actor BankInboxStore {
     func recoverPendingLearning(nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async -> Int {
         guard !memoryReadOnly else { return 0 }
         await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        await flushIgnoreHits()
         let pending: [BankDraftItem] = {
             guard let fileLock = acquireFileLock() else { return [] }
             defer { releaseFileLock(fileLock) }
@@ -1480,6 +1489,25 @@ actor BankInboxStore {
         persist()
     }
 
+    private func flushIgnoreHits() async {
+        guard !memoryReadOnly else { return }
+        let scope = await memoryService.currentScope()
+        let hits: [BankIgnoreHit] = {
+            guard let fileLock = acquireFileLock() else { return [] }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            return (snapshot.pendingIgnoreHits ?? []).filter { $0.scope == scope }
+        }()
+        guard !hits.isEmpty, await memoryService.recordBankIgnoreHits(hits, scope: scope),
+              let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadInboxFileOnly()
+        let ids = Set(hits.map(\.id))
+        snapshot.pendingIgnoreHits?.removeAll { ids.contains($0.id) }
+        if snapshot.pendingIgnoreHits?.isEmpty == true { snapshot.pendingIgnoreHits = nil }
+        persist()
+    }
+
     /// Operazione del motore per bozze e voci «Da insegnare». La memoria è l'unico archivio delle regole.
     @discardableResult
     func ignoreMessages(like id: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async -> Bool {
@@ -1551,6 +1579,7 @@ actor BankInboxStore {
     }
 
     private func prune(nowEpochSeconds: Int64) {
+        snapshot.pendingIgnoreHits?.removeAll { nowEpochSeconds - $0.at > 90 * 86_400 }
         snapshot.authorizationReleases = snapshot.authorizationReleases?.filter {
             Self.isNear(nowEpochSeconds, $0.value, within: Self.authorizationWindow)
         }

@@ -109,7 +109,7 @@ data class BankDraftItem(
         val title = formatTitleKey ?: return null
         if (at - createdAtEpochSeconds > 604_800L || confirmation.cents <= 0) return null
         val direction = MovementDirection.entries.firstOrNull { it.wireName == confirmation.direction } ?: return null
-        val kind = MovementKind.entries.firstOrNull { it.wireName == kind } ?: MovementKind.UNKNOWN
+        val kind = MovementKind.entries.firstOrNull { it.wireName == this.kind } ?: MovementKind.UNKNOWN
         val spec = BankLearnedFormat.learn(text, confirmation.cents, confirmation.currency, direction, kind)
         val amountApplied = fieldOrigins["amount"] == "template"
         if (templateId == null && spec == null) return null
@@ -165,6 +165,8 @@ data class SourceHealth(
     val ignored: Int = 0
 )
 
+data class BankIgnoreHit(val id: String, val scope: String, val source: String, val signature: String, val at: Long)
+
 data class BankInboxSnapshot(
     val version: Int = 1,
     val enabled: Boolean = false,
@@ -179,6 +181,7 @@ data class BankInboxSnapshot(
     /** Istanti (epoch s) delle voci accettate nelle ultime 24 h per fonte (chiave lowercase), persistiti su disco (R-00b). */
     val acceptedBySource: Map<String, List<Long>> = emptyMap(),
     val authorizationReleases: Map<String, Long> = emptyMap(),
+    val pendingIgnoreHits: List<BankIgnoreHit> = emptyList(),
     val accountLinks: List<BankAccountLink> = emptyList(),
     val associationEdges: List<BankAssociationEdge> = emptyList(),
     val sourceScopes: Map<String, Set<String>> = emptyMap(),
@@ -323,6 +326,7 @@ class BankInboxStore internal constructor(
                 val now = System.currentTimeMillis() / 1000
                 if (indexHistory) reconcileSavedDraftsLocked(scope, ledger.transactions.map { it.id }.toSet(), now)
                 val initialized = initializeMemoryLocked(expected)
+                if (initialized) flushIgnoreHitsLocked(expected)
                 if (initialized) recoverMemoryLocked(expected, now)
                 publishLocked(expected)
                 initialized
@@ -348,10 +352,20 @@ class BankInboxStore internal constructor(
             if (draft.status in setOf(BankDraftStatus.PENDING, BankDraftStatus.INCOMPLETE) &&
                 draft.memoryScope == scope && transactionId != null && transactionId in transactionIds) {
                 draft.copy(status = BankDraftStatus.CONFIRMED, linkedTransactionId = transactionId,
-                    memoryTransactionId = null, resolvedAtEpochSeconds = now)
+                    memoryTransactionId = null, resolvedAtEpochSeconds = now, maskedText = null)
             } else draft
         }
         if (drafts != persisted.drafts) writeDisk(persisted.copy(drafts = drafts))
+    }
+
+    private fun flushIgnoreHitsLocked(identity: MemoryIdentity) {
+        val scope = identity.scope ?: return
+        val adapter = memory ?: return
+        val hits = persisted.pendingIgnoreHits.filter { it.scope == scope }
+        if (hits.isEmpty()) return
+        if (adapter.write(identity) { it.recordBankIgnoreHits(hits) } == null) return
+        val ids = hits.map { it.id }.toSet()
+        writeDisk(persisted.copy(pendingIgnoreHits = persisted.pendingIgnoreHits.filterNot { it.id in ids }))
     }
 
     private fun recoverMemoryLocked(identity: MemoryIdentity, now: Long) {
@@ -518,7 +532,7 @@ class BankInboxStore internal constructor(
         }
 
         val signature = BankNotificationClassifier.ignoreSignature(envelope)
-        val remembered = if (memory != null && identity != null) withContext(Dispatchers.IO) {
+        val remembered = if (memory != null && identity != null && cur.memoryAvailable) withContext(Dispatchers.IO) {
             memory.service.read(identity) { graph ->
                 val ignored = signature?.takeIf { graph.ignoreHits(envelope.sourceId, it) != null }
                 listOfNotNull(ignored).toSet() to graph.loadBankFormats(envelope.sourceId)
@@ -618,11 +632,17 @@ class BankInboxStore internal constructor(
                         .sortedByDescending { it.value }.take(MAX_ACTIVE_DRAFTS).associate { it.toPair() }
                 } else cur.authorizationReleases
                 val ignored = parsed.messageClass == MessageClass.LEARNED_IGNORE
-                if (ignored && memory != null && identity != null && signature != null) withContext(Dispatchers.IO) {
-                    memory.write(identity) { it.incrementIgnoreHits(envelope.sourceId, signature) }
-                }
+                val scope = identity?.scope
+                val hits = if (ignored && scope != null && signature != null) {
+                    val hit = BankIgnoreHit(UUID.randomUUID().toString(), scope, envelope.sourceId, signature, nowEpochSeconds)
+                    (cur.pendingIgnoreHits + hit).takeLast(500)
+                } else cur.pendingIgnoreHits
                 val health = if (ignored) incrementIgnored(updatedHealth, envelope.sourceId) else updatedHealth
-                writeLocked(cur.copy(drafts = drafts, sourceHealth = health, authorizationReleases = releases))
+                writeLocked(cur.copy(drafts = drafts, sourceHealth = health, authorizationReleases = releases,
+                    pendingIgnoreHits = hits))
+                if (ignored && !fromListener && identity != null) withContext(Dispatchers.IO) {
+                    flushIgnoreHitsLocked(identity)
+                }
                 return@withLock null
             }
             ParseOutcome.TEACH -> {
@@ -779,7 +799,7 @@ class BankInboxStore internal constructor(
                     amountAmbiguous = parsed.amountAmbiguous,
                 )
                 val templateId = parsed.templateId
-                if (templateId != null && memory != null && identity != null) withContext(Dispatchers.IO) {
+                if (templateId != null && !fromListener && memory != null && identity != null) withContext(Dispatchers.IO) {
                     memory.write(identity) { it.touchBankFormat(envelope.sourceId, templateId, nowEpochSeconds) }
                 }
 
@@ -907,6 +927,7 @@ class BankInboxStore internal constructor(
             reinforcedProbableAccount: Boolean = false,
             contradictedProbableAccount: Boolean = false,
             expectedProbableAccountId: String? = null,
+            formatConfirmation: BankFormatConfirmation? = null,
         ) = withContext(Dispatchers.IO) {
             val identity = memory?.identity()
             if (scope == null || scope != identity?.scope) return@withContext
@@ -932,7 +953,9 @@ class BankInboxStore internal constructor(
             try {
                 writeDisk(persisted.copy(drafts = persisted.drafts.map {
                     if (it.id == draft.id) it.copy(memoryScope = scope, memoryTransactionId = transactionId,
-                        memoryLearning = learning) else it
+                        memoryLearning = learning, formatFeedback = formatConfirmation?.let { confirmation ->
+                            draft.formatFeedbackFor(confirmation, now)
+                        }) else it
                 }))
             } catch (_: IOException) {
                 // A failed memory journal must not prevent the authoritative ledger save.
@@ -1113,7 +1136,10 @@ class BankInboxStore internal constructor(
                 fields.copy(links = fields.links + listOfNotNull(explicit))
             }
         } else null
-        val feedback = formatConfirmation?.takeIf { scope != null && linkedTransactionId != null }
+        val stagedFormat = persisted.drafts.firstOrNull {
+            it.id == draftId && it.memoryScope == scope && it.memoryTransactionId == linkedTransactionId
+        }?.formatFeedback
+        val feedback = stagedFormat ?: formatConfirmation?.takeIf { scope != null && linkedTransactionId != null }
             ?.let { current.formatFeedbackFor(it, nowEpochSeconds) }
         val updatedDrafts = persisted.drafts.map {
             if (it.id == draftId) it.copy(
@@ -1509,6 +1535,7 @@ class BankInboxStore internal constructor(
         val releases = snap.authorizationReleases.filterValues {
             isNear(nowEpoch, it, AUTHORIZATION_WINDOW_SECONDS)
         }
-        return snap.copy(drafts = retainedDrafts, teachItems = keptTeach, acceptedBySource = keptAccepted, authorizationReleases = releases)
+        return snap.copy(drafts = retainedDrafts, teachItems = keptTeach, acceptedBySource = keptAccepted,
+            authorizationReleases = releases, pendingIgnoreHits = snap.pendingIgnoreHits.filter { nowEpoch - it.at <= 90 * 86_400L })
     }
 }

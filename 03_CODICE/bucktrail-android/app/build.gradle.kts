@@ -70,6 +70,10 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.all { test ->
+            // Usa lo stesso lessico dell'app anche per i motori JVM, privi di AssetManager.
+            val lexicon = project.file("src/main/assets/bank-lexicon-v1.json")
+            test.inputs.file(lexicon)
+            test.classpath += files(lexicon.parentFile)
             val vectors = rootProject.file("../../MoneyTrackerTests/Fixtures/e2e-vectors-v1.json")
             test.inputs.file(vectors)
             test.systemProperty("e2eVectors", vectors.absolutePath)

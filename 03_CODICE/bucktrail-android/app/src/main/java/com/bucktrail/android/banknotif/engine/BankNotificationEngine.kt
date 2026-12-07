@@ -18,7 +18,7 @@ object BankNotificationEngine {
     )
 
     private val outRules: List<Pair<MovementKind, List<String>>> = listOf(
-        MovementKind.TRANSFER_OUT to listOf("ordine di bonifico", "bonifico disposto", "disposto", "bonifico inviato", "hai inviato", "you sent", "transfer sent"),
+        MovementKind.TRANSFER_OUT to listOf("giroconto", "ordine di bonifico", "bonifico disposto", "disposto", "bonifico inviato", "hai inviato", "you sent", "transfer sent"),
         MovementKind.WITHDRAWAL to listOf("prelievo", "prelevat", "atm", "bancomat", "withdrawal", "cash withdrawal"),
         MovementKind.DIRECT_DEBIT to listOf("addebito diretto", "sdd", "domiciliazione", "direct debit"),
         MovementKind.CARD_PAYMENT to listOf("pagamento", "pagato", "acquisto", "autorizzat", "utilizzo carta", "speso", "spesa di", "addebit", "you spent", "you paid", "payment", "purchase", "card transaction")
@@ -31,6 +31,8 @@ object BankNotificationEngine {
     private val preauthTextTokens = listOf(
         "preautorizz", "pre-autorizz", "blocco", "bloccat", "hold", "pending"
     )
+    private val paymentVerb = Regex("""\b(?:paid|spent)\b""")
+
     private val amountUpdateTokens = listOf("aggiornat", "updated", "importo definitivo", "final amount")
 
     private val last4Regex = Regex(
@@ -93,7 +95,8 @@ object BankNotificationEngine {
         val hasAmount = amountOutcome != AmountExtractionResult.None
         val hasMovementWord = NoiseFilter.movementKeywords.any { folded.contains(it) } ||
             lexicon.movementKinds.any { folded.contains(it.term) } ||
-            lexicon.contains("fee", folded) || lexicon.contains("interest", folded)
+            lexicon.contains("fee", folded) || lexicon.contains("interest", folded) ||
+            com.bucktrail.android.banknotif.BankTransferDraft.signals(working).first || paymentVerb.containsMatchIn(folded)
         var messageClass = BankNotificationClassifier.classify(
             folded = folded,
             hasAmount = hasAmount,
@@ -184,7 +187,8 @@ object BankNotificationEngine {
         val operationHash = reference?.takeUnless { instrument.ambiguous }
 
         // 7. Merchant + Cleaner + S-83n Merchant Memory
-        val rawMerchant = extractMerchant(update?.merchantText ?: working, matchedProfile)
+        val rawMerchant = extractMerchant(update?.merchantText ?: working, matchedProfile) ?:
+            revolutMerchantTitle(envelope, paymentVerb.containsMatchIn(folded) || update != null)
         val cleaned = rawMerchant?.let { MerchantNameCleaner.clean(it) }?.takeIf { it.isNotBlank() }
         val mKey = cleaned?.let { MerchantNameCleaner.memoryKey(it) }
         val memRule = mKey?.let { key -> merchantMemory.firstOrNull { it.merchantKey == key } }
@@ -266,7 +270,7 @@ object BankNotificationEngine {
 
         // 11. Foreign currency -> incomplete (§8.6)
         val isForeign = !amount.currency.equals(appCurrency, ignoreCase = true)
-        val outcome = if (isForeign || direction == MovementDirection.UNKNOWN || pending) ParseOutcome.INCOMPLETE else ParseOutcome.DRAFT
+        val outcome = if (isForeign || direction == MovementDirection.UNKNOWN || pending || update != null) ParseOutcome.INCOMPLETE else ParseOutcome.DRAFT
         val foreignNotice = if (isForeign) "${amount.value.toPlainString()} ${amount.currency}" else null
 
         return ParseResult(
@@ -313,6 +317,65 @@ object BankNotificationEngine {
         return AmountUpdate(previous, new, text.substring(0, match.range.first) + " " + match.groupValues[2])
     }
 
+    /** Doppione tra sorgenti diverse in cassetta (§8.2). */
+    fun findCrossSourceDuplicate(
+        candidate: DraftSnapshotForDedup,
+        existingPending: List<DraftSnapshotForDedup>
+    ): String? {
+        for (other in existingPending) {
+            if (other.id == candidate.id) continue
+            if (other.sourceId.equals(candidate.sourceId, ignoreCase = true)) continue
+            if (other.direction != candidate.direction) continue
+            if (other.amountCents != candidate.amountCents) continue
+            if (!other.currency.equals(candidate.currency, ignoreCase = true)) continue
+            if (candidate.last4 != null && other.last4 != null && candidate.last4 != other.last4) continue
+            val isWalletPair = candidate.channel == NotificationChannel.IOS_WALLET ||
+                other.channel == NotificationChannel.IOS_WALLET
+            val windowSec = if (isWalletPair) 6L * 3600L else 30L * 60L
+            if (abs(candidate.eventAtEpochSeconds - other.eventAtEpochSeconds) <= windowSec) {
+                return other.id
+            }
+        }
+        return null
+    }
+
+    /** Doppione con movimenti già presenti nel DB (§8.3). */
+    fun findExistingTransactionMatches(
+        direction: MovementDirection,
+        amountCents: Long,
+        eventAtEpochSeconds: Long,
+        accountId: String?,
+        cleanedMerchant: String?,
+        transactions: List<ExistingTxForDedup>
+    ): List<ExistingTxForDedup> {
+        val merchTokens = TextNormalizer.foldForMatch(cleanedMerchant.orEmpty())
+            .split(' ').filter { it.length >= 3 }.toSet()
+        return transactions.filter { tx ->
+            if (tx.isTransfer) return@filter false
+            if (tx.direction != direction) return@filter false
+            if (tx.amountCents != amountCents) return@filter false
+            if (accountId != null && tx.accountId != null && tx.accountId != accountId) return@filter false
+            val maxDays = if (tx.isDone) 2L else 7L
+            abs(tx.dateEpochSeconds - eventAtEpochSeconds) <= maxDays * 86_400L
+        }.sortedWith(
+            compareBy<ExistingTxForDedup> { abs(it.dateEpochSeconds - eventAtEpochSeconds) / 86_400L }
+                .thenByDescending { tx ->
+                    val txTokens = TextNormalizer.foldForMatch(MerchantNameCleaner.clean(tx.name))
+                        .split(' ').filter { it.length >= 3 }.toSet()
+                    merchTokens.intersect(txTokens).size
+                }
+        ).take(3)
+    }
+
+    private fun revolutMerchantTitle(envelope: NotificationEnvelope, hasPayment: Boolean): String? {
+        val source = TextNormalizer.foldForMatch(envelope.sourceId)
+        val title = envelope.title.trim()
+        if (!hasPayment || source !in setOf("revolut", "com.revolut.revolut") ||
+            title.isEmpty() || title.length > 80 || TextNormalizer.foldForMatch(title) == "revolut" ||
+            com.bucktrail.android.banknotif.BankAccountIdentity.containsSensitiveIdentifier(title)) return null
+        return TextNormalizer.maskForTeach(title)
+    }
+
     private fun matchProfile(
         envelope: NotificationEnvelope,
         foldedTitle: String,
@@ -346,7 +409,8 @@ object BankNotificationEngine {
         val inMatch = inRules.firstOrNull { (_, words) -> words.any { combined.contains(it) } }?.first
             ?: lexicon.movementKinds.firstOrNull { it.incoming && combined.contains(it.term) }?.kind
         val outMatch = outRules.firstOrNull { (_, words) -> words.any { combined.contains(it) } }?.first
-            ?: lexicon.movementKinds.firstOrNull { !it.incoming && combined.contains(it.term) }?.kind
+            ?: lexicon.movementKinds.firstOrNull { !it.incoming && combined.contains(it.term) }?.kind ?:
+            MovementKind.CARD_PAYMENT.takeIf { paymentVerb.containsMatchIn(combined) }
 
         // Interessi e commissioni (§26.3): solo se nessun altro verbo indica un movimento diverso.
         val outIsGenericDebit = outMatch == null || (outMatch == MovementKind.CARD_PAYMENT &&
@@ -355,7 +419,7 @@ object BankNotificationEngine {
         if (explicitSign <= 0 && lexicon.contains("fee", combined) && inMatch == null && outIsGenericDebit) {
             return MovementDirection.OUT to MovementKind.FEE
         }
-        if (explicitSign >= 0 && lexicon.contains("interest", combined) && outMatch == null) {
+        if (explicitSign >= 0 && lexicon.contains("interest", combined) && outIsGenericDebit) {
             return MovementDirection.IN to MovementKind.INTEREST
         }
 
@@ -419,7 +483,7 @@ object BankNotificationEngine {
             Regex("""\b\d{1,2}[:.]\d{2}\b"""),
             Regex("""[;|]|\.\s"""),
             Regex("""(?i)(?:\b(?:carta|card)\s*)?\[card\]|\bIBAN\s*:"""),
-            Regex("""(?i)\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|trn|cro|end[- ]to[- ]end (?:id|reference)|codice (?:operazione|autorizzazione)|commissione|reference|available balance)\b""")
+            Regex("""(?i)\b(?:per info|info|alle|saldo|disponibile|plafond|riferimento(?: operazione)?|id operazione|transaction id|trn|cro|end[- ]to[- ]end (?:id|reference)|codice (?:operazione|autorizzazione)|commissione|reference|has been (?:successfully )?processed|(?:available )?balance)\b""")
         )
         for (rx in stops) {
             rx.find(rawTail)?.range?.first?.let { if (it < cut) cut = it }

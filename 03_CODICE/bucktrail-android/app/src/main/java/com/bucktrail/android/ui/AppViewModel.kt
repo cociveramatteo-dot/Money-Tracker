@@ -763,7 +763,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (previous != null) {
             afterTransactionSaved(previous)
             bankInboxStore.markConfirmed(draftId = draft.id, linkedTransactionId = previous.id,
-                expectedMemoryScope = memoryScope, reinforceMemory = false)
+                expectedMemoryScope = memoryScope, reinforceMemory = false,
+                formatConfirmation = com.bucktrail.android.banknotif.engine.BankFormatConfirmation(
+                    previous.amountCents,
+                    confirmedCurrency.uppercase(java.util.Locale.ROOT),
+                    if (previous.type == Amounts.TYPE_INCOME) "in" else "out",
+                ))
             return@withLock true
         }
         val links = BankTransferDraft.relatedNotices(current, bankInboxStore.state.value.drafts)
@@ -784,6 +789,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             isDone = true,
             notes = "",
             accountId = accountId,
+        )
+        val formatConfirmation = com.bucktrail.android.banknotif.engine.BankFormatConfirmation(
+            amountCents, confirmedCurrency.uppercase(java.util.Locale.ROOT), direction,
         )
         val categories = data.value.ledger.categories
         val initialCategory = current.suggestedCategory ?: categories.firstOrNull()?.name ?: "Altro"
@@ -839,6 +847,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 reinforcedProbableAccount = reinforcedProbable,
                 contradictedProbableAccount = contradictedProbable,
                 expectedProbableAccountId = assoc.accountId.takeIf { contradictedProbable },
+                formatConfirmation = formatConfirmation,
             )
             saveTransaction(tx, isNew = true)
         }
@@ -870,9 +879,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             reinforcedProbableAccount = reinforcedProbable,
             contradictedProbableAccount = contradictedProbable,
             expectedProbableAccountId = assoc?.accountId.takeIf { contradictedProbable },
-            formatConfirmation = com.bucktrail.android.banknotif.engine.BankFormatConfirmation(
-                amountCents, currency.uppercase(java.util.Locale.ROOT), direction,
-            ),
+            formatConfirmation = formatConfirmation,
         )
         true
     }

@@ -90,7 +90,10 @@ nonisolated struct BankAccountEvidence: Codable, Equatable, Sendable {
             }
         }
 
-        let ownFrom = identifiers(in: text, pattern: ownFromPattern, kind: .account)
+        var ownFrom = identifiers(in: text, pattern: ownFromPattern, kind: .account)
+        if kind == .transferOut, direction == .out {
+            ownFrom = unique(ownFrom + identifiers(in: text, pattern: accountBeforeTransfer, kind: .account))
+        }
         let ownTo = identifiers(in: text, pattern: ownToPattern, kind: .account)
         if ownTransfer {
             evidence.debit = ownFrom
@@ -135,6 +138,7 @@ nonisolated struct BankAccountEvidence: Codable, Equatable, Sendable {
     private static let cardPrefix = #"\b(?:(?:carta|card|bancomat)(?: (?:di debito|di credito|virtuale|prepagata|debit|credit))?)"#
     private static let cardPattern = cardPrefix + maskedSuffix
     private static let ownFromPattern = #"\b(?:(?:(?:dal|da)|addebitat[oa] sul) (?:tuo|mio|proprio) (?:conto(?: corrente)?|iban)|from your (?:account|iban))"# + maskedSuffix
+    private static let accountBeforeTransfer = #"\bc/c[ \t]+n\.?"# + maskedSuffix + #"(?=[ \t]+bonifico\b)"#
     private static let ownToPattern = #"\b(?:(?:al|a|sul|su|nel|in) (?:tuo|mio|proprio) (?:conto(?: corrente)?|iban)|to your (?:account|iban))"# + maskedSuffix
 
     private static func identifiers(in text: String, pattern: String, kind: BankAccountIdentifierKind) -> [BankOwnedIdentifier] {

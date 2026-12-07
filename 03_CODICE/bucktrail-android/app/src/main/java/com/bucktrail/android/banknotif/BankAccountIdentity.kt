@@ -202,6 +202,7 @@ object BankAccountIdentity {
     private const val MASKED = """(?:(?:[*•…]+|x{2,})[ \t]*|(?:terminante con|termina con|finale|ending in)[ \t]+)([a-z0-9]{4})(?![a-z0-9])"""
     private const val OWN_ACCOUNT = """(?:tuo[ \t]+(?:conto(?:[ \t]+corrente)?|iban)|your[ \t]+(?:account|iban)|votre[ \t]+compte|tu[ \t]+cuenta|ihr(?:em|en)?[ \t]+konto)"""
     private val debit = Regex("""\b(?:dal|da|from|depuis|desde|von)[ \t]+$OWN_ACCOUNT[ \t]*[:#]?[ \t]*$MASKED""")
+    private val accountBeforeTransfer = Regex("""\bc/c[ \t]+n\.?[ \t]*$MASKED(?=[ \t]+bonifico\b)""")
     private val credit = Regex("""\b(?:al|sul|su|to|into|sur|a|auf)[ \t]+$OWN_ACCOUNT[ \t]*[:#]?[ \t]*$MASKED""")
     private val ownAccount = Regex("""\b$OWN_ACCOUNT[ \t]*[:#]?[ \t]*$MASKED""")
     private val card = Regex("""\b(?:carta|card|bancomat)[ \t]*(?:(?:di debito|di credito|virtuale|prepagata|debit|credit|virtual)\b[ \t]*)?[:#]?[ \t]*$MASKED""")
@@ -277,7 +278,8 @@ object BankAccountIdentity {
         val text = BankTransferDraft.operationText(
             TextNormalizer.normalizeWorkingText(envelope.title, envelope.subtitle, envelope.body)
         )
-        val outbound = debit.suffixes(text)
+        val transferAccount = if (kind == "transferOut" && direction == "out") accountBeforeTransfer.suffixes(text) else emptyList()
+        val outbound = (debit.suffixes(text) + transferAccount).distinct()
         val inbound = credit.suffixes(text)
         val owned = ownAccount.suffixes(text)
         val cardList = card.suffixesOrdered(text).filter { BankIdentifierKind.CARD.suffix(it) != null }.distinct()

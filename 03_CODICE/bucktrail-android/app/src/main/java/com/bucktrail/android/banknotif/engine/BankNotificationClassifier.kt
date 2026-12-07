@@ -30,7 +30,8 @@ class BankLexicon private constructor(
 
         /** Installato dalla cassetta all'avvio (asset dell'app); se manca restano le regole scritte nel motore. */
         @Volatile
-        var shared: BankLexicon = EMPTY
+        var shared: BankLexicon = BankLexicon::class.java.getResourceAsStream("/bank-lexicon-v1.json")
+            ?.bufferedReader(Charsets.UTF_8)?.use { parseJson(it.readText()) } ?: EMPTY
 
         fun parseJson(raw: String): BankLexicon {
             val classes = json.parseToJsonElement(raw).jsonObject["classes"]?.jsonObject ?: return EMPTY
@@ -79,12 +80,12 @@ object BankNotificationClassifier {
             return if (hasAmount || hasMovementWord) MessageClass.STATUS else MessageClass.NOISE
         }
         if (hasAmount && hasMovementWord) return MessageClass.MOVEMENT
-        if (lexicon.contains("balanceWeak", folded)) return MessageClass.BALANCE
+        if (lexicon.contains("balanceWeak", folded) && !hasMovementWord) return MessageClass.BALANCE
         if (lexicon.contains("marketingWeak", folded)) return MessageClass.MARKETING
         if (lexicon.contains("internal", folded)) return MessageClass.INTERNAL
         if (hasAmount) return MessageClass.UNKNOWN
         if (hasMovementWord) return MessageClass.MOVEMENT
-        return MessageClass.NOISE
+        return if (folded.any { it in '0'..'9' }) MessageClass.UNKNOWN else MessageClass.NOISE
     }
 
     // «Ignora messaggi come questo» (§25.4)

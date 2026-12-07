@@ -142,7 +142,7 @@ internal object BankInboxCodec {
                     })
                     d.counterpartyRole?.let { put("counterpartyRole", it) }
                     if (d.amountAmbiguous) put("amountAmbiguous", true)
-                    d.formatFeedback?.let { put("formatFeedback", json.encodeToJsonElement(BankFormatFeedback.serializer(), it)) }
+                    d.formatFeedback?.let { put("formatFeedback", it.toJson()) }
                     d.linkedTransactionId?.let { put("linkedTransactionId", it) }
                     d.learnedAt?.let { put("learnedAt", it) }
                     d.memoryScope?.let { put("memoryScope", it) }
@@ -225,6 +225,17 @@ internal object BankInboxCodec {
                     put("lastReceivedEpochSeconds", h.lastReceivedEpochSeconds)
                     put("errorCount", h.errorCount)
                     put("ignored", h.ignored)
+                })
+            }
+        })
+        if (s.pendingIgnoreHits.isNotEmpty()) put("pendingIgnoreHits", buildJsonArray {
+            s.pendingIgnoreHits.forEach { hit ->
+                add(buildJsonObject {
+                    put("id", hit.id)
+                    put("scope", hit.scope)
+                    put("source", hit.source)
+                    put("signature", hit.signature)
+                    put("at", hit.at)
                 })
             }
         })
@@ -314,9 +325,7 @@ internal object BankInboxCodec {
                 }.toMap(),
                 counterpartyRole = d.str("counterpartyRole"),
                 amountAmbiguous = d["amountAmbiguous"]?.jsonPrimitive?.booleanOrNull == true,
-                formatFeedback = d["formatFeedback"]?.let {
-                    runCatching { json.decodeFromJsonElement(BankFormatFeedback.serializer(), it) }.getOrNull()
-                },
+                formatFeedback = (d["formatFeedback"] as? JsonObject)?.let(BankFormatFeedback::fromJson),
                 linkedTransactionId = d.str("linkedTransactionId"),
                 learnedAt = d["learnedAt"]?.jsonPrimitive?.longOrNull,
                 memoryScope = d.str("memoryScope"),
@@ -443,6 +452,15 @@ internal object BankInboxCodec {
                 )
             }.orEmpty(),
             acceptedBySource = acceptedBySource,
+            pendingIgnoreHits = (o["pendingIgnoreHits"] as? JsonArray).orEmpty().mapNotNull { item ->
+                val row = item as? JsonObject ?: return@mapNotNull null
+                val id = row.str("id") ?: return@mapNotNull null
+                val scope = row.str("scope") ?: return@mapNotNull null
+                val source = row.str("source") ?: return@mapNotNull null
+                val signature = row.str("signature") ?: return@mapNotNull null
+                val at = (row["at"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null
+                BankIgnoreHit(id, scope, source, signature, at)
+            },
             authorizationReleases = (o["authorizationReleases"] as? JsonObject).orEmpty().mapNotNull { (hash, value) ->
                 value.jsonPrimitive.longOrNull?.let { hash to it }
             }.toMap()

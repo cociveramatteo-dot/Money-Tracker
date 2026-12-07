@@ -27,6 +27,7 @@ struct BankClassificationVectorsTests {
         let counterpartyRole: String?
         let rawMerchantContains: String?
         let eventAt: Int64?
+        let ownIdentifiers: [String]?
     }
     private struct Case: Decodable {
         let id: String
@@ -63,12 +64,14 @@ struct BankClassificationVectorsTests {
                                  subtitle: "", body: body, postedAtEpochSeconds: postedAt)
     }
 
-    @Test("C01–C26 ed E01–E16: classe, esito e campi come nei vettori condivisi")
-    func sharedCases() throws {
+    @Test("Classificazione ed estrazione nei vettori condivisi", arguments: [false, true])
+    func sharedCases(profilesEnabled: Bool) throws {
         let lexicon = BankLexicon(file: try lexiconFile())
         let url = repoRoot().appendingPathComponent("MoneyTrackerTests/Fixtures/bank-classification-vectors-v1.json")
         let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: url))
         #expect(file.cases.count == 38)
+        let profiles = profilesEnabled ? BankNotificationEngine.loadBundledProfiles() : []
+        if profilesEnabled { #expect(!profiles.isEmpty) }
         for c in file.cases {
             let channel = try #require(BankNotificationChannel(rawValue: c.channel))
             let ignored = Set([c.ignoredFrom.flatMap {
@@ -78,6 +81,7 @@ struct BankClassificationVectorsTests {
                 envelope: BankNotificationEnvelope(channel: channel, sourceId: c.sourceId, sourceLabel: c.sourceLabel,
                                                    title: c.title, subtitle: c.subtitle, body: c.body,
                                                    postedAtEpochSeconds: c.postedAt),
+                profiles: profiles,
                 appCurrency: c.appCurrency,
                 ignoredSignatures: ignored,
                 lexicon: lexicon
@@ -99,6 +103,11 @@ struct BankClassificationVectorsTests {
             if let role = e.counterpartyRole { #expect(res.counterpartyRole?.rawValue == role, "\(c.id): ruolo") }
             if let raw = e.rawMerchantContains { #expect(res.rawMerchant?.contains(raw) == true, "\(c.id): grezzo") }
             if let at = e.eventAt { #expect(res.eventAtEpochSeconds == at, "\(c.id): ora \(res.eventAtEpochSeconds)") }
+            if let expected = e.ownIdentifiers {
+                let evidence = BankAccountEvidence.parse([c.title, c.subtitle, c.body].joined(separator: "\n"),
+                                                         kind: res.kind, direction: res.direction, ownTransfer: false)
+                #expect(evidence.local.map(\.suffix).sorted() == expected.sorted(), "\(c.id): identificativi propri")
+            }
             if res.messageClass == .security { #expect(res.ignoreSignature == nil, "\(c.id): mai segnature di sicurezza") }
         }
     }

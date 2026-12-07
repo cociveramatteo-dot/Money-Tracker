@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "source": "n26",
+  "title": "N26",
+  "base": "Your payment of E25.00 to AMAZON has been successfully processed.",
+  "first": "Your payment of E12.50 to LIDL has been successfully processed.",
+  "third": "Your payment of E15.20 to ALDI has been successfully processed.",
+  "changed": "Payment confirmed, LIDL total E12.50.",
+  "baseCents": 2500,
+  "firstCents": 1250,
+  "correctedCents": 1520,
+  "cases": [
+    "E06",
+    "E07",
+    "E12",
+    "E13"
+  ],
+  "ignore": {
+    "source": "other",
+    "first": "Novità per te: 3 offerte",
+    "next": "Novità per te: 5 offerte",
+    "otherSource": "another",
+    "security": "Codice OTP 123456",
+    "cases": [
+      "C23",
+      "C24",
+      "C25"
+    ]
+  },
+  "update": {
+    "source": "revolut",
+    "initial": "Paid €1.00 at Bar Roma",
+    "changed": "Payment updated from 1 € to 4 € at Bar Roma",
+    "initialCents": 100,
+    "updatedCents": 400,
+    "case": "E10"
+  }
+}

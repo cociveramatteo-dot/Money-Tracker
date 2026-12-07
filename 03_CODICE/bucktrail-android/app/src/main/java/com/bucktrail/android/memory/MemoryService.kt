@@ -1,5 +1,6 @@
 package com.bucktrail.android.memory
 
+import com.bucktrail.android.banknotif.BankIgnoreHit
 import com.bucktrail.android.banknotif.BankAccountIdentity
 import com.bucktrail.android.banknotif.BankSourceUsageEdge
 import com.bucktrail.android.banknotif.engine.TextNormalizer
@@ -187,8 +188,9 @@ internal class MemoryGraph(private val sql: MemorySql) {
                WHERE source_key = ? ORDER BY confirmations DESC, COALESCE(last_applied_at, created_at) DESC, id ASC""",
             MemoryNode.normalizedKey(sourceKey),
         ).mapNotNull { row ->
-            val spec = row[2]?.let { runCatching { Json.decodeFromString<BankLearnedFormat>(it) }.getOrNull() }
-                ?: return@mapNotNull null
+            val spec = row[2]?.let { raw ->
+                (runCatching { Json.parseToJsonElement(raw) }.getOrNull() as? JsonObject)?.let(BankLearnedFormat::fromJson)
+            } ?: return@mapNotNull null
             BankFormatCandidate(requireNotNull(row[0]).toLong(), row[1].orEmpty(), spec,
                 row[3] == "consolidated", (row[4]?.toIntOrNull() ?: 0) >= 2)
         }
@@ -217,7 +219,7 @@ internal class MemoryGraph(private val sql: MemorySql) {
                 )
             }
         } else {
-            val spec = feedback.spec?.let { Json.encodeToString(it) }
+            val spec = feedback.spec?.toJson()?.toString()
             if (spec != null && !BankAccountIdentity.containsSensitiveIdentifier(spec)) {
                 sql.execute(
                     """INSERT OR IGNORE INTO format_template(source_key, title_key, spec, state, confirmations, created_at)
@@ -265,9 +267,18 @@ internal class MemoryGraph(private val sql: MemorySql) {
         sql.rows("SELECT hits FROM ignore_signature WHERE source_key = ? AND signature = ?",
             MemoryNode.normalizedKey(sourceKey), signature).firstOrNull()?.first()?.toLongOrNull()
 
-    fun incrementIgnoreHits(sourceKey: String, signature: String) {
-        sql.execute("UPDATE ignore_signature SET hits = hits + 1 WHERE source_key = ? AND signature = ?",
-            MemoryNode.normalizedKey(sourceKey), signature)
+    /** Gli ascoltatori lasciano gli scarti nel journal e il servizio li applica una volta sola. */
+    fun recordBankIgnoreHits(hits: List<BankIgnoreHit>) {
+        for (hit in hits) {
+            val event = "bankIgnoreEvent:${hit.id}"
+            if (meta(event) != null) continue
+            sql.execute("UPDATE ignore_signature SET hits = hits + 1 WHERE source_key = ? AND signature = ?",
+                MemoryNode.normalizedKey(hit.source), hit.signature)
+            putMeta(event, hit.at.toString())
+        }
+        val latest = hits.maxOfOrNull { it.at } ?: return
+        sql.execute("DELETE FROM meta WHERE key GLOB 'bankIgnoreEvent:*' AND CAST(value AS INTEGER) < ?",
+            (latest - 90 * 86_400L).toString())
     }
 
     fun removeIgnoreSignature(sourceKey: String, signature: String) {

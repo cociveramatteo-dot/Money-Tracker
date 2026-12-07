@@ -92,12 +92,12 @@ nonisolated enum BankNotificationClassifier {
         if lexicon.contains("marketingStrong", in: folded) { return .marketing }
         if lexicon.contains("status", in: folded) { return hasAmount || hasMovementWord ? .status : .noise }
         if hasAmount && hasMovementWord { return .movement }
-        if lexicon.contains("balanceWeak", in: folded) { return .balance }
+        if lexicon.contains("balanceWeak", in: folded), !hasMovementWord { return .balance }
         if lexicon.contains("marketingWeak", in: folded) { return .marketing }
         if lexicon.contains("internal", in: folded) { return .internal }
         if hasAmount { return .unknown }
         if hasMovementWord { return .movement }
-        return .noise
+        return folded.unicodeScalars.contains { $0.value >= 48 && $0.value <= 57 } ? .unknown : .noise
     }
 
     // MARK: - «Ignora messaggi come questo» (§25.4)
