@@ -366,6 +366,16 @@ nonisolated struct BankSourceUsageEdge: Codable, Equatable, Sendable {
     let lastAtEpochSeconds: Int64
 }
 
+/// Coppia di trasferimento appresa (S9) letta da `MemoryService` per Strato 4 (§28.3, §28.6, S-83g1).
+nonisolated struct MemoryTransferPairRecord: Codable, Equatable, Sendable {
+    let debitAccountId: String
+    let creditAccountId: String
+    let counterpartyKey: String
+    let state: MemoryEdgeState
+    let confirmations: Int
+    let lastAtEpochSeconds: Int64
+}
+
 nonisolated struct BankAccountObservationRecord: Codable, Equatable, Sendable {
     let accountId: UUID
     let role: String // "local" | "debit" | "credit"

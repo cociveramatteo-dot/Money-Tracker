@@ -1,0 +1,1277 @@
+{
+  "version": 1,
+  "description": "Shared acceptance vectors for Strato 4 transfer pairing (T01-T22 + §28.3/§28.6 extensions). Must remain byte-for-byte identical between iOS and Android.",
+  "scenarios": [
+    {
+      "id": "T01",
+      "description": "UniCredit uscita 100 EUR ben. MATTEO COCI (selfName noto) + Revolut entrata 100 EUR 2 min dopo -> T1 fusa; conferma -> 2 scritture, 1 gruppo",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        { "op": "seedSelfName", "name": "Matteo Coci", "at": 1733400000 },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR ben. MATTEO COCI",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733500200,
+          "expect": {
+            "paired": true,
+            "tier": "fused",
+            "state": "fused",
+            "reason": "selfCounterparty",
+            "debitAccountId": "20000000-0000-4000-8000-000000000001",
+            "creditAccountId": "20000000-0000-4000-8000-000000000002",
+            "excludedFromConfirmAll": true
+          }
+        },
+        {
+          "op": "confirmPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "debitAccountId": "20000000-0000-4000-8000-000000000001",
+          "creditAccountId": "20000000-0000-4000-8000-000000000002",
+          "now": 1733500250,
+          "expect": {
+            "ok": true,
+            "transferLegCount": 2,
+            "sameGroupId": true,
+            "usesReferenceGroupId": false,
+            "feeExpenseCount": 0,
+            "debitDraftStatus": "confirmed",
+            "creditDraftStatus": "confirmed",
+            "pairState": "confirmed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "description": "Come T01 senza nomi ne riferimenti -> T2 suggerita; Si e un trasferimento -> T1 fusa",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733500200,
+          "expect": {
+            "paired": true,
+            "tier": "suggested",
+            "state": "proposed",
+            "reason": "amountAndTime"
+          }
+        },
+        { "op": "promotePair", "debitAlias": "d1", "creditAlias": "d2", "now": 1733500210 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733500220,
+          "expect": {
+            "paired": true,
+            "tier": "fused",
+            "state": "fused",
+            "reason": "userPromoted"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "description": "T02 No, sono due movimenti -> coppia rejected, mai piu proposta",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        { "op": "rejectPair", "debitAlias": "d1", "creditAlias": "d2", "now": 1733500210 },
+        { "op": "reconcilePairs", "now": 1733500220 },
+        {
+          "op": "assertNoPairs",
+          "now": 1733500220,
+          "expectActivePairCount": 0
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "description": "Entrata 100 EUR da LUCA ROSSI (alias di persona) + uscita 100 EUR verso MARIO -> nessuna proposta (indizio contrario)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        { "op": "seedPersonAlias", "counterparty": "LUCA ROSSI", "personId": "person-luca", "personName": "Luca", "at": 1733400000 },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR verso MARIO",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR da LUCA ROSSI",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        {
+          "op": "assertNoPairs",
+          "now": 1733500200,
+          "expectActivePairCount": 0
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "description": "Due uscite da 50 EUR e una entrata da 50 EUR -> lista Quale di questi?, nessuna fusione",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000003", "name": "Fineco", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" },
+        { "accountId": "20000000-0000-4000-8000-000000000003", "enabled": true, "source": "com.fineco" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 50,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 50,00 EUR",
+          "at": 1733507200
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d3",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 50,00 EUR",
+          "at": 1733507320
+        },
+        { "op": "reconcilePairs", "now": 1733507400 },
+        {
+          "op": "assertNoPairs",
+          "now": 1733507400,
+          "expectActivePairCount": 0,
+          "expectAmbiguousCount": 1
+        },
+        {
+          "op": "assertAmbiguous",
+          "anchorAlias": "d3",
+          "expectCandidateAliases": ["d1", "d2"]
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "description": "Bonifico ordinario: uscita lunedi, entrata mercoledi (+48h) -> proposta (finestra 96 h)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 200,00 EUR",
+          "at": 1733130000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 200,00 EUR",
+          "at": 1733302800
+        },
+        { "op": "reconcilePairs", "now": 1733303000 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733303000,
+          "expect": {
+            "paired": true,
+            "tier": "suggested",
+            "state": "proposed",
+            "reason": "amountAndTime"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "description": "Uscita lunedi, entrata martedi della settimana dopo (+192h) -> nessuna proposta",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 200,00 EUR",
+          "at": 1733130000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 200,00 EUR",
+          "at": 1733821200
+        },
+        { "op": "reconcilePairs", "now": 1733821500 },
+        {
+          "op": "assertNoPairs",
+          "now": 1733821500,
+          "expectActivePairCount": 0
+        }
+      ]
+    },
+    {
+      "id": "T08",
+      "description": "Marcatore istantaneo, 3 ore di distanza -> nessuna proposta (finestra 30 min)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico istantaneo",
+          "body": "Bonifico istantaneo disposto di 100,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733510800
+        },
+        { "op": "reconcilePairs", "now": 1733510900 },
+        {
+          "op": "assertNoPairs",
+          "now": 1733510900,
+          "expectActivePairCount": 0
+        }
+      ]
+    },
+    {
+      "id": "T09",
+      "description": "Entrata arrivata 5 minuti prima dell uscita -> proposta",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR",
+          "at": 1733500300
+        },
+        { "op": "reconcilePairs", "now": 1733500400 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733500400,
+          "expect": {
+            "paired": true,
+            "tier": "suggested",
+            "state": "proposed",
+            "reason": "amountAndTime"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T10",
+      "description": "Uscita gia confermata come spesa E; arriva l entrata -> Trasforma in trasferimento (E cancellata + coppia creata); Annulla ripristina E",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "seedExistingTx",
+          "txAlias": "e1",
+          "name": "Bonifico Revolut",
+          "direction": "out",
+          "amountCents": 10000,
+          "accountId": "20000000-0000-4000-8000-000000000001",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500120
+        },
+        {
+          "op": "assertSingleSideMatch",
+          "draftAlias": "d2",
+          "now": 1733500200,
+          "expect": {
+            "matched": true,
+            "txAlias": "e1",
+            "canConvert": true
+          }
+        },
+        {
+          "op": "convertToTransfer",
+          "draftAlias": "d2",
+          "txAlias": "e1",
+          "debitAccountId": "20000000-0000-4000-8000-000000000001",
+          "creditAccountId": "20000000-0000-4000-8000-000000000002",
+          "now": 1733500250,
+          "expect": {
+            "ok": true,
+            "originalDeleted": true,
+            "transferLegCount": 2,
+            "draftStatus": "confirmed"
+          }
+        },
+        {
+          "op": "undoConversion",
+          "draftAlias": "d2",
+          "txAlias": "e1",
+          "now": 1733500260,
+          "expect": {
+            "ok": true,
+            "originalRestored": true,
+            "transferLegCount": 0,
+            "draftStatus": "pending"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T11",
+      "description": "Come T10 ma E e in una spesa divisa -> conversione non offerta; solo entrata o Collega a E",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "seedExistingTx",
+          "txAlias": "e1",
+          "name": "Cena divisa",
+          "direction": "out",
+          "amountCents": 10000,
+          "accountId": "20000000-0000-4000-8000-000000000001",
+          "at": 1733500000,
+          "isSplit": true
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500120
+        },
+        {
+          "op": "assertSingleSideMatch",
+          "draftAlias": "d2",
+          "now": 1733500200,
+          "expect": {
+            "matched": true,
+            "txAlias": "e1",
+            "canConvert": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "T12",
+      "description": "Trasferimento manuale A -> B gia registrato ieri, stesso importo -> Collega avviso, nessun nuovo movimento",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "seedExistingTx",
+          "txAlias": "m1",
+          "name": "Trasferimento",
+          "direction": "out",
+          "amountCents": 10000,
+          "accountId": "20000000-0000-4000-8000-000000000001",
+          "creditAccountId": "20000000-0000-4000-8000-000000000002",
+          "at": 1733413600,
+          "isTransfer": true,
+          "transferGroupId": "30000000-0000-4000-8000-000000000012"
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "assertManualTransferMatch",
+          "draftAlias": "d2",
+          "now": 1733500200,
+          "expect": {
+            "matched": true,
+            "debitAccountId": "20000000-0000-4000-8000-000000000001",
+            "creditAccountId": "20000000-0000-4000-8000-000000000002"
+          }
+        },
+        {
+          "op": "linkNoticeToManualTransfer",
+          "draftAlias": "d2",
+          "now": 1733500250,
+          "expect": {
+            "ok": true,
+            "totalTransactionCount": 2,
+            "draftStatus": "confirmed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T13",
+      "description": "Stesso TRN sui due avvisi -> T1 col groupID del riferimento (§23.8)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR TRN IT99X01234567890",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR TRN IT99X01234567890",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733500200,
+          "expect": {
+            "paired": true,
+            "tier": "fused",
+            "state": "fused",
+            "reason": "sameReference"
+          }
+        },
+        {
+          "op": "confirmPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "debitAccountId": "20000000-0000-4000-8000-000000000001",
+          "creditAccountId": "20000000-0000-4000-8000-000000000002",
+          "now": 1733500250,
+          "expect": {
+            "ok": true,
+            "transferLegCount": 2,
+            "sameGroupId": true,
+            "usesReferenceGroupId": true,
+            "feeExpenseCount": 0,
+            "debitDraftStatus": "confirmed",
+            "creditDraftStatus": "confirmed",
+            "pairState": "confirmed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T14",
+      "description": "100,00 in uscita, 99,00 in entrata, commissione 1,00 -> T2 con importi distinti; opzione commissione 1,00",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        { "op": "seedSelfName", "name": "Matteo Coci", "at": 1733400000 },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR ben. MATTEO COCI commissione 1,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 99,00 EUR",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733500200,
+          "expect": {
+            "paired": true,
+            "tier": "suggested",
+            "state": "proposed",
+            "reason": "approxWithFee",
+            "feeCents": 100
+          }
+        },
+        { "op": "promotePair", "debitAlias": "d1", "creditAlias": "d2", "now": 1733500210 },
+        {
+          "op": "confirmPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "debitAccountId": "20000000-0000-4000-8000-000000000001",
+          "creditAccountId": "20000000-0000-4000-8000-000000000002",
+          "transferAmountCents": 9900,
+          "recordFeeAsExpense": true,
+          "now": 1733500250,
+          "expect": {
+            "ok": true,
+            "transferLegCount": 2,
+            "sameGroupId": true,
+            "feeExpenseCount": 1,
+            "feeAmountCents": 100,
+            "debitDraftStatus": "confirmed",
+            "creditDraftStatus": "confirmed",
+            "pairState": "confirmed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T15",
+      "description": "100 EUR in uscita, 108 USD in entrata -> nessun abbinamento",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 108,00 USD",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        {
+          "op": "assertNoPairs",
+          "now": 1733500200,
+          "expectActivePairCount": 0
+        }
+      ]
+    },
+    {
+      "id": "T16",
+      "description": "Solo uscita UniCredit ben. TRADE REPUBBLIC, coppia appresa verso conto TR -> banner L ultima volta era un trasferimento verso Conto TR",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000004", "name": "Conto TR", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "seedLearnedTransferPair",
+          "debitAccountId": "20000000-0000-4000-8000-000000000001",
+          "creditAccountId": "20000000-0000-4000-8000-000000000004",
+          "counterparty": "TRADE REPUBBLIC",
+          "at": 1733400000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR ben. TRADE REPUBBLIC",
+          "at": 1733500000
+        },
+        {
+          "op": "assertSingleTransferHint",
+          "draftAlias": "d1",
+          "now": 1733500200,
+          "expect": {
+            "kind": "learnedPair",
+            "targetAccountId": "20000000-0000-4000-8000-000000000004"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T17",
+      "description": "Giroconto nella stessa banca con giroconto -> percorso §23.8 invariato",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000005", "name": "Risparmio UniCredit", "type": "risparmio", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000005", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Giroconto",
+          "body": "Giroconto disposto di 150,00 EUR tra i tuoi conti",
+          "at": 1733500000
+        },
+        { "op": "reconcilePairs", "now": 1733500100 },
+        {
+          "op": "assertExplicitOwnTransfer",
+          "draftAlias": "d1",
+          "expectSuggestsOwnTransfer": true,
+          "expectPairCount": 0
+        }
+      ]
+    },
+    {
+      "id": "T18",
+      "description": "Coppia fusa, Separa -> due bozze normali, coppia rejected",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        { "op": "seedSelfName", "name": "Matteo Coci", "at": 1733400000 },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR ben. MATTEO COCI",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733500200,
+          "expect": { "paired": true, "tier": "fused", "state": "fused", "reason": "selfCounterparty" }
+        },
+        { "op": "rejectPair", "debitAlias": "d1", "creditAlias": "d2", "now": 1733500210 },
+        { "op": "reconcilePairs", "now": 1733500220 },
+        {
+          "op": "assertNoPairs",
+          "now": 1733500220,
+          "expectActivePairCount": 0
+        }
+      ]
+    },
+    {
+      "id": "T19",
+      "description": "Coppia fusa, una bozza scaduta -> coppia sciolta",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        { "op": "seedSelfName", "name": "Matteo Coci", "at": 1733400000 },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR ben. MATTEO COCI",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733672800
+        },
+        { "op": "reconcilePairs", "now": 1733673000 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733673000,
+          "expect": { "paired": true, "tier": "fused", "state": "fused", "reason": "selfCounterparty" }
+        },
+        {
+          "op": "pruneAndReconcile",
+          "now": 1738770400,
+          "expectActivePairCount": 0,
+          "expectSurvivingDraftAlias": "d2",
+          "expectSurvivingPairIdNil": true
+        }
+      ]
+    },
+    {
+      "id": "T20",
+      "description": "UniCredit carta REVOLUT**TOPUP 50 EUR + Revolut Ricarica di 50 EUR da carta 1234 -> T1 (indizio istituto)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento carta",
+          "body": "Pagamento di 50,00 EUR carta ••1234 presso REVOLUT**TOPUP",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Ricarica",
+          "body": "Ricarica di 50,00 EUR da carta ••1234",
+          "at": 1733500060
+        },
+        { "op": "reconcilePairs", "now": 1733500100 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733500100,
+          "expect": {
+            "paired": true,
+            "tier": "fused",
+            "state": "fused",
+            "reason": "institutionMatch"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T21",
+      "description": "Conferma ripetuta della stessa coppia -> stesse due scritture, nessun doppione",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        { "op": "seedSelfName", "name": "Matteo Coci", "at": 1733400000 },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 100,00 EUR ben. MATTEO COCI",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        {
+          "op": "confirmPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "debitAccountId": "20000000-0000-4000-8000-000000000001",
+          "creditAccountId": "20000000-0000-4000-8000-000000000002",
+          "now": 1733500250,
+          "expect": {
+            "ok": true,
+            "transferLegCount": 2,
+            "sameGroupId": true,
+            "debitDraftStatus": "confirmed",
+            "creditDraftStatus": "confirmed",
+            "pairState": "confirmed"
+          }
+        },
+        {
+          "op": "confirmPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "debitAccountId": "20000000-0000-4000-8000-000000000001",
+          "creditAccountId": "20000000-0000-4000-8000-000000000002",
+          "now": 1733500260,
+          "expect": {
+            "ok": true,
+            "transferLegCount": 2,
+            "sameGroupId": true,
+            "debitDraftStatus": "confirmed",
+            "creditDraftStatus": "confirmed",
+            "pairState": "confirmed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T22",
+      "description": "Bozza Wallet di 100 EUR + entrata Revolut 100 EUR -> nessun abbinamento (Wallet escluso)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "seedVerifiedLink",
+          "sourceId": "wallet",
+          "kind": "walletCard",
+          "suffix": "1234",
+          "accountId": "20000000-0000-4000-8000-000000000001",
+          "at": 1733400000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "REVOLUT",
+          "body": "Pagamento 100,00 EUR",
+          "instrumentHint": "UniCredit 1234",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 100,00 EUR",
+          "at": 1733500060
+        },
+        { "op": "reconcilePairs", "now": 1733500100 },
+        {
+          "op": "assertNoPairs",
+          "now": 1733500100,
+          "expectActivePairCount": 0
+        }
+      ]
+    },
+    {
+      "id": "T23",
+      "description": "Identificativo controparte IBAN 5678 verificato su conto B -> T1 (indizio identificativo controparte, §28.3)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "seedVerifiedLink",
+          "sourceId": "com.revolut.revolut",
+          "kind": "account",
+          "suffix": "5678",
+          "accountId": "20000000-0000-4000-8000-000000000002",
+          "at": 1733400000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 150,00 EUR a favore di IBAN ****5678",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 150,00 EUR",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d2",
+          "now": 1733500200,
+          "expect": {
+            "paired": true,
+            "tier": "fused",
+            "state": "fused",
+            "reason": "counterpartyIdentifier"
+          }
+        }
+      ]
+    },
+    {
+      "id": "T24",
+      "description": "Coppia rifiutata con la stessa controparte blocca nuove proposte entro 90 giorni (§28.3)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 80,00 EUR verso ACME SERVICE",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 80,00 EUR",
+          "at": 1733500120
+        },
+        { "op": "reconcilePairs", "now": 1733500200 },
+        { "op": "rejectPair", "debitAlias": "d1", "creditAlias": "d2", "now": 1733500210 },
+        {
+          "op": "ingest",
+          "draftAlias": "d3",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 90,00 EUR verso ACME SERVICE",
+          "at": 1734364000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d4",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 90,00 EUR",
+          "at": 1734364120
+        },
+        { "op": "reconcilePairs", "now": 1734364200 },
+        {
+          "op": "assertNoPairs",
+          "now": 1734364200,
+          "expectActivePairCount": 0
+        }
+      ]
+    },
+    {
+      "id": "T25",
+      "description": "Regolamento carta di credito su singolo avviso -> suggerimento T2 verso il conto carta (§28.6)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000006", "name": "Carta Credito", "type": "carta", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Addebito carta",
+          "body": "Addebito mensile della carta di 450,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "assertSingleTransferHint",
+          "draftAlias": "d1",
+          "now": 1733500200,
+          "expect": {
+            "kind": "cardSettlement",
+            "targetAccountId": "20000000-0000-4000-8000-000000000006"
+          }
+        }
+      ]
+    }
+  ]
+}

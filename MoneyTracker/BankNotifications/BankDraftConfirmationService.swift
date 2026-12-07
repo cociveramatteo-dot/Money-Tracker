@@ -1,6 +1,26 @@
 import Foundation
 import SwiftData
 
+/// Token per annullare immediatamente la conversione di un movimento singolo in trasferimento (§28.6, T10).
+nonisolated struct BankTransferConversionUndoToken: Equatable, Sendable {
+    let draftId: String
+    let memoryEventId: String
+    let debitLegId: UUID
+    let creditLegId: UUID
+    let originalId: UUID
+    let originalName: String
+    let originalAmount: Decimal
+    let originalType: String
+    let originalCategory: String
+    let originalCategoryIcon: String
+    let originalDate: Date
+    let originalIsDone: Bool
+    let originalIsFixed: Bool
+    let originalNotes: String
+    let originalCreatedAt: Date
+    let originalAccountId: UUID?
+}
+
 /// Conferma bozza bancaria -> crea `Transaction` reale con `Decimal` esatto,
 /// rispetta il gate S-92 (`FullAccessGate`), applica S-83n memoria esercenti e segna dirty per sync (§9.3).
 @MainActor
@@ -271,6 +291,406 @@ enum BankDraftConfirmationService {
         await viewModel.markConfirmed(draftId: current.id, linkedTransactionId: source.id.uuidString,
                                       rememberAccountSource: nil, accountId: nil, learnMerchant: nil,
                                       accountObservations: observations)
+        return true
+    }
+
+    // MARK: - Strato 4 · Conferma coppia, conversione T10 (+ Annulla) e collegamento manuale T12 (§28.5-28.6)
+
+    /// Conferma una coppia di trasferimento (T1 fusa o promossa da T2, T01/T13/T14/T21).
+    /// Idempotente: una conferma ripetuta ritrova le stesse scritture senza creare doppioni.
+    @discardableResult
+    static func confirmTransferPair(
+        _ pair: BankTransferPair,
+        debit: Account,
+        credit: Account,
+        transferAmount: Decimal,
+        date: Date,
+        recordFeeAsExpense: Bool = true,
+        feeCategoryName: String = "Commissioni",
+        categories: [Category] = [],
+        currency: String? = nil,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
+        context: ModelContext,
+        viewModel: BankInboxViewModel = .shared,
+        entitlementStore: EntitlementStore = .shared
+    ) async -> Bool {
+        guard entitlementStore.canWrite else {
+            entitlementStore.presentedPaywallContext = .writeAttempt
+            return false
+        }
+        let inbox = ObjectIdentifier(viewModel)
+        guard debit.id != credit.id, transferAmount > 0, transferAmount <= 1_000_000_000,
+              !debit.isArchived, !credit.isArchived,
+              debit.modelContext === context, credit.modelContext === context,
+              inboxesConfirming.insert(inbox).inserted else { return false }
+        defer { inboxesConfirming.remove(inbox) }
+
+        await viewModel.reload()
+        let allDrafts = viewModel.snapshot.drafts
+        guard let debitDraft = allDrafts.first(where: { $0.id == pair.debitDraftId }),
+              let creditDraft = allDrafts.first(where: { $0.id == pair.creditDraftId }) else { return false }
+
+        let appCurrency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        let effectiveCurrency = currency ?? debitDraft.currency
+        guard appCurrency.caseInsensitiveCompare(effectiveCurrency) == .orderedSame,
+              debitDraft.currency.caseInsensitiveCompare(creditDraft.currency) == .orderedSame else { return false }
+
+        guard let accounts = try? context.fetch(FetchDescriptor<Account>()) else { return false }
+        let accountRules = BankDraftAccounts(accounts: accounts, snapshot: viewModel.snapshot)
+        if let lockedDebit = accountRules.resolve(debitDraft).accountID, lockedDebit != debit.id { return false }
+        if let lockedCredit = accountRules.resolve(creditDraft).accountID, lockedCredit != credit.id { return false }
+
+        let group = BankTransferPairing.pairGroupID(
+            pair: pair,
+            debitDraft: debitDraft,
+            creditDraft: creditDraft,
+            debitAccountId: debit.id,
+            creditAccountId: credit.id
+        )
+        let groupID = group.uuidString
+        let debitID = BankTransferDraft.legID(group, credit: false)
+        let creditID = BankTransferDraft.legID(group, credit: true)
+        let feeID = BankTransferPairing.feeTransactionID(groupID: group)
+
+        let feeCents = (recordFeeAsExpense ? pair.feeCents : nil).flatMap { $0 > 0 ? $0 : nil }
+        let feeDecimal = feeCents.map { Decimal($0) / Decimal(100) }
+
+        let legRequest = FetchDescriptor<Transaction>(predicate: #Predicate {
+            $0.id == debitID || $0.id == creditID || $0.transferGroupId == groupID
+        })
+        guard let existingLegs = try? context.fetch(legRequest) else { return false }
+
+        let source: Transaction
+        let destination: Transaction
+        var createdNew = false
+
+        if existingLegs.isEmpty {
+            guard (debitDraft.status == .pending || debitDraft.status == .incomplete),
+                  (creditDraft.status == .pending || creditDraft.status == .incomplete) else { return false }
+            source = Transaction(
+                name: TransferPresentation.defaultStoredTitle,
+                amount: transferAmount,
+                type: .uscita,
+                category: "Giroconto",
+                categoryIcon: "arrow.left.arrow.right",
+                date: date,
+                isTransfer: true,
+                transferGroupId: groupID,
+                account: debit
+            )
+            destination = Transaction(
+                name: TransferPresentation.defaultStoredTitle,
+                amount: transferAmount,
+                type: .entrata,
+                category: "Giroconto",
+                categoryIcon: "arrow.left.arrow.right",
+                date: date,
+                isTransfer: true,
+                transferGroupId: groupID,
+                account: credit
+            )
+            source.id = debitID
+            destination.id = creditID
+            context.insert(source)
+            context.insert(destination)
+
+            var insertedFee: Transaction? = nil
+            if let feeDecimal, feeDecimal > 0 {
+                let feeFetch = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == feeID })
+                let existingFee = (try? context.fetch(feeFetch))?.first
+                if existingFee == nil {
+                    let resolvedCat = categories.contains(where: { $0.name == feeCategoryName }) ? feeCategoryName : "Altro"
+                    let catIcon = categories.first(where: { $0.name == resolvedCat })?.icon ?? DS.categoryIcon(for: resolvedCat)
+                    let feeTx = Transaction(
+                        name: NSLocalizedString("Commissione", comment: ""),
+                        amount: feeDecimal,
+                        type: .uscita,
+                        category: resolvedCat,
+                        categoryIcon: catIcon,
+                        date: date,
+                        isDone: true,
+                        notes: "",
+                        account: debit
+                    )
+                    feeTx.id = feeID
+                    context.insert(feeTx)
+                    insertedFee = feeTx
+                }
+            }
+
+            guard context.safeSave() else {
+                context.delete(source)
+                context.delete(destination)
+                if let insertedFee { context.delete(insertedFee) }
+                return false
+            }
+            createdNew = true
+            AccountBalanceCache.shared.invalidateAll()
+            SyncService.shared.markTransactionDirty(source.id)
+            SyncService.shared.markTransactionDirty(destination.id)
+            if let insertedFee { SyncService.shared.markTransactionDirty(insertedFee.id) }
+        } else {
+            // T21: conferma ripetuta -> ritrova le stesse due scritture senza duplicarle
+            guard existingLegs.count == 2,
+                  existingLegs.allSatisfy({ $0.isTransfer && $0.isDone && $0.transferGroupId.caseInsensitiveCompare(groupID) == .orderedSame && $0.amount == transferAmount }),
+                  let out = existingLegs.first(where: { $0.transactionType == .uscita && $0.account?.id == debit.id }),
+                  let incoming = existingLegs.first(where: { $0.transactionType == .entrata && $0.account?.id == credit.id }) else {
+                return false
+            }
+            source = out
+            destination = incoming
+        }
+
+        let cpKey = BankTransferPairing.primaryCounterpartyKey(debit: debitDraft, credit: creditDraft)
+        await viewModel.markTransferPairConfirmed(
+            pairId: pair.id,
+            debitDraftId: debitDraft.id,
+            creditDraftId: creditDraft.id,
+            debitTransactionId: source.id.uuidString,
+            creditTransactionId: destination.id.uuidString,
+            debitAccountId: debit.id.uuidString,
+            creditAccountId: credit.id.uuidString,
+            counterpartyKey: cpKey,
+            nowEpochSeconds: nowEpochSeconds
+        )
+        _ = createdNew
+        return true
+    }
+
+    /// §28.6 (T10): trasforma un movimento ordinario E già confermato + una bozza del lato opposto
+    /// in un trasferimento (in un unico salvataggio: crea coppia, cancella E) e restituisce il token Annulla.
+    /// Non consentita se E è in spesa divisa, ricorrenza, ha allegati o è stato modificato da un altro dispositivo (T11).
+    static func convertSingleSideToTransfer(
+        _ draft: BankDraftItem,
+        existingTransaction: Transaction,
+        debit: Account,
+        credit: Account,
+        splitIndex: SplitIndex = .empty,
+        modifiedRemotelyIds: Set<UUID> = [],
+        attachmentTransactionIds: Set<UUID> = [],
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
+        context: ModelContext,
+        viewModel: BankInboxViewModel = .shared,
+        entitlementStore: EntitlementStore = .shared
+    ) async -> BankTransferConversionUndoToken? {
+        guard entitlementStore.canWrite else {
+            entitlementStore.presentedPaywallContext = .writeAttempt
+            return nil
+        }
+        let inbox = ObjectIdentifier(viewModel)
+        guard debit.id != credit.id, !debit.isArchived, !credit.isArchived,
+              debit.modelContext === context, credit.modelContext === context,
+              existingTransaction.modelContext === context,
+              !existingTransaction.isTransfer, existingTransaction.isDone,
+              !splitIndex.isSplitExpense(existingTransaction),
+              !splitIndex.isReimbursement(existingTransaction),
+              existingTransaction.templateId.isEmpty,
+              existingTransaction.recurringFrequency.isEmpty,
+              !attachmentTransactionIds.contains(existingTransaction.id),
+              !modifiedRemotelyIds.contains(existingTransaction.id),
+              inboxesConfirming.insert(inbox).inserted else { return nil }
+        defer { inboxesConfirming.remove(inbox) }
+
+        await viewModel.reload()
+        guard let current = viewModel.snapshot.activeDrafts.first(where: { $0.id == draft.id }),
+              let amount = current.decimalAmount, amount > 0,
+              existingTransaction.amount == amount,
+              current.direction == .in || current.direction == .out else { return nil }
+
+        let appCurrency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        guard appCurrency.caseInsensitiveCompare(current.currency) == .orderedSame else { return nil }
+
+        if let accounts = try? context.fetch(FetchDescriptor<Account>()) {
+            let accountRules = BankDraftAccounts(accounts: accounts, snapshot: viewModel.snapshot)
+            let expectedLocalId = current.direction == .in ? credit.id : debit.id
+            if let locked = accountRules.resolve(current).accountID, locked != expectedLocalId { return nil }
+        }
+
+        let originalSnapshot = (
+            id: existingTransaction.id,
+            name: existingTransaction.name,
+            amount: existingTransaction.amount,
+            type: existingTransaction.type,
+            category: existingTransaction.category,
+            categoryIcon: existingTransaction.categoryIcon,
+            date: existingTransaction.date,
+            isDone: existingTransaction.isDone,
+            isFixed: existingTransaction.isFixed,
+            notes: existingTransaction.notes,
+            createdAt: existingTransaction.createdAt,
+            accountId: existingTransaction.account?.id
+        )
+
+        let group = BankTransferDraft.stableID(
+            ["bank-transfer-convert", existingTransaction.id.uuidString.lowercased(), current.id.lowercased(),
+             debit.id.uuidString.lowercased(), credit.id.uuidString.lowercased()].joined(separator: "|")
+        )
+        let groupID = group.uuidString
+        let debitID = BankTransferDraft.legID(group, credit: false)
+        let creditID = BankTransferDraft.legID(group, credit: true)
+        let transferDate = current.direction == .in
+            ? existingTransaction.date
+            : Date(timeIntervalSince1970: TimeInterval(current.eventAtEpochSeconds))
+
+        let source = Transaction(
+            name: TransferPresentation.defaultStoredTitle,
+            amount: amount,
+            type: .uscita,
+            category: "Giroconto",
+            categoryIcon: "arrow.left.arrow.right",
+            date: transferDate,
+            isTransfer: true,
+            transferGroupId: groupID,
+            account: debit
+        )
+        let destination = Transaction(
+            name: TransferPresentation.defaultStoredTitle,
+            amount: amount,
+            type: .entrata,
+            category: "Giroconto",
+            categoryIcon: "arrow.left.arrow.right",
+            date: transferDate,
+            isTransfer: true,
+            transferGroupId: groupID,
+            account: credit
+        )
+        source.id = debitID
+        destination.id = creditID
+
+        context.delete(existingTransaction)
+        context.insert(source)
+        context.insert(destination)
+        guard context.safeSave() else {
+            context.rollback()
+            return nil
+        }
+        AccountBalanceCache.shared.invalidateAll()
+        SyncService.shared.markTransactionDirty(source.id)
+        SyncService.shared.markTransactionDirty(destination.id)
+
+        let linkedId = (current.direction == .in ? creditID : debitID).uuidString
+        let memoryEventId = "convert|\(current.id)|\(existingTransaction.id.uuidString.lowercased())"
+        await viewModel.markConfirmed(
+            draftId: current.id,
+            linkedTransactionId: linkedId,
+            rememberAccountSource: nil,
+            accountId: nil,
+            learnMerchant: nil
+        )
+        let cp = BankTransferPairing.normalizedCounterparty(for: current)
+        _ = await viewModel.recordLearnedTransferPair(
+            debitAccountId: debit.id.uuidString,
+            creditAccountId: credit.id.uuidString,
+            counterpartyKey: cp.isEmpty ? nil : cp,
+            eventId: memoryEventId,
+            at: nowEpochSeconds
+        )
+
+        return BankTransferConversionUndoToken(
+            draftId: current.id,
+            memoryEventId: memoryEventId,
+            debitLegId: debitID,
+            creditLegId: creditID,
+            originalId: originalSnapshot.id,
+            originalName: originalSnapshot.name,
+            originalAmount: originalSnapshot.amount,
+            originalType: originalSnapshot.type,
+            originalCategory: originalSnapshot.category,
+            originalCategoryIcon: originalSnapshot.categoryIcon,
+            originalDate: originalSnapshot.date,
+            originalIsDone: originalSnapshot.isDone,
+            originalIsFixed: originalSnapshot.isFixed,
+            originalNotes: originalSnapshot.notes,
+            originalCreatedAt: originalSnapshot.createdAt,
+            originalAccountId: originalSnapshot.accountId
+        )
+    }
+
+    /// §28.6 (T10): Annulla la conversione ripristinando E con i suoi campi originali, rimuovendo i 2 leg
+    /// e riportando la bozza in stato `pending`.
+    @discardableResult
+    static func undoTransferConversion(
+        _ token: BankTransferConversionUndoToken,
+        context: ModelContext,
+        viewModel: BankInboxViewModel = .shared
+    ) async -> Bool {
+        let debitId = token.debitLegId
+        let creditId = token.creditLegId
+        let legsRequest = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == debitId || $0.id == creditId })
+        guard let legs = try? context.fetch(legsRequest) else { return false }
+        for leg in legs { context.delete(leg) }
+
+        let account: Account? = {
+            guard let accId = token.originalAccountId else { return nil }
+            let req = FetchDescriptor<Account>(predicate: #Predicate { $0.id == accId })
+            return (try? context.fetch(req))?.first
+        }()
+
+        let restored = Transaction(
+            name: token.originalName,
+            amount: token.originalAmount,
+            type: TransactionType(rawValue: token.originalType) ?? .uscita,
+            category: token.originalCategory,
+            categoryIcon: token.originalCategoryIcon,
+            date: token.originalDate,
+            isDone: token.originalIsDone,
+            isFixed: token.originalIsFixed,
+            notes: token.originalNotes,
+            account: account
+        )
+        restored.id = token.originalId
+        restored.createdAt = token.originalCreatedAt
+        context.insert(restored)
+
+        guard context.safeSave() else {
+            context.rollback()
+            return false
+        }
+        AccountBalanceCache.shared.invalidateAll()
+        SyncService.shared.markTransactionDirty(restored.id)
+        await viewModel.revertDraftToPending(draftId: token.draftId, undoEventId: token.memoryEventId)
+        return true
+    }
+
+    /// §28.6 (T12): collega una bozza bancaria a un trasferimento manuale già registrato senza creare nuovi movimenti.
+    @discardableResult
+    static func linkNoticeToExistingTransfer(
+        _ draft: BankDraftItem,
+        transfer: TransferPresentation,
+        context: ModelContext,
+        viewModel: BankInboxViewModel = .shared
+    ) async -> Bool {
+        let inbox = ObjectIdentifier(viewModel)
+        guard let debit = transfer.debit, let credit = transfer.credit,
+              let from = debit.account, let to = credit.account,
+              !from.isArchived, !to.isArchived, from.id != to.id,
+              debit.isTransfer, credit.isTransfer, debit.isDone, credit.isDone,
+              debit.amount == credit.amount,
+              inboxesConfirming.insert(inbox).inserted else { return false }
+        defer { inboxesConfirming.remove(inbox) }
+
+        await viewModel.reload()
+        guard let current = viewModel.snapshot.activeDrafts.first(where: { $0.id == draft.id }),
+              let amount = current.decimalAmount, amount == debit.amount else { return false }
+
+        let appCurrency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        guard appCurrency.caseInsensitiveCompare(current.currency) == .orderedSame else { return false }
+
+        if let accounts = try? context.fetch(FetchDescriptor<Account>()) {
+            let accountRules = BankDraftAccounts(accounts: accounts, snapshot: viewModel.snapshot)
+            guard accountRules.permitsLinking(current, debit: from.id, credit: to.id, requiresVerifiedEvidence: false) else {
+                return false
+            }
+        }
+
+        let linkedId = (current.direction == .in ? credit.id : debit.id).uuidString
+        await viewModel.markConfirmed(
+            draftId: current.id,
+            linkedTransactionId: linkedId,
+            rememberAccountSource: nil,
+            accountId: nil,
+            learnMerchant: nil
+        )
         return true
     }
 

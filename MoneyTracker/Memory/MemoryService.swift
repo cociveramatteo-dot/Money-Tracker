@@ -757,6 +757,149 @@ actor MemoryService {
         }
     }
 
+    // MARK: - Strato 4 Transfer Pairing Memory APIs (S8, S9, S10, S12, §28, S-83g1)
+
+    /// S8 · Registra un nome del titolare (`selfName`) per riconoscere i bonifici verso sé stessi (§28.3, T01).
+    @discardableResult
+    func recordSelfName(
+        _ name: String,
+        eventId: String,
+        at: Int64,
+        origin: String = "user"
+    ) -> Bool {
+        let key = MemoryScope.normalizedKey(name)
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty, !isSensitive(trimmed) else { return false }
+        return applyExplicitCorrection(
+            fromKind: .selfIdentity, fromKey: "owner", fromScope: "", fromLabel: nil,
+            toKind: .selfIdentity, toKey: key, toScope: "name", toLabel: trimmed,
+            rel: .selfRelation, context: "",
+            eventId: eventId, at: at, origin: origin,
+            demoteSiblings: false, payload: nil
+        )
+    }
+
+    func loadSelfNames() -> Set<String> {
+        guard let store = readableStore else { return [] }
+        do {
+            let rows = try store.query(
+                """
+                SELECT tn.key
+                FROM edge e
+                JOIN node fn ON fn.id = e.from_id
+                JOIN node tn ON tn.id = e.to_id
+                WHERE fn.kind = ? AND tn.kind = ? AND e.rel = ? AND e.state NOT IN ('revoked', 'suspended', 'void');
+                """,
+                bind: { stmt in
+                    MemoryStore.bindText(stmt, 1, MemoryNodeKind.selfIdentity.rawValue)
+                    MemoryStore.bindText(stmt, 2, MemoryNodeKind.selfIdentity.rawValue)
+                    MemoryStore.bindText(stmt, 3, MemoryRelation.selfRelation.rawValue)
+                },
+                map: { stmt in MemoryStore.columnText(stmt, 0) ?? "" }
+            )
+            return Set(rows.filter { !$0.isEmpty })
+        } catch {
+            return []
+        }
+    }
+
+    /// S10 · Registra alias controparte -> persona delle spese divise (§28.3, T04).
+    @discardableResult
+    func recordPersonAlias(
+        counterpartyKey: String,
+        personId: String,
+        personLabel: String? = nil,
+        eventId: String,
+        at: Int64,
+        origin: String = "user"
+    ) -> Bool {
+        let cp = MemoryScope.normalizedKey(counterpartyKey)
+        guard !cp.isEmpty, !personId.isEmpty, !isSensitive(cp), !isSensitive(personLabel) else { return false }
+        return applyExplicitCorrection(
+            fromKind: .counterparty, fromKey: cp, fromScope: "", fromLabel: nil,
+            toKind: .person, toKey: personId, toScope: "", toLabel: personLabel,
+            rel: .aliasOfPerson, context: "",
+            eventId: eventId, at: at, origin: origin,
+            demoteSiblings: false, payload: nil
+        )
+    }
+
+    func loadPersonAliases() -> Set<String> {
+        guard let store = readableStore else { return [] }
+        do {
+            let rows = try store.query(
+                """
+                SELECT fn.key
+                FROM edge e
+                JOIN node fn ON fn.id = e.from_id
+                JOIN node tn ON tn.id = e.to_id
+                WHERE fn.kind = ? AND tn.kind = ? AND e.rel = ? AND e.state NOT IN ('revoked', 'suspended', 'void');
+                """,
+                bind: { stmt in
+                    MemoryStore.bindText(stmt, 1, MemoryNodeKind.counterparty.rawValue)
+                    MemoryStore.bindText(stmt, 2, MemoryNodeKind.person.rawValue)
+                    MemoryStore.bindText(stmt, 3, MemoryRelation.aliasOfPerson.rawValue)
+                },
+                map: { stmt in MemoryStore.columnText(stmt, 0) ?? "" }
+            )
+            return Set(rows.filter { !$0.isEmpty })
+        } catch {
+            return []
+        }
+    }
+
+    /// S9 · Carica tutte le coppie di trasferimento attive A -> B (+ controparte) (§28.3, §28.6, T16).
+    func loadTransferPairs() -> [MemoryTransferPairRecord] {
+        guard let store = readableStore else { return [] }
+        do {
+            let rows = try store.query(
+                """
+                SELECT fn.key, tn.key, e.context, e.state, e.confirmations, e.last_at
+                FROM edge e
+                JOIN node fn ON fn.id = e.from_id
+                JOIN node tn ON tn.id = e.to_id
+                WHERE fn.kind = ? AND tn.kind = ? AND e.rel = ? AND e.state NOT IN ('revoked', 'suspended', 'void')
+                ORDER BY e.last_at DESC, e.confirmations DESC;
+                """,
+                bind: { stmt in
+                    MemoryStore.bindText(stmt, 1, MemoryNodeKind.ledgerAccount.rawValue)
+                    MemoryStore.bindText(stmt, 2, MemoryNodeKind.ledgerAccount.rawValue)
+                    MemoryStore.bindText(stmt, 3, MemoryRelation.transferPair.rawValue)
+                },
+                map: { stmt in
+                    let ctx = MemoryStore.columnText(stmt, 2) ?? ""
+                    let cp = ctx.hasPrefix("cp=") ? String(ctx.dropFirst(3)) : ""
+                    let stateStr = MemoryStore.columnText(stmt, 3) ?? ""
+                    return MemoryTransferPairRecord(
+                        debitAccountId: MemoryStore.columnText(stmt, 0) ?? "",
+                        creditAccountId: MemoryStore.columnText(stmt, 1) ?? "",
+                        counterpartyKey: cp,
+                        state: MemoryEdgeState(rawValue: stateStr) ?? .observed,
+                        confirmations: Int(sqlite3_column_int(stmt, 4)),
+                        lastAtEpochSeconds: sqlite3_column_int64(stmt, 5)
+                    )
+                }
+            )
+            return rows.filter { !$0.debitAccountId.isEmpty && !$0.creditAccountId.isEmpty && $0.debitAccountId != $0.creditAccountId }
+        } catch {
+            return []
+        }
+    }
+
+    /// S12 · Controparti con storico di spese/entrate normali (indizio contrario §28.3).
+    func loadNormalHistoryCounterparties() -> Set<String> {
+        guard let store = readableStore else { return [] }
+        do {
+            let rows = try store.query(
+                "SELECT DISTINCT counterparty_key FROM history_index WHERE count > 0;",
+                map: { stmt in MemoryStore.columnText(stmt, 0) ?? "" }
+            )
+            return Set(rows.filter { !$0.isEmpty })
+        } catch {
+            return []
+        }
+    }
+
     // MARK: - Strato 3 Association & Wallet APIs (§27, S-83w1)
 
     /// Carica tutti gli archi identificativo -> conto con stato, conferme e contraddizioni reali (§27).

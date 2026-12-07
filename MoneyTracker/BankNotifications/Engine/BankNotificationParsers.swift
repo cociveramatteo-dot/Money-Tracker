@@ -104,7 +104,7 @@ nonisolated enum BankNoiseFilter {
     static let movementKeywords = [
         "ricevuto un bonifico", "bonifico ricevuto", "bonifico in entrata",
         "accredito", "accreditat", "a tuo favore", "received", "credited", "money in",
-        "stipendio", "pensione", "hai ricevuto", "ti ha inviato", "ricarica ricevuta", "sent you",
+        "stipendio", "pensione", "hai ricevuto", "ti ha inviato", "ricarica ricevuta", "ricarica di", "ricarica completata", "ricarica conto", "top-up of", "top up of", "topped up", "added money", "sent you",
         "storno", "rimborso", "rimborsat", "refund", "reversal", "riaccredit",
         "ordine di bonifico", "bonifico disposto", "disposto", "bonifico inviato",
         "hai inviato", "you sent", "transfer sent", "bonifico",

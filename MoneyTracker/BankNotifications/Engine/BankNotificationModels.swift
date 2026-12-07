@@ -23,6 +23,7 @@ nonisolated enum BankMovementKind: String, Codable, Equatable, Sendable {
     case incomeOther
     case fee
     case interest
+    case topUp
     case unknown
 
     /// Decodifica tollerante (§26.3): un valore sconosciuto (versione più nuova) diventa `unknown`.

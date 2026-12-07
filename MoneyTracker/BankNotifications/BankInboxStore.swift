@@ -63,6 +63,13 @@ nonisolated struct BankDraftItem: Codable, Equatable, Sendable, Identifiable {
     var fieldOrigins: [String: String]? = nil
     var counterpartyRole: BankCounterpartyRole? = nil
     var amountAmbiguous: Bool? = nil
+    /// Strato 4 (§28, §31): abbinamento trasferimenti tra conti propri
+    var pairId: String? = nil
+    var rejectedPairIds: [String]? = nil
+    var isInstantTransfer: Bool? = nil
+    var hasFeeOrFxMarker: Bool? = nil
+    var declaredFeeCents: Int64? = nil
+    var selfTransferPhrase: Bool? = nil
 
     var parsedWithProvisionalFormat: Bool { templateProvisional == true }
 
@@ -163,6 +170,15 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var pendingIgnoreHits: [BankIgnoreHit]? = nil
     var accountConnections: [String: BankNotificationConnection]? = nil
     var automaticNotificationSources: Set<String>? = nil
+    var transferPairs: [BankTransferPair]? = nil
+    var memorySelfNames: Set<String>? = nil
+    var memoryPersonAliases: Set<String>? = nil
+    var memoryTransferPairs: [MemoryTransferPairRecord]? = nil
+    var memoryNormalHistoryCounterparties: Set<String>? = nil
+
+    var activeTransferPairs: [BankTransferPair] {
+        (transferPairs ?? []).filter { $0.state == .fused || $0.state == .proposed }
+    }
 
     var activeDrafts: [BankDraftItem] {
         drafts
@@ -320,11 +336,19 @@ actor BankInboxStore {
         let preservedEdges = snapshot.associationEdges
         let preservedScopes = snapshot.sourceScopes
         let preservedUsage = snapshot.sourceUsage
+        let preservedSelfNames = snapshot.memorySelfNames
+        let preservedPersonAliases = snapshot.memoryPersonAliases
+        let preservedTransferPairs = snapshot.memoryTransferPairs
+        let preservedNormalHistory = snapshot.memoryNormalHistoryCounterparties
         snapshot = Self.loadFromDisk(url: fileURL)
         snapshot.accountLinks = preservedLinks
         snapshot.associationEdges = preservedEdges
         snapshot.sourceScopes = preservedScopes
         snapshot.sourceUsage = preservedUsage
+        snapshot.memorySelfNames = preservedSelfNames
+        snapshot.memoryPersonAliases = preservedPersonAliases
+        snapshot.memoryTransferPairs = preservedTransferPairs
+        snapshot.memoryNormalHistoryCounterparties = preservedNormalHistory
     }
 
     private func syncAccountLinksFromMemory(nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async {
@@ -339,16 +363,28 @@ actor BankInboxStore {
                 snapshot.associationEdges = []
                 snapshot.sourceScopes = [:]
                 snapshot.sourceUsage = [:]
+                snapshot.memorySelfNames = []
+                snapshot.memoryPersonAliases = []
+                snapshot.memoryTransferPairs = []
+                snapshot.memoryNormalHistoryCounterparties = []
             case .ready, .corruptRecovered:
                 snapshot.accountLinks = await reader.loadAccountLinks()
                 snapshot.associationEdges = await reader.loadAssociationEdges()
                 snapshot.sourceScopes = await reader.loadAllSourceScopes()
                 snapshot.sourceUsage = await reader.loadAllSourceUsage()
+                snapshot.memorySelfNames = await reader.loadSelfNames()
+                snapshot.memoryPersonAliases = await reader.loadPersonAliases()
+                snapshot.memoryTransferPairs = await reader.loadTransferPairs()
+                snapshot.memoryNormalHistoryCounterparties = await reader.loadNormalHistoryCounterparties()
             case .readOnlyUnavailable, .disabledFutureVersion:
                 snapshot.accountLinks = Self.loadLegacyAccountLinks(nextTo: fileURL, legacy: snapshot.cardLinks)
                 snapshot.associationEdges = nil
                 snapshot.sourceScopes = nil
                 snapshot.sourceUsage = nil
+                snapshot.memorySelfNames = nil
+                snapshot.memoryPersonAliases = nil
+                snapshot.memoryTransferPairs = nil
+                snapshot.memoryNormalHistoryCounterparties = nil
             }
             if usesDynamicAppScope {
                 await reader.close()
@@ -363,12 +399,20 @@ actor BankInboxStore {
             snapshot.associationEdges = []
             snapshot.sourceScopes = [:]
             snapshot.sourceUsage = [:]
+            snapshot.memorySelfNames = []
+            snapshot.memoryPersonAliases = []
+            snapshot.memoryTransferPairs = []
+            snapshot.memoryNormalHistoryCounterparties = []
             return
         case .disabledFutureVersion, .readOnlyUnavailable:
             snapshot.accountLinks = Self.loadLegacyAccountLinks(nextTo: fileURL, legacy: snapshot.cardLinks)
             snapshot.associationEdges = nil
             snapshot.sourceScopes = nil
             snapshot.sourceUsage = nil
+            snapshot.memorySelfNames = nil
+            snapshot.memoryPersonAliases = nil
+            snapshot.memoryTransferPairs = nil
+            snapshot.memoryNormalHistoryCounterparties = nil
             return
         case .ready, .corruptRecovered:
             if !(await memoryService.hasCompletedLegacyImport()) {
@@ -386,6 +430,10 @@ actor BankInboxStore {
             snapshot.associationEdges = await memoryService.loadAssociationEdges()
             snapshot.sourceScopes = await memoryService.loadAllSourceScopes()
             snapshot.sourceUsage = await memoryService.loadAllSourceUsage()
+            snapshot.memorySelfNames = await memoryService.loadSelfNames()
+            snapshot.memoryPersonAliases = await memoryService.loadPersonAliases()
+            snapshot.memoryTransferPairs = await memoryService.loadTransferPairs()
+            snapshot.memoryNormalHistoryCounterparties = await memoryService.loadNormalHistoryCounterparties()
         }
     }
 
@@ -473,6 +521,10 @@ actor BankInboxStore {
         inbox.associationEdges = nil
         inbox.sourceScopes = nil
         inbox.sourceUsage = nil
+        inbox.memorySelfNames = nil
+        inbox.memoryPersonAliases = nil
+        inbox.memoryTransferPairs = nil
+        inbox.memoryNormalHistoryCounterparties = nil
         guard let data = try? JSONEncoder().encode(inbox),
               (try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
         else { return false }
@@ -843,7 +895,7 @@ actor BankInboxStore {
             }
 
             let notice = [envelope.title, envelope.subtitle, envelope.body].joined(separator: "\n")
-            let transfer = BankTransferDraft.signals(in: notice)
+            let transfer = BankTransferDraft.extendedSignals(in: notice)
             let accountEvidence = BankAccountEvidence.parse(
                 notice,
                 kind: effectiveKind,
@@ -908,7 +960,11 @@ actor BankInboxStore {
                 templateProvisional: parsed.templateId == nil ? nil : parsed.templateProvisional,
                 fieldOrigins: parsed.amountFromTemplate ? ["amount": "template", "currency": "template"] : nil,
                 counterpartyRole: parsed.counterpartyRole,
-                amountAmbiguous: parsed.amountAmbiguous ? true : nil
+                amountAmbiguous: parsed.amountAmbiguous ? true : nil,
+                isInstantTransfer: transfer.isInstant ? true : nil,
+                hasFeeOrFxMarker: transfer.hasFeeOrFxMarker ? true : nil,
+                declaredFeeCents: transfer.declaredFeeCents,
+                selfTransferPhrase: transfer.selfTransferPhrase ? true : nil
             )
 
             if let amt = effectiveAmount {
@@ -993,6 +1049,7 @@ actor BankInboxStore {
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
             snapshot.drafts[idx].linkedTransactionId = linkedTransactionId
             snapshot.drafts[idx].learnedAt = nil
+            dissolveActivePairsContainingLocked(draftId: draftId)
 
             var learning = BankDraftLearningPayload(
                 accountId: accountId,
@@ -1440,9 +1497,339 @@ actor BankInboxStore {
         if let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) {
             snapshot.drafts[idx].status = .dismissed
             snapshot.drafts[idx].maskedText = nil
+            snapshot.drafts[idx].pairId = nil
             snapshot.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
         }
+        dissolveActivePairsContainingLocked(draftId: draftId)
         persist()
+    }
+
+    // MARK: - Strato 4 · Transfer Pairing Actions (§28, S-83g1)
+
+    private func dissolveActivePairsContainingLocked(draftId: String) {
+        guard var pairs = snapshot.transferPairs else { return }
+        var clearedDraftIds = Set<String>()
+        pairs.removeAll { pair in
+            guard (pair.state == .proposed || pair.state == .fused),
+                  pair.debitDraftId == draftId || pair.creditDraftId == draftId else { return false }
+            clearedDraftIds.insert(pair.debitDraftId)
+            clearedDraftIds.insert(pair.creditDraftId)
+            return true
+        }
+        for i in snapshot.drafts.indices where clearedDraftIds.contains(snapshot.drafts[i].id) {
+            snapshot.drafts[i].pairId = nil
+        }
+        snapshot.transferPairs = pairs.isEmpty ? nil : pairs
+    }
+
+    /// §28.5: calcola l'abbinamento trasferimenti ad app aperta (mai nel processo di ricezione). Idempotente.
+    @discardableResult
+    func reconcileTransferPairs(
+        activeAccounts: [BankAccountSummary],
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
+        extraPersonAliases: Set<String> = [],
+        pruneExpired: Bool = false
+    ) async -> BankTransferPairingResult {
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        let activeAccountIds = Set(activeAccounts.map(\.id))
+        let result: BankTransferPairingResult = {
+            guard let fileLock = acquireFileLock() else {
+                return BankTransferPairingResult(pairs: snapshot.transferPairs ?? [], ambiguousChoices: [])
+            }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            if pruneExpired {
+                prune(nowEpochSeconds: nowEpochSeconds)
+            }
+            let edges = snapshot.activeAssociationEdges.filter { activeAccountIds.contains($0.accountId) }
+            let suspended = snapshot.suspendedAccountRules ?? []
+            let walletPairs = BankWalletPairing.pairs(
+                in: snapshot.activeDrafts,
+                edges: edges,
+                activeAccountIDs: activeAccountIds,
+                suspendedSourceOnlyRules: suspended
+            )
+            let walletPairedIds = Set(walletPairs.flatMap { [$0.walletDraftId, $0.bankDraftId] })
+
+            var resolvedAccounts: [String: BankTransferSideAccount] = [:]
+            for draft in snapshot.activeDrafts {
+                let src = BankAccountDirectory.sourceKey(draft.sourceId)
+                var scopeIds = Set<UUID>()
+                if BankAccountDirectory.isConcreteSource(src) {
+                    for (rawId, conn) in snapshot.accountConnections ?? [:] where conn.enabled && conn.source == src {
+                        if let u = UUID(uuidString: rawId), activeAccountIds.contains(u) { scopeIds.insert(u) }
+                    }
+                    for rawId in snapshot.sourceScopes?[src] ?? [] {
+                        if let u = UUID(uuidString: rawId), activeAccountIds.contains(u) { scopeIds.insert(u) }
+                    }
+                }
+                let assoc = BankAccountAssociationResolver.resolve(
+                    draft: draft,
+                    role: .local,
+                    edges: edges,
+                    activeAccounts: activeAccounts,
+                    scopeAccountIds: scopeIds,
+                    sourceUsage: snapshot.sourceUsage?[src] ?? [],
+                    suspendedSourceOnlyRules: suspended,
+                    walletConflict: walletPairs.contains { ($0.walletDraftId == draft.id || $0.bankDraftId == draft.id) && $0.conflictOnBoth },
+                    nowEpochSeconds: nowEpochSeconds
+                )
+                let resolvedId: String? = (assoc.state == .verified || assoc.state == .probable) ? assoc.accountId?.uuidString : nil
+                resolvedAccounts[draft.id] = BankTransferSideAccount(
+                    accountId: resolvedId,
+                    isVerified: assoc.state == .verified,
+                    scopeAccountIds: Set(scopeIds.map(\.uuidString))
+                )
+            }
+
+            let allPersonAliases = (snapshot.memoryPersonAliases ?? []).union(extraPersonAliases)
+            let evaluated = BankTransferPairing.evaluate(
+                activeDrafts: snapshot.activeDrafts,
+                existingPairs: snapshot.transferPairs ?? [],
+                resolvedAccounts: resolvedAccounts,
+                verifiedLinks: edges,
+                selfNames: snapshot.memorySelfNames ?? [],
+                personAliases: allPersonAliases,
+                normalHistoryCounterparties: snapshot.memoryNormalHistoryCounterparties ?? [],
+                learnedTransferPairs: snapshot.memoryTransferPairs ?? [],
+                walletPairedDraftIds: walletPairedIds,
+                nowEpochSeconds: nowEpochSeconds
+            )
+
+            var activePairByDraft: [String: String] = [:]
+            for pair in evaluated.activePairs {
+                activePairByDraft[pair.debitDraftId] = pair.id
+                activePairByDraft[pair.creditDraftId] = pair.id
+            }
+            var changed = (snapshot.transferPairs ?? []) != evaluated.pairs
+            snapshot.transferPairs = evaluated.pairs.isEmpty ? nil : evaluated.pairs
+            for idx in snapshot.drafts.indices {
+                let d = snapshot.drafts[idx]
+                let expected: String? = (d.status == .pending || d.status == .incomplete) ? activePairByDraft[d.id] : nil
+                if snapshot.drafts[idx].pairId != expected {
+                    snapshot.drafts[idx].pairId = expected
+                    changed = true
+                }
+            }
+            if changed || pruneExpired {
+                persist()
+            }
+            return evaluated
+        }()
+        return result
+    }
+
+    /// T02: l'utente tocca «Sì, è un trasferimento» su una coppia T2 -> promossa a T1 fusa (`userPromoted`).
+    @discardableResult
+    func promoteTransferPair(pairId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) -> BankTransferPair? {
+        guard let fileLock = acquireFileLock() else { return nil }
+        defer { releaseFileLock(fileLock) }
+        reloadInboxFileOnly()
+        guard var pairs = snapshot.transferPairs,
+              let idx = pairs.firstIndex(where: { $0.id == pairId && $0.state == .proposed }) else { return nil }
+        pairs[idx].tier = .fused
+        pairs[idx].state = .fused
+        pairs[idx].reason = .userPromoted
+        let promoted = pairs[idx]
+        snapshot.transferPairs = pairs
+        for i in snapshot.drafts.indices where snapshot.drafts[i].id == promoted.debitDraftId || snapshot.drafts[i].id == promoted.creditDraftId {
+            snapshot.drafts[i].pairId = promoted.id
+        }
+        persist()
+        return promoted
+    }
+
+    /// T05: l'utente sceglie una coppia dalla lista «Quale di questi?» -> crea una coppia T1 fusa (`userPromoted`).
+    @discardableResult
+    func promoteDraftsAsTransferPair(
+        debitDraftId: String,
+        creditDraftId: String,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) -> BankTransferPair? {
+        guard let fileLock = acquireFileLock() else { return nil }
+        defer { releaseFileLock(fileLock) }
+        reloadInboxFileOnly()
+        guard let debit = snapshot.activeDrafts.first(where: { $0.id == debitDraftId }),
+              let credit = snapshot.activeDrafts.first(where: { $0.id == creditDraftId }) else { return nil }
+        let pid = BankTransferPairing.pairID(first: debit.id, second: credit.id)
+        var pairs = snapshot.transferPairs ?? []
+        pairs.removeAll { $0.id == pid && $0.state != .confirmed }
+        let fee: Int64? = {
+            guard let c1 = debit.amountCents, let c2 = credit.amountCents, c1 > c2 else { return nil }
+            return c1 - c2
+        }()
+        let pair = BankTransferPair(
+            id: pid,
+            debitDraftId: debit.id,
+            creditDraftId: credit.id,
+            tier: .fused,
+            reason: .userPromoted,
+            state: .fused,
+            createdAtEpochSeconds: nowEpochSeconds,
+            feeCents: fee
+        )
+        pairs.append(pair)
+        snapshot.transferPairs = pairs
+        for i in snapshot.drafts.indices where snapshot.drafts[i].id == debit.id || snapshot.drafts[i].id == credit.id {
+            snapshot.drafts[i].pairId = pid
+        }
+        persist()
+        return pair
+    }
+
+    /// T03 / T18 / T24: «No, sono due movimenti» oppure «Separa» -> coppia `rejected`, bozze tornano normali, mai più proposta.
+    func rejectTransferPair(pairId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) {
+        guard let fileLock = acquireFileLock() else { return }
+        defer { releaseFileLock(fileLock) }
+        reloadInboxFileOnly()
+        guard var pairs = snapshot.transferPairs,
+              let idx = pairs.firstIndex(where: { $0.id == pairId }) else { return }
+        let debitId = pairs[idx].debitDraftId
+        let creditId = pairs[idx].creditDraftId
+        let debitDraft = snapshot.drafts.first(where: { $0.id == debitId })
+        let creditDraft = snapshot.drafts.first(where: { $0.id == creditId })
+        let cpKey: String? = {
+            if let d = debitDraft, let c = creditDraft {
+                return BankTransferPairing.primaryCounterpartyKey(debit: d, credit: c)
+            }
+            return nil
+        }()
+        pairs[idx].state = .rejected
+        pairs[idx].rejectedAtEpochSeconds = nowEpochSeconds
+        pairs[idx].rejectedCounterpartyKey = cpKey
+        snapshot.transferPairs = pairs
+        for i in snapshot.drafts.indices where snapshot.drafts[i].id == debitId || snapshot.drafts[i].id == creditId {
+            snapshot.drafts[i].pairId = nil
+            var rejected = snapshot.drafts[i].rejectedPairIds ?? []
+            if !rejected.contains(pairId) { rejected.append(pairId) }
+            snapshot.drafts[i].rejectedPairIds = rejected
+        }
+        persist()
+    }
+
+    /// Marca una coppia trasferimento e le due bozze come confermate, e apprende S9 `transfer_pair` in memoria (§28.5).
+    func markTransferPairConfirmed(
+        pairId: String,
+        debitDraftId: String,
+        creditDraftId: String,
+        debitTransactionId: String,
+        creditTransactionId: String,
+        debitAccountId: String,
+        creditAccountId: String,
+        counterpartyKey: String?,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async {
+        let updated: Bool = {
+            guard let fileLock = acquireFileLock() else { return false }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            if var pairs = snapshot.transferPairs, let idx = pairs.firstIndex(where: { $0.id == pairId }) {
+                pairs[idx].state = .confirmed
+                snapshot.transferPairs = pairs
+            }
+            for i in snapshot.drafts.indices {
+                if snapshot.drafts[i].id == debitDraftId {
+                    snapshot.drafts[i].status = .confirmed
+                    snapshot.drafts[i].resolvedAtEpochSeconds = nowEpochSeconds
+                    snapshot.drafts[i].linkedTransactionId = debitTransactionId
+                    snapshot.drafts[i].maskedText = nil
+                    snapshot.drafts[i].pairId = pairId
+                    snapshot.drafts[i].learnedAt = nowEpochSeconds
+                } else if snapshot.drafts[i].id == creditDraftId {
+                    snapshot.drafts[i].status = .confirmed
+                    snapshot.drafts[i].resolvedAtEpochSeconds = nowEpochSeconds
+                    snapshot.drafts[i].linkedTransactionId = creditTransactionId
+                    snapshot.drafts[i].maskedText = nil
+                    snapshot.drafts[i].pairId = pairId
+                    snapshot.drafts[i].learnedAt = nowEpochSeconds
+                }
+            }
+            return persist()
+        }()
+        if updated, !memoryReadOnly {
+            let eventId = "transfer-pair|\(pairId)|confirm"
+            _ = await memoryService.confirmTransferPair(
+                debitAccountId: debitAccountId,
+                creditAccountId: creditAccountId,
+                counterpartyKey: counterpartyKey,
+                eventId: eventId,
+                at: nowEpochSeconds,
+                origin: "transfer_pair"
+            )
+            await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        }
+    }
+
+    /// T10 Annulla: riporta una bozza confermata a `pending` e invalida l'evidenza in memoria (§29.4.6).
+    func revertDraftToPending(draftId: String, undoEventId: String? = nil) async {
+        let reverted: Bool = {
+            guard let fileLock = acquireFileLock() else { return false }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            guard let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }) else { return false }
+            snapshot.drafts[idx].status = .pending
+            snapshot.drafts[idx].linkedTransactionId = nil
+            snapshot.drafts[idx].resolvedAtEpochSeconds = nil
+            snapshot.drafts[idx].learnedAt = nil
+            snapshot.drafts[idx].pendingLearning = nil
+            return persist()
+        }()
+        if reverted, !memoryReadOnly {
+            if let undoEventId, !undoEventId.isEmpty {
+                _ = await memoryService.undo(eventId: undoEventId)
+            }
+            _ = await memoryService.undo(eventId: "\(draftId)|confirm")
+            await syncAccountLinksFromMemory()
+        }
+    }
+
+    @discardableResult
+    func recordSelfName(_ name: String, eventId: String = "self|\(UUID().uuidString)", at: Int64 = Int64(Date().timeIntervalSince1970)) async -> Bool {
+        guard !memoryReadOnly else { return false }
+        let ok = await memoryService.recordSelfName(name, eventId: eventId, at: at)
+        await syncAccountLinksFromMemory(nowEpochSeconds: at)
+        return ok
+    }
+
+    @discardableResult
+    func recordPersonAlias(
+        counterpartyKey: String,
+        personId: String,
+        personLabel: String?,
+        eventId: String = "person|\(UUID().uuidString)",
+        at: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        guard !memoryReadOnly else { return false }
+        let ok = await memoryService.recordPersonAlias(
+            counterpartyKey: counterpartyKey,
+            personId: personId,
+            personLabel: personLabel,
+            eventId: eventId,
+            at: at
+        )
+        await syncAccountLinksFromMemory(nowEpochSeconds: at)
+        return ok
+    }
+
+    @discardableResult
+    func recordLearnedTransferPair(
+        debitAccountId: String,
+        creditAccountId: String,
+        counterpartyKey: String?,
+        eventId: String = "transfer-learn|\(UUID().uuidString)",
+        at: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        guard !memoryReadOnly else { return false }
+        let ok = await memoryService.correctTransferPair(
+            debitAccountId: debitAccountId,
+            creditAccountId: creditAccountId,
+            counterpartyKey: counterpartyKey,
+            eventId: eventId,
+            at: at,
+            origin: "transfer"
+        )
+        await syncAccountLinksFromMemory(nowEpochSeconds: at)
+        return ok
     }
 
     func clearPossibleDuplicateFlag(draftId: String) {
@@ -1600,6 +1987,33 @@ actor BankInboxStore {
             snapshot.drafts[index].maskedText = nil
         }
         snapshot.teachItems.removeAll { (nowEpochSeconds - $0.createdAtEpochSeconds) > Self.teachTTLSeconds }
+        // T19: scioglie le coppie attive se una delle due bozze è scaduta o sparita
+        if var pairs = snapshot.transferPairs {
+            let activeIds = Set(snapshot.activeDrafts.map(\.id))
+            var dissolvedDraftIds = Set<String>()
+            pairs.removeAll { pair in
+                switch pair.state {
+                case .proposed, .fused:
+                    let stillValid = activeIds.contains(pair.debitDraftId) && activeIds.contains(pair.creditDraftId)
+                    if !stillValid {
+                        dissolvedDraftIds.insert(pair.debitDraftId)
+                        dissolvedDraftIds.insert(pair.creditDraftId)
+                    }
+                    return !stillValid
+                case .rejected:
+                    let eitherActive = activeIds.contains(pair.debitDraftId) || activeIds.contains(pair.creditDraftId)
+                    let refTime = pair.rejectedAtEpochSeconds ?? pair.createdAtEpochSeconds
+                    return !eitherActive && (nowEpochSeconds - refTime) > BankTransferPairing.rejectedCounterpartyCooldownSeconds
+                case .confirmed:
+                    let allIds = Set(snapshot.drafts.map(\.id))
+                    return !allIds.contains(pair.debitDraftId) && !allIds.contains(pair.creditDraftId)
+                }
+            }
+            for i in snapshot.drafts.indices where dissolvedDraftIds.contains(snapshot.drafts[i].id) {
+                snapshot.drafts[i].pairId = nil
+            }
+            snapshot.transferPairs = pairs.isEmpty ? nil : pairs
+        }
     }
 }
 
@@ -1624,6 +2038,7 @@ final class BankInboxViewModel {
     }()
 
     private(set) var snapshot: BankInboxSnapshot = BankInboxSnapshot()
+    private(set) var lastTransferPairing: BankTransferPairingResult? = nil
     private let store: BankInboxStore
 
     init(store: BankInboxStore = .shared) {
@@ -1778,5 +2193,104 @@ final class BankInboxViewModel {
     func separateWalletPair(walletDraftId: String, bankDraftId: String) async {
         await store.separateWalletPair(walletDraftId: walletDraftId, bankDraftId: bankDraftId)
         snapshot = await store.currentSnapshot()
+    }
+
+    @discardableResult
+    func reconcileTransferPairs(
+        accounts: [Account],
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
+        extraPersonAliases: Set<String> = [],
+        pruneExpired: Bool = false
+    ) async -> BankTransferPairingResult {
+        let summaries = accounts
+            .filter { !$0.isArchived && $0.accountType != .contanti }
+            .map { BankAccountSummary(id: $0.id, name: $0.name) }
+        let res = await store.reconcileTransferPairs(
+            activeAccounts: summaries,
+            nowEpochSeconds: nowEpochSeconds,
+            extraPersonAliases: extraPersonAliases,
+            pruneExpired: pruneExpired
+        )
+        lastTransferPairing = res
+        snapshot = await store.currentSnapshot()
+        return res
+    }
+
+    func promoteTransferPair(pairId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async {
+        _ = await store.promoteTransferPair(pairId: pairId, nowEpochSeconds: nowEpochSeconds)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func promoteDraftsAsTransferPair(debitDraftId: String, creditDraftId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async {
+        _ = await store.promoteDraftsAsTransferPair(debitDraftId: debitDraftId, creditDraftId: creditDraftId, nowEpochSeconds: nowEpochSeconds)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func rejectTransferPair(pairId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async {
+        await store.rejectTransferPair(pairId: pairId, nowEpochSeconds: nowEpochSeconds)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func markTransferPairConfirmed(
+        pairId: String,
+        debitDraftId: String,
+        creditDraftId: String,
+        debitTransactionId: String,
+        creditTransactionId: String,
+        debitAccountId: String,
+        creditAccountId: String,
+        counterpartyKey: String?,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async {
+        await store.markTransferPairConfirmed(
+            pairId: pairId,
+            debitDraftId: debitDraftId,
+            creditDraftId: creditDraftId,
+            debitTransactionId: debitTransactionId,
+            creditTransactionId: creditTransactionId,
+            debitAccountId: debitAccountId,
+            creditAccountId: creditAccountId,
+            counterpartyKey: counterpartyKey,
+            nowEpochSeconds: nowEpochSeconds
+        )
+        snapshot = await store.currentSnapshot()
+    }
+
+    func revertDraftToPending(draftId: String, undoEventId: String? = nil) async {
+        await store.revertDraftToPending(draftId: draftId, undoEventId: undoEventId)
+        snapshot = await store.currentSnapshot()
+    }
+
+    @discardableResult
+    func recordSelfName(_ name: String, at: Int64 = Int64(Date().timeIntervalSince1970)) async -> Bool {
+        let ok = await store.recordSelfName(name, at: at)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    @discardableResult
+    func recordPersonAlias(counterpartyKey: String, personId: String, personLabel: String?, at: Int64 = Int64(Date().timeIntervalSince1970)) async -> Bool {
+        let ok = await store.recordPersonAlias(counterpartyKey: counterpartyKey, personId: personId, personLabel: personLabel, at: at)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    @discardableResult
+    func recordLearnedTransferPair(
+        debitAccountId: String,
+        creditAccountId: String,
+        counterpartyKey: String?,
+        eventId: String = "transfer-learn|\(UUID().uuidString)",
+        at: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        let ok = await store.recordLearnedTransferPair(
+            debitAccountId: debitAccountId,
+            creditAccountId: creditAccountId,
+            counterpartyKey: counterpartyKey,
+            eventId: eventId,
+            at: at
+        )
+        snapshot = await store.currentSnapshot()
+        return ok
     }
 }

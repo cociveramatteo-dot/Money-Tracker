@@ -5,7 +5,8 @@ import Foundation
 nonisolated enum BankNotificationEngine {
     private static let inRules: [(BankMovementKind, [String])] = [
         (.transferIn, ["ricevuto un bonifico", "bonifico ricevuto", "bonifico in entrata", "accredito", "accreditat", "a tuo favore", "received", "credited", "money in"]),
-        (.incomeOther, ["stipendio", "pensione", "hai ricevuto", "ti ha inviato", "ricarica ricevuta", "you received", "sent you"]),
+        (.topUp, ["ricarica ricevuta", "ricarica di", "ricarica completata", "ricarica conto", "top-up of", "top up of", "topped up", "added money"]),
+        (.incomeOther, ["stipendio", "pensione", "hai ricevuto", "ti ha inviato", "you received", "sent you"]),
         (.refund, ["storno", "rimborso", "rimborsat", "refund", "reversal", "riaccredit"])
     ]
 

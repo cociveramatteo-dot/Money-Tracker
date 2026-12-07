@@ -65,10 +65,16 @@ struct BankInboxSheet: View {
     @Query private var accounts: [Account]
     @Query private var categories: [Category]
     @Query private var recentTransactions: [Transaction]
+    @Query private var splits: [Split]
+    @Query private var splitPayments: [SplitPayment]
     @AppStorage("demoModeEnabled") private var demoModeEnabled = false
     @AppStorage("currencyCode") private var currencyCode = "EUR"
 
     @State private var editingDraft: BankDraftItem?
+    @State private var editingDraftPrefilledTransferTarget: UUID?
+    @State private var editingTransferPair: BankTransferPair?
+    @State private var pairFeeToggles: [String: Bool] = [:]
+    @State private var lastConversionUndo: BankTransferConversionUndoToken?
     @State private var showSetupGuide = false
     @State private var showConfirmAllAlert = false
     @State private var pendingDelete: DeleteConfirmationItem?
@@ -93,8 +99,8 @@ struct BankInboxSheet: View {
         draft.suggestsOwnTransfer == true || rules.counterpart(for: draft) != nil
     }
 
-    private func readyDrafts(using rules: BankDraftAccounts) -> [BankDraftItem] {
-        let pairedIds = Set(rules.walletPairs().flatMap { [$0.walletDraftId, $0.bankDraftId] })
+    private func readyDrafts(using rules: BankDraftAccounts, transferExcludedIds: Set<String>) -> [BankDraftItem] {
+        let pairedIds = Set(rules.walletPairs().flatMap { [$0.walletDraftId, $0.bankDraftId] }).union(transferExcludedIds)
         return rules.snapshot.activeDrafts.filter { d in
             !pairedIds.contains(d.id) &&
             d.status == .pending && d.transferReferenceHash == nil && d.accountEvidence?.settlement != true && d.suggestsOwnTransfer != true && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
@@ -106,21 +112,55 @@ struct BankInboxSheet: View {
         }
     }
 
+    private var splitIndex: SplitIndex {
+        SplitSnapshotAdapter.buildIndex(
+            splits: splits,
+            payments: splitPayments,
+            transactions: recentTransactions,
+            currencyCode: currencyCode
+        )
+    }
+
     var body: some View {
         let snapshot = vm.snapshot
         let index = BankTransferDraft.ReferenceIndex(snapshot.drafts)
         let rules = BankDraftAccounts(accounts: accounts, snapshot: snapshot, referenceIndex: index)
         let walletPairs = rules.walletPairs()
-        let pairedIds = Set(walletPairs.flatMap { [$0.walletDraftId, $0.bankDraftId] })
-        let standaloneDrafts = snapshot.activeDrafts.filter { !pairedIds.contains($0.id) }
-        let ready = readyDrafts(using: rules)
+        let walletPairedIds = Set(walletPairs.flatMap { [$0.walletDraftId, $0.bankDraftId] })
+        let activeById = Dictionary(snapshot.activeDrafts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let activeTransferPairs = snapshot.activeTransferPairs.filter {
+            activeById[$0.debitDraftId] != nil && activeById[$0.creditDraftId] != nil
+        }
+        let fusedTransferPairs = activeTransferPairs.filter { $0.state == .fused }
+        let suggestedTransferPairs = activeTransferPairs.filter { $0.state == .proposed }
+        let ambiguousChoices = (vm.lastTransferPairing?.ambiguousChoices ?? []).filter { choice in
+            activeById[choice.anchorDraftId] != nil &&
+            choice.candidateDraftIds.filter { activeById[$0] != nil }.count > 1
+        }
+        let hiddenFusedIds = Set(fusedTransferPairs.flatMap { [$0.debitDraftId, $0.creditDraftId] })
+        let suggestedPairIds = Set(suggestedTransferPairs.flatMap { [$0.debitDraftId, $0.creditDraftId] })
+        let transferExcludedIds: Set<String> = {
+            var s = hiddenFusedIds.union(suggestedPairIds)
+            for c in ambiguousChoices {
+                s.insert(c.anchorDraftId)
+                s.formUnion(c.candidateDraftIds)
+            }
+            return s
+        }()
+        let standaloneDrafts = snapshot.activeDrafts.filter {
+            !walletPairedIds.contains($0.id) && !hiddenFusedIds.contains($0.id) && !suggestedPairIds.contains($0.id)
+        }
+        let ready = readyDrafts(using: rules, transferExcludedIds: transferExcludedIds)
         let excludedFromConfirmAllCount = standaloneDrafts.filter { d in
             d.status == .pending && !ready.contains(where: { $0.id == d.id }) &&
             rules.resolveAssociation(d).state == .probable
-        }.count + walletPairs.count
+        }.count + walletPairs.count + activeTransferPairs.count
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: DS.Space.m) {
+                    if let undoToken = lastConversionUndo {
+                        conversionUndoBanner(token: undoToken)
+                    }
                     if snapshot.activeDrafts.isEmpty {
                         emptyStateCard
                     } else {
@@ -129,6 +169,26 @@ struct BankInboxSheet: View {
                         }
                         if ready.count > 1 || (ready.count >= 1 && excludedFromConfirmAllCount > 0) {
                             confirmAllSection(count: ready.count, excludedCount: excludedFromConfirmAllCount)
+                        }
+                        ForEach(fusedTransferPairs) { pair in
+                            if let debitDraft = activeById[pair.debitDraftId],
+                               let creditDraft = activeById[pair.creditDraftId] {
+                                fusedTransferPairCard(pair: pair, debit: debitDraft, credit: creditDraft, using: rules)
+                            }
+                        }
+                        ForEach(suggestedTransferPairs) { pair in
+                            if let debitDraft = activeById[pair.debitDraftId],
+                               let creditDraft = activeById[pair.creditDraftId] {
+                                suggestedTransferPairFrame(pair: pair, debit: debitDraft, credit: creditDraft, using: rules)
+                            }
+                        }
+                        ForEach(ambiguousChoices) { choice in
+                            if let anchor = activeById[choice.anchorDraftId] {
+                                let candidates = choice.candidateDraftIds.compactMap { activeById[$0] }
+                                if candidates.count > 1 {
+                                    ambiguousTransferChoiceCard(anchor: anchor, candidates: candidates)
+                                }
+                            }
                         }
                         ForEach(walletPairs) { pair in
                             if let wallet = snapshot.activeDrafts.first(where: { $0.id == pair.walletDraftId }),
@@ -167,18 +227,34 @@ struct BankInboxSheet: View {
                     Button(NSLocalizedString("Chiudi", comment: "")) { dismiss() }
                 }
             }
-            .sheet(item: $editingDraft) { draft in
+            .sheet(item: $editingDraft, onDismiss: { editingDraftPrefilledTransferTarget = nil }) { draft in
                 BankDraftEditorSheet(
                     draft: draft,
                     accounts: accounts,
                     categories: categories,
                     currencyCode: currencyCode,
-                    suggestsTransfer: suggestsOwnTransfer(draft, using: rules),
+                    suggestsTransfer: suggestsOwnTransfer(draft, using: rules) || editingDraftPrefilledTransferTarget != nil,
                     recordedTransfer: BankDraftConfirmationService.recordedTransfer(
                         for: draft, in: index.candidates(for: draft), context: context
-                    )
+                    ),
+                    prefilledCreditAccountId: editingDraftPrefilledTransferTarget
                 )
                 .id(currencyCode)
+            }
+            .sheet(item: $editingTransferPair) { pair in
+                if let debitDraft = activeById[pair.debitDraftId],
+                   let creditDraft = activeById[pair.creditDraftId] {
+                    BankTransferPairEditorSheet(
+                        pair: pair,
+                        debitDraft: debitDraft,
+                        creditDraft: creditDraft,
+                        accounts: accounts,
+                        categories: categories,
+                        currencyCode: currencyCode,
+                        recordFeeAsExpense: pairFeeToggles[pair.id] ?? true,
+                        viewModel: vm
+                    )
+                }
             }
             .sheet(isPresented: $showSetupGuide) {
                 BankSetupGuideSheet()
@@ -204,6 +280,7 @@ struct BankInboxSheet: View {
                 await vm.reload()
                 let activeDigital = Set(accounts.filter { !$0.isArchived && $0.accountType != .contanti }.map(\.id))
                 await vm.reconcileWalletPairs(activeAccountIDs: activeDigital)
+                await vm.reconcileTransferPairs(accounts: accounts)
             }
         }
     }
@@ -612,6 +689,36 @@ struct BankInboxSheet: View {
             if draft.possibleDuplicateOfId == nil, let match = existing.first {
                 existingMatchBanner(draft: draft, match: match)
             }
+            if draft.possibleDuplicateOfId == nil, !ownTransfer {
+                let manualMatch = BankExistingTransactionMatcher.manualTransferMatch(
+                    for: draft,
+                    resolvedAccountId: association.accountId,
+                    appCurrency: currencyCode,
+                    in: recentTransactions,
+                    accountRules: rules
+                )
+                if let manualMatch {
+                    manualTransferMatchBanner(draft: draft, transfer: manualMatch)
+                } else if existing.isEmpty,
+                          let singleMatch = BankExistingTransactionMatcher.singleSideTransferMatch(
+                              for: draft,
+                              resolvedAccountId: association.accountId,
+                              appCurrency: currencyCode,
+                              in: recentTransactions,
+                              splitIndex: splitIndex
+                          ) {
+                    singleSideTransferMatchBanner(draft: draft, match: singleMatch, resolvedAccount: account)
+                } else if let hint = BankTransferPairing.singleDraftHint(
+                    for: draft,
+                    resolvedAccountId: association.accountId,
+                    activeAccounts: accounts
+                        .filter { !$0.isArchived && $0.accountType != .contanti }
+                        .map { (id: $0.id, name: $0.name, isCreditCard: $0.accountType == .carta) },
+                    learnedTransferPairs: vm.snapshot.memoryTransferPairs ?? []
+                ) {
+                    singleTransferHintBanner(draft: draft, hint: hint)
+                }
+            }
 
             if !ownTransfer {
                 if association.state == .verified, let account {
@@ -860,6 +967,513 @@ struct BankInboxSheet: View {
         }
     }
 
+    // MARK: - Strato 4 · Schede trasferimenti (§28.4-28.6, mockup 06 & 07)
+
+    private func conversionUndoBanner(token: BankTransferConversionUndoToken) -> some View {
+        HStack(spacing: DS.Space.s) {
+            Image(systemName: "arrow.left.arrow.right.circle.fill")
+                .foregroundStyle(DS.transfer)
+                .accessibilityHidden(true)
+            Text(L("bank_notif_transfer_converted_toast", "Trasformato in trasferimento"))
+                .font(DS.Typo.secondary.weight(.semibold))
+                .foregroundStyle(DS.ink)
+            Spacer()
+            Button(NSLocalizedString("Annulla", comment: "")) {
+                Task {
+                    let ok = await BankDraftConfirmationService.undoTransferConversion(token, context: context, viewModel: vm)
+                    if ok {
+                        lastConversionUndo = nil
+                        await vm.reconcileTransferPairs(accounts: accounts)
+                    }
+                }
+            }
+            .font(DS.Typo.caption.weight(.semibold))
+            .foregroundStyle(DS.transfer)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(DS.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(DS.transfer, lineWidth: 1))
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("bank_transfer_undo_conversion")
+        }
+        .padding(DS.Space.m)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(DS.transfer, lineWidth: 1.2))
+        .accessibilityIdentifier("bank_transfer_undo_banner")
+    }
+
+    private func pairReasonCaption(pair: BankTransferPair, debit: BankDraftItem, credit: BankDraftItem) -> String {
+        let minutes = abs(credit.eventAtEpochSeconds - debit.eventAtEpochSeconds) / 60
+        let timePart = minutes < 60
+            ? "\(minutes) min"
+            : "\(minutes / 60) h"
+        switch pair.reason {
+        case .sameReference:
+            return L("bank_notif_transfer_reason_ref", "Stesso riferimento operazione")
+        case .selfCounterparty:
+            if let detail = pair.reasonDetail, !detail.isEmpty {
+                return String.localizedStringWithFormat(
+                    L("bank_notif_transfer_reason_self_named", "Intestatario «%@» · %@"),
+                    detail, timePart
+                )
+            }
+            return L("bank_notif_transfer_reason_self", "Stesso intestatario")
+        case .institutionMatch:
+            let inst = pair.reasonDetail ?? credit.sourceLabel
+            return String.localizedStringWithFormat(
+                L("bank_notif_transfer_reason_institution", "Beneficiario «%@» · %@"),
+                inst, timePart
+            )
+        case .counterpartyIdentifier:
+            return L("bank_notif_transfer_reason_iban", "IBAN del tuo conto verificato")
+        case .learnedPair:
+            return L("bank_notif_transfer_reason_learned", "Coppia di conti già usata")
+        case .approxWithFee:
+            return L("bank_notif_transfer_reason_fee", "Importo con commissione dichiarata")
+        case .userPromoted:
+            return L("bank_notif_transfer_reason_user", "Abbinato da te")
+        case .amountAndTime:
+            return String.localizedStringWithFormat(
+                L("bank_notif_transfer_reason_amount_time", "Stesso importo · %@"),
+                timePart
+            )
+        }
+    }
+
+    /// §28.4 T1 · Una sola bozza fusa «Trasferimento tra i tuoi conti» (mockup 06).
+    private func fusedTransferPairCard(
+        pair: BankTransferPair,
+        debit: BankDraftItem,
+        credit: BankDraftItem,
+        using rules: BankDraftAccounts
+    ) -> some View {
+        let debitAssoc = rules.resolveAssociation(debit)
+        let creditAssoc = rules.resolveAssociation(credit)
+        let debitAccount = debitAssoc.accountId.flatMap { id in accounts.first(where: { $0.id == id }) }
+        let creditAccount = creditAssoc.accountId.flatMap { id in accounts.first(where: { $0.id == id }) }
+        let hasFee = (pair.feeCents ?? 0) > 0
+        let feeDecimal = pair.feeCents.map { Decimal($0) / Decimal(100) }
+        let transferDecimal = hasFee ? (credit.decimalAmount ?? debit.decimalAmount) : (debit.decimalAmount ?? credit.decimalAmount)
+        let recordFee = Binding<Bool>(
+            get: { pairFeeToggles[pair.id] ?? true },
+            set: { pairFeeToggles[pair.id] = $0 }
+        )
+        let canConfirmDirectly: Bool = {
+            guard let from = debitAccount, let to = creditAccount, from.id != to.id,
+                  let amt = transferDecimal, amt > 0 else { return false }
+            return debit.foreignAmount(in: currencyCode) == nil && credit.foreignAmount(in: currencyCode) == nil
+        }()
+
+        return VStack(alignment: .leading, spacing: DS.Space.m) {
+            HStack(alignment: .center) {
+                Label(L("bank_notif_transfer_pair_badge", "2 avvisi abbinati"), systemImage: "arrow.left.arrow.right")
+                    .font(DS.Typo.caption.weight(.semibold))
+                    .foregroundStyle(DS.transfer)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(DS.transfer.opacity(0.12), in: Capsule())
+                Spacer()
+                if let amt = transferDecimal {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(amt.currencyFormatted)
+                            .font(DS.Typo.rowAmount)
+                            .foregroundStyle(DS.transfer)
+                        if hasFee, let feeDecimal {
+                            Text(String.localizedStringWithFormat(
+                                L("bank_notif_transfer_fee_pill", "+%@ comm."),
+                                feeDecimal.currencyFormatted
+                            ))
+                            .font(DS.Typo.caption)
+                            .foregroundStyle(DS.smoke)
+                        }
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("bank_notif_transfer_pair_title", "Trasferimento tra i tuoi conti"))
+                    .font(DS.Typo.rowName.weight(.semibold))
+                    .foregroundStyle(DS.ink)
+                Text(pairReasonCaption(pair: pair, debit: debit, credit: credit))
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.smoke)
+            }
+
+            // Rotta Da -> A (nessuna preselezione fuori da §27.2)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(L("bank_notif_transfer_from_short", "Da"))
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.smoke)
+                    Text(debitAccount?.name ?? L("bank_notif_transfer_choose_account", "Scegli conto"))
+                        .font(DS.Typo.secondary.weight(.semibold))
+                        .foregroundStyle(debitAccount != nil ? DS.ink : DS.plannedText)
+                    Image(systemName: debitAssoc.state == .verified ? "lock" : "lock.open")
+                        .scaledFont(size: 11)
+                        .foregroundStyle(debitAssoc.state == .verified ? DS.accent : DS.plannedText)
+                        .accessibilityHidden(true)
+                }
+                HStack(spacing: 6) {
+                    Text(L("bank_notif_transfer_to_short", "A"))
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.smoke)
+                    Text(creditAccount?.name ?? L("bank_notif_transfer_choose_account", "Scegli conto"))
+                        .font(DS.Typo.secondary.weight(.semibold))
+                        .foregroundStyle(creditAccount != nil ? DS.ink : DS.plannedText)
+                    Image(systemName: creditAssoc.state == .verified ? "lock" : "lock.open")
+                        .scaledFont(size: 11)
+                        .foregroundStyle(creditAssoc.state == .verified ? DS.accent : DS.plannedText)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(DS.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(DS.fog.opacity(0.55), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            // Riepilogo compatto dei 2 avvisi
+            VStack(alignment: .leading, spacing: 3) {
+                Text("↑ \(debit.sourceLabel) · \(debit.decimalAmount?.currencyFormatted ?? "—")")
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.smoke)
+                Text("↓ \(credit.sourceLabel) · \(credit.decimalAmount?.currencyFormatted ?? "—")")
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.smoke)
+            }
+
+            if hasFee, let feeDecimal {
+                Toggle(isOn: recordFee) {
+                    Text(String.localizedStringWithFormat(
+                        L("bank_notif_transfer_record_fee_toggle", "Registra %@ come commissione"),
+                        feeDecimal.currencyFormatted
+                    ))
+                    .font(DS.Typo.caption.weight(.medium))
+                    .foregroundStyle(DS.ink)
+                }
+                .tint(DS.transfer)
+                .accessibilityIdentifier("bank_transfer_fee_toggle")
+            }
+
+            HStack(spacing: DS.Space.s) {
+                if canConfirmDirectly, let from = debitAccount, let to = creditAccount, let amt = transferDecimal {
+                    Button {
+                        Task {
+                            let ok = await BankDraftConfirmationService.confirmTransferPair(
+                                pair,
+                                debit: from,
+                                credit: to,
+                                transferAmount: amt,
+                                date: Date(timeIntervalSince1970: TimeInterval(debit.eventAtEpochSeconds)),
+                                recordFeeAsExpense: pairFeeToggles[pair.id] ?? true,
+                                categories: categories,
+                                currency: currencyCode,
+                                context: context,
+                                viewModel: vm
+                            )
+                            if ok {
+                                await vm.reconcileTransferPairs(accounts: accounts)
+                            }
+                        }
+                    } label: {
+                        Label(L("bank_notif_confirm_cta", "Conferma"), systemImage: "checkmark")
+                            .font(DS.Typo.caption.weight(.semibold))
+                            .foregroundStyle(DS.onAccent)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(DS.transfer, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("bank_transfer_pair_confirm")
+                }
+
+                Button(NSLocalizedString("Modifica", comment: "")) {
+                    editingTransferPair = pair
+                }
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(DS.ink)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(DS.fog, in: Capsule())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bank_transfer_pair_edit")
+
+                Button(L("bank_notif_transfer_separate", "Separa")) {
+                    Task {
+                        await vm.rejectTransferPair(pairId: pair.id)
+                        await vm.reconcileTransferPairs(accounts: accounts)
+                    }
+                }
+                .font(DS.Typo.caption.weight(.medium))
+                .foregroundStyle(DS.smoke)
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bank_transfer_pair_separate")
+            }
+        }
+        .padding(DS.Space.m)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(DS.transfer, lineWidth: 1.4))
+        .accessibilityIdentifier("bank_transfer_pair_fused_card")
+    }
+
+    /// §28.4 T2 · Cornice tratteggiata che collega due bozze separate (mockup 07).
+    private func suggestedTransferPairFrame(
+        pair: BankTransferPair,
+        debit: BankDraftItem,
+        credit: BankDraftItem,
+        using rules: BankDraftAccounts
+    ) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            HStack(spacing: DS.Space.xs) {
+                Image(systemName: "arrow.left.arrow.right")
+                    .scaledFont(size: 13, weight: .semibold)
+                    .foregroundStyle(DS.transfer)
+                    .accessibilityHidden(true)
+                Text(L("bank_notif_transfer_suggested_banner", "Sembra un trasferimento tra i tuoi conti"))
+                    .font(DS.Typo.secondary.weight(.semibold))
+                    .foregroundStyle(DS.transfer)
+            }
+            if let fee = pair.feeCents, fee > 0 {
+                let feeDec = Decimal(fee) / Decimal(100)
+                Text(String.localizedStringWithFormat(
+                    L("bank_notif_transfer_suggested_fee_note", "Importi diversi per %@ di commissione dichiarata."),
+                    feeDec.currencyFormatted
+                ))
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.smoke)
+            }
+
+            HStack(spacing: DS.Space.s) {
+                Button {
+                    Task {
+                        await vm.promoteTransferPair(pairId: pair.id)
+                        await vm.reconcileTransferPairs(accounts: accounts)
+                    }
+                } label: {
+                    Text(L("bank_notif_transfer_yes_cta", "Sì, è un trasferimento"))
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.onAccent)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(DS.transfer, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bank_transfer_suggested_yes")
+
+                Button {
+                    Task {
+                        await vm.rejectTransferPair(pairId: pair.id)
+                        await vm.reconcileTransferPairs(accounts: accounts)
+                    }
+                } label: {
+                    Text(L("bank_notif_transfer_no_cta", "No, sono due movimenti"))
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.ink)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(DS.surface, in: Capsule())
+                        .overlay(Capsule().strokeBorder(DS.divider, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bank_transfer_suggested_no")
+            }
+
+            draftCard(debit, using: rules)
+            draftCard(credit, using: rules)
+        }
+        .padding(DS.Space.m)
+        .background(DS.transfer.opacity(0.05), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(DS.transfer, style: StrokeStyle(lineWidth: 1.2, dash: [6, 4]))
+        )
+        .accessibilityIdentifier("bank_transfer_pair_suggested_frame")
+    }
+
+    /// §28.2.6 (T05) · Più candidati compatibili -> lista «Quale di questi?» senza fusione automatica.
+    private func ambiguousTransferChoiceCard(anchor: BankDraftItem, candidates: [BankDraftItem]) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Label(L("bank_notif_transfer_which_title", "Possibile trasferimento · Quale di questi?"), systemImage: "arrow.left.arrow.right")
+                .font(DS.Typo.secondary.weight(.semibold))
+                .foregroundStyle(DS.transfer)
+            Text("\(anchor.sourceLabel) · \(anchor.decimalAmount?.currencyFormatted ?? "—")")
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.smoke)
+            ForEach(candidates) { candidate in
+                Button {
+                    let debitId = anchor.direction == .out ? anchor.id : candidate.id
+                    let creditId = anchor.direction == .out ? candidate.id : anchor.id
+                    Task {
+                        await vm.promoteDraftsAsTransferPair(debitDraftId: debitId, creditDraftId: creditId)
+                        await vm.reconcileTransferPairs(accounts: accounts)
+                    }
+                } label: {
+                    HStack {
+                        Text("\(candidate.sourceLabel) · \(candidate.displayName)")
+                            .font(DS.Typo.caption.weight(.semibold))
+                            .foregroundStyle(DS.ink)
+                        Spacer()
+                        Text(Date(timeIntervalSince1970: TimeInterval(candidate.eventAtEpochSeconds)).formatted(date: .omitted, time: .shortened))
+                            .font(DS.Typo.caption)
+                            .foregroundStyle(DS.smoke)
+                    }
+                    .padding(DS.Space.s)
+                    .background(DS.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(DS.Space.m)
+        .background(DS.transfer.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(DS.transfer, style: StrokeStyle(lineWidth: 1, dash: [5, 3]))
+        )
+        .accessibilityIdentifier("bank_transfer_ambiguous_card")
+    }
+
+    /// §28.6 (T10 / T11) · Primo lato già registrato come spesa/entrata E.
+    private func singleSideTransferMatchBanner(
+        draft: BankDraftItem,
+        match: BankExistingSingleSideTransferMatch,
+        resolvedAccount: Account?
+    ) -> some View {
+        let tx = match.transaction
+        return VStack(alignment: .leading, spacing: DS.Space.xs) {
+            Text(String.localizedStringWithFormat(
+                L("bank_notif_transfer_maybe_of_existing", "Forse è il trasferimento di %@ del %@"),
+                tx.name, tx.date.dayMonthFormatted
+            ))
+            .font(DS.Typo.caption.weight(.semibold))
+            .foregroundStyle(DS.transfer)
+
+            HStack(spacing: DS.Space.s) {
+                if match.canConvert, let txAccount = tx.account, let localAccount = resolvedAccount, txAccount.id != localAccount.id {
+                    let debitAcc = draft.direction == .in ? txAccount : localAccount
+                    let creditAcc = draft.direction == .in ? localAccount : txAccount
+                    Button {
+                        Task {
+                            if let token = await BankDraftConfirmationService.convertSingleSideToTransfer(
+                                draft,
+                                existingTransaction: tx,
+                                debit: debitAcc,
+                                credit: creditAcc,
+                                splitIndex: splitIndex,
+                                context: context,
+                                viewModel: vm
+                            ) {
+                                lastConversionUndo = token
+                                await vm.reconcileTransferPairs(accounts: accounts)
+                            }
+                        }
+                    } label: {
+                        Text(L("bank_notif_transfer_convert_cta", "Trasforma in trasferimento"))
+                            .font(DS.Typo.caption.weight(.semibold))
+                            .foregroundStyle(DS.onAccent)
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(DS.transfer, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("bank_transfer_convert_cta")
+                } else {
+                    Button {
+                        Task { await vm.linkToExistingTransaction(draftId: draft.id, transactionId: tx.id.uuidString) }
+                    } label: {
+                        Text(String.localizedStringWithFormat(
+                            L("bank_notif_transfer_link_existing_cta", "Collega a %@"),
+                            tx.name
+                        ))
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.ink)
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(DS.fog, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("bank_transfer_link_existing_cta")
+                }
+            }
+        }
+        .padding(DS.Space.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.transfer.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    /// §28.6 (T12) · Trasferimento manuale già registrato A -> B.
+    private func manualTransferMatchBanner(draft: BankDraftItem, transfer: TransferPresentation) -> some View {
+        let fromName = transfer.debit?.account?.name ?? "—"
+        let toName = transfer.credit?.account?.name ?? "—"
+        return VStack(alignment: .leading, spacing: DS.Space.xs) {
+            Text(String.localizedStringWithFormat(
+                L("bank_notif_transfer_manual_match", "Trasferimento già registrato: %@ → %@"),
+                fromName, toName
+            ))
+            .font(DS.Typo.caption.weight(.semibold))
+            .foregroundStyle(DS.transfer)
+            Button {
+                Task {
+                    let ok = await BankDraftConfirmationService.linkNoticeToExistingTransfer(
+                        draft,
+                        transfer: transfer,
+                        context: context,
+                        viewModel: vm
+                    )
+                    if ok {
+                        await vm.reconcileTransferPairs(accounts: accounts)
+                    }
+                }
+            } label: {
+                Text(L("bank_notif_transfer_link_notice_cta", "Collega avviso"))
+                    .font(DS.Typo.caption.weight(.semibold))
+                    .foregroundStyle(DS.onAccent)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(DS.transfer, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("bank_transfer_link_manual_cta")
+        }
+        .padding(DS.Space.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.transfer.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    /// §28.6 (T16 / T25) · Suggerimento trasferimento su singolo avviso.
+    private func singleTransferHintBanner(draft: BankDraftItem, hint: BankSingleTransferHint) -> some View {
+        let targetId: UUID
+        let message: String
+        switch hint {
+        case .learnedPair(_, let creditId, _):
+            targetId = creditId
+            let targetName = accounts.first(where: { $0.id == creditId })?.name ?? "—"
+            message = String.localizedStringWithFormat(
+                L("bank_notif_transfer_last_time_hint", "L'ultima volta era un trasferimento verso %@"),
+                targetName
+            )
+        case .cardSettlement(let cardId):
+            targetId = cardId
+            let cardName = accounts.first(where: { $0.id == cardId })?.name ?? "—"
+            message = String.localizedStringWithFormat(
+                L("bank_notif_transfer_card_settlement_hint", "Sembra il regolamento di %@"),
+                cardName
+            )
+        }
+        return HStack(spacing: DS.Space.s) {
+            Text(message)
+                .font(DS.Typo.caption.weight(.medium))
+                .foregroundStyle(DS.transfer)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: DS.Space.xs)
+            Button(L("bank_notif_transfer_open_mode_cta", "Trasferimento")) {
+                editingDraftPrefilledTransferTarget = targetId
+                editingDraft = draft
+            }
+            .font(DS.Typo.caption.weight(.semibold))
+            .foregroundStyle(DS.transfer)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(DS.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(DS.transfer, lineWidth: 1))
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("bank_transfer_hint_open")
+        }
+        .padding(DS.Space.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.transfer.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
     private func warningPill(_ text: String) -> some View {
         Text(text)
             .font(DS.Typo.caption.weight(.medium))
@@ -922,7 +1536,13 @@ struct BankInboxSheet: View {
 
     private func confirmAllReady() async {
         let rules = BankDraftAccounts(accounts: accounts, snapshot: vm.snapshot)
-        for draft in readyDrafts(using: rules) {
+        let activePairs = vm.snapshot.activeTransferPairs
+        var transferExcluded = Set(activePairs.flatMap { [$0.debitDraftId, $0.creditDraftId] })
+        for choice in vm.lastTransferPairing?.ambiguousChoices ?? [] {
+            transferExcluded.insert(choice.anchorDraftId)
+            transferExcluded.formUnion(choice.candidateDraftIds)
+        }
+        for draft in readyDrafts(using: rules, transferExcludedIds: transferExcluded) {
             let assoc = rules.resolveAssociation(draft)
             guard let amt = draft.decimalAmount,
                   let accId = assoc.accountId,
@@ -1024,7 +1644,8 @@ struct BankDraftEditorSheet: View {
     private var toID: UUID? { recordedTransfer?.credit?.account?.id ?? endpoints.credit.accountID ?? creditID }
 
     init(draft: BankDraftItem, accounts: [Account], categories: [Category], currencyCode: String,
-         suggestsTransfer: Bool = false, recordedTransfer: TransferPresentation? = nil) {
+         suggestsTransfer: Bool = false, recordedTransfer: TransferPresentation? = nil,
+         prefilledCreditAccountId: UUID? = nil) {
         self.draft = draft
         self.accounts = accounts
         self.categories = categories
@@ -1045,9 +1666,9 @@ struct BankDraftEditorSheet: View {
         let initialAssoc = BankDraftAccounts(accounts: accounts, snapshot: BankInboxViewModel.shared.snapshot)
             .resolveAssociation(draft)
         _selectedAccountID = State(initialValue: initialAssoc.state == .probable ? initialAssoc.accountId : nil)
-        _ownTransfer = State(initialValue: recordedTransfer != nil || suggestsTransfer)
-        _debitID = State(initialValue: nil)
-        _creditID = State(initialValue: nil)
+        _ownTransfer = State(initialValue: recordedTransfer != nil || suggestsTransfer || prefilledCreditAccountId != nil)
+        _debitID = State(initialValue: prefilledCreditAccountId != nil && draft.direction == .out ? initialAssoc.accountId : nil)
+        _creditID = State(initialValue: prefilledCreditAccountId)
         _selectedCategory = State(initialValue: draft.suggestedCategory ?? "Altro")
         _date = State(initialValue: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)))
     }
@@ -1523,4 +2144,167 @@ struct BankMerchantMemorySheet: View {
             }
         }
     }
+}
+
+/// Editor per una coppia trasferimento fusa (§28.4 T1, mockup 06).
+/// Rispetta rigorosamente §27.2: nessuna preselezione conto se lo stato non è `verified` o `probable`.
+struct BankTransferPairEditorSheet: View {
+    let pair: BankTransferPair
+    let debitDraft: BankDraftItem
+    let creditDraft: BankDraftItem
+    let accounts: [Account]
+    let categories: [Category]
+    let currencyCode: String
+    let viewModel: BankInboxViewModel
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+
+    @State private var debitID: UUID?
+    @State private var creditID: UUID?
+    @State private var date: Date
+    @State private var recordFeeAsExpense: Bool
+
+    private var activeDigitalAccounts: [Account] {
+        accounts.filter { !$0.isArchived && $0.accountType != .contanti }
+    }
+    private var rules: BankDraftAccounts {
+        BankDraftAccounts(accounts: accounts, snapshot: viewModel.snapshot)
+    }
+    private var debitAssoc: BankAccountAssociation { rules.resolveAssociation(debitDraft) }
+    private var creditAssoc: BankAccountAssociation { rules.resolveAssociation(creditDraft) }
+    private var effectiveDebitID: UUID? { debitAssoc.locked ? debitAssoc.accountId : debitID }
+    private var effectiveCreditID: UUID? { creditAssoc.locked ? creditAssoc.accountId : creditID }
+
+    private var hasFee: Bool { (pair.feeCents ?? 0) > 0 }
+    private var feeDecimal: Decimal? { pair.feeCents.map { Decimal($0) / Decimal(100) } }
+    private var transferDecimal: Decimal? {
+        hasFee ? (creditDraft.decimalAmount ?? debitDraft.decimalAmount) : (debitDraft.decimalAmount ?? creditDraft.decimalAmount)
+    }
+
+    init(
+        pair: BankTransferPair,
+        debitDraft: BankDraftItem,
+        creditDraft: BankDraftItem,
+        accounts: [Account],
+        categories: [Category],
+        currencyCode: String,
+        recordFeeAsExpense: Bool = true,
+        viewModel: BankInboxViewModel = .shared
+    ) {
+        self.pair = pair
+        self.debitDraft = debitDraft
+        self.creditDraft = creditDraft
+        self.accounts = accounts
+        self.categories = categories
+        self.currencyCode = currencyCode
+        self.viewModel = viewModel
+        let r = BankDraftAccounts(accounts: accounts, snapshot: viewModel.snapshot)
+        let dA = r.resolveAssociation(debitDraft)
+        let cA = r.resolveAssociation(creditDraft)
+        _debitID = State(initialValue: (dA.state == .verified || dA.state == .probable) ? dA.accountId : nil)
+        _creditID = State(initialValue: (cA.state == .verified || cA.state == .probable) ? cA.accountId : nil)
+        _date = State(initialValue: Date(timeIntervalSince1970: TimeInterval(debitDraft.eventAtEpochSeconds)))
+        _recordFeeAsExpense = State(initialValue: recordFeeAsExpense)
+    }
+
+    var body: some View {
+        let canSave: Bool = {
+            guard let fromId = effectiveDebitID, let toId = effectiveCreditID, fromId != toId,
+                  let amt = transferDecimal, amt > 0 else { return false }
+            return debitDraft.foreignAmount(in: currencyCode) == nil && creditDraft.foreignAmount(in: currencyCode) == nil
+        }()
+
+        NavigationStack {
+            Form {
+                Section(L("bank_notif_transfer_pair_title", "Trasferimento tra i tuoi conti")) {
+                    if let amt = transferDecimal {
+                        LabeledContent(NSLocalizedString("Importo", comment: ""), value: amt.currencyFormatted)
+                    }
+                    DatePicker(NSLocalizedString("Data", comment: ""), selection: $date, displayedComponents: .date)
+                }
+
+                Section(L("bank_notif_transfer_accounts_section", "Conti")) {
+                    if debitAssoc.locked, let id = debitAssoc.accountId, let acc = accounts.first(where: { $0.id == id }) {
+                        LabeledContent(L("bank_notif_transfer_from_short", "Da")) {
+                            Label(acc.name, systemImage: "lock")
+                                .foregroundStyle(DS.smoke)
+                        }
+                    } else {
+                        Picker(L("bank_notif_transfer_from_short", "Da"), selection: $debitID) {
+                            Text(L("bank_notif_transfer_choose_account", "Scegli conto")).tag(UUID?.none)
+                            ForEach(activeDigitalAccounts) { acc in
+                                Text(acc.name).tag(UUID?.some(acc.id))
+                            }
+                        }
+                    }
+
+                    if creditAssoc.locked, let id = creditAssoc.accountId, let acc = accounts.first(where: { $0.id == id }) {
+                        LabeledContent(L("bank_notif_transfer_to_short", "A")) {
+                            Label(acc.name, systemImage: "lock")
+                                .foregroundStyle(DS.smoke)
+                        }
+                    } else {
+                        Picker(L("bank_notif_transfer_to_short", "A"), selection: $creditID) {
+                            Text(L("bank_notif_transfer_choose_account", "Scegli conto")).tag(UUID?.none)
+                            ForEach(activeDigitalAccounts) { acc in
+                                Text(acc.name).tag(UUID?.some(acc.id))
+                            }
+                        }
+                    }
+                }
+
+                if hasFee, let feeDecimal {
+                    Section {
+                        Toggle(isOn: $recordFeeAsExpense) {
+                            Text(String.localizedStringWithFormat(
+                                L("bank_notif_transfer_record_fee_toggle", "Registra %@ come commissione"),
+                                feeDecimal.currencyFormatted
+                            ))
+                        }
+                        .tint(DS.transfer)
+                    }
+                }
+            }
+            .navigationTitle(L("bank_notif_transfer_pair_title", "Trasferimento tra i tuoi conti"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(NSLocalizedString("Annulla", comment: "")) { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(L("bank_notif_confirm_cta", "Conferma")) {
+                        guard let fromId = effectiveDebitID,
+                              let toId = effectiveCreditID,
+                              let from = accounts.first(where: { $0.id == fromId }),
+                              let to = accounts.first(where: { $0.id == toId }),
+                              let amt = transferDecimal else { return }
+                        Task {
+                            let ok = await BankDraftConfirmationService.confirmTransferPair(
+                                pair,
+                                debit: from,
+                                credit: to,
+                                transferAmount: amt,
+                                date: date,
+                                recordFeeAsExpense: recordFeeAsExpense,
+                                categories: categories,
+                                currency: currencyCode,
+                                context: context,
+                                viewModel: viewModel
+                            )
+                            if ok {
+                                await viewModel.reconcileTransferPairs(accounts: accounts)
+                                dismiss()
+                            }
+                        }
+                    }
+                    .disabled(!canSave)
+                }
+            }
+        }
+    }
+}
+
+private func L(_ key: String, _ fallback: String) -> String {
+    Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
 }

@@ -40,6 +40,7 @@ nonisolated struct BankAccountEvidence: Codable, Equatable, Sendable {
     var local: [BankOwnedIdentifier] = []
     var debit: [BankOwnedIdentifier] = []
     var credit: [BankOwnedIdentifier] = []
+    var counterparty: [BankOwnedIdentifier]? = nil
     var ambiguous = false
     var cardPayment = false
     var settlement = false
@@ -101,6 +102,18 @@ nonisolated struct BankAccountEvidence: Codable, Equatable, Sendable {
         } else {
             if direction == .out { evidence.local = unique(evidence.local + ownFrom) }
             if direction == .in { evidence.local = unique(evidence.local + ownTo) }
+            var cpIds: [BankOwnedIdentifier] = []
+            if kind == .transferOut || kind == .transferIn {
+                cpIds += identifiers(in: text, pattern: counterpartyAccountPattern, kind: .account)
+            }
+            if kind == .topUp {
+                cpIds += identifiers(in: text, pattern: topUpSourceCardPattern, kind: .card)
+            }
+            let ownSet = Set(evidence.local)
+            let filteredCp = unique(cpIds.filter { !ownSet.contains($0) })
+            if !filteredCp.isEmpty {
+                evidence.counterparty = filteredCp
+            }
         }
         let instrumentUnclear = cardContext && cardIDs.isEmpty && text.range(
             of: cardPrefix + #"[ \t]*(?:[:#][ \t]*)?(?:\*|[x•…][x•…]|termina|ending|finale|(?:n\.?|numero|no\.?)\s+[0-9]|(?:[0-9][ -]?){4,}(?![0-9]|[,.][0-9]|[ \t]*(?:eur|usd|gbp|chf|cad|aud|jpy|€|\$|£)))"#, options: .regularExpression
@@ -140,6 +153,8 @@ nonisolated struct BankAccountEvidence: Codable, Equatable, Sendable {
     private static let ownFromPattern = #"\b(?:(?:(?:dal|da)|addebitat[oa] sul) (?:tuo|mio|proprio) (?:conto(?: corrente)?|iban)|from your (?:account|iban))"# + maskedSuffix
     private static let accountBeforeTransfer = #"\bc/c[ \t]+n\.?"# + maskedSuffix + #"(?=[ \t]+bonifico\b)"#
     private static let ownToPattern = #"\b(?:(?:al|a|sul|su|nel|in) (?:tuo|mio|proprio) (?:conto(?: corrente)?|iban)|to your (?:account|iban))"# + maskedSuffix
+    private static let counterpartyAccountPattern = #"\b(?:(?:a favore di|beneficiario|ben\.?|verso|ordinante|da|dal)[^,\n;]{0,30}?\b(?:iban|conto(?: corrente)?|account)|(?:iban|conto(?: corrente)?|account)[ \t]+(?:beneficiario|ordinante|destinatario))"# + maskedSuffix
+    private static let topUpSourceCardPattern = #"\b(?:da|from)[ \t]+(?:la[ \t]+)?(?:carta|card)"# + maskedSuffix
 
     private static func identifiers(in text: String, pattern: String, kind: BankAccountIdentifierKind) -> [BankOwnedIdentifier] {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
