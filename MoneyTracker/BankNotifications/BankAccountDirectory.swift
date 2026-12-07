@@ -335,9 +335,9 @@ nonisolated enum BankAccountAssociationResolver {
         nowEpochSeconds: Int64
     ) -> BankAccountAssociation {
         let activeIDs = Set(activeAccounts.map(\.id))
-        let nameByID = Dictionary(uniqueKeysWithValues: activeAccounts.map { ($0.id, $0.name) })
+        let nameByID = Dictionary(activeAccounts.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let activeScope = scopeAccountIds.intersection(activeIDs)
-        let usageByAccount = Dictionary(uniqueKeysWithValues: sourceUsage.map { ($0.accountId, $0) })
+        let usageByAccount = Dictionary(sourceUsage.map { ($0.accountId, $0) }, uniquingKeysWith: { first, _ in first })
 
         func orderAccounts(_ pool: Set<UUID>) -> [UUID] {
             pool.sorted { lhs, rhs in

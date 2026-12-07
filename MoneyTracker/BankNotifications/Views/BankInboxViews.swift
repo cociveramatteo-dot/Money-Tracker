@@ -1004,7 +1004,7 @@ struct BankDraftEditorSheet: View {
     private var activeDigitalAccounts: [Account] { activeAccounts.filter { $0.accountType != .contanti } }
     private var scopeAccountIDs: Set<UUID> { accountRules.scopeAccountIDs(for: draft.sourceId) }
     private var scopedOrderedAccounts: [Account] {
-        let byId = Dictionary(uniqueKeysWithValues: activeDigitalAccounts.map { ($0.id, $0) })
+        let byId = Dictionary(activeDigitalAccounts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let ordered = localAssociation.candidates.compactMap { byId[$0] }
         let rest = activeDigitalAccounts.filter { acc in !ordered.contains(where: { $0.id == acc.id }) }
         return showAllOtherAccounts || localAssociation.scopeEmpty ? ordered + rest : ordered

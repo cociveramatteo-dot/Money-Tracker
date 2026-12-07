@@ -832,7 +832,7 @@ private fun BankDraftEditorDialog(
         mutableStateOf(if (association.state == BankAssociationState.PROBABLE) association.accountId else null)
     }
     var showAllAccounts by remember(draft.id) { mutableStateOf(association.scopeEmpty) }
-    val selectedAccountId = if (association.locked) association.accountId else (matched.link?.accountId ?: manualAccountId)
+    val selectedAccountId = if (association.locked) association.accountId else manualAccountId
     val digitalAccounts = remember(accounts) { BankAccountIdentity.eligible(accounts) }
     val orderedCandidates = remember(digitalAccounts, association.candidates) {
         val byId = digitalAccounts.associateBy { it.id }
@@ -971,7 +971,7 @@ private fun BankDraftEditorDialog(
                         manualAccountId = chosen
                         if (chosen !in scopeIds) linkAccountToSource = true
                     }
-                    if (!association.locked && matched.link == null && !showAllAccounts &&
+                    if (!association.locked && !showAllAccounts &&
                         orderedCandidates.second.size > orderedCandidates.first.size
                     ) {
                         Text(
@@ -981,7 +981,7 @@ private fun BankDraftEditorDialog(
                             modifier = Modifier.clickable { showAllAccounts = true }.padding(vertical = 2.dp),
                         )
                     }
-                    if (!association.locked && matched.link == null && (association.suggestLinkToSource || chosenOutsideScope) &&
+                    if (!association.locked && (association.suggestLinkToSource || chosenOutsideScope) &&
                         BankAccountIdentity.isConcreteSource(draft.sourceId) && !BankWalletPairing.isWalletDraft(draft)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1001,7 +1001,7 @@ private fun BankDraftEditorDialog(
                         }
                     }
                     val firstLocalId = draft.accountEvidence?.localIdentifiers?.firstOrNull()
-                    if (firstLocalId != null && !association.locked && matched.link == null) {
+                    if (firstLocalId != null && !association.locked) {
                         val rememberLabel = if (firstLocalId.kind == BankIdentifierKind.ALIAS) {
                             stringResource(R.string.bank_notif_remember_alias, firstLocalId.suffix)
                         } else {
@@ -1037,7 +1037,7 @@ private fun BankDraftEditorDialog(
                         onConfirm(
                             name, cents, direction, selectedCategory, selectedAccountId,
                             rememberAccount, rememberMerchant,
-                            association.locked || matched.link != null,
+                            association.locked,
                             linkAccountToSource && (association.suggestLinkToSource || chosenOutsideScope),
                         )
                     }
