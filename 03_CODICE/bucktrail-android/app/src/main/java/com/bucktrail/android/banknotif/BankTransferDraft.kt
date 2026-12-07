@@ -3,9 +3,11 @@ package com.bucktrail.android.banknotif
 import com.bucktrail.android.banknotif.engine.NotificationChannel
 import com.bucktrail.android.banknotif.engine.TextNormalizer
 import com.bucktrail.android.data.AccountEntity
+import com.bucktrail.android.data.CategoryEntity
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.domain.AccountType
 import com.bucktrail.android.domain.Amounts
+import com.bucktrail.android.domain.Categories
 import com.bucktrail.android.domain.SplitIndex
 import com.bucktrail.android.memory.MemoryNode
 import com.bucktrail.android.memory.MemoryTransferPairRecord
@@ -404,22 +406,49 @@ internal object BankTransferPairing {
             return true
         }
 
-        val debitCandidates = activeDrafts.filter { d ->
-            if (!isBaseEligible(d) || d.direction != "out") return@filter false
-            when (d.kind) {
+        fun isDebitEligible(d: BankDraftItem): Boolean {
+            if (!isBaseEligible(d) || d.direction != "out") return false
+            return when (d.kind) {
                 "transferOut", "cardPayment" -> true
                 "unknown" -> normalizedCounterparty(d).isNotEmpty()
                 else -> false
             }
         }
 
-        val creditCandidates = activeDrafts.filter { d ->
-            if (!isBaseEligible(d) || d.direction != "in") return@filter false
-            when (d.kind) {
+        fun isCreditEligible(d: BankDraftItem): Boolean {
+            if (!isBaseEligible(d) || d.direction != "in") return false
+            return when (d.kind) {
                 "transferIn", "incomeOther", "topUp" -> true
                 "unknown" -> normalizedCounterparty(d).isNotEmpty()
                 else -> false
             }
+        }
+
+        // B1: preserva le coppie promosse manualmente dall'utente (T02 / T05 «Quale di questi?»)
+        // finché entrambe le bozze sono ancora attive e idonee; le esclude dagli archi prima di contare l'unicità.
+        val userPromotedDraftIds = mutableSetOf<String>()
+        for (pair in existingPairs) {
+            if (pair.state != BankTransferPairState.FUSED || pair.reason != BankTransferPairReason.USER_PROMOTED) continue
+            val debit = activeById[pair.debitDraftId] ?: continue
+            val credit = activeById[pair.creditDraftId] ?: continue
+            if (debit.id == credit.id) continue
+            if (!isDebitEligible(debit) || !isCreditEligible(credit)) continue
+            if (pair.id in rejectedPairIds || pair.id in debit.rejectedPairIds || pair.id in credit.rejectedPairIds) continue
+            if (debit.id in userPromotedDraftIds || credit.id in userPromotedDraftIds) continue
+            val acc1 = resolvedAccounts[debit.id]?.accountId?.lowercase(Locale.ROOT)
+            val acc2 = resolvedAccounts[credit.id]?.accountId?.lowercase(Locale.ROOT)
+            if (acc1 != null && acc2 != null && acc1 == acc2) continue
+            userPromotedDraftIds += debit.id
+            userPromotedDraftIds += credit.id
+            preservedPairs += pair
+        }
+
+        val debitCandidates = activeDrafts.filter { d ->
+            isDebitEligible(d) && d.id !in userPromotedDraftIds
+        }
+
+        val creditCandidates = activeDrafts.filter { d ->
+            isCreditEligible(d) && d.id !in userPromotedDraftIds
         }
 
         val edges = mutableListOf<CandidateEdge>()
@@ -521,14 +550,7 @@ internal object BankTransferPairing {
             val reason: BankTransferPairReason
             val detail: String?
 
-            if (existing != null && existing.state == BankTransferPairState.FUSED &&
-                existing.tier == BankTransferPairTier.FUSED && existing.reason == BankTransferPairReason.USER_PROMOTED
-            ) {
-                tier = BankTransferPairTier.FUSED
-                state = BankTransferPairState.FUSED
-                reason = BankTransferPairReason.USER_PROMOTED
-                detail = existing.reasonDetail
-            } else if (edge.amountMatch is AmountMatch.Exact && clue != null) {
+            if (edge.amountMatch is AmountMatch.Exact && clue != null) {
                 tier = BankTransferPairTier.FUSED
                 state = BankTransferPairState.FUSED
                 reason = clue.first
@@ -884,5 +906,76 @@ internal object BankTransferPairing {
         }
         if (i < a.length || j < b.length) edits++
         return edits <= 1
+    }
+
+    /** m5: restituisce la coppia corrente nello snapshot se confermabile (presente e non `REJECTED`). */
+    fun pairForConfirmation(
+        snapshot: BankInboxSnapshot,
+        pair: BankTransferPair,
+        hasExistingLegs: Boolean,
+    ): BankTransferPair? {
+        val current = snapshot.transferPairs.firstOrNull {
+            it.id == pair.id &&
+                it.debitDraftId == pair.debitDraftId &&
+                it.creditDraftId == pair.creditDraftId
+        } ?: return null
+        if (current.state == BankTransferPairState.REJECTED) return null
+        if (!hasExistingLegs &&
+            current.state != BankTransferPairState.FUSED &&
+            current.state != BankTransferPairState.PROPOSED
+        ) return null
+        return current
+    }
+
+    /** m3: risolve la categoria della spesa commissione restando coerente con le categorie esistenti. */
+    fun resolveFeeCategory(
+        categories: List<CategoryEntity>,
+        preferredCategory: String = "Commissioni",
+        localizedCategory: String = preferredCategory,
+    ): Pair<String, String> {
+        val candidates = listOf(preferredCategory, localizedCategory, "Commissioni")
+        val matched = candidates.firstNotNullOfOrNull { cand ->
+            categories.firstOrNull { it.name.equals(cand, ignoreCase = true) }
+        }
+        val catName = matched?.name ?: "Altro"
+        val catIcon = matched?.icon
+            ?: categories.firstOrNull { it.name == catName }?.icon
+            ?: Categories.iconFor(catName)
+        return catName to catIcon
+    }
+
+    /** m2: verifica che tipo e conto di E siano coerenti con direction/debit/credit prima della conversione T10. */
+    fun isSingleSideConversionConsistent(
+        draft: BankDraftItem,
+        existingTransaction: TransactionEntity,
+        debitAccountId: String,
+        creditAccountId: String,
+    ): Boolean {
+        val expectedTxType = when (draft.direction) {
+            "in" -> Amounts.TYPE_EXPENSE
+            "out" -> Amounts.TYPE_INCOME
+            else -> return false
+        }
+        val expectedAccountId = if (draft.direction == "in") debitAccountId else creditAccountId
+        val actualAccountId = existingTransaction.accountId ?: return false
+        return existingTransaction.type == expectedTxType &&
+            actualAccountId.equals(expectedAccountId, ignoreCase = true)
+    }
+
+    /** B2: verifica che Annulla conversione sia idempotente (entrambi i lati presenti e originalId non già ripristinato). */
+    fun canUndoTransferConversion(
+        token: BankTransferConversionUndoToken,
+        transactions: List<TransactionEntity>,
+    ): Boolean {
+        if (token.debitLegId.equals(token.creditLegId, ignoreCase = true)) return false
+        val legs = transactions.filter {
+            it.id.equals(token.debitLegId, ignoreCase = true) ||
+                it.id.equals(token.creditLegId, ignoreCase = true)
+        }
+        val hasDebit = legs.any { it.id.equals(token.debitLegId, ignoreCase = true) }
+        val hasCredit = legs.any { it.id.equals(token.creditLegId, ignoreCase = true) }
+        if (legs.size != 2 || !hasDebit || !hasCredit) return false
+        if (transactions.any { it.id.equals(token.originalTransaction.id, ignoreCase = true) }) return false
+        return true
     }
 }

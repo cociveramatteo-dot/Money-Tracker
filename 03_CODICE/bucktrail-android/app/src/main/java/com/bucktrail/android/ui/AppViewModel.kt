@@ -1058,8 +1058,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ) return@withLock false
 
         val snapshot = bankInboxStore.state.value
-        val debitDraft = snapshot.drafts.firstOrNull { it.id == pair.debitDraftId } ?: return@withLock false
-        val creditDraft = snapshot.drafts.firstOrNull { it.id == pair.creditDraftId } ?: return@withLock false
+        // m5: ricontrolla che la coppia esista ancora nello snapshot e non sia stata rifiutata
+        val snapshotPair = BankTransferPairing.pairForConfirmation(snapshot, pair, hasExistingLegs = true)
+            ?: return@withLock false
+        val debitDraft = snapshot.drafts.firstOrNull { it.id == snapshotPair.debitDraftId } ?: return@withLock false
+        val creditDraft = snapshot.drafts.firstOrNull { it.id == snapshotPair.creditDraftId } ?: return@withLock false
         val appCurrency = data.value.prefs.currencyCode
         val effectiveCurrency = currency ?: debitDraft.currency
         if (!appCurrency.equals(effectiveCurrency, ignoreCase = true) ||
@@ -1080,11 +1083,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (lockedDebit != null && !lockedDebit.equals(debitId, ignoreCase = true)) return@withLock false
         if (lockedCredit != null && !lockedCredit.equals(creditId, ignoreCase = true)) return@withLock false
 
-        val group = BankTransferPairing.pairGroupId(pair, debitDraft, creditDraft, debit.id, credit.id)
+        val group = BankTransferPairing.pairGroupId(snapshotPair, debitDraft, creditDraft, debit.id, credit.id)
         val debitLegId = BankTransferDraft.legId(group, credit = false)
         val creditLegId = BankTransferDraft.legId(group, credit = true)
         val feeTxId = BankTransferPairing.feeTransactionId(group)
-        val feeCents = pair.feeCents?.takeIf { recordFeeAsExpense && it > 0L }
+        val feeCents = snapshotPair.feeCents?.takeIf { recordFeeAsExpense && it > 0L }
 
         val existingLegs = rows.filter {
             it.id.equals(debitLegId, ignoreCase = true) || it.id.equals(creditLegId, ignoreCase = true) ||
@@ -1093,6 +1096,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val source: TransactionEntity
         val destination: TransactionEntity
         if (existingLegs.isEmpty()) {
+            if (BankTransferPairing.pairForConfirmation(snapshot, snapshotPair, hasExistingLegs = false) == null) {
+                return@withLock false
+            }
             if ((debitDraft.status != BankDraftStatus.PENDING && debitDraft.status != BankDraftStatus.INCOMPLETE) ||
                 (creditDraft.status != BankDraftStatus.PENDING && creditDraft.status != BankDraftStatus.INCOMPLETE)
             ) return@withLock false
@@ -1110,13 +1116,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val toUpsert = buildList {
                 addAll(legs)
                 if (feeCents != null && rows.none { it.id.equals(feeTxId, ignoreCase = true) }) {
-                    val catName = if (categories.any { it.name == feeCategoryName }) feeCategoryName else "Altro"
-                    val catIcon = categories.firstOrNull { it.name == catName }?.icon ?: "circle.dotted"
+                    val (catName, catIcon) = BankTransferPairing.resolveFeeCategory(
+                        categories = categories,
+                        preferredCategory = feeCategoryName,
+                        localizedCategory = res.getString(R.string.bank_notif_transfer_fee_category),
+                    )
                     add(
                         TransactionEntity(
                             id = feeTxId,
                             accountId = debit.id,
-                            name = "Commissione",
+                            name = res.getString(R.string.bank_notif_transfer_fee_name),
                             amountCents = feeCents,
                             type = Amounts.TYPE_EXPENSE,
                             category = catName,
@@ -1187,6 +1196,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val accounts = runCatching { dao.accounts() }.getOrNull() ?: return@withLock null
         val debit = accounts.firstOrNull { it.id == debitId && !it.isArchived } ?: return@withLock null
         val credit = accounts.firstOrNull { it.id == creditId && !it.isArchived } ?: return@withLock null
+        // m2: tipo e conto di E devono essere coerenti con direction/debit/credit
+        if (!BankTransferPairing.isSingleSideConversionConsistent(current, existingTransaction, debit.id, credit.id)) {
+            return@withLock null
+        }
         val expectedLocal = if (current.direction == "in") credit.id else debit.id
         val lockedLocal = BankAccountIdentity.resolve(current, snapshot.activeAccountLinks, accounts).link?.accountId
         if (lockedLocal != null && !lockedLocal.equals(expectedLocal, ignoreCase = true)) return@withLock null
@@ -1239,6 +1252,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** §28.6 (T10): Annulla la conversione ripristinando E in modo atomico e riportando la bozza a `PENDING`. */
     suspend fun undoTransferConversion(token: BankTransferConversionUndoToken): Boolean = bankConfirmationMutex.withLock {
         val dao = repository.dao
+        // B2: verifica che entrambi i lati siano ancora presenti e che E non sia già stato ripristinato
+        val rows = runCatching { dao.transactions() }.getOrNull() ?: return@withLock false
+        if (!BankTransferPairing.canUndoTransferConversion(token, rows)) return@withLock false
         val atomic = RecurringOps.Changes(
             upsertTransactions = listOf(token.originalTransaction),
             deleteTransactionIds = listOf(token.debitLegId, token.creditLegId),

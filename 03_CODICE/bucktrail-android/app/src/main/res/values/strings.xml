@@ -1238,4 +1238,6 @@
     <string name="bank_notif_transfer_card_settlement_hint">Sembra il regolamento di %1$s</string>
     <string name="bank_notif_transfer_open_mode_cta">Trasferimento</string>
     <string name="bank_notif_transfer_accounts_section">Conti</string>
+    <string name="bank_notif_transfer_fee_name">Commissione</string>
+    <string name="bank_notif_transfer_fee_category">Commissioni</string>
 </resources>

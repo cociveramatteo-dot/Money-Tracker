@@ -1346,3 +1346,5 @@
 "bank_notif_transfer_card_settlement_hint" = "看起来像是 %@ 的账单还款";
 "bank_notif_transfer_open_mode_cta" = "转账";
 "bank_notif_transfer_accounts_section" = "账户";
+"bank_notif_transfer_fee_name" = "手续费";
+"bank_notif_transfer_fee_category" = "手续费";

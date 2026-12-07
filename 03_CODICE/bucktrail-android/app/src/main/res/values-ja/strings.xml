@@ -1208,4 +1208,6 @@
     <string name="bank_notif_transfer_card_settlement_hint">%1$s の引き落としのようです</string>
     <string name="bank_notif_transfer_open_mode_cta">振替</string>
     <string name="bank_notif_transfer_accounts_section">口座</string>
+    <string name="bank_notif_transfer_fee_name">手数料</string>
+    <string name="bank_notif_transfer_fee_category">手数料</string>
 </resources>

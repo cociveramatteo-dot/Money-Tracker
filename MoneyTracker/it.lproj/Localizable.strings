@@ -923,3 +923,5 @@
 "bank_notif_transfer_card_settlement_hint" = "Sembra il regolamento di %@";
 "bank_notif_transfer_open_mode_cta" = "Trasferimento";
 "bank_notif_transfer_accounts_section" = "Conti";
+"bank_notif_transfer_fee_name" = "Commissione";
+"bank_notif_transfer_fee_category" = "Commissioni";

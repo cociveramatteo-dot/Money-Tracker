@@ -1343,3 +1343,5 @@
 "bank_notif_transfer_card_settlement_hint" = "Sieht nach der Abrechnung von %@ aus";
 "bank_notif_transfer_open_mode_cta" = "Überweisung";
 "bank_notif_transfer_accounts_section" = "Konten";
+"bank_notif_transfer_fee_name" = "Gebühr";
+"bank_notif_transfer_fee_category" = "Gebühren";

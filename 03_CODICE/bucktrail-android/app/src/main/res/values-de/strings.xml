@@ -1226,4 +1226,6 @@
     <string name="bank_notif_transfer_card_settlement_hint">Sieht nach der Abrechnung von %1$s aus</string>
     <string name="bank_notif_transfer_open_mode_cta">Überweisung</string>
     <string name="bank_notif_transfer_accounts_section">Konten</string>
+    <string name="bank_notif_transfer_fee_name">Gebühr</string>
+    <string name="bank_notif_transfer_fee_category">Gebühren</string>
 </resources>

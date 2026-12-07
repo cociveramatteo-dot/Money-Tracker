@@ -326,9 +326,15 @@ enum BankDraftConfirmationService {
         defer { inboxesConfirming.remove(inbox) }
 
         await viewModel.reload()
+        // m5: ricontrolla che la coppia esista ancora nello snapshot e non sia stata rifiutata
+        guard let currentPair = (viewModel.snapshot.transferPairs ?? []).first(where: { $0.id == pair.id }),
+              currentPair.debitDraftId == pair.debitDraftId,
+              currentPair.creditDraftId == pair.creditDraftId,
+              currentPair.state != .rejected else { return false }
+
         let allDrafts = viewModel.snapshot.drafts
-        guard let debitDraft = allDrafts.first(where: { $0.id == pair.debitDraftId }),
-              let creditDraft = allDrafts.first(where: { $0.id == pair.creditDraftId }) else { return false }
+        guard let debitDraft = allDrafts.first(where: { $0.id == currentPair.debitDraftId }),
+              let creditDraft = allDrafts.first(where: { $0.id == currentPair.creditDraftId }) else { return false }
 
         let appCurrency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
         let effectiveCurrency = currency ?? debitDraft.currency
@@ -341,7 +347,7 @@ enum BankDraftConfirmationService {
         if let lockedCredit = accountRules.resolve(creditDraft).accountID, lockedCredit != credit.id { return false }
 
         let group = BankTransferPairing.pairGroupID(
-            pair: pair,
+            pair: currentPair,
             debitDraft: debitDraft,
             creditDraft: creditDraft,
             debitAccountId: debit.id,
@@ -352,7 +358,7 @@ enum BankDraftConfirmationService {
         let creditID = BankTransferDraft.legID(group, credit: true)
         let feeID = BankTransferPairing.feeTransactionID(groupID: group)
 
-        let feeCents = (recordFeeAsExpense ? pair.feeCents : nil).flatMap { $0 > 0 ? $0 : nil }
+        let feeCents = (recordFeeAsExpense ? currentPair.feeCents : nil).flatMap { $0 > 0 ? $0 : nil }
         let feeDecimal = feeCents.map { Decimal($0) / Decimal(100) }
 
         let legRequest = FetchDescriptor<Transaction>(predicate: #Predicate {
@@ -365,7 +371,8 @@ enum BankDraftConfirmationService {
         var createdNew = false
 
         if existingLegs.isEmpty {
-            guard (debitDraft.status == .pending || debitDraft.status == .incomplete),
+            guard currentPair.state == .fused || currentPair.state == .proposed,
+                  (debitDraft.status == .pending || debitDraft.status == .incomplete),
                   (creditDraft.status == .pending || creditDraft.status == .incomplete) else { return false }
             source = Transaction(
                 name: TransferPresentation.defaultStoredTitle,
@@ -399,10 +406,18 @@ enum BankDraftConfirmationService {
                 let feeFetch = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == feeID })
                 let existingFee = (try? context.fetch(feeFetch))?.first
                 if existingFee == nil {
-                    let resolvedCat = categories.contains(where: { $0.name == feeCategoryName }) ? feeCategoryName : "Altro"
-                    let catIcon = categories.first(where: { $0.name == resolvedCat })?.icon ?? DS.categoryIcon(for: resolvedCat)
+                    // m3: nome localizzato e categoria coerente con le categorie esistenti (altrimenti "Altro")
+                    let localizedFeeCategory = NSLocalizedString("bank_notif_transfer_fee_category", value: "Commissioni", comment: "")
+                    let preferredFeeCategories = [feeCategoryName, localizedFeeCategory, "Commissioni"]
+                    let matchedCat = preferredFeeCategories.lazy.compactMap { candidate in
+                        categories.first(where: { $0.name.caseInsensitiveCompare(candidate) == .orderedSame })
+                    }.first
+                    let resolvedCat = matchedCat?.name ?? "Altro"
+                    let catIcon = matchedCat?.icon
+                        ?? categories.first(where: { $0.name == resolvedCat })?.icon
+                        ?? DS.categoryIcon(for: resolvedCat)
                     let feeTx = Transaction(
-                        name: NSLocalizedString("Commissione", comment: ""),
+                        name: NSLocalizedString("bank_notif_transfer_fee_name", value: "Commissione", comment: ""),
                         amount: feeDecimal,
                         type: .uscita,
                         category: resolvedCat,
@@ -496,6 +511,12 @@ enum BankDraftConfirmationService {
               let amount = current.decimalAmount, amount > 0,
               existingTransaction.amount == amount,
               current.direction == .in || current.direction == .out else { return nil }
+
+        // m2: tipo e conto di E devono essere coerenti con direction/debit/credit
+        let expectedTxType: TransactionType = current.direction == .in ? .uscita : .entrata
+        let expectedExistingAccountId = current.direction == .in ? debit.id : credit.id
+        guard existingTransaction.transactionType == expectedTxType,
+              existingTransaction.account?.id == expectedExistingAccountId else { return nil }
 
         let appCurrency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
         guard appCurrency.caseInsensitiveCompare(current.currency) == .orderedSame else { return nil }
@@ -614,10 +635,25 @@ enum BankDraftConfirmationService {
         context: ModelContext,
         viewModel: BankInboxViewModel = .shared
     ) async -> Bool {
+        // B2: idempotente e protetto da doppio tocco; richiede entrambi i lati presenti e originalId assente
+        let inbox = ObjectIdentifier(viewModel)
+        guard token.debitLegId != token.creditLegId,
+              inboxesConfirming.insert(inbox).inserted else { return false }
+        defer { inboxesConfirming.remove(inbox) }
+
         let debitId = token.debitLegId
         let creditId = token.creditLegId
+        let originalId = token.originalId
         let legsRequest = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == debitId || $0.id == creditId })
-        guard let legs = try? context.fetch(legsRequest) else { return false }
+        guard let legs = try? context.fetch(legsRequest),
+              legs.count == 2,
+              Set(legs.map(\.id)) == [debitId, creditId] else { return false }
+
+        var originalRequest = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == originalId })
+        originalRequest.fetchLimit = 1
+        guard let existingOriginal = try? context.fetch(originalRequest),
+              existingOriginal.isEmpty else { return false }
+
         for leg in legs { context.delete(leg) }
 
         let account: Account? = {

@@ -1343,3 +1343,5 @@
 "bank_notif_transfer_card_settlement_hint" = "%@ の引き落としのようです";
 "bank_notif_transfer_open_mode_cta" = "振替";
 "bank_notif_transfer_accounts_section" = "口座";
+"bank_notif_transfer_fee_name" = "手数料";
+"bank_notif_transfer_fee_category" = "手数料";

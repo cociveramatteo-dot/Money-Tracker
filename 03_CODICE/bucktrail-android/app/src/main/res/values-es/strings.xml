@@ -1237,4 +1237,6 @@
     <string name="bank_notif_transfer_card_settlement_hint">Parece la liquidación de %1$s</string>
     <string name="bank_notif_transfer_open_mode_cta">Transferencia</string>
     <string name="bank_notif_transfer_accounts_section">Cuentas</string>
+    <string name="bank_notif_transfer_fee_name">Comisión</string>
+    <string name="bank_notif_transfer_fee_category">Comisiones</string>
 </resources>

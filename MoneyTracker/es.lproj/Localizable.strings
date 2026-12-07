@@ -1343,3 +1343,5 @@
 "bank_notif_transfer_card_settlement_hint" = "Parece la liquidación de %@";
 "bank_notif_transfer_open_mode_cta" = "Transferencia";
 "bank_notif_transfer_accounts_section" = "Cuentas";
+"bank_notif_transfer_fee_name" = "Comisión";
+"bank_notif_transfer_fee_category" = "Comisiones";

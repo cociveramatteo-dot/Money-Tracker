@@ -1237,4 +1237,6 @@
     <string name="bank_notif_transfer_card_settlement_hint">Ressemble au règlement de %1$s</string>
     <string name="bank_notif_transfer_open_mode_cta">Virement</string>
     <string name="bank_notif_transfer_accounts_section">Comptes</string>
+    <string name="bank_notif_transfer_fee_name">Frais</string>
+    <string name="bank_notif_transfer_fee_category">Frais</string>
 </resources>

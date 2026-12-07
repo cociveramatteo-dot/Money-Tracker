@@ -3,6 +3,7 @@ package com.bucktrail.android.banknotif
 import com.bucktrail.android.banknotif.engine.NotificationChannel
 import com.bucktrail.android.banknotif.engine.NotificationEnvelope
 import com.bucktrail.android.data.AccountEntity
+import com.bucktrail.android.data.CategoryEntity
 import com.bucktrail.android.data.LedgerState
 import com.bucktrail.android.data.TransactionEntity
 import com.bucktrail.android.data.TransactionOps
@@ -344,6 +345,13 @@ class BankTransferVectorsTest {
                     lastPairing = store.reconcileTransferPairs(accounts, now)
                 }
 
+                "promoteDraftsAsPair" -> {
+                    val debitId = draftIdByAlias[step.str("debitAlias")!!]!!
+                    val creditId = draftIdByAlias[step.str("creditAlias")!!]!!
+                    val now = step.long("now") ?: 1733507410L
+                    store.promoteDraftsAsTransferPair(debitId, creditId, now)
+                }
+
                 "rejectPair" -> {
                     val debitId = draftIdByAlias[step.str("debitAlias")!!]!!
                     val creditId = draftIdByAlias[step.str("creditAlias")!!]!!
@@ -483,7 +491,8 @@ class BankTransferVectorsTest {
                     val canConvert = !existingTx.isTransfer && existingTx.isDone &&
                         !splitIdx.isSplitExpense(existingTx.id) &&
                         existingTx.templateId.isBlank() && existingTx.recurringFrequency.isBlank() &&
-                        existingTx.id !in attachmentTxIds && existingTx.id !in modifiedRemotelyIds
+                        existingTx.id !in attachmentTxIds && existingTx.id !in modifiedRemotelyIds &&
+                        BankTransferPairing.isSingleSideConversionConsistent(draft, existingTx, debitAcc.id, creditAcc.id)
                     val token: BankTransferConversionUndoToken? = if (canConvert) {
                         val group = BankTransferDraft.stableId(
                             "bank-transfer-convert|${existingTx.id.lowercase(Locale.ROOT)}|${draft.id.lowercase(Locale.ROOT)}|${debitAcc.id.lowercase(Locale.ROOT)}|${creditAcc.id.lowercase(Locale.ROOT)}"
@@ -526,12 +535,15 @@ class BankTransferVectorsTest {
                     val draftAlias = step.str("draftAlias")!!
                     val draftId = draftIdByAlias[draftAlias]!!
                     val token = undoTokenByDraftAlias[draftAlias]!!
-                    transactions.removeAll { it.id == token.debitLegId || it.id == token.creditLegId }
-                    transactions += token.originalTransaction
-                    store.revertDraftToPending(token.draftId, undoEventId = token.memoryEventId)
+                    val canUndo = BankTransferPairing.canUndoTransferConversion(token, transactions)
+                    if (canUndo) {
+                        transactions.removeAll { it.id == token.debitLegId || it.id == token.creditLegId }
+                        transactions += token.originalTransaction
+                        store.revertDraftToPending(token.draftId, undoEventId = token.memoryEventId)
+                    }
 
                     val expect = step["expect"]!!.jsonObject
-                    assertTrue("$tag ok", expect.bool("ok")!!)
+                    assertEquals("$tag ok", expect.bool("ok")!!, canUndo)
                     assertEquals("$tag originalRestored", expect.bool("originalRestored")!!, transactions.any { it.id == token.originalTransaction.id })
                     assertEquals("$tag transferLegCount", expect.int("transferLegCount")!!, transactions.count { it.isTransfer })
                     assertEquals("$tag draftStatus", expect.str("draftStatus")!!, store.state.value.drafts.first { it.id == draftId }.status.name.lowercase(Locale.ROOT))
@@ -735,5 +747,224 @@ class BankTransferVectorsTest {
                 assertTrue("Missing or empty '$key' in $f", !found[key].isNullOrBlank())
             }
         }
+    }
+
+    @Test
+    fun b1UserPromotedPairSurvivesReconcileAndUnblocksOtherUniquePair() = runBlocking {
+        val workDir = folder.newFolder("s83g-b1-${UUID.randomUUID()}")
+        val db = MemorySqliteTestDatabase(workDir)
+        val identity = MemoryIdentity("test-b1")
+        val adapter = BankMemoryAdapter(MemoryService(db), { identity })
+        val store = BankInboxStore(File(workDir, "bank-inbox-v1.json"), memory = adapter, profilesProvider = { emptyList() })
+
+        val acc1 = AccountEntity("20000000-0000-4000-8000-000000000001", "UniCredit", AccountType.Checking.raw, 100_000L)
+        val acc2 = AccountEntity("20000000-0000-4000-8000-000000000002", "Fineco", AccountType.Checking.raw, 100_000L)
+        val acc3 = AccountEntity("20000000-0000-4000-8000-000000000003", "Revolut", AccountType.Checking.raw, 100_000L)
+        val acc4 = AccountEntity("20000000-0000-4000-8000-000000000004", "N26", AccountType.Checking.raw, 100_000L)
+        val accounts = listOf(acc1, acc2, acc3, acc4)
+        store.refreshMemory(LedgerState(accounts = accounts), identity, indexHistory = false)
+        store.setEnabled(true)
+        assertTrue(store.saveConnection(acc1.id, BankNotificationConnection(true, "com.unicredit"), allowReading = true))
+        assertTrue(store.saveConnection(acc2.id, BankNotificationConnection(true, "com.fineco"), allowReading = true))
+        assertTrue(store.saveConnection(acc3.id, BankNotificationConnection(true, "com.revolut.revolut"), allowReading = true))
+        assertTrue(store.saveConnection(acc4.id, BankNotificationConnection(true, "de.number26.n26"), allowReading = true))
+
+        val base = 1_733_500_000L
+        val d1 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "com.unicredit", "UniCredit", "Bonifico disposto", "", "Bonifico disposto di 50,00 EUR", base), appCurrency = "EUR", nowEpochSeconds = base)!!
+        val d2 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "com.fineco", "Fineco", "Bonifico disposto", "", "Bonifico disposto di 50,00 EUR", base + 7_200), appCurrency = "EUR", nowEpochSeconds = base + 7_200)!!
+        val d3 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "com.revolut.revolut", "Revolut", "Bonifico ricevuto", "", "Hai ricevuto un bonifico di 50,00 EUR", base + 120), appCurrency = "EUR", nowEpochSeconds = base + 120)!!
+        val d4 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "de.number26.n26", "N26", "Bonifico ricevuto", "", "Hai ricevuto un bonifico di 50,00 EUR", base + 7_320), appCurrency = "EUR", nowEpochSeconds = base + 7_320)!!
+
+        val initial = store.reconcileTransferPairs(accounts, nowEpochSeconds = base + 7_400)
+        assertTrue(initial.activePairs.isEmpty())
+        assertTrue(initial.ambiguousChoices.isNotEmpty())
+
+        store.promoteDraftsAsTransferPair(d1.id, d3.id, nowEpochSeconds = base + 7_410)
+        val after = store.reconcileTransferPairs(accounts, nowEpochSeconds = base + 7_420)
+        val pid13 = BankTransferPairing.pairId(d1.id, d3.id)
+        val pid24 = BankTransferPairing.pairId(d2.id, d4.id)
+        val p13 = after.activePairs.firstOrNull { it.id == pid13 }
+        assertNotNull(p13)
+        assertEquals(BankTransferPairState.FUSED, p13!!.state)
+        assertEquals(BankTransferPairReason.USER_PROMOTED, p13.reason)
+        val p24 = after.activePairs.firstOrNull { it.id == pid24 }
+        assertNotNull(p24)
+        assertEquals(BankTransferPairState.PROPOSED, p24!!.state)
+        assertTrue(after.ambiguousChoices.isEmpty())
+
+        store.dismissDraft(d1.id)
+        val afterDismiss = store.reconcileTransferPairs(accounts, nowEpochSeconds = base + 230)
+        assertNull(afterDismiss.activePairs.firstOrNull { it.id == pid13 })
+    }
+
+    @Test
+    fun b2CanUndoTransferConversionRequiresBothLegsAndNoOriginal() {
+        val accA = "20000000-0000-4000-8000-000000000001"
+        val accB = "20000000-0000-4000-8000-000000000002"
+        val orig = TransactionEntity(
+            id = "10000000-0000-4000-8000-000000000001",
+            accountId = accA,
+            name = "Bonifico",
+            amountCents = 10_000L,
+            type = Amounts.TYPE_EXPENSE,
+            category = "Altro",
+            date = 1_733_500_000_000L,
+            isDone = true,
+        )
+        val debitLeg = TransactionEntity(
+            id = "10000000-0000-4000-8000-000000000002",
+            accountId = accA,
+            name = TransferPresentation.DEFAULT_STORED_TITLE,
+            amountCents = 10_000L,
+            type = Amounts.TYPE_EXPENSE,
+            category = "Giroconto",
+            date = 1_733_500_000_000L,
+            isDone = true,
+            isTransfer = true,
+            transferGroupId = "grp-1",
+        )
+        val creditLeg = TransactionEntity(
+            id = "10000000-0000-4000-8000-000000000003",
+            accountId = accB,
+            name = TransferPresentation.DEFAULT_STORED_TITLE,
+            amountCents = 10_000L,
+            type = Amounts.TYPE_INCOME,
+            category = "Giroconto",
+            date = 1_733_500_000_000L,
+            isDone = true,
+            isTransfer = true,
+            transferGroupId = "grp-1",
+        )
+        val token = BankTransferConversionUndoToken(
+            draftId = "draft-1",
+            memoryEventId = "ev-1",
+            debitLegId = debitLeg.id,
+            creditLegId = creditLeg.id,
+            originalTransaction = orig,
+        )
+
+        // Entrambi i lati presenti e originale assente -> true
+        assertTrue(BankTransferPairing.canUndoTransferConversion(token, listOf(debitLeg, creditLeg)))
+        // Dopo il primo Annulla (lati rimossi, originale presente) -> false (idempotente)
+        assertFalse(BankTransferPairing.canUndoTransferConversion(token, listOf(orig)))
+        // Solo un lato presente -> false
+        assertFalse(BankTransferPairing.canUndoTransferConversion(token, listOf(debitLeg)))
+        assertFalse(BankTransferPairing.canUndoTransferConversion(token, listOf(creditLeg)))
+        // Originale già presente insieme ai 2 lati -> false
+        assertFalse(BankTransferPairing.canUndoTransferConversion(token, listOf(debitLeg, creditLeg, orig)))
+        // Lista vuota -> false
+        assertFalse(BankTransferPairing.canUndoTransferConversion(token, emptyList()))
+    }
+
+    @Test
+    fun m2SingleSideConversionConsistentValidatesTypeAndAccount() {
+        val accA = "20000000-0000-4000-8000-000000000001"
+        val accB = "20000000-0000-4000-8000-000000000002"
+        val inDraft = BankDraftItem(
+            status = BankDraftStatus.PENDING,
+            channel = NotificationChannel.ANDROID_NOTIFICATION.wireName,
+            sourceId = "com.revolut.revolut",
+            sourceLabel = "Revolut",
+            direction = "in",
+            kind = "transferIn",
+            amountCents = 8_000L,
+            currency = "EUR",
+            displayName = "Bonifico",
+            eventAtEpochSeconds = 1_733_500_060L,
+            createdAtEpochSeconds = 1_733_500_060L,
+        )
+        val outDraft = inDraft.copy(sourceId = "com.unicredit", sourceLabel = "UniCredit", direction = "out", kind = "transferOut")
+
+        val expenseOnA = TransactionEntity(id = "tx-1", accountId = accA, name = "Uscita", amountCents = 8_000L, type = Amounts.TYPE_EXPENSE, date = 1_733_500_000_000L, isDone = true)
+        val expenseOnB = expenseOnA.copy(id = "tx-2", accountId = accB)
+        val incomeOnA = expenseOnA.copy(id = "tx-3", type = Amounts.TYPE_INCOME)
+        val incomeOnB = expenseOnB.copy(id = "tx-4", type = Amounts.TYPE_INCOME)
+        val noAccount = expenseOnA.copy(id = "tx-5", accountId = null)
+
+        // Draft IN: richiede E = EXPENSE su debit (accA)
+        assertTrue(BankTransferPairing.isSingleSideConversionConsistent(inDraft, expenseOnA, accA, accB))
+        assertFalse(BankTransferPairing.isSingleSideConversionConsistent(inDraft, incomeOnA, accA, accB))
+        assertFalse(BankTransferPairing.isSingleSideConversionConsistent(inDraft, expenseOnB, accA, accB))
+        assertFalse(BankTransferPairing.isSingleSideConversionConsistent(inDraft, noAccount, accA, accB))
+
+        // Draft OUT: richiede E = INCOME su credit (accB)
+        assertTrue(BankTransferPairing.isSingleSideConversionConsistent(outDraft, incomeOnB, accA, accB))
+        assertFalse(BankTransferPairing.isSingleSideConversionConsistent(outDraft, expenseOnB, accA, accB))
+        assertFalse(BankTransferPairing.isSingleSideConversionConsistent(outDraft, incomeOnA, accA, accB))
+        assertFalse(BankTransferPairing.isSingleSideConversionConsistent(outDraft, noAccount, accA, accB))
+    }
+
+    @Test
+    fun m3FeeStringsPresentInAllSevenLanguagesAndCategoryCoherent() {
+        val folders = listOf("values", "values-en", "values-de", "values-es", "values-fr", "values-ja", "values-b+zh+Hans")
+        val resDir = listOf(File("src/main/res"), File("app/src/main/res")).first { it.isDirectory }
+        val factory = DocumentBuilderFactory.newInstance()
+        for (f in folders) {
+            val file = File(resDir, "$f/strings.xml")
+            val doc = factory.newDocumentBuilder().parse(file)
+            val nodes = doc.getElementsByTagName("string")
+            val found = mutableMapOf<String, String>()
+            for (i in 0 until nodes.length) {
+                val n = nodes.item(i)
+                val name = n.attributes?.getNamedItem("name")?.nodeValue ?: continue
+                found[name] = n.textContent.trim()
+            }
+            assertTrue("Missing bank_notif_transfer_fee_name in $f", !found["bank_notif_transfer_fee_name"].isNullOrBlank())
+            assertTrue("Missing bank_notif_transfer_fee_category in $f", !found["bank_notif_transfer_fee_category"].isNullOrBlank())
+        }
+
+        val defaultCategories = listOf(
+            CategoryEntity(id = "c1", name = "Cibo", icon = "fork.knife", isDefault = true, sortOrder = 0),
+            CategoryEntity(id = "c2", name = "Altro", icon = "tray.fill", isDefault = true, sortOrder = 13),
+        )
+        // Senza categoria Commissioni -> ripiega su "Altro" (coerente con le categorie esistenti)
+        val (fallbackName, fallbackIcon) = BankTransferPairing.resolveFeeCategory(defaultCategories, "Commissioni", "Fees")
+        assertEquals("Altro", fallbackName)
+        assertEquals("tray.fill", fallbackIcon)
+
+        // Con categoria personalizzata "Commissioni" -> usa quella esistente
+        val withItalianFee = defaultCategories + CategoryEntity(id = "c3", name = "Commissioni", icon = "percent", isDefault = false, sortOrder = 20)
+        val (itName, itIcon) = BankTransferPairing.resolveFeeCategory(withItalianFee, "Commissioni", "Fees")
+        assertEquals("Commissioni", itName)
+        assertEquals("percent", itIcon)
+
+        // Con categoria personalizzata localizzata "Fees" -> usa quella esistente
+        val withEnglishFee = defaultCategories + CategoryEntity(id = "c4", name = "Fees", icon = "percent", isDefault = false, sortOrder = 21)
+        val (enName, enIcon) = BankTransferPairing.resolveFeeCategory(withEnglishFee, "Commissioni", "Fees")
+        assertEquals("Fees", enName)
+        assertEquals("percent", enIcon)
+    }
+
+    @Test
+    fun m5PairForConfirmationRejectsRejectedAndMissingPairs() {
+        val activePair = BankTransferPair(
+            id = "p1",
+            debitDraftId = "d1",
+            creditDraftId = "d2",
+            tier = BankTransferPairTier.FUSED,
+            reason = BankTransferPairReason.SELF_COUNTERPARTY,
+            state = BankTransferPairState.FUSED,
+            createdAtEpochSeconds = 1_733_500_000L,
+        )
+        val rejectedPair = activePair.copy(state = BankTransferPairState.REJECTED, rejectedAtEpochSeconds = 1_733_500_100L)
+        val confirmedPair = activePair.copy(state = BankTransferPairState.CONFIRMED)
+
+        // Coppia attiva nello snapshot -> consentita
+        val snapActive = BankInboxSnapshot(transferPairs = listOf(activePair))
+        assertNotNull(BankTransferPairing.pairForConfirmation(snapActive, activePair, hasExistingLegs = false))
+
+        // Coppia rifiutata nello snapshot (chiamata con copia stale activePair) -> rifiutata
+        val snapRejected = BankInboxSnapshot(transferPairs = listOf(rejectedPair))
+        assertNull(BankTransferPairing.pairForConfirmation(snapRejected, activePair, hasExistingLegs = false))
+        assertNull(BankTransferPairing.pairForConfirmation(snapRejected, activePair, hasExistingLegs = true))
+
+        // Coppia assente dallo snapshot -> rifiutata
+        val snapEmpty = BankInboxSnapshot(transferPairs = emptyList())
+        assertNull(BankTransferPairing.pairForConfirmation(snapEmpty, activePair, hasExistingLegs = false))
+
+        // Coppia già confermata: ammessa solo per idempotenza T21 con existingLegs presenti
+        val snapConfirmed = BankInboxSnapshot(transferPairs = listOf(confirmedPair))
+        assertNull(BankTransferPairing.pairForConfirmation(snapConfirmed, activePair, hasExistingLegs = false))
+        assertNotNull(BankTransferPairing.pairForConfirmation(snapConfirmed, activePair, hasExistingLegs = true))
     }
 }

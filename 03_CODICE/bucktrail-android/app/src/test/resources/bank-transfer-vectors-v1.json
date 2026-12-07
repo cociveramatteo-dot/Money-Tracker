@@ -273,6 +273,89 @@
       ]
     },
     {
+      "id": "T05b",
+      "description": "Scelta esplicita da T05 Quale di questi? seguita da riconciliazione -> la coppia promossa resta fusa e l ambiguita sparisce (B1)",
+      "accounts": [
+        { "id": "20000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000002", "name": "Revolut", "type": "conto", "archived": false },
+        { "id": "20000000-0000-4000-8000-000000000003", "name": "Fineco", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "20000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "20000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.revolut.revolut" },
+        { "accountId": "20000000-0000-4000-8000-000000000003", "enabled": true, "source": "com.fineco" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 50,00 EUR",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Bonifico disposto",
+          "body": "Bonifico disposto di 50,00 EUR",
+          "at": 1733507200
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d3",
+          "channel": "iosNotification",
+          "sourceId": "com.revolut.revolut",
+          "sourceLabel": "Revolut",
+          "title": "Bonifico ricevuto",
+          "body": "Hai ricevuto un bonifico di 50,00 EUR",
+          "at": 1733507320
+        },
+        { "op": "reconcilePairs", "now": 1733507400 },
+        {
+          "op": "assertNoPairs",
+          "now": 1733507400,
+          "expectActivePairCount": 0,
+          "expectAmbiguousCount": 1
+        },
+        {
+          "op": "assertAmbiguous",
+          "anchorAlias": "d3",
+          "expectCandidateAliases": ["d1", "d2"]
+        },
+        {
+          "op": "promoteDraftsAsPair",
+          "debitAlias": "d1",
+          "creditAlias": "d3",
+          "now": 1733507410
+        },
+        { "op": "reconcilePairs", "now": 1733507420 },
+        {
+          "op": "assertPair",
+          "debitAlias": "d1",
+          "creditAlias": "d3",
+          "now": 1733507420,
+          "expect": {
+            "paired": true,
+            "tier": "fused",
+            "state": "fused",
+            "reason": "userPromoted"
+          }
+        },
+        {
+          "op": "assertNoPairs",
+          "now": 1733507420,
+          "expectActivePairCount": 1,
+          "expectAmbiguousCount": 0
+        }
+      ]
+    },
+    {
       "id": "T06",
       "description": "Bonifico ordinario: uscita lunedi, entrata mercoledi (+48h) -> proposta (finestra 96 h)",
       "accounts": [

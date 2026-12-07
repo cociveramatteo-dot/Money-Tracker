@@ -371,7 +371,7 @@ nonisolated enum BankTransferPairing {
             return true
         }
 
-        let debitCandidates = activeDrafts.filter { d in
+        func isDebitEligible(_ d: BankDraftItem) -> Bool {
             guard isBaseEligible(d), d.direction == .out else { return false }
             switch d.kind {
             case .transferOut, .cardPayment:
@@ -383,7 +383,7 @@ nonisolated enum BankTransferPairing {
             }
         }
 
-        let creditCandidates = activeDrafts.filter { d in
+        func isCreditEligible(_ d: BankDraftItem) -> Bool {
             guard isBaseEligible(d), d.direction == .in else { return false }
             switch d.kind {
             case .transferIn, .incomeOther, .topUp:
@@ -393,6 +393,36 @@ nonisolated enum BankTransferPairing {
             default:
                 return false
             }
+        }
+
+        // B1: preserva le coppie promosse manualmente dall'utente (T02 / T05 «Quale di questi?»)
+        // finché entrambe le bozze sono ancora attive e idonee; le esclude dagli archi prima di contare l'unicità.
+        var userPromotedDraftIds = Set<String>()
+        for pair in existingPairs where pair.state == .fused && pair.reason == .userPromoted {
+            guard let debit = activeById[pair.debitDraftId],
+                  let credit = activeById[pair.creditDraftId],
+                  debit.id != credit.id,
+                  isDebitEligible(debit),
+                  isCreditEligible(credit),
+                  !rejectedPairIds.contains(pair.id),
+                  !(debit.rejectedPairIds ?? []).contains(pair.id),
+                  !(credit.rejectedPairIds ?? []).contains(pair.id),
+                  !userPromotedDraftIds.contains(debit.id),
+                  !userPromotedDraftIds.contains(credit.id) else { continue }
+            let acc1 = resolvedAccounts[debit.id]?.accountId?.lowercased()
+            let acc2 = resolvedAccounts[credit.id]?.accountId?.lowercased()
+            if let a1 = acc1, let a2 = acc2, a1 == a2 { continue }
+            userPromotedDraftIds.insert(debit.id)
+            userPromotedDraftIds.insert(credit.id)
+            preservedPairs.append(pair)
+        }
+
+        let debitCandidates = activeDrafts.filter { d in
+            isDebitEligible(d) && !userPromotedDraftIds.contains(d.id)
+        }
+
+        let creditCandidates = activeDrafts.filter { d in
+            isCreditEligible(d) && !userPromotedDraftIds.contains(d.id)
         }
 
         // Costruisci tutti gli archi candidati (D1, D2)
@@ -516,12 +546,7 @@ nonisolated enum BankTransferPairing {
             let reason: BankTransferPairReason
             let detail: String?
 
-            if let prev = existing, prev.state == .fused && prev.tier == .fused && prev.reason == .userPromoted {
-                tier = .fused
-                state = .fused
-                reason = .userPromoted
-                detail = prev.reasonDetail
-            } else if case .exact = edge.amountMatch, let clue {
+            if case .exact = edge.amountMatch, let clue {
                 tier = .fused
                 state = .fused
                 reason = clue.reason

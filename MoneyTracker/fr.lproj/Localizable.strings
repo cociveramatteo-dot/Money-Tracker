@@ -1345,3 +1345,5 @@
 "bank_notif_transfer_card_settlement_hint" = "Ressemble au règlement de %@";
 "bank_notif_transfer_open_mode_cta" = "Virement";
 "bank_notif_transfer_accounts_section" = "Comptes";
+"bank_notif_transfer_fee_name" = "Frais";
+"bank_notif_transfer_fee_category" = "Frais";

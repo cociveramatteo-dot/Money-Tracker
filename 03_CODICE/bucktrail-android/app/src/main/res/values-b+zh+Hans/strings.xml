@@ -1208,4 +1208,6 @@
     <string name="bank_notif_transfer_card_settlement_hint">看起来像是 %1$s 的账单还款</string>
     <string name="bank_notif_transfer_open_mode_cta">转账</string>
     <string name="bank_notif_transfer_accounts_section">账户</string>
+    <string name="bank_notif_transfer_fee_name">手续费</string>
+    <string name="bank_notif_transfer_fee_category">手续费</string>
 </resources>

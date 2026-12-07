@@ -1226,4 +1226,6 @@
     <string name="bank_notif_transfer_card_settlement_hint">Looks like the statement settlement of %1$s</string>
     <string name="bank_notif_transfer_open_mode_cta">Transfer</string>
     <string name="bank_notif_transfer_accounts_section">Accounts</string>
+    <string name="bank_notif_transfer_fee_name">Fee</string>
+    <string name="bank_notif_transfer_fee_category">Fees</string>
 </resources>
