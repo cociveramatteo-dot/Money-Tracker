@@ -1,5 +1,8 @@
 package com.bucktrail.android.memory
 
+import com.bucktrail.android.data.CategoryEntity
+import com.bucktrail.android.data.TransactionEntity
+import com.bucktrail.android.domain.Amounts
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -22,17 +25,32 @@ class MemoryServiceTest {
         val vectors = resource("memory-vectors-v1.json")
         assertArrayEquals(File(checkNotNull(System.getProperty("memoryIosVectors"))).readBytes(), vectors)
 
+        runVectors(vectors, frozen = true)
+    }
+
+    @Test fun supplementalVectorsMatchIosByteForByteAndRunOnAndroid() {
+        val vectors = resource("memory-vectors-v1-parita.json")
+        assertArrayEquals(File(checkNotNull(System.getProperty("memoryIosParityVectors"))).readBytes(), vectors)
+        runVectors(vectors, frozen = false)
+    }
+
+    private fun runVectors(vectors: ByteArray, frozen: Boolean) {
         val root = Json.parseToJsonElement(vectors.decodeToString()).jsonObject
         for (item in root.array("scopeParity")) {
             assertEquals(item.value("expectedScope"), memoryScope(item.value("userId")))
         }
         val constants = root.getValue("constants").jsonObject
-        assertEquals(MemoryGraph.MAX_EDGES, constants.required("maxEdges").toInt())
-        assertEquals(MemoryGraph.MAX_NODES, constants.required("maxNodes").toInt())
+        val maxEdges = constants.required("maxEdges").toInt()
+        val maxNodes = constants.required("maxNodes").toInt()
+        if (frozen) {
+            assertEquals(MemoryGraph.MAX_EDGES, maxEdges)
+            assertEquals(MemoryGraph.MAX_NODES, maxNodes)
+        }
         assertEquals(MemoryGraph.MAX_EVIDENCES, constants.required("maxEvidencesPerEdge").toInt())
         for (scenario in root.array("scenarios")) {
             val label = scenario.required("id")
-            val service = MemoryService(MemorySqliteTestDatabase(folder.newFolder(label)))
+            val db = MemorySqliteTestDatabase(folder.newFolder(label))
+            val service = MemoryService(db)
             var identity = MemoryIdentity(scenario.value("initialUserId"))
             for (step in scenario.array("steps")) {
                 when (val operation = step.required("op")) {
@@ -41,6 +59,28 @@ class MemoryServiceTest {
                     "forgetAll" -> assertTrue(label, service.forgetAll(identity))
                     "undo" -> service.write(identity) { it.undo(step.required("eventId")) }
                     "rebuildHistory" -> service.write(identity) { graph -> graph.rebuildHistory(step.array("entries").map(::historyEntry)) }
+                    "confirmSeries" -> service.write(identity) { graph ->
+                        val link = MemoryLink(party(step), MemoryNode.category(step.required("categoryId")), "categorized", "dir=out")
+                        repeat(step.required("count").toInt()) { index ->
+                            graph.record(link, MemoryEvent(
+                                "${step.required("eventId")}-$index", step.required("at").toLong() + index, EvidenceKind.CONFIRM,
+                            ))
+                        }
+                    }
+                    "prune" -> assertNotNull(service.write(identity) { it.prune(maxEdges, maxNodes) })
+                    "checkStorage" -> db.raw(checkNotNull(identity.scope)) { checkStorage(label, it, step) }
+                    "rebuildNamedHistory" -> {
+                        val categories = step.array("categories").map {
+                            CategoryEntity(id = it.required("id"), name = it.required("name"), icon = "cart")
+                        }
+                        val transaction = TransactionEntity(
+                            name = step.required("counterpartyKey"), amountCents = 1_000,
+                            type = Amounts.TYPE_EXPENSE, category = step.required("categoryLabel"), date = 100_000,
+                        )
+                        val entries = BankMemoryAdapter(service, { identity }).historyEntries(listOf(transaction), categories)
+                        assertEquals(label, 1, entries.size)
+                        assertNotNull(service.write(identity) { it.rebuildHistory(entries) })
+                    }
                     "correct", "confirm", "contradict", "revoke", "recordAssumed" -> {
                         val kind = when (operation) {
                             "correct" -> EvidenceKind.CORRECT
@@ -57,6 +97,24 @@ class MemoryServiceTest {
                 }
             }
         }
+    }
+
+    private fun checkStorage(label: String, sql: MemorySql, step: JsonObject) {
+        val expected = step.getValue("expect").jsonObject
+        expected.value("edges")?.let { assertEquals(label, it.toLong(), sql.long("SELECT COUNT(*) FROM edge")) }
+        val state = expected.value("edgeState") ?: return
+        val (actualState, count, payload, evidence) = sql.rows(
+            """SELECT e.state, e.confirmations, e.payload, (SELECT COUNT(*) FROM evidence WHERE edge_id=e.id)
+               FROM edge e JOIN node a ON a.id=e.from_id JOIN node b ON b.id=e.to_id
+               WHERE a.key=? AND b.key=? AND e.rel='categorized'""",
+            step.required("counterpartyKey"), step.required("categoryId"),
+        ).single()
+        val events = payload?.let { Json.parseToJsonElement(it).jsonObject["compactedEvents"]?.jsonArray }
+        assertEquals(label, state, actualState)
+        assertEquals(label, expected.required("confirmations"), count)
+        assertEquals(label, expected.required("evidenceRows"), evidence)
+        assertEquals(label, expected.required("compactedEvents").toInt(), events?.size ?: 0)
+        assertEquals(label, 0L, sql.long("SELECT COUNT(*) FROM meta WHERE key GLOB 'compacted:*' OR key GLOB 'baseline:*'"))
     }
 
     private fun applyEvent(graph: MemoryGraph, step: JsonObject, kind: EvidenceKind) {
@@ -151,12 +209,13 @@ class MemoryServiceTest {
                    FROM n""",
             )
         }
-        service.write(identity) { it.prune(100_000_000) }
+        service.write(identity) { it.prune() }
         db.raw("local") {
             assertEquals(50_000L, it.long("SELECT COUNT(*) FROM edge"))
             assertEquals(2L, it.long("SELECT COUNT(*) FROM edge WHERE state IN ('verified','revoked')"))
             assertEquals(0L, it.long("SELECT COUNT(*) FROM edge WHERE context='3'"))
         }
+        assertTrue(db.file("local").length() in 1 until 10_000_000L)
     }
 
     @Test fun compactedConfirmationCannotBeReplayedAndRecentUndoStillWorks() {
@@ -173,6 +232,57 @@ class MemoryServiceTest {
             assertEquals(20L, it.long("SELECT COUNT(*) FROM evidence"))
             assertEquals(24L, it.long("SELECT confirmations FROM edge"))
         }
+    }
+
+    @Test fun legacyCompactionMigratesToPayloadAndKeepsReplayProtection() {
+        val db = MemorySqliteTestDatabase(folder.root)
+        val service = MemoryService(db)
+        val identity = MemoryIdentity(null)
+        val link = MemoryLink(MemoryNode.party("market"), MemoryNode.category("food"), "categorized", "dir=out")
+        service.write(identity) { it.record(link, MemoryEvent("live", 2, EvidenceKind.CONFIRM), """{"label":"keep"}""") }
+        db.raw("local") {
+            val id = it.long("SELECT id FROM edge")
+            it.execute("DELETE FROM meta WHERE key='evidence_payload_v1'")
+            it.execute("INSERT INTO meta(key,value) VALUES (?, '1'), (?, '1:1:0')",
+                "compacted:$id:legacy:confirm", "baseline:$id:confirm")
+            it.execute("UPDATE edge SET confirmations=2")
+        }
+
+        service.write(identity) {
+            it.record(link, MemoryEvent("legacy:confirm", 1, EvidenceKind.CONFIRM))
+            it.record(link, MemoryEvent("new", 3, EvidenceKind.CONFIRM), """{"label":"updated"}""")
+            it.undo("live")
+        }
+
+        db.raw("local") {
+            assertEquals(2L, it.long("SELECT confirmations FROM edge"))
+            assertEquals(0L, it.long("SELECT COUNT(*) FROM meta WHERE key GLOB 'compacted:*' OR key GLOB 'baseline:*'"))
+            val payload = Json.parseToJsonElement(it.rows("SELECT payload FROM edge").single().single()!!).jsonObject
+            assertEquals("updated", payload.required("label"))
+            assertEquals("legacy:confirm", payload.getValue("compactedEvents").jsonArray.single().jsonPrimitive.content)
+        }
+    }
+
+    @Test fun secondCorruptionDoesNotOverwriteFirstAndAccessFailureDoesNotQuarantine() {
+        val db = MemorySqliteTestDatabase(folder.root)
+        val service = MemoryService(db)
+        val identity = MemoryIdentity(null)
+        val file = db.file("local")
+        val first = ByteArray(512) { 0x41 }
+        val second = ByteArray(512) { 0x42 }
+        val firstArchive = File(file.path + ".corrupt")
+        val secondArchive = File(file.path + ".1.corrupt")
+        file.writeBytes(first)
+        assertEquals(true, service.write(identity) { true })
+        file.writeBytes(second)
+        assertEquals(true, service.write(identity) { true })
+        assertArrayEquals(first, firstArchive.readBytes())
+        assertArrayEquals(second, secondArchive.readBytes())
+        val healthy = file.readBytes()
+        db.failNextWrite = true
+        assertNull(service.write(identity) { true })
+        assertArrayEquals(healthy, file.readBytes())
+        assertFalse(File(file.path + ".2.corrupt").exists())
     }
 
     private fun historyEntry(item: JsonObject) = MemoryHistoryEntry(

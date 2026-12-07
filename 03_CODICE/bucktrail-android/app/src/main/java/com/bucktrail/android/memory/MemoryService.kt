@@ -3,6 +3,17 @@ package com.bucktrail.android.memory
 import com.bucktrail.android.banknotif.engine.TextNormalizer
 import java.io.IOException
 import java.util.Locale
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
 
 internal data class MemoryIdentity(val userId: String?, val demo: Boolean = false) {
     // Id in minuscolo come su iOS: stesso utente, stesso scope su entrambe le piattaforme (§29.9).
@@ -140,7 +151,6 @@ internal class MemoryGraph(private val sql: MemorySql) {
         const val MAX_EDGES = 50_000
         const val MAX_EVIDENCES = 20
         private const val CONSOLIDATED_SECONDS = 180L * 86_400L
-        private const val STALE_SECONDS = 540L * 86_400L
         private val VISIBLE = setOf("verified", "observed", "assumed")
         private val EXCLUSIVE = setOf("categorized", "titled")
     }
@@ -148,6 +158,7 @@ internal class MemoryGraph(private val sql: MemorySql) {
     fun initialize(scope: String) {
         sql.execute("INSERT OR IGNORE INTO meta(key,value) VALUES ('scope',?), ('created_at',?)",
             scope, (System.currentTimeMillis() / 1000).toString())
+        migrateEvidencePayloads()
         if (meta("dirty") == "1") {
             val all = edges()
             all.forEach { recalculate(it.id) }
@@ -184,19 +195,21 @@ internal class MemoryGraph(private val sql: MemorySql) {
         )
         val id = sql.long("SELECT id FROM edge WHERE from_id=? AND to_id=? AND rel=? AND context=?",
             from, to, link.relation, link.context).toString()
-        val tombstone = totals(id)[EvidenceKind.REVOKE.wire]?.position?.at
+        val existingPayload = edgePayload(id)
+        if (event.id in compactedEvents(existingPayload)) return
+        val tombstone = totals(id, existingPayload)[EvidenceKind.REVOKE.wire]?.position?.at
         if (tombstone != null && event.kind != EvidenceKind.REVOKE) {
             if (event.at < tombstone) return
             val state = sql.rows("SELECT state FROM edge WHERE id=?", id).single().single()
             if (state == "revoked" && event.kind != EvidenceKind.CORRECT) return
         }
-        if (meta(compactedKey(id, event.id)) != null) return
         sql.execute("INSERT OR IGNORE INTO evidence(edge_id,event_id,kind,at) VALUES (?,?,?,?)",
             id, event.id, event.kind.wire, at)
         if (sql.long("SELECT changes()") == 0L) return
-        if (payload != null) sql.execute("UPDATE edge SET payload=? WHERE id=?", payload, id)
-        compact(id)
-        recalculate(id)
+        val mergedPayload = if (payload == null) existingPayload else existingPayload + parsePayload(payload)
+        val compactedPayload = compact(id, mergedPayload)
+        if (compactedPayload != existingPayload) savePayload(id, compactedPayload)
+        recalculate(id, compactedPayload)
         settleExclusive(link)
     }
 
@@ -206,31 +219,76 @@ internal class MemoryGraph(private val sql: MemorySql) {
         if (affected.isEmpty()) return
         sql.execute("UPDATE evidence SET void=1 WHERE event_id=?", eventId)
         val links = affected.flatMap { edges(edgeId = it) }.map { it.link }
-        affected.forEach(::recalculate)
+        affected.forEach { recalculate(it) }
         links.forEach(::settleExclusive)
     }
 
-    private fun compactedKey(id: String, eventId: String) = "compacted:$id:$eventId"
+    private fun parsePayload(value: String?): Map<String, JsonElement> =
+        value?.let { Json.parseToJsonElement(it) as? JsonObject }.orEmpty()
 
-    private fun compact(id: String) {
+    private fun edgePayload(id: String) =
+        parsePayload(sql.rows("SELECT payload FROM edge WHERE id=?", id).single().single())
+
+    private fun savePayload(id: String, payload: Map<String, JsonElement>) {
+        sql.execute("UPDATE edge SET payload=? WHERE id=?", JsonObject(payload).toString(), id)
+    }
+
+    private fun compactedEvents(payload: Map<String, JsonElement>) =
+        payload["compactedEvents"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
+
+    private fun baseline(payload: Map<String, JsonElement>) =
+        payload["evidenceBaseline"]?.jsonObject.orEmpty().mapValues { (_, value) ->
+            val total = value.jsonObject
+            EvidenceTotal(total.getValue("count").jsonPrimitive.long,
+                total.getValue("at").jsonPrimitive.long, total.getValue("id").jsonPrimitive.long)
+        }
+
+    private fun compact(id: String, payload: Map<String, JsonElement>):
+        Map<String, JsonElement> {
         val excess = sql.long("SELECT COUNT(*) FROM evidence WHERE edge_id=?", id) - MAX_EVIDENCES
-        if (excess <= 0) return
+        if (excess <= 0) return payload
         val rows = sql.rows(
             """SELECT id,event_id,kind,at,void FROM evidence WHERE edge_id=?
                ORDER BY at,id LIMIT ?""", id, excess.toString(),
         )
-        for (row in rows) {
-            // Keep event identities for replay and summarize the discarded active evidence.
-            putMeta(compactedKey(id, row[1]!!), "1")
-            if (row[4] == "0") {
-                val key = "baseline:$id:${row[2]}"
-                val old = meta(key)?.let(::unpackTotal)
-                val position = maxOf(old?.position ?: EvidencePosition.OLDEST,
-                    EvidencePosition(row[3]!!.toLong(), row[0]!!.toLong()))
-                putMeta(key, "${(old?.count ?: 0) + 1}:${position.at}:${position.id}")
-            }
-            sql.execute("DELETE FROM evidence WHERE id=?", row[0])
+        val totals = baseline(payload).toMutableMap()
+        for ((evidenceId, _, kind, at, void) in rows) {
+            if (void == "0") totals.add(kind!!, EvidenceTotal(1, at!!.toLong(), evidenceId!!.toLong()))
+            sql.execute("DELETE FROM evidence WHERE id=?", evidenceId)
         }
+        val events = compactedEvents(payload) + rows.map { it[1]!! }
+        return payload + summary(events, totals)
+    }
+
+    private fun summary(events: List<String>, totals: Map<String, EvidenceTotal>) = mapOf(
+        "compactedEvents" to JsonArray(events.map(::JsonPrimitive)),
+        "evidenceBaseline" to JsonObject(totals.mapValues { (_, total) ->
+            buildJsonObject {
+                put("count", total.count)
+                put("at", total.at)
+                put("id", total.id)
+            }
+        }),
+    )
+
+    /** Lift the old v1 metadata into each surviving edge in the first writer transaction. */
+    private fun migrateEvidencePayloads() {
+        if (meta("evidence_payload_v1") != null) return
+        val eventsByEdge = sql.rows("SELECT key FROM meta WHERE key GLOB 'compacted:*'")
+            .map { it.single()!!.split(':', limit = 3) }
+            .groupBy({ it[1] }, { it[2] })
+        val totalsByEdge = sql.rows("SELECT key,value FROM meta WHERE key GLOB 'baseline:*'")
+            .groupBy { it[0]!!.split(':', limit = 3)[1] }
+        for (id in eventsByEdge.keys + totalsByEdge.keys) {
+            val row = sql.rows("SELECT payload FROM edge WHERE id=?", id).firstOrNull() ?: continue
+            val totals = totalsByEdge[id].orEmpty().associate { (key, value) ->
+                val (count, at, evidenceId) = value!!.split(':').map(String::toLong)
+                key!!.substringAfterLast(':') to EvidenceTotal(count, at, evidenceId)
+            }
+            savePayload(id, parsePayload(row.single()) + summary(eventsByEdge[id].orEmpty(), totals))
+        }
+        sql.execute("DELETE FROM meta WHERE key GLOB 'compacted:*' OR key GLOB 'baseline:*'")
+        putMeta("evidence_payload_v1", "1")
     }
 
     private data class EvidencePosition(val at: Long, val id: Long) : Comparable<EvidencePosition> {
@@ -240,27 +298,21 @@ internal class MemoryGraph(private val sql: MemorySql) {
         companion object { val OLDEST = EvidencePosition(Long.MIN_VALUE, Long.MIN_VALUE) }
     }
 
-    private data class EvidenceTotal(val count: Long, val position: EvidencePosition)
-
-    private fun unpackTotal(value: String): EvidenceTotal {
-        val (count, at, id) = value.split(':').map(String::toLong)
-        return EvidenceTotal(count, EvidencePosition(at, id))
+    private data class EvidenceTotal(val count: Long, val at: Long, val id: Long) {
+        val position: EvidencePosition get() = EvidencePosition(at, id)
     }
 
-    private fun totals(id: String): Map<String, EvidenceTotal> {
-        val totals = mutableMapOf<String, EvidenceTotal>()
-        for (row in sql.rows("SELECT kind,at,id FROM evidence WHERE edge_id=? AND void=0", id)) {
-            val kind = row[0]!!
-            val live = totals[kind]
-            val position = EvidencePosition(row[1]!!.toLong(), row[2]!!.toLong())
-            totals[kind] = EvidenceTotal((live?.count ?: 0) + 1, maxOf(position, live?.position ?: EvidencePosition.OLDEST))
-        }
-        for (row in sql.rows("SELECT key,value FROM meta WHERE key GLOB ?", "baseline:$id:*")) {
-            val kind = row[0]!!.substringAfterLast(':')
-            val baseline = unpackTotal(row[1]!!)
-            val live = totals[kind]
-            totals[kind] = EvidenceTotal((live?.count ?: 0) + baseline.count,
-                maxOf(baseline.position, live?.position ?: EvidencePosition.OLDEST))
+    private fun MutableMap<String, EvidenceTotal>.add(kind: String, total: EvidenceTotal) {
+        val previous = get(kind)
+        val latest = maxOf(previous?.position ?: EvidencePosition.OLDEST, total.position)
+        this[kind] = EvidenceTotal((previous?.count ?: 0) + total.count, latest.at, latest.id)
+    }
+
+    private fun totals(id: String, payload: Map<String, JsonElement> = edgePayload(id)):
+        Map<String, EvidenceTotal> {
+        val totals = baseline(payload).toMutableMap()
+        for ((kind, at, evidenceId) in sql.rows("SELECT kind,at,id FROM evidence WHERE edge_id=? AND void=0", id)) {
+            totals.add(kind!!, EvidenceTotal(1, at!!.toLong(), evidenceId!!.toLong()))
         }
         return totals
     }
@@ -268,8 +320,8 @@ internal class MemoryGraph(private val sql: MemorySql) {
     private fun latestCorrection(totals: Map<String, EvidenceTotal>): EvidencePosition =
         listOfNotNull(totals["correct"]?.position, totals["legacy_verified"]?.position).maxOrNull() ?: EvidencePosition.OLDEST
 
-    private fun recalculate(id: String) {
-        val totals = totals(id)
+    private fun recalculate(id: String, payload: Map<String, JsonElement> = edgePayload(id)) {
+        val totals = totals(id, payload)
         val correction = latestCorrection(totals)
         val contradiction = listOfNotNull(totals["contradict"]?.position, totals["legacy_suspended"]?.position).maxOrNull()
         val revoke = totals["revoke"]?.position
@@ -400,22 +452,25 @@ internal class MemoryGraph(private val sql: MemorySql) {
         }
     }
 
-    fun prune(now: Long) {
-        val overEdges = sql.long("SELECT COUNT(*) FROM edge") - MAX_EDGES
-        val overNodes = sql.long("SELECT COUNT(*) FROM node") - MAX_NODES
-        if (overEdges <= 0 && overNodes <= 0) return
-        val candidates = """
-            SELECT id FROM edge WHERE state IN ('observed','void')
-            ORDER BY (last_at<?) DESC,last_at,id LIMIT ?
-        """.trimIndent()
-        val cutoff = (now - STALE_SECONDS).toString()
-        val limit = maxOf(overEdges, overNodes).toString()
-        val doomed = sql.rows(candidates, cutoff, limit).map { it[0]!! }
-        val hasCompactedEvidence = sql.long("SELECT EXISTS(SELECT 1 FROM meta WHERE key GLOB 'baseline:*' OR key GLOB 'compacted:*')") == 1L
-        if (hasCompactedEvidence) {
-            for (id in doomed) sql.execute("DELETE FROM meta WHERE key GLOB ? OR key GLOB ?", "baseline:$id:*", "compacted:$id:*")
-        }
-        sql.execute("DELETE FROM edge WHERE id IN ($candidates)", cutoff, limit)
+    fun prune(maxEdges: Int = MAX_EDGES, maxNodes: Int = MAX_NODES) {
+        val excessEdges = sql.long("SELECT COUNT(*) FROM edge") - maxEdges
+        val excessNodes = sql.long("SELECT COUNT(*) FROM node") - maxNodes
+        if (excessEdges <= 0 && excessNodes <= 0) return
+        if (excessNodes > 0) removeOrphanNodes()
+        val excess = maxOf(excessEdges, sql.long("SELECT COUNT(*) FROM node") - maxNodes)
+        if (excess <= 0) return
+
+        // §29.5: ascending recency puts stale observations first. Voided links have last_at = 0.
+        sql.execute(
+            """DELETE FROM edge WHERE id IN (
+                SELECT id FROM edge WHERE state IN ('observed','void')
+                ORDER BY last_at,id LIMIT ?
+            )""", excess.toString(),
+        )
+        removeOrphanNodes()
+    }
+
+    private fun removeOrphanNodes() {
         sql.execute(
             """DELETE FROM node WHERE NOT EXISTS (SELECT 1 FROM edge WHERE from_id=node.id)
                AND NOT EXISTS (SELECT 1 FROM edge WHERE to_id=node.id)""",

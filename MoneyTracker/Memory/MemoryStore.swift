@@ -202,6 +202,7 @@ nonisolated final class MemoryStore {
             }
             excludeFromBackup()
             ensureCoreMeta()
+            try normalizeEvidenceLimit()
             repairIfDirty()
         } catch {
             close()
@@ -331,6 +332,75 @@ nonisolated final class MemoryStore {
         try? setMeta("schema_version", value: String(Self.currentSchemaVersion))
     }
 
+    /// Older v1 files only limited active rows. Apply the same cap to void rows on the first write open.
+    private func normalizeEvidenceLimit() throws {
+        guard getMeta("evidence_payload_v1") == nil else { return }
+        try inTransaction {
+            let overfull = try query(
+                "SELECT edge_id FROM evidence GROUP BY edge_id HAVING COUNT(*) > ?;",
+                bind: { sqlite3_bind_int64($0, 1, Int64(limits.maxEvidencesPerEdge)) },
+                map: { sqlite3_column_int64($0, 0) }
+            )
+            for edgeId in overfull {
+                try compactEvidencesIfNeeded(edgeId: edgeId)
+            }
+            try setMeta("evidence_payload_v1", value: "1")
+        }
+    }
+
+    func edgePayload(edgeId: Int64) throws -> MemoryEdgePayload {
+        try query(
+            "SELECT payload FROM edge WHERE id = ?;",
+            bind: { sqlite3_bind_int64($0, 1, edgeId) },
+            map: { MemoryEdgePayload.decode(MemoryStore.columnText($0, 0)) }
+        ).first ?? MemoryEdgePayload()
+    }
+
+    func compactEvidencesIfNeeded(edgeId: Int64) throws {
+        let count = try query(
+            "SELECT COUNT(*) FROM evidence WHERE edge_id = ?;",
+            bind: { stmt in sqlite3_bind_int64(stmt, 1, edgeId) },
+            map: { stmt in Int(sqlite3_column_int(stmt, 0)) }
+        ).first ?? 0
+        let excess = count - limits.maxEvidencesPerEdge
+        guard excess > 0 else { return }
+
+        let oldest = try query(
+            "SELECT id, event_id, kind, at, void FROM evidence WHERE edge_id = ? ORDER BY at, id LIMIT ?;",
+            bind: { stmt in
+                sqlite3_bind_int64(stmt, 1, edgeId)
+                sqlite3_bind_int(stmt, 2, Int32(excess))
+            },
+            map: { stmt in
+                (id: sqlite3_column_int64(stmt, 0), event: MemoryStore.columnText(stmt, 1) ?? "",
+                 kind: MemoryStore.columnText(stmt, 2) ?? "", at: sqlite3_column_int64(stmt, 3),
+                 isVoid: sqlite3_column_int(stmt, 4) != 0)
+            }
+        )
+        var payload = try edgePayload(edgeId: edgeId)
+        var events = payload.compactedEvents ?? []
+        var baseline = payload.evidenceBaseline ?? [:]
+        for row in oldest {
+            events.append(row.event)
+            if !row.isVoid {
+                var total = baseline[row.kind] ?? MemoryEvidenceTotal(count: 0, at: row.at, id: row.id)
+                total.count += 1
+                if total.position < (row.at, row.id) {
+                    total.at = row.at
+                    total.id = row.id
+                }
+                baseline[row.kind] = total
+            }
+            try step("DELETE FROM evidence WHERE id = ?;") { sqlite3_bind_int64($0, 1, row.id) }
+        }
+        payload.compactedEvents = events
+        payload.evidenceBaseline = baseline
+        try step("UPDATE edge SET payload = ? WHERE id = ?;") { stmt in
+            MemoryStore.bindText(stmt, 1, payload.encode())
+            sqlite3_bind_int64(stmt, 2, edgeId)
+        }
+    }
+
     /// Riparazione automatica all'apertura se `meta.dirty = 1` (§29.3).
     func repairIfDirty() {
         guard isWritable, getMeta("dirty") == "1" else { return }
@@ -351,9 +421,9 @@ nonisolated final class MemoryStore {
 
     func recomputeEdgeCounters(edgeId: Int64, payloadJson: String?) throws {
         let payload = MemoryEdgePayload.decode(payloadJson)
-        var confirmations = payload.compactedConfirmations ?? 0
-        var corrections = payload.compactedCorrections ?? 0
-        var contradictions = payload.compactedContradictions ?? 0
+        var confirmations = payload.compactedCount(.confirm)
+        var corrections = payload.compactedCount(.correct)
+        var contradictions = payload.compactedCount(.contradict)
 
         let counts = try query(
             "SELECT kind, COUNT(*) FROM evidence WHERE edge_id = ? AND void = 0 GROUP BY kind;",
@@ -430,9 +500,13 @@ nonisolated final class MemoryStore {
     /// se un apprendimento è stato davvero salvato (§29.4.2).
     private(set) var failedTransactions = 0
 
+    func recordUnavailableWrite() {
+        failedTransactions += 1
+    }
+
     func inTransaction<T>(_ body: () throws -> T) throws -> T {
         guard isWritable else {
-            failedTransactions += 1
+            recordUnavailableWrite()
             throw MemoryStoreError.readOnlyViolation
         }
         if transactionDepth > 0 {

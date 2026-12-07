@@ -1,0 +1,463 @@
+{
+  "version": 1,
+  "constants": {
+    "consolidatedMinConfirmations": 3,
+    "consolidatedWindowSeconds": 15552000,
+    "staleObservedSeconds": 46656000,
+    "maxNodes": 20000,
+    "maxEdges": 4,
+    "maxEvidencesPerEdge": 20,
+    "maxFormats": 300,
+    "maxIgnoreSignatures": 500
+  },
+  "scopeParity": [],
+  "scenarios": [
+    {
+      "id": "P01_compaction",
+      "description": "Cap active and void rows together, retain compacted event IDs and repair counters after undo.",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "older-choice",
+          "at": 10,
+          "counterpartyKey": "market",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "revoke",
+          "target": "category",
+          "eventId": "older-revoke",
+          "at": 11,
+          "counterpartyKey": "market",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "recent-choice",
+          "at": 30,
+          "counterpartyKey": "market",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "voided-first",
+          "at": 31,
+          "counterpartyKey": "market",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "undo",
+          "eventId": "voided-first"
+        },
+        {
+          "op": "confirmSeries",
+          "counterpartyKey": "market",
+          "categoryId": "food",
+          "eventId": "repeat",
+          "at": 32,
+          "count": 22
+        },
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "older-choice",
+          "at": 10,
+          "counterpartyKey": "market",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "voided-first",
+          "at": 31,
+          "counterpartyKey": "market",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "repeat-0",
+          "at": 32,
+          "counterpartyKey": "market",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "checkStorage",
+          "counterpartyKey": "market",
+          "categoryId": "food",
+          "expect": {
+            "edgeState": "verified",
+            "confirmations": 22,
+            "evidenceRows": 20,
+            "compactedEvents": 6
+          }
+        },
+        {
+          "op": "undo",
+          "eventId": "repeat-21"
+        },
+        {
+          "op": "checkStorage",
+          "counterpartyKey": "market",
+          "categoryId": "food",
+          "expect": {
+            "edgeState": "verified",
+            "confirmations": 21,
+            "evidenceRows": 20,
+            "compactedEvents": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "P02_pruning",
+      "description": "Prune void and old observations under edge pressure, preserving verified and revoked.",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "keep-v",
+          "at": 1,
+          "counterpartyKey": "keepverified",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "keep-r",
+          "at": 2,
+          "counterpartyKey": "keeprevoked",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "revoke",
+          "target": "category",
+          "eventId": "revoke-r",
+          "at": 3,
+          "counterpartyKey": "keeprevoked",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "void-v",
+          "at": 4,
+          "counterpartyKey": "voided",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "undo",
+          "eventId": "void-v"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "old-o",
+          "at": 10,
+          "counterpartyKey": "stale",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "fresh-o",
+          "at": 90000000,
+          "counterpartyKey": "fresh",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "prune"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "voided",
+          "direction": "out",
+          "validCategoryIds": [
+            "food"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null
+          }
+        },
+        {
+          "op": "checkStorage",
+          "expect": {
+            "edges": 4
+          }
+        },
+        {
+          "op": "confirm",
+          "target": "category",
+          "eventId": "mid-o",
+          "at": 80000000,
+          "counterpartyKey": "medium",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "prune"
+        },
+        {
+          "op": "checkStorage",
+          "expect": {
+            "edges": 4
+          }
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "stale",
+          "direction": "out",
+          "validCategoryIds": [
+            "food"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null
+          }
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "fresh",
+          "direction": "out",
+          "validCategoryIds": [
+            "food"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": "food",
+            "topState": "observed"
+          }
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "medium",
+          "direction": "out",
+          "validCategoryIds": [
+            "food"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": "food",
+            "topState": "observed"
+          }
+        },
+        {
+          "op": "checkStorage",
+          "counterpartyKey": "keepverified",
+          "categoryId": "food",
+          "expect": {
+            "edgeState": "verified",
+            "confirmations": 0,
+            "evidenceRows": 1,
+            "compactedEvents": 0
+          }
+        },
+        {
+          "op": "checkStorage",
+          "counterpartyKey": "keeprevoked",
+          "categoryId": "food",
+          "expect": {
+            "edgeState": "revoked",
+            "confirmations": 0,
+            "evidenceRows": 2,
+            "compactedEvents": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "P03_accounts",
+      "description": "A different account is isolated, case variants share one scope, and forgetAll only wipes the active account.",
+      "initialUserId": "A1B2C3D4-E5F6-4789-ABCD-0123456789AB",
+      "steps": [
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "first",
+          "at": 10,
+          "counterpartyKey": "market",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "switchAccount",
+          "userId": "other-user"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "market",
+          "direction": "out",
+          "validCategoryIds": [
+            "food"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null
+          }
+        },
+        {
+          "op": "correct",
+          "target": "category",
+          "eventId": "second",
+          "at": 11,
+          "counterpartyKey": "cafe",
+          "direction": "out",
+          "categoryId": "food"
+        },
+        {
+          "op": "switchAccount",
+          "userId": "a1b2c3d4-e5f6-4789-abcd-0123456789ab"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "market",
+          "direction": "out",
+          "validCategoryIds": [
+            "food"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": "food",
+            "topState": "verified"
+          }
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "cafe",
+          "direction": "out",
+          "validCategoryIds": [
+            "food"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null
+          }
+        },
+        {
+          "op": "forgetAll"
+        },
+        {
+          "op": "checkStorage",
+          "expect": {
+            "edges": 0
+          }
+        },
+        {
+          "op": "switchAccount",
+          "userId": "A1B2C3D4-E5F6-4789-ABCD-0123456789AB"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "market",
+          "direction": "out",
+          "validCategoryIds": [
+            "food"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null
+          }
+        },
+        {
+          "op": "switchAccount",
+          "userId": "other-user"
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "cafe",
+          "direction": "out",
+          "validCategoryIds": [
+            "food"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": "food",
+            "topState": "verified"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P04_duplicate_categories",
+      "description": "S12 keeps the transaction without a category ID when the name is ambiguous.",
+      "steps": [
+        {
+          "op": "rebuildNamedHistory",
+          "counterpartyKey": "market",
+          "categoryLabel": "Spesa",
+          "categories": [
+            {
+              "name": "Spesa",
+              "id": "18111111-2222-4333-8444-555555555555"
+            },
+            {
+              "name": "spesa",
+              "id": "19111111-2222-4333-8444-555555555555"
+            }
+          ]
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "market",
+          "direction": "out",
+          "validCategoryIds": [
+            "18111111-2222-4333-8444-555555555555",
+            "19111111-2222-4333-8444-555555555555"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": null,
+            "topState": null
+          }
+        },
+        {
+          "op": "rebuildNamedHistory",
+          "counterpartyKey": "market",
+          "categoryLabel": "Spesa",
+          "categories": [
+            {
+              "name": "spesa",
+              "id": "18111111-2222-4333-8444-555555555555"
+            }
+          ]
+        },
+        {
+          "op": "suggestCategory",
+          "counterpartyKey": "market",
+          "direction": "out",
+          "validCategoryIds": [
+            "18111111-2222-4333-8444-555555555555",
+            "19111111-2222-4333-8444-555555555555"
+          ],
+          "now": 100000000,
+          "expect": {
+            "topCategoryId": "18111111-2222-4333-8444-555555555555",
+            "topState": "history"
+          }
+        }
+      ]
+    }
+  ]
+}
