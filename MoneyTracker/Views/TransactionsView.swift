@@ -809,6 +809,17 @@ struct TransactionsView: View {
 
     @ViewBuilder
     private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, transfer: TransferPresentation?, isFirst: Bool, isLast: Bool) -> some View {
+        let canToggle = (!t.isTransfer || (transfer?.debit != nil && transfer?.credit != nil)) &&
+            SwipeRules.canToggleDone(
+                isFixed: t.isFixed,
+                isDone: t.isDone,
+                isFutureDate: AddTransactionView.isFutureDate(t.date)
+            )
+        let swipeSpec = SwipeRules.movementSpec(
+            canToggleDone: canToggle,
+            isDone: t.isDone,
+            canMarkForReimbursement: splitIndex.canMarkForReimbursement(t)
+        )
         transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfer: transfer)
             .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
             .listRowInsets(EdgeInsets())
@@ -821,51 +832,67 @@ struct TransactionsView: View {
                 ).fill(DS.surface)
             )
             .listRowSeparatorTint(DS.divider)
-            .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                if (!t.isTransfer || (transfer?.debit != nil && transfer?.credit != nil)) &&
-                    (t.isFixed || !t.isDone || AddTransactionView.isFutureDate(t.date)) {
-                    Button {
-                        haptic(.soft)
-                        FullAccessGate.run {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                toggleTransferOrFixed(t)
+            .swipeActions(
+                edge: SwipeRules.primaryEdge.horizontalEdge,
+                allowsFullSwipe: swipeSpec.leading.first?.allowsFullSwipe ?? true
+            ) {
+                ForEach(Array(swipeSpec.leading.enumerated()), id: \.offset) { _, desc in
+                    switch desc.action {
+                    case .confirm, .markPlanned:
+                        Button {
+                            haptic(.soft)
+                            FullAccessGate.run {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                                    toggleTransferOrFixed(t)
+                                }
                             }
+                        } label: {
+                            Label(
+                                desc.action == .markPlanned ? "Pianificato" : "Conferma",
+                                systemImage: desc.systemImage
+                            )
                         }
-                    } label: {
-                        Label(
-                            t.isDone ? "Pianificato" : "Conferma",
-                            systemImage: t.isDone ? "clock" : "checkmark.circle.fill"
-                        )
+                        .tint(desc.tone.tintColor)
+                    case .markForReimbursement:
+                        Button {
+                            haptic(.soft)
+                            FullAccessGate.run { markingTransaction = t }
+                        } label: {
+                            Label("Segna come da rimborsare", systemImage: desc.systemImage)
+                        }
+                        .tint(desc.tone.tintColor)
+                        .accessibilityIdentifier("btn_swipeMarkForReimbursement")
+                    case .delete:
+                        EmptyView()
                     }
-                    .tint(t.isDone ? DS.smoke : DS.accent)
-                }
-                if splitIndex.canMarkForReimbursement(t) {
-                    Button {
-                        haptic(.soft)
-                        FullAccessGate.run { markingTransaction = t }
-                    } label: {
-                        Label("Segna come da rimborsare", systemImage: "person.2.fill")
-                    }
-                    .tint(DS.planned)
-                    .accessibilityIdentifier("btn_swipeMarkForReimbursement")
                 }
             }
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                // R-09: ogni eliminazione passa per l'alert di conferma (niente role: .destructive sullo swipe).
-                Button {
-                    haptic(.medium)
-                    FullAccessGate.run {
-                        requestDelete(t, rowLookup: rowLookup)
+            .swipeActions(
+                edge: SwipeRules.deleteEdge.horizontalEdge,
+                allowsFullSwipe: SwipeRules.deleteAllowsFullSwipe
+            ) {
+                ForEach(Array(swipeSpec.trailing.enumerated()), id: \.offset) { _, desc in
+                    switch desc.action {
+                    case .delete:
+                        // R-09: ogni eliminazione passa per l'alert di conferma (niente role: .destructive sullo swipe).
+                        Button {
+                            haptic(.medium)
+                            FullAccessGate.run {
+                                requestDelete(t, rowLookup: rowLookup)
+                            }
+                        } label: {
+                            Label("Elimina", systemImage: desc.systemImage)
+                        }
+                        // Senza tint esplicito eredita l'ambient .tint(DS.ink) impostato più
+                        // sotto sul NavigationStack (fix del tint verde di sistema iOS 26) —
+                        // DS.ink è quasi bianco in tema scuro, quindi lo sfondo dello swipe
+                        // "Elimina" diventava bianco con l'icona scura invece che rosso.
+                        .tint(desc.tone.tintColor)
+                        .accessibilityIdentifier("btn_deleteTransaction")
+                    case .confirm, .markPlanned, .markForReimbursement:
+                        EmptyView()
                     }
-                } label: {
-                    Label("Elimina", systemImage: "trash")
                 }
-                // Senza tint esplicito eredita l'ambient .tint(DS.ink) impostato più
-                // sotto sul NavigationStack (fix del tint verde di sistema iOS 26) —
-                // DS.ink è quasi bianco in tema scuro, quindi lo sfondo dello swipe
-                // "Elimina" diventava bianco con l'icona scura invece che rosso.
-                .tint(.red)
-                .accessibilityIdentifier("btn_deleteTransaction")
             }
     }
 
