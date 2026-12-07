@@ -73,7 +73,10 @@ struct BankInboxSheet: View {
     @State private var showConfirmAllAlert = false
     @State private var pendingDelete: DeleteConfirmationItem?
 
-    init() {
+    private let vm: BankInboxViewModel
+
+    init(viewModel: BankInboxViewModel = .shared) {
+        self.vm = viewModel
         let cutoff = Calendar.current.date(
             byAdding: .day,
             value: -BankExistingTransactionMatcher.lookbackDays,
@@ -81,8 +84,6 @@ struct BankInboxSheet: View {
         ) ?? .distantPast
         _recentTransactions = Query(filter: #Predicate<Transaction> { $0.date >= cutoff })
     }
-
-    private var vm: BankInboxViewModel { BankInboxViewModel.shared }
     private func existingMatches(for draft: BankDraftItem, ownTransfer: Bool) -> [Transaction] {
         guard !ownTransfer, draft.foreignAmount(in: currencyCode) == nil else { return [] }
         return BankExistingTransactionMatcher.matches(for: draft, in: recentTransactions)
@@ -93,13 +94,15 @@ struct BankInboxSheet: View {
     }
 
     private func readyDrafts(using rules: BankDraftAccounts) -> [BankDraftItem] {
-        rules.snapshot.activeDrafts.filter { d in
+        let pairedIds = Set(rules.walletPairs().flatMap { [$0.walletDraftId, $0.bankDraftId] })
+        return rules.snapshot.activeDrafts.filter { d in
+            !pairedIds.contains(d.id) &&
             d.status == .pending && d.transferReferenceHash == nil && d.accountEvidence?.settlement != true && d.suggestsOwnTransfer != true && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
             d.direction != .unknown &&
             (d.amountCents ?? 0) > 0 &&
             d.possibleDuplicateOfId == nil &&
             existingMatches(for: d, ownTransfer: false).isEmpty &&
-            resolvedAccount(for: d, using: rules) != nil
+            rules.resolveAssociation(d).eligibleForConfirmAll
         }
     }
 
@@ -107,17 +110,33 @@ struct BankInboxSheet: View {
         let snapshot = vm.snapshot
         let index = BankTransferDraft.ReferenceIndex(snapshot.drafts)
         let rules = BankDraftAccounts(accounts: accounts, snapshot: snapshot, referenceIndex: index)
+        let walletPairs = rules.walletPairs()
+        let pairedIds = Set(walletPairs.flatMap { [$0.walletDraftId, $0.bankDraftId] })
+        let standaloneDrafts = snapshot.activeDrafts.filter { !pairedIds.contains($0.id) }
         let ready = readyDrafts(using: rules)
+        let excludedFromConfirmAllCount = standaloneDrafts.filter { d in
+            d.status == .pending && !ready.contains(where: { $0.id == d.id }) &&
+            rules.resolveAssociation(d).state == .probable
+        }.count + walletPairs.count
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: DS.Space.m) {
                     if snapshot.activeDrafts.isEmpty {
                         emptyStateCard
                     } else {
-                        if ready.count > 1 {
-                            confirmAllButton(count: ready.count)
+                        if !walletPairs.isEmpty {
+                            walletPairsExcludedBanner
                         }
-                        ForEach(snapshot.activeDrafts) { draft in
+                        if ready.count > 1 || (ready.count >= 1 && excludedFromConfirmAllCount > 0) {
+                            confirmAllSection(count: ready.count, excludedCount: excludedFromConfirmAllCount)
+                        }
+                        ForEach(walletPairs) { pair in
+                            if let wallet = snapshot.activeDrafts.first(where: { $0.id == pair.walletDraftId }),
+                               let bank = snapshot.activeDrafts.first(where: { $0.id == pair.bankDraftId }) {
+                                walletPairCard(pair: pair, wallet: wallet, bank: bank, using: rules)
+                            }
+                        }
+                        ForEach(standaloneDrafts) { draft in
                             draftCard(draft, using: rules)
                         }
                     }
@@ -183,6 +202,8 @@ struct BankInboxSheet: View {
             .deleteConfirmationAlert($pendingDelete)
             .task {
                 await vm.reload()
+                let activeDigital = Set(accounts.filter { !$0.isArchived && $0.accountType != .contanti }.map(\.id))
+                await vm.reconcileWalletPairs(activeAccountIDs: activeDigital)
             }
         }
     }
@@ -213,6 +234,41 @@ struct BankInboxSheet: View {
         .background(DS.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
+    private var walletPairsExcludedBanner: some View {
+        HStack(alignment: .top, spacing: DS.Space.s) {
+            Image(systemName: "info.circle")
+                .scaledFont(size: 14, weight: .semibold)
+                .foregroundStyle(DS.plannedText)
+                .padding(.top, 1)
+                .accessibilityHidden(true)
+            Text(L("bank_wallet_pair_excluded_banner", "Le coppie Wallet + banca restano fuori da «Conferma tutti» finché scegli cosa tenere."))
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(DS.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+        .accessibilityIdentifier("bank_wallet_pairs_excluded_banner")
+    }
+
+    private func confirmAllSection(count: Int, excludedCount: Int) -> some View {
+        VStack(spacing: 6) {
+            confirmAllButton(count: count)
+            if excludedCount > 0 {
+                Text(String.localizedStringWithFormat(
+                    L("bank_notif_confirm_all_excluded", "%lld bozze restano fuori: conto probabile o coppia Wallet"),
+                    Int64(excludedCount)
+                ))
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.smoke)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("bank_confirm_all_excluded_note")
+            }
+        }
+    }
+
     private func confirmAllButton(count: Int) -> some View {
         Button {
             FullAccessGate.run { showConfirmAllAlert = true }
@@ -232,14 +288,268 @@ struct BankInboxSheet: View {
         .buttonStyle(.plain)
     }
 
+    /// §27.4 · Scheda unica «Stesso pagamento · Wallet e <banca>» (conforme al mockup 08-wallet-banca-tieni-uno).
+    private func walletPairCard(
+        pair: BankWalletPairMatch,
+        wallet: BankDraftItem,
+        bank: BankDraftItem,
+        using rules: BankDraftAccounts
+    ) -> some View {
+        let bankAccount = pair.bankAccountId.flatMap { id in accounts.first(where: { $0.id == id }) }
+        let inheritedTitle = pair.inheritsMerchantFromWallet ? wallet.displayName : bank.displayName
+        let timeStr = Date(timeIntervalSince1970: TimeInterval(bank.eventAtEpochSeconds))
+            .formatted(date: .omitted, time: .shortened)
+        let walletVerified = rules.resolveAssociation(wallet).state == .verified || pair.autoVerifyWalletSuffix != nil
+
+        return VStack(alignment: .leading, spacing: DS.Space.m) {
+            HStack(alignment: .center) {
+                Text(String.localizedStringWithFormat(
+                    pair.kind == .exact
+                        ? L("bank_wallet_pair_title", "Stesso pagamento · Wallet e %@")
+                        : L("bank_wallet_pair_possible_title", "Possibile doppione · Wallet e %@"),
+                    bank.sourceLabel
+                ))
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(DS.plannedText)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(DS.plannedSoft, in: Capsule())
+                Spacer()
+                if pair.deviceCardQuestion != nil, let amt = bank.decimalAmount {
+                    Text(amt.currencyFormatted)
+                        .font(DS.Typo.rowAmount)
+                        .foregroundStyle(DS.ink)
+                } else {
+                    Text(timeStr)
+                        .font(DS.Typo.caption)
+                        .foregroundStyle(DS.smoke)
+                }
+            }
+
+            if pair.conflictOnBoth {
+                HStack(alignment: .top, spacing: DS.Space.s) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(DS.danger)
+                        .accessibilityHidden(true)
+                    Text(L("bank_wallet_pair_conflict", "Conflitto: la carta Wallet e l'avviso banca puntano a conti diversi. Controlla entrambi."))
+                        .font(DS.Typo.caption.weight(.medium))
+                        .foregroundStyle(DS.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(DS.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(DS.dangerSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityIdentifier("bank_wallet_pair_conflict_banner")
+
+                HStack(spacing: DS.Space.s) {
+                    Button(NSLocalizedString("Modifica", comment: "")) { editingDraft = bank }
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.ink)
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .background(DS.fog, in: Capsule())
+                        .buttonStyle(.plain)
+                    Button(L("bank_wallet_pair_separate", "Sono due pagamenti")) {
+                        Task { await vm.separateWalletPair(walletDraftId: wallet.id, bankDraftId: bank.id) }
+                    }
+                    .font(DS.Typo.caption.weight(.semibold))
+                    .foregroundStyle(DS.ink)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(DS.fog, in: Capsule())
+                    .buttonStyle(.plain)
+                }
+            } else if let q = pair.deviceCardQuestion {
+                let accountName = bankAccount?.name ?? bank.sourceLabel
+                Text("\(inheritedTitle) · \(timeStr) · \(wallet.sourceLabel) ••\(q.walletSuffix) + \(bank.sourceLabel) ••\(q.bankSuffix)")
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.smoke)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                VStack(alignment: .leading, spacing: DS.Space.s) {
+                    Text(String.localizedStringWithFormat(
+                        L("bank_wallet_device_question", "Nel Wallet la carta ••%@ è la carta ••%@ di %@?"),
+                        q.walletSuffix, q.bankSuffix, accountName
+                    ))
+                    .font(DS.Typo.secondary.weight(.medium))
+                    .foregroundStyle(DS.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(spacing: DS.Space.s) {
+                        Button {
+                            Task {
+                                await vm.keepOneWalletPair(
+                                    walletDraftId: wallet.id,
+                                    bankDraftId: bank.id,
+                                    verifyDeviceCard: (q.walletSourceId, q.walletSuffix, q.bankAccountId)
+                                )
+                            }
+                        } label: {
+                            Label(L("bank_wallet_device_yes_keep", "Sì, collega e tieni uno"), systemImage: "checkmark")
+                                .font(DS.Typo.caption.weight(.semibold))
+                                .foregroundStyle(DS.onAccent)
+                                .padding(.horizontal, 14).padding(.vertical, 9)
+                                .background(DS.accent, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("bank_wallet_device_yes")
+
+                        Button {
+                            Task { await vm.separateWalletPair(walletDraftId: wallet.id, bankDraftId: bank.id) }
+                        } label: {
+                            Text(L("bank_wallet_device_no", "No"))
+                                .font(DS.Typo.caption.weight(.semibold))
+                                .foregroundStyle(DS.ink)
+                                .padding(.horizontal, 16).padding(.vertical, 9)
+                                .background(DS.surface, in: Capsule())
+                                .overlay(Capsule().strokeBorder(DS.divider, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("bank_wallet_device_no")
+                    }
+                }
+                .padding(DS.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(DS.plannedSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(DS.planned, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                )
+            } else {
+                // Scheda banca (resta questa · più dati)
+                VStack(alignment: .leading, spacing: DS.Space.s) {
+                    HStack(alignment: .top, spacing: DS.Space.s) {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(DS.accentSoft)
+                            .frame(width: 38, height: 38)
+                            .overlay(
+                                Image(systemName: "building.columns")
+                                    .scaledFont(size: 16, weight: .semibold)
+                                    .foregroundStyle(DS.accent)
+                                    .accessibilityHidden(true)
+                            )
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(alignment: .firstTextBaseline, spacing: DS.Space.xs) {
+                                Text(inheritedTitle)
+                                    .font(DS.Typo.rowName.weight(.semibold))
+                                    .foregroundStyle(DS.ink)
+                                    .lineLimit(2)
+                                Spacer(minLength: DS.Space.xs)
+                                if let amt = bank.decimalAmount {
+                                    Text(amt.currencyFormatted)
+                                        .font(DS.Typo.rowAmount)
+                                        .foregroundStyle(DS.ink)
+                                        .fixedSize()
+                                }
+                            }
+                            HStack(spacing: 4) {
+                                Text(bank.sourceLabel + (bank.last4.map { " · ••\($0)" } ?? ""))
+                                    .font(DS.Typo.caption)
+                                    .foregroundStyle(DS.smoke)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                if let bankAccount {
+                                    Image(systemName: "lock")
+                                        .scaledFont(size: 10)
+                                        .foregroundStyle(DS.smoke)
+                                        .accessibilityHidden(true)
+                                    Text(bankAccount.name)
+                                        .font(DS.Typo.caption)
+                                        .foregroundStyle(DS.smoke)
+                                        .lineLimit(1)
+                                }
+                            }
+                        }
+                    }
+                    HStack(spacing: DS.Space.s) {
+                        Text(L("bank_wallet_pair_keep_badge", "Resta questa · più dati"))
+                            .font(DS.Typo.caption.weight(.semibold))
+                            .foregroundStyle(DS.accent)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(DS.accentSoft, in: Capsule())
+                        if pair.inheritsMerchantFromWallet {
+                            Text(L("bank_wallet_pair_merchant_inherited", "Esercente preso da Wallet"))
+                                .font(DS.Typo.caption)
+                                .foregroundStyle(DS.smoke)
+                        }
+                    }
+                }
+                .padding(DS.Space.m)
+                .background(DS.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.accent, lineWidth: 1.2))
+
+                // Scheda Wallet (segnata come doppione)
+                HStack(alignment: .center, spacing: DS.Space.s) {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(DS.divider)
+                        .frame(width: 38, height: 38)
+                        .overlay(
+                            Image(systemName: "wallet.bifold")
+                                .scaledFont(size: 16, weight: .semibold)
+                                .foregroundStyle(DS.smoke)
+                                .accessibilityHidden(true)
+                        )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(wallet.sourceLabel + (wallet.last4.map { " · ••\($0)" } ?? ""))
+                            .font(DS.Typo.secondary.weight(.semibold))
+                            .foregroundStyle(DS.ink)
+                        Text(walletVerified
+                             ? L("bank_wallet_pair_dup_verified_subtitle", "Segnata come doppione · carta Wallet verificata")
+                             : L("bank_wallet_pair_dup_subtitle", "Segnata come doppione"))
+                            .font(DS.Typo.caption)
+                            .foregroundStyle(DS.smoke)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: DS.Space.xs)
+                    if let amt = wallet.decimalAmount {
+                        Text(amt.currencyFormatted)
+                            .font(DS.Typo.secondary.monospacedDigit())
+                            .foregroundStyle(DS.smoke)
+                    }
+                }
+                .padding(DS.Space.m)
+                .background(DS.fog.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                HStack(spacing: DS.Space.s) {
+                    Button {
+                        Task { await vm.keepOneWalletPair(walletDraftId: wallet.id, bankDraftId: bank.id) }
+                    } label: {
+                        Label(L("bank_wallet_pair_keep_one", "Tieni uno solo"), systemImage: "checkmark")
+                            .font(DS.Typo.caption.weight(.semibold))
+                            .foregroundStyle(DS.onAccent)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(DS.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("bank_wallet_pair_keep_one")
+
+                    Button {
+                        Task { await vm.separateWalletPair(walletDraftId: wallet.id, bankDraftId: bank.id) }
+                    } label: {
+                        Text(L("bank_wallet_pair_separate", "Sono due pagamenti"))
+                            .font(DS.Typo.caption.weight(.semibold))
+                            .foregroundStyle(DS.ink)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(DS.fog, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("bank_wallet_pair_separate")
+                }
+            }
+        }
+        .padding(DS.Space.m)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+        .accessibilityIdentifier("bank_wallet_pair_card")
+    }
+
     private func draftCard(_ draft: BankDraftItem, using rules: BankDraftAccounts) -> some View {
-        let account = resolvedAccount(for: draft, using: rules)
+        let association = rules.resolveAssociation(draft)
+        let account = association.accountId.flatMap { id in accounts.first(where: { $0.id == id }) }
         let ownTransfer = suggestsOwnTransfer(draft, using: rules)
         let existing = existingMatches(for: draft, ownTransfer: ownTransfer)
         let canQuickConfirm = draft.status == .pending && draft.transferReferenceHash == nil && draft.accountEvidence?.settlement != true && !ownTransfer && !draft.preauthSuspect && draft.foreignAmount(in: currencyCode) == nil &&
             draft.direction != .unknown &&
             (draft.decimalAmount ?? 0) > 0 &&
             account != nil &&
+            association.inlineQuestion == nil &&
             draft.possibleDuplicateOfId == nil &&
             existing.isEmpty
 
@@ -287,6 +597,9 @@ struct BankInboxSheet: View {
             } else if draft.preauthSuspect {
                 warningPill(L("bank_notif_preauth_warning", "Preautorizzazione: l'importo potrebbe non essere definitivo"))
             }
+            if draft.amountUpdated == true {
+                warningPill(L("bank_notif_amount_updated", "Importo aggiornato"))
+            }
             if let fx = draft.foreignAmount(in: currencyCode) {
                 warningPill(String(format: L("bank_notif_fx_notice", "%@: inserisci l'importo addebitato nella tua valuta"), fx))
             }
@@ -299,15 +612,26 @@ struct BankInboxSheet: View {
             if draft.possibleDuplicateOfId == nil, let match = existing.first {
                 existingMatchBanner(draft: draft, match: match)
             }
-            if let account, !ownTransfer {
-                Label(account.name, systemImage: "lock")
-                    .font(DS.Typo.caption)
-                    .foregroundStyle(DS.smoke)
-                    .accessibilityIdentifier("bank_draft_verified_summary")
-            } else if account == nil {
-                Text(L("bank_notif_select_account_hint", "Tocca Modifica per scegliere il conto."))
-                    .font(DS.Typo.caption)
-                    .foregroundStyle(DS.smoke)
+
+            if !ownTransfer {
+                if association.state == .verified, let account {
+                    Label(account.name, systemImage: "lock")
+                        .font(DS.Typo.caption)
+                        .foregroundStyle(DS.smoke)
+                        .accessibilityIdentifier("bank_draft_verified_summary")
+                } else if association.state == .probable, let account {
+                    if let question = association.inlineQuestion {
+                        inlineCardQuestionBox(draft: draft, account: account, question: question)
+                    } else {
+                        probableAccountBadge(draft: draft, account: account, association: association)
+                    }
+                } else if association.state == .conflict {
+                    warningPill(L("bank_accounts_conflict_hint", "Conflitto tra associazioni conto"))
+                } else {
+                    Text(L("bank_notif_select_account_hint", "Tocca Modifica per scegliere il conto."))
+                        .font(DS.Typo.caption)
+                        .foregroundStyle(DS.smoke)
+                }
             }
 
             HStack(spacing: DS.Space.s) {
@@ -339,7 +663,7 @@ struct BankInboxSheet: View {
                                     categoryName: draft.suggestedCategory ?? "Altro",
                                     date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)),
                                     account: account,
-                                    requiresVerifiedAccount: true,
+                                    requiresVerifiedAccount: association.state == .verified,
                                     rememberAccount: false,
                                     rememberMerchant: false,
                                     categories: categories,
@@ -381,6 +705,127 @@ struct BankInboxSheet: View {
         .padding(DS.Space.m)
         .background(DS.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+    }
+
+    /// §27.2.3 / A05 · Box ambra tratteggiato con domanda in linea «La carta ••2813 è di Conto Fineco?» (mockup 04).
+    private func inlineCardQuestionBox(
+        draft: BankDraftItem,
+        account: Account,
+        question: BankInlineCardQuestion
+    ) -> some View {
+        let questionText: String = {
+            if question.identifier.kind == .alias {
+                return String.localizedStringWithFormat(
+                    L("bank_notif_inline_alias_question", "La carta %@ è di %@?"),
+                    question.identifier.suffix, account.name
+                )
+            }
+            return String.localizedStringWithFormat(
+                L("bank_notif_inline_card_question", "La carta ••%@ è di %@?"),
+                question.identifier.suffix, account.name
+            )
+        }()
+        return VStack(alignment: .leading, spacing: DS.Space.s) {
+            HStack {
+                Label(account.name, systemImage: "lock.open")
+                    .font(DS.Typo.secondary.weight(.semibold))
+                    .foregroundStyle(DS.ink)
+                Spacer()
+                Text(L("bank_notif_probable_badge", "Probabile"))
+                    .font(DS.Typo.caption.weight(.semibold))
+                    .foregroundStyle(DS.plannedText)
+            }
+            Text(questionText)
+                .font(DS.Typo.secondary)
+                .foregroundStyle(DS.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: DS.Space.s) {
+                Button {
+                    Task {
+                        _ = await vm.verifyIdentifierLink(
+                            sourceId: draft.sourceId,
+                            kind: question.identifier.kind,
+                            suffix: question.identifier.suffix,
+                            accountId: question.accountId
+                        )
+                    }
+                } label: {
+                    Label(L("bank_notif_inline_yes_remember", "Sì, ricorda"), systemImage: "checkmark")
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.onAccent)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(DS.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bank_inline_question_yes")
+
+                Button {
+                    editingDraft = draft
+                } label: {
+                    Text(L("bank_notif_inline_change_account", "Cambia conto"))
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.ink)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(DS.surface, in: Capsule())
+                        .overlay(Capsule().strokeBorder(DS.divider, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("bank_inline_question_change")
+            }
+        }
+        .padding(DS.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.plannedSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(DS.planned, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+        )
+        .accessibilityIdentifier("bank_inline_question_box")
+    }
+
+    private func probableAccountBadge(
+        draft: BankDraftItem,
+        account: Account,
+        association: BankAccountAssociation
+    ) -> some View {
+        let badgeSuffix: String = {
+            if association.reason == .uniqueAccountForSource && !association.consolidated {
+                let shown = min(association.confirmationsCount, BankAccountAssociationResolver.consolidatedMinConfirmations)
+                return String.localizedStringWithFormat(
+                    L("bank_notif_probable_progress", "Probabile (%lld/3)"),
+                    Int64(shown)
+                )
+            }
+            return L("bank_notif_probable_badge", "Probabile")
+        }()
+        let reasonCaption: String? = {
+            switch association.reason {
+            case .uniqueAccountForSource:
+                return String.localizedStringWithFormat(
+                    L("bank_notif_probable_unique_source", "Unico conto collegato a %@"),
+                    draft.sourceLabel
+                )
+            case .assumedWalletCard:
+                return L("bank_notif_probable_wallet_assumed", "Carta Wallet presunta")
+            case .observedIdentifier:
+                return L("bank_notif_probable_observed", "Osservato in precedenza")
+            default:
+                return nil
+            }
+        }()
+        return VStack(alignment: .leading, spacing: 4) {
+            Label("\(account.name) · \(badgeSuffix)", systemImage: "lock.open")
+                .font(DS.Typo.caption.weight(.semibold))
+                .foregroundStyle(DS.plannedText)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(DS.plannedSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityIdentifier("bank_draft_probable_badge")
+            if let reasonCaption {
+                Text(reasonCaption)
+                    .font(DS.Typo.caption)
+                    .foregroundStyle(DS.smoke)
+            }
+        }
     }
 
     /// Badge «Forse l'hai già registrato» con le azioni «È questo» / «È un altro» (anti-doppioni S-83).
@@ -478,7 +923,10 @@ struct BankInboxSheet: View {
     private func confirmAllReady() async {
         let rules = BankDraftAccounts(accounts: accounts, snapshot: vm.snapshot)
         for draft in readyDrafts(using: rules) {
-            guard let amt = draft.decimalAmount, let acc = resolvedAccount(for: draft, using: rules) else { continue }
+            let assoc = rules.resolveAssociation(draft)
+            guard let amt = draft.decimalAmount,
+                  let accId = assoc.accountId,
+                  let acc = accounts.first(where: { $0.id == accId }) else { continue }
             _ = await BankDraftConfirmationService.confirmDraft(
                 draft,
                 name: draft.displayName,
@@ -488,6 +936,7 @@ struct BankInboxSheet: View {
                 date: Date(timeIntervalSince1970: TimeInterval(draft.eventAtEpochSeconds)),
                 account: acc,
                 requiresVerifiedAccount: true,
+                allowConsolidatedProbable: true,
                 rememberAccount: false,
                 rememberMerchant: false,
                 categories: categories,
@@ -532,10 +981,13 @@ struct BankDraftEditorSheet: View {
     @State private var debitID: UUID?
     @State private var creditID: UUID?
     @State private var rememberAccount = true
+    @State private var linkAccountToSource = true
+    @State private var showAllOtherAccounts = false
     @State private var rememberMerchant = true
 
     private var accountRules: BankDraftAccounts { BankDraftAccounts(accounts: accounts, snapshot: BankInboxViewModel.shared.snapshot) }
     private var local: BankAccountDirectory.Resolution { accountRules.resolve(draft) }
+    private var localAssociation: BankAccountAssociation { accountRules.resolveAssociation(draft) }
     private var endpoints: BankDraftAccounts.TransferEndpoints {
         accountRules.transferEndpoints(draft)
     }
@@ -549,7 +1001,25 @@ struct BankDraftEditorSheet: View {
         return draft.foreignAmount(in: currencyCode) != nil || draft.decimalAmount != recordedDebit.amount
     }
     private var activeAccounts: [Account] { accounts.filter { !$0.isArchived } }
-    private var accountID: UUID? { local.accountID ?? selectedAccountID }
+    private var activeDigitalAccounts: [Account] { activeAccounts.filter { $0.accountType != .contanti } }
+    private var scopeAccountIDs: Set<UUID> { accountRules.scopeAccountIDs(for: draft.sourceId) }
+    private var scopedOrderedAccounts: [Account] {
+        let byId = Dictionary(uniqueKeysWithValues: activeDigitalAccounts.map { ($0.id, $0) })
+        let ordered = localAssociation.candidates.compactMap { byId[$0] }
+        let rest = activeDigitalAccounts.filter { acc in !ordered.contains(where: { $0.id == acc.id }) }
+        return showAllOtherAccounts || localAssociation.scopeEmpty ? ordered + rest : ordered
+    }
+    private var hasOtherUnlinkedAccounts: Bool {
+        !localAssociation.scopeEmpty && activeDigitalAccounts.contains { !scopeAccountIDs.contains($0.id) }
+    }
+    private var selectedAccountOutsideScope: Bool {
+        guard let id = accountID else { return false }
+        return activeDigitalAccounts.contains(where: { $0.id == id }) && !scopeAccountIDs.contains(id)
+    }
+    private var accountID: UUID? {
+        if localAssociation.locked, let id = localAssociation.accountId { return id }
+        return selectedAccountID
+    }
     private var fromID: UUID? { recordedTransfer?.debit?.account?.id ?? endpoints.debit.accountID ?? debitID }
     private var toID: UUID? { recordedTransfer?.credit?.account?.id ?? endpoints.credit.accountID ?? creditID }
 
@@ -571,7 +1041,10 @@ struct BankDraftEditorSheet: View {
             _amountText = State(initialValue: "")
         }
         _direction = State(initialValue: draft.direction)
-        _selectedAccountID = State(initialValue: nil)
+        // Regola d'oro §27.2: precompila SOLO se verified o probable; nel dubbio (choose/conflict) resta nil.
+        let initialAssoc = BankDraftAccounts(accounts: accounts, snapshot: BankInboxViewModel.shared.snapshot)
+            .resolveAssociation(draft)
+        _selectedAccountID = State(initialValue: initialAssoc.state == .probable ? initialAssoc.accountId : nil)
         _ownTransfer = State(initialValue: recordedTransfer != nil || suggestsTransfer)
         _debitID = State(initialValue: nil)
         _creditID = State(initialValue: nil)
@@ -676,11 +1149,34 @@ struct BankDraftEditorSheet: View {
                     }
                 } else {
                     Section {
-                        accountField("Conto", resolution: local, selection: $selectedAccountID, identifier: "bank_draft_account")
+                        singleAccountField()
+                        if hasOtherUnlinkedAccounts && !showAllOtherAccounts && !localAssociation.locked {
+                            Button(L("bank_notif_other_account", "Un altro conto…")) {
+                                showAllOtherAccounts = true
+                            }
+                            .tint(DS.accent)
+                            .accessibilityIdentifier("bank_draft_other_account")
+                        }
                         associationHelp([local])
-                        if local == .unknown, let evidence = draft.accountEvidence,
-                           !evidence.ambiguous, !evidence.settlement, evidence.local.count == 1 {
-                            Toggle("bank_accounts_remember_candidate", isOn: $rememberAccount)
+                        if !localAssociation.locked,
+                           let firstId = localAssociation.unknownIdentifiers.first ?? draft.accountEvidence?.local.first,
+                           draft.accountEvidence?.ambiguous != true, draft.accountEvidence?.settlement != true {
+                            let label: String = firstId.kind == .alias
+                                ? String.localizedStringWithFormat(L("bank_notif_remember_alias", "Ricorda %@ per questo conto"), firstId.suffix)
+                                : String.localizedStringWithFormat(L("bank_notif_remember_card_suffix", "Ricorda ••%@ per questo conto"), firstId.suffix)
+                            Toggle(label, isOn: $rememberAccount)
+                                .accessibilityIdentifier("bank_draft_remember_identifier")
+                        }
+                        if !localAssociation.locked && BankAccountDirectory.isConcreteSource(draft.sourceId) &&
+                           (localAssociation.scopeEmpty || selectedAccountOutsideScope) {
+                            Toggle(
+                                String.localizedStringWithFormat(
+                                    L("bank_notif_link_account_to_source", "Collega questo conto a %@"),
+                                    draft.sourceLabel
+                                ),
+                                isOn: $linkAccountToSource
+                            )
+                            .accessibilityIdentifier("bank_draft_link_to_source")
                         }
                         Picker(NSLocalizedString("Categoria", comment: ""), selection: $selectedCategory) {
                             ForEach(categories.map(\.name), id: \.self) { cat in
@@ -720,6 +1216,10 @@ struct BankDraftEditorSheet: View {
                             return
                         }
                         guard let acc = activeAccounts.first(where: { $0.id == accountID }) else { return }
+                        let hasUnknownIdentifier = !localAssociation.locked &&
+                            !(localAssociation.unknownIdentifiers.isEmpty && (draft.accountEvidence?.local.isEmpty ?? true))
+                        let shouldLinkScope = !localAssociation.locked && BankAccountDirectory.isConcreteSource(draft.sourceId) &&
+                            (localAssociation.scopeEmpty || selectedAccountOutsideScope) && linkAccountToSource
                         Task {
                             let tx = await BankDraftConfirmationService.confirmDraft(
                                 draft,
@@ -730,6 +1230,8 @@ struct BankDraftEditorSheet: View {
                                 date: date,
                                 account: acc,
                                 enteredCurrency: currencyCode,
+                                verifyIdentifierOnConfirm: hasUnknownIdentifier && rememberAccount,
+                                linkAccountToSource: shouldLinkScope,
                                 rememberAccount: rememberAccount,
                                 rememberMerchant: rememberMerchant,
                                 categories: categories,
@@ -744,6 +1246,43 @@ struct BankDraftEditorSheet: View {
                                            : accountID == nil || direction == .unknown))
                     .accessibilityIdentifier("bank_draft_confirm")
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func singleAccountField() -> some View {
+        let title = NSLocalizedString("Conto", comment: "")
+        if localAssociation.locked, let id = localAssociation.accountId, let account = activeAccounts.first(where: { $0.id == id }) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+                Text(title)
+                Spacer(minLength: DS.Space.s)
+                Image(systemName: "lock")
+                    .accessibilityHidden(true)
+                Text(account.name)
+                    .multilineTextAlignment(.trailing)
+            }
+            .foregroundStyle(DS.ink)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(Text("bank_accounts_verified"))
+            .accessibilityIdentifier("bank_draft_account_locked")
+        } else {
+            Picker(title, selection: $selectedAccountID) {
+                Text("—").tag(nil as UUID?)
+                ForEach(scopedOrderedAccounts) { account in
+                    Text(account.name).tag(Optional(account.id))
+                }
+            }
+            .accessibilityIdentifier("bank_draft_account")
+            if localAssociation.state == .probable, selectedAccountID == localAssociation.accountId {
+                Label(
+                    localAssociation.reason == .assumedWalletCard
+                        ? L("bank_notif_probable_wallet_assumed", "Carta Wallet presunta")
+                        : String.localizedStringWithFormat(L("bank_notif_probable_unique_source", "Unico conto collegato a %@"), draft.sourceLabel),
+                    systemImage: "lock.open"
+                )
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.plannedText)
             }
         }
     }

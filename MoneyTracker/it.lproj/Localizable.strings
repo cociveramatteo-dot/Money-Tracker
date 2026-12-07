@@ -854,3 +854,40 @@
 "bank_connection_guide_action %@" = "Aggiungi «Registra da notifica» di Bucktrail. Usa la variabile Notifica in Testo e scrivi «%@» in App.";
 
 "bank_accounts_enable_connection_hint" = "Collegamento spento. Torna al conto per riattivarlo.";
+
+/* S-83w1 · Associazioni fonte -> conto -> identificativo e Wallet */
+"bank_accounts_wallet_card" = "Carta Wallet";
+"bank_accounts_wallet_alias" = "Alias Wallet";
+"bank_accounts_assumed" = "Presunta";
+"bank_notif_probable_badge" = "Probabile";
+"bank_notif_probable_progress" = "Probabile (%lld/3)";
+"bank_notif_probable_unique_source" = "Unico conto collegato a %@";
+"bank_notif_probable_wallet_assumed" = "Carta Wallet presunta";
+"bank_notif_probable_observed" = "Osservato in precedenza";
+"bank_notif_inline_card_question" = "La carta ••%@ è di %@?";
+"bank_notif_inline_alias_question" = "La carta %@ è di %@?";
+"bank_notif_inline_yes_remember" = "Sì, ricorda";
+"bank_notif_inline_change_account" = "Cambia conto";
+"bank_notif_confirm_all_excluded" = "%lld bozze restano fuori: conto probabile o coppia Wallet";
+"bank_notif_other_account" = "Un altro conto…";
+"bank_notif_link_account_to_source" = "Collega questo conto a %@";
+"bank_notif_remember_card_suffix" = "Ricorda ••%@ per questo conto";
+"bank_notif_remember_alias" = "Ricorda %@ per questo conto";
+"bank_notif_amount_updated" = "Importo aggiornato";
+"bank_wallet_toggle_title" = "Pagamenti col telefono (Wallet)";
+"bank_wallet_toggle_hint" = "Collega le carte verificate di questo conto ai pagamenti Wallet";
+"bank_wallet_linked_digits" = "Cifre %@ collegate";
+"bank_wallet_custom_last4" = "Ultime 4 cifre nel Wallet";
+"bank_wallet_pair_excluded_banner" = "Le coppie Wallet + banca restano fuori da «Conferma tutti» finché scegli cosa tenere.";
+"bank_wallet_pair_title" = "Stesso pagamento · Wallet e %@";
+"bank_wallet_pair_possible_title" = "Possibile doppione · Wallet e %@";
+"bank_wallet_pair_keep_badge" = "Resta questa · più dati";
+"bank_wallet_pair_merchant_inherited" = "Esercente preso da Wallet";
+"bank_wallet_pair_dup_subtitle" = "Segnata come doppione";
+"bank_wallet_pair_dup_verified_subtitle" = "Segnata come doppione · carta Wallet verificata";
+"bank_wallet_pair_keep_one" = "Tieni uno solo";
+"bank_wallet_pair_separate" = "Sono due pagamenti";
+"bank_wallet_device_question" = "Nel Wallet la carta ••%@ è la carta ••%@ di %@?";
+"bank_wallet_device_yes_keep" = "Sì, collega e tieni uno";
+"bank_wallet_device_no" = "No";
+"bank_wallet_pair_conflict" = "Conflitto: la carta Wallet e l'avviso banca puntano a conti diversi. Controlla entrambi.";

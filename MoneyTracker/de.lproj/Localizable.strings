@@ -1274,3 +1274,40 @@
 "bank_connection_guide_action %@" = "Füge „Aus Mitteilung erfassen“ von Bucktrail hinzu. Wähle als Text die Variable „Mitteilung“ und gib bei App „%@“ ein.";
 
 "bank_accounts_enable_connection_hint" = "Verbindung aus. Kehre zum Konto zurück, um sie zu aktivieren.";
+
+/* S-83w1 · Kontozuordnungen & Wallet */
+"bank_accounts_wallet_card" = "Wallet-Karte";
+"bank_accounts_wallet_alias" = "Wallet-Alias";
+"bank_accounts_assumed" = "Vermutet";
+"bank_notif_probable_badge" = "Wahrscheinlich";
+"bank_notif_probable_progress" = "Wahrscheinlich (%lld/3)";
+"bank_notif_probable_unique_source" = "Einziges mit %@ verknüpftes Konto";
+"bank_notif_probable_wallet_assumed" = "Vermutete Wallet-Karte";
+"bank_notif_probable_observed" = "Zuvor beobachtet";
+"bank_notif_inline_card_question" = "Gehört die Karte ••%@ zu %@?";
+"bank_notif_inline_alias_question" = "Gehört die Karte %@ zu %@?";
+"bank_notif_inline_yes_remember" = "Ja, merken";
+"bank_notif_inline_change_account" = "Konto ändern";
+"bank_notif_confirm_all_excluded" = "%lld Entwürfe ausgeschlossen: wahrscheinliches Konto oder Wallet-Paar";
+"bank_notif_other_account" = "Anderes Konto…";
+"bank_notif_link_account_to_source" = "Dieses Konto mit %@ verknüpfen";
+"bank_notif_remember_card_suffix" = "••%@ für dieses Konto merken";
+"bank_notif_remember_alias" = "%@ für dieses Konto merken";
+"bank_notif_amount_updated" = "Betrag aktualisiert";
+"bank_wallet_toggle_title" = "Zahlungen per Smartphone (Wallet)";
+"bank_wallet_toggle_hint" = "Verifizierte Karten dieses Kontos mit Wallet-Zahlungen verknüpfen";
+"bank_wallet_linked_digits" = "Ziffern %@ verknüpft";
+"bank_wallet_custom_last4" = "Letzte 4 Ziffern in Wallet";
+"bank_wallet_pair_excluded_banner" = "Wallet- + Bank-Paare bleiben aus „Alle bestätigen“ ausgeschlossen, bis du auswählst.";
+"bank_wallet_pair_title" = "Gleiche Zahlung · Wallet und %@";
+"bank_wallet_pair_possible_title" = "Mögliches Duplikat · Wallet und %@";
+"bank_wallet_pair_keep_badge" = "Diesen behalten · mehr Daten";
+"bank_wallet_pair_merchant_inherited" = "Händler aus Wallet übernommen";
+"bank_wallet_pair_dup_subtitle" = "Als Duplikat markiert";
+"bank_wallet_pair_dup_verified_subtitle" = "Als Duplikat markiert · Wallet-Karte verifiziert";
+"bank_wallet_pair_keep_one" = "Nur einen behalten";
+"bank_wallet_pair_separate" = "Zwei separate Zahlungen";
+"bank_wallet_device_question" = "Ist die Karte ••%@ in Wallet die Karte ••%@ von %@?";
+"bank_wallet_device_yes_keep" = "Ja, verknüpfen & einen behalten";
+"bank_wallet_device_no" = "Nein";
+"bank_wallet_pair_conflict" = "Konflikt: Wallet-Karte und Bankmeldung verweisen auf verschiedene Konten. Beide prüfen.";

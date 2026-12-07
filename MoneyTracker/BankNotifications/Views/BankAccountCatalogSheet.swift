@@ -145,6 +145,9 @@ struct BankAccountLinkDetail: View {
                         BankConnectionControls(connection: connection, onChange: changeConnection)
                             .disabled(savingConnection)
                     }
+                    if vm.snapshot.enabled && draftLinks == nil {
+                        BankWalletAccountToggleCard(accountId: account.id, accountName: account.name)
+                    }
                     if connectionSaveFailed { Text("bank_accounts_save_failed").foregroundStyle(DS.danger) }
                 }
                 if accountLinks.isEmpty {
@@ -276,11 +279,17 @@ struct BankAccountLinkDetail: View {
     }
 
     private func status(_ link: BankAccountLink) -> (LocalizedStringKey, Color) {
-        if !vm.snapshot.enabled || !savedConnection.enabled || !link.enabled || account.isArchived { return ("bank_accounts_disabled", DS.smoke) }
+        if !vm.snapshot.enabled || (!BankAccountDirectory.isWalletSource(link.sourceId) && !savedConnection.enabled) || !link.enabled || account.isArchived {
+            return ("bank_accounts_disabled", DS.smoke)
+        }
         if Self.isInConflict(link, links: links, activeAccounts: activeAccounts, snapshot: vm.snapshot,
                              legacyEnabled: { AccountNotificationLinkStore.isLinked(accountId: $0) }) {
             return ("bank_accounts_conflict", DS.plannedText)
         }
+        let edgeState = vm.snapshot.associationEdges?.first {
+            $0.accountId == link.accountId && $0.sourceId == BankAccountDirectory.sourceKey(link.sourceId) && $0.identifier == link.identifier
+        }?.state
+        if edgeState == .assumed { return ("bank_accounts_assumed", DS.plannedText) }
         return link.verified ? ("bank_accounts_verified", DS.accent) : ("bank_accounts_observed", DS.plannedText)
     }
 }
@@ -410,7 +419,140 @@ private extension BankAccountIdentifierKind {
         switch self {
         case .card: "bank_accounts_card"
         case .account: "bank_accounts_account_suffix"
+        case .walletCard: "bank_accounts_wallet_card"
+        case .alias: "bank_accounts_wallet_alias"
         case .sourceOnly: "bank_accounts_source_only"
         }
+    }
+}
+
+/// §27.4 / W01 · Interruttore «Pagamenti col telefono (Wallet)» + campo «Ultime 4 cifre nel Wallet».
+/// Usato sia in Conti (`AddAccountSheet`) sia nel dettaglio di Conti collegati (`BankAccountLinkDetail`).
+struct BankWalletAccountToggleCard: View {
+    let accountId: UUID
+    let accountName: String
+    var pendingEnabled: Binding<Bool>? = nil
+    var pendingCustomLast4: Binding<String>? = nil
+
+    @State private var localCustomLast4 = ""
+    @State private var saving = false
+    private var vm: BankInboxViewModel { .shared }
+
+    private var walletEdges: [BankAssociationEdge] {
+        (vm.snapshot.associationEdges ?? []).filter {
+            $0.accountId == accountId && $0.kind == .walletCard && $0.enabled &&
+                ($0.state == .assumed || $0.state == .verified)
+        }
+    }
+
+    private var savedEnabled: Bool { !walletEdges.isEmpty }
+
+    private var isEnabled: Bool {
+        pendingEnabled?.wrappedValue ?? savedEnabled
+    }
+
+    private var linkedDigitsText: String? {
+        let digits = walletEdges.map { "••\($0.suffix)" }
+        let unique = Array(NSOrderedSet(array: digits).compactMap { $0 as? String })
+        return unique.isEmpty ? nil : unique.joined(separator: ", ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            HStack(spacing: DS.Space.m) {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(DS.accentSoft)
+                    .frame(width: 38, height: 38)
+                    .overlay(
+                        Image(systemName: "wallet.bifold")
+                            .scaledFont(size: 16, weight: .semibold)
+                            .foregroundStyle(DS.accent)
+                            .accessibilityHidden(true)
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("bank_wallet_toggle_title", "Pagamenti col telefono (Wallet)"))
+                        .font(DS.Typo.rowName.weight(.semibold))
+                        .foregroundStyle(DS.ink)
+                    if let digits = linkedDigitsText {
+                        Text(String.localizedStringWithFormat(
+                            L("bank_wallet_linked_digits", "Cifre %@ collegate"),
+                            digits
+                        ))
+                        .font(DS.Typo.caption)
+                        .foregroundStyle(DS.smoke)
+                    } else {
+                        Text(L("bank_wallet_toggle_hint", "Collega le carte verificate di questo conto ai pagamenti Wallet"))
+                            .font(DS.Typo.caption)
+                            .foregroundStyle(DS.smoke)
+                    }
+                }
+                Spacer(minLength: DS.Space.xs)
+                Toggle("", isOn: Binding(
+                    get: { isEnabled },
+                    set: { next in
+                        if let pendingEnabled {
+                            pendingEnabled.wrappedValue = next
+                        } else {
+                            guard !saving, FullAccessGate.allowWrite() else { return }
+                            saving = true
+                            Task {
+                                _ = await vm.setWalletEnabled(
+                                    accountId: accountId,
+                                    enabled: next,
+                                    customLast4: next ? cleanedLast4(localCustomLast4) : nil
+                                )
+                                saving = false
+                            }
+                        }
+                    }
+                ))
+                .labelsHidden()
+                .tint(DS.accent)
+                .disabled(saving)
+                .accessibilityIdentifier("toggle_accountWallet")
+            }
+
+            if isEnabled {
+                HStack(spacing: DS.Space.s) {
+                    TextField(
+                        L("bank_wallet_custom_last4", "Ultime 4 cifre nel Wallet"),
+                        text: pendingCustomLast4 ?? $localCustomLast4
+                    )
+                    .keyboardType(.numberPad)
+                    .font(DS.Typo.secondary)
+                    .foregroundStyle(DS.ink)
+                    .accessibilityIdentifier("tf_accountWalletLast4")
+                    if pendingEnabled == nil, let valid4 = cleanedLast4(localCustomLast4) {
+                        Button(NSLocalizedString("Salva", comment: "")) {
+                            guard !saving, FullAccessGate.allowWrite() else { return }
+                            saving = true
+                            Task {
+                                _ = await vm.setWalletEnabled(accountId: accountId, enabled: true, customLast4: valid4)
+                                localCustomLast4 = ""
+                                saving = false
+                            }
+                        }
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.accent)
+                        .buttonStyle(.plain)
+                        .disabled(saving)
+                        .accessibilityIdentifier("btn_saveWalletLast4")
+                    }
+                }
+                .padding(.top, 2)
+            }
+        }
+        .padding(DS.Space.m)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+        .accessibilityIdentifier("card_accountWalletToggle")
+    }
+
+    private func cleanedLast4(_ raw: String) -> String? {
+        BankAccountIdentifierKind.walletCard.normalizedSuffix(raw)
+    }
+
+    private func L(_ key: String, _ fallback: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: fallback, table: nil)
     }
 }

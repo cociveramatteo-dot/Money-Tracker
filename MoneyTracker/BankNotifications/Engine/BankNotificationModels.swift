@@ -40,6 +40,7 @@ nonisolated struct BankNotificationEnvelope: Codable, Equatable, Sendable {
     let body: String
     let postedAtEpochSeconds: Int64
     var deliveryIdentity: String? = nil
+    var instrumentHint: String? = nil
 }
 
 /// Importo rigorosamente in `Decimal` + centesimi `Int64` (mai `Double`, §7.2).

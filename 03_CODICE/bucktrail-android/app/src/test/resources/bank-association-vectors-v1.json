@@ -1,0 +1,1443 @@
+{
+  "version": 1,
+  "description": "Shared acceptance vectors for Strato 3 account association (A01-A15) and Wallet (W01-W11), §27 & §32. Must remain byte-for-byte identical between iOS and Android.",
+  "scenarios": [
+    {
+      "id": "A01",
+      "description": "Fonte UniCredit (1 conto), nessun identificativo -> conto probabile, non bloccato, fuori da Conferma tutti",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento",
+          "body": "Pagamento di 12,50 EUR presso BAR ROMA",
+          "at": 1733500000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "probable",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": false,
+            "consolidated": false,
+            "eligibleForConfirmAll": false,
+            "reason": "uniqueAccountForSource"
+          }
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "description": "A01 confermata 3 volte senza correzioni -> probabile consolidato, ammesso in Conferma tutti",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento",
+          "body": "Pagamento di 10,00 EUR presso BAR UNO",
+          "at": 1733500000
+        },
+        {
+          "op": "confirm",
+          "draftAlias": "d1",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "at": 1733500010
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento",
+          "body": "Pagamento di 11,00 EUR presso BAR DUE",
+          "at": 1733501000
+        },
+        {
+          "op": "confirm",
+          "draftAlias": "d2",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "at": 1733501010
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d3",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento",
+          "body": "Pagamento di 12,00 EUR presso BAR TRE",
+          "at": 1733502000
+        },
+        {
+          "op": "confirm",
+          "draftAlias": "d3",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "at": 1733502010
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d4",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento",
+          "body": "Pagamento di 13,00 EUR presso BAR QUATTRO",
+          "at": 1733503000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d4",
+          "now": 1733503010,
+          "expect": {
+            "state": "probable",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": false,
+            "consolidated": true,
+            "eligibleForConfirmAll": true,
+            "reason": "uniqueAccountForSource"
+          }
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "description": "Fonte con 2 conti, nessun identificativo -> nessuna preselezione, lista 2 conti ordinati dalla memoria",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Alpha UniCredit", "type": "conto", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Beta UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "10000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "seed",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento",
+          "body": "Pagamento di 9,00 EUR presso CAFFE MILANO",
+          "at": 1733500000
+        },
+        {
+          "op": "confirm",
+          "draftAlias": "seed",
+          "accountId": "10000000-0000-4000-8000-000000000002",
+          "at": 1733500010
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento",
+          "body": "Pagamento di 14,00 EUR presso BAR ROMA",
+          "at": 1733501000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733501010,
+          "expect": {
+            "state": "choose",
+            "accountId": null,
+            "locked": false,
+            "eligibleForConfirmAll": false,
+            "candidates": [
+              "10000000-0000-4000-8000-000000000002",
+              "10000000-0000-4000-8000-000000000001"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "description": "Carta 2813 con collegamento verified -> conto verificato, bloccato",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Fineco", "type": "conto", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto Secondario", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.fineco" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "2813",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***2813 di 9,60 EUR presso PEPCO",
+          "at": 1733500000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "verified",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": true,
+            "eligibleForConfirmAll": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "description": "Carta 2813 sconosciuta, fonte con 1 conto -> probabile + domanda in linea; Si -> verified",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Fineco", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.fineco" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***2813 di 9,60 EUR presso PEPCO",
+          "at": 1733500000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "probable",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": false,
+            "consolidated": false,
+            "eligibleForConfirmAll": false,
+            "inlineQuestionKind": "confirmIdentifier",
+            "inlineQuestionSuffix": "2813",
+            "inlineQuestionAccountId": "10000000-0000-4000-8000-000000000001"
+          }
+        },
+        {
+          "op": "answerInlineQuestion",
+          "draftAlias": "d1",
+          "accept": true,
+          "at": 1733500020
+        },
+        {
+          "op": "checkMemoryLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "2813",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "expectState": "verified"
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500030,
+          "expect": {
+            "state": "verified",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": true,
+            "eligibleForConfirmAll": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "description": "Carta sconosciuta, fonte con 2 conti -> scelta fra i 2; conferma con Ricorda acceso -> verified",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto A", "type": "conto", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto B", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.fineco" },
+        { "accountId": "10000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.fineco" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***2813 di 15,00 EUR presso ESSELUNGA",
+          "at": 1733500000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "choose",
+            "accountId": null,
+            "locked": false,
+            "eligibleForConfirmAll": false,
+            "candidates": [
+              "10000000-0000-4000-8000-000000000001",
+              "10000000-0000-4000-8000-000000000002"
+            ]
+          }
+        },
+        {
+          "op": "confirm",
+          "draftAlias": "d1",
+          "accountId": "10000000-0000-4000-8000-000000000002",
+          "rememberIdentifier": true,
+          "at": 1733500020
+        },
+        {
+          "op": "checkMemoryLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "2813",
+          "accountId": "10000000-0000-4000-8000-000000000002",
+          "expectState": "verified"
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "description": "Scelta Un altro conto (non collegato) con interruttore acceso -> conto aggiunto a scope(fonte)",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Uno", "type": "conto", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto Altro", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento",
+          "body": "Pagamento di 20,00 EUR presso IKEA",
+          "at": 1733500000
+        },
+        {
+          "op": "confirm",
+          "draftAlias": "d1",
+          "accountId": "10000000-0000-4000-8000-000000000002",
+          "linkAccountToSource": true,
+          "at": 1733500020
+        },
+        {
+          "op": "checkScope",
+          "sourceId": "com.unicredit",
+          "expectAccountIds": [
+            "10000000-0000-4000-8000-000000000001",
+            "10000000-0000-4000-8000-000000000002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "description": "Intesa 5071 e 5605 entrambi verified sullo stesso conto -> verificato",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Intesa", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.intesasanpaolo" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.intesasanpaolo",
+          "kind": "card",
+          "suffix": "5071",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "saveLink",
+          "sourceId": "com.intesasanpaolo",
+          "kind": "card",
+          "suffix": "5605",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490001
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.intesasanpaolo",
+          "sourceLabel": "Intesa Sanpaolo",
+          "title": "Pagamento",
+          "body": "Hai pagato 5,00 EUR con la carta virtuale *5071 rif. carta *5605 da ARGENTA",
+          "at": 1733500000,
+          "expectIdentifiers": [
+            { "kind": "card", "suffix": "5071" },
+            { "kind": "card", "suffix": "5605" }
+          ]
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "verified",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": true,
+            "eligibleForConfirmAll": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "description": "5071 e 5605 verso conti diversi -> conflitto, scelta",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Intesa A", "type": "conto", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto Intesa B", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.intesasanpaolo" },
+        { "accountId": "10000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.intesasanpaolo" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.intesasanpaolo",
+          "kind": "card",
+          "suffix": "5071",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "saveLink",
+          "sourceId": "com.intesasanpaolo",
+          "kind": "card",
+          "suffix": "5605",
+          "accountId": "10000000-0000-4000-8000-000000000002",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490001
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.intesasanpaolo",
+          "sourceLabel": "Intesa Sanpaolo",
+          "title": "Pagamento",
+          "body": "Hai pagato 5,00 EUR con la carta virtuale *5071 rif. carta *5605 da ARGENTA",
+          "at": 1733500000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "conflict",
+            "accountId": null,
+            "locked": false,
+            "eligibleForConfirmAll": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "description": "Collegamento verified verso conto archiviato -> non proposto, scelta tra attivi",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Vecchio", "type": "conto", "archived": true },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto Attivo", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.fineco" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "2813",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***2813 di 8,50 EUR presso BAR",
+          "at": 1733500000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "choose",
+            "accountId": null,
+            "locked": false,
+            "eligibleForConfirmAll": false,
+            "candidates": [
+              "10000000-0000-4000-8000-000000000002"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "description": "Fonte senza conti collegati -> scelta fra tutti i conti attivi + Collega a questa app",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Alpha", "type": "conto", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto Beta", "type": "conto", "archived": false }
+      ],
+      "connections": [],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.n26",
+          "sourceLabel": "N26",
+          "title": "Pagamento",
+          "body": "Pagamento di 7,50 EUR presso LIDL",
+          "at": 1733500000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "choose",
+            "accountId": null,
+            "locked": false,
+            "scopeEmpty": true,
+            "suggestLinkToSource": true,
+            "eligibleForConfirmAll": false,
+            "candidates": [
+              "10000000-0000-4000-8000-000000000001",
+              "10000000-0000-4000-8000-000000000002"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "description": "Utente conferma conto Y su 2813 verified verso X -> collegamento suspended; bozza seguente chiede; scelta Y -> verified Y e revoked X",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto X", "type": "conto", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto Y", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.fineco" },
+        { "accountId": "10000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.fineco" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "2813",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***2813 di 12,00 EUR presso BAR",
+          "at": 1733500000
+        },
+        {
+          "op": "confirm",
+          "draftAlias": "d1",
+          "accountId": "10000000-0000-4000-8000-000000000002",
+          "allowOverrideVerified": true,
+          "at": 1733500010
+        },
+        {
+          "op": "checkMemoryLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "2813",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "expectState": "suspended"
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d2",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***2813 di 14,00 EUR presso BAR",
+          "at": 1733501000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d2",
+          "now": 1733501010,
+          "expect": {
+            "state": "choose",
+            "accountId": null,
+            "locked": false,
+            "eligibleForConfirmAll": false
+          }
+        },
+        {
+          "op": "confirm",
+          "draftAlias": "d2",
+          "accountId": "10000000-0000-4000-8000-000000000002",
+          "rememberIdentifier": true,
+          "at": 1733501020
+        },
+        {
+          "op": "checkMemoryLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "2813",
+          "accountId": "10000000-0000-4000-8000-000000000002",
+          "expectState": "verified"
+        },
+        {
+          "op": "checkMemoryLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "2813",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "expectState": "revoked"
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "description": "Bonifico in uscita con IBAN beneficiario 5678 -> 5678 non diventa identificativo proprio",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.unicredit",
+          "kind": "account",
+          "suffix": "5678",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Bonifico",
+          "body": "Bonifico inviato 20,00 EUR verso LUCA ROSSI IBAN ••••5678",
+          "at": 1733500000,
+          "expectIdentifiers": []
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "probable",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": false,
+            "reason": "uniqueAccountForSource"
+          }
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "description": "Portafoglio (contanti) primo conto, nessuna prova -> nessuna preselezione e Portafoglio mai proposto",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Portafoglio", "type": "contanti", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto Principale", "type": "conto", "archived": false }
+      ],
+      "connections": [],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento",
+          "body": "Pagamento di 6,00 EUR presso PANIFICIO",
+          "at": 1733500000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "choose",
+            "accountId": null,
+            "locked": false,
+            "eligibleForConfirmAll": false,
+            "candidates": [
+              "10000000-0000-4000-8000-000000000002"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "description": "sourceOnly verificato esplicito (regola esistente) -> verificato bloccato",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Carta", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.nexi" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.nexi",
+          "kind": "sourceOnly",
+          "suffix": "",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "d1",
+          "channel": "iosNotification",
+          "sourceId": "com.nexi",
+          "sourceLabel": "Nexi",
+          "title": "Pagamento",
+          "body": "Pagamento carta 5,00 EUR presso CAFFE ROMA",
+          "at": 1733500000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "d1",
+          "now": 1733500010,
+          "expect": {
+            "state": "verified",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": true,
+            "eligibleForConfirmAll": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "W01",
+      "description": "Conto UniCredit con carta 1234 verified; acceso Pagamenti col telefono -> walletCard 1234 assumed",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.unicredit",
+          "kind": "card",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "setWalletEnabled",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "enabled": true,
+          "walletSourceId": "wallet",
+          "at": 1733490100
+        },
+        {
+          "op": "checkMemoryLink",
+          "sourceId": "wallet",
+          "kind": "walletCard",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "expectState": "assumed"
+        }
+      ]
+    },
+    {
+      "id": "W02",
+      "description": "Pagamento Wallet carta UniCredit 1234 con walletCard assumed -> conto UniCredit probabile, non bloccato",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.unicredit",
+          "kind": "card",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "setWalletEnabled",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "enabled": true,
+          "walletSourceId": "wallet",
+          "at": 1733490100
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "w1",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 18,50 EUR presso Pizzeria Da Ciro",
+          "instrumentHint": "UniCredit ••1234",
+          "at": 1733500000,
+          "expectIdentifiers": [
+            { "kind": "walletCard", "suffix": "1234" }
+          ]
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "w1",
+          "now": 1733500010,
+          "expect": {
+            "state": "probable",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": false,
+            "consolidated": false,
+            "eligibleForConfirmAll": false,
+            "reason": "assumedWalletCard"
+          }
+        }
+      ]
+    },
+    {
+      "id": "W03",
+      "description": "W02 + avviso UniCredit 1234 stesso importo entro 6 h -> scheda Stesso pagamento, walletCard promossa a verified",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.unicredit",
+          "kind": "card",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "setWalletEnabled",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "enabled": true,
+          "walletSourceId": "wallet",
+          "at": 1733490100
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "w1",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 18,50 EUR presso Pizzeria Da Ciro",
+          "instrumentHint": "UniCredit ••1234",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "b1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***1234 di 18,50 EUR presso PIZZERIA DA CIRO",
+          "at": 1733500120
+        },
+        {
+          "op": "checkWalletPair",
+          "walletAlias": "w1",
+          "bankAlias": "b1",
+          "now": 1733500130,
+          "expect": {
+            "paired": true,
+            "kind": "exact",
+            "walletCardAutoVerified": true,
+            "excludedFromConfirmAll": true
+          }
+        },
+        {
+          "op": "checkMemoryLink",
+          "sourceId": "wallet",
+          "kind": "walletCard",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "expectState": "verified"
+        }
+      ]
+    },
+    {
+      "id": "W04",
+      "description": "Wallet 9876 + banca 1234 (verificata su X), stesso importo -> domanda in linea; Si -> walletCard 9876 verified",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Fineco", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.fineco" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "w1",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 24,90 EUR presso Bar Centrale",
+          "instrumentHint": "Fineco ••9876",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "b1",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***1234 di 24,90 EUR presso BAR CENTRALE",
+          "at": 1733500060
+        },
+        {
+          "op": "checkWalletPair",
+          "walletAlias": "w1",
+          "bankAlias": "b1",
+          "now": 1733500070,
+          "expect": {
+            "paired": true,
+            "kind": "exact",
+            "questionKind": "linkDeviceCard",
+            "walletSuffix": "9876",
+            "bankSuffix": "1234",
+            "bankAccountId": "10000000-0000-4000-8000-000000000001",
+            "excludedFromConfirmAll": true
+          }
+        },
+        {
+          "op": "answerInlineQuestion",
+          "draftAlias": "w1",
+          "bankAlias": "b1",
+          "accept": true,
+          "at": 1733500080
+        },
+        {
+          "op": "checkMemoryLink",
+          "sourceId": "wallet",
+          "kind": "walletCard",
+          "suffix": "9876",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "expectState": "verified"
+        }
+      ]
+    },
+    {
+      "id": "W05",
+      "description": "Wallet con carta Revolut senza cifre -> alias imparato alla prima scelta e riusato",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto Revolut", "type": "conto", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto Altro", "type": "conto", "archived": false }
+      ],
+      "connections": [],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "w1",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 7,20 EUR presso Bar Sport",
+          "instrumentHint": "Revolut",
+          "at": 1733500000,
+          "expectIdentifiers": [
+            { "kind": "alias", "suffix": "REVOLUT" }
+          ]
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "w1",
+          "now": 1733500010,
+          "expect": {
+            "state": "choose",
+            "accountId": null,
+            "locked": false
+          }
+        },
+        {
+          "op": "confirm",
+          "draftAlias": "w1",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "rememberIdentifier": true,
+          "at": 1733500020
+        },
+        {
+          "op": "checkMemoryLink",
+          "sourceId": "wallet",
+          "kind": "alias",
+          "suffix": "REVOLUT",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "expectState": "verified"
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "w2",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 4,80 EUR presso Caffe Centro",
+          "instrumentHint": "Revolut",
+          "at": 1733501000
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "w2",
+          "now": 1733501010,
+          "expect": {
+            "state": "verified",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": true,
+            "eligibleForConfirmAll": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "W06",
+      "description": "Wallet 100,00 (carburante) + banca 100,00, poi aggiornamento 42,00 -> doppione, poi importo aggiornato",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.unicredit",
+          "kind": "card",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "w1",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 100,00 EUR presso ENI STATION",
+          "instrumentHint": "UniCredit ••1234",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "b1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***1234 di 100,00 EUR presso ENI STATION",
+          "at": 1733500060
+        },
+        {
+          "op": "checkWalletPair",
+          "walletAlias": "w1",
+          "bankAlias": "b1",
+          "now": 1733500070,
+          "expect": {
+            "paired": true,
+            "kind": "exact"
+          }
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "b1_update",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Importo aggiornato",
+          "body": "Pagamento carta ***1234 importo aggiornato 42,00 EUR presso ENI STATION",
+          "at": 1733500600
+        },
+        {
+          "op": "checkDraft",
+          "draftAlias": "b1",
+          "expectStatus": "pending",
+          "expectAmountCents": 4200,
+          "expectAmountUpdated": true
+        },
+        {
+          "op": "checkWalletPair",
+          "walletAlias": "w1",
+          "bankAlias": "b1",
+          "now": 1733500610,
+          "expect": {
+            "paired": true,
+            "kind": "possible"
+          }
+        }
+      ]
+    },
+    {
+      "id": "W07",
+      "description": "Wallet senza avviso banca -> bozza normale",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "wallet",
+          "kind": "walletCard",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "w1",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 6,50 EUR presso Panificio Rossi",
+          "instrumentHint": "UniCredit ••1234",
+          "at": 1733500000,
+          "expectStatus": "pending",
+          "expectAmountCents": 650
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "w1",
+          "now": 1733500010,
+          "expect": {
+            "state": "verified",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": true,
+            "eligibleForConfirmAll": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "W08",
+      "description": "Tieni uno solo con banca senza esercente -> resta bozza banca con esercente del Wallet, Wallet diventa duplicateOf",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.unicredit",
+          "kind": "card",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "w1",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 18,50 EUR presso Pizzeria Da Ciro",
+          "instrumentHint": "UniCredit ••1234",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "b1",
+          "channel": "iosNotification",
+          "sourceId": "com.unicredit",
+          "sourceLabel": "UniCredit",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***1234 di 18,50 EUR",
+          "at": 1733500060
+        },
+        {
+          "op": "keepOneWalletPair",
+          "walletAlias": "w1",
+          "bankAlias": "b1",
+          "at": 1733500120,
+          "expectKeptAlias": "b1",
+          "expectKeptDisplayName": "Pizzeria Da Ciro",
+          "expectWalletStatus": "dismissed",
+          "expectWalletDuplicateOfAlias": "b1"
+        }
+      ]
+    },
+    {
+      "id": "W09",
+      "description": "Wallet importo 0 o vuoto -> incomplete",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [],
+      "steps": [
+        {
+          "op": "ingest",
+          "draftAlias": "w_zero",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 0,00 EUR presso Bar Sport",
+          "instrumentHint": "UniCredit ••1234",
+          "at": 1733500000,
+          "expectStatus": "incomplete",
+          "expectAmountCents": null
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "w_empty",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento presso Bar Sport",
+          "instrumentHint": "UniCredit ••1234",
+          "at": 1733500060,
+          "expectStatus": "incomplete",
+          "expectAmountCents": null
+        }
+      ]
+    },
+    {
+      "id": "W10",
+      "description": "Android Google Wallet €5.00 at Bar · Visa ••1234 -> bozza 5,00, walletCard 1234",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto UniCredit", "type": "conto", "archived": false }
+      ],
+      "connections": [],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "com.google.android.apps.walletnfcrel",
+          "kind": "walletCard",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "assumed",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "gw1",
+          "channel": "androidNotification",
+          "sourceId": "com.google.android.apps.walletnfcrel",
+          "sourceLabel": "Google Wallet",
+          "title": "Google Wallet",
+          "body": "€5.00 at Bar · Visa ••1234",
+          "at": 1733500000,
+          "expectStatus": "pending",
+          "expectAmountCents": 500,
+          "expectIdentifiers": [
+            { "kind": "walletCard", "suffix": "1234" }
+          ]
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "gw1",
+          "now": 1733500010,
+          "expect": {
+            "state": "probable",
+            "accountId": "10000000-0000-4000-8000-000000000001",
+            "locked": false,
+            "reason": "assumedWalletCard"
+          }
+        }
+      ]
+    },
+    {
+      "id": "W11",
+      "description": "walletCard 1234 assumed -> X, ma bozza banca abbinata verificata su Y -> conflitto su entrambe",
+      "accounts": [
+        { "id": "10000000-0000-4000-8000-000000000001", "name": "Conto X", "type": "conto", "archived": false },
+        { "id": "10000000-0000-4000-8000-000000000002", "name": "Conto Y", "type": "conto", "archived": false }
+      ],
+      "connections": [
+        { "accountId": "10000000-0000-4000-8000-000000000001", "enabled": true, "source": "com.unicredit" },
+        { "accountId": "10000000-0000-4000-8000-000000000002", "enabled": true, "source": "com.fineco" }
+      ],
+      "steps": [
+        {
+          "op": "saveLink",
+          "sourceId": "wallet",
+          "kind": "walletCard",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000001",
+          "state": "assumed",
+          "enabled": true,
+          "at": 1733490000
+        },
+        {
+          "op": "saveLink",
+          "sourceId": "com.fineco",
+          "kind": "card",
+          "suffix": "1234",
+          "accountId": "10000000-0000-4000-8000-000000000002",
+          "state": "verified",
+          "enabled": true,
+          "at": 1733490001
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "w1",
+          "channel": "iosWallet",
+          "sourceId": "wallet",
+          "sourceLabel": "Apple Wallet",
+          "title": "Apple Pay",
+          "body": "Pagamento 15,00 EUR presso Libreria",
+          "instrumentHint": "Card ••1234",
+          "at": 1733500000
+        },
+        {
+          "op": "ingest",
+          "draftAlias": "b1",
+          "channel": "iosNotification",
+          "sourceId": "com.fineco",
+          "sourceLabel": "Fineco",
+          "title": "Pagamento carta",
+          "body": "Pagamento carta ***1234 di 15,00 EUR presso LIBRERIA",
+          "at": 1733500060
+        },
+        {
+          "op": "checkWalletPair",
+          "walletAlias": "w1",
+          "bankAlias": "b1",
+          "now": 1733500070,
+          "expect": {
+            "paired": true,
+            "kind": "exact",
+            "conflictOnBoth": true,
+            "excludedFromConfirmAll": true
+          }
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "w1",
+          "now": 1733500070,
+          "expect": {
+            "state": "conflict",
+            "accountId": null,
+            "locked": false
+          }
+        },
+        {
+          "op": "resolve",
+          "draftAlias": "b1",
+          "now": 1733500070,
+          "expect": {
+            "state": "conflict",
+            "accountId": null,
+            "locked": false
+          }
+        }
+      ]
+    }
+  ]
+}

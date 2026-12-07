@@ -13,7 +13,9 @@ struct BankDraftAccounts {
     let snapshot: BankInboxSnapshot
     private let referenceIndex: BankTransferDraft.ReferenceIndex?
     private let links: [BankAccountLink]
+    private let associationEdges: [BankAssociationEdge]
     private let activeAccountIDs: Set<UUID>
+    private let activeSummaries: [BankAccountSummary]
 
     init(accounts: [Account], snapshot: BankInboxSnapshot, referenceIndex: BankTransferDraft.ReferenceIndex? = nil) {
         self.snapshot = snapshot
@@ -21,7 +23,29 @@ struct BankDraftAccounts {
         let digital = accounts.filter { $0.accountType != .contanti }
         let profileIDs = Set(digital.map(\.id))
         links = snapshot.activeAccountLinks.filter { profileIDs.contains($0.accountId) }
-        activeAccountIDs = Set(digital.filter { !$0.isArchived }.map(\.id))
+        let rawEdges = snapshot.activeAssociationEdges
+        if !rawEdges.isEmpty {
+            associationEdges = rawEdges.filter { profileIDs.contains($0.accountId) }
+        } else {
+            associationEdges = links.map { link in
+                BankAssociationEdge(
+                    sourceId: BankAccountDirectory.sourceKey(link.sourceId),
+                    kind: link.kind,
+                    suffix: link.suffix,
+                    accountId: link.accountId,
+                    state: link.verified ? .verified : .observed,
+                    enabled: link.enabled,
+                    confirmations: link.verified ? 0 : 1,
+                    contradictions: 0,
+                    lastAtEpochSeconds: link.updatedAtEpochSeconds,
+                    linkId: link.id,
+                    label: link.label
+                )
+            }
+        }
+        let activeDigital = digital.filter { !$0.isArchived }
+        activeAccountIDs = Set(activeDigital.map(\.id))
+        activeSummaries = activeDigital.map { BankAccountSummary(id: $0.id, name: $0.name) }
     }
 
     func resolve(_ draft: BankDraftItem, role: BankAccountEvidence.Role = .local) -> BankAccountDirectory.Resolution {
@@ -29,6 +53,67 @@ struct BankDraftAccounts {
             draft, role: role, links: links, activeAccounts: activeAccountIDs,
             suspendedRules: snapshot.suspendedAccountRules ?? []
         )
+    }
+
+    /// §27.1: `scope(source)` = conti attivi (non Contanti) con `BankNotificationConnection.enabled` per la fonte
+    /// più i conti aggiunti esplicitamente via «Collega questo conto a <fonte>» in memoria.
+    func scopeAccountIDs(for sourceId: String) -> Set<UUID> {
+        let src = BankAccountDirectory.sourceKey(sourceId)
+        guard BankAccountDirectory.isConcreteSource(src) else { return [] }
+        var ids = Set<UUID>()
+        for (rawId, connection) in snapshot.accountConnections ?? [:] {
+            guard connection.enabled, connection.source == src,
+                  let uuid = UUID(uuidString: rawId), activeAccountIDs.contains(uuid) else { continue }
+            ids.insert(uuid)
+        }
+        for rawId in snapshot.sourceScopes?[src] ?? [] {
+            if let uuid = UUID(uuidString: rawId), activeAccountIDs.contains(uuid) {
+                ids.insert(uuid)
+            }
+        }
+        return ids
+    }
+
+    func walletPairs() -> [BankWalletPairMatch] {
+        BankWalletPairing.pairs(
+            in: snapshot.activeDrafts,
+            edges: associationEdges,
+            activeAccountIDs: activeAccountIDs,
+            suspendedSourceOnlyRules: snapshot.suspendedAccountRules ?? []
+        )
+    }
+
+    func walletPair(for draft: BankDraftItem) -> BankWalletPairMatch? {
+        walletPairs().first { $0.walletDraftId == draft.id || $0.bankDraftId == draft.id }
+    }
+
+    func resolveAssociation(
+        _ draft: BankDraftItem,
+        role: BankAccountEvidence.Role = .local,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) -> BankAccountAssociation {
+        let src = BankAccountDirectory.sourceKey(draft.sourceId)
+        let pair = walletPair(for: draft)
+        let walletConflict = pair?.conflictOnBoth == true
+        return BankAccountAssociationResolver.resolve(
+            draft: draft,
+            role: role,
+            edges: associationEdges,
+            activeAccounts: activeSummaries,
+            scopeAccountIds: scopeAccountIDs(for: draft.sourceId),
+            sourceUsage: snapshot.sourceUsage?[src] ?? [],
+            suspendedSourceOnlyRules: snapshot.suspendedAccountRules ?? [],
+            walletConflict: walletConflict,
+            nowEpochSeconds: nowEpochSeconds
+        )
+    }
+
+    func isExcludedFromConfirmAll(
+        _ draft: BankDraftItem,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) -> Bool {
+        if walletPair(for: draft) != nil { return true }
+        return !resolveAssociation(draft, nowEpochSeconds: nowEpochSeconds).eligibleForConfirmAll
     }
 
     private func localEndpoint(_ draft: BankDraftItem) -> BankAccountDirectory.Resolution {
@@ -42,7 +127,11 @@ struct BankDraftAccounts {
     }
 
     func counterpart(for draft: BankDraftItem) -> BankDraftItem? {
-        BankTransferDraft.counterpart(for: draft, in: referenceIndex?.candidates(for: draft) ?? snapshot.drafts) {
+        // §27.4: le bozze Wallet non partecipano mai all'abbinamento dei trasferimenti (§28).
+        guard !BankWalletPairing.isWalletDraft(draft) else { return nil }
+        let candidates = (referenceIndex?.candidates(for: draft) ?? snapshot.drafts)
+            .filter { !BankWalletPairing.isWalletDraft($0) }
+        return BankTransferDraft.counterpart(for: draft, in: candidates) {
             localEndpoint($0).accountID?.uuidString
         }
     }

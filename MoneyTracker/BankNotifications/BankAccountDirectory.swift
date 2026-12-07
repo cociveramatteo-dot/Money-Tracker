@@ -3,19 +3,30 @@ import Foundation
 nonisolated enum BankAccountIdentifierKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case card
     case account
+    case walletCard
+    case alias
     case sourceOnly
 
     var id: String { rawValue }
 
     func normalizedSuffix(_ value: String) -> String? {
-        let cleaned = value.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         switch self {
-        case .card:
+        case .card, .walletCard:
+            let cleaned = trimmed.uppercased()
             return cleaned.range(of: #"^[0-9]{4}$"#, options: .regularExpression) == nil ? nil : cleaned
         case .account:
+            let cleaned = trimmed.uppercased()
             return cleaned.range(of: #"^[A-Z0-9]{4}$"#, options: .regularExpression) == nil ? nil : cleaned
+        case .alias:
+            guard !trimmed.isEmpty, !BankAccountDirectory.containsSensitiveIdentifier(trimmed) else { return nil }
+            var folded = BankTextNormalizer.foldForMatch(trimmed)
+            while folded.contains("  ") { folded = folded.replacingOccurrences(of: "  ", with: " ") }
+            let canonical = folded.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            guard !canonical.isEmpty, canonical.count <= 40 else { return nil }
+            return canonical
         case .sourceOnly:
-            return cleaned.isEmpty ? "" : nil
+            return trimmed.isEmpty ? "" : nil
         }
     }
 }
@@ -44,7 +55,19 @@ nonisolated struct BankAccountEvidence: Codable, Equatable, Sendable {
     }
 
     /// The caller passes only an accepted financial notification. Full numbers are never retained.
-    static func parse(_ text: String, kind: BankMovementKind, direction: BankMovementDirection, ownTransfer: Bool) -> Self {
+    static func parse(
+        _ text: String,
+        kind: BankMovementKind,
+        direction: BankMovementDirection,
+        ownTransfer: Bool,
+        instrumentHint: String? = nil,
+        sourceId: String? = nil,
+        channel: BankNotificationChannel? = nil
+    ) -> Self {
+        if BankAccountDirectory.isWalletSource(sourceId ?? "", channel: channel) {
+            return parseWallet(text: text, instrumentHint: instrumentHint)
+        }
+
         let text = BankTransferDraft.operationText(text)
         var evidence = Self()
         evidence.settlement = text.range(
@@ -86,7 +109,29 @@ nonisolated struct BankAccountEvidence: Codable, Equatable, Sendable {
         return evidence
     }
 
+    private static func parseWallet(text: String, instrumentHint: String?) -> Self {
+        var evidence = Self()
+        evidence.cardPayment = true
+        if let hint = instrumentHint?.trimmingCharacters(in: .whitespacesAndNewlines), !hint.isEmpty {
+            if let identifier = BankAccountDirectory.walletIdentifier(from: hint) {
+                evidence.local = [identifier]
+            } else {
+                evidence.ambiguous = BankAccountDirectory.containsSensitiveIdentifier(hint)
+            }
+            return evidence
+        }
+        let folded = BankTransferDraft.operationText(text)
+        let walletIDs = identifiers(in: folded, pattern: walletMaskedPattern, kind: .walletCard)
+        if walletIDs.count == 1 {
+            evidence.local = walletIDs
+        } else if walletIDs.count > 1 {
+            evidence.ambiguous = true
+        }
+        return evidence
+    }
+
     private static let maskedSuffix = #"[ \t]*(?:[:#][ \t]*)?(?:[*.x•…]+[ \t]*|(?:termina(?:nte)? (?:con|in|per)|finale|ending (?:in|with))[ \t]+)([a-z0-9]{4})(?![a-z0-9])"#
+    private static let walletMaskedPattern = #"(?:[*•…x]{2,}[ \t]*)([0-9]{4})(?![0-9])"#
     private static let cardPrefix = #"\b(?:(?:carta|card|bancomat)(?: (?:di debito|di credito|virtuale|prepagata|debit|credit))?)"#
     private static let cardPattern = cardPrefix + maskedSuffix
     private static let ownFromPattern = #"\b(?:(?:(?:dal|da)|addebitat[oa] sul) (?:tuo|mio|proprio) (?:conto(?: corrente)?|iban)|from your (?:account|iban))"# + maskedSuffix
@@ -128,6 +173,9 @@ nonisolated struct BankAccountObservation: Sendable {
 }
 
 nonisolated enum BankAccountDirectory {
+    static let appleWalletSourceId = "wallet"
+    static let googleWalletSourceId = "com.google.android.apps.walletnfcrel"
+
     enum Resolution: Equatable, Sendable {
         case unknown
         case conflict
@@ -145,6 +193,28 @@ nonisolated enum BankAccountDirectory {
 
     static func isConcreteSource(_ source: String) -> Bool {
         !["", "generic", "banca", "bank"].contains(sourceKey(source))
+    }
+
+    static func isWalletSource(_ source: String, channel: BankNotificationChannel? = nil) -> Bool {
+        if channel == .iosWallet { return true }
+        let key = sourceKey(source)
+        return key == appleWalletSourceId || key == googleWalletSourceId
+    }
+
+    /// §27.4: se `instrumentHint` termina con 4 cifre -> `walletCard`, altrimenti `alias` normalizzato (<= 40 char).
+    static func walletIdentifier(from instrumentHint: String) -> BankOwnedIdentifier? {
+        let trimmed = instrumentHint.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !containsSensitiveIdentifier(trimmed) else { return nil }
+        if let range = trimmed.range(of: #"(?<![0-9])[0-9]{4}$"#, options: .regularExpression) {
+            let digits = String(trimmed[range])
+            if let suffix = BankAccountIdentifierKind.walletCard.normalizedSuffix(digits) {
+                return BankOwnedIdentifier(kind: .walletCard, suffix: suffix)
+            }
+        }
+        if let alias = BankAccountIdentifierKind.alias.normalizedSuffix(trimmed) {
+            return BankOwnedIdentifier(kind: .alias, suffix: alias)
+        }
+        return nil
     }
 
     static func containsSensitiveIdentifier(_ value: String) -> Bool {
@@ -172,10 +242,9 @@ nonisolated enum BankAccountDirectory {
             return uniqueAccount(scoped, activeAccounts: activeAccounts)
         }
 
-        // Two different suffixes of the same kind for one side cannot both identify this movement.
-        if Dictionary(grouping: ids, by: \.kind).values.contains(where: { $0.count > 1 }) { return .conflict }
         let typed = sameSource.filter { ids.contains($0.identifier) }
         if typed.isEmpty { return .unknown }
+        // §27.3: più suffissi dello stesso tipo sono verificati solo se TUTTI puntano allo stesso conto attivo.
         guard ids.allSatisfy({ candidate in typed.contains { $0.identifier == candidate } }) else { return .conflict }
         return uniqueAccount(typed, activeAccounts: activeAccounts)
     }
@@ -193,5 +262,502 @@ nonisolated enum BankAccountDirectory {
         guard accounts.count == 1, let id = accounts.first, activeAccounts.contains(id),
               let first = matches.first else { return .conflict }
         return .verified(id, first.kind)
+    }
+}
+
+// MARK: - Strato 3 · Associazione fonte -> conto -> identificativo (§27.1-27.5, S-83w1)
+
+nonisolated enum BankAssociationState: String, Equatable, Sendable {
+    case verified
+    case probable
+    case choose
+    case conflict
+}
+
+nonisolated enum BankProbableReason: String, Equatable, Sendable {
+    case uniqueAccountForSource
+    case uniqueAccountForSourceWithUnknownIdentifier
+    case observedIdentifier
+    case assumedWalletCard
+    case partialVerifiedIdentifiers
+}
+
+nonisolated struct BankInlineCardQuestion: Equatable, Sendable {
+    let identifier: BankOwnedIdentifier
+    let accountId: UUID
+}
+
+nonisolated struct BankAccountAssociation: Equatable, Sendable {
+    let state: BankAssociationState
+    let accountId: UUID?
+    let locked: Bool
+    let consolidated: Bool
+    let reason: BankProbableReason?
+    let candidates: [UUID]
+    let scopeEmpty: Bool
+    let suggestLinkToSource: Bool
+    let defaultRememberIdentifier: Bool
+    let inlineQuestion: BankInlineCardQuestion?
+    let unknownIdentifiers: [BankOwnedIdentifier]
+    let confirmationsCount: Int
+
+    /// §24.1, §29.5: ammesso in «Conferma tutti» solo se verificato oppure probabile consolidato (mai con domande/conflitti).
+    var eligibleForConfirmAll: Bool {
+        switch state {
+        case .verified:
+            return accountId != nil
+        case .probable:
+            return accountId != nil && consolidated && inlineQuestion == nil
+        case .choose, .conflict:
+            return false
+        }
+    }
+}
+
+nonisolated struct BankAccountSummary: Equatable, Sendable {
+    let id: UUID
+    let name: String
+}
+
+nonisolated enum BankAccountAssociationResolver {
+    static let consolidatedMinConfirmations = 3
+    static let consolidatedWindowSeconds: Int64 = 180 * 86_400
+
+    static func resolve(
+        draft: BankDraftItem,
+        role: BankAccountEvidence.Role = .local,
+        edges: [BankAssociationEdge],
+        activeAccounts: [BankAccountSummary],
+        scopeAccountIds: Set<UUID>,
+        sourceUsage: [BankSourceUsageEdge],
+        suspendedSourceOnlyRules: Set<UUID> = [],
+        walletConflict: Bool = false,
+        nowEpochSeconds: Int64
+    ) -> BankAccountAssociation {
+        let activeIDs = Set(activeAccounts.map(\.id))
+        let nameByID = Dictionary(uniqueKeysWithValues: activeAccounts.map { ($0.id, $0.name) })
+        let activeScope = scopeAccountIds.intersection(activeIDs)
+        let usageByAccount = Dictionary(uniqueKeysWithValues: sourceUsage.map { ($0.accountId, $0) })
+
+        func orderAccounts(_ pool: Set<UUID>) -> [UUID] {
+            pool.sorted { lhs, rhs in
+                let lu = usageByAccount[lhs]
+                let ru = usageByAccount[rhs]
+                let lCons = isUsageConsolidated(lu, now: nowEpochSeconds)
+                let rCons = isUsageConsolidated(ru, now: nowEpochSeconds)
+                if lCons != rCons { return lCons }
+                let lHas = (lu?.confirmations ?? 0) > 0
+                let rHas = (ru?.confirmations ?? 0) > 0
+                if lHas != rHas { return lHas }
+                if let lu, let ru {
+                    if lu.lastAtEpochSeconds != ru.lastAtEpochSeconds { return lu.lastAtEpochSeconds > ru.lastAtEpochSeconds }
+                    if lu.confirmations != ru.confirmations { return lu.confirmations > ru.confirmations }
+                }
+                let ln = nameByID[lhs] ?? ""
+                let rn = nameByID[rhs] ?? ""
+                let cmp = ln.localizedStandardCompare(rn)
+                if cmp != .orderedSame { return cmp == .orderedAscending }
+                return lhs.uuidString < rhs.uuidString
+            }
+        }
+
+        let scopeOrdered = orderAccounts(activeScope)
+        let allOrdered = orderAccounts(activeIDs)
+        let fallbackCandidates = scopeOrdered.isEmpty ? allOrdered : scopeOrdered
+
+        if walletConflict {
+            return BankAccountAssociation(
+                state: .conflict, accountId: nil, locked: false, consolidated: false, reason: nil,
+                candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty,
+                suggestLinkToSource: activeScope.isEmpty, defaultRememberIdentifier: false,
+                inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: 0
+            )
+        }
+
+        let src = BankAccountDirectory.sourceKey(draft.sourceId)
+        let concreteSource = BankAccountDirectory.isConcreteSource(draft.sourceId)
+        guard concreteSource else {
+            return BankAccountAssociation(
+                state: .choose, accountId: nil, locked: false, consolidated: false, reason: nil,
+                candidates: allOrdered, scopeEmpty: true, suggestLinkToSource: false,
+                defaultRememberIdentifier: false, inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: 0
+            )
+        }
+
+        // §27.2.1: prove ambigue -> conflict
+        if draft.accountEvidence?.ambiguous == true {
+            return BankAccountAssociation(
+                state: .conflict, accountId: nil, locked: false, consolidated: false, reason: nil,
+                candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty,
+                suggestLinkToSource: activeScope.isEmpty, defaultRememberIdentifier: false,
+                inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: 0
+            )
+        }
+
+        let sameSource = edges.filter { BankAccountDirectory.sourceKey($0.sourceId) == src && $0.enabled }
+        let ids = draft.accountEvidence?.identifiers(for: role) ?? []
+
+        // §27.2.2, §27.2.3, §27.3: identificativi nel testo con ruolo proprio
+        if !ids.isEmpty {
+            var verifiedAccountsById: [BankOwnedIdentifier: Set<UUID>] = [:]
+            var archivedVerifiedIds: Set<BankOwnedIdentifier> = []
+            var suspendedIds: Set<BankOwnedIdentifier> = []
+            var softEdgesById: [BankOwnedIdentifier: [BankAssociationEdge]] = [:]
+
+            for id in ids {
+                let matching = sameSource.filter { $0.identifier == id }
+                let verifiedActive = Set(matching.filter { $0.state == .verified && activeIDs.contains($0.accountId) }.map(\.accountId))
+                let hasVerifiedArchived = matching.contains { $0.state == .verified && !activeIDs.contains($0.accountId) }
+                let hasSuspended = matching.contains { $0.state == .suspended }
+                let softActive = matching.filter { ($0.state == .observed || $0.state == .assumed) && activeIDs.contains($0.accountId) }
+
+                if !verifiedActive.isEmpty { verifiedAccountsById[id] = verifiedActive }
+                if hasVerifiedArchived && verifiedActive.isEmpty { archivedVerifiedIds.insert(id) }
+                if hasSuspended && verifiedActive.isEmpty { suspendedIds.insert(id) }
+                if !softActive.isEmpty { softEdgesById[id] = softActive }
+            }
+
+            // Conflitto se un identificativo ha >1 conti verificati o identificativi diversi puntano a conti verificati diversi
+            if verifiedAccountsById.values.contains(where: { $0.count > 1 }) {
+                return conflictResult(candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty)
+            }
+            let allVerifiedAccounts = Set(verifiedAccountsById.values.flatMap { $0 })
+            if allVerifiedAccounts.count > 1 {
+                return conflictResult(candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty)
+            }
+
+            if let verifiedAccount = allVerifiedAccounts.first {
+                if verifiedAccountsById.count == ids.count {
+                    // Tutti gli identificativi risolvono verified allo stesso conto (A04, A08)
+                    return BankAccountAssociation(
+                        state: .verified, accountId: verifiedAccount, locked: true, consolidated: true,
+                        reason: nil, candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty,
+                        suggestLinkToSource: false, defaultRememberIdentifier: false,
+                        inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: 0
+                    )
+                }
+                // §27.3: alcuni verificati verso X, altri sconosciuti -> probabile verso X + proposta «Ricorda anche»
+                let unknown = ids.filter { verifiedAccountsById[$0] == nil }
+                let conflictingSoft = unknown.contains { id in
+                    (softEdgesById[id] ?? []).contains { $0.accountId != verifiedAccount }
+                }
+                if conflictingSoft {
+                    return conflictResult(candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty)
+                }
+                return BankAccountAssociation(
+                    state: .probable, accountId: verifiedAccount, locked: false, consolidated: false,
+                    reason: .partialVerifiedIdentifiers, candidates: fallbackCandidates,
+                    scopeEmpty: activeScope.isEmpty, suggestLinkToSource: false,
+                    defaultRememberIdentifier: true,
+                    inlineQuestion: unknown.first.map { BankInlineCardQuestion(identifier: $0, accountId: verifiedAccount) },
+                    unknownIdentifiers: unknown, confirmationsCount: 0
+                )
+            }
+
+            // §27.2.8 (A12): collegamento sospeso -> chiede di nuovo senza preselezione
+            if !suspendedIds.isEmpty {
+                let pool = activeScope.count > 1 ? scopeOrdered : allOrdered
+                return BankAccountAssociation(
+                    state: .choose, accountId: nil, locked: false, consolidated: false, reason: nil,
+                    candidates: pool, scopeEmpty: activeScope.isEmpty,
+                    suggestLinkToSource: activeScope.isEmpty, defaultRememberIdentifier: true,
+                    inlineQuestion: nil, unknownIdentifiers: ids, confirmationsCount: 0
+                )
+            }
+
+            // §27.2.6 (A10): collegamento verificato verso conto archiviato -> mai proposto; scelta tra attivi
+            if !archivedVerifiedIds.isEmpty {
+                return BankAccountAssociation(
+                    state: .choose, accountId: nil, locked: false, consolidated: false, reason: nil,
+                    candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty,
+                    suggestLinkToSource: activeScope.isEmpty, defaultRememberIdentifier: true,
+                    inlineQuestion: nil, unknownIdentifiers: ids, confirmationsCount: 0
+                )
+            }
+
+            // §27.2.3 bullet 1: un solo collegamento observed/assumed attivo -> probabile (non bloccato)
+            let allSoftEdges = ids.flatMap { softEdgesById[$0] ?? [] }
+            let softAccounts = Set(allSoftEdges.map(\.accountId))
+            if softEdgesById.count == ids.count, softAccounts.count == 1, let softAccount = softAccounts.first {
+                let hasAssumed = allSoftEdges.contains { $0.state == .assumed }
+                let reason: BankProbableReason = hasAssumed ? .assumedWalletCard : .observedIdentifier
+                let minConf = allSoftEdges.map(\.confirmations).min() ?? 0
+                let consolidated = !hasAssumed && allSoftEdges.allSatisfy { edge in
+                    edge.confirmations >= consolidatedMinConfirmations &&
+                        edge.contradictions == 0 &&
+                        (nowEpochSeconds - edge.lastAtEpochSeconds) <= consolidatedWindowSeconds
+                }
+                return BankAccountAssociation(
+                    state: .probable, accountId: softAccount, locked: false, consolidated: consolidated,
+                    reason: reason, candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty,
+                    suggestLinkToSource: false, defaultRememberIdentifier: true,
+                    inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: minConf
+                )
+            }
+
+            // §27.2.3 bullets 2-4: identificativo sconosciuto + scope(source)
+            if activeScope.count == 1, let onlyAccount = activeScope.first, !probablePreselectionBlocked(sourceUsage) {
+                return BankAccountAssociation(
+                    state: .probable, accountId: onlyAccount, locked: false, consolidated: false,
+                    reason: .uniqueAccountForSourceWithUnknownIdentifier, candidates: scopeOrdered,
+                    scopeEmpty: false, suggestLinkToSource: false, defaultRememberIdentifier: true,
+                    inlineQuestion: BankInlineCardQuestion(identifier: ids[0], accountId: onlyAccount),
+                    unknownIdentifiers: ids, confirmationsCount: 0
+                )
+            }
+            if activeScope.count > 1 {
+                return BankAccountAssociation(
+                    state: .choose, accountId: nil, locked: false, consolidated: false, reason: nil,
+                    candidates: scopeOrdered, scopeEmpty: false, suggestLinkToSource: false,
+                    defaultRememberIdentifier: true, inlineQuestion: nil, unknownIdentifiers: ids, confirmationsCount: 0
+                )
+            }
+            return BankAccountAssociation(
+                state: .choose, accountId: nil, locked: false, consolidated: false, reason: nil,
+                candidates: allOrdered, scopeEmpty: true, suggestLinkToSource: true,
+                defaultRememberIdentifier: true, inlineQuestion: nil, unknownIdentifiers: ids, confirmationsCount: 0
+            )
+        }
+
+        // §27.2.4: nessun identificativo
+        if role == .local, draft.accountEvidence?.cardPayment == true, draft.accountEvidence?.settlement != true {
+            let sourceOnly = sameSource.filter { $0.kind == .sourceOnly && $0.state == .verified }
+            if sourceOnly.contains(where: { edge in edge.linkId.map { suspendedSourceOnlyRules.contains($0) } == true }) {
+                return conflictResult(candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty)
+            }
+            let activeSourceOnly = Set(sourceOnly.filter { activeIDs.contains($0.accountId) }.map(\.accountId))
+            if activeSourceOnly.count > 1 {
+                return conflictResult(candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty)
+            }
+            if let verifiedAccount = activeSourceOnly.first {
+                return BankAccountAssociation(
+                    state: .verified, accountId: verifiedAccount, locked: true, consolidated: true,
+                    reason: nil, candidates: fallbackCandidates, scopeEmpty: activeScope.isEmpty,
+                    suggestLinkToSource: false, defaultRememberIdentifier: false,
+                    inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: 0
+                )
+            }
+        }
+
+        if activeScope.count == 1, let onlyAccount = activeScope.first, !probablePreselectionBlocked(sourceUsage) {
+            let usage = usageByAccount[onlyAccount]
+            let consolidated = isUsageConsolidated(usage, now: nowEpochSeconds)
+            return BankAccountAssociation(
+                state: .probable, accountId: onlyAccount, locked: false, consolidated: consolidated,
+                reason: .uniqueAccountForSource, candidates: scopeOrdered,
+                scopeEmpty: false, suggestLinkToSource: false, defaultRememberIdentifier: false,
+                inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: usage?.confirmations ?? 0
+            )
+        }
+
+        if activeScope.count > 1 {
+            return BankAccountAssociation(
+                state: .choose, accountId: nil, locked: false, consolidated: false, reason: nil,
+                candidates: scopeOrdered, scopeEmpty: false, suggestLinkToSource: false,
+                defaultRememberIdentifier: false, inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: 0
+            )
+        }
+
+        return BankAccountAssociation(
+            state: .choose, accountId: nil, locked: false, consolidated: false, reason: nil,
+            candidates: allOrdered, scopeEmpty: true, suggestLinkToSource: true,
+            defaultRememberIdentifier: false, inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: 0
+        )
+    }
+
+    private static func isUsageConsolidated(_ usage: BankSourceUsageEdge?, now: Int64) -> Bool {
+        guard let usage else { return false }
+        return usage.confirmations >= consolidatedMinConfirmations &&
+            usage.contradictions == 0 &&
+            (now - usage.lastAtEpochSeconds) <= consolidatedWindowSeconds
+    }
+
+    /// §33: se le correzioni su «probabile» superano 1 su 10 per una fonte, la fonte smette di preselezionare.
+    private static func probablePreselectionBlocked(_ usage: [BankSourceUsageEdge]) -> Bool {
+        let totalContradictions = usage.reduce(0) { $0 + $1.contradictions }
+        let totalConfirmations = usage.reduce(0) { $0 + $1.confirmations }
+        let total = totalConfirmations + totalContradictions
+        return totalContradictions >= 2 && totalContradictions * 10 > max(total, 10)
+    }
+
+    private static func conflictResult(candidates: [UUID], scopeEmpty: Bool) -> BankAccountAssociation {
+        BankAccountAssociation(
+            state: .conflict, accountId: nil, locked: false, consolidated: false, reason: nil,
+            candidates: candidates, scopeEmpty: scopeEmpty, suggestLinkToSource: scopeEmpty,
+            defaultRememberIdentifier: false, inlineQuestion: nil, unknownIdentifiers: [], confirmationsCount: 0
+        )
+    }
+}
+
+// MARK: - Wallet + Banca Pairing (§27.4, W03, W04, W06, W08, W11)
+
+nonisolated enum BankWalletPairKind: String, Equatable, Sendable {
+    case exact
+    case possible
+}
+
+nonisolated struct BankWalletDeviceQuestion: Equatable, Sendable {
+    let walletSourceId: String
+    let walletSuffix: String
+    let bankSuffix: String
+    let bankAccountId: UUID
+}
+
+nonisolated struct BankWalletPairMatch: Equatable, Identifiable, Sendable {
+    var id: String { "\(walletDraftId)|\(bankDraftId)" }
+    let walletDraftId: String
+    let bankDraftId: String
+    let kind: BankWalletPairKind
+    let bankAccountId: UUID?
+    let autoVerifyWalletSuffix: String?
+    let deviceCardQuestion: BankWalletDeviceQuestion?
+    let conflictOnBoth: Bool
+    let inheritsMerchantFromWallet: Bool
+}
+
+nonisolated enum BankWalletPairing {
+    static let windowSeconds: Int64 = 6 * 3600
+
+    static func isWalletDraft(_ draft: BankDraftItem) -> Bool {
+        BankAccountDirectory.isWalletSource(draft.sourceId, channel: draft.channel)
+    }
+
+    static func pairs(
+        in activeDrafts: [BankDraftItem],
+        edges: [BankAssociationEdge],
+        activeAccountIDs: Set<UUID>,
+        suspendedSourceOnlyRules: Set<UUID> = []
+    ) -> [BankWalletPairMatch] {
+        let walletDrafts = activeDrafts.filter { isWalletDraft($0) && $0.walletPairDismissed != true && $0.awaitsSettlement != true }
+        let bankDrafts = activeDrafts.filter { !isWalletDraft($0) && $0.walletPairDismissed != true && $0.awaitsSettlement != true }
+
+        var results: [BankWalletPairMatch] = []
+        var usedBankIds = Set<String>()
+
+        for wallet in walletDrafts {
+            guard wallet.direction != .unknown, let wCents = wallet.amountCents, wCents > 0 else { continue }
+            var bestBank: (BankDraftItem, BankWalletPairKind, Int64)?
+            for bank in bankDrafts where !usedBankIds.contains(bank.id) {
+                guard bank.direction == wallet.direction,
+                      bank.currency.caseInsensitiveCompare(wallet.currency) == .orderedSame,
+                      let bCents = bank.amountCents, bCents > 0 else { continue }
+                let (delta, overflow) = wallet.eventAtEpochSeconds.subtractingReportingOverflow(bank.eventAtEpochSeconds)
+                guard !overflow, abs(delta) <= windowSeconds else { continue }
+
+                let kind: BankWalletPairKind
+                if wCents == bCents {
+                    kind = .exact
+                } else if merchantsMatch(wallet, bank) && suffixesMatch(wallet, bank) {
+                    // §27.4 / W06: importi diversi (preautorizzazione carburante) -> solo «possibile doppione» se esercente e suffisso coincidono
+                    kind = .possible
+                } else {
+                    continue
+                }
+                if let current = bestBank {
+                    if (kind == .exact && current.1 == .possible) || (kind == current.1 && abs(delta) < current.2) {
+                        bestBank = (bank, kind, abs(delta))
+                    }
+                } else {
+                    bestBank = (bank, kind, abs(delta))
+                }
+            }
+
+            guard let (bank, pairKind, _) = bestBank else { continue }
+            usedBankIds.insert(bank.id)
+
+            let bankVerified = verifiedBankAccount(for: bank, edges: edges, activeAccountIDs: activeAccountIDs, suspendedSourceOnlyRules: suspendedSourceOnlyRules)
+            let walletSuffix = walletCardSuffix(of: wallet)
+            let bankCardSuffix = bank.accountEvidence?.local.first(where: { $0.kind == .card })?.suffix ?? bank.last4
+            let walletSrc = BankAccountDirectory.sourceKey(wallet.sourceId)
+
+            var autoVerifySuffix: String? = nil
+            var question: BankWalletDeviceQuestion? = nil
+            var conflictOnBoth = false
+
+            if pairKind == .exact, let bankAccountId = bankVerified, let wSuffix = walletSuffix {
+                let walletEdges = edges.filter {
+                    BankAccountDirectory.sourceKey($0.sourceId) == walletSrc &&
+                        $0.kind == .walletCard && $0.suffix == wSuffix && $0.enabled &&
+                        activeAccountIDs.contains($0.accountId)
+                }
+                let assumedOther = walletEdges.first { $0.state == .assumed && $0.accountId != bankAccountId }
+                let verifiedOther = walletEdges.first { $0.state == .verified && $0.accountId != bankAccountId }
+                let assumedSame = walletEdges.first { $0.state == .assumed && $0.accountId == bankAccountId }
+                let verifiedSame = walletEdges.first { $0.state == .verified && $0.accountId == bankAccountId }
+
+                if assumedOther != nil || verifiedOther != nil {
+                    // §27.4 / W11: assumed verso Y != X -> conflitto su entrambe le bozze
+                    conflictOnBoth = true
+                } else if assumedSame != nil {
+                    // §27.4 / W03: assumed verso X -> diventa verified (nessuna domanda)
+                    autoVerifySuffix = wSuffix
+                } else if verifiedSame == nil, let bSuffix = bankCardSuffix, bSuffix != wSuffix {
+                    // §27.4 / W04: suffisso Wallet diverso da carta banca -> domanda in linea
+                    question = BankWalletDeviceQuestion(
+                        walletSourceId: wallet.sourceId,
+                        walletSuffix: wSuffix,
+                        bankSuffix: bSuffix,
+                        bankAccountId: bankAccountId
+                    )
+                }
+            }
+
+            let bankHasNoMerchant = (bank.cleanedMerchant?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+            let walletHasMerchant = !(wallet.cleanedMerchant?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+
+            results.append(BankWalletPairMatch(
+                walletDraftId: wallet.id,
+                bankDraftId: bank.id,
+                kind: pairKind,
+                bankAccountId: bankVerified,
+                autoVerifyWalletSuffix: autoVerifySuffix,
+                deviceCardQuestion: question,
+                conflictOnBoth: conflictOnBoth,
+                inheritsMerchantFromWallet: bankHasNoMerchant && walletHasMerchant
+            ))
+        }
+        return results
+    }
+
+    private static func verifiedBankAccount(
+        for bank: BankDraftItem,
+        edges: [BankAssociationEdge],
+        activeAccountIDs: Set<UUID>,
+        suspendedSourceOnlyRules: Set<UUID>
+    ) -> UUID? {
+        guard let evidence = bank.accountEvidence, !evidence.ambiguous, BankAccountDirectory.isConcreteSource(bank.sourceId) else { return nil }
+        let src = BankAccountDirectory.sourceKey(bank.sourceId)
+        let sameSource = edges.filter { $0.state == .verified && $0.enabled && BankAccountDirectory.sourceKey($0.sourceId) == src }
+        let ids = evidence.local
+        if ids.isEmpty {
+            guard evidence.cardPayment, !evidence.settlement else { return nil }
+            let scoped = sameSource.filter { $0.kind == .sourceOnly }
+            if scoped.contains(where: { edge in edge.linkId.map { suspendedSourceOnlyRules.contains($0) } == true }) { return nil }
+            let accounts = Set(scoped.filter { activeAccountIDs.contains($0.accountId) }.map(\.accountId))
+            return accounts.count == 1 ? accounts.first : nil
+        }
+        let typed = sameSource.filter { ids.contains($0.identifier) }
+        guard ids.allSatisfy({ id in typed.contains { $0.identifier == id } }) else { return nil }
+        let accounts = Set(typed.filter { activeAccountIDs.contains($0.accountId) }.map(\.accountId))
+        return accounts.count == 1 ? accounts.first : nil
+    }
+
+    private static func walletCardSuffix(of draft: BankDraftItem) -> String? {
+        draft.accountEvidence?.local.first(where: { $0.kind == .walletCard })?.suffix ?? draft.last4
+    }
+
+    private static func suffixesMatch(_ wallet: BankDraftItem, _ bank: BankDraftItem) -> Bool {
+        guard let w = walletCardSuffix(of: wallet),
+              let b = bank.accountEvidence?.local.first(where: { $0.kind == .card })?.suffix ?? bank.last4 else { return false }
+        return w == b
+    }
+
+    private static func merchantsMatch(_ wallet: BankDraftItem, _ bank: BankDraftItem) -> Bool {
+        if let wk = wallet.merchantKey, !wk.isEmpty, let bk = bank.merchantKey, !bk.isEmpty {
+            return wk == bk || wk.contains(bk) || bk.contains(wk)
+        }
+        let wn = BankTextNormalizer.foldForMatch(wallet.cleanedMerchant ?? "")
+        let bn = BankTextNormalizer.foldForMatch(bank.cleanedMerchant ?? "")
+        return !wn.isEmpty && !bn.isEmpty && (wn == bn || wn.contains(bn) || bn.contains(wn))
     }
 }
