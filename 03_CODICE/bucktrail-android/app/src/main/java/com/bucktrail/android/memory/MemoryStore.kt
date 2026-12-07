@@ -46,6 +46,11 @@ internal class MemoryStore(private val context: Context) : MemoryDatabase {
 
     private fun file(scope: String) = File(context.noBackupFilesDir, "memory-v1-$scope.sqlite")
 
+    fun panelBytes(scope: String): Long {
+        val path = file(scope).path
+        return listOf("", "-wal", "-shm").sumOf { suffix -> File(path + suffix).length() }
+    }
+
     private fun helper(file: File) = object : SQLiteOpenHelper(
         context, file.absolutePath, null, SCHEMA_VERSION, errorHandler,
     ) {

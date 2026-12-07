@@ -417,10 +417,35 @@ class BankInboxStore internal constructor(
         }
     }
 
-    suspend fun forgetMemory(): Boolean = withContext(Dispatchers.IO) {
+    internal suspend fun panelSnapshot(expected: MemoryIdentity) = withContext(Dispatchers.IO) {
+        val adapter = memory ?: return@withContext null
+        if (adapter.identity() != expected) return@withContext null
+        adapter.service.panelSnapshot(expected).takeIf { adapter.identity() == expected }
+    }
+
+    internal suspend fun updateMemoryPanel(
+        expected: MemoryIdentity,
+        entry: com.bucktrail.android.memory.MemoryPanelEntry,
+        restore: Boolean,
+    ): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val adapter = memory ?: return@withLock false
+            if (adapter.identity() != expected) return@withLock false
+            val changed = adapter.write(expected) { graph ->
+                if (restore) graph.panel().restore(entry) else graph.panel().delete(entry)
+            } == true
+            if (changed) publishLocked(expected)
+            changed
+        }
+    }
+
+    suspend fun forgetMemory(): Boolean = forgetMemoryFor(null)
+
+    internal suspend fun forgetMemoryFor(expected: MemoryIdentity?): Boolean = withContext(Dispatchers.IO) {
         mutex.withLock {
             val adapter = memory ?: return@withLock false
             val identity = adapter.identity()
+            if (expected != null && identity != expected) return@withLock false
             val scope = identity.scope ?: return@withLock false
             if (!initializeMemoryLocked(identity)) return@withLock false
             // Persist the reset barrier before deleting the DB so neither old input can be replayed.

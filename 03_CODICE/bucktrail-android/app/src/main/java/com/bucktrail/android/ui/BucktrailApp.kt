@@ -110,6 +110,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     // "tx:new" | "tx:<id>" | "transfer:new" | "transfer:<id>" | "account:new" | "account:<id>" | null
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var learnedMemoryOpen by rememberSaveable { mutableStateOf(false) }
     var bankInboxOpen by rememberSaveable { mutableStateOf(false) }
     var bankSetupOpen by rememberSaveable { mutableStateOf(false) }
     var bankMemoryOpen by rememberSaveable { mutableStateOf(false) }
@@ -595,6 +596,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 },
             )
         },
+        onOpenLearnedMemory = { learnedMemoryOpen = true },
         bankSection = {
             com.bucktrail.android.banknotif.ui.BankSettingsSection(
                 store = vm.bankInboxStore,
@@ -610,6 +612,15 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             )
         },
     )
+    if (settingsOpen && learnedMemoryOpen) {
+        vm.bankInboxStore.memoryIdentity()?.let { identity ->
+            androidx.compose.runtime.key(identity) {
+                com.bucktrail.android.ui.screens.MemorySettingsScreen(vm.bankInboxStore, identity, data.ledger) {
+                    learnedMemoryOpen = false
+                }
+            }
+        }
+    }
     if ((protectionOpen || unlockOpen) && protectionSync != null && protectionUser != null) {
         androidx.compose.runtime.key(protectionUser) {
             AdvancedProtectionSheet(protectionSync, protectionUser, protection, unlockInitially = unlockOpen,

@@ -61,6 +61,13 @@ internal class MemoryService(private val database: MemoryDatabase) {
         }
     }
 
+    fun panelSnapshot(identity: MemoryIdentity): MemoryPanelSnapshot? {
+        val scope = identity.scope ?: return null
+        val entries = read(identity) { it.panel().entries() } ?: return null
+        val bytes = (database as? MemoryStore)?.panelBytes(scope) ?: 0
+        return MemoryPanelSnapshot(bytes, entries)
+    }
+
     @Synchronized
     fun forgetAll(identity: MemoryIdentity): Boolean {
         val scope = identity.scope ?: return false
@@ -171,6 +178,8 @@ internal class MemoryGraph(private val sql: MemorySql) {
         private val VISIBLE = setOf("verified", "observed", "assumed")
         private val EXCLUSIVE = setOf("categorized", "titled")
     }
+
+    fun panel() = MemoryPanel(sql, this)
 
     fun initialize(scope: String) {
         sql.execute("INSERT OR IGNORE INTO meta(key,value) VALUES ('scope',?), ('created_at',?)",

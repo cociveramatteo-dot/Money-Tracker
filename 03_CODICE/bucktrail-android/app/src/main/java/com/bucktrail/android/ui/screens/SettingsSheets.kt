@@ -113,6 +113,7 @@ fun SettingsSheet(
     importFlow: com.bucktrail.android.ui.ImportFlowModel? = null,
     storeSection: (@Composable () -> Unit)? = null,
     bankSection: (@Composable () -> Unit)? = null,
+    onOpenLearnedMemory: (() -> Unit)? = null,
 ) {
     val c = Bt.colors
     val context = LocalContext.current
@@ -383,6 +384,25 @@ fun SettingsSheet(
             ThinDivider(color = c.fog)
             if (bankSection != null) {
                 bankSection()
+                ThinDivider(color = c.fog)
+            }
+            if (onOpenLearnedMemory != null) {
+                SettingsSection {
+                    SectionLabel(stringResource(R.string.memory_panel_automations))
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .clickable(role = Role.Button, onClick = onOpenLearnedMemory).testTag("memory_open"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(SfIcons.forName("sparkles"), null, Modifier.size(22.dp), tint = c.accent)
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.memory_panel_title), style = Typo.rowName, color = c.ink)
+                            Text(stringResource(R.string.memory_panel_subtitle), style = Typo.caption, color = c.smoke)
+                        }
+                        Icon(SfIcons.forName("chevron.right"), null, Modifier.size(16.dp), tint = c.smoke)
+                    }
+                }
                 ThinDivider(color = c.fog)
             }
             // Scorciatoie (equivalente Android di «Siri & Comandi rapidi», R-13)
