@@ -75,6 +75,7 @@ android {
             test.systemProperty("e2eVectors", vectors.absolutePath)
             val memoryFixtures = mapOf(
                 "memoryIosVectors" to rootProject.file("../../MoneyTrackerTests/Fixtures/memory-vectors-v1.json"),
+                "memoryIosParityVectors" to rootProject.file("../../MoneyTrackerTests/Fixtures/memory-vectors-v1-parita.json"),
                 "memoryIosSchema" to rootProject.file("../../MoneyTracker/Memory/memory-schema-v1.sql"),
                 "memoryAndroidAsset" to project.file("src/main/assets/memory-schema-v1.sql"),
             )

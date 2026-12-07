@@ -34,6 +34,7 @@ nonisolated enum MemoryEdgeState: String, Codable, Hashable, Sendable {
     case verified
     case suspended
     case revoked
+    case void
 }
 
 nonisolated enum MemoryConfidence: String, Codable, Hashable, Sendable {
@@ -167,17 +168,39 @@ nonisolated struct MemoryLimits: Equatable, Sendable {
 
 // MARK: - Edge Payload (Internal Metadata)
 
+nonisolated struct MemoryEvidenceTotal: Codable, Equatable, Sendable {
+    var count: Int
+    var at: Int64
+    var id: Int64
+
+    var position: (Int64, Int64) { (at, id) }
+}
+
 nonisolated struct MemoryEdgePayload: Codable, Equatable, Sendable {
     var linkId: String? = nil
     var label: String? = nil
     var enabled: Bool? = nil
     var wasVerified: Bool? = nil
+    var compactedEvents: [String]? = nil
+    var evidenceBaseline: [String: MemoryEvidenceTotal]? = nil
+    // Older v1 files retained only these three counts.
     var compactedConfirmations: Int? = nil
     var compactedCorrections: Int? = nil
     var compactedContradictions: Int? = nil
     var identifierKind: String? = nil
     var identifierSuffix: String? = nil
     var sourceId: String? = nil
+
+    func compactedCount(_ kind: MemoryEvidenceKind) -> Int {
+        let oldCount: Int?
+        switch kind {
+        case .confirm: oldCount = compactedConfirmations
+        case .correct: oldCount = compactedCorrections
+        case .contradict: oldCount = compactedContradictions
+        default: oldCount = nil
+        }
+        return (oldCount ?? 0) + (evidenceBaseline?[kind.rawValue]?.count ?? 0)
+    }
 
     static func decode(_ json: String?) -> MemoryEdgePayload {
         guard let json, !json.isEmpty, let data = json.data(using: .utf8),

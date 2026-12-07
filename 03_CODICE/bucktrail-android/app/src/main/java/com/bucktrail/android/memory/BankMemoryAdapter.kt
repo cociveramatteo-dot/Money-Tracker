@@ -20,6 +20,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.IOException
+import java.util.Locale
 
 data class BankMemoryLearning(
     val scope: String,
@@ -56,7 +57,7 @@ internal class BankMemoryAdapter(
             if (graph.meta("legacy_import_v1") == null) {
                 if (importLegacy) {
                     importLegacy(graph, legacy, if (directoryScope == scope) categories else emptyList())
-                    graph.prune(System.currentTimeMillis() / 1000)
+                    graph.prune()
                 }
                 graph.putMeta("legacy_import_v1", "1")
             }
@@ -216,7 +217,7 @@ internal class BankMemoryAdapter(
     }
 
     fun historyEntries(transactions: List<TransactionEntity>, categories: List<CategoryEntity>): List<MemoryHistoryEntry> {
-        val ids = categories.groupBy { it.name }.mapValues { (_, rows) -> rows.singleOrNull()?.id }
+        val ids = categories.groupBy { it.name.lowercase(Locale.ROOT) }.mapValues { (_, rows) -> rows.singleOrNull()?.id }
         return transactions.mapNotNull { tx ->
             if (!tx.isDone || tx.isTransfer) return@mapNotNull null
             val key = MerchantNameCleaner.memoryKey(tx.name)?.let(::safeParty) ?: return@mapNotNull null
@@ -225,7 +226,7 @@ internal class BankMemoryAdapter(
                 Amounts.TYPE_INCOME -> "in"
                 else -> return@mapNotNull null
             }
-            MemoryHistoryEntry(key.key, direction, ids[tx.category], tx.accountId, tx.amountCents, tx.date / 1000L)
+            MemoryHistoryEntry(key.key, direction, ids[tx.category.lowercase(Locale.ROOT)], tx.accountId, tx.amountCents, tx.date / 1000L)
         }
     }
 

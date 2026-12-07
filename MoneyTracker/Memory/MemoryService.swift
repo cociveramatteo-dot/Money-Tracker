@@ -147,7 +147,11 @@ actor MemoryService {
     }
 
     private var writableStore: MemoryStore? {
-        guard !demoMode, accessMode == .readWrite, let store, store.isWritable else { return nil }
+        guard !demoMode, let store else { return nil }
+        guard store.isWritable else {
+            store.recordUnavailableWrite()
+            return nil
+        }
         return store
     }
 
@@ -227,10 +231,10 @@ actor MemoryService {
         at: Int64,
         origin: String = "wallet"
     ) -> Bool {
-        guard let store = writableStore else { return false }
         let src = MemoryScope.normalizedKey(sourceKey)
         let idKey = MemoryScope.identifierNodeKey(kind: kind, suffix: suffix)
         guard !src.isEmpty, !accountId.isEmpty, !isSensitive(src), !isSensitive(suffix) else { return false }
+        guard let store = writableStore else { return false }
         let context = "source=\(src)"
         var payload = MemoryEdgePayload()
         payload.enabled = true
@@ -258,7 +262,7 @@ actor MemoryService {
                             sqlite3_bind_int64(stmt, 3, existing.id)
                         }
                     )
-                    try compactEvidencesIfNeeded(store, edgeId: existing.id)
+                    try store.compactEvidencesIfNeeded(edgeId: existing.id)
                     return true
                 }
                 let edgeId = try insertEdge(
@@ -285,10 +289,10 @@ actor MemoryService {
         eventId: String,
         at: Int64
     ) -> Bool {
-        guard let store = writableStore else { return false }
         let src = MemoryScope.normalizedKey(sourceKey)
         let idKey = MemoryScope.identifierNodeKey(kind: kind, suffix: suffix)
         guard !src.isEmpty, !chosenAccountId.isEmpty else { return false }
+        guard let store = writableStore else { return false }
         let context = "source=\(src)"
 
         do {
@@ -327,7 +331,7 @@ actor MemoryService {
                             sqlite3_bind_int64(stmt, 3, edgeId)
                         }
                     )
-                    try compactEvidencesIfNeeded(store, edgeId: edgeId)
+                    try store.compactEvidencesIfNeeded(edgeId: edgeId)
                     changed = true
                 }
                 return changed
@@ -538,7 +542,7 @@ actor MemoryService {
     /// Annulla subito dopo conferma (§29.4.6, M05): marca le evidenze `void = 1` e ricalcola stato/contatori.
     @discardableResult
     func undo(eventId: String) -> Bool {
-        guard let store = writableStore, !eventId.isEmpty else { return false }
+        guard !eventId.isEmpty, let store = writableStore else { return false }
         do {
             return try store.inTransaction {
                 struct AffectedEdge {
@@ -764,14 +768,13 @@ actor MemoryService {
                 FROM edge e
                 JOIN node fn ON fn.id = e.from_id
                 JOIN node tn ON tn.id = e.to_id
-                WHERE fn.kind = ? AND tn.kind = ? AND e.rel = ? AND e.state != ?
+                WHERE fn.kind = ? AND tn.kind = ? AND e.rel = ? AND e.state NOT IN ('revoked', 'void')
                 ORDER BY e.id ASC;
                 """,
                 bind: { stmt in
                     MemoryStore.bindText(stmt, 1, MemoryNodeKind.identifier.rawValue)
                     MemoryStore.bindText(stmt, 2, MemoryNodeKind.ledgerAccount.rawValue)
                     MemoryStore.bindText(stmt, 3, MemoryRelation.usesAccount.rawValue)
-                    MemoryStore.bindText(stmt, 4, MemoryEdgeState.revoked.rawValue)
                 },
                 map: { stmt in
                     (
@@ -837,12 +840,11 @@ actor MemoryService {
                     SELECT e.id, fn.key
                     FROM edge e
                     JOIN node fn ON fn.id = e.from_id
-                    WHERE fn.kind = ? AND e.rel = ? AND e.state != ?;
+                    WHERE fn.kind = ? AND e.rel = ? AND e.state NOT IN ('revoked', 'void');
                     """,
                     bind: { stmt in
                         MemoryStore.bindText(stmt, 1, MemoryNodeKind.identifier.rawValue)
                         MemoryStore.bindText(stmt, 2, MemoryRelation.usesAccount.rawValue)
-                        MemoryStore.bindText(stmt, 3, MemoryEdgeState.revoked.rawValue)
                     },
                     map: { stmt in
                         (sqlite3_column_int64(stmt, 0), MemoryStore.columnText(stmt, 1) ?? "")
@@ -1110,10 +1112,10 @@ actor MemoryService {
         lastAppliedAt: Int64?,
         createdAt: Int64
     ) -> Int64? {
-        guard let store = writableStore else { return nil }
         let src = MemoryScope.normalizedKey(sourceKey)
         let title = MemoryScope.normalizedKey(titleKey)
         guard !src.isEmpty, !spec.isEmpty, !isSensitive(src), !isSensitive(spec) else { return nil }
+        guard let store = writableStore else { return nil }
         do {
             return try store.inTransaction {
                 try store.step(
@@ -1200,10 +1202,10 @@ actor MemoryService {
 
     @discardableResult
     func recordIgnoreSignature(sourceKey: String, signature: String, at: Int64) -> Bool {
-        guard let store = writableStore else { return false }
         let src = MemoryScope.normalizedKey(sourceKey)
         let sig = signature.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !src.isEmpty, !sig.isEmpty, !isSensitive(src), !isSensitive(sig) else { return false }
+        guard let store = writableStore else { return false }
         do {
             return try store.inTransaction {
                 try store.step(
@@ -1335,7 +1337,7 @@ actor MemoryService {
         demoteSiblings: Bool,
         payload: MemoryEdgePayload?
     ) -> Bool {
-        guard let store = writableStore, !eventId.isEmpty else { return false }
+        guard !eventId.isEmpty, let store = writableStore else { return false }
         do {
             return try store.inTransaction {
                 let fromId = try upsertNode(store, kind: fromKind, key: fromKey, scope: fromScope, label: fromLabel, at: at)
@@ -1366,7 +1368,7 @@ actor MemoryService {
                             sqlite3_bind_int64(stmt, 5, existing.id)
                         }
                     )
-                    try compactEvidencesIfNeeded(store, edgeId: existing.id)
+                    try store.compactEvidencesIfNeeded(edgeId: existing.id)
                     return true
                 }
 
@@ -1403,7 +1405,7 @@ actor MemoryService {
         origin: String,
         payload: MemoryEdgePayload?
     ) -> Bool {
-        guard let store = writableStore, !eventId.isEmpty else { return false }
+        guard !eventId.isEmpty, let store = writableStore else { return false }
         do {
             return try store.inTransaction {
                 let fromId = try upsertNode(store, kind: fromKind, key: fromKey, scope: fromScope, label: fromLabel, at: at)
@@ -1421,7 +1423,8 @@ actor MemoryService {
                     try store.step(
                         """
                         UPDATE edge
-                        SET confirmations = confirmations + 1, last_at = MAX(last_at, ?), revision = revision + 1
+                        SET confirmations = confirmations + 1, last_at = MAX(last_at, ?), revision = revision + 1,
+                            state = CASE WHEN state = 'void' THEN 'observed' ELSE state END
                         WHERE id = ?;
                         """,
                         bind: { stmt in
@@ -1429,7 +1432,7 @@ actor MemoryService {
                             sqlite3_bind_int64(stmt, 2, existing.id)
                         }
                     )
-                    try compactEvidencesIfNeeded(store, edgeId: existing.id)
+                    try store.compactEvidencesIfNeeded(edgeId: existing.id)
                     return true
                 }
 
@@ -1460,7 +1463,7 @@ actor MemoryService {
         eventId: String,
         at: Int64
     ) -> Bool {
-        guard let store = writableStore, !eventId.isEmpty else { return false }
+        guard !eventId.isEmpty, let store = writableStore else { return false }
         do {
             return try store.inTransaction {
                 guard let fromId = try findNodeId(store, kind: fromKind, key: fromKey, scope: fromScope),
@@ -1480,6 +1483,7 @@ actor MemoryService {
                         sqlite3_bind_int64(stmt, 3, existing.id)
                     }
                 )
+                try store.compactEvidencesIfNeeded(edgeId: existing.id)
                 return true
             }
         } catch {
@@ -1544,7 +1548,7 @@ actor MemoryService {
             )
             if !(try evidenceExists(store, edgeId: existing.id, eventId: eventId)) {
                 try insertEvidence(store, edgeId: existing.id, eventId: eventId, kind: evKind, at: nodeTs)
-                try compactEvidencesIfNeeded(store, edgeId: existing.id)
+                try store.compactEvidencesIfNeeded(edgeId: existing.id)
             }
             return existing.id
         } else {
@@ -1571,9 +1575,9 @@ actor MemoryService {
         payloadJson: String?
     ) throws {
         let payload = MemoryEdgePayload.decode(payloadJson)
-        let baseConfirm = payload.compactedConfirmations ?? 0
-        let baseCorrect = payload.compactedCorrections ?? 0
-        let baseContradict = payload.compactedContradictions ?? 0
+        let baseConfirm = payload.compactedCount(.confirm)
+        let baseCorrect = payload.compactedCount(.correct)
+        let baseContradict = payload.compactedCount(.contradict)
 
         let rows = try store.query(
             "SELECT id, kind, at FROM evidence WHERE edge_id = ? AND void = 0 ORDER BY at ASC, id ASC;",
@@ -1583,47 +1587,42 @@ actor MemoryService {
             }
         )
 
-        if rows.isEmpty && baseConfirm == 0 && baseCorrect == 0 && baseContradict == 0 {
-            try store.step("DELETE FROM edge WHERE id = ?;") { stmt in
-                sqlite3_bind_int64(stmt, 1, edgeId)
-            }
-            return
-        }
-
+        let baseline = payload.evidenceBaseline ?? [:]
+        let hasEvidence = !rows.isEmpty || !baseline.isEmpty || baseConfirm + baseCorrect + baseContradict > 0
         var confirmations = baseConfirm
         var corrections = baseCorrect
         var contradictions = baseContradict
-        var lastRevokeOrder: (Int64, Int64)? = nil
-        var lastCorrectOrder: (Int64, Int64)? = baseCorrect > 0 ? (0, 0) : nil
-        var lastContradictOrder: (Int64, Int64)? = baseContradict > 0 ? (0, 0) : nil
-        var firstAt = rows.first?.at ?? 0
-        var lastAt = rows.last?.at ?? 0
+        var lastRevokeOrder = baseline["revoke"]?.position
+        var lastCorrectOrder = baseline["correct"]?.position ?? (baseCorrect > 0 ? (0, 0) : nil)
+        if payload.wasVerified != false, let legacy = baseline["legacy"]?.position,
+           isOrderAfter(legacy, lastCorrectOrder) {
+            lastCorrectOrder = legacy
+        }
+        var lastContradictOrder = baseline["contradict"]?.position ?? (baseContradict > 0 ? (0, 0) : nil)
+        let lastAt = max(rows.last?.at ?? 0, baseline.values.map(\.at).max() ?? 0)
 
         for row in rows {
-            firstAt = min(firstAt, row.at)
-            lastAt = max(lastAt, row.at)
             let ord = (row.at, row.id)
             switch row.kind {
             case MemoryEvidenceKind.confirm.rawValue:
                 confirmations += 1
             case MemoryEvidenceKind.correct.rawValue:
                 corrections += 1
-                lastCorrectOrder = ord
+                if isOrderAfter(ord, lastCorrectOrder) { lastCorrectOrder = ord }
             case MemoryEvidenceKind.legacy.rawValue:
-                if payload.wasVerified != false {
-                    lastCorrectOrder = ord
-                }
+                if payload.wasVerified != false, isOrderAfter(ord, lastCorrectOrder) { lastCorrectOrder = ord }
             case MemoryEvidenceKind.contradict.rawValue:
                 contradictions += 1
-                lastContradictOrder = ord
+                if isOrderAfter(ord, lastContradictOrder) { lastContradictOrder = ord }
             case MemoryEvidenceKind.revoke.rawValue:
-                lastRevokeOrder = ord
+                if isOrderAfter(ord, lastRevokeOrder) { lastRevokeOrder = ord }
             default:
                 break
             }
         }
 
         let newState: MemoryEdgeState = {
+            if !hasEvidence { return .void }
             if let rev = lastRevokeOrder, isOrderAfter(rev, lastCorrectOrder) {
                 return .revoked
             }
@@ -1644,7 +1643,7 @@ actor MemoryService {
             """
             UPDATE edge
             SET state = ?, confirmations = ?, corrections = ?, contradictions = ?,
-                first_at = ?, last_at = ?, revision = revision + 1
+                last_at = ?, revision = revision + 1
             WHERE id = ?;
             """,
             bind: { stmt in
@@ -1652,9 +1651,8 @@ actor MemoryService {
                 sqlite3_bind_int(stmt, 2, Int32(confirmations))
                 sqlite3_bind_int(stmt, 3, Int32(corrections))
                 sqlite3_bind_int(stmt, 4, Int32(contradictions))
-                sqlite3_bind_int64(stmt, 5, firstAt)
-                sqlite3_bind_int64(stmt, 6, lastAt)
-                sqlite3_bind_int64(stmt, 7, edgeId)
+                sqlite3_bind_int64(stmt, 5, lastAt)
+                sqlite3_bind_int64(stmt, 6, edgeId)
             }
         )
     }
@@ -1663,10 +1661,14 @@ actor MemoryService {
         let edges = try store.query(
             """
             SELECT e.id, e.state, e.payload,
-                   (SELECT MAX(ev.at) FROM evidence ev WHERE ev.edge_id = e.id AND ev.void = 0 AND ev.kind IN ('correct', 'legacy')) AS last_correct_at,
-                   (SELECT MAX(ev.at) FROM evidence ev WHERE ev.edge_id = e.id AND ev.void = 0 AND ev.kind = 'revoke') AS last_revoke_at
+                   ev.at, ev.id
             FROM edge e
-            WHERE e.from_id = ? AND e.rel = ? AND e.context = ? AND e.state != 'revoked';
+            LEFT JOIN evidence ev ON ev.id = (
+                SELECT id FROM evidence
+                WHERE edge_id = e.id AND void = 0 AND kind IN ('correct', 'legacy')
+                ORDER BY at DESC, id DESC LIMIT 1
+            )
+            WHERE e.from_id = ? AND e.rel = ? AND e.context = ? AND e.state IN ('verified', 'observed');
             """,
             bind: { stmt in
                 sqlite3_bind_int64(stmt, 1, fromId)
@@ -1674,28 +1676,24 @@ actor MemoryService {
                 MemoryStore.bindText(stmt, 3, context)
             },
             map: { stmt in
-                (
+                let payload = MemoryEdgePayload.decode(MemoryStore.columnText(stmt, 2))
+                let compacted = payload.evidenceBaseline ?? [:]
+                var orders = [compacted["correct"]?.position]
+                if payload.wasVerified != false { orders.append(compacted["legacy"]?.position) }
+                if let at = MemoryStore.columnInt64(stmt, 3) {
+                    orders.append((at, sqlite3_column_int64(stmt, 4)))
+                }
+                if payload.compactedCorrections ?? 0 > 0 { orders.append((0, 0)) }
+                return (
                     id: sqlite3_column_int64(stmt, 0),
                     state: MemoryStore.columnText(stmt, 1) ?? "",
-                    payload: MemoryEdgePayload.decode(MemoryStore.columnText(stmt, 2)),
-                    lastCorrectAt: MemoryStore.columnInt64(stmt, 3),
-                    lastRevokeAt: MemoryStore.columnInt64(stmt, 4)
+                    correction: orders.compactMap { $0 }.max(by: <)
                 )
             }
         )
 
-        let eligible = edges.filter { item in
-            let hasCorrect = item.lastCorrectAt != nil || (item.payload.compactedCorrections ?? 0) > 0
-            guard hasCorrect else { return false }
-            if let rev = item.lastRevokeAt, let cor = item.lastCorrectAt, rev >= cor { return false }
-            return true
-        }
-        guard let winner = eligible.max(by: { a, b in
-            let ta = a.lastCorrectAt ?? 0
-            let tb = b.lastCorrectAt ?? 0
-            if ta != tb { return ta < tb }
-            return a.id < b.id
-        }) else { return }
+        let choices = edges.compactMap { item in item.correction.map { (id: item.id, order: $0) } }
+        guard let winner = choices.max(by: { ($0.order.0, $0.order.1, $0.id) < ($1.order.0, $1.order.1, $1.id) }) else { return }
 
         for item in edges {
             if item.id == winner.id {
@@ -1714,89 +1712,32 @@ actor MemoryService {
         }
     }
 
-    private func compactEvidencesIfNeeded(_ store: MemoryStore, edgeId: Int64) throws {
-        let count = try store.query(
-            "SELECT COUNT(*) FROM evidence WHERE edge_id = ? AND void = 0;",
-            bind: { stmt in sqlite3_bind_int64(stmt, 1, edgeId) },
-            map: { stmt in Int(sqlite3_column_int(stmt, 0)) }
-        ).first ?? 0
-        guard count > limits.maxEvidencesPerEdge else { return }
+    private func pruneIfNeeded(_ store: MemoryStore) throws {
+        let excessEdges = try countTable(store, "edge") - limits.maxEdges
+        let excessNodes = try countTable(store, "node") - limits.maxNodes
+        guard excessEdges > 0 || excessNodes > 0 else { return }
+        if excessNodes > 0 { try removeOrphanNodes(store) }
+        let excess = max(excessEdges, try countTable(store, "node") - limits.maxNodes)
+        guard excess > 0 else { return }
 
-        let excess = count - limits.maxEvidencesPerEdge
-        let oldest = try store.query(
-            "SELECT id, kind FROM evidence WHERE edge_id = ? AND void = 0 ORDER BY at ASC, id ASC LIMIT ?;",
-            bind: { stmt in
-                sqlite3_bind_int64(stmt, 1, edgeId)
-                sqlite3_bind_int(stmt, 2, Int32(excess))
-            },
-            map: { stmt in (id: sqlite3_column_int64(stmt, 0), kind: MemoryStore.columnText(stmt, 1) ?? "") }
+        // §29.5: ascending recency puts stale observations first. Voided links have last_at = 0.
+        try store.step(
+            """
+            DELETE FROM edge WHERE id IN (
+                SELECT id FROM edge WHERE state IN ('observed', 'void')
+                ORDER BY last_at, id LIMIT ?
+            );
+            """,
+            bind: { stmt in sqlite3_bind_int64(stmt, 1, Int64(excess)) }
         )
-        guard !oldest.isEmpty else { return }
-
-        let currentPayloadJson = try store.query(
-            "SELECT payload FROM edge WHERE id = ?;",
-            bind: { stmt in sqlite3_bind_int64(stmt, 1, edgeId) },
-            map: { stmt in MemoryStore.columnText(stmt, 0) }
-        ).first ?? nil
-        var payload = MemoryEdgePayload.decode(currentPayloadJson)
-
-        for row in oldest {
-            switch row.kind {
-            case MemoryEvidenceKind.confirm.rawValue:
-                payload.compactedConfirmations = (payload.compactedConfirmations ?? 0) + 1
-            case MemoryEvidenceKind.correct.rawValue:
-                payload.compactedCorrections = (payload.compactedCorrections ?? 0) + 1
-            case MemoryEvidenceKind.contradict.rawValue:
-                payload.compactedContradictions = (payload.compactedContradictions ?? 0) + 1
-            default:
-                break
-            }
-            try store.step("DELETE FROM evidence WHERE id = ?;") { stmt in
-                sqlite3_bind_int64(stmt, 1, row.id)
-            }
-        }
-
-        try store.step("UPDATE edge SET payload = ? WHERE id = ?;") { stmt in
-            MemoryStore.bindText(stmt, 1, payload.encode())
-            sqlite3_bind_int64(stmt, 2, edgeId)
-        }
+        try removeOrphanNodes(store)
     }
 
-    private func pruneIfNeeded(_ store: MemoryStore) throws {
-        let edgeCount = try countTable(store, "edge")
-        if edgeCount > limits.maxEdges {
-            let excess = edgeCount - limits.maxEdges
-            // §29.5 & §29.7 (M15): pota prima gli `observed` meno recenti, mai `verified` ne `revoked`.
-            try store.step(
-                """
-                DELETE FROM edge
-                WHERE id IN (
-                    SELECT id FROM edge
-                    WHERE state = 'observed'
-                    ORDER BY last_at ASC, id ASC
-                    LIMIT ?
-                );
-                """,
-                bind: { stmt in sqlite3_bind_int(stmt, 1, Int32(excess)) }
-            )
-        }
-
-        let nodeCount = try countTable(store, "node")
-        if nodeCount > limits.maxNodes {
-            let excess = nodeCount - limits.maxNodes
-            try store.step(
-                """
-                DELETE FROM node
-                WHERE id IN (
-                    SELECT n.id FROM node n
-                    WHERE NOT EXISTS (SELECT 1 FROM edge e WHERE e.from_id = n.id OR e.to_id = n.id)
-                    ORDER BY n.created_at ASC, n.id ASC
-                    LIMIT ?
-                );
-                """,
-                bind: { stmt in sqlite3_bind_int(stmt, 1, Int32(excess)) }
-            )
-        }
+    private func removeOrphanNodes(_ store: MemoryStore) throws {
+        try store.execute("""
+            DELETE FROM node WHERE NOT EXISTS (SELECT 1 FROM edge WHERE from_id = node.id)
+                               AND NOT EXISTS (SELECT 1 FROM edge WHERE to_id = node.id);
+            """)
     }
 
     // MARK: - Low-level SQL Helpers (Private)
@@ -1817,7 +1758,7 @@ actor MemoryService {
                         return .consolidated
                     }
                     return .observed
-                case .suspended, .revoked:
+                case .suspended, .revoked, .void:
                     return .observed
                 }
             }()
@@ -1847,7 +1788,7 @@ actor MemoryService {
             SELECT tn.key, tn.label, e.state, e.confirmations, e.contradictions, e.last_at
             FROM edge e
             JOIN node tn ON tn.id = e.to_id
-            WHERE e.from_id = ? AND e.rel = ? AND e.context = ?;
+            WHERE e.from_id = ? AND e.rel = ? AND e.context = ? AND e.state != 'void';
             """,
             bind: { stmt in
                 sqlite3_bind_int64(stmt, 1, fromId)
@@ -2032,7 +1973,8 @@ actor MemoryService {
             },
             map: { _ in 1 }
         )
-        return !rows.isEmpty
+        if !rows.isEmpty { return true }
+        return try store.edgePayload(edgeId: edgeId).compactedEvents?.contains(eventId) == true
     }
 
     private func insertEvidence(
@@ -2114,10 +2056,8 @@ nonisolated enum MemoryHistoryExtractor {
         transactions: [Transaction],
         categories: [Category]
     ) -> (entries: [MemoryHistoryEntry], fingerprint: String) {
-        let categoryIdByName: [String: String] = Dictionary(
-            categories.map { ($0.name.lowercased(), $0.id.uuidString) },
-            uniquingKeysWith: { first, _ in first }
-        )
+        let categoryIdByName = Dictionary(grouping: categories, by: { $0.name.lowercased() })
+            .compactMapValues { $0.count == 1 ? $0[0].id.uuidString : nil }
         var entries: [MemoryHistoryEntry] = []
         entries.reserveCapacity(transactions.count)
 
@@ -2127,7 +2067,7 @@ nonisolated enum MemoryHistoryExtractor {
             let cleaned = BankMerchantNameCleaner.clean(tx.name)
             guard let cp = BankMerchantNameCleaner.memoryKey(cleanedMerchant: cleaned) else { continue }
             let direction: BankMovementDirection = tx.transactionType == .entrata ? .in : .out
-            let catKey = categoryIdByName[tx.category.lowercased()] ?? tx.category
+            let catKey = categoryIdByName[tx.category.lowercased()] ?? ""
             let accKey = tx.account?.id.uuidString ?? ""
             let cents = NSDecimalNumber(decimal: tx.amount * Decimal(100))
                 .rounding(accordingToBehavior: NSDecimalNumberHandler(

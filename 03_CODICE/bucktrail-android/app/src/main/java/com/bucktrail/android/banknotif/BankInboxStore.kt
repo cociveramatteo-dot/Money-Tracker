@@ -310,7 +310,7 @@ class BankInboxStore internal constructor(
             for (draft in pending.sortedBy { it.resolvedAtEpochSeconds }) {
                 adapter.learn(graph, draft.id, draft.resolvedAtEpochSeconds ?: now, draft.merchantKey, draft.memoryLearning!!)
             }
-            graph.prune(now)
+            graph.prune()
         }
         if (saved != null) {
             val ids = pending.map { it.id }.toSet()

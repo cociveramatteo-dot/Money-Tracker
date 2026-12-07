@@ -42,9 +42,18 @@ struct MemoryServiceTests {
             let topCreditAccountId: String?
             let topState: String?
             let conflict: Bool?
+            let edges: Int?
+            let edgeState: String?
+            let evidenceRows: Int?
+            let compactedEvents: Int?
+            let confirmations: Int?
             let orderedAccountIds: [String]?
             let orderedCategoryIds: [String]?
             let orderedCreditAccountIds: [String]?
+        }
+        struct NamedCategory: Decodable {
+            let name: String
+            let id: UUID
         }
         struct StepDTO: Decodable {
             let op: String
@@ -69,6 +78,8 @@ struct MemoryServiceTests {
             let activeAccountIds: [String]?
             let validCategoryIds: [String]?
             let entries: [HistoryEntryDTO]?
+            let categories: [NamedCategory]?
+            let count: Int?
             let expect: ExpectDTO?
         }
         struct ScenarioDTO: Decodable {
@@ -126,7 +137,21 @@ struct MemoryServiceTests {
     @Test("Shared memory-vectors-v1.json scope parity and all scenarios pass (M05, M07-M11, M16-M18)")
     func sharedVectorsParityM16() async throws {
         let url = Self.repoRoot().appendingPathComponent("MoneyTrackerTests/Fixtures/memory-vectors-v1.json")
-        let file = try JSONDecoder().decode(VectorsFile.self, from: Data(contentsOf: url))
+        try await runVectors(Data(contentsOf: url))
+    }
+
+    @Test("S-83n4 supplemental memory vectors match Android byte for byte and run on iOS")
+    func supplementalMemoryVectors() async throws {
+        let name = "memory-vectors-v1-parita.json"
+        let root = Self.repoRoot()
+        let bytes = try Data(contentsOf: root.appendingPathComponent("MoneyTrackerTests/Fixtures/\(name)"))
+        let android = root.appendingPathComponent("03_CODICE/bucktrail-android/app/src/test/resources/\(name)")
+        #expect(bytes == (try Data(contentsOf: android)))
+        try await runVectors(bytes)
+    }
+
+    private func runVectors(_ bytes: Data) async throws {
+        let file = try JSONDecoder().decode(VectorsFile.self, from: bytes)
         #expect(file.version == 1)
 
         // 1. Scope SHA-256 parity
@@ -338,6 +363,73 @@ struct MemoryServiceTests {
                         )
                     }
                     _ = await service.rebuildHistoryIndex(entries: mapped, force: true)
+
+                case "confirmSeries":
+                    let count = try #require(step.count)
+                    let eventPrefix = try #require(step.eventId)
+                    let counterparty = try #require(step.counterpartyKey)
+                    let category = try #require(step.categoryId)
+                    let at = try #require(step.at)
+                    for index in 0..<count {
+                        #expect(await service.confirmCategory(
+                            counterpartyKey: counterparty, direction: .out, categoryId: category,
+                            eventId: "\(eventPrefix)-\(index)", at: at + Int64(index)
+                        ), "\(ctx)")
+                    }
+
+                case "prune":
+                    #expect(await service.runMaintenancePrune(), "\(ctx)")
+
+                case "checkStorage":
+                    let expected = try #require(step.expect)
+                    if let edges = expected.edges {
+                        #expect(await service.counts().edges == edges, "\(ctx)")
+                    }
+                    if let state = expected.edgeState {
+                        let store = MemoryStore(directoryURL: dir, scope: await service.currentScope(), accessMode: .readOnly)
+                        defer { store.close() }
+                        let rows = try store.query(
+                            """
+                            SELECT e.state, e.confirmations, e.payload,
+                                   (SELECT COUNT(*) FROM evidence WHERE edge_id = e.id)
+                            FROM edge e JOIN node a ON a.id = e.from_id JOIN node b ON b.id = e.to_id
+                            WHERE a.key = ? AND b.key = ? AND e.rel = 'categorized';
+                            """,
+                            bind: {
+                                MemoryStore.bindText($0, 1, step.counterpartyKey)
+                                MemoryStore.bindText($0, 2, step.categoryId)
+                            },
+                            map: { stmt in
+                                (MemoryStore.columnText(stmt, 0), Int(sqlite3_column_int(stmt, 1)),
+                                 MemoryEdgePayload.decode(MemoryStore.columnText(stmt, 2)),
+                                 Int(sqlite3_column_int(stmt, 3)))
+                            }
+                        )
+                        let row = try #require(rows.first, "\(ctx)")
+                        #expect(rows.count == 1, "\(ctx)")
+                        #expect(row.0 == state, "\(ctx)")
+                        #expect(row.1 == expected.confirmations, "\(ctx)")
+                        #expect(row.2.compactedEvents?.count ?? 0 == expected.compactedEvents, "\(ctx)")
+                        #expect(row.3 == expected.evidenceRows, "\(ctx)")
+                        let legacyRows = try store.query(
+                            "SELECT COUNT(*) FROM meta WHERE key GLOB 'compacted:*' OR key GLOB 'baseline:*';"
+                        ) { sqlite3_column_int($0, 0) }
+                        #expect(legacyRows == [0], "\(ctx)")
+                    }
+
+                case "rebuildNamedHistory":
+                    let categories = (step.categories ?? []).map { item in
+                        let category = Category(name: item.name, icon: "cart")
+                        category.id = item.id
+                        return category
+                    }
+                    let tx = Transaction(
+                        name: try #require(step.counterpartyKey), amount: 10, type: .uscita,
+                        category: try #require(step.categoryLabel), date: Date(timeIntervalSince1970: 100)
+                    )
+                    let snapshot = MemoryHistoryExtractor.makeEntries(transactions: [tx], categories: categories)
+                    #expect(snapshot.entries.count == 1, "\(ctx)")
+                    #expect(await service.rebuildHistoryIndex(entries: snapshot.entries, force: true), "\(ctx)")
 
                 case "suggestAccount":
                     let kind = try #require(step.identifierKind.flatMap(MemoryIdentifierKind.init(rawValue:)), "\(ctx)")
@@ -813,6 +905,93 @@ struct MemoryServiceTests {
         await memory.close()
     }
 
+    @Test("A second corrupt file preserves the first quarantine and uses .1.corrupt")
+    func secondCorruptionPreservesFirstArchive() async throws {
+        let dir = Self.makeTempDir("second-corruption")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let dbURL = dir.appendingPathComponent(MemoryScope.fileName(for: "local"))
+        let first = Data(repeating: 0x41, count: 512)
+        let second = Data(repeating: 0x42, count: 512)
+
+        try first.write(to: dbURL)
+        let firstOpen = MemoryService(directoryURL: dir)
+        #expect(await firstOpen.storeStatus() == .corruptRecovered)
+        await firstOpen.close()
+
+        try second.write(to: dbURL)
+        let secondOpen = MemoryService(directoryURL: dir)
+        #expect(await secondOpen.storeStatus() == .corruptRecovered)
+        #expect(try Data(contentsOf: dbURL.appendingPathExtension("corrupt")) == first)
+        #expect(try Data(contentsOf: dbURL.appendingPathExtension("1.corrupt")) == second)
+        await secondOpen.close()
+    }
+
+    @Test("SQLite access failure on a WAL sidecar leaves the healthy database in place")
+    func accessErrorDoesNotQuarantine() async throws {
+        let dir = Self.makeTempDir("cannot-open")
+        let fm = FileManager.default
+        defer { try? fm.removeItem(at: dir) }
+        let writer = MemoryService(directoryURL: dir)
+        #expect(await writer.correctTitle(counterpartyKey: "market", title: "Market", eventId: "keep", at: 100))
+        let dbURL = await writer.databaseURL()
+        await writer.close()
+        let healthyBytes = try Data(contentsOf: dbURL)
+
+        let walURL = URL(fileURLWithPath: dbURL.path + "-wal")
+        let savedWAL = dir.appendingPathComponent("saved-wal")
+        if fm.fileExists(atPath: walURL.path) {
+            try fm.moveItem(at: walURL, to: savedWAL)
+        }
+        try fm.createDirectory(at: walURL, withIntermediateDirectories: false)
+        let memory = MemoryService(directoryURL: dir)
+        #expect(await memory.storeStatus() == .readOnlyUnavailable)
+        #expect(await memory.consumeCorruptionNotice() == false)
+        #expect(try Data(contentsOf: dbURL) == healthyBytes)
+        #expect(try fm.contentsOfDirectory(atPath: dir.path).allSatisfy { !$0.contains(".corrupt") })
+        await memory.close()
+
+        try fm.removeItem(at: walURL)
+        if fm.fileExists(atPath: savedWAL.path) {
+            try fm.moveItem(at: savedWAL, to: walURL)
+        }
+        let reopened = MemoryService(directoryURL: dir)
+        #expect(await reopened.suggestTitle(counterpartyKey: "market", now: 101).topTitle == "Market")
+        await reopened.close()
+    }
+
+    @Test("Read-only write failures are counted while sensitive input is rejected before writing")
+    func failedWriteCountDistinguishesReadOnlyFromSensitiveRejection() async {
+        let dir = Self.makeTempDir("failed-writes")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let writer = MemoryService(directoryURL: dir)
+        let reader = MemoryService.readOnly(directoryURL: dir)
+        #expect(await reader.storeStatus() == .ready)
+        #expect(await reader.failedWriteCount() == 0)
+        #expect(await reader.correctTitle(counterpartyKey: "market", title: "Market", eventId: "valid", at: 100) == false)
+        #expect(await reader.failedWriteCount() == 1)
+        #expect(await reader.confirmCategory(counterpartyKey: "market", direction: .out, categoryId: "food",
+                                             eventId: "valid-category", at: 101) == false)
+        #expect(await reader.failedWriteCount() == 2)
+        #expect(await reader.correctTitle(counterpartyKey: "market", title: "OTP 482913", eventId: "sensitive", at: 102) == false)
+        #expect(await reader.failedWriteCount() == 2)
+        #expect(await writer.counts().edges == 0)
+        await reader.close()
+        await writer.close()
+    }
+
+    @Test("S12 fingerprint is independent of order and changes when one field changes")
+    func historyFingerprintIsOrderIndependentAndChangesWithAmount() {
+        let market = MemoryHistoryEntry(counterpartyKey: "market", direction: .out, categoryId: "food",
+                                        accountId: "bank", amountCents: 500, at: 100)
+        let salary = MemoryHistoryEntry(counterpartyKey: "salary", direction: .in, categoryId: "",
+                                        accountId: "bank", amountCents: 200_000, at: 200)
+        let edited = MemoryHistoryEntry(counterpartyKey: "market", direction: .out, categoryId: "food",
+                                        accountId: "bank", amountCents: 501, at: 100)
+        let before = MemoryHistoryExtractor.fingerprint(of: [market, salary])
+        #expect(MemoryHistoryExtractor.fingerprint(of: [salary, market]) == before)
+        #expect(MemoryHistoryExtractor.fingerprint(of: [edited, salary]) != before)
+    }
+
     // MARK: - M14: Higher user_version Disables Memory Safely
 
     @Test("M14: future SQLite user_version disables memory cleanly without crash or writes")
@@ -955,6 +1134,39 @@ struct MemoryServiceTests {
         sqlite3_finalize(qStmt)
         sqlite3_close_v2(checkDb)
         await reopened.close()
+        let fileSize = try #require(dbURL.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+        #expect(fileSize < 10_000_000)
+    }
+
+    @Test("Older iOS evidence keeps counters and caps void rows when reopened")
+    func oldIOSCompactionNormalizesVoidEvidence() async throws {
+        let dir = Self.makeTempDir("old-ios-compaction")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = MemoryStore(directoryURL: dir, scope: "local", accessMode: .readWrite)
+        try store.inTransaction {
+            try store.execute("""
+                INSERT INTO node(id,kind,key,created_at) VALUES (1,'counterparty','market',0),(2,'category','food',0);
+                INSERT INTO edge(id,from_id,to_id,rel,context,state,first_at,last_at,origin,payload)
+                VALUES (1,1,2,'categorized','dir=out','observed',1,23,'test','{"compactedConfirmations":4}');
+                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<23)
+                INSERT INTO evidence(edge_id,event_id,kind,at,void)
+                SELECT 1,'legacy-'||i,'confirm',i,i<=3 FROM n;
+                DELETE FROM meta WHERE key='evidence_payload_v1';
+                INSERT INTO meta(key,value) VALUES ('dirty','1');
+                """)
+        }
+        store.close()
+
+        let memory = MemoryService(directoryURL: dir)
+        #expect(await memory.counts().evidences == 20)
+        #expect(await memory.confirmCategory(counterpartyKey: "market", direction: .out, categoryId: "food",
+                                             eventId: "legacy-1", at: 1) == false)
+        let reader = MemoryStore(directoryURL: dir, scope: "local", accessMode: .readOnly)
+        let counts = try reader.query("SELECT confirmations FROM edge;") { sqlite3_column_int($0, 0) }
+        #expect(counts == [24])
+        #expect(try reader.edgePayload(edgeId: 1).compactedEvents == ["legacy-1", "legacy-2", "legacy-3"])
+        reader.close()
+        await memory.close()
     }
 
     // MARK: - M21: Read-Only Intent Under Write Lock Proceeds Within 200 ms
