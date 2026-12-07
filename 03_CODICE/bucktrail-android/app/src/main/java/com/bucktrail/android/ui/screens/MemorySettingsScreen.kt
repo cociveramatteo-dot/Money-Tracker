@@ -101,12 +101,15 @@ internal fun MemorySettingsScreen(store: BankInboxStore, identity: MemoryIdentit
         busy = true
         val before = deleted.map { it.id }.toSet()
         coroutine.launch {
-            val succeeded = action()
-            val next = store.panelSnapshot(identity)
-            snapshot = next
-            notice = next?.entries?.firstOrNull { showUndo && succeeded && it.deletedAt != null && it.id !in before }
-            failed = !succeeded && store.memoryIdentity() == identity
-            busy = false
+            try {
+                val succeeded = action()
+                val next = store.panelSnapshot(identity)
+                snapshot = next
+                notice = next?.entries?.firstOrNull { showUndo && succeeded && it.deletedAt != null && it.id !in before }
+                failed = !succeeded && store.memoryIdentity() == identity
+            } finally {
+                busy = false
+            }
         }
     }
 
