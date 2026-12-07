@@ -106,5 +106,5 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 
 **Mappa reparti (2026-12-07 02:07):** nessun reparto aperto. S-83n3 chiuso in `redesign-sentiero` (non su main, non su iPhone, non pushato). Prossimo: S-83n4 (bassa) → Codex.
 
-**Mappa reparti (2026-12-07 02:12):** ../MoneyTracker-s83n4 · s83n4 · S-83n4 · Codex (impresa.sh) · in corso.
+**Mappa reparti (2026-12-07 02:41):** nessuna cartella clonata attiva. S-83n4 unito in redesign-sentiero (dfc3317) e collaudato.
 Ultimo checkpoint: 2026-12-07 02:12 (veloce) · tag `checkpoint-2026-12-07-0212`.
