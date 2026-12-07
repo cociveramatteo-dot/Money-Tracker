@@ -61,8 +61,11 @@ nonisolated enum BankTextNormalizer {
 
     static func maskForTeach(_ text: String) -> String {
         var masked = text
-        if let ibanRx = try? NSRegularExpression(pattern: "\\b[A-Z]{2}\\d{2}[A-Z0-9]{10,30}\\b") {
+        if let ibanRx = try? NSRegularExpression(pattern: #"\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b"#, options: .caseInsensitive) {
             masked = ibanRx.stringByReplacingMatches(in: masked, range: NSRange(masked.startIndex..., in: masked), withTemplate: "[IBAN]")
+        }
+        if let codeRx = try? NSRegularExpression(pattern: #"\b((?:cvv|cvc|otp|pin)[ :#=\-]*)[0-9]{3,8}\b"#, options: .caseInsensitive) {
+            masked = codeRx.stringByReplacingMatches(in: masked, range: NSRange(masked.startIndex..., in: masked), withTemplate: "$1••••")
         }
         if let digRx = try? NSRegularExpression(pattern: "\\d{6,}") {
             masked = digRx.stringByReplacingMatches(in: masked, range: NSRange(masked.startIndex..., in: masked), withTemplate: "••••")

@@ -97,6 +97,7 @@ nonisolated struct BankTeachItem: Codable, Equatable, Sendable, Identifiable {
     let maskedText: String
     let createdAtEpochSeconds: Int64
     var ignoreSignature: String? = nil
+    var suggestsInternalTransfer: Bool? = nil
 }
 
 nonisolated struct BankCardLink: Codable, Equatable, Sendable {
@@ -750,6 +751,7 @@ actor BankInboxStore {
                 if let waiting = uniqueWaiting,
                    let index = snapshot.drafts.firstIndex(where: { $0.id == waiting.id }) {
                     snapshot.drafts[index].status = .dismissed
+                    snapshot.drafts[index].maskedText = nil
                     snapshot.drafts[index].resolvedAtEpochSeconds = nowEpochSeconds
                 }
             }
@@ -767,7 +769,8 @@ actor BankInboxStore {
                 sourceLabel: envelope.sourceLabel,
                 maskedText: parsed.maskedTextForTeach ?? "",
                 createdAtEpochSeconds: nowEpochSeconds,
-                ignoreSignature: parsed.ignoreSignature
+                ignoreSignature: parsed.ignoreSignature,
+                suggestsInternalTransfer: parsed.suggestsInternalTransfer ? true : nil
             )
             snapshot.teachItems.insert(item, at: 0)
             if snapshot.teachItems.count > Self.maxTeachItems {
@@ -1384,6 +1387,7 @@ actor BankInboxStore {
             }
             snapshot.drafts[bIdx].possibleDuplicateOfId = nil
             snapshot.drafts[wIdx].status = .dismissed
+            snapshot.drafts[wIdx].maskedText = nil
             snapshot.drafts[wIdx].resolvedAtEpochSeconds = nowEpochSeconds
             snapshot.drafts[wIdx].duplicateOfId = bankDraftId
             snapshot.drafts[wIdx].possibleDuplicateOfId = bankDraftId

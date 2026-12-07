@@ -28,6 +28,7 @@ struct BankClassificationVectorsTests {
         let rawMerchantContains: String?
         let eventAt: Int64?
         let ownIdentifiers: [String]?
+        let suggestsInternalTransfer: Bool?
     }
     private struct Case: Decodable {
         let id: String
@@ -103,6 +104,9 @@ struct BankClassificationVectorsTests {
             if let role = e.counterpartyRole { #expect(res.counterpartyRole?.rawValue == role, "\(c.id): ruolo") }
             if let raw = e.rawMerchantContains { #expect(res.rawMerchant?.contains(raw) == true, "\(c.id): grezzo") }
             if let at = e.eventAt { #expect(res.eventAtEpochSeconds == at, "\(c.id): ora \(res.eventAtEpochSeconds)") }
+            if let suggestion = e.suggestsInternalTransfer {
+                #expect(res.suggestsInternalTransfer == suggestion, "\(c.id): suggerimento di giroconto")
+            }
             if let expected = e.ownIdentifiers {
                 let evidence = BankAccountEvidence.parse([c.title, c.subtitle, c.body].joined(separator: "\n"),
                                                          kind: res.kind, direction: res.direction, ownTransfer: false)

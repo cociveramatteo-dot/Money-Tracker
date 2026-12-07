@@ -126,7 +126,9 @@ data class ParseResult(
     val templateProvisional: Boolean = false,
     val amountFromTemplate: Boolean = false,
     val previousAmountCents: Long? = null,
-)
+) {
+    val suggestsInternalTransfer: Boolean get() = messageClass == MessageClass.INTERNAL
+}
 
 data class DraftSnapshotForDedup(
     val id: String,

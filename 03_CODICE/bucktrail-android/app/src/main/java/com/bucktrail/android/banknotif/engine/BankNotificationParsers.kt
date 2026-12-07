@@ -61,7 +61,8 @@ object TextNormalizer {
 
     /** Maschera IBAN, PAN e sequenze di >= 6 cifre nel testo teach (§13.1). */
     fun maskForTeach(text: String): String {
-        var masked = text.replace(Regex("""\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b"""), "[IBAN]")
+        var masked = text.replace(Regex("""(?i)\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b"""), "[IBAN]")
+        masked = masked.replace(Regex("""(?i)\b((?:cvv|cvc|otp|pin)[ :#=\-]*)[0-9]{3,8}\b"""), "$1••••")
         masked = masked.replace(Regex("""\d{6,}"""), "••••")
         return masked.take(400)
     }

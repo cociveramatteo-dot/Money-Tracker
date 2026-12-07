@@ -330,7 +330,8 @@
    "appCurrency": "EUR",
    "expected": {
     "class": "internal",
-    "outcome": "teach"
+    "outcome": "teach",
+    "suggestsInternalTransfer": true
    }
   },
   {

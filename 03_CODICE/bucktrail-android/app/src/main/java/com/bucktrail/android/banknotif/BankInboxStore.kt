@@ -131,6 +131,7 @@ data class BankTeachItem(
     val maskedText: String,
     val createdAtEpochSeconds: Long,
     val ignoreSignature: String? = null,
+    val suggestsInternalTransfer: Boolean = false,
 )
 
 data class BankCardLink(
@@ -656,6 +657,7 @@ class BankInboxStore internal constructor(
                     maskedText = parsed.maskedTextForTeach.orEmpty(),
                     createdAtEpochSeconds = nowEpochSeconds,
                     ignoreSignature = parsed.ignoreSignature,
+                    suggestsInternalTransfer = parsed.suggestsInternalTransfer,
                 )
                 val nextTeach = (listOf(teach) + cur.teachItems).take(MAX_TEACH_ITEMS)
                 val nextAccepted = recordAccepted(cur.acceptedBySource, envelope.sourceId, nowEpochSeconds)
@@ -1363,6 +1365,7 @@ class BankInboxStore internal constructor(
             status = BankDraftStatus.DISMISSED,
             resolvedAtEpochSeconds = nowEpochSeconds,
             duplicateOfId = bank.id,
+            maskedText = null,
         )
         val nextDrafts = current.drafts.map {
             when (it.id) {

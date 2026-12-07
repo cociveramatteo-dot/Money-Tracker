@@ -83,6 +83,7 @@ class BankClassificationVectorsTest {
             e.str("counterpartyRole")?.let { assertEquals("$id ruolo", it, res.counterpartyRole?.wireName) }
             e.str("rawMerchantContains")?.let { assertTrue("$id grezzo", res.rawMerchant?.contains(it) == true) }
             e.long("eventAt")?.let { assertEquals("$id ora", it, res.eventAtEpochSeconds) }
+            e.bool("suggestsInternalTransfer")?.let { assertEquals("$id suggerimento di giroconto", it, res.suggestsInternalTransfer) }
             e["ownIdentifiers"]?.jsonArray?.let { expected ->
                 val evidence = BankAccountIdentity.capture(notification, res.kind.wireName, res.direction.wireName, false)
                 assertEquals("$id identificativi propri", expected.map { it.jsonPrimitive.content }.sorted(),

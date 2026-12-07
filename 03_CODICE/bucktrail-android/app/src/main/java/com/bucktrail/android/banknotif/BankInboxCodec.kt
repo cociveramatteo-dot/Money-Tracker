@@ -178,6 +178,7 @@ internal object BankInboxCodec {
                     put("sourceLabel", t.sourceLabel)
                     put("maskedText", t.maskedText)
                     t.ignoreSignature?.let { put("ignoreSignature", it) }
+                    if (t.suggestsInternalTransfer) put("suggestsInternalTransfer", true)
                     put("createdAtEpochSeconds", t.createdAtEpochSeconds)
                 })
             }
@@ -366,6 +367,7 @@ internal object BankInboxCodec {
                 sourceLabel = t.str("sourceLabel") ?: "",
                 maskedText = t.str("maskedText") ?: "",
                 ignoreSignature = t.str("ignoreSignature"),
+                suggestsInternalTransfer = t["suggestsInternalTransfer"]?.jsonPrimitive?.booleanOrNull == true,
                 createdAtEpochSeconds = t["createdAtEpochSeconds"]?.jsonPrimitive?.longOrNull ?: 0L
             )
         }.orEmpty()

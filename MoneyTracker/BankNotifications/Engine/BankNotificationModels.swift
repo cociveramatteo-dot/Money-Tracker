@@ -143,6 +143,7 @@ nonisolated struct BankParseResult: Equatable, Sendable {
     var templateProvisional = false
     var amountFromTemplate = false
     var previousAmountCents: Int64? = nil
+    var suggestsInternalTransfer: Bool { messageClass == .internal }
 }
 
 nonisolated enum BankCounterpartyRole: String, Codable, Equatable, Sendable {
