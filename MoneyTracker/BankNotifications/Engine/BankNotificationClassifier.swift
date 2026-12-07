@@ -1,0 +1,154 @@
+import Foundation
+
+/// S-83f1 · Classe del messaggio (§25.1). Decide se un avviso diventa bozza, attesa, voce da insegnare o scarto.
+nonisolated enum BankMessageClass: String, Codable, Equatable, Sendable {
+    case security, declined, request, reminder, balance, document, marketing
+    case status, movement, `internal`, unknown, noise, learnedIgnore
+}
+
+/// Lessico condiviso iOS/Android (`bank-lexicon-v1.json`, §25.3). Termini già piegati per il confronto.
+nonisolated struct BankLexicon: Equatable, Sendable {
+    struct Entry: Codable, Equatable, Sendable {
+        let t: String
+        let l: String
+        let s: String
+        let k: String?
+        let cents: Int64?
+        let currency: String?
+    }
+    struct File: Codable, Equatable, Sendable {
+        let version: Int
+        let classes: [String: [Entry]]
+        let amountRoles: [String: [Entry]]
+    }
+
+    let terms: [String: [String]]
+    let movementKinds: [(term: String, kind: BankMovementKind, incoming: Bool)]
+
+    static let empty = BankLexicon(file: File(version: 1, classes: [:], amountRoles: [:]))
+
+    /// Caricato una volta dal bundle dell'app; se manca restano le regole scritte nel motore (sicurezza compresa).
+    static let shared: BankLexicon = {
+        guard let url = Bundle.main.url(forResource: "bank-lexicon-v1", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(File.self, from: data) else { return .empty }
+        return BankLexicon(file: file)
+    }()
+
+    init(file: File) {
+        var terms: [String: [String]] = [:]
+        for (name, entries) in file.classes {
+            terms[name] = entries.map { BankTextNormalizer.foldForMatch($0.t) }
+        }
+        self.terms = terms
+        let incoming = (file.classes["movementIn"] ?? []).map {
+            (BankTextNormalizer.foldForMatch($0.t), BankMovementKind(lexiconKind: $0.k), true)
+        }
+        let outgoing = (file.classes["movementOut"] ?? []).map {
+            (BankTextNormalizer.foldForMatch($0.t), BankMovementKind(lexiconKind: $0.k), false)
+        }
+        movementKinds = (incoming + outgoing).map { (term: $0.0, kind: $0.1, incoming: $0.2) }
+    }
+
+    static func == (lhs: BankLexicon, rhs: BankLexicon) -> Bool { lhs.terms == rhs.terms }
+
+    func contains(_ name: String, in folded: String) -> Bool {
+        (terms[name] ?? []).contains { folded.contains($0) }
+    }
+}
+
+nonisolated private extension BankMovementKind {
+    init(lexiconKind raw: String?) {
+        self = raw.flatMap(BankMovementKind.init(rawValue:)) ?? .unknown
+    }
+}
+
+/// Strato 1 (§25.2): il primo passo che decide vince.
+nonisolated enum BankNotificationClassifier {
+    /// Esito della classificazione: la classe e, per i movimenti, se il testo lo dichiara provvisorio.
+    static func classify(
+        folded: String,
+        hasAmount: Bool,
+        hasMovementWord: Bool,
+        learnedIgnore: Bool,
+        lexicon: BankLexicon
+    ) -> BankMessageClass {
+        if folded.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .noise }
+        if BankNoiseFilter.isSecurity(folded) || lexicon.contains("security", in: folded) { return .security }
+        if BankNoiseFilter.isDeclined(folded) || lexicon.contains("declined", in: folded) { return .declined }
+        if lexicon.contains("request", in: folded) { return .request }
+        if learnedIgnore { return .learnedIgnore }
+        if lexicon.contains("document", in: folded) { return hasAmount ? .unknown : .document }
+        if lexicon.contains("reminder", in: folded) { return .reminder }
+        if lexicon.contains("balanceStrong", in: folded) { return .balance }
+        if lexicon.contains("marketingStrong", in: folded) { return .marketing }
+        if lexicon.contains("status", in: folded) { return hasAmount || hasMovementWord ? .status : .noise }
+        if hasAmount && hasMovementWord { return .movement }
+        if lexicon.contains("balanceWeak", in: folded) { return .balance }
+        if lexicon.contains("marketingWeak", in: folded) { return .marketing }
+        if lexicon.contains("internal", in: folded) { return .internal }
+        if hasAmount { return .unknown }
+        if hasMovementWord { return .movement }
+        let hasAsciiDigit = folded.unicodeScalars.contains { $0.value >= 0x30 && $0.value <= 0x39 }
+        return hasAsciiDigit ? .unknown : .noise
+    }
+
+    // MARK: - «Ignora messaggi come questo» (§25.4)
+
+    /// Segnatura completa `fonte|scheletro(titolo)|scheletro(prime 8 parole del corpo)`.
+    static func ignoreSignature(envelope: BankNotificationEnvelope) -> String? {
+        let source = BankTextNormalizer.foldForMatch(envelope.sourceId).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !source.isEmpty else { return nil }
+        let title = skeleton(BankTextNormalizer.normalizeWorkingText(title: envelope.title, subtitle: "", body: ""), maxWords: nil)
+        let body = skeleton(
+            BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body),
+            maxWords: 8
+        )
+        guard !title.isEmpty || !body.isEmpty else { return nil }
+        return "\(source)|\(title)|\(body)"
+    }
+
+    /// Ogni parola con cifre → `#`, ogni parola in MAIUSCOLO di almeno 3 lettere → `@`, il resto piegato.
+    static func skeleton(_ normalized: String, maxWords: Int?) -> String {
+        var words = normalized.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        if let maxWords { words = Array(words.prefix(maxWords)) }
+        return words.map { word -> String in
+            if word.contains(where: \.isNumber) { return "#" }
+            let letters = word.filter(\.isLetter)
+            if letters.count >= 3, letters.allSatisfy({ $0.isUppercase }) { return "@" }
+            return BankTextNormalizer.foldForMatch(word)
+        }.joined(separator: " ")
+    }
+
+    // MARK: - Titolo breve (§26.3)
+
+    private static let companyForms: Set<String> = [
+        "spa", "s.p.a.", "s.p.a", "srl", "s.r.l.", "s.r.l", "snc", "sas", "ltd", "llc", "inc", "gmbh", "ag", "sa", "sl",
+        "bv", "plc", "sarl"
+    ]
+    private static let addressWords: Set<String> = [
+        "via", "viale", "piazza", "piazzale", "corso", "largo", "strada", "str", "street", "st.", "avenue", "ave",
+        "road", "rd"
+    ]
+    private static let countryCodes: Set<String> = [
+        "it", "ita", "lu", "ie", "nl", "de", "fr", "gb", "us", "es", "ch", "at", "be"
+    ]
+
+    /// Al massimo 3 parole significative del nome grezzo: si ferma a forme societarie, indirizzi e codici numerici.
+    static func shortTitle(raw: String?, cleaned: String) -> String {
+        guard let raw else { return cleaned }
+        var kept: [String] = []
+        for word in raw.split(whereSeparator: { $0.isWhitespace }).map(String.init) {
+            let folded = BankTextNormalizer.foldForMatch(word).trimmingCharacters(in: CharacterSet(charactersIn: ",;:"))
+            if companyForms.contains(folded) || addressWords.contains(folded) { break }
+            if word.contains(where: \.isNumber) { break }
+            kept.append(word)
+            if kept.count == 3 { break }
+        }
+        while kept.count > 1, let last = kept.last, countryCodes.contains(BankTextNormalizer.foldForMatch(last)) {
+            kept.removeLast()
+        }
+        let title = BankMerchantNameCleaner.clean(kept.joined(separator: " "))
+        return title.isEmpty ? cleaned : title
+    }
+}

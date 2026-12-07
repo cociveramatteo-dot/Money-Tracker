@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "notes": "S-83f1 · Lessici del classificatore (§25.3). Copie identiche iOS (MoneyTracker/BankNotifications/Engine) e Android (app/src/main/assets). Ogni voce: t = termine (confronto su testo piegato, sottostringa), l = lingua, s = esempio che il motore deve classificare nella classe della lista. I termini sono inferenze, non testi pubblicati dalle banche: si correggono con il corpus S-83v.",
+  "classes": {
+    "security": [
+      {"t": "carta bloccata", "l": "it", "s": "Carta bloccata temporaneamente"},
+      {"t": "carta sbloccata", "l": "it", "s": "La tua carta è stata sbloccata"},
+      {"t": "password modificata", "l": "it", "s": "Password modificata con successo"},
+      {"t": "pin modificato", "l": "it", "s": "PIN modificato correttamente"},
+      {"t": "card blocked", "l": "en", "s": "Your card blocked for security reasons"},
+      {"t": "card frozen", "l": "en", "s": "Card frozen. Unfreeze it anytime in the app"},
+      {"t": "new device", "l": "en", "s": "Login from a new device detected"},
+      {"t": "suspicious", "l": "en", "s": "Suspicious activity on your account"},
+      {"t": "neues gerat", "l": "de", "s": "Anmeldung auf einem neuen Gerät"},
+      {"t": "karte gesperrt", "l": "de", "s": "Ihre Karte gesperrt"},
+      {"t": "nuevo dispositivo", "l": "es", "s": "Acceso desde un nuevo dispositivo"},
+      {"t": "tarjeta bloqueada", "l": "es", "s": "Tarjeta bloqueada temporalmente"},
+      {"t": "nouvel appareil", "l": "fr", "s": "Connexion depuis un nouvel appareil"},
+      {"t": "carte bloquee", "l": "fr", "s": "Votre carte bloquée temporairement"},
+      {"t": "認証コード", "l": "ja", "s": "認証コード 482913"},
+      {"t": "ワンタイムパスワード", "l": "ja", "s": "ワンタイムパスワードをお知らせします"},
+      {"t": "验证码", "l": "zh-Hans", "s": "您的验证码是 482913"}
+    ],
+    "declined": [
+      {"t": "abgelehnt", "l": "de", "s": "Zahlung von 12,00 € abgelehnt"},
+      {"t": "rechazad", "l": "es", "s": "Pago de 12,00 € rechazado"},
+      {"t": "refuse", "l": "fr", "s": "Paiement de 12,00 € refusé"},
+      {"t": "failed", "l": "en", "s": "Payment of €12.00 failed"},
+      {"t": "拒否", "l": "ja", "s": "12,00 EURのお支払いが拒否されました"},
+      {"t": "拒绝", "l": "zh-Hans", "s": "支付 12,00 EUR 被拒绝"}
+    ],
+    "request": [
+      {"t": "ti ha chiesto", "l": "it", "s": "Luca ti ha chiesto 20,00 €"},
+      {"t": "richiesta di denaro", "l": "it", "s": "Nuova richiesta di denaro: 15,00 €"},
+      {"t": "requested", "l": "en", "s": "Anna requested €20.00 from you"},
+      {"t": "is requesting", "l": "en", "s": "Mark is requesting €12.00"},
+      {"t": "hat angefordert", "l": "de", "s": "Lena hat 20,00 € angefordert"},
+      {"t": "te ha solicitado", "l": "es", "s": "Pablo te ha solicitado 20,00 €"},
+      {"t": "vous a demande", "l": "fr", "s": "Paul vous a demandé 20,00 €"},
+      {"t": "請求が届きました", "l": "ja", "s": "20,00 EURの請求が届きました"},
+      {"t": "向你请求", "l": "zh-Hans", "s": "王先生向你请求 20,00 EUR"}
+    ],
+    "reminder": [
+      {"t": "promemoria", "l": "it", "s": "Promemoria: rata di 120,00 €"},
+      {"t": "ti ricordiamo", "l": "it", "s": "Ti ricordiamo che il 05/12 verrà addebitato 9,99 €"},
+      {"t": "verra addebitat", "l": "it", "s": "Il 05/12 verrà addebitato 9,99 €"},
+      {"t": "sara addebitat", "l": "it", "s": "L'importo di 9,99 € sarà addebitato domani"},
+      {"t": "in scadenza", "l": "it", "s": "Rata in scadenza: 120,00 €"},
+      {"t": "scade", "l": "it", "s": "Il bollettino di 50,00 € scade domani"},
+      {"t": "pagopa", "l": "it", "s": "Nuovo avviso pagoPA di 50,00 €"},
+      {"t": "will be charged", "l": "en", "s": "€9.99 will be charged tomorrow"},
+      {"t": "reminder", "l": "en", "s": "Reminder: €9.99 due on 05/12"},
+      {"t": "wird abgebucht", "l": "de", "s": "Morgen wird 9,99 € abgebucht"},
+      {"t": "se cargara", "l": "es", "s": "Mañana se cargará 9,99 €"},
+      {"t": "sera preleve", "l": "fr", "s": "Demain 9,99 € sera prélevé"},
+      {"t": "引き落とし予定", "l": "ja", "s": "9,99 EURの引き落とし予定です"},
+      {"t": "即将扣款", "l": "zh-Hans", "s": "即将扣款 9,99 EUR"}
+    ],
+    "balanceStrong": [
+      {"t": "riepilogo", "l": "it", "s": "Riepilogo settimanale: 340,00 €"},
+      {"t": "iocontrollo", "l": "it", "s": "ioCONTROLLO: hai superato 300,00 €"},
+      {"t": "questa settimana", "l": "it", "s": "Questa settimana hai speso 340 €"},
+      {"t": "questo mese hai speso", "l": "it", "s": "Questo mese hai speso 900,00 €"},
+      {"t": "this week you spent", "l": "en", "s": "This week you spent €340"},
+      {"t": "diese woche", "l": "de", "s": "Diese Woche hast du 340 € ausgegeben"},
+      {"t": "esta semana", "l": "es", "s": "Esta semana has gastado 340 €"},
+      {"t": "cette semaine", "l": "fr", "s": "Cette semaine vous avez dépensé 340 €"},
+      {"t": "今週", "l": "ja", "s": "今週のご利用額 340 EUR"},
+      {"t": "本周", "l": "zh-Hans", "s": "本周消费 340 EUR"}
+    ],
+    "balanceWeak": [
+      {"t": "saldo", "l": "it", "s": "Saldo disponibile: 1.250,00 €"},
+      {"t": "balance", "l": "en", "s": "Your balance is €1,250.00"},
+      {"t": "kontostand", "l": "de", "s": "Kontostand: 1.250,00 €"},
+      {"t": "solde", "l": "fr", "s": "Votre solde: 1 250,00 €"},
+      {"t": "残高", "l": "ja", "s": "残高 1.250,00 EUR"},
+      {"t": "余额", "l": "zh-Hans", "s": "余额 1.250,00 EUR"}
+    ],
+    "document": [
+      {"t": "estratto conto", "l": "it", "s": "Estratto conto di novembre disponibile"},
+      {"t": "contabile", "l": "it", "s": "È disponibile la contabile del bonifico disposto di 100,00 €"},
+      {"t": "rendiconto", "l": "it", "s": "Il rendiconto annuale è pronto"},
+      {"t": "informativa", "l": "it", "s": "Nuova informativa sulla privacy"},
+      {"t": "modifica contrattuale", "l": "it", "s": "Proposta di modifica contrattuale"},
+      {"t": "statement is available", "l": "en", "s": "Your November statement is available"},
+      {"t": "kontoauszug", "l": "de", "s": "Ihr Kontoauszug ist verfügbar"},
+      {"t": "extracto", "l": "es", "s": "Tu extracto de noviembre ya está disponible"},
+      {"t": "releve de compte", "l": "fr", "s": "Votre relevé de compte est disponible"},
+      {"t": "明細", "l": "ja", "s": "11月のご利用明細のお知らせ"},
+      {"t": "账单已出", "l": "zh-Hans", "s": "您的11月账单已出"}
+    ],
+    "marketingStrong": [
+      {"t": "offerta", "l": "it", "s": "Nuova offerta: 10,00 € di sconto"},
+      {"t": "promo", "l": "it", "s": "Promo di Natale: 20 € per te"},
+      {"t": "scopri", "l": "it", "s": "Scopri il conto deposito al 3%"},
+      {"t": "approfitta", "l": "it", "s": "Approfitta ora: 5 € di bonus"},
+      {"t": "vinci", "l": "it", "s": "Vinci 100 € con il concorso"},
+      {"t": "se attivi", "l": "it", "s": "Ricevi 50 € di cashback se attivi la carta entro il 31/12"},
+      {"t": "sondaggio", "l": "it", "s": "Partecipa al sondaggio e ricevi 5 €"},
+      {"t": "limited offer", "l": "en", "s": "Limited offer: get €10 today"},
+      {"t": "angebot", "l": "de", "s": "Neues Angebot: 10 € Bonus"},
+      {"t": "oferta", "l": "es", "s": "Nueva oferta: 10 € de regalo"},
+      {"t": "offre", "l": "fr", "s": "Nouvelle offre: 10 € offerts"},
+      {"t": "キャンペーン", "l": "ja", "s": "キャンペーンで10 EURプレゼント"},
+      {"t": "优惠", "l": "zh-Hans", "s": "优惠活动 10 EUR"}
+    ],
+    "marketingWeak": [
+      {"t": "cashback", "l": "it", "s": "Il tuo cashback di 5 € ti aspetta"}
+    ],
+    "status": [
+      {"t": "in lavorazione", "l": "it", "s": "Il tuo bonifico di 100 € è in lavorazione"},
+      {"t": "in elaborazione", "l": "it", "s": "Bonifico di 100 € in elaborazione"},
+      {"t": "is on its way", "l": "en", "s": "Your transfer of €100 is on its way"},
+      {"t": "wird bearbeitet", "l": "de", "s": "Ihre Überweisung von 100 € wird bearbeitet"},
+      {"t": "en proceso", "l": "es", "s": "Tu transferencia de 100 € está en proceso"},
+      {"t": "en cours de traitement", "l": "fr", "s": "Votre virement de 100 € est en cours de traitement"},
+      {"t": "処理中", "l": "ja", "s": "100 EURの振込を処理中です"},
+      {"t": "处理中", "l": "zh-Hans", "s": "转账 100 EUR 处理中"}
+    ],
+    "internal": [
+      {"t": "exchanged", "l": "en", "s": "Exchanged 100 EUR to 108 USD"},
+      {"t": "salvadanaio", "l": "it", "s": "Spostati 5,00 € nel salvadanaio"},
+      {"t": "arrotondament", "l": "it", "s": "Arrotondamento di 0,40 € messo da parte"},
+      {"t": "pocket", "l": "en", "s": "Moved 5,00 € to your pocket"},
+      {"t": "umgetauscht", "l": "de", "s": "100 EUR in 108 USD umgetauscht"},
+      {"t": "両替", "l": "ja", "s": "100 EURを108 USDに両替しました"},
+      {"t": "兑换", "l": "zh-Hans", "s": "已兑换 100 EUR 为 108 USD"}
+    ],
+    "movementIn": [
+      {"t": "gutschrift", "l": "de", "k": "transferIn", "s": "Gutschrift 50,00 € von Max Muster"},
+      {"t": "erhalten", "l": "de", "k": "incomeOther", "s": "Du hast 50,00 € erhalten"},
+      {"t": "has recibido", "l": "es", "k": "incomeOther", "s": "Has recibido 50,00 €"},
+      {"t": "abono", "l": "es", "k": "transferIn", "s": "Abono de 50,00 € en tu cuenta"},
+      {"t": "vous avez recu", "l": "fr", "k": "incomeOther", "s": "Vous avez reçu 50,00 €"},
+      {"t": "virement recu", "l": "fr", "k": "transferIn", "s": "Virement reçu de 50,00 €"},
+      {"t": "入金", "l": "ja", "k": "transferIn", "s": "50,00 EURの入金がありました"},
+      {"t": "收到", "l": "zh-Hans", "k": "incomeOther", "s": "您收到 50,00 EUR"},
+      {"t": "入账", "l": "zh-Hans", "k": "transferIn", "s": "转账入账 50,00 EUR"}
+    ],
+    "movementOut": [
+      {"t": "zahlung", "l": "de", "k": "cardPayment", "s": "Zahlung von 12,00 € bei REWE"},
+      {"t": "lastschrift", "l": "de", "k": "directDebit", "s": "Lastschrift 45,00 € Stadtwerke"},
+      {"t": "abhebung", "l": "de", "k": "withdrawal", "s": "Abhebung 50,00 € am Geldautomaten"},
+      {"t": "pago", "l": "es", "k": "cardPayment", "s": "Pago aceptado de 12,00 EUR en MERCADONA"},
+      {"t": "compra", "l": "es", "k": "cardPayment", "s": "Compra de 12,00 € en ZARA"},
+      {"t": "paiement", "l": "fr", "k": "cardPayment", "s": "Paiement de 12,00 € chez CARREFOUR"},
+      {"t": "retrait", "l": "fr", "k": "withdrawal", "s": "Retrait de 50,00 € au distributeur"},
+      {"t": "prelevement", "l": "fr", "k": "directDebit", "s": "Prélèvement de 45,00 € EDF"},
+      {"t": "お支払い", "l": "ja", "k": "cardPayment", "s": "12,00 EURのお支払い"},
+      {"t": "ご利用", "l": "ja", "k": "cardPayment", "s": "カードご利用 12,00 EUR"},
+      {"t": "支付", "l": "zh-Hans", "k": "cardPayment", "s": "支付 12,00 EUR"},
+      {"t": "消费", "l": "zh-Hans", "k": "cardPayment", "s": "消费 12,00 EUR"}
+    ],
+    "fee": [
+      {"t": "commissione", "l": "it", "s": "Commissione tenuta conto 2,00 €"},
+      {"t": "canone", "l": "it", "s": "Canone mensile carta 1,00 €"},
+      {"t": "imposta di bollo", "l": "it", "s": "Addebito imposta di bollo 8,55 €"},
+      {"t": "account fee", "l": "en", "s": "Monthly account fee €2.00"},
+      {"t": "gebuhr", "l": "de", "s": "Kontoführungsgebühr 2,00 €"},
+      {"t": "comision", "l": "es", "s": "Comisión de mantenimiento 2,00 €"},
+      {"t": "frais", "l": "fr", "s": "Frais de tenue de compte 2,00 €"},
+      {"t": "手数料", "l": "ja", "s": "手数料 2,00 EUR"},
+      {"t": "手续费", "l": "zh-Hans", "s": "手续费 2,00 EUR"}
+    ],
+    "interest": [
+      {"t": "interessi", "l": "it", "s": "Accredito interessi 0,35 €"},
+      {"t": "interest paid", "l": "en", "s": "Interest paid €0.35"},
+      {"t": "zinsen", "l": "de", "s": "Zinsen 0,35 € gutgeschrieben"},
+      {"t": "intereses", "l": "es", "s": "Abono de intereses 0,35 €"},
+      {"t": "interets", "l": "fr", "s": "Intérêts versés 0,35 €"},
+      {"t": "利息", "l": "ja", "s": "利息 0,35 EUR"},
+      {"t": "利息入账", "l": "zh-Hans", "s": "利息入账 0,35 EUR"}
+    ]
+  },
+  "amountRoles": {
+    "charged": [
+      {"t": "that used", "l": "en", "s": "45.30 GEL spent at Glovo. That used 15.53 EUR.", "cents": 1553, "currency": "EUR"},
+      {"t": "addebitato", "l": "it", "s": "Spesa di 45,30 USD, importo addebitato 41,20 EUR", "cents": 4120, "currency": "EUR"},
+      {"t": "charged", "l": "en", "s": "You spent 45.30 USD, charged 41.20 EUR", "cents": 4120, "currency": "EUR"},
+      {"t": "belastet", "l": "de", "s": "Zahlung 45,30 USD, belastet 41,20 EUR", "cents": 4120, "currency": "EUR"}
+    ]
+  }
+}

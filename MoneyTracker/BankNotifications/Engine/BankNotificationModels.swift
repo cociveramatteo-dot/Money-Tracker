@@ -21,7 +21,15 @@ nonisolated enum BankMovementKind: String, Codable, Equatable, Sendable {
     case directDebit
     case refund
     case incomeOther
+    case fee
+    case interest
     case unknown
+
+    /// Decodifica tollerante (§26.3): un valore sconosciuto (versione più nuova) diventa `unknown`.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = BankMovementKind(rawValue: raw) ?? .unknown
+    }
 }
 
 nonisolated enum BankParseOutcome: String, Codable, Equatable, Sendable {
@@ -123,6 +131,17 @@ nonisolated struct BankParseResult: Equatable, Sendable {
     var releasesAuthorization = false
     var explicitSettlement = false
     var operationHash: String? = nil
+    /// S-83f1: classe del messaggio (§25.1) e segnatura per «Ignora messaggi come questo» (§25.4).
+    var messageClass: BankMessageClass = .movement
+    var ignoreSignature: String? = nil
+    /// Due importi in valute diverse senza ancora «addebitato»: l'importo va chiesto (§26.3).
+    var amountAmbiguous = false
+    /// Ruolo della controparte: merchant, payee (beneficiario), payer (ordinante) (§26.3).
+    var counterpartyRole: BankCounterpartyRole? = nil
+}
+
+nonisolated enum BankCounterpartyRole: String, Codable, Equatable, Sendable {
+    case merchant, payee, payer
 }
 
 nonisolated struct DraftSnapshotForDedup: Equatable, Sendable {

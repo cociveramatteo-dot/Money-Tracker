@@ -58,7 +58,9 @@ object BankNotificationEngine {
         userRules: List<UserBankRule> = emptyList(),
         merchantMemory: List<MerchantMemoryRule> = emptyList(),
         appCurrency: String = "EUR",
-        zone: ZoneId = ZoneId.of("UTC")
+        zone: ZoneId = ZoneId.of("UTC"),
+        ignoredSignatures: Set<String> = emptySet(),
+        lexicon: BankLexicon = BankLexicon.shared,
     ): ParseResult {
         val working = TextNormalizer.normalizeWorkingText(envelope.title, envelope.subtitle, envelope.body)
         val folded = TextNormalizer.foldForMatch(working)
@@ -76,41 +78,78 @@ object BankNotificationEngine {
                 releasesAuthorization = true, operationHash = reference?.takeUnless { instrument.ambiguous })
         }
 
-        if (NoiseFilter.shouldDrop(folded)) {
-            return ParseResult(outcome = ParseOutcome.DROP)
-        }
-
-        // 2. Profile match (solo per sorgente consentita, §7.6)
+        // 1. Classificazione (§25.2): sicurezza, rifiuti, richieste, «ignora», scarti, poi movimenti.
         val matchedProfile = matchProfile(envelope, foldedTitle, foldedBody, profiles)
-
-        // 3. User rule match (§13.2)
         val matchedRule = userRules.firstOrNull { rule ->
             rule.sourceId.equals(envelope.sourceId, ignoreCase = true) &&
                 folded.contains(TextNormalizer.foldForMatch(rule.containsKeyword))
         }
+        val signature = BankNotificationClassifier.ignoreSignature(envelope)
+        var amountOutcome = AmountParser.extract(working, afterAnchor = matchedProfile?.amountAfter)
+        val hasAmount = amountOutcome != AmountExtractionResult.None
+        val hasMovementWord = NoiseFilter.movementKeywords.any { folded.contains(it) } ||
+            lexicon.movementKinds.any { folded.contains(it.term) } ||
+            lexicon.contains("fee", folded) || lexicon.contains("interest", folded)
+        var messageClass = BankNotificationClassifier.classify(
+            folded = folded,
+            hasAmount = hasAmount,
+            hasMovementWord = hasMovementWord,
+            learnedIgnore = signature != null && signature in ignoredSignatures,
+            lexicon = lexicon,
+        )
+        if (messageClass == MessageClass.UNKNOWN && (matchedProfile != null || matchedRule != null)) {
+            messageClass = MessageClass.MOVEMENT
+        }
+        when (messageClass) {
+            MessageClass.SECURITY -> return ParseResult(outcome = ParseOutcome.DROP, messageClass = MessageClass.SECURITY)
+            MessageClass.DECLINED, MessageClass.REQUEST, MessageClass.REMINDER, MessageClass.BALANCE,
+            MessageClass.DOCUMENT, MessageClass.MARKETING, MessageClass.NOISE, MessageClass.LEARNED_IGNORE ->
+                return ParseResult(outcome = ParseOutcome.DROP, messageClass = messageClass, ignoreSignature = signature)
+            MessageClass.INTERNAL, MessageClass.UNKNOWN -> return ParseResult(
+                outcome = ParseOutcome.TEACH,
+                eventAtEpochSeconds = envelope.postedAtEpochSeconds,
+                maskedTextForTeach = TextNormalizer.maskForTeach(working),
+                messageClass = messageClass,
+                ignoreSignature = signature,
+            )
+            MessageClass.STATUS, MessageClass.MOVEMENT -> Unit
+        }
+        val declaredPending = messageClass == MessageClass.STATUS
 
-        // 4. Amount extraction
-        val amountOutcome = AmountParser.extract(working, afterAnchor = matchedProfile?.amountAfter)
-        val parsedAmount = when (amountOutcome) {
-            is AmountExtractionResult.Found -> amountOutcome.amount
+        // 2. Importo (BigDecimal); un aggiornamento «da X a Y» tiene Y (§26.3)
+        if (amountOutcome == AmountExtractionResult.Ambiguous && amountUpdateTokens.any { folded.contains(it) }) {
+            updatedAmount(working)?.let { amountOutcome = AmountExtractionResult.Found(it) }
+        }
+        var parsedAmount = when (val outcome = amountOutcome) {
+            is AmountExtractionResult.Found -> outcome.amount
             AmountExtractionResult.InvalidValue -> {
                 return ParseResult(
                     outcome = ParseOutcome.TEACH,
                     eventAtEpochSeconds = envelope.postedAtEpochSeconds,
-                    maskedTextForTeach = TextNormalizer.maskForTeach(working)
+                    maskedTextForTeach = TextNormalizer.maskForTeach(working),
+                    messageClass = MessageClass.UNKNOWN,
+                    ignoreSignature = signature,
                 )
             }
             AmountExtractionResult.None, AmountExtractionResult.Ambiguous -> null
         }
 
-        // 5. Direction & Kind
+        // 3. Direzione & Tipo
         val (direction, kind) = resolveDirectionAndKind(
             foldedTitle = foldedTitle,
             foldedBody = foldedBody,
             explicitSign = parsedAmount?.explicitSign ?: 0,
             profile = matchedProfile,
-            rule = matchedRule
+            rule = matchedRule,
+            lexicon = lexicon,
         )
+        // Commissioni: l'importo della commissione è il movimento stesso.
+        if (kind == MovementKind.FEE && parsedAmount == null && amountOutcome == AmountExtractionResult.None) {
+            (AmountParser.extract(working, feeIsMovement = true) as? AmountExtractionResult.Found)?.let {
+                parsedAmount = it.amount
+            }
+        }
+        val amountAmbiguous = parsedAmount == null && amountOutcome == AmountExtractionResult.Ambiguous
 
         // 6. Last4 (mai PAN >= 12 cifre)
         val instrument = extractInstrument(working, matchedProfile?.last4After)
@@ -125,16 +164,24 @@ object BankNotificationEngine {
 
         val baseDisplayName = when {
             memRule != null -> memRule.customName
-            cleaned != null -> if (kind == MovementKind.REFUND) "Storno · $cleaned" else cleaned
+            cleaned != null -> BankNotificationClassifier.shortTitle(rawMerchant, cleaned).let { title ->
+                if (kind == MovementKind.REFUND) "Storno · $title" else title
+            }
             else -> fallbackDisplayName(kind, envelope.sourceLabel)
         }
 
         // 8. Event Date (§7.5)
         val eventAt = extractEventTimestamp(working, envelope.postedAtEpochSeconds, zone)
 
-        if (parsedAmount == null) {
-            val hasMovement = direction != MovementDirection.UNKNOWN || matchedProfile != null || awaitsSettlement ||
-                NoiseFilter.movementKeywords.any { folded.contains(it) }
+        val role = if (cleaned == null) null else when (kind) {
+            MovementKind.TRANSFER_OUT -> CounterpartyRole.PAYEE
+            MovementKind.TRANSFER_IN, MovementKind.INCOME_OTHER -> CounterpartyRole.PAYER
+            else -> CounterpartyRole.MERCHANT
+        }
+        val pending = awaitsSettlement || declaredPending
+        val amount = parsedAmount
+        if (amount == null) {
+            val hasMovement = direction != MovementDirection.UNKNOWN || matchedProfile != null || pending || hasMovementWord
             return if (hasMovement) {
                 ParseResult(
                     outcome = ParseOutcome.INCOMPLETE,
@@ -151,15 +198,21 @@ object BankNotificationEngine {
                     eventAtEpochSeconds = eventAt,
                     preauthSuspect = awaitsSettlement,
                     matchedProfileId = matchedProfile?.id,
-                    awaitsSettlement = awaitsSettlement,
+                    awaitsSettlement = pending,
                     explicitSettlement = explicitSettlement,
                     operationHash = operationHash,
+                    messageClass = messageClass,
+                    ignoreSignature = signature,
+                    amountAmbiguous = amountAmbiguous,
+                    counterpartyRole = role,
                 )
             } else {
                 ParseResult(
                     outcome = ParseOutcome.TEACH,
                     eventAtEpochSeconds = envelope.postedAtEpochSeconds,
-                    maskedTextForTeach = TextNormalizer.maskForTeach(working)
+                    maskedTextForTeach = TextNormalizer.maskForTeach(working),
+                    messageClass = MessageClass.UNKNOWN,
+                    ignoreSignature = signature,
                 )
             }
         }
@@ -177,23 +230,23 @@ object BankNotificationEngine {
             channel = envelope.channel,
             sourceId = envelope.sourceId,
             direction = direction,
-            amountCents = parsedAmount.cents,
-            currency = parsedAmount.currency,
+            amountCents = amount.cents,
+            currency = amount.currency,
             last4 = last4,
             normalizedMerchant = mKey.orEmpty(),
             eventAtEpochSeconds = eventAt
         )
 
         // 11. Foreign currency -> incomplete (§8.6)
-        val isForeign = !parsedAmount.currency.equals(appCurrency, ignoreCase = true)
-        val outcome = if (isForeign || direction == MovementDirection.UNKNOWN || awaitsSettlement) ParseOutcome.INCOMPLETE else ParseOutcome.DRAFT
-        val foreignNotice = if (isForeign) "${parsedAmount.value.toPlainString()} ${parsedAmount.currency}" else null
+        val isForeign = !amount.currency.equals(appCurrency, ignoreCase = true)
+        val outcome = if (isForeign || direction == MovementDirection.UNKNOWN || pending) ParseOutcome.INCOMPLETE else ParseOutcome.DRAFT
+        val foreignNotice = if (isForeign) "${amount.value.toPlainString()} ${amount.currency}" else null
 
         return ParseResult(
             outcome = outcome,
             direction = direction,
             kind = kind,
-            amount = parsedAmount,
+            amount = amount,
             last4 = last4,
             rawMerchant = rawMerchant,
             cleanedMerchant = cleaned,
@@ -208,11 +261,24 @@ object BankNotificationEngine {
             matchedProfileId = matchedProfile?.id,
             fingerprint = fp,
             foreignCurrencyNotice = foreignNotice,
-            awaitsSettlement = awaitsSettlement,
+            awaitsSettlement = pending,
             explicitSettlement = explicitSettlement,
             operationHash = operationHash,
+            messageClass = messageClass,
+            ignoreSignature = signature,
+            counterpartyRole = role,
         )
     }
+
+    private val amountUpdateRegex = Regex("""(?is)\b(?:from|da)\b.+?\b(?:to|a)\b(.+)$""")
+
+    /** «Payment updated from 1 € to 4 €»: vale l'importo dopo «to/a», se è uno solo. */
+    private fun updatedAmount(working: String): ParsedAmount? {
+        val m = amountUpdateRegex.find(working) ?: return null
+        return (AmountParser.extract(m.groupValues[1]) as? AmountExtractionResult.Found)?.amount
+    }
+
+
 
     /** Doppione tra sorgenti diverse in cassetta (§8.2). */
     fun findCrossSourceDuplicate(
@@ -287,14 +353,28 @@ object BankNotificationEngine {
         foldedBody: String,
         explicitSign: Int,
         profile: BankProfile?,
-        rule: UserBankRule?
+        rule: UserBankRule?,
+        lexicon: BankLexicon,
     ): Pair<MovementDirection, MovementKind> {
         if (profile != null) return profile.direction to profile.kind
         if (rule != null) return rule.direction to rule.kind
 
         val combined = "$foldedTitle\n$foldedBody"
         val inMatch = inRules.firstOrNull { (_, words) -> words.any { combined.contains(it) } }?.first
+            ?: lexicon.movementKinds.firstOrNull { it.incoming && combined.contains(it.term) }?.kind
         val outMatch = outRules.firstOrNull { (_, words) -> words.any { combined.contains(it) } }?.first
+            ?: lexicon.movementKinds.firstOrNull { !it.incoming && combined.contains(it.term) }?.kind
+
+        // Interessi e commissioni (§26.3): solo se nessun altro verbo indica un movimento diverso.
+        val outIsGenericDebit = outMatch == null || (outMatch == MovementKind.CARD_PAYMENT &&
+            outRules.last().second.none { it != "addebit" && combined.contains(it) } &&
+            lexicon.movementKinds.none { !it.incoming && combined.contains(it.term) })
+        if (explicitSign <= 0 && lexicon.contains("fee", combined) && inMatch == null && outIsGenericDebit) {
+            return MovementDirection.OUT to MovementKind.FEE
+        }
+        if (explicitSign >= 0 && lexicon.contains("interest", combined) && outMatch == null) {
+            return MovementDirection.IN to MovementKind.INTEREST
+        }
 
         if (explicitSign > 0) return MovementDirection.IN to (inMatch ?: MovementKind.INCOME_OTHER)
         if (explicitSign < 0) return MovementDirection.OUT to (outMatch ?: MovementKind.CARD_PAYMENT)
@@ -335,9 +415,15 @@ object BankNotificationEngine {
                 return trimMerchantTail(tail, profile.merchantUntil)
             }
         }
-        val m = merchantRegex.find(text) ?: return null
+        val m = merchantRegex.find(text)
+            // «Addebito SDD 45,00 € ENEL ENERGIA»: nome in maiuscolo subito dopo l'importo, in fondo alla riga.
+            ?: return merchantAfterAmountRegex.find(text)?.let { trimMerchantTail(it.groupValues[1], emptyList()) }
         return trimMerchantTail(m.groupValues[1], emptyList())
     }
+
+    private val merchantAfterAmountRegex = Regex(
+        """(?m)\d(?:[ \t]*(?:€|EUR|eur|euro))[ \t]+([A-Z][A-Z&'.\- ]{2,}[A-Z])[ \t]*$"""
+    )
 
     private val instrumentOnlyTitle = Regex(
         """^(?:conto|carta|account|card|iban)[ \t]*[:.]*[ \t]*(?:[*.•x… ]*\d)""", RegexOption.IGNORE_CASE,
@@ -407,6 +493,8 @@ object BankNotificationEngine {
             MovementKind.TRANSFER_OUT -> "Bonifico inviato"
             MovementKind.WITHDRAWAL -> "Prelievo"
             MovementKind.REFUND -> "Rimborso"
+            MovementKind.FEE -> "Commissione"
+            MovementKind.INTEREST -> "Interessi"
             else -> "Movimento"
         }
         return if (sourceLabel.isNotBlank()) "$base · $sourceLabel" else base

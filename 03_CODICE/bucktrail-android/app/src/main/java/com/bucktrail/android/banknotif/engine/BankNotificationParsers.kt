@@ -115,27 +115,27 @@ object NoiseFilter {
         return codeKeywords.any { securityText.contains(it) } && isolatedCodeDigits.containsMatchIn(foldedText)
     }
 
-    fun shouldDrop(foldedText: String): Boolean {
-        if (foldedText.isBlank()) return true
-
-        // 1. Codice OTP/PIN/3DS con gruppo isolato di 4-8 cifre
+    /** Sicurezza (§25.1 `security`): codici, approvazioni, accessi. Vince su tutto, anche con un importo. */
+    fun isSecurity(foldedText: String): Boolean {
         if (containsAuthenticationCode(foldedText)) return true
-        // 2. Approvazione 3DS / accesso / login (anche se c'è un importo)
-        if (approvalOrLoginKeywords.any { foldedText.contains(it) }) {
-            return true
-        }
+        if (approvalOrLoginKeywords.any { foldedText.contains(it) }) return true
         if (foldedText.contains("richiesta di autorizzazione") &&
             (foldedText.contains("conferma") || foldedText.contains("approva") || foldedText.contains("tocca"))
         ) {
             return true
         }
-        if (Regex("""\bverify\b""").containsMatchIn(foldedText) && !foldedText.contains("verified")) {
-            return true
-        }
-        // 3. Rifiutata / annullata (salvo storno/rimborso)
-        if (declinedKeywords.any { foldedText.contains(it) } && refundKeywords.none { foldedText.contains(it) }) {
-            return true
-        }
+        return verifyWord.containsMatchIn(foldedText) && !foldedText.contains("verified")
+    }
+
+    /** Operazione rifiutata (§25.1 `declined`), salvo storni e rimborsi. */
+    fun isDeclined(foldedText: String): Boolean =
+        declinedKeywords.any { foldedText.contains(it) } && refundKeywords.none { foldedText.contains(it) }
+
+    private val verifyWord = Regex("""\bverify\b""")
+
+    fun shouldDrop(foldedText: String): Boolean {
+        if (foldedText.isBlank()) return true
+        if (isSecurity(foldedText) || isDeclined(foldedText)) return true
         // 4. Promemoria / futuro / riepilogo / promo / PagoPA
         if (reminderOrPromoKeywords.any { foldedText.contains(it) }) {
             return true
@@ -168,7 +168,7 @@ object AmountParser {
     private val isoCurrencies = setOf(
         "EUR", "USD", "GBP", "CHF", "JPY", "KRW", "CAD", "AUD", "PLN",
         "SEK", "NOK", "DKK", "CZK", "HUF", "RON", "BRL", "MXN", "INR", "CNY",
-        "NZD", "HKD", "SGD", "EGP", "RUB", "AED", "SAR", "TRY", "ZAR", "HRK"
+        "NZD", "HKD", "SGD", "EGP", "RUB", "AED", "SAR", "TRY", "ZAR", "HRK", "GEL"
     )
     private val excludedPrecedingWords = listOf(
         "saldo", "disponibil", "residuo", "plafond", "limite", "soglia",
@@ -217,7 +217,7 @@ object AmountParser {
         }
     }
 
-    fun extract(normalizedText: String, afterAnchor: String? = null): AmountExtractionResult {
+    fun extract(normalizedText: String, afterAnchor: String? = null, feeIsMovement: Boolean = false): AmountExtractionResult {
         val searchText = if (!afterAnchor.isNullOrBlank()) {
             val folded = TextNormalizer.foldForMatch(normalizedText)
             val idx = folded.indexOf(TextNormalizer.foldForMatch(afterAnchor))
@@ -238,7 +238,7 @@ object AmountParser {
         var sawInvalidValue = false
         val groups = rawCandidates.groupBy { it.numberRange }.entries.sortedBy { it.key.first }
         for ((numberRange, group) in groups) {
-            val role = amountRole(searchText, group.minOf { it.fullRange.first })
+            val role = amountRole(searchText, group.minOf { it.fullRange.first }, feeIsMovement)
             if (role == AmountRole.AUXILIARY) continue
             val compatible = group.map { ambiguousSymbols[it.currency] ?: setOf(it.currency) }
                 .reduce { first, second -> first intersect second }
@@ -283,16 +283,17 @@ object AmountParser {
 
     private val roleBoundary = Regex("""[\n;|!?]|\.\s""")
     private val roleLabel = Regex(
-        """\b(?:importo (?:addebitato|contabilizzato|definitivo)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"""
+        """\b(?:importo (?:addebitato|contabilizzato|definitivo)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|that used|belastet|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"""
     )
 
-    private fun amountRole(text: String, offset: Int): AmountRole {
+    private fun amountRole(text: String, offset: Int, feeIsMovement: Boolean): AmountRole {
         val prefix = TextNormalizer.foldForMatch(text.substring(maxOf(0, offset - 45), offset))
         val boundary = roleBoundary.findAll(prefix).lastOrNull()?.range?.last?.plus(1) ?: 0
         val label = roleLabel.findAll(prefix, boundary).lastOrNull()?.value ?: return AmountRole.UNSPECIFIED
+        if (feeIsMovement && (label == "fee" || label == "commissione")) return AmountRole.UNSPECIFIED
         if (label == "fee" || excludedPrecedingWords.any { label.startsWith(it) }) return AmountRole.AUXILIARY
         if (label in setOf("importo addebitato", "importo contabilizzato", "importo definitivo", "addebitato", "addebitati",
-                "charged", "debited", "posted amount")) return AmountRole.SETTLED
+                "charged", "debited", "posted amount", "that used", "belastet")) return AmountRole.SETTLED
         return AmountRole.UNSPECIFIED
     }
 

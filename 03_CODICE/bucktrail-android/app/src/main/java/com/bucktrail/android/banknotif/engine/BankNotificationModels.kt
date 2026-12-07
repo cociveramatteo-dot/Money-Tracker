@@ -28,6 +28,8 @@ enum class MovementKind(val wireName: String) {
     DIRECT_DEBIT("directDebit"),
     REFUND("refund"),
     INCOME_OTHER("incomeOther"),
+    FEE("fee"),
+    INTEREST("interest"),
     UNKNOWN("unknown")
 }
 
@@ -112,7 +114,13 @@ data class ParseResult(
     val awaitsSettlement: Boolean = false,
     val releasesAuthorization: Boolean = false,
     val explicitSettlement: Boolean = false,
-    val operationHash: String? = null
+    val operationHash: String? = null,
+    /** S-83f1: classe del messaggio (§25.1) e segnatura per «Ignora messaggi come questo» (§25.4). */
+    val messageClass: MessageClass = MessageClass.MOVEMENT,
+    val ignoreSignature: String? = null,
+    /** Due importi in valute diverse senza ancora «addebitato»: l'importo va chiesto (§26.3). */
+    val amountAmbiguous: Boolean = false,
+    val counterpartyRole: CounterpartyRole? = null,
 )
 
 data class DraftSnapshotForDedup(

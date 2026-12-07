@@ -125,25 +125,27 @@ nonisolated enum BankNoiseFilter {
             isolatedCodeRegex.firstMatch(in: foldedText, range: NSRange(foldedText.startIndex..., in: foldedText)) != nil
     }
 
-    static func shouldDrop(foldedText: String) -> Bool {
-        if foldedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
-        let fullRange = NSRange(foldedText.startIndex..., in: foldedText)
-
+    /// Sicurezza (§25.1 `security`): codici, approvazioni, accessi. Vince su tutto, anche con un importo.
+    static func isSecurity(_ foldedText: String) -> Bool {
         if containsAuthenticationCode(foldedText) { return true }
-        if approvalOrLoginKeywords.contains(where: { foldedText.contains($0) }) {
-            return true
-        }
+        if approvalOrLoginKeywords.contains(where: { foldedText.contains($0) }) { return true }
         if foldedText.contains("richiesta di autorizzazione"),
            (foldedText.contains("conferma") || foldedText.contains("approva") || foldedText.contains("tocca")) {
             return true
         }
-        if verifyWordRegex.firstMatch(in: foldedText, range: fullRange) != nil && !foldedText.contains("verified") {
-            return true
-        }
-        if declinedKeywords.contains(where: { foldedText.contains($0) }),
-           !refundKeywords.contains(where: { foldedText.contains($0) }) {
-            return true
-        }
+        let fullRange = NSRange(foldedText.startIndex..., in: foldedText)
+        return verifyWordRegex.firstMatch(in: foldedText, range: fullRange) != nil && !foldedText.contains("verified")
+    }
+
+    /// Operazione rifiutata (§25.1 `declined`), salvo storni e rimborsi.
+    static func isDeclined(_ foldedText: String) -> Bool {
+        declinedKeywords.contains(where: { foldedText.contains($0) }) &&
+            !refundKeywords.contains(where: { foldedText.contains($0) })
+    }
+
+    static func shouldDrop(foldedText: String) -> Bool {
+        if foldedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if isSecurity(foldedText) || isDeclined(foldedText) { return true }
         if reminderOrPromoKeywords.contains(where: { foldedText.contains($0) }) {
             return true
         }
@@ -171,7 +173,7 @@ nonisolated enum BankAmountParser {
     private static let isoCurrencies: Set<String> = [
         "EUR", "USD", "GBP", "CHF", "JPY", "KRW", "CAD", "AUD", "PLN",
         "SEK", "NOK", "DKK", "CZK", "HUF", "RON", "BRL", "MXN", "INR", "CNY",
-        "NZD", "HKD", "SGD", "EGP", "RUB", "AED", "SAR", "TRY", "ZAR", "HRK"
+        "NZD", "HKD", "SGD", "EGP", "RUB", "AED", "SAR", "TRY", "ZAR", "HRK", "GEL"
     ]
     private static let excludedPrecedingWords = [
         "saldo", "disponibil", "residuo", "plafond", "limite", "soglia",
@@ -226,7 +228,7 @@ nonisolated enum BankAmountParser {
         }
     }
 
-    static func extract(normalizedText: String, afterAnchor: String? = nil) -> BankAmountExtractionResult {
+    static func extract(normalizedText: String, afterAnchor: String? = nil, feeIsMovement: Bool = false) -> BankAmountExtractionResult {
         let searchText: String
         if let anchor = afterAnchor, !anchor.isEmpty {
             let folded = BankTextNormalizer.foldForMatch(normalizedText)
@@ -266,7 +268,7 @@ nonisolated enum BankAmountParser {
         for numberRange in groupRanges {
             let group = rawCandidates.filter { $0.numberRange == numberRange }
             guard let start = group.map(\.startOffset).min() else { continue }
-            let role = amountRole(in: ns, before: start)
+            let role = amountRole(in: ns, before: start, feeIsMovement: feeIsMovement)
             if role == .auxiliary { continue }
             let currencies = group.map { ambiguousSymbols[$0.currency] ?? [$0.currency] }
             guard var compatible = currencies.first else { continue }
@@ -308,10 +310,10 @@ nonisolated enum BankAmountParser {
 
     private static let roleBoundary = try! NSRegularExpression(pattern: #"[\n;|!?]|\.\s"#)
     private static let roleLabel = try! NSRegularExpression(
-        pattern: #"\b(?:importo (?:addebitato|contabilizzato|definitivo)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"#
+        pattern: #"\b(?:importo (?:addebitato|contabilizzato|definitivo)|addebito|addebitat[oi]|pagamento|pagat[oi]|accredito|accreditat[oi]|bonifico|prelievo|rimborso|charged|debited|posted amount|that used|belastet|payment|paid|refund|saldo|disponibil\w*|residuo|plafond|limite|soglia|balance|available|cashback|commissione|massimale|fee)\b"#
     )
 
-    private static func amountRole(in text: NSString, before offset: Int) -> AmountRole {
+    private static func amountRole(in text: NSString, before offset: Int, feeIsMovement: Bool) -> AmountRole {
         let start = max(0, offset - 45)
         let prefix = BankTextNormalizer.foldForMatch(text.substring(with: NSRange(location: start, length: offset - start)))
         let full = NSRange(prefix.startIndex..., in: prefix)
@@ -319,9 +321,10 @@ nonisolated enum BankAmountParser {
         let clause = NSRange(location: boundary, length: full.length - boundary)
         guard let match = roleLabel.matches(in: prefix, range: clause).last else { return .unspecified }
         let label = (prefix as NSString).substring(with: match.range)
+        if feeIsMovement && (label == "fee" || label == "commissione") { return .unspecified }
         if label == "fee" || excludedPrecedingWords.contains(where: { label.hasPrefix($0) }) { return .auxiliary }
         if ["importo addebitato", "importo contabilizzato", "importo definitivo", "addebitato", "addebitati",
-            "charged", "debited", "posted amount"].contains(label) { return .settled }
+            "charged", "debited", "posted amount", "that used", "belastet"].contains(label) { return .settled }
         return .unspecified
     }
 

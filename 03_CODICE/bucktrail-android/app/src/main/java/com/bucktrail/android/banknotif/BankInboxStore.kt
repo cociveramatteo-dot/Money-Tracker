@@ -190,7 +190,19 @@ class BankInboxStore internal constructor(
 
         fun defaultFile(context: Context): File = File(context.noBackupFilesDir, "bank-inbox-v1.json")
 
+        /** S-83f1: installa una volta il lessico del classificatore dagli asset (§25.3). */
+        fun installLexicon(context: Context) {
+            if (com.bucktrail.android.banknotif.engine.BankLexicon.shared !== com.bucktrail.android.banknotif.engine.BankLexicon.EMPTY) return
+            runCatching {
+                context.assets.open("bank-lexicon-v1.json").bufferedReader(Charsets.UTF_8).use {
+                    com.bucktrail.android.banknotif.engine.BankLexicon.shared =
+                        com.bucktrail.android.banknotif.engine.BankLexicon.parseJson(it.readText())
+                }
+            }
+        }
+
         fun loadBundledProfiles(context: Context): List<BankProfile> = runCatching {
+            installLexicon(context)
             context.assets.open("bank-profiles-v1.json").bufferedReader(Charsets.UTF_8).use {
                 BankProfilesLoader.parseJson(it.readText())
             }
