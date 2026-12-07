@@ -415,7 +415,8 @@ class BankInboxStore internal constructor(
                 val changed = links.map { it.id }.toSet()
                 writeDisk(persisted.copy(memoryLinkActivity = persisted.memoryLinkActivity - changed))
             }
-            publishLocked(identity)
+            // La proiezione legge tutto il grafo (fino a 50k archi): mai sul thread principale.
+            withContext(Dispatchers.IO) { publishLocked(identity) }
         }
         writeLocked((if (identity == null) current else _state.value).copy(
             accountConnections = current.accountConnections + (accountId.lowercase(Locale.ROOT) to connection),
@@ -706,7 +707,8 @@ class BankInboxStore internal constructor(
             if (persisted.memoryActivityScope == identity.scope) {
                 writeDisk(persisted.copy(memoryLinkActivity = persisted.memoryLinkActivity - normalized.id))
             }
-            publishLocked(identity)
+            // La proiezione legge tutto il grafo (fino a 50k archi): mai sul thread principale.
+            withContext(Dispatchers.IO) { publishLocked(identity) }
         }
         true
     }

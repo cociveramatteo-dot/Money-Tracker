@@ -840,6 +840,7 @@ actor BankInboxStore {
     private func applyLearningAndStamp(draft: BankDraftItem, nowEpochSeconds: Int64) async -> Bool {
         let status = await memoryService.storeStatus()
         guard status == .ready || status == .corruptRecovered else { return false }
+        let failuresBefore = await memoryService.failedWriteCount()
 
         let eventId = "\(draft.id)|confirm"
         let at = draft.resolvedAtEpochSeconds ?? nowEpochSeconds
@@ -885,7 +886,10 @@ actor BankInboxStore {
             }
         }
 
-        // 3. Marca `learnedAt` sulla bozza e pulisce il payload temporaneo
+        // 3. Marca `learnedAt` sulla bozza e pulisce il payload temporaneo, solo se nessuna scrittura è fallita:
+        //    altrimenti la bozza resta da recuperare al prossimo avvio (§29.4.2). I rifiuti voluti (testo sensibile)
+        //    non sono errori di scrittura e non bloccano il timbro.
+        guard await memoryService.failedWriteCount() == failuresBefore else { return false }
         if let fileLock = acquireFileLock() {
             defer { releaseFileLock(fileLock) }
             reloadInboxFileOnly()

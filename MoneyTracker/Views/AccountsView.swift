@@ -486,7 +486,7 @@ struct AddAccountView: View {
 
     private var bankDraftsBlockSave: Bool {
         Self.bankDraftsBlockSave(
-            hasBankControls: type != .contanti,
+            hasBankControls: type != .contanti && editing?.isArchived != true, // come la sezione banca e Android
             hasDraftLinks: !draftBankLinks.isEmpty,
             receptionEnabled: bankVM.snapshot.enabled,
             connectionEnabled: bankConnection.enabled

@@ -715,6 +715,72 @@ struct MemoryServiceTests {
         await memB.close()
     }
 
+    // MARK: - S-83n3: aggiornamento dei collegamenti per differenza (B3c) e quarantene (B3)
+
+    @Test("replaceAccountLinks conserva arco ed evidenze dei collegamenti invariati e non perde quelli con etichetta rifiutata")
+    func replaceAccountLinksIsDiffBased() async throws {
+        let dir = Self.makeTempDir("replace-diff")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let memory = MemoryService(directoryURL: dir, userId: nil, accessMode: .readWrite)
+        let link = BankAccountLink(
+            id: UUID(), sourceId: "unicredit", kind: .card, suffix: "6344",
+            accountId: UUID(), label: "Debito", verified: true, enabled: true, updatedAtEpochSeconds: 1_795_000_000
+        )
+        let other = BankAccountLink(
+            id: UUID(), sourceId: "fineco", kind: .card, suffix: "2813",
+            accountId: UUID(), label: nil, verified: false, enabled: true, updatedAtEpochSeconds: 1_795_000_100
+        )
+        #expect(await memory.replaceAccountLinks([link, other], now: 1_795_000_200))
+        let before = await memory.counts()
+
+        // Stesso elenco: niente archi o evidenze ricreati.
+        #expect(await memory.replaceAccountLinks([link, other], now: 1_795_000_300))
+        #expect(await memory.counts() == before)
+
+        // Etichetta con un IBAN completo: non si salva, l'etichetta già nota resta e il cambio di stato passa.
+        var sensitive = link
+        sensitive.label = "IT60X0542811101000000123456"
+        sensitive.enabled = false
+        #expect(await memory.replaceAccountLinks([sensitive, other], now: 1_795_000_400))
+        #expect(await memory.loadAccountLinks().contains { $0.id == link.id && $0.label == "Debito" && !$0.enabled })
+
+        // Un collegamento tolto dall'elenco sparisce davvero.
+        #expect(await memory.replaceAccountLinks([link], now: 1_795_000_500))
+        #expect(await memory.loadAccountLinks().map(\.id) == [link.id])
+        await memory.close()
+    }
+
+    @Test("Lo stesso utente con id maiuscolo (iOS) o minuscolo (Android) apre la stessa memoria")
+    func userIdCaseDoesNotChangeScope() async throws {
+        let dir = Self.makeTempDir("scope-case")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let link = BankAccountLink(
+            id: UUID(), sourceId: "unicredit", kind: .card, suffix: "6344",
+            accountId: UUID(), label: nil, verified: true, enabled: true, updatedAtEpochSeconds: 1_795_000_000
+        )
+        let upper = MemoryService(directoryURL: dir, userId: "A1B2C3D4-E5F6-4789-ABCD-0123456789AB", accessMode: .readWrite)
+        #expect(await upper.replaceAccountLinks([link], now: 1_795_000_100))
+        await upper.close()
+        let lower = MemoryService(directoryURL: dir, userId: "a1b2c3d4-e5f6-4789-abcd-0123456789ab", accessMode: .readWrite)
+        #expect(await lower.loadAccountLinks().map(\.id) == [link.id])
+        await lower.close()
+    }
+
+    @Test("Dimentica tutto cancella anche le copie in quarantena (.corrupt, .N.corrupt)")
+    func forgetAllRemovesQuarantinedCopies() async throws {
+        let dir = Self.makeTempDir("forget-quarantine")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let fileName = MemoryScope.fileName(for: MemoryScope.localScope)
+        for name in ["\(fileName).corrupt", "\(fileName).1.corrupt", "\(fileName).1.corrupt-wal"] {
+            try Data("x".utf8).write(to: dir.appendingPathComponent(name))
+        }
+        let memory = MemoryService(directoryURL: dir, userId: nil, accessMode: .readWrite)
+        await memory.forgetAll()
+        await memory.close()
+        let left = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.contains(".corrupt") }
+        #expect(left.isEmpty)
+    }
+
     // MARK: - M13: Corrupt Memory File Recovery
 
     @Test("M13: corrupt SQLite file is moved to .corrupt, emits one-time notice, and recovers from intact legacy files")

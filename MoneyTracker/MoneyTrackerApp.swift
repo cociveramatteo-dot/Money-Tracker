@@ -559,10 +559,7 @@ private struct RootView: View {
 
     private func refreshMemoryHistoryIndexIfNeeded() async {
         guard !demoModeEnabled, !MoneyTrackerApp.isUITesting, !MoneyTrackerApp.isRunningUnitTests else { return }
-        let context = realContainer.mainContext
-        guard let transactions = try? context.fetch(FetchDescriptor<Transaction>()),
-              let categories = try? context.fetch(FetchDescriptor<Category>()) else { return }
-        let snapshot = MemoryHistoryExtractor.makeEntries(transactions: transactions, categories: categories)
+        guard let snapshot = await MemoryHistoryReader(modelContainer: realContainer).makeEntries() else { return }
         _ = await MemoryService.shared.rebuildHistoryIndex(entries: snapshot.entries, fingerprint: snapshot.fingerprint)
     }
 

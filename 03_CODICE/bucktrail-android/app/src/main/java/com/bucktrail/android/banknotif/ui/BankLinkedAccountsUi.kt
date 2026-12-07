@@ -61,6 +61,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
 
 @Composable
 internal fun BankSettingsBlock(
@@ -202,9 +203,12 @@ fun BankLinkedAccountsModal(
                 if (selectedLinks.isEmpty()) {
                     Text(stringResource(R.string.bank_accounts_no_links), style = Typo.caption, color = c.smoke)
                 }
+                // Come iOS: i conti archiviati non creano conflitti.
+                val activeAccountIds = eligible.filterNot { it.isArchived }.map { it.id.lowercase(Locale.ROOT) }.toSet()
                 selectedLinks.forEach { row ->
                     val conflicting = row.verified && row.enabled && links.any {
-                        it.id != row.id && it.verified && it.enabled && connectionFor(it.accountId).enabled && it.sourceId == row.sourceId &&
+                        it.id != row.id && it.verified && it.enabled && it.accountId.lowercase(Locale.ROOT) in activeAccountIds &&
+                            connectionFor(it.accountId).enabled && it.sourceId == row.sourceId &&
                             it.kind == row.kind && it.suffix == row.suffix && !it.accountId.equals(row.accountId, ignoreCase = true)
                     }
                     val active = snap.enabled && savedConnection.enabled && row.enabled && !selected.isArchived

@@ -1,4 +1,11 @@
-# CONSEGNA — 2026-12-07 01:50 · Riunione S-83 (ondata 1)
+# CONSEGNA — 2026-12-07 02:07 · S-83n3 correzioni memoria + grafo
+
+- In `redesign-sentiero` (non su main, non su iPhone, non pushato): corretti i difetti della memoria trovati alla riunione. I collegamenti si aggiornano per differenza e le conferme ripetute ora contano; file danneggiati messi da parte solo se davvero corrotti, con copie numerate cancellate da «Dimentica tutto»; indice dei movimenti costruito in background; timbro di apprendimento solo se la scrittura è riuscita; stesso file di memoria per id maiuscolo/minuscolo; conti archiviati trattati uguale su iOS e Android.
+- La memoria S-83n non è mai stata installata sul telefono (COCI da 3c1a332): nessuna migrazione necessaria.
+- Verifiche: iOS 661 test ok (escluso `storeKitSessionEndToEnd`), poi 31/31 mirati dopo l'ultima correzione; Android assemble+lint+660 unit ok (3 saltati). Collaudo del diff ok. Grafo rigenerato (14.313 nodi, 35.585 relazioni).
+- Aperto: S-83n4 (bassa: parità interna di compattazione/potatura fra iOS e Android) → Codex. Memoria Android da provare su Samsung con dati reali. Firma COCI in scadenza il 10/12 alle 00:06 (reinstallazione prevista il 9/12). Lasciata fuori dal commit la copia automatica del grafo `graphify-out/2026-12-07/`.
+
+## Riferimento precedente — 2026-12-07 01:50 · Riunione S-83 (ondata 1)
 
 - In `redesign-sentiero` (non su main, non su iPhone, non pushato): S-83c1 rifiniture associazioni, S-83f0 corpus e baseline (4/19 bozze complete, 21%), S-83n1/n2 memoria bancaria iOS e Android (SQLite per account, import legacy, «Dimentica tutto»).
 - Collaudo memoria non conforme: corretti nella riunione B1 (il file legacy dei collegamenti non si svuotava e passava all'account successivo) e B2 (il logout iOS cancellava la memoria; ora la cancellano solo elimina account e «Cancella tutto», come Android). Test di regressione aggiunto.

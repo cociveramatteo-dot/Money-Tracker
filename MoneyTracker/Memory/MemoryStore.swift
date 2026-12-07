@@ -160,7 +160,9 @@ nonisolated final class MemoryStore {
         let rc = sqlite3_open_v2(fileURL.path, &handle, flags, nil)
         guard rc == SQLITE_OK, let handle else {
             if let handle { sqlite3_close_v2(handle) }
-            if allowCorruptRecovery {
+            // Solo un file che non è un database va in quarantena: errori di accesso (telefono bloccato,
+            // disco pieno) lasciano il file com'è e la memoria non disponibile fino al prossimo avvio.
+            if allowCorruptRecovery, rc == SQLITE_CORRUPT || rc == SQLITE_NOTADB {
                 recoverFromCorruption()
             } else {
                 status = .readOnlyUnavailable
@@ -217,7 +219,7 @@ nonisolated final class MemoryStore {
             case .corrupt:
                 return true
             case .sqliteError(let code):
-                return code == SQLITE_CORRUPT || code == SQLITE_NOTADB || code == SQLITE_FORMAT || code == SQLITE_IOERR
+                return code == SQLITE_CORRUPT || code == SQLITE_NOTADB || code == SQLITE_FORMAT
             default:
                 return false
             }
@@ -228,15 +230,47 @@ nonisolated final class MemoryStore {
     private func recoverFromCorruption() {
         close()
         let fm = FileManager.default
-        let corruptURL = fileURL.appendingPathExtension("corrupt")
-        try? fm.removeItem(at: corruptURL)
-        removeSidecarFiles(for: fileURL)
         if fm.fileExists(atPath: fileURL.path) {
-            try? fm.moveItem(at: fileURL, to: corruptURL)
+            // Quarantene numerate come su Android (`.corrupt`, `.1.corrupt`, …): una seconda corruzione non
+            // sovrascrive la prima. WAL e SHM seguono il file, così i dati non ancora consolidati restano.
+            let name = fileURL.lastPathComponent
+            let dir = fileURL.deletingLastPathComponent()
+            var index = 0
+            var corruptURL = dir.appendingPathComponent("\(name).corrupt")
+            while fm.fileExists(atPath: corruptURL.path) {
+                index += 1
+                corruptURL = dir.appendingPathComponent("\(name).\(index).corrupt")
+            }
+            guard (try? fm.moveItem(at: fileURL, to: corruptURL)) != nil else {
+                status = .readOnlyUnavailable
+                return
+            }
+            for suffix in ["-wal", "-shm"] {
+                let sidecar = URL(fileURLWithPath: fileURL.path + suffix)
+                if fm.fileExists(atPath: sidecar.path),
+                   (try? fm.moveItem(at: sidecar, to: URL(fileURLWithPath: corruptURL.path + suffix))) == nil {
+                    try? fm.removeItem(at: sidecar)
+                }
+            }
+        } else {
+            removeSidecarFiles(for: fileURL)
         }
         status = .corruptRecovered
         pendingCorruptionNotice = true
         openReadWrite(allowCorruptRecovery: false)
+    }
+
+    /// Cancella le copie in quarantena (`<file>.corrupt`, `<file>.N.corrupt` e i loro WAL/SHM): contengono
+    /// dati appresi e devono sparire con «Dimentica tutto», come su Android.
+    private func removeQuarantinedCopies() {
+        let fm = FileManager.default
+        let dir = fileURL.deletingLastPathComponent()
+        let name = NSRegularExpression.escapedPattern(for: fileURL.lastPathComponent)
+        guard let pattern = try? NSRegularExpression(pattern: "^\(name)(\\.[0-9]+)?\\.corrupt(-wal|-shm)?$"),
+              let files = try? fm.contentsOfDirectory(atPath: dir.path) else { return }
+        for file in files where pattern.firstMatch(in: file, range: NSRange(file.startIndex..., in: file)) != nil {
+            try? fm.removeItem(at: dir.appendingPathComponent(file))
+        }
     }
 
     private func removeSidecarFiles(for url: URL) {
@@ -360,6 +394,7 @@ nonisolated final class MemoryStore {
         let fm = FileManager.default
         try? fm.removeItem(at: fileURL)
         removeSidecarFiles(for: fileURL)
+        removeQuarantinedCopies()
         status = .readOnlyUnavailable
         openReadWrite(allowCorruptRecovery: false)
         if markLegacySkipped && isWritable {
@@ -391,8 +426,15 @@ nonisolated final class MemoryStore {
 
     // MARK: - SQLite Execution Primitives
 
+    /// Scritture di primo livello non riuscite (occupato, errore SQLite, sola lettura): serve a chi deve sapere
+    /// se un apprendimento è stato davvero salvato (§29.4.2).
+    private(set) var failedTransactions = 0
+
     func inTransaction<T>(_ body: () throws -> T) throws -> T {
-        guard isWritable else { throw MemoryStoreError.readOnlyViolation }
+        guard isWritable else {
+            failedTransactions += 1
+            throw MemoryStoreError.readOnlyViolation
+        }
         if transactionDepth > 0 {
             let savepoint = "sp_\(transactionDepth)"
             transactionDepth += 1
@@ -409,8 +451,13 @@ nonisolated final class MemoryStore {
                 throw error
             }
         }
+        do {
+            try execute("BEGIN IMMEDIATE;")
+        } catch {
+            failedTransactions += 1
+            throw error
+        }
         transactionDepth = 1
-        try execute("BEGIN IMMEDIATE;")
         do {
             let result = try body()
             try execute("COMMIT;")
@@ -419,6 +466,7 @@ nonisolated final class MemoryStore {
         } catch {
             try? execute("ROLLBACK;")
             transactionDepth = 0
+            failedTransactions += 1
             throw error
         }
     }

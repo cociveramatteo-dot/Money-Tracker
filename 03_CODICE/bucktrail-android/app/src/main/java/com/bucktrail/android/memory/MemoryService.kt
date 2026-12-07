@@ -5,7 +5,8 @@ import java.io.IOException
 import java.util.Locale
 
 internal data class MemoryIdentity(val userId: String?, val demo: Boolean = false) {
-    val scope: String? get() = if (demo) null else memoryScope(userId)
+    // Id in minuscolo come su iOS: stesso utente, stesso scope su entrambe le piattaforme (§29.9).
+    val scope: String? get() = if (demo) null else memoryScope(userId?.lowercase(Locale.ROOT))
 }
 
 /** The foreground serializes mutations. A background reader only gets a read-only graph. */

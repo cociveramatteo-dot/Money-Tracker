@@ -1,5 +1,6 @@
 import Foundation
 import SQLite3
+import SwiftData
 
 /// Servizio centrale di memoria di sistema S-83n (§29).
 /// - Un solo scrittore (l'app in primo piano); gli App Intent aprono istanze `readOnly`.
@@ -31,7 +32,7 @@ actor MemoryService {
         self.accessMode = accessMode
         self.limits = limits
         self.syncDefaultsSuite = syncDefaultsSuite
-        self.scope = scopeOverride ?? MemoryScope.scope(for: userId)
+        self.scope = scopeOverride ?? MemoryScope.scope(for: userId?.lowercased())
         self.demoMode = demoMode
         self.store = demoMode
             ? nil
@@ -80,6 +81,11 @@ actor MemoryService {
     func isDemoMode() -> Bool { demoMode }
     func databaseURL() -> URL { directoryURL.appendingPathComponent(MemoryScope.fileName(for: scope)) }
 
+    /// Contatore delle scritture fallite del file aperto (vedi `MemoryStore.failedTransactions`).
+    func failedWriteCount() -> Int {
+        store?.failedTransactions ?? 0
+    }
+
     func storeStatus() -> MemoryStoreStatus {
         if demoMode { return .disabledDemo }
         return store?.status ?? .readOnlyUnavailable
@@ -90,7 +96,9 @@ actor MemoryService {
     }
 
     func configure(userId: String?, demoMode: Bool) {
-        let nextScope = MemoryScope.scope(for: userId)
+        // Id in minuscolo come su Android (Supabase lo dà minuscolo, `UUID.uuidString` maiuscolo): stesso utente,
+        // stesso scope su entrambe le piattaforme (§29.9).
+        let nextScope = MemoryScope.scope(for: userId?.lowercased())
         let changed = (nextScope != scope) || (demoMode != self.demoMode)
         scope = nextScope
         self.demoMode = demoMode
@@ -815,7 +823,15 @@ actor MemoryService {
         guard let store = writableStore else { return false }
         do {
             return try store.inTransaction {
-                // Rimuove gli archi `uses_account` dei tipi gestiti da BankAccountLink (preserva walletCard/alias/revoked)
+                // Aggiornamento per differenza (§29.5): gli archi presenti in `links` restano (contatori ed evidenze
+                // intatti), si cancellano solo quelli dei tipi gestiti che non compaiono più, e solo dopo che tutti
+                // i collegamenti nuovi sono stati scritti.
+                var kept = Set<Int64>()
+                for link in links {
+                    if let edgeId = try upsertBankAccountLinkInTransaction(store, link: link, now: now, origin: "user") {
+                        kept.insert(edgeId)
+                    }
+                }
                 let existing = try store.query(
                     """
                     SELECT e.id, fn.key
@@ -832,15 +848,12 @@ actor MemoryService {
                         (sqlite3_column_int64(stmt, 0), MemoryStore.columnText(stmt, 1) ?? "")
                     }
                 )
-                for (edgeId, idKey) in existing {
+                for (edgeId, idKey) in existing where !kept.contains(edgeId) {
                     if let (kind, _) = parseIdentifierKey(idKey), kind.bankAccountIdentifierKind != nil {
                         try store.step("DELETE FROM edge WHERE id = ?;") { stmt in
                             sqlite3_bind_int64(stmt, 1, edgeId)
                         }
                     }
-                }
-                for link in links {
-                    try upsertBankAccountLinkInTransaction(store, link: link, now: now, origin: "user")
                 }
                 try pruneIfNeeded(store)
                 return true
@@ -891,7 +904,7 @@ actor MemoryService {
                 }()
 
                 for link in linksToImport {
-                    try upsertBankAccountLinkInTransaction(store, link: link, now: legacy.importedAt, origin: "legacy")
+                    _ = try upsertBankAccountLinkInTransaction(store, link: link, now: legacy.importedAt, origin: "legacy")
                 }
 
                 // 2. merchantMemory -> S3 (titled) + S4 (categorized)
@@ -1474,16 +1487,20 @@ actor MemoryService {
         }
     }
 
+    /// Scrive il collegamento e restituisce l'id dell'arco, o `nil` se il collegamento non è memorizzabile.
+    /// Un'etichetta sensibile non si salva: il resto (stato, attivo, verificato) sì, e l'etichetta già nota resta.
+    @discardableResult
     private func upsertBankAccountLinkInTransaction(
         _ store: MemoryStore,
-        link: BankAccountLink,
+        link incoming: BankAccountLink,
         now: Int64,
         origin: String
-    ) throws {
+    ) throws -> Int64? {
+        var link = incoming
+        if isSensitive(link.label) { link.label = nil }
         let src = BankAccountDirectory.sourceKey(link.sourceId)
-        guard BankAccountDirectory.isConcreteSource(src),
-              !isSensitive(src), !isSensitive(link.label),
-              let suffix = link.kind.normalizedSuffix(link.suffix) else { return }
+        guard BankAccountDirectory.isConcreteSource(src), !isSensitive(src),
+              let suffix = link.kind.normalizedSuffix(link.suffix) else { return nil }
         let memKind = MemoryIdentifierKind(link.kind)
         let idKey = MemoryScope.identifierNodeKey(kind: memKind, suffix: suffix)
         let context = "source=\(src)"
@@ -1529,6 +1546,7 @@ actor MemoryService {
                 try insertEvidence(store, edgeId: existing.id, eventId: eventId, kind: evKind, at: nodeTs)
                 try compactEvidencesIfNeeded(store, edgeId: existing.id)
             }
+            return existing.id
         } else {
             let edgeId = try insertEdge(
                 store, fromId: fromId, toId: toId, rel: .usesAccount, context: context,
@@ -1539,6 +1557,7 @@ actor MemoryService {
                 firstAt: ts, lastAt: ts, origin: origin, payload: payload
             )
             try insertEvidence(store, edgeId: edgeId, eventId: eventId, kind: evKind, at: nodeTs)
+            return edgeId
         }
     }
 
@@ -2078,8 +2097,17 @@ actor MemoryService {
 
 // MARK: - S12 History Snapshot Extractor (MainActor -> Sendable off-main-thread rebuild)
 
-@MainActor
-enum MemoryHistoryExtractor {
+/// Legge movimenti e categorie in un `ModelContext` proprio, fuori dal main thread (§29.7).
+@ModelActor
+actor MemoryHistoryReader {
+    func makeEntries() -> (entries: [MemoryHistoryEntry], fingerprint: String)? {
+        guard let transactions = try? modelContext.fetch(FetchDescriptor<Transaction>()),
+              let categories = try? modelContext.fetch(FetchDescriptor<Category>()) else { return nil }
+        return MemoryHistoryExtractor.makeEntries(transactions: transactions, categories: categories)
+    }
+}
+
+nonisolated enum MemoryHistoryExtractor {
     /// Estrae copie `Sendable` dai movimenti SwiftData per ricostruire S12 fuori dal main thread (§29.7).
     /// Esclude trasferimenti, pianificati (`isDone == false`) e non tocca mai scenari «E se» (M22).
     static func makeEntries(
@@ -2090,16 +2118,11 @@ enum MemoryHistoryExtractor {
             categories.map { ($0.name.lowercased(), $0.id.uuidString) },
             uniquingKeysWith: { first, _ in first }
         )
-        var maxEpoch: Int64 = 0
         var entries: [MemoryHistoryEntry] = []
         entries.reserveCapacity(transactions.count)
 
         for tx in transactions {
-            let createdEpoch = Int64(tx.createdAt.timeIntervalSince1970)
             let dateEpoch = Int64(tx.date.timeIntervalSince1970)
-            let refEpoch = max(createdEpoch, dateEpoch)
-            if refEpoch > maxEpoch { maxEpoch = refEpoch }
-
             guard tx.isDone, !tx.isTransfer else { continue }
             let cleaned = BankMerchantNameCleaner.clean(tx.name)
             guard let cp = BankMerchantNameCleaner.memoryKey(cleanedMerchant: cleaned) else { continue }
@@ -2123,7 +2146,22 @@ enum MemoryHistoryExtractor {
                 isDone: true
             ))
         }
-        let fingerprint = "\(transactions.count)|\(maxEpoch)"
-        return (entries, fingerprint)
+        return (entries, fingerprint(of: entries))
+    }
+
+    /// Impronta stabile fra un avvio e l'altro (FNV-1a 64 bit, ordine indipendente) di tutti i campi che entrano
+    /// nell'indice: cambia anche se si modificano categoria, importo, nome, conto o data di un movimento vecchio.
+    static func fingerprint(of entries: [MemoryHistoryEntry]) -> String {
+        var combined: UInt64 = 0
+        for entry in entries {
+            var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+            let fields = "\(entry.counterpartyKey)|\(entry.direction.rawValue)|\(entry.categoryId)|\(entry.accountId)|\(entry.amountCents)|\(entry.at)"
+            for byte in fields.utf8 {
+                hash ^= UInt64(byte)
+                hash = hash &* 0x0000_0100_0000_01b3
+            }
+            combined = combined &+ hash
+        }
+        return "v2|\(entries.count)|\(String(combined, radix: 16))"
     }
 }
