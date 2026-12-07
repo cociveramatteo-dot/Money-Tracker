@@ -160,7 +160,7 @@ enum SplitConsumers {
         splitIndex: SplitIndex = .empty
     ) -> [RecurringSeries] {
         guard !splitIndex.resultsBySplitId.isEmpty else {
-            return RecurringSeriesDetector.detect(from: transactions)
+            return RecurringSeriesDetector.detect(from: transactions).sorted(by: compareHabits)
         }
 
         let eligible = transactions.filter { tx in
@@ -194,7 +194,15 @@ enum SplitConsumers {
                 occurrences: series.occurrences
             )
         }
-        .sorted { abs($0.totalAmount) > abs($1.totalAmount) }
+        .sorted(by: compareHabits)
+    }
+
+    /// Ordine deterministico identico ad Android (`SplitConsumers.kt`): totale assoluto decrescente, poi `id` crescente.
+    private static func compareHabits(_ lhs: RecurringSeries, _ rhs: RecurringSeries) -> Bool {
+        let lhsTotal = abs(lhs.totalAmount)
+        let rhsTotal = abs(rhs.totalAmount)
+        if lhsTotal != rhsTotal { return lhsTotal > rhsTotal }
+        return lhs.id < rhs.id
     }
 
     // MARK: - Previsioni Home / Conti / E se (§4.6, §6.3, §6.8, A7, A8, I6)

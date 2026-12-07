@@ -128,4 +128,58 @@ class SplitCreditListTest {
         assertFalse(index.canMarkForReimbursement(recurringTemplateTx))
         assertFalse(index.canMarkForReimbursement(recurringFreqTx))
     }
+
+    @Test
+    fun creditListSearchAppliesUnicodeCaseFoldingAndCurrencyScaleMatchesIos() {
+        val expGermanId = UUID.randomUUID()
+        val expGreekId = UUID.randomUUID()
+        val splitGerman = SplitSnapshot(
+            id = UUID.randomUUID(),
+            expenseTransactionId = expGermanId,
+            mode = SplitLimits.MODE_EQUAL,
+            includeMe = true,
+            participantsJson = SplitParticipantCodec.encode(
+                listOf(SplitParticipantSnapshot(UUID.randomUUID(), "İpek Straße", null, null, 0)),
+            ),
+            createdAt = t2,
+        )
+        val splitGreek = SplitSnapshot(
+            id = UUID.randomUUID(),
+            expenseTransactionId = expGreekId,
+            mode = SplitLimits.MODE_EQUAL,
+            includeMe = true,
+            participantsJson = SplitParticipantCodec.encode(
+                listOf(SplitParticipantSnapshot(UUID.randomUUID(), "ΟΣ", null, null, 0)),
+            ),
+            createdAt = t1,
+        )
+
+        // IQD su iOS Foundation NumberFormatter(.currency, en_US_POSIX) ha 0 decimali (minor unit 1); KWD ne ha 3.
+        val txsIqd = listOf(
+            SplitTxSnapshot(expGermanId, BigDecimal("100"), Amounts.TYPE_EXPENSE, t2),
+            SplitTxSnapshot(expGreekId, BigDecimal("101"), Amounts.TYPE_EXPENSE, t1),
+        )
+        val indexIqd = SplitIndex.build(listOf(splitGerman, splitGreek), emptyList(), txsIqd, currencyCode = "IQD")
+        assertEquals(0, BigDecimal("50").compareTo(indexIqd.result(splitGreek.id)!!.openCredit))
+        assertEquals(0, BigDecimal("51").compareTo(indexIqd.result(splitGreek.id)!!.countedExpense))
+
+        val indexKwd = SplitIndex.build(
+            listOf(splitGerman),
+            emptyList(),
+            listOf(SplitTxSnapshot(expGermanId, BigDecimal("1.001"), Amounts.TYPE_EXPENSE, t2)),
+            currencyCode = "KWD",
+        )
+        assertEquals(0, BigDecimal("0.500").compareTo(indexKwd.result(splitGerman.id)!!.openCredit))
+        assertEquals(0, BigDecimal("0.501").compareTo(indexKwd.result(splitGerman.id)!!.countedExpense))
+
+        val expenses = mapOf(
+            expGermanId to SplitCreditExpenseInfo(expGermanId, "Oﬃce Café", t2, t2),
+            expGreekId to SplitCreditExpenseInfo(expGreekId, "Viaggio", t1, t1),
+        )
+        assertEquals(listOf(splitGerman.id), indexIqd.creditList(SplitCreditSegment.OPEN, expenses, query = "STRASSE").results.map { it.splitId })
+        assertEquals(listOf(splitGerman.id), indexIqd.creditList(SplitCreditSegment.OPEN, expenses, query = "STRAẞE").results.map { it.splitId })
+        assertEquals(listOf(splitGerman.id), indexIqd.creditList(SplitCreditSegment.OPEN, expenses, query = "ipek").results.map { it.splitId })
+        assertEquals(listOf(splitGerman.id), indexIqd.creditList(SplitCreditSegment.OPEN, expenses, query = "office cafe").results.map { it.splitId })
+        assertEquals(listOf(splitGreek.id), indexIqd.creditList(SplitCreditSegment.OPEN, expenses, query = "οσ").results.map { it.splitId })
+    }
 }
