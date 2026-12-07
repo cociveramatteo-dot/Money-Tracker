@@ -73,6 +73,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import androidx.compose.ui.text.style.TextOverflow
 import com.bucktrail.android.domain.AccountEditing
+import com.bucktrail.android.domain.SwipeRules
+import com.bucktrail.android.domain.SwipeTone
 import com.bucktrail.android.ui.components.BtAlert
 import com.bucktrail.android.ui.components.RoundIconButton
 import com.bucktrail.android.ui.components.SwipeAction
@@ -366,9 +368,14 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
     val labelEdit = stringResource(R.string.modifica)
     val labelArchive = stringResource(R.string.archivia)
     val labelDelete = stringResource(R.string.elimina)
-    // S-91u: swipe uniforme a Movimenti (sinistra = Elimina con conferma; nessuno swipe destra; tap = Modifica; menu lungo = azioni).
+    // S-91u: swipe centralizzato via SwipeRules, uniforme a Movimenti (sinistra = Elimina con conferma; nessuno swipe destra; tap = Modifica; menu lungo = azioni).
+    val swipeSpec = SwipeRules.accountSpec(isArchived = archivedRow)
+    val deleteSwipe = swipeSpec.trailing.firstOrNull()?.let { desc ->
+        val bg = if (desc.tone == SwipeTone.DANGER) c.danger else c.smoke
+        SwipeAction(labelDelete, SfIcons.forName(desc.iconName), bg, c.onAccent)
+    }
     SwipeableRow(
-        deleteAction = if (archivedRow) null else SwipeAction(labelDelete, SfIcons.forName("trash"), c.danger, c.onAccent),
+        deleteAction = deleteSwipe,
         onDelete = { ctx.requestDelete(account); false },
         toggleAction = null, onToggle = {},
         modifier = Modifier.testTag("accountRow_${account.name}"),

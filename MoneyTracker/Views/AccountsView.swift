@@ -49,6 +49,7 @@ struct AccountsView: View {
         count: Int,
         expectedByID: [PersistentIdentifier: Decimal]
     ) -> some View {
+        let swipeSpec = SwipeRules.accountSpec(isArchived: acc.isArchived)
         AccountRow(
             account: acc,
             expectedBalance: expectedByID[acc.persistentModelID],
@@ -57,15 +58,25 @@ struct AccountsView: View {
         .contentShape(Rectangle())
         .accessibilityIdentifier("accountRow_\(acc.name)")
         .onTapGesture { FullAccessGate.run { editing = acc } }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button {
-                haptic(.medium)
-                FullAccessGate.run { accountToDelete = acc }
-            } label: {
-                Label("Elimina", systemImage: "trash")
+        // S-91u: swipe centralizzato via SwipeRules, uniforme a Movimenti (sinistra = Elimina con conferma,
+        // senza full swipe né role .destructive; nessuno swipe a destra; tap = Modifica; pressione lunga = menu).
+        .swipeActions(
+            edge: SwipeRules.deleteEdge.horizontalEdge,
+            allowsFullSwipe: SwipeRules.deleteAllowsFullSwipe
+        ) {
+            ForEach(Array(swipeSpec.trailing.enumerated()), id: \.offset) { _, desc in
+                switch desc.action {
+                case .delete:
+                    Button {
+                        haptic(.medium)
+                        FullAccessGate.run { accountToDelete = acc }
+                    } label: {
+                        Label("Elimina", systemImage: desc.systemImage)
+                    }
+                    .tint(desc.tone.tintColor)
+                    .accessibilityIdentifier("btn_deleteAccount")
+                }
             }
-            .tint(.red)
-            .accessibilityIdentifier("btn_deleteAccount")
         }
         .contextMenu {
             Button {
