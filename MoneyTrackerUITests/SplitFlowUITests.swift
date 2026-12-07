@@ -442,6 +442,7 @@ final class SplitFlowUITests: MoneyTrackerUITestCase {
             scrollSheetDownTo(field)
             XCTAssertTrue(field.waitForExistence(timeout: 5), "Campo partecipante \(index) non trovato")
             replaceText(in: field, with: personName)
+            field.typeText("\n")
         }
         dismissKeyboardIfPresent()
         saveTransactionForm()
