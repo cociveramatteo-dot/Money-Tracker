@@ -1136,4 +1136,41 @@
     <string name="bank_connection_allow_message">Bucktrail は下書きを作成するために %1$s の通知を読み取ります。このアプリを読み取り対象に追加しますか？</string>
     <string name="bank_connection_allow_action">読み取りを許可</string>
     <string name="memory_store_recovered">Bucktrailの記憶が復元されました。</string>
+
+    <!-- S-83w2 · Associazioni fonte -> conto -> identificativo e Wallet -->
+    <string name="bank_accounts_wallet_card">Walletカード</string>
+    <string name="bank_accounts_wallet_alias">Wallet別名</string>
+    <string name="bank_accounts_assumed">推定</string>
+    <string name="bank_notif_probable_badge">推定</string>
+    <string name="bank_notif_probable_progress">推定 (%1$d/3)</string>
+    <string name="bank_notif_probable_unique_source">%1$sに連携された唯一の口座</string>
+    <string name="bank_notif_probable_wallet_assumed">推定Walletカード</string>
+    <string name="bank_notif_probable_observed">以前の確認履歴</string>
+    <string name="bank_notif_inline_card_question">カード••%1$sは%2$sのカードですか？</string>
+    <string name="bank_notif_inline_alias_question">カード%1$sは%2$sのカードですか？</string>
+    <string name="bank_notif_inline_yes_remember">はい、記憶する</string>
+    <string name="bank_notif_inline_change_account">口座を変更</string>
+    <string name="bank_notif_confirm_all_excluded">推定口座またはWalletペアのため%1$d件は除外されます</string>
+    <string name="bank_notif_other_account">別の口座…</string>
+    <string name="bank_notif_link_account_to_source">この口座を%1$sに連携</string>
+    <string name="bank_notif_remember_card_suffix">この口座の••%1$sを記憶</string>
+    <string name="bank_notif_remember_alias">この口座の%1$sを記憶</string>
+    <string name="bank_notif_amount_updated">金額が更新されました</string>
+    <string name="bank_wallet_toggle_title">スマホ決済（Wallet）</string>
+    <string name="bank_wallet_toggle_hint">この口座の確認済みカードをWallet決済に連携します</string>
+    <string name="bank_wallet_linked_digits">下4桁 %1$s 連携済み</string>
+    <string name="bank_wallet_custom_last4">Wallet内の下4桁</string>
+    <string name="bank_wallet_pair_excluded_banner">Wallet＋銀行ペアは選択するまで「すべて確定」から除外されます。</string>
+    <string name="bank_wallet_pair_title">同じ支払い · Walletと%1$s</string>
+    <string name="bank_wallet_pair_possible_title">重複の可能性 · Walletと%1$s</string>
+    <string name="bank_wallet_pair_keep_badge">こちらを残す · 詳細あり</string>
+    <string name="bank_wallet_pair_merchant_inherited">加盟店名をWalletから取得</string>
+    <string name="bank_wallet_pair_dup_subtitle">重複としてマーク</string>
+    <string name="bank_wallet_pair_dup_verified_subtitle">重複としてマーク · Walletカード確認済み</string>
+    <string name="bank_wallet_pair_keep_one">1つだけ残す</string>
+    <string name="bank_wallet_pair_separate">別々の2件</string>
+    <string name="bank_wallet_device_question">Walletのカード••%1$sは%3$sのカード••%2$sと同じですか？</string>
+    <string name="bank_wallet_device_yes_keep">はい、連携して1つ残す</string>
+    <string name="bank_wallet_device_no">いいえ</string>
+    <string name="bank_wallet_pair_conflict">競合：Walletカードと銀行通知が異なる口座を指しています。両方確認してください。</string>
 </resources>

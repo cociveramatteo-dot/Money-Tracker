@@ -1165,4 +1165,41 @@
     <string name="bank_connection_allow_message">Bucktrail leggerà le notifiche di %1$s per creare bozze. Vuoi aggiungere quest’app alle fonti lette?</string>
     <string name="bank_connection_allow_action">Consenti lettura</string>
     <string name="memory_store_recovered">La memoria di Bucktrail è stata ripristinata.</string>
+
+    <!-- S-83w2 · Associazioni fonte -> conto -> identificativo e Wallet -->
+    <string name="bank_accounts_wallet_card">Carta Wallet</string>
+    <string name="bank_accounts_wallet_alias">Alias Wallet</string>
+    <string name="bank_accounts_assumed">Presunta</string>
+    <string name="bank_notif_probable_badge">Probabile</string>
+    <string name="bank_notif_probable_progress">Probabile (%1$d/3)</string>
+    <string name="bank_notif_probable_unique_source">Unico conto collegato a %1$s</string>
+    <string name="bank_notif_probable_wallet_assumed">Carta Wallet presunta</string>
+    <string name="bank_notif_probable_observed">Osservato in precedenza</string>
+    <string name="bank_notif_inline_card_question">La carta ••%1$s è di %2$s?</string>
+    <string name="bank_notif_inline_alias_question">La carta %1$s è di %2$s?</string>
+    <string name="bank_notif_inline_yes_remember">Sì, ricorda</string>
+    <string name="bank_notif_inline_change_account">Cambia conto</string>
+    <string name="bank_notif_confirm_all_excluded">%1$d bozze restano fuori: conto probabile o coppia Wallet</string>
+    <string name="bank_notif_other_account">Un altro conto…</string>
+    <string name="bank_notif_link_account_to_source">Collega questo conto a %1$s</string>
+    <string name="bank_notif_remember_card_suffix">Ricorda ••%1$s per questo conto</string>
+    <string name="bank_notif_remember_alias">Ricorda %1$s per questo conto</string>
+    <string name="bank_notif_amount_updated">Importo aggiornato</string>
+    <string name="bank_wallet_toggle_title">Pagamenti col telefono (Wallet)</string>
+    <string name="bank_wallet_toggle_hint">Collega le carte verificate di questo conto ai pagamenti Wallet</string>
+    <string name="bank_wallet_linked_digits">Cifre %1$s collegate</string>
+    <string name="bank_wallet_custom_last4">Ultime 4 cifre nel Wallet</string>
+    <string name="bank_wallet_pair_excluded_banner">Le coppie Wallet + banca restano fuori da «Conferma tutti» finché scegli cosa tenere.</string>
+    <string name="bank_wallet_pair_title">Stesso pagamento · Wallet e %1$s</string>
+    <string name="bank_wallet_pair_possible_title">Possibile doppione · Wallet e %1$s</string>
+    <string name="bank_wallet_pair_keep_badge">Resta questa · più dati</string>
+    <string name="bank_wallet_pair_merchant_inherited">Esercente preso da Wallet</string>
+    <string name="bank_wallet_pair_dup_subtitle">Segnata come doppione</string>
+    <string name="bank_wallet_pair_dup_verified_subtitle">Segnata come doppione · carta Wallet verificata</string>
+    <string name="bank_wallet_pair_keep_one">Tieni uno solo</string>
+    <string name="bank_wallet_pair_separate">Sono due pagamenti</string>
+    <string name="bank_wallet_device_question">Nel Wallet la carta ••%1$s è la carta ••%2$s di %3$s?</string>
+    <string name="bank_wallet_device_yes_keep">Sì, collega e tieni uno</string>
+    <string name="bank_wallet_device_no">No</string>
+    <string name="bank_wallet_pair_conflict">Conflitto: la carta Wallet e l\'avviso banca puntano a conti diversi. Controlla entrambi.</string>
 </resources>

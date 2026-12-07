@@ -116,6 +116,7 @@ internal object BankInboxCodec {
                     d.transferReferenceHash?.let { put("transferReferenceHash", it) }
                     d.accountEvidence?.let { e -> put("accountEvidence", buildJsonObject {
                         e.local?.let { put("local", it.encode()) }
+                        if (e.localExtra.isNotEmpty()) put("localExtra", buildJsonArray { e.localExtra.forEach { add(it.encode()) } })
                         e.debit?.let { put("debit", it.encode()) }
                         e.credit?.let { put("credit", it.encode()) }
                         if (e.ambiguous) put("ambiguous", true)
@@ -126,6 +127,10 @@ internal object BankInboxCodec {
                     if (d.settledAuthorization) put("settledAuthorization", true)
                     put("duplicateCount", d.duplicateCount)
                     d.possibleDuplicateOfId?.let { put("possibleDuplicateOfId", it) }
+                    d.duplicateOfId?.let { put("duplicateOfId", it) }
+                    if (d.walletPairDismissed) put("walletPairDismissed", true)
+                    if (d.merchantInheritedFromWallet) put("merchantInheritedFromWallet", true)
+                    if (d.amountUpdated) put("amountUpdated", true)
                     d.linkedTransactionId?.let { put("linkedTransactionId", it) }
                     d.learnedAt?.let { put("learnedAt", it) }
                     d.memoryScope?.let { put("memoryScope", it) }
@@ -137,6 +142,17 @@ internal object BankInboxCodec {
                         put("direction", learning.direction)
                         put("rememberMerchant", learning.rememberMerchant)
                         put("links", buildJsonArray { learning.links.forEach { add(it.encode()) } })
+                        learning.chosenAccountId?.let { put("chosenAccountId", it) }
+                        learning.sourceId?.let { put("sourceId", it) }
+                        if (learning.identifiers.isNotEmpty()) {
+                            put("identifiers", buildJsonArray { learning.identifiers.forEach { add(it.encode()) } })
+                        }
+                        if (learning.rememberIdentifier) put("rememberIdentifier", true)
+                        if (learning.linkAccountToSource) put("linkAccountToSource", true)
+                        if (learning.contradictedVerifiedAccount) put("contradictedVerifiedAccount", true)
+                        if (learning.reinforcedProbableAccount) put("reinforcedProbableAccount", true)
+                        if (learning.contradictedProbableAccount) put("contradictedProbableAccount", true)
+                        learning.expectedProbableAccountId?.let { put("expectedProbableAccountId", it) }
                     }) }
                     put("txMatchDismissed", d.txMatchDismissed)
                 })
@@ -252,15 +268,29 @@ internal object BankInboxCodec {
                 suggestsOwnTransfer = d["suggestsOwnTransfer"]?.jsonPrimitive?.booleanOrNull ?: false,
                 transferReferenceHash = d.str("transferReferenceHash"),
                 accountEvidence = (d["accountEvidence"] as? JsonObject)?.let { e ->
-                    BankAccountEvidence(e.identifier("local"), e.identifier("debit"), e.identifier("credit"),
-                        e["ambiguous"]?.jsonPrimitive?.booleanOrNull == true,
-                        e["cardPayment"]?.jsonPrimitive?.booleanOrNull == true,
-                        e["settlement"]?.jsonPrimitive?.booleanOrNull == true)
+                    BankAccountEvidence(
+                        local = e.identifier("local"),
+                        debit = e.identifier("debit"),
+                        credit = e.identifier("credit"),
+                        ambiguous = e["ambiguous"]?.jsonPrimitive?.booleanOrNull == true,
+                        cardPayment = e["cardPayment"]?.jsonPrimitive?.booleanOrNull == true,
+                        settlement = e["settlement"]?.jsonPrimitive?.booleanOrNull == true,
+                        localExtra = (e["localExtra"] as? JsonArray).orEmpty().mapNotNull { el2 ->
+                            val obj = el2 as? JsonObject ?: return@mapNotNull null
+                            val kind = BankIdentifierKind.fromWire(obj.str("kind")) ?: return@mapNotNull null
+                            val suffix = kind.suffix(obj.str("suffix")) ?: return@mapNotNull null
+                            BankIdentifier(kind, suffix)
+                        },
+                    )
                 },
                 awaitsSettlement = d["awaitsSettlement"]?.jsonPrimitive?.booleanOrNull ?: false,
                 settledAuthorization = d["settledAuthorization"]?.jsonPrimitive?.booleanOrNull ?: false,
                 duplicateCount = d["duplicateCount"]?.jsonPrimitive?.intOrNull ?: 0,
                 possibleDuplicateOfId = d.str("possibleDuplicateOfId"),
+                duplicateOfId = d.str("duplicateOfId"),
+                walletPairDismissed = d["walletPairDismissed"]?.jsonPrimitive?.booleanOrNull ?: false,
+                merchantInheritedFromWallet = d["merchantInheritedFromWallet"]?.jsonPrimitive?.booleanOrNull ?: false,
+                amountUpdated = d["amountUpdated"]?.jsonPrimitive?.booleanOrNull ?: false,
                 linkedTransactionId = d.str("linkedTransactionId"),
                 learnedAt = d["learnedAt"]?.jsonPrimitive?.longOrNull,
                 memoryScope = d.str("memoryScope"),
@@ -268,10 +298,26 @@ internal object BankInboxCodec {
                 memoryLearning = (d["memoryLearning"] as? JsonObject)?.let { learning ->
                     val scope = learning.str("scope") ?: return@let null
                     BankMemoryLearning(
-                        scope,
-                        (learning["links"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::decodeLink) },
-                        learning.str("title"), learning.str("categoryId"), learning.str("direction") ?: d.str("direction") ?: "out",
-                        learning["rememberMerchant"]?.jsonPrimitive?.booleanOrNull ?: true,
+                        scope = scope,
+                        links = (learning["links"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::decodeLink) },
+                        title = learning.str("title"),
+                        categoryId = learning.str("categoryId"),
+                        direction = learning.str("direction") ?: d.str("direction") ?: "out",
+                        rememberMerchant = learning["rememberMerchant"]?.jsonPrimitive?.booleanOrNull ?: true,
+                        chosenAccountId = learning.str("chosenAccountId"),
+                        sourceId = learning.str("sourceId"),
+                        identifiers = (learning["identifiers"] as? JsonArray).orEmpty().mapNotNull { el2 ->
+                            val obj = el2 as? JsonObject ?: return@mapNotNull null
+                            val kind = BankIdentifierKind.fromWire(obj.str("kind")) ?: return@mapNotNull null
+                            val suffix = kind.suffix(obj.str("suffix")) ?: return@mapNotNull null
+                            BankIdentifier(kind, suffix)
+                        },
+                        rememberIdentifier = learning["rememberIdentifier"]?.jsonPrimitive?.booleanOrNull == true,
+                        linkAccountToSource = learning["linkAccountToSource"]?.jsonPrimitive?.booleanOrNull == true,
+                        contradictedVerifiedAccount = learning["contradictedVerifiedAccount"]?.jsonPrimitive?.booleanOrNull == true,
+                        reinforcedProbableAccount = learning["reinforcedProbableAccount"]?.jsonPrimitive?.booleanOrNull == true,
+                        contradictedProbableAccount = learning["contradictedProbableAccount"]?.jsonPrimitive?.booleanOrNull == true,
+                        expectedProbableAccountId = learning.str("expectedProbableAccountId"),
                     )
                 },
                 txMatchDismissed = d["txMatchDismissed"]?.jsonPrimitive?.booleanOrNull ?: false

@@ -33,12 +33,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bucktrail.android.banknotif.BankAccountLink
+import com.bucktrail.android.banknotif.BankIdentifierKind
 import com.bucktrail.android.banknotif.BankInboxStore
 import com.bucktrail.android.banknotif.BankNotificationConnection
 import com.bucktrail.android.banknotif.connection
 import com.bucktrail.android.banknotif.ui.BankConnectionControls
 import com.bucktrail.android.banknotif.ui.BankSettingsBlock
 import com.bucktrail.android.banknotif.ui.BankLinkedAccountsModal
+import com.bucktrail.android.banknotif.ui.BankWalletAccountToggleCard
 import java.util.UUID
 import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
@@ -69,6 +71,8 @@ class AccountSaveRequest(
     val bankConnection: BankNotificationConnection? = null,
     val allowBankReading: Boolean = false,
     val bankLinks: List<BankAccountLink> = emptyList(),
+    val walletEnabled: Boolean? = null,
+    val walletCustomLast4: String? = null,
 )
 
 internal fun bankDraftsBlockSave(
@@ -103,6 +107,18 @@ fun AddAccountForm(
     var approvedSource by rememberSaveable { mutableStateOf<String?>(null) }
     var draftLinks by remember { mutableStateOf(emptyList<BankAccountLink>()) }
     var draftCatalog by remember { mutableStateOf(false) }
+    val savedWalletEnabled = remember(bankSnapshot.associationEdges, existing?.id) {
+        val id = existing?.id ?: return@remember false
+        bankSnapshot.associationEdges.any {
+            it.accountId.equals(id, ignoreCase = true) &&
+                it.kind == BankIdentifierKind.WALLET_CARD &&
+                it.enabled &&
+                it.state in setOf("assumed", "verified")
+        }
+    }
+    var walletEnabledEdit by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var walletCustomLast4 by rememberSaveable { mutableStateOf("") }
+    val effectiveWalletEnabled = walletEnabledEdit ?: savedWalletEnabled
     val changeConnection: (BankNotificationConnection, Boolean) -> Unit = { update, allowReading ->
         if (allowReading || update.source != bankSourceEdit) approvedSource = update.source.takeIf { allowReading }
         bankEnabledEdit = update.enabled
@@ -190,6 +206,16 @@ fun AddAccountForm(
                 )
                 if (bankSnapshot.enabled) {
                     Spacer(Modifier.height(12.dp))
+                    BankWalletAccountToggleCard(
+                        accountId = accountId,
+                        snapshot = bankSnapshot,
+                        pendingEnabled = effectiveWalletEnabled,
+                        onEnabledChange = { walletEnabledEdit = it },
+                        pendingCustomLast4 = walletCustomLast4,
+                        onCustomLast4Change = { walletCustomLast4 = it },
+                        enabled = !saving,
+                    )
+                    Spacer(Modifier.height(12.dp))
                     BankSettingsBlock(
                         stringResource(R.string.bank_account_manage), "link", tag = "bank_connection_manage",
                         onClick = {
@@ -227,11 +253,15 @@ fun AddAccountForm(
                         existing.copy(name = name.trim(), type = type, initialBalanceCents = initial, isExcludedFromTotal = excluded)
                     }
                     val saveBank = hasBankControls && bankSnapshot.enabled
+                    val cleanCustomLast4 = BankIdentifierKind.WALLET_CARD.suffix(walletCustomLast4)
+                    val walletChanged = walletEnabledEdit != null || cleanCustomLast4 != null
                     val ok = onSave(AccountSaveRequest(
                         account, adjustment, threshold.trim(), addToHome = existing == null && !excluded,
                         bankConnection = connection.takeIf { saveBank && (bankEdit != null || draftLinks.isNotEmpty()) },
                         allowBankReading = saveBank && approvedSource == connection.source,
                         bankLinks = if (saveBank) draftLinks else emptyList(),
+                        walletEnabled = effectiveWalletEnabled.takeIf { saveBank && walletChanged },
+                        walletCustomLast4 = cleanCustomLast4.takeIf { saveBank && effectiveWalletEnabled },
                     ))
                     saving = false
                     if (ok) onClose() else failed = true

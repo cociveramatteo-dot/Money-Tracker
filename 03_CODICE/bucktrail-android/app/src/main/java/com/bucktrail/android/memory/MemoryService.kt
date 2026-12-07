@@ -1,5 +1,7 @@
 package com.bucktrail.android.memory
 
+import com.bucktrail.android.banknotif.BankAccountIdentity
+import com.bucktrail.android.banknotif.BankSourceUsageEdge
 import com.bucktrail.android.banknotif.engine.TextNormalizer
 import java.io.IOException
 import java.util.Locale
@@ -77,6 +79,7 @@ internal class MemoryService(private val database: MemoryDatabase) {
 internal data class MemoryNode(val kind: String, val key: String, val scope: String = "", val label: String? = null) {
     companion object {
         fun party(key: String) = MemoryNode("counterparty", normalizedKey(key))
+        fun source(source: String) = MemoryNode("source", normalizedKey(source))
         fun account(id: String) = MemoryNode("ledger_account", id)
         fun category(id: String) = MemoryNode("category", id)
         fun title(value: String) = MemoryNode("phrase", normalizedKey(value), "title", value.trim())
@@ -88,6 +91,7 @@ internal data class MemoryNode(val kind: String, val key: String, val scope: Str
             val safe = when (kind) {
                 "card", "walletCard" -> tail.matches(Regex("[0-9]{4}"))
                 "account" -> tail.matches(Regex("[A-Za-z0-9]{4}"))
+                "alias" -> tail.isNotEmpty() && tail.length <= 40 && !BankAccountIdentity.containsSensitiveIdentifier(tail)
                 "sourceOnly" -> tail.isEmpty()
                 else -> false
             }
@@ -201,7 +205,7 @@ internal class MemoryGraph(private val sql: MemorySql) {
         if (tombstone != null && event.kind != EvidenceKind.REVOKE) {
             if (event.at < tombstone) return
             val state = sql.rows("SELECT state FROM edge WHERE id=?", id).single().single()
-            if (state == "revoked" && event.kind != EvidenceKind.CORRECT) return
+            if (state == "revoked" && event.kind != EvidenceKind.CORRECT && event.kind != EvidenceKind.ASSUME) return
         }
         sql.execute("INSERT OR IGNORE INTO evidence(edge_id,event_id,kind,at) VALUES (?,?,?,?)",
             id, event.id, event.kind.wire, at)
@@ -331,12 +335,13 @@ internal class MemoryGraph(private val sql: MemorySql) {
         val correction = latestCorrection(totals)
         val contradiction = listOfNotNull(totals["contradict"]?.position, totals["legacy_suspended"]?.position).maxOrNull()
         val revoke = totals["revoke"]?.position
+        val assume = totals["assume"]?.position
         val state = when {
             totals.isEmpty() -> "void"
-            revoke != null && revoke >= correction -> "revoked"
+            revoke != null && revoke >= correction && (assume == null || revoke >= assume) -> "revoked"
             contradiction != null && contradiction >= correction -> "suspended"
             correction != EvidencePosition.OLDEST -> "verified"
-            "assume" in totals -> "assumed"
+            assume != null -> "assumed"
             else -> "observed"
         }
         val lastAt = totals.values.maxOfOrNull { it.position.at } ?: 0
@@ -412,8 +417,144 @@ internal class MemoryGraph(private val sql: MemorySql) {
 
     fun contradictAccount(identifier: MemoryNode, chosenId: String, event: MemoryEvent) {
         edges(identifier, "uses_account", "source=${identifier.scope}")
-            .filter { it.state == "verified" && it.link.to.key != chosenId }
+            .filter { it.state == "verified" && !it.link.to.key.equals(chosenId, ignoreCase = true) }
             .forEach { record(it.link, event.copy(kind = EvidenceKind.CONTRADICT)) }
+    }
+
+    fun accountLinkState(sourceKey: String, kind: String, suffix: String, accountId: String): String? {
+        val node = runCatching { MemoryNode.identifier(sourceKey, kind, suffix) }.getOrNull() ?: return null
+        val match = edges(node, "uses_account", "source=${node.scope}")
+            .firstOrNull { it.link.to.key.equals(accountId, ignoreCase = true) } ?: return null
+        return match.state.takeUnless { it == "void" }
+    }
+
+    fun verifyAccountAndRevokeSuspended(
+        identifier: MemoryNode,
+        accountId: String,
+        event: MemoryEvent,
+        payload: String? = null,
+    ) {
+        val target = MemoryLink(identifier, MemoryNode.account(accountId), "uses_account", "source=${identifier.scope}")
+        record(target, event.copy(kind = EvidenceKind.CORRECT), payload)
+        edges(identifier, "uses_account", "source=${identifier.scope}")
+            .filter { it.state == "suspended" && !it.link.to.key.equals(accountId, ignoreCase = true) }
+            .forEach { edge ->
+                record(edge.link, MemoryEvent("${event.id}|revoke|${edge.link.to.key}", event.at, EvidenceKind.REVOKE))
+            }
+    }
+
+    fun recordSourceScope(sourceKey: String, accountId: String, event: MemoryEvent) {
+        val src = MemoryNode.normalizedKey(sourceKey)
+        if (src.isEmpty() || accountId.isBlank() || BankAccountIdentity.containsSensitiveIdentifier(src)) return
+        val link = MemoryLink(MemoryNode.source(src), MemoryNode.account(accountId), "uses_account", "scope")
+        record(link, event.copy(kind = EvidenceKind.CORRECT))
+    }
+
+    fun loadAllSourceScopes(): Map<String, Set<String>> =
+        edges(relation = "uses_account", context = "scope")
+            .filter { it.link.from.kind == "source" && it.link.to.kind == "ledger_account" && it.state == "verified" }
+            .groupBy({ it.link.from.key }, { it.link.to.key })
+            .mapValues { (_, ids) -> ids.toSet() }
+
+    fun confirmSourceUsage(sourceKey: String, accountId: String, event: MemoryEvent) {
+        val src = MemoryNode.normalizedKey(sourceKey)
+        if (src.isEmpty() || accountId.isBlank() || BankAccountIdentity.containsSensitiveIdentifier(src)) return
+        val link = MemoryLink(MemoryNode.source(src), MemoryNode.account(accountId), "uses_account", "usage")
+        record(link, event.copy(kind = EvidenceKind.CONFIRM))
+    }
+
+    fun contradictSourceUsage(sourceKey: String, expectedAccountId: String, event: MemoryEvent) {
+        val src = MemoryNode.normalizedKey(sourceKey)
+        if (src.isEmpty() || expectedAccountId.isBlank() || BankAccountIdentity.containsSensitiveIdentifier(src)) return
+        val link = MemoryLink(MemoryNode.source(src), MemoryNode.account(expectedAccountId), "uses_account", "usage")
+        record(link, event.copy(kind = EvidenceKind.CONTRADICT))
+    }
+
+    fun loadAllSourceUsage(): Map<String, List<BankSourceUsageEdge>> =
+        edges(relation = "uses_account", context = "usage")
+            .filter { it.link.from.kind == "source" && it.link.to.kind == "ledger_account" && it.state !in setOf("revoked", "void") }
+            .map { edge ->
+                BankSourceUsageEdge(
+                    sourceId = edge.link.from.key,
+                    accountId = edge.link.to.key,
+                    confirmations = edge.confirmations,
+                    contradictions = edge.contradictions,
+                    lastAtEpochSeconds = edge.lastAt,
+                )
+            }
+            .groupBy { it.sourceId }
+
+    fun setWalletEnabled(
+        accountId: String,
+        enabled: Boolean,
+        walletSourceKey: String,
+        cardSuffixes: List<String>,
+        customLast4: String?,
+        eventId: String,
+        at: Long,
+    ) {
+        val src = MemoryNode.normalizedKey(walletSourceKey)
+        if (src.isEmpty() || accountId.isBlank()) return
+        if (!enabled) {
+            edges(relation = "uses_account", context = "source=$src")
+                .filter {
+                    it.link.from.kind == "identifier" &&
+                        it.link.from.key.startsWith("walletCard:") &&
+                        it.link.to.key.equals(accountId, ignoreCase = true) &&
+                        it.state !in setOf("revoked", "void")
+                }
+                .forEach { edge ->
+                    record(edge.link, MemoryEvent("$eventId|wallet-off|${edge.id}", at, EvidenceKind.REVOKE))
+                }
+            return
+        }
+        val payload = buildJsonObject {
+            put("enabled", true)
+            put("updatedAt", at)
+        }.toString()
+        for (raw in cardSuffixes) {
+            val suffix = com.bucktrail.android.banknotif.BankIdentifierKind.WALLET_CARD.suffix(raw) ?: continue
+            val node = MemoryNode.identifier(src, "walletCard", suffix)
+            val existing = edges(node, "uses_account", "source=$src")
+                .firstOrNull { it.link.to.key.equals(accountId, ignoreCase = true) }
+            if (existing?.state == "verified") continue
+            record(
+                MemoryLink(node, MemoryNode.account(accountId), "uses_account", "source=$src"),
+                MemoryEvent("$eventId|assumed|$suffix", at, EvidenceKind.ASSUME),
+                payload,
+            )
+        }
+        val customSuffix = customLast4?.let { com.bucktrail.android.banknotif.BankIdentifierKind.WALLET_CARD.suffix(it) }
+        if (customSuffix != null) {
+            val node = MemoryNode.identifier(src, "walletCard", customSuffix)
+            verifyAccountAndRevokeSuspended(
+                identifier = node,
+                accountId = accountId,
+                event = MemoryEvent("$eventId|custom|$customSuffix", at, EvidenceKind.CORRECT),
+                payload = payload,
+            )
+        }
+    }
+
+    fun promoteAssumedWalletCard(
+        walletSourceKey: String,
+        suffix: String,
+        accountId: String,
+        eventId: String,
+        at: Long,
+    ): Boolean {
+        val src = MemoryNode.normalizedKey(walletSourceKey)
+        val clean = com.bucktrail.android.banknotif.BankIdentifierKind.WALLET_CARD.suffix(suffix) ?: return false
+        val node = MemoryNode.identifier(src, "walletCard", clean)
+        val existing = edges(node, "uses_account", "source=$src")
+            .firstOrNull { it.link.to.key.equals(accountId, ignoreCase = true) } ?: return false
+        if (existing.state != "assumed") return existing.state == "verified"
+        verifyAccountAndRevokeSuspended(
+            identifier = node,
+            accountId = accountId,
+            event = MemoryEvent(eventId, at, EvidenceKind.CORRECT),
+        )
+        return true
     }
 
     fun suggestTitle(party: String, now: Long): List<MemoryCandidate> =
