@@ -150,6 +150,8 @@ internal class MemoryGraph(private val sql: MemorySql) {
         const val MAX_NODES = 20_000
         const val MAX_EDGES = 50_000
         const val MAX_EVIDENCES = 20
+        // Ultimi ID di evento compattati ricordati per arco (idempotenza), oltre cadono i più vecchi (S-83n5).
+        const val MAX_COMPACTED_EVENTS = 200
         private const val CONSOLIDATED_SECONDS = 180L * 86_400L
         private val VISIBLE = setOf("verified", "observed", "assumed")
         private val EXCLUSIVE = setOf("categorized", "titled")
@@ -256,7 +258,7 @@ internal class MemoryGraph(private val sql: MemorySql) {
             if (void == "0") totals.add(kind!!, EvidenceTotal(1, at!!.toLong(), evidenceId!!.toLong()))
             sql.execute("DELETE FROM evidence WHERE id=?", evidenceId)
         }
-        val events = compactedEvents(payload) + rows.map { it[1]!! }
+        val events = (compactedEvents(payload) + rows.map { it[1]!! }).takeLast(MAX_COMPACTED_EVENTS)
         return payload + summary(events, totals)
     }
 
@@ -285,7 +287,7 @@ internal class MemoryGraph(private val sql: MemorySql) {
                 val (count, at, evidenceId) = value!!.split(':').map(String::toLong)
                 key!!.substringAfterLast(':') to EvidenceTotal(count, at, evidenceId)
             }
-            savePayload(id, parsePayload(row.single()) + summary(eventsByEdge[id].orEmpty(), totals))
+            savePayload(id, parsePayload(row.single()) + summary(eventsByEdge[id].orEmpty().takeLast(MAX_COMPACTED_EVENTS), totals))
         }
         sql.execute("DELETE FROM meta WHERE key GLOB 'compacted:*' OR key GLOB 'baseline:*'")
         putMeta("evidence_payload_v1", "1")

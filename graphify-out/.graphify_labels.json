@@ -822,12 +822,7 @@
   "820": ".recomposeAndValidateTransfers",
   "821": ".isAppleOnly",
   "822": "installa-coci.sh",
-  "823": "RegisterWalletTransactionIntent",
   "824": "RecurringSeriesDetailView",
-  "825": ".roundTrip",
   "826": "MarkForReimbursementSheet",
-  "827": ".setAccountTarget",
-  "828": "TransferPresentationTest",
-  "829": "SiriAndAccountNotifR13Tests",
-  "830": ".tokens"
+  "828": "TransferPresentationTest"
 }

@@ -8,7 +8,8 @@
     "maxEdges": 4,
     "maxEvidencesPerEdge": 20,
     "maxFormats": 300,
-    "maxIgnoreSignatures": 500
+    "maxIgnoreSignatures": 500,
+    "maxCompactedEventsPerEdge": 200
   },
   "scopeParity": [],
   "scenarios": [

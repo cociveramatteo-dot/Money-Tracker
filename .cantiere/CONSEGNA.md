@@ -1,4 +1,10 @@
-# CONSEGNA — 2026-12-07 02:41 · Riunione S-83n4 (parità interna memoria)
+# CONSEGNA — 2026-12-07 02:47 · S-83n5 tetto agli ID compattati
+
+- In `redesign-sentiero` (non su main, non su iPhone, non pushato): la memoria bancaria ricorda al massimo gli ultimi 200 ID di avvisi già riassunti per ogni collegamento, su iOS e Android. I conteggi non cambiano; un avviso più vecchio di quei 200 che dovesse ripresentarsi verrebbe contato di nuovo (caso considerato irrealistico).
+- Verifiche: iOS MemoryServiceTests 23/23, Android test della memoria 15/15, vettori v1-parita identici. Non rifatti `lintDebug` Android né le suite complete (modifica piccola e mirata).
+- Aperto: memoria Android da provare su Samsung con dati reali. Firma COCI in scadenza il 10/12 alle 00:06 (reinstallazione prevista il 9/12). Lasciata fuori dal commit la copia automatica del grafo `graphify-out/2026-12-07/`.
+
+## Riferimento precedente — 2026-12-07 02:41 · Riunione S-83n4 (parità interna memoria)
 
 - In `redesign-sentiero` (non su main, non su iPhone, non pushato): iOS e Android tengono la memoria bancaria allo stesso modo. Oltre 20 evidenze per arco le più vecchie vengono riassunte nel payload (con gli ID, così lo stesso evento non conta due volte); la potatura toglie gli archi `observed` e `void`, mai `verified`/`revoked`; una categoria con nome duplicato non viene associata su nessuna delle due.
 - Verifiche: Codex su 28b5f04: iOS 25/25 mirati e suite completa seriale ok, Android assemble+lint+unit ok. Collaudo del diff ok. Il codice unito è identico a quello testato.

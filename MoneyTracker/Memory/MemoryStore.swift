@@ -393,6 +393,9 @@ nonisolated final class MemoryStore {
             }
             try step("DELETE FROM evidence WHERE id = ?;") { sqlite3_bind_int64($0, 1, row.id) }
         }
+        if events.count > limits.maxCompactedEventsPerEdge {
+            events.removeFirst(events.count - limits.maxCompactedEventsPerEdge)
+        }
         payload.compactedEvents = events
         payload.evidenceBaseline = baseline
         try step("UPDATE edge SET payload = ? WHERE id = ?;") { stmt in

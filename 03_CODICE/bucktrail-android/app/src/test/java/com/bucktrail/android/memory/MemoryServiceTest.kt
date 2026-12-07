@@ -47,6 +47,7 @@ class MemoryServiceTest {
             assertEquals(MemoryGraph.MAX_NODES, maxNodes)
         }
         assertEquals(MemoryGraph.MAX_EVIDENCES, constants.required("maxEvidencesPerEdge").toInt())
+        constants["maxCompactedEventsPerEdge"]?.let { assertEquals(MemoryGraph.MAX_COMPACTED_EVENTS, it.jsonPrimitive.content.toInt()) }
         for (scenario in root.array("scenarios")) {
             val label = scenario.required("id")
             val db = MemorySqliteTestDatabase(folder.newFolder(label))
@@ -231,6 +232,26 @@ class MemoryServiceTest {
         db.raw("local") {
             assertEquals(20L, it.long("SELECT COUNT(*) FROM evidence"))
             assertEquals(24L, it.long("SELECT confirmations FROM edge"))
+        }
+    }
+
+    @Test fun compactedEventIdsAreCappedPerEdge() {
+        val db = MemorySqliteTestDatabase(folder.root)
+        val service = MemoryService(db)
+        val identity = MemoryIdentity(null)
+        val link = MemoryLink(MemoryNode.party("market"), MemoryNode.category("food"), "categorized", "dir=out")
+        val total = MemoryGraph.MAX_EVIDENCES + MemoryGraph.MAX_COMPACTED_EVENTS + 10
+        service.write(identity) { graph ->
+            for (i in 1..total) graph.record(link, MemoryEvent("event-$i", i.toLong(), EvidenceKind.CONFIRM))
+            graph.record(link, MemoryEvent("event-$total", total.toLong(), EvidenceKind.CONFIRM))
+        }
+        db.raw("local") {
+            assertEquals(total.toLong(), it.long("SELECT confirmations FROM edge"))
+            val payload = Json.parseToJsonElement(it.rows("SELECT payload FROM edge").single().single()!!).jsonObject
+            val events = payload.getValue("compactedEvents").jsonArray.map { e -> e.jsonPrimitive.content }
+            assertEquals(MemoryGraph.MAX_COMPACTED_EVENTS, events.size)
+            assertEquals("event-11", events.first())
+            assertEquals("event-${total - MemoryGraph.MAX_EVIDENCES}", events.last())
         }
     }
 

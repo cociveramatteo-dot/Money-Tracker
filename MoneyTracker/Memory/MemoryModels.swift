@@ -161,6 +161,8 @@ nonisolated struct MemoryLimits: Equatable, Sendable {
     var maxNodes: Int = 20_000
     var maxEdges: Int = 50_000
     var maxEvidencesPerEdge: Int = 20
+    /// Ultimi ID di evento compattati ricordati per arco (idempotenza), oltre cadono i più vecchi (S-83n5).
+    var maxCompactedEventsPerEdge: Int = 200
     var maxFormats: Int = 300
     var maxIgnoreSignatures: Int = 500
     var readOnlyBusyTimeoutMs: Int32 = 200

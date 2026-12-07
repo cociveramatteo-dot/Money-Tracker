@@ -20,6 +20,8 @@ struct MemoryServiceTests {
             let maxEvidencesPerEdge: Int
             let maxFormats: Int
             let maxIgnoreSignatures: Int
+            // Solo nei vettori supplementari (S-83n5): il file v1 congelato non lo contiene.
+            let maxCompactedEventsPerEdge: Int?
         }
         struct ScopeParity: Decodable {
             let userId: String?
@@ -169,6 +171,9 @@ struct MemoryServiceTests {
             maxFormats: file.constants.maxFormats,
             maxIgnoreSignatures: file.constants.maxIgnoreSignatures
         )
+        if let cap = file.constants.maxCompactedEventsPerEdge {
+            #expect(cap == MemoryLimits().maxCompactedEventsPerEdge)
+        }
 
         // 2. Execute all shared scenarios
         for scenario in file.scenarios {
@@ -1167,6 +1172,28 @@ struct MemoryServiceTests {
         #expect(try reader.edgePayload(edgeId: 1).compactedEvents == ["legacy-1", "legacy-2", "legacy-3"])
         reader.close()
         await memory.close()
+    }
+
+    @Test("S-83n5: compacted event IDs are capped per edge, oldest dropped, counters kept")
+    func compactedEventIdsAreCapped() async throws {
+        let dir = Self.makeTempDir("compacted-cap")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var limits = MemoryLimits()
+        limits.maxCompactedEventsPerEdge = 5
+        let memory = MemoryService(directoryURL: dir, limits: limits)
+        for i in 1...30 {
+            #expect(await memory.confirmCategory(counterpartyKey: "market", direction: .out, categoryId: "food",
+                                                 eventId: "ev-\(i)", at: Int64(i)))
+        }
+        #expect(await memory.confirmCategory(counterpartyKey: "market", direction: .out, categoryId: "food",
+                                             eventId: "ev-10", at: 10) == false)
+        await memory.close()
+
+        let reader = MemoryStore(directoryURL: dir, scope: "local", accessMode: .readOnly)
+        defer { reader.close() }
+        let counts = try reader.query("SELECT confirmations FROM edge;") { sqlite3_column_int($0, 0) }
+        #expect(counts == [30])
+        #expect(try reader.edgePayload(edgeId: 1).compactedEvents == ["ev-6", "ev-7", "ev-8", "ev-9", "ev-10"])
     }
 
     // MARK: - M21: Read-Only Intent Under Write Lock Proceeds Within 200 ms
