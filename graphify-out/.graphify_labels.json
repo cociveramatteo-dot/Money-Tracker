@@ -815,14 +815,9 @@
   "813": "Categories",
   "814": "SplitFormUnitTests",
   "815": ".loadFromUri",
-  "816": ".cleanupLegacyMonthlyReportIfNeeded",
   "817": "CodingKeys",
-  "818": "StubSyncCoordinator",
-  "819": ".parseDecimal",
-  "820": ".recomposeAndValidateTransfers",
   "821": ".isAppleOnly",
   "822": "installa-coci.sh",
-  "824": "RecurringSeriesDetailView",
   "826": "MarkForReimbursementSheet",
   "828": "TransferPresentationTest"
 }

@@ -9,10 +9,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 internal data class MemoryIdentity(val userId: String?, val demo: Boolean = false) {
@@ -225,8 +223,9 @@ internal class MemoryGraph(private val sql: MemorySql) {
         links.forEach(::settleExclusive)
     }
 
+    // Un payload illeggibile vale come vuoto (come `MemoryEdgePayload.decode` su iOS): mai un'eccezione fuori dal grafo.
     private fun parsePayload(value: String?): Map<String, JsonElement> =
-        value?.let { Json.parseToJsonElement(it) as? JsonObject }.orEmpty()
+        value?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }.orEmpty()
 
     private fun edgePayload(id: String) =
         parsePayload(sql.rows("SELECT payload FROM edge WHERE id=?", id).single().single())
@@ -235,15 +234,16 @@ internal class MemoryGraph(private val sql: MemorySql) {
         sql.execute("UPDATE edge SET payload=? WHERE id=?", JsonObject(payload).toString(), id)
     }
 
-    private fun compactedEvents(payload: Map<String, JsonElement>) =
-        payload["compactedEvents"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
+    private fun compactedEvents(payload: Map<String, JsonElement>): List<String> =
+        (payload["compactedEvents"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
-    private fun baseline(payload: Map<String, JsonElement>) =
-        payload["evidenceBaseline"]?.jsonObject.orEmpty().mapValues { (_, value) ->
-            val total = value.jsonObject
-            EvidenceTotal(total.getValue("count").jsonPrimitive.long,
-                total.getValue("at").jsonPrimitive.long, total.getValue("id").jsonPrimitive.long)
-        }
+    private fun baseline(payload: Map<String, JsonElement>): Map<String, EvidenceTotal> =
+        (payload["evidenceBaseline"] as? JsonObject).orEmpty().mapNotNull { (kind, value) ->
+            val total = value as? JsonObject ?: return@mapNotNull null
+            fun field(name: String) = (total[name] as? JsonPrimitive)?.longOrNull
+            val count = field("count") ?: return@mapNotNull null
+            kind to EvidenceTotal(count, field("at") ?: 0L, field("id") ?: 0L)
+        }.toMap()
 
     private fun compact(id: String, payload: Map<String, JsonElement>):
         Map<String, JsonElement> {
@@ -276,17 +276,21 @@ internal class MemoryGraph(private val sql: MemorySql) {
     /** Lift the old v1 metadata into each surviving edge in the first writer transaction. */
     private fun migrateEvidencePayloads() {
         if (meta("evidence_payload_v1") != null) return
+        // Righe malformate si scartano: la migrazione non deve mai bloccare l'apertura della memoria.
         val eventsByEdge = sql.rows("SELECT key FROM meta WHERE key GLOB 'compacted:*'")
-            .map { it.single()!!.split(':', limit = 3) }
+            .mapNotNull { it.single()?.split(':', limit = 3)?.takeIf { parts -> parts.size == 3 } }
             .groupBy({ it[1] }, { it[2] })
         val totalsByEdge = sql.rows("SELECT key,value FROM meta WHERE key GLOB 'baseline:*'")
-            .groupBy { it[0]!!.split(':', limit = 3)[1] }
+            .mapNotNull { (key, value) ->
+                val keyParts = key?.split(':', limit = 3)?.takeIf { it.size == 3 } ?: return@mapNotNull null
+                val numbers = value?.split(':')?.mapNotNull(String::toLongOrNull)?.takeIf { it.size == 3 }
+                    ?: return@mapNotNull null
+                Triple(keyParts[1], keyParts[2], EvidenceTotal(numbers[0], numbers[1], numbers[2]))
+            }
+            .groupBy({ it.first }, { it.second to it.third })
         for (id in eventsByEdge.keys + totalsByEdge.keys) {
             val row = sql.rows("SELECT payload FROM edge WHERE id=?", id).firstOrNull() ?: continue
-            val totals = totalsByEdge[id].orEmpty().associate { (key, value) ->
-                val (count, at, evidenceId) = value!!.split(':').map(String::toLong)
-                key!!.substringAfterLast(':') to EvidenceTotal(count, at, evidenceId)
-            }
+            val totals = totalsByEdge[id].orEmpty().toMap()
             savePayload(id, parsePayload(row.single()) + summary(eventsByEdge[id].orEmpty().takeLast(MAX_COMPACTED_EVENTS), totals))
         }
         sql.execute("DELETE FROM meta WHERE key GLOB 'compacted:*' OR key GLOB 'baseline:*'")

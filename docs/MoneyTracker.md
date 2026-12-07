@@ -415,7 +415,7 @@ Il tab Pianifica ha un selettore a pillola Budget / Obiettivi, con hero ad anell
 - La cassetta su iOS e Android propone bozze da rivedere. Il filtro separa importo, valuta, direzione, esercente o causale e indizi sul conto, riconosce le autorizzazioni e riduce i duplicati. Una valuta estera o un dato ambiguo possono richiedere intervento manuale.
 - «Conti collegati» mostra i conti digitali e le associazioni a sorgenti e identificativi tipizzati. Solo un’associazione verificata e univoca blocca il conto nella bozza. Da «Gestisci associazione» si può correggere la regola per le bozze, conservando i movimenti confermati.
 - Un giroconto tra conti propri appare come una sola riga, con importo senza segno e senza categoria. Il titolo manuale è facoltativo. Dalla cassetta il titolo è «Trasferimento» e un secondo avviso identificabile può collegarsi al giroconto esistente senza ripetere gli effetti sui saldi. I giroconti restano fuori da spese, entrate, statistiche, budget e previsione.
-- La memoria personale di sistema S-83n è progettata nella specifica `.cantiere/progetto-s83-notifiche-banca.md`. Le associazioni bancarie e le regole per gli esercenti già disponibili coprono le rispettive automazioni. Restano da sviluppare l’apprendimento condiviso con il resto dell’app e altri casi di rettifica del filtro.
+- La memoria personale di sistema S-83n (§29 della specifica `.cantiere/progetto-s83-notifiche-banca.md`) è implementata su iOS e Android, non ancora installata sul telefono: un archivio SQLite per account (id utente in minuscolo), importazione delle associazioni legacy, «Dimentica tutto», quarantena numerata solo dei file davvero corrotti. iOS e Android tengono i dati allo stesso modo: al massimo 20 evidenze per collegamento (le più vecchie riassunte nel payload con gli ultimi 200 ID evento per non contarle due volte), potatura dei collegamenti `observed` e `void` meno recenti e mai di quelli verificati o revocati, nessuna categoria associata se il nome è duplicato. Restano l’interfaccia «Cosa ha imparato» (S-83u1) e altri casi di rettifica del filtro.
 
 ### Tour archiviato
 
@@ -611,6 +611,14 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 ## 10. Changelog
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
+
+### v3.36 (7 dicembre 2026) — Memoria bancaria di sistema S-83n (iOS e Android)
+
+- **S-83 ondata 1:** S-83c1 rifiniture delle associazioni, S-83f0 corpus e baseline del filtro (4/19 bozze complete, 21%), S-83n1/n2 memoria bancaria iOS e Android (SQLite per account, importazione legacy, «Dimentica tutto»).
+- **S-83n3:** collegamenti aggiornati per differenza, quarantena numerata solo per vera corruzione (cancellata da «Dimentica tutto»), indice S12 in background con impronta su tutti i campi, timbro di apprendimento solo dopo scritture riuscite, stesso archivio per id maiuscolo/minuscolo, conti archiviati uguali su iOS e Android.
+- **S-83n4:** stessa rappresentazione interna su iOS e Android (compattazione nel payload, migrazione delle righe `meta` Android, stato `void` anche su iOS, potatura `observed`+`void`, categoria duplicata mai associata); vettori condivisi `memory-vectors-v1-parita.json` identici sulle due piattaforme.
+- **S-83n5:** tetto di 200 ID evento compattati per collegamento.
+- **Commissione Suprema (6×10/10):** lettura del payload Android tollerante a dati malformati (mai un’eccezione fuori dal grafo), migrazione Android che scarta le righe legacy malformate, normalizzazione iOS all’apertura non bloccante; test nuovi. Verifiche: iOS 669 unitari (escluso `storeKitSessionEndToEnd`), Android `assembleDebug`, `lintDebug`, 665 unitari (3 saltati).
 
 ### v3.35 (5 dicembre 2026) — Notifiche banca, Conti collegati e rifiniture COCI
 

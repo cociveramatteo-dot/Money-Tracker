@@ -1,4 +1,10 @@
-# CONSEGNA — 2026-12-07 02:47 · S-83n5 tetto agli ID compattati
+# CONSEGNA — 2026-12-07 03:00 · Checkpoint completo
+
+- In `redesign-sentiero` (pushato con il backup, non su main, non su iPhone): memoria S-83n completa (n1–n5) su iOS e Android; Commissione Suprema 6×10/10 con correzioni di robustezza della memoria (payload Android malformato, migrazione legacy, apertura iOS). Documento master v3.36 e PDF rigenerati.
+- Verifiche: iOS 669/669 unitari seriali, Android assemble + lint + 665 unitari (3 saltati).
+- Aperto: reinstallazione COCI il 9/12 (prima il backup di Matteo), prova della memoria Android sul Samsung, S-83u1 e ondata 2 di S-83. Copia automatica del grafo `graphify-out/2026-12-07/` lasciata fuori da git.
+
+## Riferimento precedente — 2026-12-07 02:47 · S-83n5 tetto agli ID compattati
 
 - In `redesign-sentiero` (non su main, non su iPhone, non pushato): la memoria bancaria ricorda al massimo gli ultimi 200 ID di avvisi già riassunti per ogni collegamento, su iOS e Android. I conteggi non cambiano; un avviso più vecchio di quei 200 che dovesse ripresentarsi verrebbe contato di nuovo (caso considerato irrealistico).
 - Verifiche: iOS MemoryServiceTests 23/23, Android test della memoria 15/15, vettori v1-parita identici. Non rifatti `lintDebug` Android né le suite complete (modifica piccola e mirata).

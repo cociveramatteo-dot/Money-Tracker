@@ -255,6 +255,24 @@ class MemoryServiceTest {
         }
     }
 
+    @Test fun malformedPayloadAndLegacyRowsNeverBreakTheGraph() {
+        val db = MemorySqliteTestDatabase(folder.root)
+        val service = MemoryService(db)
+        val identity = MemoryIdentity(null)
+        val link = MemoryLink(MemoryNode.party("market"), MemoryNode.category("food"), "categorized", "dir=out")
+        service.write(identity) { it.record(link, MemoryEvent("first", 1, EvidenceKind.CONFIRM)) }
+        db.raw("local") {
+            it.execute("UPDATE edge SET payload='{broken'")
+            it.execute("DELETE FROM meta WHERE key='evidence_payload_v1'")
+            it.execute("INSERT INTO meta(key,value) VALUES ('compacted:bad', '1'), ('baseline:1:confirm', 'x:y')")
+        }
+        service.write(identity) { it.record(link, MemoryEvent("second", 2, EvidenceKind.CONFIRM)) }
+        db.raw("local") {
+            assertEquals(2L, it.long("SELECT confirmations FROM edge"))
+            assertEquals(0L, it.long("SELECT COUNT(*) FROM meta WHERE key GLOB 'compacted:*' OR key GLOB 'baseline:*'"))
+        }
+    }
+
     @Test fun legacyCompactionMigratesToPayloadAndKeepsReplayProtection() {
         val db = MemorySqliteTestDatabase(folder.root)
         val service = MemoryService(db)

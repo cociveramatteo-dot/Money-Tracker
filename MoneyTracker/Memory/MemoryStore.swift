@@ -202,7 +202,7 @@ nonisolated final class MemoryStore {
             }
             excludeFromBackup()
             ensureCoreMeta()
-            try normalizeEvidenceLimit()
+            try? normalizeEvidenceLimit() // se fallisce la memoria resta usabile: si riprova alla prossima apertura
             repairIfDirty()
         } catch {
             close()
