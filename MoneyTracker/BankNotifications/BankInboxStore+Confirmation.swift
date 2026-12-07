@@ -3,6 +3,7 @@ import CoreFoundation
 import Darwin
 
 extension BankInboxStore {
+    @discardableResult
     func markConfirmed(
         draftId: String,
         linkedTransactionId: String?,
@@ -19,12 +20,13 @@ extension BankInboxStore {
         expectedProbableAccountId: String? = nil,
         formatConfirmation: BankFormatConfirmation? = nil,
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
-    ) async {
+    ) async -> Bool {
         await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
         let confirmedDraft: BankDraftItem? = {
             guard let fileLock = acquireFileLock() else { return nil }
             defer { releaseFileLock(fileLock) }
             reloadInboxFileOnly()
+            let previousSnapshot = snapshot
             guard let idx = snapshot.drafts.firstIndex(where: { $0.id == draftId }),
                   snapshot.drafts[idx].status == .pending || snapshot.drafts[idx].status == .incomplete,
                   snapshot.drafts[idx].awaitsSettlement != true else { return nil }
@@ -80,13 +82,82 @@ extension BankInboxStore {
             }
             snapshot.drafts[idx].maskedText = nil
             snapshot.drafts[idx].pendingLearning = learning
-            persist()
+            guard persist() else {
+                snapshot = previousSnapshot
+                return nil
+            }
             return snapshot.drafts[idx]
         }()
 
-        if let confirmedDraft, !memoryReadOnly {
+        guard let confirmedDraft else { return false }
+        if !memoryReadOnly {
             await applyLearningAndStamp(draft: confirmedDraft, nowEpochSeconds: nowEpochSeconds)
         }
+        return true
+    }
+
+    /// Conferma atomica del giroconto su una o due bozze (`draftId` + eventuale `counterpartDraftId`)
+    /// sotto un singolo file lock e un singolo `persist()`: o vengono confermate tutte o nessuna.
+    @discardableResult
+    func markOwnTransferConfirmed(
+        draftId: String,
+        counterpartDraftId: String? = nil,
+        linkedTransactionId: String,
+        accountObservations: [BankAccountObservation] = [],
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        let confirmedDrafts: [BankDraftItem]? = {
+            guard let fileLock = acquireFileLock() else { return nil }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            let previousSnapshot = snapshot
+
+            guard let primaryIdx = snapshot.drafts.firstIndex(where: { $0.id == draftId }),
+                  snapshot.drafts[primaryIdx].status == .pending || snapshot.drafts[primaryIdx].status == .incomplete,
+                  snapshot.drafts[primaryIdx].awaitsSettlement != true else { return nil }
+
+            var updated: [BankDraftItem] = []
+
+            if let counterpartDraftId, counterpartDraftId != draftId {
+                guard let cpIdx = snapshot.drafts.firstIndex(where: { $0.id == counterpartDraftId }),
+                      snapshot.drafts[cpIdx].status == .pending || snapshot.drafts[cpIdx].status == .incomplete,
+                      snapshot.drafts[cpIdx].awaitsSettlement != true else { return nil }
+                snapshot.drafts[cpIdx].status = .confirmed
+                snapshot.drafts[cpIdx].resolvedAtEpochSeconds = nowEpochSeconds
+                snapshot.drafts[cpIdx].linkedTransactionId = linkedTransactionId
+                snapshot.drafts[cpIdx].learnedAt = nil
+                snapshot.drafts[cpIdx].maskedText = nil
+                snapshot.drafts[cpIdx].pendingLearning = BankDraftLearningPayload()
+                dissolveActivePairsContainingLocked(draftId: counterpartDraftId)
+                updated.append(snapshot.drafts[cpIdx])
+            }
+
+            snapshot.drafts[primaryIdx].status = .confirmed
+            snapshot.drafts[primaryIdx].resolvedAtEpochSeconds = nowEpochSeconds
+            snapshot.drafts[primaryIdx].linkedTransactionId = linkedTransactionId
+            snapshot.drafts[primaryIdx].learnedAt = nil
+            snapshot.drafts[primaryIdx].maskedText = nil
+            snapshot.drafts[primaryIdx].pendingLearning = BankDraftLearningPayload(
+                accountObservations: accountObservations.map(BankAccountObservationRecord.init)
+            )
+            dissolveActivePairsContainingLocked(draftId: draftId)
+            updated.append(snapshot.drafts[primaryIdx])
+
+            guard persist() else {
+                snapshot = previousSnapshot
+                return nil
+            }
+            return updated
+        }()
+
+        guard let confirmedDrafts else { return false }
+        if !memoryReadOnly {
+            for draft in confirmedDrafts {
+                await applyLearningAndStamp(draft: draft, nowEpochSeconds: nowEpochSeconds)
+            }
+        }
+        return true
     }
 
     /// Recupero §29.4.2 (M11): all'apertura ri-apprende in modo idempotente ogni bozza `confirmed`

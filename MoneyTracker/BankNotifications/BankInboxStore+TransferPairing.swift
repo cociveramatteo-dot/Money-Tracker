@@ -207,6 +207,7 @@ extension BankInboxStore {
     }
 
     /// Marca una coppia trasferimento e le due bozze come confermate, e apprende S9 `transfer_pair` in memoria (§28.5).
+    @discardableResult
     func markTransferPairConfirmed(
         pairId: String,
         debitDraftId: String,
@@ -217,17 +218,22 @@ extension BankInboxStore {
         creditAccountId: String,
         counterpartyKey: String?,
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
-    ) async {
+    ) async -> Bool {
         let updated: Bool = {
             guard let fileLock = acquireFileLock() else { return false }
             defer { releaseFileLock(fileLock) }
             reloadInboxFileOnly()
+            let previousSnapshot = snapshot
             if var pairs = snapshot.transferPairs, let idx = pairs.firstIndex(where: { $0.id == pairId }) {
+                guard pairs[idx].state != .rejected else { return false }
                 pairs[idx].state = .confirmed
                 snapshot.transferPairs = pairs
             }
+            var foundDebit = false
+            var foundCredit = false
             for i in snapshot.drafts.indices {
                 if snapshot.drafts[i].id == debitDraftId {
+                    foundDebit = true
                     snapshot.drafts[i].status = .confirmed
                     snapshot.drafts[i].resolvedAtEpochSeconds = nowEpochSeconds
                     snapshot.drafts[i].linkedTransactionId = debitTransactionId
@@ -235,6 +241,7 @@ extension BankInboxStore {
                     snapshot.drafts[i].pairId = pairId
                     snapshot.drafts[i].learnedAt = nowEpochSeconds
                 } else if snapshot.drafts[i].id == creditDraftId {
+                    foundCredit = true
                     snapshot.drafts[i].status = .confirmed
                     snapshot.drafts[i].resolvedAtEpochSeconds = nowEpochSeconds
                     snapshot.drafts[i].linkedTransactionId = creditTransactionId
@@ -243,9 +250,14 @@ extension BankInboxStore {
                     snapshot.drafts[i].learnedAt = nowEpochSeconds
                 }
             }
-            return persist()
+            guard foundDebit, foundCredit, persist() else {
+                snapshot = previousSnapshot
+                return false
+            }
+            return true
         }()
-        if updated, !memoryReadOnly {
+        guard updated else { return false }
+        if !memoryReadOnly {
             let eventId = "transfer-pair|\(pairId)|confirm"
             _ = await memoryService.confirmTransferPair(
                 debitAccountId: debitAccountId,
@@ -257,6 +269,7 @@ extension BankInboxStore {
             )
             await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
         }
+        return true
     }
 
     /// T10 Annulla: riporta una bozza confermata a `pending` e invalida l'evidenza in memoria (§29.4.6).

@@ -228,7 +228,8 @@ enum BankDraftConfirmationService {
         rememberAccounts: Bool = true,
         context: ModelContext,
         viewModel: BankInboxViewModel = .shared,
-        entitlementStore: EntitlementStore = .shared
+        entitlementStore: EntitlementStore = .shared,
+        saveContext: (@MainActor (ModelContext) -> Bool)? = nil
     ) async -> Bool {
         guard entitlementStore.canWrite else {
             entitlementStore.presentedPaywallContext = .writeAttempt
@@ -281,6 +282,7 @@ enum BankDraftConfirmationService {
               confirmed.isEmpty || existing.contains(where: { linkedIDs.contains($0.id) }) else { return false }
         let source: Transaction
         let destination: Transaction
+        var createdNew = false
         if existing.isEmpty {
             source = Transaction(name: TransferPresentation.defaultStoredTitle, amount: amount, type: .uscita,
                                  category: "Giroconto", categoryIcon: "arrow.left.arrow.right", date: date,
@@ -292,12 +294,17 @@ enum BankDraftConfirmationService {
             destination.id = creditID
             context.insert(source)
             context.insert(destination)
-            guard context.safeSave() else {
+            let saved = saveContext?(context) ?? context.safeSave()
+            guard saved else {
+                source.account = nil
+                destination.account = nil
                 context.delete(source)
                 context.delete(destination)
+                context.rollback()
+                AccountBalanceCache.shared.invalidateAll()
                 return false
             }
-            AccountBalanceCache.shared.invalidateAll()
+            createdNew = true
         } else {
             let eventDate = Date(timeIntervalSince1970: TimeInterval(current.eventAtEpochSeconds))
             guard existing.count == 2, existing.allSatisfy({ $0.isTransfer && $0.isDone && $0.transferGroupId.caseInsensitiveCompare(groupID) == .orderedSame && $0.amount == amount }),
@@ -307,23 +314,41 @@ enum BankDraftConfirmationService {
             source = out
             destination = incoming
         }
+
+        let counterpartId: String? = {
+            guard let counterpart = accountRules.counterpart(for: current), counterpart.status != .confirmed,
+                  amount == current.decimalAmount, currency.caseInsensitiveCompare(current.currency) == .orderedSame,
+                  endpoints.debit.accountID == debit.id, endpoints.credit.accountID == credit.id,
+                  accountRules.permitsLinking(counterpart, debit: debit.id, credit: credit.id, requiresVerifiedEvidence: true)
+            else { return nil }
+            return counterpart.id
+        }()
+        let observations = rememberAccounts && confirmed.isEmpty
+            ? accountRules.observations(current, debit: debit, credit: credit) : []
+        let confirmedInbox = await viewModel.markOwnTransferConfirmed(
+            draftId: current.id,
+            counterpartDraftId: counterpartId,
+            linkedTransactionId: source.id.uuidString,
+            accountObservations: observations
+        )
+        guard confirmedInbox else {
+            if createdNew {
+                source.account = nil
+                destination.account = nil
+                context.delete(source)
+                context.delete(destination)
+                _ = context.safeSave()
+                AccountBalanceCache.shared.invalidateAll()
+            }
+            return false
+        }
+        if createdNew {
+            AccountBalanceCache.shared.invalidateAll()
+        }
         if confirmed.isEmpty {
             SyncService.shared.markTransactionDirty(source.id)
             SyncService.shared.markTransactionDirty(destination.id)
         }
-
-        if let counterpart = accountRules.counterpart(for: current), counterpart.status != .confirmed,
-           amount == current.decimalAmount, currency.caseInsensitiveCompare(current.currency) == .orderedSame,
-           endpoints.debit.accountID == debit.id, endpoints.credit.accountID == credit.id,
-           accountRules.permitsLinking(counterpart, debit: debit.id, credit: credit.id, requiresVerifiedEvidence: true) {
-            await viewModel.markConfirmed(draftId: counterpart.id, linkedTransactionId: source.id.uuidString,
-                                          rememberAccountSource: nil, accountId: nil, learnMerchant: nil)
-        }
-        let observations = rememberAccounts && confirmed.isEmpty
-            ? accountRules.observations(current, debit: debit, credit: credit) : []
-        await viewModel.markConfirmed(draftId: current.id, linkedTransactionId: source.id.uuidString,
-                                      rememberAccountSource: nil, accountId: nil, learnMerchant: nil,
-                                      accountObservations: observations)
         return true
     }
 
@@ -345,7 +370,8 @@ enum BankDraftConfirmationService {
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
         context: ModelContext,
         viewModel: BankInboxViewModel = .shared,
-        entitlementStore: EntitlementStore = .shared
+        entitlementStore: EntitlementStore = .shared,
+        saveContext: (@MainActor (ModelContext) -> Bool)? = nil
     ) async -> Bool {
         guard entitlementStore.canWrite else {
             entitlementStore.presentedPaywallContext = .writeAttempt
@@ -401,6 +427,7 @@ enum BankDraftConfirmationService {
 
         let source: Transaction
         let destination: Transaction
+        var insertedFee: Transaction? = nil
         var createdNew = false
 
         if existingLegs.isEmpty {
@@ -434,7 +461,6 @@ enum BankDraftConfirmationService {
             context.insert(source)
             context.insert(destination)
 
-            var insertedFee: Transaction? = nil
             if let feeDecimal, feeDecimal > 0 {
                 let feeFetch = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == feeID })
                 let existingFee = (try? context.fetch(feeFetch))?.first
@@ -466,17 +492,21 @@ enum BankDraftConfirmationService {
                 }
             }
 
-            guard context.safeSave() else {
+            let saved = saveContext?(context) ?? context.safeSave()
+            guard saved else {
+                source.account = nil
+                destination.account = nil
                 context.delete(source)
                 context.delete(destination)
-                if let insertedFee { context.delete(insertedFee) }
+                if let insertedFee {
+                    insertedFee.account = nil
+                    context.delete(insertedFee)
+                }
+                context.rollback()
+                AccountBalanceCache.shared.invalidateAll()
                 return false
             }
             createdNew = true
-            AccountBalanceCache.shared.invalidateAll()
-            SyncService.shared.markTransactionDirty(source.id)
-            SyncService.shared.markTransactionDirty(destination.id)
-            if let insertedFee { SyncService.shared.markTransactionDirty(insertedFee.id) }
         } else {
             // T21: conferma ripetuta -> ritrova le stesse due scritture senza duplicarle
             guard existingLegs.count == 2,
@@ -490,7 +520,7 @@ enum BankDraftConfirmationService {
         }
 
         let cpKey = BankTransferPairing.primaryCounterpartyKey(debit: debitDraft, credit: creditDraft)
-        await viewModel.markTransferPairConfirmed(
+        let confirmedPair = await viewModel.markTransferPairConfirmed(
             pairId: pair.id,
             debitDraftId: debitDraft.id,
             creditDraftId: creditDraft.id,
@@ -501,7 +531,27 @@ enum BankDraftConfirmationService {
             counterpartyKey: cpKey,
             nowEpochSeconds: nowEpochSeconds
         )
-        _ = createdNew
+        guard confirmedPair else {
+            if createdNew {
+                source.account = nil
+                destination.account = nil
+                context.delete(source)
+                context.delete(destination)
+                if let insertedFee {
+                    insertedFee.account = nil
+                    context.delete(insertedFee)
+                }
+                _ = context.safeSave()
+                AccountBalanceCache.shared.invalidateAll()
+            }
+            return false
+        }
+        if createdNew {
+            AccountBalanceCache.shared.invalidateAll()
+            SyncService.shared.markTransactionDirty(source.id)
+            SyncService.shared.markTransactionDirty(destination.id)
+            if let insertedFee { SyncService.shared.markTransactionDirty(insertedFee.id) }
+        }
         return true
     }
 
@@ -519,7 +569,8 @@ enum BankDraftConfirmationService {
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
         context: ModelContext,
         viewModel: BankInboxViewModel = .shared,
-        entitlementStore: EntitlementStore = .shared
+        entitlementStore: EntitlementStore = .shared,
+        saveContext: (@MainActor (ModelContext) -> Bool)? = nil
     ) async -> BankTransferConversionUndoToken? {
         guard entitlementStore.canWrite else {
             entitlementStore.presentedPaywallContext = .writeAttempt
@@ -611,26 +662,55 @@ enum BankDraftConfirmationService {
         source.id = debitID
         destination.id = creditID
 
+        let originalAccount = existingTransaction.account
         context.delete(existingTransaction)
         context.insert(source)
         context.insert(destination)
-        guard context.safeSave() else {
+        let saved = saveContext?(context) ?? context.safeSave()
+        guard saved else {
+            source.account = nil
+            destination.account = nil
             context.rollback()
+            AccountBalanceCache.shared.invalidateAll()
             return nil
         }
-        AccountBalanceCache.shared.invalidateAll()
-        SyncService.shared.markTransactionDirty(source.id)
-        SyncService.shared.markTransactionDirty(destination.id)
 
         let linkedId = (current.direction == .in ? creditID : debitID).uuidString
-        let memoryEventId = "convert|\(current.id)|\(existingTransaction.id.uuidString.lowercased())"
-        await viewModel.markConfirmed(
+        let memoryEventId = "convert|\(current.id)|\(originalSnapshot.id.uuidString.lowercased())"
+        let confirmedInbox = await viewModel.markConfirmed(
             draftId: current.id,
             linkedTransactionId: linkedId,
             rememberAccountSource: nil,
             accountId: nil,
             learnMerchant: nil
         )
+        guard confirmedInbox else {
+            source.account = nil
+            destination.account = nil
+            context.delete(source)
+            context.delete(destination)
+            let restored = Transaction(
+                name: originalSnapshot.name,
+                amount: originalSnapshot.amount,
+                type: TransactionType(rawValue: originalSnapshot.type) ?? .uscita,
+                category: originalSnapshot.category,
+                categoryIcon: originalSnapshot.categoryIcon,
+                date: originalSnapshot.date,
+                isDone: originalSnapshot.isDone,
+                isFixed: originalSnapshot.isFixed,
+                notes: originalSnapshot.notes,
+                account: originalAccount
+            )
+            restored.id = originalSnapshot.id
+            restored.createdAt = originalSnapshot.createdAt
+            context.insert(restored)
+            _ = context.safeSave()
+            AccountBalanceCache.shared.invalidateAll()
+            return nil
+        }
+        AccountBalanceCache.shared.invalidateAll()
+        SyncService.shared.markTransactionDirty(source.id)
+        SyncService.shared.markTransactionDirty(destination.id)
         let cp = BankTransferPairing.normalizedCounterparty(for: current)
         _ = await viewModel.recordLearnedTransferPair(
             debitAccountId: debit.id.uuidString,
@@ -753,14 +833,13 @@ enum BankDraftConfirmationService {
         }
 
         let linkedId = (current.direction == .in ? credit.id : debit.id).uuidString
-        await viewModel.markConfirmed(
+        return await viewModel.markConfirmed(
             draftId: current.id,
             linkedTransactionId: linkedId,
             rememberAccountSource: nil,
             accountId: nil,
             learnMerchant: nil
         )
-        return true
     }
 
 }

@@ -110,6 +110,7 @@ final class BankInboxViewModel {
         return saved
     }
 
+    @discardableResult
     func markConfirmed(
         draftId: String,
         linkedTransactionId: String?,
@@ -125,8 +126,8 @@ final class BankInboxViewModel {
         contradictedProbableAccount: Bool = false,
         expectedProbableAccountId: String? = nil,
         formatConfirmation: BankFormatConfirmation? = nil
-    ) async {
-        await store.markConfirmed(
+    ) async -> Bool {
+        let confirmed = await store.markConfirmed(
             draftId: draftId,
             linkedTransactionId: linkedTransactionId,
             rememberAccountSource: rememberAccountSource,
@@ -143,6 +144,24 @@ final class BankInboxViewModel {
             formatConfirmation: formatConfirmation
         )
         snapshot = await store.currentSnapshot()
+        return confirmed
+    }
+
+    @discardableResult
+    func markOwnTransferConfirmed(
+        draftId: String,
+        counterpartDraftId: String? = nil,
+        linkedTransactionId: String,
+        accountObservations: [BankAccountObservation] = []
+    ) async -> Bool {
+        let confirmed = await store.markOwnTransferConfirmed(
+            draftId: draftId,
+            counterpartDraftId: counterpartDraftId,
+            linkedTransactionId: linkedTransactionId,
+            accountObservations: accountObservations
+        )
+        snapshot = await store.currentSnapshot()
+        return confirmed
     }
 
     func verifyIdentifierLink(
@@ -221,6 +240,7 @@ final class BankInboxViewModel {
         snapshot = await store.currentSnapshot()
     }
 
+    @discardableResult
     func markTransferPairConfirmed(
         pairId: String,
         debitDraftId: String,
@@ -231,8 +251,8 @@ final class BankInboxViewModel {
         creditAccountId: String,
         counterpartyKey: String?,
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
-    ) async {
-        await store.markTransferPairConfirmed(
+    ) async -> Bool {
+        let confirmed = await store.markTransferPairConfirmed(
             pairId: pairId,
             debitDraftId: debitDraftId,
             creditDraftId: creditDraftId,
@@ -244,6 +264,7 @@ final class BankInboxViewModel {
             nowEpochSeconds: nowEpochSeconds
         )
         snapshot = await store.currentSnapshot()
+        return confirmed
     }
 
     func revertDraftToPending(draftId: String, undoEventId: String? = nil) async {
