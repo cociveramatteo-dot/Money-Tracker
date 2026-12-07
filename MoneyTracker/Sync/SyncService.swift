@@ -812,6 +812,7 @@ final class SyncService: ObservableObject {
         guard e2eEnabled else {
             try await auth.deleteAccount()
             clearLocalData(context: context)
+            await BankInboxStore.shared.forgetMemory() // memoria dell'account eliminato, prima del cambio di scope (§29.6)
             try? await auth.signOut()
             return
         }
@@ -837,7 +838,10 @@ final class SyncService: ObservableObject {
             throw error
         }
         clearLocalData(context: context, retiredUser: owner)
-        if userId == owner { await signOut(owner) }
+        if userId == owner {
+            await BankInboxStore.shared.forgetMemory() // memoria dell'account eliminato, prima del cambio di scope (§29.6)
+            await signOut(owner)
+        }
         closingAccount = false
         if let current = userId, current != owner { await syncOnLogin(context: context) }
     }

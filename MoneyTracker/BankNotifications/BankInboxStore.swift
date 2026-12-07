@@ -392,6 +392,14 @@ actor BankInboxStore {
     }
 
     @discardableResult
+    /// Scrive un elenco vuoto nel file legacy `bank-account-links-v1.json` (non lo cancella: un file assente
+    /// farebbe ripiegare `loadLegacyAccountLinks` sui vecchi collegamenti carta).
+    private func clearLegacyAccountLinks() -> Bool {
+        let url = Self.accountLinksURL(nextTo: fileURL)
+        guard FileManager.default.fileExists(atPath: url.path) else { return true }
+        return (try? Data("[]".utf8).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+    }
+
     private func persist() -> Bool {
         let dir = fileURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -964,19 +972,22 @@ actor BankInboxStore {
         persist()
     }
 
-    /// Svuota completamente la cassetta e la memoria dell'account corrente (logout, elimina account, «Cancella tutto», §6.3, §29.6).
-    func clearAll(legacyDefaultsSuite: String? = nil) async {
+    /// Svuota la cassetta e i collegamenti legacy dell'utente corrente. La memoria dell'account viene cancellata
+    /// solo con `deleteMemory` (elimina account, «Cancella tutto»); al logout resta nel suo file (§6.3, §29.6).
+    func clearAll(legacyDefaultsSuite: String? = nil, deleteMemory: Bool = true) async {
         let clearedInbox: Bool = {
             guard let fileLock = acquireFileLock() else { return false }
             defer { releaseFileLock(fileLock) }
             snapshot = BankInboxSnapshot()
             snapshot.accountLinks = []
-            return persist()
+            // Il file legacy dei collegamenti appartiene all'utente che esce: va svuotato, altrimenti l'import
+            // una tantum e il ripiego in sola lettura lo passerebbero all'account successivo.
+            return persist() && clearLegacyAccountLinks()
         }()
         if clearedInbox, let defaults = legacyDefaultsSuite.map(UserDefaults.init(suiteName:)) ?? .standard {
             AccountNotificationLinkStore.clearAll(defaults: defaults)
         }
-        if !memoryReadOnly {
+        if deleteMemory, !memoryReadOnly {
             await memoryService.forgetAll()
             snapshot.accountLinks = await memoryService.loadAccountLinks()
         }
@@ -1086,8 +1097,8 @@ final class BankInboxViewModel {
         snapshot = await store.currentSnapshot()
     }
 
-    func clearAll() async {
-        await store.clearAll()
+    func clearAll(deleteMemory: Bool = true) async {
+        await store.clearAll(deleteMemory: deleteMemory)
         snapshot = await store.currentSnapshot()
     }
 

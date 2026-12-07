@@ -497,7 +497,8 @@ private struct RootView: View {
             } else {
                 EntitlementStore.shared.clearServerEntitlementCache()
                 Task {
-                    await BankInboxViewModel.shared.clearAll()
+                    // Logout: la memoria resta nel file dell'account; la cancellano solo elimina account e «Cancella tutto» (§29.6).
+                    await BankInboxViewModel.shared.clearAll(deleteMemory: false)
                     await MemoryService.shared.configure(
                         userId: nil,
                         demoMode: demoModeEnabled || MoneyTrackerApp.isUITesting

@@ -685,6 +685,36 @@ struct MemoryServiceTests {
         #expect(try Self.sha256File(inboxURL) == inboxHashBefore)
     }
 
+    // MARK: - Riunione S-83 (B1/B2): logout svuota i collegamenti legacy e conserva la memoria dell'account
+
+    @Test("Logout: il file legacy dei collegamenti si svuota, l'account successivo non li eredita, la memoria di chi esce resta")
+    func logoutClearsLegacyLinksAndKeepsMemory() async throws {
+        let dir = Self.makeTempDir("logout-legacy")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let inboxURL = dir.appendingPathComponent("bank-inbox-v1.json")
+        let linksURL = dir.appendingPathComponent("bank-account-links-v1.json")
+        let suite = "logout-legacy-\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let link = BankAccountLink(
+            id: UUID(), sourceId: "unicredit", kind: .card, suffix: "6344",
+            accountId: UUID(), label: nil, verified: true, enabled: true, updatedAtEpochSeconds: 1_795_000_000
+        )
+        try JSONEncoder().encode([link]).write(to: linksURL)
+
+        let memA = MemoryService(directoryURL: dir, userId: "utente-a", accessMode: .readWrite)
+        let storeA = BankInboxStore(fileURL: inboxURL, profilesProvider: { [] }, memoryService: memA)
+        #expect(await storeA.currentSnapshot().accountLinks == [link])
+        await storeA.clearAll(legacyDefaultsSuite: suite, deleteMemory: false)
+        #expect(await memA.loadAccountLinks() == [link])
+        await memA.close()
+        #expect(try JSONDecoder().decode([BankAccountLink].self, from: Data(contentsOf: linksURL)).isEmpty)
+
+        let memB = MemoryService(directoryURL: dir, userId: "utente-b", accessMode: .readWrite)
+        let storeB = BankInboxStore(fileURL: inboxURL, profilesProvider: { [] }, memoryService: memB)
+        #expect(await storeB.currentSnapshot().accountLinks?.isEmpty != false)
+        await memB.close()
+    }
+
     // MARK: - M13: Corrupt Memory File Recovery
 
     @Test("M13: corrupt SQLite file is moved to .corrupt, emits one-time notice, and recovers from intact legacy files")

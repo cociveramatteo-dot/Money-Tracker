@@ -1,4 +1,11 @@
-# CONSEGNA — 2026-12-06 17:30 · S-83c unito in redesign-sentiero
+# CONSEGNA — 2026-12-07 01:50 · Riunione S-83 (ondata 1)
+
+- In `redesign-sentiero` (non su main, non su iPhone, non pushato): S-83c1 rifiniture associazioni, S-83f0 corpus e baseline (4/19 bozze complete, 21%), S-83n1/n2 memoria bancaria iOS e Android (SQLite per account, import legacy, «Dimentica tutto»).
+- Collaudo memoria non conforme: corretti nella riunione B1 (il file legacy dei collegamenti non si svuotava e passava all'account successivo) e B2 (il logout iOS cancellava la memoria; ora la cancellano solo elimina account e «Cancella tutto», come Android). Test di regressione aggiunto.
+- Verifiche: suite iOS 658 ok (escluso `storeKitSessionEndToEnd`, si blocca sul login Apple), Android assemble+lint+660 unit ok (3 saltati); dopo la correzione 32/32 mirati iOS verdi.
+- Aperto: S-83n3 (B3–B8 memoria + 2 parità da c1) → Codex. Memoria Android da provare su Samsung S26 Ultra con dati reali. Grafo non rigenerato dopo la riunione. Firma COCI in scadenza il 10/12 alle 00:06 (reinstallazione prevista il 9/12).
+
+## Riferimento precedente — 2026-12-06 17:30 · S-83c unito in redesign-sentiero
 
 - Tab Conti e Conti collegati condividono i dati; nessun collegamento ON con «Ricevi bozze» spento; stati spento / In attesa / Collegato (dopo il primo avviso automatico). iOS + Android. Merge 65baa54, non su main, non su iPhone.
 - Per Matteo: la COCI sul telefono NON ha ancora S-83c. Con la reinstallazione del 9/12 (`reinstalla COCI`) arriva insieme. Dopo l'aggiornamento i conti già collegati risultano «In attesa» fino al primo avviso automatico: previsto.

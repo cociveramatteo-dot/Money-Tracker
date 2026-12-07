@@ -101,3 +101,5 @@ Mappa reparti 2026-12-03 07:40: nessun reparto aperto. rifiniture-1 unito in mai
 **Mappa reparti (2026-12-06 17:30):** nessun worktree aperto; `s-83c-conti` unito in `redesign-sentiero` (65baa54) e rimosso.
 
 **Mappa reparti (2026-12-06 19:26):** ../MoneyTracker-s83c1 · s83c1 · S-83c1 · Codex · in corso · ../MoneyTracker-s83f0 · s83f0 · S-83f0 · Copilot · in corso · ../MoneyTracker-s83u0 · s83u0 · S-83u0 · Antigravity · in corso · ../MoneyTracker-s83n1 · s83n1 · S-83n1 · Antigravity · in corso · ../MoneyTracker-s83n2 · s83n2 · S-83n2 · Codex · parte da sola dopo lo schema di n1. Runner: .cantiere/strumenti/impresa.sh (riparte da solo dopo fine crediti). Avanzamento: .cantiere/tmp/s83-avanzamento.md.
+
+**Mappa reparti (2026-12-07 01:50):** riunione S-83 fatta: c1, f0, n1, n2 uniti in `redesign-sentiero` (non su main, non su iPhone, non pushato). Worktree s83c1/s83f0/s83n1/s83n2 rimossi; s83u0 resta ramo (PNG mockup). Nessun reparto aperto. Prossimo: S-83n3 (correzioni memoria) → Codex.
