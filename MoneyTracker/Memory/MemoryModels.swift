@@ -74,6 +74,8 @@ nonisolated enum MemoryIdentifierKind: String, Codable, Hashable, Sendable {
         switch bankKind {
         case .card: self = .card
         case .account: self = .account
+        case .walletCard: self = .walletCard
+        case .alias: self = .alias
         case .sourceOnly: self = .sourceOnly
         }
     }
@@ -82,8 +84,9 @@ nonisolated enum MemoryIdentifierKind: String, Codable, Hashable, Sendable {
         switch self {
         case .card: .card
         case .account: .account
+        case .walletCard: .walletCard
+        case .alias: .alias
         case .sourceOnly: .sourceOnly
-        case .walletCard, .alias: nil
         }
     }
 }
@@ -329,6 +332,37 @@ nonisolated struct BankDraftLearningPayload: Codable, Equatable, Sendable {
     var changedCategory: Bool = false
     var changedAccount: Bool = false
     var contradictedAccount: Bool = false
+    var rememberIdentifier: Bool = false
+    var linkAccountToSource: Bool = false
+    var reinforcedProbableAccount: Bool = false
+    var contradictedProbableAccount: Bool = false
+    var expectedProbableAccountId: String? = nil
+}
+
+/// Arco ricco di associazione fonte/identificativo -> conto letto da `MemoryService` (§27, S-83w1).
+nonisolated struct BankAssociationEdge: Codable, Equatable, Sendable {
+    let sourceId: String
+    let kind: BankAccountIdentifierKind
+    let suffix: String
+    let accountId: UUID
+    let state: MemoryEdgeState
+    let enabled: Bool
+    let confirmations: Int
+    let contradictions: Int
+    let lastAtEpochSeconds: Int64
+    let linkId: UUID?
+    let label: String?
+
+    var identifier: BankOwnedIdentifier { BankOwnedIdentifier(kind: kind, suffix: suffix) }
+}
+
+/// Uso fonte -> conto (senza identificativo) per consolidamento probabile e ordinamento (§27.2.4, §27.5).
+nonisolated struct BankSourceUsageEdge: Codable, Equatable, Sendable {
+    let sourceId: String
+    let accountId: UUID
+    let confirmations: Int
+    let contradictions: Int
+    let lastAtEpochSeconds: Int64
 }
 
 nonisolated struct BankAccountObservationRecord: Codable, Equatable, Sendable {

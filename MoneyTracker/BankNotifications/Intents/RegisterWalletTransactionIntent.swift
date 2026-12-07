@@ -28,23 +28,39 @@ struct RegisterWalletTransactionIntent: AppIntent {
 
         let cleanedMerchant = (merchantText ?? nameText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let card = (cardText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let merchantSegment = cleanedMerchant.isEmpty
-            ? (card.isEmpty ? "Apple Pay" : "Apple Pay · \(card)")
-            : cleanedMerchant
-        let cardSegment = card.isEmpty ? "" : " carta \(card)"
+        let cleanedAmount = amountText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isMissingOrZeroAmount = Self.isZeroOrEmptyAmount(cleanedAmount)
+        let merchantSegment = cleanedMerchant.isEmpty ? "Apple Pay" : cleanedMerchant
+        let amountSegment = isMissingOrZeroAmount ? "" : " \(cleanedAmount)"
 
-        let composedBody = "Pagamento \(amountText)\(cardSegment) presso \(merchantSegment)"
+        // §27.4: passa la carta nel campo strutturato `instrumentHint` invece di comporla nel corpo.
+        let composedBody = "Pagamento\(amountSegment) presso \(merchantSegment)"
         let envelope = BankNotificationEnvelope(
             channel: .iosWallet,
-            sourceId: "wallet",
-            sourceLabel: card.isEmpty ? "Apple Wallet" : "Wallet · \(card)",
+            sourceId: BankAccountDirectory.appleWalletSourceId,
+            sourceLabel: "Apple Wallet",
             title: "Apple Pay",
             subtitle: "",
             body: composedBody,
-            postedAtEpochSeconds: Int64(Date().timeIntervalSince1970)
+            postedAtEpochSeconds: Int64(Date().timeIntervalSince1970),
+            instrumentHint: card.isEmpty ? nil : card
         )
         let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
         _ = await store.ingest(envelope: envelope, appCurrency: currency, requiresEnabled: true)
         return .result()
+    }
+
+    nonisolated static func isZeroOrEmptyAmount(_ raw: String) -> Bool {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return true }
+        let stripped = trimmed
+            .replacingOccurrences(of: #"(?i)(?:eur|usd|gbp|chf|cad|aud|jpy|euro|€|\$|£|¥)"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        if stripped.isEmpty { return true }
+        if let decimal = Decimal(string: stripped, locale: Locale(identifier: "en_US_POSIX")) {
+            return decimal <= 0
+        }
+        return false
     }
 }

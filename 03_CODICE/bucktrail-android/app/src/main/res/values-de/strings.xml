@@ -1157,4 +1157,41 @@
     <string name="bank_connection_allow_message">Bucktrail liest Mitteilungen von %1$s, um Entwürfe zu erstellen. Möchtest du diese App als Quelle hinzufügen?</string>
     <string name="bank_connection_allow_action">Lesen erlauben</string>
     <string name="memory_store_recovered">Der Speicher von Bucktrail wurde wiederhergestellt.</string>
+
+    <!-- S-83w2 · Associazioni fonte -> conto -> identificativo e Wallet -->
+    <string name="bank_accounts_wallet_card">Wallet-Karte</string>
+    <string name="bank_accounts_wallet_alias">Wallet-Alias</string>
+    <string name="bank_accounts_assumed">Vermutet</string>
+    <string name="bank_notif_probable_badge">Wahrscheinlich</string>
+    <string name="bank_notif_probable_progress">Wahrscheinlich (%1$d/3)</string>
+    <string name="bank_notif_probable_unique_source">Einziges mit %1$s verknüpftes Konto</string>
+    <string name="bank_notif_probable_wallet_assumed">Vermutete Wallet-Karte</string>
+    <string name="bank_notif_probable_observed">Zuvor beobachtet</string>
+    <string name="bank_notif_inline_card_question">Gehört die Karte ••%1$s zu %2$s?</string>
+    <string name="bank_notif_inline_alias_question">Gehört die Karte %1$s zu %2$s?</string>
+    <string name="bank_notif_inline_yes_remember">Ja, merken</string>
+    <string name="bank_notif_inline_change_account">Konto ändern</string>
+    <string name="bank_notif_confirm_all_excluded">%1$d Entwürfe ausgeschlossen: wahrscheinliches Konto oder Wallet-Paar</string>
+    <string name="bank_notif_other_account">Anderes Konto…</string>
+    <string name="bank_notif_link_account_to_source">Dieses Konto mit %1$s verknüpfen</string>
+    <string name="bank_notif_remember_card_suffix">••%1$s für dieses Konto merken</string>
+    <string name="bank_notif_remember_alias">%1$s für dieses Konto merken</string>
+    <string name="bank_notif_amount_updated">Betrag aktualisiert</string>
+    <string name="bank_wallet_toggle_title">Zahlungen per Smartphone (Wallet)</string>
+    <string name="bank_wallet_toggle_hint">Verifizierte Karten dieses Kontos mit Wallet-Zahlungen verknüpfen</string>
+    <string name="bank_wallet_linked_digits">Ziffern %1$s verknüpft</string>
+    <string name="bank_wallet_custom_last4">Letzte 4 Ziffern in Wallet</string>
+    <string name="bank_wallet_pair_excluded_banner">Wallet- + Bank-Paare bleiben aus „Alle bestätigen“ ausgeschlossen, bis du auswählst.</string>
+    <string name="bank_wallet_pair_title">Gleiche Zahlung · Wallet und %1$s</string>
+    <string name="bank_wallet_pair_possible_title">Mögliches Duplikat · Wallet und %1$s</string>
+    <string name="bank_wallet_pair_keep_badge">Diesen behalten · mehr Daten</string>
+    <string name="bank_wallet_pair_merchant_inherited">Händler aus Wallet übernommen</string>
+    <string name="bank_wallet_pair_dup_subtitle">Als Duplikat markiert</string>
+    <string name="bank_wallet_pair_dup_verified_subtitle">Als Duplikat markiert · Wallet-Karte verifiziert</string>
+    <string name="bank_wallet_pair_keep_one">Nur einen behalten</string>
+    <string name="bank_wallet_pair_separate">Zwei separate Zahlungen</string>
+    <string name="bank_wallet_device_question">Ist die Karte ••%1$s in Wallet die Karte ••%2$s von %3$s?</string>
+    <string name="bank_wallet_device_yes_keep">Ja, verknüpfen &amp; einen behalten</string>
+    <string name="bank_wallet_device_no">Nein</string>
+    <string name="bank_wallet_pair_conflict">Konflikt: Wallet-Karte und Bankmeldung verweisen auf verschiedene Konten. Beide prüfen.</string>
 </resources>

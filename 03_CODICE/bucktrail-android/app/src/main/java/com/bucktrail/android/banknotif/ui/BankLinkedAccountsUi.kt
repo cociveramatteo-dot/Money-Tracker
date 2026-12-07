@@ -48,6 +48,7 @@ import com.bucktrail.android.banknotif.connection
 import com.bucktrail.android.banknotif.connectionStatus
 import com.bucktrail.android.banknotif.BankAccountLink
 import com.bucktrail.android.banknotif.BankIdentifierKind
+import com.bucktrail.android.banknotif.BankInboxSnapshot
 import com.bucktrail.android.banknotif.BankInboxStore
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.domain.AccountType
@@ -97,7 +98,70 @@ internal fun BankSettingsBlock(
 internal fun BankIdentifierKind.labelRes() = when (this) {
     BankIdentifierKind.CARD -> R.string.bank_accounts_card
     BankIdentifierKind.ACCOUNT -> R.string.bank_accounts_identifier
+    BankIdentifierKind.WALLET_CARD -> R.string.bank_accounts_wallet_card
+    BankIdentifierKind.ALIAS -> R.string.bank_accounts_wallet_alias
     BankIdentifierKind.SOURCE_ONLY -> R.string.bank_accounts_source_only
+}
+
+@Composable
+internal fun BankWalletAccountToggleCard(
+    accountId: String,
+    snapshot: BankInboxSnapshot,
+    pendingEnabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit,
+    pendingCustomLast4: String,
+    onCustomLast4Change: (String) -> Unit,
+    enabled: Boolean = true,
+) {
+    val c = Bt.colors
+    val walletDigits = remember(snapshot.associationEdges, accountId) {
+        snapshot.associationEdges
+            .filter {
+                it.accountId.equals(accountId, ignoreCase = true) &&
+                    it.kind == BankIdentifierKind.WALLET_CARD &&
+                    it.enabled &&
+                    it.state in setOf("assumed", "verified")
+            }
+            .map { "••${it.suffix}" }
+            .distinct()
+            .sorted()
+    }
+    val subtitle = if (pendingEnabled && walletDigits.isNotEmpty()) {
+        stringResource(R.string.bank_wallet_linked_digits, walletDigits.joinToString(", "))
+    } else {
+        stringResource(R.string.bank_wallet_toggle_hint)
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(c.fog.copy(alpha = 0.6f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val title = stringResource(R.string.bank_wallet_toggle_title)
+        OptionRow(title, subtitle) {
+            FormSwitch(
+                checked = pendingEnabled,
+                onChange = onEnabledChange,
+                description = title,
+                modifier = Modifier.testTag("toggle_accountWalletPay"),
+                enabled = enabled,
+            )
+        }
+        if (pendingEnabled) {
+            OutlinedTextField(
+                value = pendingCustomLast4,
+                onValueChange = { raw ->
+                    onCustomLast4Change(raw.filter(Char::isDigit).take(4))
+                },
+                label = { Text(stringResource(R.string.bank_wallet_custom_last4)) },
+                singleLine = true,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth().testTag("tf_walletCustomLast4"),
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -211,11 +275,20 @@ fun BankLinkedAccountsModal(
                             connectionFor(it.accountId).enabled && it.sourceId == row.sourceId &&
                             it.kind == row.kind && it.suffix == row.suffix && !it.accountId.equals(row.accountId, ignoreCase = true)
                     }
-                    val active = snap.enabled && savedConnection.enabled && row.enabled && !selected.isArchived
+                    val isWalletLink = BankAccountIdentity.isWalletSource(row.sourceId)
+                    val matchingEdge = snap.associationEdges.firstOrNull {
+                        it.accountId.equals(row.accountId, ignoreCase = true) &&
+                            it.sourceId == row.sourceId &&
+                            it.kind == row.kind &&
+                            it.suffix == row.suffix.orEmpty()
+                    }
+                    val isAssumed = matchingEdge?.state == "assumed"
+                    val active = snap.enabled && (isWalletLink || savedConnection.enabled) && row.enabled && !selected.isArchived
                     val status = when {
                         !active -> R.string.bank_accounts_disabled
                         row.suspended || conflicting -> R.string.bank_accounts_conflict
                         row.verified -> R.string.bank_accounts_verified
+                        isAssumed -> R.string.bank_accounts_assumed
                         else -> R.string.bank_accounts_observed
                     }
                     val mask = stringResource(row.kind.labelRes()) + row.suffix?.let { " ••••$it" }.orEmpty()
@@ -324,8 +397,9 @@ private fun BankAccountLinkEditor(
                     }
                 }
                 if (kind != BankIdentifierKind.SOURCE_ONLY) {
+                    val maxLen = if (kind == BankIdentifierKind.ALIAS) 40 else 4
                     OutlinedTextField(
-                        value = suffix, onValueChange = { suffix = it.take(4) },
+                        value = suffix, onValueChange = { suffix = it.take(maxLen) },
                         label = { Text(stringResource(R.string.bank_accounts_suffix)) }, singleLine = true,
                     )
                 } else if (enabled && connectionEnabled) {

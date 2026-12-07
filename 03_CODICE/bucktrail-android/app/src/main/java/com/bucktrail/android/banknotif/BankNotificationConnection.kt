@@ -29,3 +29,9 @@ fun BankInboxSnapshot.connectionStatus(connection: BankNotificationConnection): 
 
 val BankInboxSnapshot.activeAccountLinks: List<BankAccountLink>
     get() = accountLinks.filter { accountConnections[it.accountId.lowercase(Locale.ROOT)]?.enabled != false }
+
+val BankInboxSnapshot.activeAssociationEdges: List<BankAssociationEdge>
+    get() = associationEdges.filter { edge ->
+        if (BankAccountIdentity.isWalletSource(edge.sourceId)) true
+        else accountConnections[edge.accountId.lowercase(Locale.ROOT)]?.enabled != false
+    }

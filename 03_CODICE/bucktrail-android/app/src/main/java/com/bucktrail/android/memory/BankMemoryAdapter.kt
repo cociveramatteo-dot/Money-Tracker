@@ -2,7 +2,9 @@ package com.bucktrail.android.memory
 
 import com.bucktrail.android.banknotif.BankAccountIdentity
 import com.bucktrail.android.banknotif.BankAccountLink
+import com.bucktrail.android.banknotif.BankAssociationEdge
 import com.bucktrail.android.banknotif.BankCardLink
+import com.bucktrail.android.banknotif.BankIdentifier
 import com.bucktrail.android.banknotif.BankIdentifierKind
 import com.bucktrail.android.banknotif.BankInboxSnapshot
 import com.bucktrail.android.banknotif.StoredMerchantMemory
@@ -29,6 +31,15 @@ data class BankMemoryLearning(
     val categoryId: String?,
     val direction: String,
     val rememberMerchant: Boolean,
+    val chosenAccountId: String? = null,
+    val sourceId: String? = null,
+    val identifiers: List<BankIdentifier> = emptyList(),
+    val rememberIdentifier: Boolean = false,
+    val linkAccountToSource: Boolean = false,
+    val contradictedVerifiedAccount: Boolean = false,
+    val reinforcedProbableAccount: Boolean = false,
+    val contradictedProbableAccount: Boolean = false,
+    val expectedProbableAccountId: String? = null,
 )
 
 data class BankLinkActivity(val lastSeen: Long?, val suspended: Boolean)
@@ -123,8 +134,11 @@ internal class BankMemoryAdapter(
     fun snapshot(identity: MemoryIdentity, current: BankInboxSnapshot): BankInboxSnapshot {
         val scope = identity.scope
         val visible = current.copy(drafts = current.drafts.filter { current.ownsDraft(it, scope) })
-        val empty = visible.copy(accountLinks = emptyList(), cardLinks = emptyList(),
-            merchantMemory = emptyList(), userRules = emptyList())
+        val empty = visible.copy(
+            accountLinks = emptyList(), cardLinks = emptyList(),
+            associationEdges = emptyList(), sourceScopes = emptyMap(), sourceUsage = emptyMap(),
+            merchantMemory = emptyList(), userRules = emptyList(),
+        )
         if (scope == null) return empty
         // Capture the category directory once so a scope change cannot mix names.
         val categoryNames = if (directoryScope == scope) categories.associate { it.id to it.name } else emptyMap()
@@ -132,12 +146,21 @@ internal class BankMemoryAdapter(
         var corrupt = false
         return service.read(identity, onCorruption = { corrupt = true }) { graph ->
             val activity = current.memoryLinkActivity.takeIf { current.memoryActivityScope == scope }.orEmpty()
-            val links = graph.edges(relation = "uses_account").mapNotNull { edge ->
+            val identifierEdges = graph.edges(relation = "uses_account")
+                .filter { it.link.from.kind == "identifier" && it.link.to.kind == "ledger_account" }
+            val links = identifierEdges.mapNotNull { edge ->
                 val link = edge.bankLink() ?: return@mapNotNull null
                 val seen = activity[link.id]
                 link.copy(suspended = link.suspended || (seen?.suspended == true),
                     lastSeenAtEpochSeconds = listOfNotNull(link.lastSeenAtEpochSeconds, seen?.lastSeen).maxOrNull())
             }
+            val associationEdges = identifierEdges.mapNotNull { edge ->
+                val assoc = edge.associationEdge() ?: return@mapNotNull null
+                val seen = assoc.linkId?.let { activity[it] }
+                if (seen?.suspended == true) assoc.copy(state = "suspended") else assoc
+            }
+            val sourceScopes = graph.loadAllSourceScopes()
+            val sourceUsage = graph.loadAllSourceUsage()
             val categoriesByParty = graph.edges(relation = "categorized", context = "dir=out")
                 .filter { it.state == "verified" }.associateBy { it.link.from.key }
             val titles = graph.edges(relation = "titled").filter { it.state == "verified" }.associateBy { it.link.from.key }
@@ -154,9 +177,17 @@ internal class BankMemoryAdapter(
                     edge.link.context, payload.str("kind") ?: "cardPayment",
                     categoryName(edge.link.to, categoryNames, knownNames))
             }
-            empty.copy(memoryAvailable = true, accountLinks = links, merchantMemory = merchants, userRules = rules,
+            empty.copy(
+                memoryAvailable = true,
+                accountLinks = links,
+                associationEdges = associationEdges,
+                sourceScopes = sourceScopes,
+                sourceUsage = sourceUsage,
+                merchantMemory = merchants,
+                userRules = rules,
                 cardLinks = links.filter { it.id.startsWith("legacy-card:") && it.enabled && !it.suspended }
-                    .map { BankCardLink(it.sourceId, it.suffix, it.accountId) })
+                    .map { BankCardLink(it.sourceId, it.suffix, it.accountId) },
+            )
         } ?: if (corrupt && scope == current.memoryLegacyScope && scope !in current.memoryResetScopes) {
             visible.copy(memoryLegacyFallback = true)
         } else empty
@@ -180,6 +211,49 @@ internal class BankMemoryAdapter(
         for (link in learning.links) {
             val kind = if (link.verified) EvidenceKind.CORRECT else EvidenceKind.CONFIRM
             graph.record(accountEdge(link), event.copy(kind = kind), link.payload())
+        }
+        val chosen = learning.chosenAccountId
+        val src = learning.sourceId?.let(BankAccountIdentity::sourceKey)?.takeIf { BankAccountIdentity.isConcreteSource(it) }
+        if (chosen != null && src != null) {
+            if (learning.contradictedVerifiedAccount) {
+                for (id in learning.identifiers) {
+                    val node = runCatching { MemoryNode.identifier(src, id.kind.wire, id.suffix) }.getOrNull() ?: continue
+                    graph.contradictAccount(node, chosen, MemoryEvent("$draftId|contradict|${id.kind.wire}:${id.suffix}", at, EvidenceKind.CONTRADICT))
+                }
+            }
+            if (learning.rememberIdentifier) {
+                val payload = buildJsonObject {
+                    put("enabled", true)
+                    put("updatedAt", at)
+                }.toString()
+                for (id in learning.identifiers) {
+                    val node = runCatching { MemoryNode.identifier(src, id.kind.wire, id.suffix) }.getOrNull() ?: continue
+                    graph.verifyAccountAndRevokeSuspended(
+                        identifier = node,
+                        accountId = chosen,
+                        event = MemoryEvent("$draftId|verify|${id.kind.wire}:${id.suffix}", at, EvidenceKind.CORRECT),
+                        payload = payload,
+                    )
+                }
+            } else if (learning.reinforcedProbableAccount && learning.identifiers.isNotEmpty()) {
+                for (id in learning.identifiers) {
+                    val node = runCatching { MemoryNode.identifier(src, id.kind.wire, id.suffix) }.getOrNull() ?: continue
+                    val link = MemoryLink(node, MemoryNode.account(chosen), "uses_account", "source=${node.scope}")
+                    graph.record(link, MemoryEvent("$draftId|reinforce|${id.kind.wire}:${id.suffix}", at, EvidenceKind.CONFIRM))
+                }
+            }
+            if (learning.linkAccountToSource) {
+                graph.recordSourceScope(src, chosen, MemoryEvent("$draftId|scope", at, EvidenceKind.CORRECT))
+            }
+            if (learning.identifiers.isEmpty()) {
+                graph.confirmSourceUsage(src, chosen, MemoryEvent("$draftId|usage", at, EvidenceKind.CONFIRM))
+            }
+            if (learning.contradictedProbableAccount && !learning.expectedProbableAccountId.isNullOrBlank()) {
+                graph.contradictSourceUsage(
+                    src, learning.expectedProbableAccountId,
+                    MemoryEvent("$draftId|usage-contradict", at, EvidenceKind.CONTRADICT),
+                )
+            }
         }
         if (!learning.rememberMerchant) return
         val node = party?.let(::safeParty) ?: return
@@ -286,6 +360,27 @@ internal class BankMemoryAdapter(
                 suspended = state == "suspended",
                 lastSeenAtEpochSeconds = info?.get("lastSeenAt")?.jsonPrimitive?.longOrNull,
             ).validated()
+        }
+
+        private fun MemoryEdge.associationEdge(): BankAssociationEdge? {
+            if (state == "void" || state == "revoked") return null
+            val identifier = link.from
+            val info = payload?.let(::jsonObject)
+            val kind = BankIdentifierKind.fromWire(identifier.key.substringBefore(':')) ?: return null
+            val suffix = identifier.key.substringAfter(':')
+            return BankAssociationEdge(
+                sourceId = BankAccountIdentity.sourceKey(identifier.scope),
+                kind = kind,
+                suffix = suffix,
+                accountId = link.to.key,
+                state = state,
+                enabled = info?.get("enabled")?.jsonPrimitive?.booleanOrNull ?: (state != "suspended"),
+                confirmations = confirmations,
+                contradictions = contradictions,
+                lastAtEpochSeconds = lastAt,
+                linkId = info?.str("id") ?: "memory:$id",
+                label = info?.str("label")?.takeIf { it.isNotEmpty() },
+            )
         }
 
         private fun jsonObject(value: String) = Json.parseToJsonElement(value) as? JsonObject

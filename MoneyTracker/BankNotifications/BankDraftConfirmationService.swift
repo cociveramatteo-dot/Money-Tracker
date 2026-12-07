@@ -18,6 +18,10 @@ enum BankDraftConfirmationService {
         account: Account?,
         enteredCurrency: String? = nil,
         requiresVerifiedAccount: Bool = false,
+        allowConsolidatedProbable: Bool = false,
+        allowOverrideVerified: Bool = false,
+        verifyIdentifierOnConfirm: Bool = false,
+        linkAccountToSource: Bool = false,
         rememberAccount: Bool,
         rememberMerchant: Bool,
         categories: [Category],
@@ -45,8 +49,15 @@ enum BankDraftConfirmationService {
               let accounts = try? context.fetch(FetchDescriptor<Account>()) else { return nil }
         let accountRules = BankDraftAccounts(accounts: accounts, snapshot: viewModel.snapshot)
         let resolved = accountRules.resolve(current)
-        if let locked = resolved.accountID, locked != account.id { return nil }
-        if requiresVerifiedAccount && (resolved.accountID == nil || current.accountEvidence?.settlement == true) { return nil }
+        let association = accountRules.resolveAssociation(current)
+        if !allowOverrideVerified, let locked = resolved.accountID, locked != account.id { return nil }
+        if requiresVerifiedAccount {
+            let okVerified = resolved.accountID == account.id && current.accountEvidence?.settlement != true
+            let okConsolidated = allowConsolidatedProbable && association.eligibleForConfirmAll &&
+                association.accountId == account.id && accountRules.walletPair(for: current) == nil &&
+                current.accountEvidence?.settlement != true
+            guard okVerified || okConsolidated else { return nil }
+        }
         let appCurrency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
         guard appCurrency.caseInsensitiveCompare(enteredCurrency ?? current.currency) == .orderedSame else { return nil }
         var existingDescriptor = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == transactionID })
@@ -93,8 +104,11 @@ enum BankDraftConfirmationService {
         AccountBalanceCache.shared.invalidateAll()
         SyncService.shared.markTransactionDirty(tx.id)
 
-        let observations = rememberAccount && account.accountType != .contanti && resolved == .unknown
+        let observations = !verifyIdentifierOnConfirm && rememberAccount && account.accountType != .contanti && resolved == .unknown
             ? [BankAccountObservation(accountId: account.id, role: .local)] : []
+        let contradictedVerified = allowOverrideVerified && resolved.accountID != nil && resolved.accountID != account.id
+        let reinforcedProbable = association.state == .probable && association.accountId == account.id
+        let contradictedProbable = association.state == .probable && association.accountId != nil && association.accountId != account.id
         let learnTuple: (rawCleaned: String, customName: String, categoryName: String?)? = {
             guard rememberMerchant, let cleaned = draft.cleanedMerchant, !cleaned.isEmpty else { return nil }
             let changedName = finalName.caseInsensitiveCompare(cleaned) != .orderedSame
@@ -107,9 +121,15 @@ enum BankDraftConfirmationService {
             draftId: draft.id,
             linkedTransactionId: tx.id.uuidString,
             rememberAccountSource: nil,
-            accountId: nil,
+            accountId: account.accountType != .contanti ? account.id.uuidString : nil,
             learnMerchant: learnTuple,
-            accountObservations: observations
+            accountObservations: observations,
+            rememberIdentifier: verifyIdentifierOnConfirm && rememberAccount && account.accountType != .contanti,
+            linkAccountToSource: linkAccountToSource && account.accountType != .contanti,
+            contradictedVerifiedAccount: contradictedVerified,
+            reinforcedProbableAccount: reinforcedProbable,
+            contradictedProbableAccount: contradictedProbable,
+            expectedProbableAccountId: contradictedProbable ? association.accountId?.uuidString : nil
         )
         return tx
     }
