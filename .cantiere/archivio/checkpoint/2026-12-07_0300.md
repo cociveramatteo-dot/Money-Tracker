@@ -22,7 +22,7 @@
 | Pagella (misurata) | 🟡 | 97/100, riguarda il sito (in pausa); più bassa: lingue 61 |
 | Lingue allineate | 🟢 | nessuna stringa cambiata in questo giro |
 | Sicurezza | 🟢 | Commissione: 10/10; payload Android ora tollerante a dati malformati |
-| Ordine e spazio | 🔴 | cantiere 3,8 GB; Mac 16 GB liberi → pulizia del Mac dopo il checkpoint |
+| Ordine e spazio | 🟢 | dopo la pulizia del Mac: 42 GB liberi (erano 16). Cantiere senza cartelle di build |
 | Grafo aggiornato | 🟢 | `graphify update .` eseguito |
 
 ## Bug
@@ -47,5 +47,5 @@
 - [ ] Prove S-83 su iPhone e Samsung descritte in `.cantiere/PER-MATTEO.md` (Conti collegati, casi del filtro).
 
 ## Suggerimenti · Rischi
-- Spazio sul Mac basso: dopo la pulizia ricontrollare con «come siamo messi a spazio?».
+- Pulizia del Mac fatta: la prima build iOS e Android sarà più lenta (cache ricreate, Gradle riscarica i pacchetti che mancano).
 - `redesign-sentiero` è molto avanti rispetto a `main`: l'unione su `main` solo con l'ok di Matteo.
