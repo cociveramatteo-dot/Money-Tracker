@@ -2055,6 +2055,10 @@ final class BankInboxViewModel {
         snapshot = await store.currentSnapshot()
     }
 
+    func refreshMemoryProjection() async {
+        snapshot = await store.reloadFromDisk()
+    }
+
     func setEnabled(_ enabled: Bool, clearDraftsOnDisable: Bool = false) async {
         await store.setEnabled(enabled, clearDraftsOnDisable: clearDraftsOnDisable)
         snapshot = await store.currentSnapshot()

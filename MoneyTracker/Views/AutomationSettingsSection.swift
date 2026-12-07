@@ -28,6 +28,14 @@ struct AutomationSettingsSection: View {
 
                 ThinDivider()
                 NavigationLink {
+                    MemorySettingsView()
+                } label: {
+                    AutomationRow(icon: "brain", title: "memory_panel_title", subtitle: "memory_panel_subtitle", showsChevron: true)
+                }
+                .accessibilityIdentifier("memory_open")
+
+                ThinDivider()
+                NavigationLink {
                     AutomationPage("automation_shortcut_title") {
                         SectionLabel(text: "automation_movement_title")
                         BackTapSetupGuide()
