@@ -1,0 +1,286 @@
+import Foundation
+import Observation
+
+/// Bridge `@MainActor @Observable` per osservare `BankInboxStore` dalle viste SwiftUI.
+@MainActor
+@Observable
+final class BankInboxViewModel {
+    static let shared: BankInboxViewModel = {
+        let viewModel = BankInboxViewModel()
+        // The observer and its opaque reference both live for the lifetime of the app.
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(viewModel).toOpaque(),
+            { _, reference, _, _, _ in
+                guard let reference else { return }
+                let viewModel = Unmanaged<BankInboxViewModel>.fromOpaque(reference).takeUnretainedValue()
+                Task { @MainActor in await viewModel.reload() }
+            },
+            BankInboxStore.connectionReceiptNotification as CFString, nil, .deliverImmediately
+        )
+        return viewModel
+    }()
+
+    private(set) var snapshot: BankInboxSnapshot = BankInboxSnapshot()
+    private(set) var lastTransferPairing: BankTransferPairingResult? = nil
+    private let store: BankInboxStore
+
+    init(store: BankInboxStore = .shared) {
+        self.store = store
+    }
+
+    func reload() async {
+        _ = await store.recoverPendingLearning()
+        snapshot = await store.reloadFromDisk()
+    }
+
+    func forgetMemory() async {
+        await store.forgetMemory()
+        snapshot = await store.currentSnapshot()
+    }
+
+    func refreshMemoryProjection() async {
+        snapshot = await store.reloadFromDisk()
+    }
+
+    func setEnabled(_ enabled: Bool, clearDraftsOnDisable: Bool = false) async {
+        await store.setEnabled(enabled, clearDraftsOnDisable: clearDraftsOnDisable)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func dismissDraft(_ id: String) async {
+        await store.dismissDraft(draftId: id)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func clearPossibleDuplicate(_ id: String) async {
+        await store.clearPossibleDuplicateFlag(draftId: id)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func linkToExistingTransaction(draftId: String, transactionId: String) async {
+        await store.linkDraftToExistingTransaction(draftId: draftId, transactionId: transactionId)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func dismissExistingMatch(_ id: String) async {
+        await store.dismissExistingMatchFlag(draftId: id)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func deleteMerchantMemory(_ key: String) async {
+        await store.deleteMerchantMemory(merchantKey: key)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func dismissTeachItem(_ id: String) async {
+        await store.dismissTeachItem(id: id)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func clearAll(deleteMemory: Bool = true) async {
+        await store.clearAll(deleteMemory: deleteMemory)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func injectDemoNotification(title: String, body: String, sourceLabel: String = "UniCredit", sourceId: String = "unicredit") async {
+        let env = BankNotificationEnvelope(
+            channel: .iosNotification,
+            sourceId: sourceId,
+            sourceLabel: sourceLabel,
+            title: title,
+            subtitle: "",
+            body: body,
+            postedAtEpochSeconds: Int64(Date().timeIntervalSince1970)
+        )
+        _ = await store.ingest(envelope: env)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID,
+                        links: [BankAccountLink] = []) async -> Bool {
+        let saved = await store.saveConnection(connection, for: accountID, links: links)
+        snapshot = await store.currentSnapshot()
+        return saved
+    }
+
+    func saveAccountLink(_ link: BankAccountLink) async -> Bool {
+        let saved = await store.saveAccountLink(link, requiresEnabled: true)
+        snapshot = await store.currentSnapshot()
+        return saved
+    }
+
+    func markConfirmed(
+        draftId: String,
+        linkedTransactionId: String?,
+        rememberAccountSource: (sourceId: String, last4: String?)?,
+        accountId: String?,
+        learnMerchant: (rawCleaned: String, customName: String, categoryName: String?)?,
+        learnedCategoryID: String? = nil,
+        accountObservations: [BankAccountObservation] = [],
+        rememberIdentifier: Bool = false,
+        linkAccountToSource: Bool = false,
+        contradictedVerifiedAccount: Bool = false,
+        reinforcedProbableAccount: Bool = false,
+        contradictedProbableAccount: Bool = false,
+        expectedProbableAccountId: String? = nil,
+        formatConfirmation: BankFormatConfirmation? = nil
+    ) async {
+        await store.markConfirmed(
+            draftId: draftId,
+            linkedTransactionId: linkedTransactionId,
+            rememberAccountSource: rememberAccountSource,
+            accountId: accountId,
+            learnMerchant: learnMerchant,
+            learnedCategoryID: learnedCategoryID,
+            accountObservations: accountObservations,
+            rememberIdentifier: rememberIdentifier,
+            linkAccountToSource: linkAccountToSource,
+            contradictedVerifiedAccount: contradictedVerifiedAccount,
+            reinforcedProbableAccount: reinforcedProbableAccount,
+            contradictedProbableAccount: contradictedProbableAccount,
+            expectedProbableAccountId: expectedProbableAccountId,
+            formatConfirmation: formatConfirmation
+        )
+        snapshot = await store.currentSnapshot()
+    }
+
+    func verifyIdentifierLink(
+        sourceId: String,
+        kind: BankAccountIdentifierKind,
+        suffix: String,
+        accountId: UUID
+    ) async -> Bool {
+        let ok = await store.verifyIdentifierLink(sourceId: sourceId, kind: kind, suffix: suffix, accountId: accountId)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    func setWalletEnabled(accountId: UUID, enabled: Bool, customLast4: String? = nil) async -> Bool {
+        let ok = await store.setWalletEnabled(accountId: accountId, enabled: enabled, customLast4: customLast4)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    func reconcileWalletPairs(activeAccountIDs: Set<UUID>) async {
+        _ = await store.reconcileWalletPairs(activeAccountIDs: activeAccountIDs)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func keepOneWalletPair(
+        walletDraftId: String,
+        bankDraftId: String,
+        verifyDeviceCard: (walletSourceId: String, walletSuffix: String, accountId: UUID)? = nil
+    ) async {
+        _ = await store.keepOneWalletPair(
+            walletDraftId: walletDraftId,
+            bankDraftId: bankDraftId,
+            verifyDeviceCard: verifyDeviceCard
+        )
+        snapshot = await store.currentSnapshot()
+    }
+
+    func separateWalletPair(walletDraftId: String, bankDraftId: String) async {
+        await store.separateWalletPair(walletDraftId: walletDraftId, bankDraftId: bankDraftId)
+        snapshot = await store.currentSnapshot()
+    }
+
+    @discardableResult
+    func reconcileTransferPairs(
+        accounts: [Account],
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
+        extraPersonAliases: Set<String> = [],
+        pruneExpired: Bool = false
+    ) async -> BankTransferPairingResult {
+        let summaries = accounts
+            .filter { !$0.isArchived && $0.accountType != .contanti }
+            .map { BankAccountSummary(id: $0.id, name: $0.name) }
+        let res = await store.reconcileTransferPairs(
+            activeAccounts: summaries,
+            nowEpochSeconds: nowEpochSeconds,
+            extraPersonAliases: extraPersonAliases,
+            pruneExpired: pruneExpired
+        )
+        lastTransferPairing = res
+        snapshot = await store.currentSnapshot()
+        return res
+    }
+
+    func promoteTransferPair(pairId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async {
+        _ = await store.promoteTransferPair(pairId: pairId, nowEpochSeconds: nowEpochSeconds)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func promoteDraftsAsTransferPair(debitDraftId: String, creditDraftId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async {
+        _ = await store.promoteDraftsAsTransferPair(debitDraftId: debitDraftId, creditDraftId: creditDraftId, nowEpochSeconds: nowEpochSeconds)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func rejectTransferPair(pairId: String, nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)) async {
+        await store.rejectTransferPair(pairId: pairId, nowEpochSeconds: nowEpochSeconds)
+        snapshot = await store.currentSnapshot()
+    }
+
+    func markTransferPairConfirmed(
+        pairId: String,
+        debitDraftId: String,
+        creditDraftId: String,
+        debitTransactionId: String,
+        creditTransactionId: String,
+        debitAccountId: String,
+        creditAccountId: String,
+        counterpartyKey: String?,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async {
+        await store.markTransferPairConfirmed(
+            pairId: pairId,
+            debitDraftId: debitDraftId,
+            creditDraftId: creditDraftId,
+            debitTransactionId: debitTransactionId,
+            creditTransactionId: creditTransactionId,
+            debitAccountId: debitAccountId,
+            creditAccountId: creditAccountId,
+            counterpartyKey: counterpartyKey,
+            nowEpochSeconds: nowEpochSeconds
+        )
+        snapshot = await store.currentSnapshot()
+    }
+
+    func revertDraftToPending(draftId: String, undoEventId: String? = nil) async {
+        await store.revertDraftToPending(draftId: draftId, undoEventId: undoEventId)
+        snapshot = await store.currentSnapshot()
+    }
+
+    @discardableResult
+    func recordSelfName(_ name: String, at: Int64 = Int64(Date().timeIntervalSince1970)) async -> Bool {
+        let ok = await store.recordSelfName(name, at: at)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    @discardableResult
+    func recordPersonAlias(counterpartyKey: String, personId: String, personLabel: String?, at: Int64 = Int64(Date().timeIntervalSince1970)) async -> Bool {
+        let ok = await store.recordPersonAlias(counterpartyKey: counterpartyKey, personId: personId, personLabel: personLabel, at: at)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    @discardableResult
+    func recordLearnedTransferPair(
+        debitAccountId: String,
+        creditAccountId: String,
+        counterpartyKey: String?,
+        eventId: String = "transfer-learn|\(UUID().uuidString)",
+        at: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        let ok = await store.recordLearnedTransferPair(
+            debitAccountId: debitAccountId,
+            creditAccountId: creditAccountId,
+            counterpartyKey: counterpartyKey,
+            eventId: eventId,
+            at: at
+        )
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+}
