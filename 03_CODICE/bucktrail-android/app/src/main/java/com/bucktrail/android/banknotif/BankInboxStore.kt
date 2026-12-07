@@ -270,12 +270,9 @@ class BankInboxStore internal constructor(
             if (expected != null && identity != expected) return@withLock false
             val scope = identity.scope ?: return@withLock false
             if (!initializeMemoryLocked(identity)) return@withLock false
-            // Transazionale: svuota SQLite + verifica identità in una sola transazione prima di aggiornare la cassetta.
-            val forgotten = adapter.write(identity) { graph ->
-                graph.forgetAll(scope)
-                true
-            } == true
-            if (!forgotten) return@withLock false
+            // Prima la barriera di reset su disco (così nessun vecchio input può essere riapplicato dopo un crash),
+            // poi si cancella la memoria; se la cancellazione fallisce la barriera viene annullata.
+            val before = persisted
             writeDisk(persisted.copy(
                 memoryResetScopes = persisted.memoryResetScopes + scope,
                 memoryLinkActivity = if (persisted.memoryActivityScope == scope) emptyMap() else persisted.memoryLinkActivity,
@@ -283,10 +280,12 @@ class BankInboxStore internal constructor(
                     if (it.memoryLearning?.scope == scope) it.copy(memoryLearning = null) else it
                 },
             ))
+            val forgotten = adapter.service.forgetAll(identity)
+            if (!forgotten) writeDisk(before)
             adapter.invalidateHistory()
-            if (initializeMemoryLocked(identity)) adapter.rebuildCurrentHistory(identity)
+            if (forgotten && initializeMemoryLocked(identity)) adapter.rebuildCurrentHistory(identity)
             publishLocked(identity)
-            true
+            forgotten
         }
     }
 

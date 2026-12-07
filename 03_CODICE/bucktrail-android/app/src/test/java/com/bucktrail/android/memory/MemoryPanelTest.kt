@@ -62,7 +62,13 @@ class MemoryPanelTest {
     @Test fun panelDeleteAndForgetAllAreTransactionalAllOrNothing() {
         val backing = MemorySqliteTestDatabase(folder.newFolder())
         var failSqlContaining: String? = null
+        var failDelete = false
         val intercepting = object : MemoryDatabase by backing {
+            override fun delete(scope: String) {
+                if (failDelete) { failDelete = false; throw IOException("Injected file deletion failure") }
+                backing.delete(scope)
+            }
+
             override fun <T> write(scope: String, action: (MemorySql) -> T): T = backing.write(scope) { raw ->
                 action(object : MemorySql {
                     override fun execute(sql: String, vararg args: String?) {
@@ -113,8 +119,8 @@ class MemoryPanelTest {
         assertEquals("Spesa", service.read(identity) { it.suggestTitle("Supermercato", 20).single().key })
         assertTrue(snapshot(service, identity).all { it.deletedAt == null })
 
-        // 3. Fallimento a metà di «Dimentica tutto» (dopo DELETE FROM evidence/edge/node): tutto resta intatto.
-        failSqlContaining = "DELETE FROM ignore_signature"
+        // 3. Fallimento della cancellazione del file in «Dimentica tutto»: tutto resta intatto.
+        failDelete = true
         assertFalse(service.forgetAll(identity))
         assertEquals(3, snapshot(service, identity).size)
         assertEquals("Spesa", service.read(identity) { it.suggestTitle("Supermercato", 20).single().key })
@@ -125,7 +131,7 @@ class MemoryPanelTest {
             assertEquals(1L, it.long("SELECT COUNT(*) FROM ignore_signature"))
         }
 
-        // 4. Senza errori, «Dimentica tutto» svuota atomicamente tutte le tabelle e marca legacy_import_v1=1.
+        // 4. Senza errori, «Dimentica tutto» cancella il file, lo ricrea vuoto e marca legacy_import_v1=1.
         assertTrue(service.forgetAll(identity))
         assertTrue(snapshot(service, identity).isEmpty())
         assertEquals("1", service.read(identity) { it.meta("legacy_import_v1") })
