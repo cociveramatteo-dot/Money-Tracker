@@ -268,10 +268,12 @@ final class NewFlowsR15UITests: MoneyTrackerUITestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 6))
         XCTAssertFalse(confirm.isEnabled)
         app.buttons["bank_draft_account"].firstMatch.tap()
-        let wallet = app.buttons["Contanti"].firstMatch
-        XCTAssertTrue(wallet.waitForExistence(timeout: 6))
-        wallet.tap()
-        XCTAssertTrue(confirm.isEnabled)
+        let account = app.buttons["Conto Corrente"].firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["Contanti"].firstMatch.exists, "S-83w: Contanti non deve comparire nel picker bozza banca")
+        account.tap()
+        let confirmEnabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: confirm)
+        wait(for: [confirmEnabled], timeout: 5)
     }
 
 }
