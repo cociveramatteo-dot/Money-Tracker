@@ -36,13 +36,16 @@ class BankLexicon private constructor(
         fun parseJson(raw: String): BankLexicon {
             val classes = json.parseToJsonElement(raw).jsonObject["classes"]?.jsonObject ?: return EMPTY
             val terms = classes.mapValues { (_, entries) ->
-                entries.jsonArray.map { TextNormalizer.foldForMatch(it.jsonObject["t"]!!.jsonPrimitive.content) }
+                entries.jsonArray.mapNotNull { el ->
+                    el.jsonObject["t"]?.jsonPrimitive?.content?.let(TextNormalizer::foldForMatch)
+                }
             }
-            fun kinds(name: String, incoming: Boolean) = classes[name]?.jsonArray.orEmpty().map { el ->
+            fun kinds(name: String, incoming: Boolean) = classes[name]?.jsonArray.orEmpty().mapNotNull { el ->
                 val o = el.jsonObject
                 val raw = o["k"]?.jsonPrimitive?.content
+                val term = o["t"]?.jsonPrimitive?.content ?: return@mapNotNull null
                 MovementTerm(
-                    TextNormalizer.foldForMatch(o["t"]!!.jsonPrimitive.content),
+                    TextNormalizer.foldForMatch(term),
                     MovementKind.entries.firstOrNull { it.wireName == raw } ?: MovementKind.UNKNOWN,
                     incoming,
                 )

@@ -10,6 +10,7 @@ nonisolated struct BankLearnedFormat: Codable, Equatable, Sendable {
     let kind: String
 
     private static let token = #"(?<![\p{L}\p{N}.,])([a-z]{0,3})([0-9]+(?:[.,][0-9]+)*)([a-z]{0,3})(?![\p{L}\p{N}.,])"#
+    private static let tokenRegex = try! NSRegularExpression(pattern: token)
     private static let words = try! NSRegularExpression(pattern: #"[\p{L}]+(?: +[\p{L}]+){0,2} *$"#)
     private static let nextWord = try! NSRegularExpression(pattern: #"^ +([\p{L}]+)\b"#)
 
@@ -18,7 +19,7 @@ nonisolated struct BankLearnedFormat: Codable, Equatable, Sendable {
         guard direction != .unknown, currency.range(of: #"^[A-Z]{3}$"#, options: .regularExpression) != nil else { return nil }
         let folded = BankTextNormalizer.foldForMatch(text)
         let ns = folded as NSString
-        let regex = try! NSRegularExpression(pattern: token)
+        let regex = tokenRegex
         let candidates: [Self] = regex.matches(in: folded, range: NSRange(location: 0, length: ns.length)).compactMap { match in
             let prefixAlias = ns.substring(with: match.range(at: 1))
             let suffixAlias = ns.substring(with: match.range(at: 3))

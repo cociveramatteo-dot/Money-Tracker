@@ -363,15 +363,6 @@ nonisolated enum BankNotificationEngine {
         return (previous, new, String(text[..<range.lowerBound]) + " " + text[newRange])
     }
 
-    /// «Payment updated from 1 € to 4 €»: vale l'importo dopo «to/a», se è uno solo.
-    private static func updatedAmount(in working: String) -> BankParsedAmount? {
-        let ns = working as NSString
-        guard let m = amountUpdateRegex.firstMatch(in: working, range: NSRange(location: 0, length: ns.length)),
-              case .found(let amount) = BankAmountParser.extract(normalizedText: ns.substring(with: m.range(at: 1)))
-        else { return nil }
-        return amount
-    }
-
     static func findCrossSourceDuplicate(
         candidate: DraftSnapshotForDedup,
         existingPending: [DraftSnapshotForDedup]

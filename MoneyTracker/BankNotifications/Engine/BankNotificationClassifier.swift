@@ -37,17 +37,16 @@ nonisolated struct BankLexicon: Equatable, Sendable {
 
     init(file: File) {
         var terms: [String: [String]] = [:]
+        var folded: [String: [(term: String, kind: BankMovementKind)]] = [:]
         for (name, entries) in file.classes {
-            terms[name] = entries.map { BankTextNormalizer.foldForMatch($0.t) }
+            let pairs = entries.map { (term: BankTextNormalizer.foldForMatch($0.t), kind: BankMovementKind(lexiconKind: $0.k)) }
+            folded[name] = pairs
+            terms[name] = pairs.map(\.term)
         }
         self.terms = terms
-        let incoming = (file.classes["movementIn"] ?? []).map {
-            (BankTextNormalizer.foldForMatch($0.t), BankMovementKind(lexiconKind: $0.k), true)
-        }
-        let outgoing = (file.classes["movementOut"] ?? []).map {
-            (BankTextNormalizer.foldForMatch($0.t), BankMovementKind(lexiconKind: $0.k), false)
-        }
-        movementKinds = (incoming + outgoing).map { (term: $0.0, kind: $0.1, incoming: $0.2) }
+        let incoming = (folded["movementIn"] ?? []).map { (term: $0.term, kind: $0.kind, incoming: true) }
+        let outgoing = (folded["movementOut"] ?? []).map { (term: $0.term, kind: $0.kind, incoming: false) }
+        movementKinds = incoming + outgoing
     }
 
     static func == (lhs: BankLexicon, rhs: BankLexicon) -> Bool { lhs.terms == rhs.terms }

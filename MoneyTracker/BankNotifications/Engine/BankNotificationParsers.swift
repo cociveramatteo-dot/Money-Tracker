@@ -54,8 +54,10 @@ nonisolated enum BankTextNormalizer {
         return redactFullCardNumbers(in: out.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
+    private static let posixLocale = Locale(identifier: "en_US_POSIX")
+
     static func foldForMatch(_ text: String) -> String {
-        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: posixLocale)
             .lowercased()
     }
 

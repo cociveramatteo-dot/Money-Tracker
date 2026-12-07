@@ -203,6 +203,14 @@ struct BankInboxSheet: View {
 
     private func readyDrafts(using rules: BankDraftAccounts, transferExcludedIds: Set<String>) -> [BankDraftItem] {
         let pairedIds = Set(rules.walletPairs().flatMap { [$0.walletDraftId, $0.bankDraftId] }).union(transferExcludedIds)
+        // L'indice dei crediti costa un fetch completo: lo costruisco al massimo una volta per passata, solo se serve.
+        var cachedRefundIndex: SplitIndex?
+        func sharedRefundIndex() -> SplitIndex {
+            if let cachedRefundIndex { return cachedRefundIndex }
+            let index = refundIndex
+            cachedRefundIndex = index
+            return index
+        }
         return rules.snapshot.activeDrafts.filter { d in
             !pairedIds.contains(d.id) &&
             d.status == .pending && d.transferReferenceHash == nil && d.accountEvidence?.settlement != true && d.suggestsOwnTransfer != true && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
@@ -211,7 +219,7 @@ struct BankInboxSheet: View {
             d.possibleDuplicateOfId == nil &&
             existingMatches(for: d, ownTransfer: false).isEmpty &&
             recurringMatch(for: d, account: resolvedAccount(for: d, using: rules)) == nil &&
-            (currentProposal(for: d)?.personIds.isEmpty != false || refundCredit(for: d, index: refundIndex) == nil) &&
+            (currentProposal(for: d)?.personIds.isEmpty != false || refundCredit(for: d, index: sharedRefundIndex()) == nil) &&
             !d.parsedWithProvisionalFormat && rules.resolveAssociation(d).eligibleForConfirmAll
         }
     }

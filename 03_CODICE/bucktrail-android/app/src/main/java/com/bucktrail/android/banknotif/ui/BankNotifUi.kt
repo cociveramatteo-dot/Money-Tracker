@@ -2202,7 +2202,9 @@ private fun FusedTransferPairCard(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (canConfirm && transferCents != null) {
+            if (canConfirm && transferCents != null && debitAcc != null && creditAcc != null) {
+                val confirmDebitId = debitAcc.id
+                val confirmCreditId = creditAcc.id
                 Text(
                     text = stringResource(R.string.bank_notif_confirm_cta),
                     style = Typo.caption.copy(fontWeight = FontWeight.SemiBold),
@@ -2210,7 +2212,7 @@ private fun FusedTransferPairCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(c.transfer)
-                        .clickable { onConfirm(debitAcc!!.id, creditAcc!!.id, transferCents) }
+                        .clickable { onConfirm(confirmDebitId, confirmCreditId, transferCents) }
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                         .testTag("bank_transfer_pair_confirm"),
                 )
@@ -2271,11 +2273,12 @@ private fun SuggestedTransferPairCard(
             style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
             color = c.transfer,
         )
-        if ((pair.feeCents ?: 0L) > 0L) {
+        val suggestedFee = pair.feeCents?.takeIf { it > 0L }
+        if (suggestedFee != null) {
             Text(
                 text = stringResource(
                     R.string.bank_notif_transfer_suggested_fee_note,
-                    Fmt.currency(Amounts.fromCents(pair.feeCents!!), currencyCode),
+                    Fmt.currency(Amounts.fromCents(suggestedFee), currencyCode),
                 ),
                 style = Typo.caption,
                 color = c.smoke,
