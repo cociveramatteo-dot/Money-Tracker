@@ -8,6 +8,16 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. La firma gratuita scade al più tardi il 10/12: entro il 9/12 collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
 
+### S-83 · Prove delle novità del 7 dicembre (dopo «reinstalla COCI» del 9/12)
+
+📍 iPhone (e Samsung per le parti Android). ▶️ Provale in Modalità Demo, con avvisi di prova come per i Conti collegati:
+1. **Impostazioni → Automazioni → «Cosa ha imparato Bucktrail»:** apri l'elenco, elimina una voce e ripristinala, poi prova «Dimentica tutto» (chiede conferma).
+2. **Giroconti dalla cassetta:** due avvisi, uno in uscita da un tuo conto e uno in entrata su un altro, stesso importo: devono unirsi in un solo giroconto. Con più candidati compare «Quale di questi?».
+3. **Suggerimenti di categoria:** aggiungi a mano una spesa con una descrizione già usata (es. «Esselunga»): la categoria viene proposta, modificabile. Con Siri: «spesa da Esselunga» ora ti fa una domanda con la proposta.
+4. **Swipe nei Conti:** a sinistra «Elimina» con conferma, come nei Movimenti.
+5. **1° del mese:** la notifica «<Mese> è iniziato» con il numero delle spese in programma.
+↩️ Riporta cosa non va, con il numero della prova.
+
 ### S-83 · Collaudo dei Conti collegati dopo l’aggiornamento COCI
 
 ✅ 2026-12-05: provati da Matteo i casi 1–3 e 11–14. Gli altri (4–10, 15–17) sono casi limite, non confermati.

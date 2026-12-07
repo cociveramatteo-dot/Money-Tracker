@@ -1,51 +1,41 @@
 # CHECKPOINT — MoneyTracker (Bucktrail)
-**Data:** 2026-12-07 03:00 · **Tag:** `checkpoint-2026-12-07-0300` · **Fatto da:** capocantiere (Claude Code · Opus) · checkpoint completo
+**Data:** 2026-12-07 17:33 · **Tag:** `checkpoint-2026-12-07-1733` · **Fatto da:** capocantiere (Claude Code · Sonnet) · checkpoint completo
 
 ## Siamo qui
-- `redesign-sentiero` contiene tutta l'ondata 1 di S-83 e la memoria bancaria di sistema S-83n completa su iOS e Android (n1–n5), con rappresentazione interna identica fra le piattaforme. Non è su `main` né sull'iPhone.
-- Sul telefono resta la 2.0 COCI da `3c1a332` (senza S-83c e senza memoria). La firma scade il 10/12 alle 00:06: reinstallazione prevista il 9/12.
-- Nessun lavoro in corso e nessuna cartella clonata aperta. Lancio, social e landing in pausa (decisione del 3/12).
+- `redesign-sentiero` contiene ora tutta l'ondata 2 di S-83 oltre alla memoria (n1–n5): associazioni e Wallet (w), classificazione e formati appresi (f1), trasferimenti (g), pannello «Cosa ha imparato» (u1), riuso della memoria (n3), più S-93 (notifica del 1° del mese) e S-91u (swipe Conti). Non è su `main`, non è sull'iPhone.
+- Sul telefono resta la 2.0 COCI da `3c1a332`. La firma scade il 10/12 alle 00:06: reinstallazione il 9/12 (prima il tuo backup).
+- Nessuna cartella clonata aperta, nessuna impresa al lavoro. Lancio, social e landing in pausa.
+- Il Mac ha 8 GB: da ora i lavori girano UNO alla volta (una impresa, una build, un simulatore). Quattro insieme lo hanno mandato in crash.
 
 ## Fatto dall'ultimo checkpoint
-| Quando | Chi (strumento · modello) | Cosa |
+| Quando | Chi | Cosa |
 |---|---|---|
-| 7/12 02:09–02:31 | impresa (Codex) | S-83n4: compattazione, potatura e categoria duplicata uguali su iOS e Android; vettori `memory-vectors-v1-parita.json`; test di recupero, sola lettura e impronta S12 (28b5f04) |
-| 7/12 02:41 | capocantiere (Claude Code · Opus) | Collaudo del diff S-83n4 ok, riunione in `redesign-sentiero` (dfc3317), worktree rimosso |
-| 7/12 02:50 | capocantiere (Claude Code · Opus) | S-83n5: tetto di 200 ID compattati per collegamento su iOS e Android, con test (177975b) |
-| 7/12 02:58 | capocantiere (Claude Code · Opus) | Checkpoint completo: Commissione Suprema 6×10/10 dopo un giro di correzioni (`.cantiere/commissione-suprema-2026-12-07.md`), documento master v3.36 e PDF |
+| 7/12 | Codex | S-93 notifica del 1° del mese; S-83f1 classificazione/formati/Ignora; avvio S-83u1 e S-83n3 |
+| 7/12 | Antigravity | S-91u swipe Conti; S-83w associazioni+Wallet; S-83g trasferimenti |
+| 7/12 | capocantiere | collaudo di ogni diff (6 lavori), correzioni (preselezione Android, Annulla, scelta T05, JSON Android, vettori T05b), riunioni, suite complete, Commissione, documento v3.37 |
 
 ## Stato di salute
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟢 | iOS 669/669 unitari seriali su `iPhone 18 Pro B` (escluso `storeKitSessionEndToEnd`); Android `assembleDebug`, `lintDebug`, 665 unitari (3 saltati). Un test di tempi del parser Android fallisce solo se lanciato in parallelo alla suite iOS |
-| Guardiano notturno | 🟡 | 06/12 09:58: 0 errori, 2 avvisi (Instagram risponde 429 ai controlli automatici) |
-| Pagella (misurata) | 🟡 | 97/100, riguarda il sito (in pausa); più bassa: lingue 61 |
-| Lingue allineate | 🟢 | nessuna stringa cambiata in questo giro |
-| Sicurezza | 🟢 | Commissione: 10/10; payload Android ora tollerante a dati malformati |
-| Ordine e spazio | 🟢 | dopo la pulizia del Mac: 42 GB liberi (erano 16). Cantiere senza cartelle di build |
-| Grafo aggiornato | 🟢 | `graphify update .` eseguito |
+| Build / test / lint | 🟡 | Android `assembleDebug`, `lintDebug`, 700 unitari (3 saltati). iOS 701/702 seriali: rosso solo il test esistente `BankNotificationEngineTests` «run < 50ms», che sul primo vettore a freddo oscilla (58–100 ms) su questo Mac da 8 GB; la logica è giusta |
+| Commissione Suprema | 🟡 | Approvata, nessun bloccante. Voti 10/10/10 su sicurezza, logica, lingue; 9 su pulizia (file molto grandi), performance e robustezza; i minori corretti ora, restano i file grandi |
+| Guardiano notturno | 🟡 | ultimo rapporto 06/12: 0 errori, 2 avvisi (Instagram 429) |
+| Pagella (misurata) | 🟡 | 97/100, riguarda il sito (in pausa); lingue 61 |
+| Lingue allineate | 🟢 | iOS 1229 chiavi, Android 1216, uguali nelle 7 lingue, nessun duplicato |
+| Sicurezza | 🟢 | nessun log di testi o importi; Sync/Auth/Export/schemi non toccati |
+| Ordine e spazio | 🟢 | 35 GB liberi; tolti 25 MB di log |
+| Grafo aggiornato | 🟢 | `graphify update .` fatto |
 
-## Bug
-- Risolti: robustezza memoria Android (payload e righe legacy malformate), normalizzazione iOS non più bloccante all'apertura, crescita senza limite degli ID compattati (S-83n5).
-- Aperti: nessuno nuovo. Avvisi noti del collaudo: `console.log` nelle funzioni Supabase, file cache Gradle da 18 MB.
-
-## Cantiere
-- Eliminati: 1 file spazzatura. Catalogo del magazzino aggiornato (77 file, 16 senza descrizione). Notebook del bibliotecario allineato.
-- Da confermare (Matteo): niente.
-
-## Struttura (dal grafo)
-- Memoria: `MemoryStore` (iOS) possiede compattazione e normalizzazione; `MemoryService` usa lo store. Su Android `MemoryGraph` tiene payload, compattazione, migrazione e potatura.
-- I vettori `memory-vectors-v1.json` (congelati) e `memory-vectors-v1-parita.json` (supplementari) sono eseguiti da entrambe le suite, con controllo di uguaglianza byte per byte.
+## Bug e debiti
+- Aperti, minori: file molto grandi da spezzare (`BankInboxViews.swift`, `BankNotifUi.kt`, `BankInboxStore.swift/.kt`, `MemoryService.swift`); transazione Android sulla cancellazione del pannello memoria; formato `learnedCategoryID` diverso (compatibile) tra iOS e Android; blocchi T11 su allegati e modifiche remote non ancora alimentati dalla UI; `markConfirmed` separato dal salvataggio nel giroconto; test cronometrico a freddo (vedi sopra: serve un riscaldamento nel test, che è un test esistente e va deciso da Matteo).
+- Da sapere (cambio di comportamento): Siri ora fa una domanda quando la memoria ha una proposta di categoria («Ti suggerisco X…»).
 
 ## Domani si riparte così
-1. Sessione nuova nella cartella → `riprendiamo`
-2. 9/12: reinstallazione COCI (scrivi «reinstalla COCI»). Prima Matteo esporta un backup: arriva la memoria nuova.
-3. Poi: memoria Android da provare sul Samsung S26 Ultra con dati veri; quindi S-83u1 «Cosa ha imparato» e l'ondata 2 di S-83 (filtro, §35) → da assegnare con `assegna`.
+1. Sessione nuova → `riprendiamo`.
+2. 9/12: «reinstalla COCI» (prima backup da Impostazioni → Esporta dati): la 2.0 COCI avrà tutta la memoria, i trasferimenti, il pannello e il riuso.
+3. Poi: prove sul telefono (S-83r2) e sul Samsung; decidere se spezzare i file grandi e come sistemare il test dei 50 ms.
 
 ## Cose che deve fare Matteo
-- [ ] 9/12: backup (Impostazioni → Esporta dati) e poi «reinstalla COCI» al capocantiere.
-- [ ] Prove S-83 su iPhone e Samsung descritte in `.cantiere/PER-MATTEO.md` (Conti collegati, casi del filtro).
-
-## Suggerimenti · Rischi
-- Pulizia del Mac fatta: la prima build iOS e Android sarà più lenta (cache ricreate, Gradle riscarica i pacchetti che mancano).
-- `redesign-sentiero` è molto avanti rispetto a `main`: l'unione su `main` solo con l'ok di Matteo.
+- [ ] 9/12: backup e poi «reinstalla COCI» (istruzioni in `PER-MATTEO.md`).
+- [ ] S-83r2: prove su iPhone e Samsung (Conti collegati, casi del filtro, nuovi: trasferimenti, «Cosa ha imparato», suggerimenti di categoria, rimborsi).
+- [ ] Decidere sul test «run < 50ms» (test esistente protetto): scaldare la prima chiamata nel test o alzare la soglia.

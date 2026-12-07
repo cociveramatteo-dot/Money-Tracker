@@ -1,4 +1,11 @@
-# CONSEGNA — 2026-12-07 03:00 · Checkpoint completo
+# CONSEGNA — 2026-12-07 17:33 · Checkpoint completo
+
+- In `redesign-sentiero` (pushato col backup, non su main, non su iPhone): tutta l'ondata 2 di S-83 (w, f1, g, u1, n3, i2, x2) più S-93 e S-91u. Ogni diff collaudato; Commissione Suprema senza bloccanti.
+- Verifiche: Android assemble + lint + 700 unitari; iOS 701/702 seriali. Il rosso è il test esistente `BankNotificationEngineTests` «run < 50ms» sul primo vettore a freddo (58–100 ms).
+- Aperto: reinstallazione COCI il 9/12 (prima backup), prove S-83r2, file grandi da spezzare, test dei 50 ms. Cambio da comunicare: Siri fa una domanda quando la memoria ha una proposta.
+- Mac da 8 GB: un solo lavoro pesante alla volta.
+
+## Riferimento precedente — 2026-12-07 03:00 · Checkpoint completo
 
 - In `redesign-sentiero` (pushato con il backup, non su main, non su iPhone): memoria S-83n completa (n1–n5) su iOS e Android; Commissione Suprema 6×10/10 con correzioni di robustezza della memoria (payload Android malformato, migrazione legacy, apertura iOS). Documento master v3.36 e PDF rigenerati.
 - Verifiche: iOS 669/669 unitari seriali, Android assemble + lint + 665 unitari (3 saltati).

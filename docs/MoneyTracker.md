@@ -1,6 +1,6 @@
 # MoneyTracker — Documento Completo
 
-*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.34 (app 2.0 COCI)*
+*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.37 (app 2.0 COCI)*
 
 > **Nome visualizzato:** l'app compare sotto l'icona come **"Bucktrail"** (`INFOPLIST_KEY_CFBundleDisplayName`). La cartella e il target Xcode si chiamano `MoneyTracker`. Il bundle identifier iOS è `com.bucktrail.app`.
 
@@ -416,6 +416,7 @@ Il tab Pianifica ha un selettore a pillola Budget / Obiettivi, con hero ad anell
 - «Conti collegati» mostra i conti digitali e le associazioni a sorgenti e identificativi tipizzati. Solo un’associazione verificata e univoca blocca il conto nella bozza. Da «Gestisci associazione» si può correggere la regola per le bozze, conservando i movimenti confermati.
 - Un giroconto tra conti propri appare come una sola riga, con importo senza segno e senza categoria. Il titolo manuale è facoltativo. Dalla cassetta il titolo è «Trasferimento» e un secondo avviso identificabile può collegarsi al giroconto esistente senza ripetere gli effetti sui saldi. I giroconti restano fuori da spese, entrate, statistiche, budget e previsione.
 - La memoria personale di sistema S-83n (§29 della specifica `.cantiere/progetto-s83-notifiche-banca.md`) è implementata su iOS e Android, non ancora installata sul telefono: un archivio SQLite per account (id utente in minuscolo), importazione delle associazioni legacy, «Dimentica tutto», quarantena numerata solo dei file davvero corrotti. iOS e Android tengono i dati allo stesso modo: al massimo 20 evidenze per collegamento (le più vecchie riassunte nel payload con gli ultimi 200 ID evento per non contarle due volte), potatura dei collegamenti `observed` e `void` meno recenti e mai di quelli verificati o revocati, nessuna categoria associata se il nome è duplicato. Restano l’interfaccia «Cosa ha imparato» (S-83u1) e altri casi di rettifica del filtro.
+- Dal 7 dicembre 2026 (v3.37): associazioni con stati verificata/probabile/da scegliere/conflitto e scheda Wallet+banca, formati appresi e «Ignora» per fonte, abbinamento dei trasferimenti (coppia fusa o suggerita, commissione separata, «Annulla»), pannello «Cosa ha imparato Bucktrail» e riuso della memoria in inserimento manuale, Siri, bozze e rimborsi. Dettagli nel changelog.
 
 ### Tour archiviato
 
@@ -611,6 +612,18 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 ## 10. Changelog
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
+
+### v3.37 (7 dicembre 2026) — S-83 ondata 2: associazioni, classificazione, trasferimenti, «Cosa ha imparato», riuso memoria (iOS e Android)
+
+- **S-93:** un solo promemoria del 1° del mese, alle 09:00, con il numero delle spese in programma di quel mese e nome e data della prima; si ricalcola quando cambiano movimenti o serie, si annulla in Demo e con le notifiche spente. Sostituisce «Hai N spese fisse da segnare come pagate».
+- **S-91u:** lo swipe dei Conti è uguale a quello dei Movimenti (a sinistra «Elimina» con conferma, senza azione a destra); regole in un solo posto (`SwipeRules`) su iOS e Android.
+- **S-83w:** associazione fonte → conto → identificativo con stati verificata / probabile / da scegliere / in conflitto; nessuna preselezione del conto fuori dalle regole §27.2; Wallet con scheda unica «Wallet + banca» (Tieni uno solo / Sono due pagamenti); domande in linea nella bozza; vettori condivisi A01–A15, W01–W11.
+- **S-83f1:** classificazione estesa con lessico condiviso `bank-lexicon-v1.json`, formati appresi per fonte (provvisori fuori da «Conferma tutti»), «Ignora» per singola fonte; baseline bozze complete da 4/19 a 5/19, campi corretti 53/59; vettori C01–C26 ed E01–E16.
+- **S-83g:** abbinamento dei trasferimenti dalle notifiche (T01–T25): coppia fusa o suggerita, scelta «Quale di questi?» che resta alla riconciliazione, commissione come spesa separata idempotente, conversione di un movimento in trasferimento con «Annulla» idempotente, collegamento a un trasferimento esistente.
+- **S-83u1:** Impostazioni → Automazioni → «Cosa ha imparato Bucktrail»: conti e carte, nomi e categorie, formati, scarti; elimina e ripristina ogni voce, dimensione del file, «Dimentica tutto» con conferma.
+- **S-83n3:** la memoria, in sola lettura, propone la categoria in inserimento manuale, nelle azioni guidate Siri (ora con domanda quando c'è una proposta), nelle bozze, riconosce un addebito ricorrente (M19) e propone il credito da rimborsare (M20).
+- **Commissione Suprema:** approvata senza difetti bloccanti. Corretti: codice morto, indice dei crediti ricalcolato a ogni render, `!!` in produzione Android, lessico più veloce al primo avvio. Aperti (task futuri): file molto grandi (`BankInboxViews`, `BankNotifUi`, `BankInboxStore`, `MemoryService`) da spezzare; transazione Android sul pannello memoria; formato `learnedCategoryID` diverso ma compatibile tra iOS e Android; blocchi T11 su allegati e modifiche remote non ancora alimentati dalla UI.
+- **Verifiche:** iOS 701/702 unitari seriali (il rosso è il test esistente `BankNotificationEngineTests` «run < 50ms», che oscilla sul primo vettore a freddo su un Mac da 8 GB); Android `assembleDebug`, `lintDebug`, 700 unitari (3 saltati).
 
 ### v3.36 (7 dicembre 2026) — Memoria bancaria di sistema S-83n (iOS e Android)
 
