@@ -71,14 +71,10 @@ internal class MemoryService(private val database: MemoryDatabase) {
     @Synchronized
     fun forgetAll(identity: MemoryIdentity): Boolean {
         val scope = identity.scope ?: return false
-        // Opening first checks user_version before any destructive operation.
-        if (write(identity) { true } != true) return false
-        return try {
-            database.delete(scope)
-            write(identity) { it.putMeta("legacy_import_v1", "1") } != null
-        } catch (_: IOException) {
-            false
-        }
+        return write(identity) { graph ->
+            graph.forgetAll(scope)
+            true
+        } == true
     }
 
     @Synchronized
@@ -198,6 +194,22 @@ internal class MemoryGraph(private val sql: MemorySql) {
 
     fun putMeta(key: String, value: String) {
         sql.execute("INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)", key, value)
+    }
+
+    /** «Dimentica tutto» atomico dentro la transazione SQLite corrente: o svuota tutto o rollback completo. */
+    fun forgetAll(scope: String) {
+        sql.execute("DELETE FROM evidence")
+        sql.execute("DELETE FROM edge")
+        sql.execute("DELETE FROM node")
+        sql.execute("DELETE FROM history_index")
+        sql.execute("DELETE FROM format_template")
+        sql.execute("DELETE FROM ignore_signature")
+        sql.execute("DELETE FROM meta")
+        sql.execute(
+            "INSERT INTO meta(key,value) VALUES ('scope',?), ('created_at',?), ('legacy_import_v1','1')",
+            scope,
+            (System.currentTimeMillis() / 1000).toString(),
+        )
     }
 
     fun loadBankFormats(sourceKey: String): List<BankFormatCandidate> =

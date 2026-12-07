@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import java.io.IOException
 import java.util.Locale
 import java.util.UUID
 
@@ -140,58 +141,77 @@ internal class MemoryPanel(private val sql: MemorySql, private val graph: Memory
         return edges + formats + ignored + deleted
     }
 
-    fun delete(entry: MemoryPanelEntry): Boolean {
+    fun delete(entry: MemoryPanelEntry): Boolean = inSavepoint("memory_panel_delete") {
         val now = System.currentTimeMillis() / 1000
         val eventId = panelEventPrefix + UUID.randomUUID()
         if (entry.id.startsWith("edge:")) {
-            val edge = graph.edges(edgeId = entry.id.removePrefix("edge:")).singleOrNull() ?: return false
+            val edge = graph.edges(edgeId = entry.id.removePrefix("edge:")).singleOrNull() ?: return@inSavepoint false
             if (edge.state in setOf("void", "revoked") || edge.link.from.key != entry.from ||
                 edge.link.to.key != entry.target || edge.link.relation != entry.relation
-            ) return false
+            ) return@inSavepoint false
             graph.record(edge.link, MemoryEvent(eventId, now, EvidenceKind.REVOKE))
-            return true
+            return@inSavepoint true
         }
 
-        val table = if (entry.kind == MemoryPanelEntry.Kind.FORMATS) PanelTable.FORMAT else PanelTable.IGNORE
+        val table = when (entry.kind) {
+            MemoryPanelEntry.Kind.FORMATS -> PanelTable.FORMAT
+            MemoryPanelEntry.Kind.IGNORED -> PanelTable.IGNORE
+            else -> return@inSavepoint false
+        }
         val signature = entry.id.removePrefix("ignore:${entry.source}:")
         val archived = when (table) {
             PanelTable.FORMAT -> rows(table, "WHERE source_key=?", entry.source)
             PanelTable.IGNORE -> rows(table, "WHERE source_key=? AND signature=?", entry.source, signature)
         }
-        if (archived.isEmpty()) return false
+        if (archived.isEmpty()) return@inSavepoint false
         graph.putMeta(archivePrefix + eventId, PanelRemoval(eventId, table, now, archived).toJson())
         when (table) {
             PanelTable.FORMAT -> sql.execute("DELETE FROM format_template WHERE source_key=?", entry.source)
             PanelTable.IGNORE -> graph.removeIgnoreSignature(entry.source, signature)
         }
+        if (sql.long("SELECT changes()") == 0L) throw IOException("Memory panel delete affected no rows")
         sql.execute(
             """DELETE FROM meta WHERE key IN (SELECT key FROM meta WHERE key GLOB 'memory-panel-deleted:*'
                ORDER BY rowid DESC LIMIT -1 OFFSET 20)""",
         )
-        return true
+        true
     }
 
-    fun restore(entry: MemoryPanelEntry): Boolean {
+    fun restore(entry: MemoryPanelEntry): Boolean = inSavepoint("memory_panel_restore") {
         if (entry.id.startsWith("edge:")) {
             val eventId = sql.rows(
                 """SELECT ev.event_id FROM evidence ev JOIN edge e ON e.id=ev.edge_id
                    WHERE ev.edge_id=? AND ev.kind='revoke' AND ev.void=0 AND e.state='revoked'
                    ORDER BY ev.at DESC,ev.id DESC LIMIT 1;""",
                 entry.id.removePrefix("edge:"),
-            ).firstOrNull()?.firstOrNull() ?: return false
-            if (!eventId.startsWith(panelEventPrefix)) return false
+            ).firstOrNull()?.firstOrNull() ?: return@inSavepoint false
+            if (!eventId.startsWith(panelEventPrefix)) return@inSavepoint false
             graph.undo(eventId)
-            return true
+            return@inSavepoint true
         }
 
         val key = archivePrefix + entry.id
-        val removal = graph.meta(key)?.let(::decode) ?: return false
+        val removal = graph.meta(key)?.let(::decode) ?: return@inSavepoint false
         val table = removal.table
         removal.rows.forEach {
             sql.execute("INSERT OR IGNORE INTO ${table.table}(${table.columns}) VALUES (${table.placeholders});", *it.toTypedArray())
         }
         sql.execute("DELETE FROM meta WHERE key=?", key)
-        return true
+        if (sql.long("SELECT changes()") == 0L) throw IOException("Memory panel restore affected no rows")
+        true
+    }
+
+    private inline fun <T> inSavepoint(name: String, block: () -> T): T {
+        sql.execute("SAVEPOINT $name")
+        return try {
+            block().also { sql.execute("RELEASE SAVEPOINT $name") }
+        } catch (error: Throwable) {
+            runCatching {
+                sql.execute("ROLLBACK TO SAVEPOINT $name")
+                sql.execute("RELEASE SAVEPOINT $name")
+            }
+            throw error
+        }
     }
 
     private fun rows(table: PanelTable, clause: String, vararg args: String) =

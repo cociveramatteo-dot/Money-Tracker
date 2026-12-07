@@ -195,6 +195,53 @@ class BankMemoryIntegrationTest {
         db.raw("local") { assertEquals(0L, it.long("SELECT COUNT(*) FROM evidence")) }
     }
 
+    @Test fun forgetMemoryDoesNotMutateInboxWhenDatabaseFails() = runBlocking {
+        val db = MemorySqliteTestDatabase(folder.root)
+        val file = File(folder.root, "inbox.json")
+        val link = BankAccountLink("link-1", bank, BankIdentifierKind.CARD, "2813", "account", verified = true, updatedAtEpochSeconds = now)
+        val initial = BankInboxSnapshot(
+            accountLinks = listOf(link),
+            merchantMemory = listOf(StoredMerchantMemory("mercato", "raw", "Mercato Centrale", "Spesa", now)),
+            drafts = listOf(draft()),
+        )
+        file.writeText(BankInboxCodec.encode(initial))
+        val store = BankInboxStore(file, memory = BankMemoryAdapter(MemoryService(db), { local })) { emptyList() }
+        val ledger = LedgerState(categories = categories, transactions = listOf(transaction("tx-1")))
+        store.refreshMemory(ledger, local, indexHistory = true)
+        assertEquals(1, store.state.value.accountLinks.size)
+
+        // Prima scrittura (initializeMemoryLocked) riesce, la seconda (forgetAll) fallisce -> tutto intatto.
+        val beforeDisk = BankInboxCodec.decode(file.readText())
+        val failingService = MemoryService(object : MemoryDatabase by db {
+            override fun <T> write(scope: String, action: (MemorySql) -> T): T {
+                if (db.failNextWrite) {
+                    db.failNextWrite = false
+                    throw java.io.IOException("Injected forget failure")
+                }
+                return db.write(scope, action)
+            }
+        })
+        val storeWithFault = BankInboxStore(file, memory = BankMemoryAdapter(failingService, { local })) { emptyList() }
+        storeWithFault.refreshMemory(ledger, local, indexHistory = false)
+        // initializeMemoryLocked fa una write, poi forgetAll ne fa una seconda: facciamo fallire direttamente la write di forgetAll.
+        val failingForgetStore = BankInboxStore(
+            file,
+            memory = BankMemoryAdapter(MemoryService(object : MemoryDatabase by db {
+                var writesSeen = 0
+                override fun <T> write(scope: String, action: (MemorySql) -> T): T {
+                    writesSeen++
+                    if (writesSeen == 2) throw java.io.IOException("Injected forgetAll failure")
+                    return db.write(scope, action)
+                }
+            }), { local }),
+        ) { emptyList() }
+        assertFalse(failingForgetStore.forgetMemory())
+        val afterDisk = BankInboxCodec.decode(file.readText())
+        assertEquals(beforeDisk.memoryResetScopes, afterDisk.memoryResetScopes)
+        assertEquals(1, storeWithFault.state.value.accountLinks.size)
+        assertEquals("Mercato Centrale", storeWithFault.state.value.merchantMemory.single().customName)
+    }
+
     private fun transaction(id: String) = TransactionEntity(
         id = id, accountId = "account", name = "Mercato", amountCents = 4500, type = Amounts.TYPE_EXPENSE,
         category = "Spesa", date = now * 1000,
