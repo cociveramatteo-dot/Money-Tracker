@@ -56,6 +56,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -421,15 +424,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         refreshSplitReminders()
     }
 
-    /** Dopo il salvataggio (§5.5): ripianifica notifica 1° del mese (S-93); Uscita fatta → avvisi budget; conto → soglia saldo. */
+    /** Dopo il salvataggio (§5.5): Uscita fatta → avvisi budget; conto → soglia saldo. */
     private fun afterTransactionSaved(t: TransactionEntity) {
         if (!data.value.prefs.notificationsEnabled) return
         viewModelScope.launch {
             runCatching {
                 val ledger = repository.snapshot()
-                if (!ledger.demo) {
-                    scheduler.scheduleMonthlyStart(ledger)
-                }
                 if (!t.isDone) return@runCatching
                 if (t.type == Amounts.TYPE_EXPENSE) {
                     scheduler.checkBudgets(
@@ -966,11 +966,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Ripianifica fisse e scadenze obiettivi sui dati reali (avvio app, ritorno in primo piano). */
+    /** Ripianifica le scadenze obiettivi sui dati reali. */
     fun refreshNotifications(force: Boolean = false) {
         val state = data.value
         if (!state.loaded || state.ledger.demo || !(state.prefs.notificationsEnabled || force)) return
-        scheduler.rescheduleAll(state.ledger)
+        scheduler.rescheduleGoals(state.ledger)
+    }
+
+    /** Ricalcola al ritorno in primo piano e quando cambiano movimenti o serie, anche da sync. */
+    suspend fun observeMonthlyStart(zone: ZoneId) {
+        data.filter { it.loaded }.map { state ->
+            state.ledger.takeIf { state.prefs.notificationsEnabled && !it.demo }
+        }.distinctUntilChanged { old, new ->
+            old?.transactions == new?.transactions && old?.rules == new?.rules
+        }.collect { ledger ->
+            if (ledger == null) scheduler.cancelMonthlyStart()
+            else scheduler.scheduleMonthlyStart(ledger, java.time.ZonedDateTime.now(zone))
+        }
     }
 
     /** Ripianifica i promemoria crediti aperti (`split-*`) sui dati reali (§6.7; no-op in modalità demo). */

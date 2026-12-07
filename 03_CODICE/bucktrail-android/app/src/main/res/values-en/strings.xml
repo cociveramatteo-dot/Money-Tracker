@@ -1022,6 +1022,10 @@
     <string name="notif_month_start_title">%1$s has started</string>
     <string name="notif_month_start_body_one">1 expense planned this month. First up: %1$s, on %2$s</string>
     <string name="notif_month_start_body_many">%1$d expenses planned this month. First up: %2$s, on %3$s</string>
+    <plurals name="notif_month_start_body">
+        <item quantity="one">%1$d expense planned this month. First up: %2$s, on %3$s</item>
+        <item quantity="other">%1$d expenses planned this month. First up: %2$s, on %3$s</item>
+    </plurals>
     <string name="cronologia_ripristinato" formatted="false">Restored</string>
     <string name="cronologia_ripristino_completato" formatted="false">Restore complete</string>
     <string name="cronologia_ripristina_modifica_msg">Restore previous values of “%1$s”?</string>

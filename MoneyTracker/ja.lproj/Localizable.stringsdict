@@ -235,5 +235,20 @@
 			<string>%d日</string>
 		</dict>
 	</dict>
+
+	<key>notif_month_start_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@。最初は%2$@（%3$@）</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>今月の予定支出は%lld件です</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -114,7 +114,6 @@ struct MoneyTrackerApp: App {
                 AuditLogger.shared.seed(context: ctx)
                 SystemNotificationManager.cleanupLegacyMonthlyReportIfNeeded()
                 if notifEnabled { SystemNotificationManager.shared.requestPermission() }
-                SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: ctx)
             }
 
         } catch {
@@ -208,7 +207,6 @@ struct MoneyTrackerApp: App {
                         recurrenceStatus.perform {
                             try RecurringMaterializer().materializeDue(context: container.mainContext)
                         }
-                        SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: container.mainContext)
                     }
                 )
                 return
@@ -412,6 +410,24 @@ private struct RootView: View {
     @ObservedObject private var auth = SupabaseManager.shared
     @ObservedObject private var syncService = SyncService.shared
     @State private var showAppleRelayHintAlert = false
+    @AppStorage("notificationsEnabled") private var notificationsEnabled = false
+
+    private func refreshMonthlyStartNotification() {
+        guard !MoneyTrackerApp.isUITesting, !MoneyTrackerApp.isRunningUnitTests else { return }
+        if demoModeEnabled {
+            SystemNotificationManager.shared.cancelMonthlyStart()
+        } else {
+            SystemNotificationManager.shared.scheduleFixedReminderIfNeeded(context: realContainer.mainContext)
+        }
+    }
+
+    private func affectsMonthlyStartNotification(_ save: Notification) -> Bool {
+        let keys: [ModelContext.NotificationKey] = [.insertedIdentifiers, .updatedIdentifiers, .deletedIdentifiers]
+        return keys.contains { key in
+            let identifiers = save.userInfo?[key.rawValue] as? [PersistentIdentifier] ?? []
+            return identifiers.contains { $0.entityName == "Transaction" || $0.entityName == "RecurringRule" }
+        }
+    }
 
     var body: some View {
         Group {
@@ -513,6 +529,15 @@ private struct RootView: View {
                 syncService: SyncService.shared,
                 fallbackContext: realContainer.mainContext
             )
+        }
+        .onChange(of: notificationsEnabled) { _, _ in
+            refreshMonthlyStartNotification()
+        }
+        .onChange(of: demoModeEnabled) { _, _ in
+            refreshMonthlyStartNotification()
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { refreshMonthlyStartNotification() }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -740,6 +765,7 @@ private struct RootView: View {
                     )
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    refreshMonthlyStartNotification()
                     scheduleRecurrenceRefresh(false)
                 }
         }
@@ -772,6 +798,9 @@ private struct RootView: View {
                     syncService: SyncService.shared,
                     context: context
                 )
+            }
+            if affectsMonthlyStartNotification(save.notification) {
+                refreshMonthlyStartNotification()
             }
             // Registro immutabile di ogni creazione/modifica/cancellazione (PROP-02 + R-06).
             AuditLogger.shared.record(from: save.notification, context: context)

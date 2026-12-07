@@ -1033,6 +1033,10 @@
     <string name="notif_month_start_title">%1$s a commencé</string>
     <string name="notif_month_start_body_one">1 dépense prévue ce mois-ci. La première : %1$s, le %2$s</string>
     <string name="notif_month_start_body_many">%1$d dépenses prévues ce mois-ci. La première : %2$s, le %3$s</string>
+    <plurals name="notif_month_start_body">
+        <item quantity="one">%1$d dépense prévue ce mois-ci. La première : %2$s, le %3$s</item>
+        <item quantity="other">%1$d dépenses prévues ce mois-ci. La première : %2$s, le %3$s</item>
+    </plurals>
     <string name="cronologia_ripristinato" formatted="false">Restauré</string>
     <string name="cronologia_ripristino_completato" formatted="false">Restauration terminée</string>
     <string name="cronologia_ripristina_modifica_msg">Restaurer les valeurs précédentes de « %1$s » ?</string>

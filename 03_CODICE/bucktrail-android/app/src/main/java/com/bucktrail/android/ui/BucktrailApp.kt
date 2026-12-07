@@ -288,6 +288,9 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     // Permesso notifiche al primo avvio (la preferenza non esiste ancora) e ripianificazione degli avvisi programmati.
     val askNotifications = rememberNotificationPermission { vm.setNotifications(it) }
     LaunchedEffect(data.loaded, data.prefs.notificationsDecided) { if (data.loaded && !data.prefs.notificationsDecided) askNotifications() }
+    LaunchedEffect(owner, today, zone) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.observeMonthlyStart(zone) }
+    }
     LaunchedEffect(data.loaded, today, data.prefs.notificationsEnabled, ledger.demo) { vm.refreshNotifications() }
     LaunchedEffect(
         data.loaded, today, ledger.splits, ledger.splitPayments, ledger.transactions,

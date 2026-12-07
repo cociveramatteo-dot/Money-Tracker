@@ -75,7 +75,7 @@ object NotificationRules {
         return if (thisMonth.isAfter(now)) thisMonth else thisMonth.plusMonths(1)
     }
 
-    /** Riepilogo delle spese in programma nel mese del prossimo 1° del mese alle 09:00 (S-93). */
+    /** Riepilogo delle spese in programma il 1° del prossimo mese civile, alle 09:00. */
     data class MonthlyStartSummary(
         val fireAt: ZonedDateTime,
         val targetMonth: YearMonth,
@@ -84,52 +84,43 @@ object NotificationRules {
         val firstExpenseDate: LocalDate,
     )
 
-    /**
-     * Calcola conteggio e prima spesa in programma per il mese bersaglio (il mese di `nextMonthly(now, FIXED_HOUR)`).
-     * Include spese reali non ancora pagate (`!isDone && !isTransfer && type == "Uscita"`) e occorrenze
-     * di `RecurringRule` dello stesso mese non ancora materializzate. Restituisce `null` se 0 spese.
-     */
+    private data class PlannedExpense(val day: LocalDate, val createdAt: Instant, val id: String, val name: String)
+
     fun monthlyStartSummary(
         transactions: List<TransactionData>,
         rules: List<RuleSnapshot>,
         now: ZonedDateTime,
     ): MonthlyStartSummary? {
-        val fireAt = nextMonthly(now, FIXED_HOUR)
-        val targetMonth = YearMonth.from(fireAt)
+        val targetMonth = YearMonth.from(now).plusMonths(1)
         val zone = now.zone
+        val fireAt = targetMonth.atDay(1).atTime(FIXED_HOUR, 0).atZone(zone)
         val monthStart = targetMonth.atDay(1).atStartOfDay(zone).toInstant()
         val nextMonthStart = targetMonth.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant()
 
-        val monthTxs = transactions.filter { !it.date.isBefore(monthStart) && it.date.isBefore(nextMonthStart) }
-        val materializedIds = monthTxs.mapTo(HashSet()) { it.id.lowercase() }
-
-        val planned = ArrayList<Pair<Instant, String>>()
-        for (tx in monthTxs) {
-            if (!tx.isDone && !tx.isTransfer && tx.type == "Uscita") {
-                planned.add(tx.date to tx.name)
+        val monthTransactions = transactions.filter { it.date >= monthStart && it.date < nextMonthStart }
+        val materializedIds = monthTransactions.mapTo(HashSet()) { it.id.lowercase() }
+        val calc = RecurrenceCalculator(zone)
+        val planned = buildList {
+            for (tx in monthTransactions) {
+                if (!tx.isDone && !tx.isTransfer && tx.type == Amounts.TYPE_EXPENSE) {
+                    add(PlannedExpense(calc.day(tx.date), tx.createdAt, tx.id, tx.name))
+                }
             }
-        }
-        if (rules.isNotEmpty()) {
-            val calc = RecurrenceCalculator(zone)
             for (rule in rules) {
-                if (rule.type != "Uscita") continue
-                for (occ in calc.occurrences(rule, monthStart, nextMonthStart)) {
-                    if (occ.id.toString().lowercase() !in materializedIds) {
-                        planned.add(occ.date to occ.name)
+                if (rule.type != Amounts.TYPE_EXPENSE) continue
+                for (occurrence in calc.occurrences(rule, monthStart, nextMonthStart)) {
+                    val id = occurrence.id.toString()
+                    if (id !in materializedIds) {
+                        // La Home ordina prima i movimenti appena generati, a parità di giorno.
+                        add(PlannedExpense(calc.day(occurrence.date), Instant.MAX, id.uppercase(), occurrence.name))
                     }
                 }
             }
         }
 
-        if (planned.isEmpty()) return null
-        planned.sortWith(compareBy<Pair<Instant, String>>({ it.first }, { it.second.lowercase() }))
-        val first = planned.first()
-        return MonthlyStartSummary(
-            fireAt = fireAt,
-            targetMonth = targetMonth,
-            count = planned.size,
-            firstExpenseName = first.second,
-            firstExpenseDate = first.first.atZone(zone).toLocalDate(),
-        )
+        val order = compareBy<PlannedExpense> { it.day }
+            .then(movementOrderOnSameDay({ it.createdAt }, { it.id }))
+        val first = planned.minWithOrNull(order) ?: return null
+        return MonthlyStartSummary(fireAt, targetMonth, planned.size, first.name, first.day)
     }
 }

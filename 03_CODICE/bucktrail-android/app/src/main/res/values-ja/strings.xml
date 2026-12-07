@@ -1007,6 +1007,9 @@
     <string name="notif_month_start_title">%1$sが始まりました</string>
     <string name="notif_month_start_body_one">今月の予定支出は1件です。最初は%1$s（%2$s）</string>
     <string name="notif_month_start_body_many">今月の予定支出は%1$d件です。最初は%2$s（%3$s）</string>
+    <plurals name="notif_month_start_body">
+        <item quantity="other">今月の予定支出は%1$d件です。最初は%2$s（%3$s）</item>
+    </plurals>
     <string name="cronologia_ripristinato" formatted="false">復元済み</string>
     <string name="cronologia_ripristino_completato" formatted="false">復元が完了しました</string>
     <string name="cronologia_ripristina_modifica_msg">「%1$s」の以前の値を復元しますか？</string>
