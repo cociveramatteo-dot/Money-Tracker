@@ -1225,6 +1225,8 @@
 "transfer_optional_title" = "Título (opcional)";
 
 "bank_notif_transfer_review" = "No se pudo guardar la transferencia. Revisa las cuentas y las notificaciones relacionadas.";
+"bank_notif_transfer_error_title" = "Confirmación no completada";
+"bank_notif_transfer_inbox_pending" = "La transferencia se ha guardado, pero no se pudo actualizar la bandeja. Vuelve a abrir o actualizar la bandeja para completar el estado.";
 "bank_notif_transfer_recorded_amount" = "Importe registrado";
 "bank_notif_transfer_amount_to_confirm" = "Importe por confirmar";
 "bank_notif_transfer_amount_review" = "Para vincular el aviso, confirma el importe registrado en la moneda de la cuenta.";

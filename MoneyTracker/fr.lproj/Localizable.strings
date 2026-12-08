@@ -1227,6 +1227,8 @@
 "transfer_optional_title" = "Titre (facultatif)";
 
 "bank_notif_transfer_review" = "Virement non enregistré. Vérifiez les comptes et les notifications associées.";
+"bank_notif_transfer_error_title" = "Confirmation non terminée";
+"bank_notif_transfer_inbox_pending" = "Le virement a été enregistré, mais la boîte n'a pas pu être mise à jour. Rouvrez ou actualisez la boîte pour finaliser la synchronisation.";
 "bank_notif_transfer_recorded_amount" = "Montant enregistré";
 "bank_notif_transfer_amount_to_confirm" = "Montant à confirmer";
 "bank_notif_transfer_amount_review" = "Pour associer la notification, confirmez le montant enregistré dans la devise du compte.";

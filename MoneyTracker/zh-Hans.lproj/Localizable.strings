@@ -1228,6 +1228,8 @@
 "transfer_optional_title" = "标题（可选）";
 
 "bank_notif_transfer_review" = "无法保存转账。请检查账户和相关通知。";
+"bank_notif_transfer_error_title" = "确认未完成";
+"bank_notif_transfer_inbox_pending" = "转账已保存，但收件箱未能更新。请重新打开或刷新收件箱以完成同步。";
 "bank_notif_transfer_recorded_amount" = "已登记金额";
 "bank_notif_transfer_amount_to_confirm" = "待确认金额";
 "bank_notif_transfer_amount_review" = "要关联这条通知，请以账户币种确认已登记金额。";

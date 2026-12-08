@@ -1,6 +1,11 @@
 import Foundation
 import Observation
 
+nonisolated enum BankTransferConfirmationError: Equatable, Sendable {
+    case rolledBack
+    case inboxUpdatePending
+}
+
 /// Bridge `@MainActor @Observable` per osservare `BankInboxStore` dalle viste SwiftUI.
 @MainActor
 @Observable
@@ -23,15 +28,28 @@ final class BankInboxViewModel {
 
     private(set) var snapshot: BankInboxSnapshot = BankInboxSnapshot()
     private(set) var lastTransferPairing: BankTransferPairingResult? = nil
+    private(set) var lastConfirmationError: BankTransferConfirmationError? = nil
     private let store: BankInboxStore
 
     init(store: BankInboxStore = .shared) {
         self.store = store
     }
 
+    func clearConfirmationError() {
+        lastConfirmationError = nil
+    }
+
+    func recordConfirmationError(_ error: BankTransferConfirmationError) {
+        lastConfirmationError = error
+    }
+
     func reload() async {
+        _ = await store.flushPendingConfirmations()
         _ = await store.recoverPendingLearning()
         snapshot = await store.reloadFromDisk()
+        if lastConfirmationError == .inboxUpdatePending, !(await store.hasPendingConfirmations) {
+            lastConfirmationError = nil
+        }
     }
 
     func forgetMemory() async {
@@ -162,6 +180,24 @@ final class BankInboxViewModel {
         )
         snapshot = await store.currentSnapshot()
         return confirmed
+    }
+
+    func prepareStagedCommit(_ kind: StagedBankInboxCommit.Kind) async -> BankInboxPrepareResult {
+        await store.prepareStagedCommit(kind)
+    }
+
+    func discardStagedCommit(_ staged: StagedBankInboxCommit) async {
+        await store.discardStagedCommit(staged)
+    }
+
+    func commitStagedCommit(_ staged: StagedBankInboxCommit) async -> BankInboxCommitResult {
+        let result = await store.commitStagedCommit(staged)
+        snapshot = await store.currentSnapshot()
+        return result
+    }
+
+    func enqueuePendingConfirmation(_ kind: StagedBankInboxCommit.Kind) async {
+        await store.enqueuePendingConfirmation(kind)
     }
 
     func verifyIdentifierLink(

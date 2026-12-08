@@ -5,8 +5,8 @@ import Darwin
 extension BankInboxStore {
     // MARK: - Strato 4 · Transfer Pairing Actions (§28, S-83g1)
 
-    func dissolveActivePairsContainingLocked(draftId: String) {
-        guard var pairs = snapshot.transferPairs else { return }
+    func dissolveActivePairsContaining(draftId: String, in target: inout BankInboxSnapshot) {
+        guard var pairs = target.transferPairs else { return }
         var clearedDraftIds = Set<String>()
         pairs.removeAll { pair in
             guard (pair.state == .proposed || pair.state == .fused),
@@ -15,10 +15,14 @@ extension BankInboxStore {
             clearedDraftIds.insert(pair.creditDraftId)
             return true
         }
-        for i in snapshot.drafts.indices where clearedDraftIds.contains(snapshot.drafts[i].id) {
-            snapshot.drafts[i].pairId = nil
+        for i in target.drafts.indices where clearedDraftIds.contains(target.drafts[i].id) {
+            target.drafts[i].pairId = nil
         }
-        snapshot.transferPairs = pairs.isEmpty ? nil : pairs
+        target.transferPairs = pairs.isEmpty ? nil : pairs
+    }
+
+    func dissolveActivePairsContainingLocked(draftId: String) {
+        dissolveActivePairsContaining(draftId: draftId, in: &snapshot)
     }
 
     /// §28.5: calcola l'abbinamento trasferimenti ad app aperta (mai nel processo di ricezione). Idempotente.
@@ -206,6 +210,45 @@ extension BankInboxStore {
         persist()
     }
 
+    func applyTransferPairConfirmation(
+        to target: inout BankInboxSnapshot,
+        pairId: String,
+        debitDraftId: String,
+        creditDraftId: String,
+        debitTransactionId: String,
+        creditTransactionId: String,
+        nowEpochSeconds: Int64
+    ) -> Bool {
+        guard debitDraftId != creditDraftId else { return false }
+        if var pairs = target.transferPairs, let idx = pairs.firstIndex(where: { $0.id == pairId }) {
+            guard pairs[idx].state != .rejected else { return false }
+            pairs[idx].state = .confirmed
+            target.transferPairs = pairs
+        }
+        var foundDebit = false
+        var foundCredit = false
+        for i in target.drafts.indices {
+            if target.drafts[i].id == debitDraftId {
+                foundDebit = true
+                target.drafts[i].status = .confirmed
+                target.drafts[i].resolvedAtEpochSeconds = nowEpochSeconds
+                target.drafts[i].linkedTransactionId = debitTransactionId
+                target.drafts[i].maskedText = nil
+                target.drafts[i].pairId = pairId
+                target.drafts[i].learnedAt = nowEpochSeconds
+            } else if target.drafts[i].id == creditDraftId {
+                foundCredit = true
+                target.drafts[i].status = .confirmed
+                target.drafts[i].resolvedAtEpochSeconds = nowEpochSeconds
+                target.drafts[i].linkedTransactionId = creditTransactionId
+                target.drafts[i].maskedText = nil
+                target.drafts[i].pairId = pairId
+                target.drafts[i].learnedAt = nowEpochSeconds
+            }
+        }
+        return foundDebit && foundCredit
+    }
+
     /// Marca una coppia trasferimento e le due bozze come confermate, e apprende S9 `transfer_pair` in memoria (§28.5).
     @discardableResult
     func markTransferPairConfirmed(
@@ -224,33 +267,15 @@ extension BankInboxStore {
             defer { releaseFileLock(fileLock) }
             reloadInboxFileOnly()
             let previousSnapshot = snapshot
-            if var pairs = snapshot.transferPairs, let idx = pairs.firstIndex(where: { $0.id == pairId }) {
-                guard pairs[idx].state != .rejected else { return false }
-                pairs[idx].state = .confirmed
-                snapshot.transferPairs = pairs
-            }
-            var foundDebit = false
-            var foundCredit = false
-            for i in snapshot.drafts.indices {
-                if snapshot.drafts[i].id == debitDraftId {
-                    foundDebit = true
-                    snapshot.drafts[i].status = .confirmed
-                    snapshot.drafts[i].resolvedAtEpochSeconds = nowEpochSeconds
-                    snapshot.drafts[i].linkedTransactionId = debitTransactionId
-                    snapshot.drafts[i].maskedText = nil
-                    snapshot.drafts[i].pairId = pairId
-                    snapshot.drafts[i].learnedAt = nowEpochSeconds
-                } else if snapshot.drafts[i].id == creditDraftId {
-                    foundCredit = true
-                    snapshot.drafts[i].status = .confirmed
-                    snapshot.drafts[i].resolvedAtEpochSeconds = nowEpochSeconds
-                    snapshot.drafts[i].linkedTransactionId = creditTransactionId
-                    snapshot.drafts[i].maskedText = nil
-                    snapshot.drafts[i].pairId = pairId
-                    snapshot.drafts[i].learnedAt = nowEpochSeconds
-                }
-            }
-            guard foundDebit, foundCredit, persist() else {
+            guard applyTransferPairConfirmation(
+                to: &snapshot,
+                pairId: pairId,
+                debitDraftId: debitDraftId,
+                creditDraftId: creditDraftId,
+                debitTransactionId: debitTransactionId,
+                creditTransactionId: creditTransactionId,
+                nowEpochSeconds: nowEpochSeconds
+            ), persist() else {
                 snapshot = previousSnapshot
                 return false
             }

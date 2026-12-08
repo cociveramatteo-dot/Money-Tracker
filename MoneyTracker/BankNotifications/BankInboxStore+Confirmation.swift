@@ -2,6 +2,66 @@ import Foundation
 import CoreFoundation
 import Darwin
 
+nonisolated enum BankInboxCommitFailure: Equatable, Sendable {
+    case preconditionFailed
+    case ioFailed
+}
+
+nonisolated enum BankInboxPrepareResult: Sendable {
+    case staged(StagedBankInboxCommit)
+    case failed(BankInboxCommitFailure)
+}
+
+nonisolated enum BankInboxCommitResult: Equatable, Sendable {
+    case committed
+    case failed(BankInboxCommitFailure)
+}
+
+nonisolated struct StagedBankInboxCommit: Sendable {
+    nonisolated enum Kind: Sendable {
+        case ownTransfer(
+            draftId: String,
+            counterpartDraftId: String?,
+            linkedTransactionId: String,
+            accountObservations: [BankAccountObservation],
+            nowEpochSeconds: Int64
+        )
+        case transferPair(
+            pairId: String,
+            debitDraftId: String,
+            creditDraftId: String,
+            debitTransactionId: String,
+            creditTransactionId: String,
+            debitAccountId: String,
+            creditAccountId: String,
+            counterpartyKey: String?,
+            nowEpochSeconds: Int64
+        )
+        case singleDraft(
+            draftId: String,
+            linkedTransactionId: String?,
+            nowEpochSeconds: Int64
+        )
+
+        var deduplicationKey: String {
+            switch self {
+            case let .ownTransfer(draftId, counterpartDraftId, linkedTransactionId, _, _):
+                return "own|\(draftId)|\(counterpartDraftId ?? "")|\(linkedTransactionId)"
+            case let .transferPair(pairId, debitDraftId, creditDraftId, debitTransactionId, creditTransactionId, _, _, _, _):
+                return "pair|\(pairId)|\(debitDraftId)|\(creditDraftId)|\(debitTransactionId)|\(creditTransactionId)"
+            case let .singleDraft(draftId, linkedTransactionId, _):
+                return "single|\(draftId)|\(linkedTransactionId ?? "")"
+            }
+        }
+    }
+
+    let stagingURL: URL
+    let baseDiskData: Data?
+    let stagedSnapshot: BankInboxSnapshot
+    let confirmedDrafts: [BankDraftItem]
+    let kind: Kind
+}
+
 extension BankInboxStore {
     @discardableResult
     func markConfirmed(
@@ -96,6 +156,291 @@ extension BankInboxStore {
         return true
     }
 
+    func applyOwnTransferConfirmation(
+        to target: inout BankInboxSnapshot,
+        draftId: String,
+        counterpartDraftId: String?,
+        linkedTransactionId: String,
+        accountObservations: [BankAccountObservation],
+        nowEpochSeconds: Int64
+    ) -> [BankDraftItem]? {
+        guard let primaryIdx = target.drafts.firstIndex(where: { $0.id == draftId }),
+              target.drafts[primaryIdx].status == .pending || target.drafts[primaryIdx].status == .incomplete,
+              target.drafts[primaryIdx].awaitsSettlement != true else { return nil }
+
+        var updated: [BankDraftItem] = []
+
+        if let counterpartDraftId, counterpartDraftId != draftId {
+            guard let cpIdx = target.drafts.firstIndex(where: { $0.id == counterpartDraftId }),
+                  target.drafts[cpIdx].status == .pending || target.drafts[cpIdx].status == .incomplete,
+                  target.drafts[cpIdx].awaitsSettlement != true else { return nil }
+            target.drafts[cpIdx].status = .confirmed
+            target.drafts[cpIdx].resolvedAtEpochSeconds = nowEpochSeconds
+            target.drafts[cpIdx].linkedTransactionId = linkedTransactionId
+            target.drafts[cpIdx].learnedAt = nil
+            target.drafts[cpIdx].maskedText = nil
+            target.drafts[cpIdx].pendingLearning = BankDraftLearningPayload()
+            dissolveActivePairsContaining(draftId: counterpartDraftId, in: &target)
+            updated.append(target.drafts[cpIdx])
+        }
+
+        target.drafts[primaryIdx].status = .confirmed
+        target.drafts[primaryIdx].resolvedAtEpochSeconds = nowEpochSeconds
+        target.drafts[primaryIdx].linkedTransactionId = linkedTransactionId
+        target.drafts[primaryIdx].learnedAt = nil
+        target.drafts[primaryIdx].maskedText = nil
+        target.drafts[primaryIdx].pendingLearning = BankDraftLearningPayload(
+            accountObservations: accountObservations.map(BankAccountObservationRecord.init)
+        )
+        dissolveActivePairsContaining(draftId: draftId, in: &target)
+        updated.append(target.drafts[primaryIdx])
+        return updated
+    }
+
+    func applySingleDraftConfirmation(
+        to target: inout BankInboxSnapshot,
+        draftId: String,
+        linkedTransactionId: String?,
+        nowEpochSeconds: Int64
+    ) -> BankDraftItem? {
+        guard let idx = target.drafts.firstIndex(where: { $0.id == draftId }),
+              target.drafts[idx].status == .pending || target.drafts[idx].status == .incomplete,
+              target.drafts[idx].awaitsSettlement != true else { return nil }
+        target.drafts[idx].status = .confirmed
+        target.drafts[idx].resolvedAtEpochSeconds = nowEpochSeconds
+        target.drafts[idx].linkedTransactionId = linkedTransactionId
+        target.drafts[idx].learnedAt = nil
+        dissolveActivePairsContaining(draftId: draftId, in: &target)
+        target.drafts[idx].maskedText = nil
+        target.drafts[idx].pendingLearning = BankDraftLearningPayload()
+        return target.drafts[idx]
+    }
+
+    private func applyKind(_ kind: StagedBankInboxCommit.Kind, to target: inout BankInboxSnapshot) -> [BankDraftItem]? {
+        switch kind {
+        case let .ownTransfer(draftId, counterpartDraftId, linkedTransactionId, accountObservations, nowEpochSeconds):
+            return applyOwnTransferConfirmation(
+                to: &target,
+                draftId: draftId,
+                counterpartDraftId: counterpartDraftId,
+                linkedTransactionId: linkedTransactionId,
+                accountObservations: accountObservations,
+                nowEpochSeconds: nowEpochSeconds
+            )
+        case let .transferPair(pairId, debitDraftId, creditDraftId, debitTransactionId, creditTransactionId, _, _, _, nowEpochSeconds):
+            guard applyTransferPairConfirmation(
+                to: &target,
+                pairId: pairId,
+                debitDraftId: debitDraftId,
+                creditDraftId: creditDraftId,
+                debitTransactionId: debitTransactionId,
+                creditTransactionId: creditTransactionId,
+                nowEpochSeconds: nowEpochSeconds
+            ) else { return nil }
+            return []
+        case let .singleDraft(draftId, linkedTransactionId, nowEpochSeconds):
+            guard let draft = applySingleDraftConfirmation(
+                to: &target,
+                draftId: draftId,
+                linkedTransactionId: linkedTransactionId,
+                nowEpochSeconds: nowEpochSeconds
+            ) else { return nil }
+            return [draft]
+        }
+    }
+
+    private func isAlreadyApplied(_ kind: StagedBankInboxCommit.Kind, in current: BankInboxSnapshot) -> Bool {
+        switch kind {
+        case let .ownTransfer(draftId, counterpartDraftId, linkedTransactionId, _, _):
+            guard let primary = current.drafts.first(where: { $0.id == draftId }),
+                  primary.status == .confirmed,
+                  primary.linkedTransactionId == linkedTransactionId else { return false }
+            if let counterpartDraftId, counterpartDraftId != draftId {
+                guard let cp = current.drafts.first(where: { $0.id == counterpartDraftId }),
+                      cp.status == .confirmed,
+                      cp.linkedTransactionId == linkedTransactionId else { return false }
+            }
+            return true
+        case let .transferPair(pairId, debitDraftId, creditDraftId, debitTransactionId, creditTransactionId, _, _, _, _):
+            if let pair = current.transferPairs?.first(where: { $0.id == pairId }), pair.state != .confirmed {
+                return false
+            }
+            guard let debit = current.drafts.first(where: { $0.id == debitDraftId }),
+                  let credit = current.drafts.first(where: { $0.id == creditDraftId }) else { return false }
+            return debit.status == .confirmed && debit.linkedTransactionId == debitTransactionId &&
+                credit.status == .confirmed && credit.linkedTransactionId == creditTransactionId
+        case let .singleDraft(draftId, linkedTransactionId, _):
+            guard let draft = current.drafts.first(where: { $0.id == draftId }) else { return false }
+            return draft.status == .confirmed && draft.linkedTransactionId == linkedTransactionId
+        }
+    }
+
+    private func runPostCommitLearning(for kind: StagedBankInboxCommit.Kind, drafts: [BankDraftItem]) async {
+        guard !memoryReadOnly else { return }
+        switch kind {
+        case let .ownTransfer(_, _, _, _, nowEpochSeconds):
+            for draft in drafts {
+                await applyLearningAndStamp(draft: draft, nowEpochSeconds: nowEpochSeconds)
+            }
+        case let .singleDraft(_, _, nowEpochSeconds):
+            for draft in drafts {
+                await applyLearningAndStamp(draft: draft, nowEpochSeconds: nowEpochSeconds)
+            }
+        case let .transferPair(pairId, _, _, _, _, debitAccountId, creditAccountId, counterpartyKey, nowEpochSeconds):
+            let eventId = "transfer-pair|\(pairId)|confirm"
+            _ = await memoryService.confirmTransferPair(
+                debitAccountId: debitAccountId,
+                creditAccountId: creditAccountId,
+                counterpartyKey: counterpartyKey,
+                eventId: eventId,
+                at: nowEpochSeconds,
+                origin: "transfer_pair"
+            )
+            await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        }
+    }
+
+    /// Fase 1 (commit a due fasi): valida le precondizioni sullo stato fresco da disco e scrive
+    /// il JSON aggiornato in un file di staging nella stessa cartella prima che SwiftData venga toccato.
+    func prepareStagedCommit(_ kind: StagedBankInboxCommit.Kind) async -> BankInboxPrepareResult {
+        switch kind {
+        case let .ownTransfer(_, _, _, _, nowEpochSeconds), let .singleDraft(_, _, nowEpochSeconds):
+            await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        case .transferPair:
+            break
+        }
+        guard let fileLock = acquireFileLock() else { return .failed(.ioFailed) }
+        defer { releaseFileLock(fileLock) }
+        let baseDiskData = FileManager.default.fileExists(atPath: fileURL.path) ? (try? Data(contentsOf: fileURL)) : nil
+        reloadInboxFileOnly()
+
+        var candidate = snapshot
+        guard let confirmedDrafts = applyKind(kind, to: &candidate) else {
+            return .failed(.preconditionFailed)
+        }
+        let dir = fileURL.deletingLastPathComponent()
+        guard (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil,
+              let data = encodedInboxData(from: candidate) else {
+            return .failed(.ioFailed)
+        }
+        let stagingURL = dir.appendingPathComponent("bank-inbox-v1.staging-\(UUID().uuidString).tmp")
+        guard (try? data.write(to: stagingURL, options: [.completeFileProtectionUntilFirstUserAuthentication])) != nil else {
+            try? FileManager.default.removeItem(at: stagingURL)
+            return .failed(.ioFailed)
+        }
+        applyInboxFileAttributes(to: stagingURL)
+        return .staged(StagedBankInboxCommit(
+            stagingURL: stagingURL,
+            baseDiskData: baseDiskData,
+            stagedSnapshot: candidate,
+            confirmedDrafts: confirmedDrafts,
+            kind: kind
+        ))
+    }
+
+    /// Scarta il file di staging quando il salvataggio SwiftData della Fase 2 fallisce.
+    func discardStagedCommit(_ staged: StagedBankInboxCommit) {
+        try? FileManager.default.removeItem(at: staged.stagingURL)
+    }
+
+    /// Fase 3 (commit a due fasi): promuove atomicamente il file di staging via POSIX `rename`
+    /// se il file su disco non è cambiato, altrimenti ricarica e riapplica senza perdere ingressi concorrenti.
+    func commitStagedCommit(_ staged: StagedBankInboxCommit) async -> BankInboxCommitResult {
+        let outcome: (result: BankInboxCommitResult, drafts: [BankDraftItem]) = {
+            guard let fileLock = acquireFileLock() else {
+                try? FileManager.default.removeItem(at: staged.stagingURL)
+                return (.failed(.ioFailed), [])
+            }
+            defer { releaseFileLock(fileLock) }
+
+            let currentDiskData = FileManager.default.fileExists(atPath: fileURL.path) ? (try? Data(contentsOf: fileURL)) : nil
+            if currentDiskData == staged.baseDiskData,
+               FileManager.default.fileExists(atPath: staged.stagingURL.path) {
+                let renamed = staged.stagingURL.path.withCString { src in
+                    fileURL.path.withCString { dst in
+                        Darwin.rename(src, dst) == 0
+                    }
+                }
+                if renamed {
+                    applyInboxFileAttributes(to: fileURL)
+                    snapshot = staged.stagedSnapshot
+                    return (.committed, staged.confirmedDrafts)
+                }
+            }
+
+            try? FileManager.default.removeItem(at: staged.stagingURL)
+            reloadInboxFileOnly()
+            let previousSnapshot = snapshot
+            guard let confirmedDrafts = applyKind(staged.kind, to: &snapshot) else {
+                snapshot = previousSnapshot
+                return (.failed(.preconditionFailed), [])
+            }
+            guard persist() else {
+                snapshot = previousSnapshot
+                return (.failed(.ioFailed), [])
+            }
+            return (.committed, confirmedDrafts)
+        }()
+
+        guard outcome.result == .committed else { return outcome.result }
+        await runPostCommitLearning(for: staged.kind, drafts: outcome.drafts)
+        return .committed
+    }
+
+    /// Accoda una conferma cassetta pendente nel caso estremo in cui SwiftData abbia già committato,
+    /// il commit cassetta sia fallito per I/O e anche il compenso SwiftData sia fallito.
+    func enqueuePendingConfirmation(_ kind: StagedBankInboxCommit.Kind) {
+        let key = kind.deduplicationKey
+        if !pendingInboxConfirmations.contains(where: { $0.deduplicationKey == key }) {
+            pendingInboxConfirmations.append(kind)
+        }
+    }
+
+    /// Ritenta in modo sicuro le conferme cassetta accodate non appena il disco torna scrivibile.
+    @discardableResult
+    func flushPendingConfirmations() async -> Int {
+        guard !pendingInboxConfirmations.isEmpty else { return 0 }
+        let queued = pendingInboxConfirmations
+        var remaining: [StagedBankInboxCommit.Kind] = []
+        var learningBatch: [(StagedBankInboxCommit.Kind, [BankDraftItem])] = []
+        var resolved = 0
+
+        for kind in queued {
+            let step: (keep: Bool, committedDrafts: [BankDraftItem]?, resolved: Bool) = {
+                guard let fileLock = acquireFileLock() else { return (true, nil, false) }
+                defer { releaseFileLock(fileLock) }
+                reloadInboxFileOnly()
+                if isAlreadyApplied(kind, in: snapshot) {
+                    return (false, nil, true)
+                }
+                let previousSnapshot = snapshot
+                guard let drafts = applyKind(kind, to: &snapshot) else {
+                    snapshot = previousSnapshot
+                    return (false, nil, false)
+                }
+                guard persist() else {
+                    snapshot = previousSnapshot
+                    return (true, nil, false)
+                }
+                return (false, drafts, true)
+            }()
+            if step.keep {
+                remaining.append(kind)
+            } else {
+                if step.resolved { resolved += 1 }
+                if let drafts = step.committedDrafts {
+                    learningBatch.append((kind, drafts))
+                }
+            }
+        }
+
+        pendingInboxConfirmations = remaining
+        for (kind, drafts) in learningBatch {
+            await runPostCommitLearning(for: kind, drafts: drafts)
+        }
+        return resolved
+    }
+
     /// Conferma atomica del giroconto su una o due bozze (`draftId` + eventuale `counterpartDraftId`)
     /// sotto un singolo file lock e un singolo `persist()`: o vengono confermate tutte o nessuna.
     @discardableResult
@@ -112,39 +457,14 @@ extension BankInboxStore {
             defer { releaseFileLock(fileLock) }
             reloadInboxFileOnly()
             let previousSnapshot = snapshot
-
-            guard let primaryIdx = snapshot.drafts.firstIndex(where: { $0.id == draftId }),
-                  snapshot.drafts[primaryIdx].status == .pending || snapshot.drafts[primaryIdx].status == .incomplete,
-                  snapshot.drafts[primaryIdx].awaitsSettlement != true else { return nil }
-
-            var updated: [BankDraftItem] = []
-
-            if let counterpartDraftId, counterpartDraftId != draftId {
-                guard let cpIdx = snapshot.drafts.firstIndex(where: { $0.id == counterpartDraftId }),
-                      snapshot.drafts[cpIdx].status == .pending || snapshot.drafts[cpIdx].status == .incomplete,
-                      snapshot.drafts[cpIdx].awaitsSettlement != true else { return nil }
-                snapshot.drafts[cpIdx].status = .confirmed
-                snapshot.drafts[cpIdx].resolvedAtEpochSeconds = nowEpochSeconds
-                snapshot.drafts[cpIdx].linkedTransactionId = linkedTransactionId
-                snapshot.drafts[cpIdx].learnedAt = nil
-                snapshot.drafts[cpIdx].maskedText = nil
-                snapshot.drafts[cpIdx].pendingLearning = BankDraftLearningPayload()
-                dissolveActivePairsContainingLocked(draftId: counterpartDraftId)
-                updated.append(snapshot.drafts[cpIdx])
-            }
-
-            snapshot.drafts[primaryIdx].status = .confirmed
-            snapshot.drafts[primaryIdx].resolvedAtEpochSeconds = nowEpochSeconds
-            snapshot.drafts[primaryIdx].linkedTransactionId = linkedTransactionId
-            snapshot.drafts[primaryIdx].learnedAt = nil
-            snapshot.drafts[primaryIdx].maskedText = nil
-            snapshot.drafts[primaryIdx].pendingLearning = BankDraftLearningPayload(
-                accountObservations: accountObservations.map(BankAccountObservationRecord.init)
-            )
-            dissolveActivePairsContainingLocked(draftId: draftId)
-            updated.append(snapshot.drafts[primaryIdx])
-
-            guard persist() else {
+            guard let updated = applyOwnTransferConfirmation(
+                to: &snapshot,
+                draftId: draftId,
+                counterpartDraftId: counterpartDraftId,
+                linkedTransactionId: linkedTransactionId,
+                accountObservations: accountObservations,
+                nowEpochSeconds: nowEpochSeconds
+            ), persist() else {
                 snapshot = previousSnapshot
                 return nil
             }

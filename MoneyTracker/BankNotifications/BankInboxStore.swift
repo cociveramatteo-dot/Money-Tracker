@@ -46,6 +46,9 @@ actor BankInboxStore {
     let memoryReadOnly: Bool
     let usesDynamicAppScope: Bool
     var snapshot: BankInboxSnapshot
+    var pendingInboxConfirmations: [StagedBankInboxCommit.Kind] = []
+
+    var hasPendingConfirmations: Bool { !pendingInboxConfirmations.isEmpty }
 
     init(
         fileURL: URL? = nil,
@@ -328,10 +331,8 @@ actor BankInboxStore {
         return (try? Data("[]".utf8).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
     }
 
-    func persist() -> Bool {
-        let dir = fileURL.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        var inbox = snapshot
+    func encodedInboxData(from source: BankInboxSnapshot) -> Data? {
+        var inbox = source
         inbox.accountLinks = nil
         inbox.associationEdges = nil
         inbox.sourceScopes = nil
@@ -340,13 +341,23 @@ actor BankInboxStore {
         inbox.memoryPersonAliases = nil
         inbox.memoryTransferPairs = nil
         inbox.memoryNormalHistoryCounterparties = nil
-        guard let data = try? JSONEncoder().encode(inbox),
-              (try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
-        else { return false }
+        return try? JSONEncoder().encode(inbox)
+    }
+
+    func applyInboxFileAttributes(to url: URL) {
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = true
-        var mutableURL = fileURL
+        var mutableURL = url
         try? mutableURL.setResourceValues(resourceValues)
+    }
+
+    func persist() -> Bool {
+        let dir = fileURL.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        guard let data = encodedInboxData(from: snapshot),
+              (try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+        else { return false }
+        applyInboxFileAttributes(to: fileURL)
         return true
     }
 

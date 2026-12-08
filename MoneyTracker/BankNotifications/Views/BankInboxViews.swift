@@ -399,6 +399,23 @@ struct BankInboxSheet: View {
                     total.currencyFormatted
                 ))
             }
+            .alert(
+                L("bank_notif_transfer_error_title", "Conferma non completata"),
+                isPresented: Binding(
+                    get: { vm.lastConfirmationError != nil },
+                    set: { if !$0 { vm.clearConfirmationError() } }
+                )
+            ) {
+                Button(NSLocalizedString("OK", comment: ""), role: .cancel) {
+                    vm.clearConfirmationError()
+                }
+            } message: {
+                Text(
+                    vm.lastConfirmationError == .inboxUpdatePending
+                    ? L("bank_notif_transfer_inbox_pending", "Il giroconto è stato salvato, ma la cassetta non è stata aggiornata. Riapri o aggiorna la cassetta per completare l'allineamento.")
+                    : L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate.")
+                )
+            }
             .deleteConfirmationAlert($pendingDelete)
             .task(id: MemoryRefreshInput(drafts: snapshot.activeDrafts, categories: categories.map(\.memoryChoice),
                                          scope: MemoryScopeDefaults.load().scope, demo: demoModeEnabled)) {

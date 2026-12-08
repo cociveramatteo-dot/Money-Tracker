@@ -19,6 +19,7 @@ struct BankTransferPairEditorSheet: View {
     @State private var creditID: UUID?
     @State private var date: Date
     @State private var recordFeeAsExpense: Bool
+    @State private var saveFailed = false
 
     private var activeDigitalAccounts: [Account] {
         accounts.filter { !$0.isArchived && $0.accountType != .contanti }
@@ -72,6 +73,16 @@ struct BankTransferPairEditorSheet: View {
 
         NavigationStack {
             Form {
+                if saveFailed {
+                    Section {
+                        Text(
+                            viewModel.lastConfirmationError == .inboxUpdatePending
+                            ? L("bank_notif_transfer_inbox_pending", "Il giroconto è stato salvato, ma la cassetta non è stata aggiornata. Riapri o aggiorna la cassetta per completare l'allineamento.")
+                            : L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate.")
+                        )
+                        .foregroundStyle(DS.negative)
+                    }
+                }
                 Section(L("bank_notif_transfer_pair_title", "Trasferimento tra i tuoi conti")) {
                     if let amt = transferDecimal {
                         LabeledContent(NSLocalizedString("Importo", comment: ""), value: amt.currencyFormatted)
@@ -150,6 +161,8 @@ struct BankTransferPairEditorSheet: View {
                             if ok {
                                 await viewModel.reconcileTransferPairs(accounts: accounts)
                                 dismiss()
+                            } else {
+                                saveFailed = true
                             }
                         }
                     }

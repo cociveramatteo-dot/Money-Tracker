@@ -120,7 +120,10 @@ struct BankDraftEditorSheet: View {
                         Text(L("bank_notif_awaits_settlement", "In attesa di contabilizzazione"))
                     }
                     if transferNeedsReview {
-                        Text(ownTransfer ? L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate.")
+                        Text(ownTransfer
+                             ? (BankInboxViewModel.shared.lastConfirmationError == .inboxUpdatePending
+                                ? L("bank_notif_transfer_inbox_pending", "Il giroconto è stato salvato, ma la cassetta non è stata aggiornata. Riapri o aggiorna la cassetta per completare l'allineamento.")
+                                : L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate."))
                              : L("bank_accounts_confirm_review", "Ricontrolla i dati della bozza e il conto."))
                             .foregroundStyle(DS.negative)
                     }
