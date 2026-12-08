@@ -13,11 +13,14 @@ nonisolated enum BankTextNormalizer {
     static let maxLength = 2_000
 
     static func normalizeWorkingText(title: String, subtitle: String, body: String) -> String {
-        let joined = [title, subtitle, body].filter { !$0.isEmpty }.joined(separator: "\n")
-        let truncated = joined.count > maxLength ? String(joined.prefix(maxLength)) : joined
+        let parts = [title, subtitle, body].filter { !$0.isEmpty }
+        let capped = parts.map { $0.utf8.count <= maxLength + 2 ? $0 : String($0.prefix(maxLength + 2)) }
+        let joined = capped.joined(separator: "\n")
+        let truncated = joined.utf8.count <= maxLength ? joined : String(joined.prefix(maxLength))
         var out = String()
-        out.reserveCapacity(truncated.count)
+        out.reserveCapacity(truncated.utf8.count)
         var lastWasSpace = false
+        var digitCount = 0
 
         for scalar in truncated.unicodeScalars {
             let v = scalar.value
@@ -28,9 +31,22 @@ nonisolated enum BankTextNormalizer {
                 lastWasSpace = false
                 continue
             }
+            if v < 0x80 {
+                if v < 0x20 && v != 0x09 { continue }
+                if v == 0x09 || v == 0x20 {
+                    if !lastWasSpace {
+                        out.append(" ")
+                        lastWasSpace = true
+                    }
+                } else {
+                    if v >= 0x30 && v <= 0x39 { digitCount += 1 }
+                    out.unicodeScalars.append(scalar)
+                    lastWasSpace = false
+                }
+                continue
+            }
             if (v >= 0x200B && v <= 0x200F) || v == 0x2060 || v == 0xFEFF { continue }
-            if v < 0x20 && v != 0x09 { continue }
-            if v == 0x00A0 || v == 0x202F || v == 0x2009 || v == 0x09 || v == 0x20 {
+            if v == 0x00A0 || v == 0x202F || v == 0x2009 {
                 if !lastWasSpace {
                     out.append(" ")
                     lastWasSpace = true
@@ -40,9 +56,13 @@ nonisolated enum BankTextNormalizer {
                 case 0x066B: out.append(".")
                 case 0x066C: out.append(",")
                 case 0xFFE5: out.append("¥")
-                case 0xFF01...0xFF5E: out.unicodeScalars.append(Unicode.Scalar(v - 0xFEE0)!)
+                case 0xFF01...0xFF5E:
+                    let mapped = v - 0xFEE0
+                    if mapped >= 0x30 && mapped <= 0x39 { digitCount += 1 }
+                    out.unicodeScalars.append(Unicode.Scalar(mapped)!)
                 default:
                     if scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue {
+                        digitCount += 1
                         out.append(String(Int(digit)))
                     } else {
                         out.unicodeScalars.append(scalar)
@@ -51,14 +71,71 @@ nonisolated enum BankTextNormalizer {
                 lastWasSpace = false
             }
         }
-        return redactFullCardNumbers(in: out.trimmingCharacters(in: .whitespacesAndNewlines))
+        let trimmed = out.trimmingCharacters(in: .whitespacesAndNewlines)
+        return digitCount >= 12 ? redactFullCardNumbers(in: trimmed) : trimmed
     }
 
     private static let posixLocale = Locale(identifier: "en_US_POSIX")
 
     static func foldForMatch(_ text: String) -> String {
-        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: posixLocale)
+        let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: posixLocale)
             .lowercased()
+        let hasCombining = folded.unicodeScalars.contains {
+            $0.value >= 0x0300 && $0.properties.canonicalCombiningClass != .notReordered
+        }
+        return hasCombining ? folded.precomposedStringWithCanonicalMapping : folded
+    }
+
+    static func fastContains(_ haystack: String, _ needle: String) -> Bool {
+        if needle.isEmpty { return true }
+        var h = haystack
+        var n = needle
+        return h.withUTF8 { hBuf in
+            n.withUTF8 { nBuf in
+                guard let hPtr = hBuf.baseAddress, let nPtr = nBuf.baseAddress,
+                      hBuf.count >= nBuf.count else { return false }
+                return memmem(hPtr, hBuf.count, nPtr, nBuf.count) != nil
+            }
+        }
+    }
+
+    static func fastContainsAny(_ haystack: String, _ needles: [String]) -> Bool {
+        if needles.isEmpty { return false }
+        var h = haystack
+        return h.withUTF8 { hBuf in
+            guard let hPtr = hBuf.baseAddress else { return false }
+            let hCount = hBuf.count
+            for needle in needles {
+                if needle.isEmpty { return true }
+                var n = needle
+                let found = n.withUTF8 { nBuf -> Bool in
+                    guard let nPtr = nBuf.baseAddress, hCount >= nBuf.count else { return false }
+                    return memmem(hPtr, hCount, nPtr, nBuf.count) != nil
+                }
+                if found { return true }
+            }
+            return false
+        }
+    }
+
+    static func fastContainsAnyBytes(_ haystack: String, _ needles: [[UInt8]]) -> Bool {
+        if needles.isEmpty { return false }
+        var h = haystack
+        return h.withUTF8 { hBuf in
+            guard let hPtr = hBuf.baseAddress else { return false }
+            let hCount = hBuf.count
+            for needle in needles {
+                let nCount = needle.count
+                if nCount == 0 { return true }
+                guard hCount >= nCount else { continue }
+                let found = needle.withUnsafeBufferPointer { nBuf -> Bool in
+                    guard let nPtr = nBuf.baseAddress else { return false }
+                    return memmem(hPtr, hCount, nPtr, nCount) != nil
+                }
+                if found { return true }
+            }
+            return false
+        }
     }
 
     static func maskForTeach(_ text: String) -> String {
@@ -117,49 +194,64 @@ nonisolated enum BankNoiseFilter {
         "payment", "purchase", "card transaction", "movimento", "importo"
     ]
 
+    private static let operationCodeRegex = try! NSRegularExpression(
+        pattern: #"\bcodice (?:dell['’])?operazione\b"#
+    )
     private static let isolatedCodeRegex = try! NSRegularExpression(
         pattern: "(?<![0-9€$£.,])\\b\\d{4,8}\\b(?![.,]\\d|\\s?(?:€|eur|euro|\\$|usd|£|gbp|chf))"
     )
     private static let verifyWordRegex = try! NSRegularExpression(pattern: "\\bverify\\b")
 
     static func containsAuthenticationCode(_ foldedText: String) -> Bool {
-        let securityText = foldedText.replacingOccurrences(
-            of: #"\bcodice (?:dell['’])?operazione\b"#, with: "", options: .regularExpression
-        )
-        return codeKeywords.contains(where: { securityText.contains($0) }) &&
+        let securityText: String
+        if BankTextNormalizer.fastContains(foldedText, "codice") {
+            securityText = operationCodeRegex.stringByReplacingMatches(
+                in: foldedText,
+                range: NSRange(foldedText.startIndex..., in: foldedText),
+                withTemplate: ""
+            )
+        } else {
+            securityText = foldedText
+        }
+        return BankTextNormalizer.fastContainsAny(securityText, codeKeywords) &&
             isolatedCodeRegex.firstMatch(in: foldedText, range: NSRange(foldedText.startIndex..., in: foldedText)) != nil
     }
 
     /// Sicurezza (§25.1 `security`): codici, approvazioni, accessi. Vince su tutto, anche con un importo.
     static func isSecurity(_ foldedText: String) -> Bool {
         if containsAuthenticationCode(foldedText) { return true }
-        if approvalOrLoginKeywords.contains(where: { foldedText.contains($0) }) { return true }
-        if foldedText.contains("richiesta di autorizzazione"),
-           (foldedText.contains("conferma") || foldedText.contains("approva") || foldedText.contains("tocca")) {
+        if BankTextNormalizer.fastContainsAny(foldedText, approvalOrLoginKeywords) { return true }
+        if BankTextNormalizer.fastContains(foldedText, "richiesta di autorizzazione"),
+           (BankTextNormalizer.fastContains(foldedText, "conferma") ||
+            BankTextNormalizer.fastContains(foldedText, "approva") ||
+            BankTextNormalizer.fastContains(foldedText, "tocca")) {
             return true
         }
+        guard BankTextNormalizer.fastContains(foldedText, "verify") else { return false }
         let fullRange = NSRange(foldedText.startIndex..., in: foldedText)
-        return verifyWordRegex.firstMatch(in: foldedText, range: fullRange) != nil && !foldedText.contains("verified")
+        return verifyWordRegex.firstMatch(in: foldedText, range: fullRange) != nil &&
+            !BankTextNormalizer.fastContains(foldedText, "verified")
     }
 
     /// Operazione rifiutata (§25.1 `declined`), salvo storni e rimborsi.
     static func isDeclined(_ foldedText: String) -> Bool {
-        declinedKeywords.contains(where: { foldedText.contains($0) }) &&
-            !refundKeywords.contains(where: { foldedText.contains($0) })
+        BankTextNormalizer.fastContainsAny(foldedText, declinedKeywords) &&
+            !BankTextNormalizer.fastContainsAny(foldedText, refundKeywords)
     }
 
     static func shouldDrop(foldedText: String) -> Bool {
         if foldedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
         if isSecurity(foldedText) || isDeclined(foldedText) { return true }
-        if reminderOrPromoKeywords.contains(where: { foldedText.contains($0) }) {
+        if BankTextNormalizer.fastContainsAny(foldedText, reminderOrPromoKeywords) {
             return true
         }
-        if foldedText.contains("cashback"), !movementKeywords.contains(where: { foldedText.contains($0) }) {
+        if BankTextNormalizer.fastContains(foldedText, "cashback"),
+           !BankTextNormalizer.fastContainsAny(foldedText, movementKeywords) {
             return true
         }
 
         let hasAsciiDigit = foldedText.unicodeScalars.contains { $0.value >= 0x30 && $0.value <= 0x39 }
-        let hasMovementWord = movementKeywords.contains(where: { foldedText.contains($0) })
+        let hasMovementWord = BankTextNormalizer.fastContainsAny(foldedText, movementKeywords)
         if !hasAsciiDigit && !hasMovementWord { return true }
         return false
     }
@@ -251,6 +343,10 @@ nonisolated enum BankAmountParser {
             }
         } else {
             searchText = normalizedText
+        }
+
+        if !searchText.utf8.contains(where: { $0 >= 0x30 && $0 <= 0x39 }) {
+            return .none
         }
 
         let ns = searchText as NSString

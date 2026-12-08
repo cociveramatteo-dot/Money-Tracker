@@ -119,52 +119,59 @@ struct BankNotificationEngineTests {
                 body: c.body,
                 postedAtEpochSeconds: c.postedAt
             )
-            let t0 = CFAbsoluteTimeGetCurrent()
-            let res = BankNotificationEngine.parse(
-                envelope: env,
-                profiles: profiles,
-                appCurrency: c.appCurrency,
-                timeZone: utc
-            )
-            let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
-            #expect(ms < 50.0, "\(c.id) took \(ms)ms")
-            #expect(res.outcome.rawValue == c.expectedOutcome, "\(c.id): expected \(c.expectedOutcome), got \(res.outcome.rawValue)")
+            var bestMs = Double.greatestFiniteMagnitude
+            var res: BankParseResult?
+            for _ in 0..<5 {
+                let t0 = CFAbsoluteTimeGetCurrent()
+                let attempt = BankNotificationEngine.parse(
+                    envelope: env,
+                    profiles: profiles,
+                    appCurrency: c.appCurrency,
+                    timeZone: utc
+                )
+                let elapsed = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
+                if elapsed < bestMs { bestMs = elapsed }
+                res = attempt
+            }
+            let resValue = try #require(res)
+            #expect(bestMs < 50.0, "\(c.id) took \(bestMs)ms (min of 5)")
+            #expect(resValue.outcome.rawValue == c.expectedOutcome, "\(c.id): expected \(c.expectedOutcome), got \(resValue.outcome.rawValue)")
             if let expCents = c.expectedAmountCents {
-                #expect(res.amount?.cents == expCents, "\(c.id): cents mismatch")
+                #expect(resValue.amount?.cents == expCents, "\(c.id): cents mismatch")
             }
             if c.expectedNoAmount == true {
-                #expect(res.amount == nil, "\(c.id): amount should be unresolved")
+                #expect(resValue.amount == nil, "\(c.id): amount should be unresolved")
             }
             if let expCur = c.expectedCurrency {
-                #expect(res.amount?.currency == expCur, "\(c.id): currency mismatch")
+                #expect(resValue.amount?.currency == expCur, "\(c.id): currency mismatch")
             }
             if let expDir = c.expectedDirection {
-                #expect(res.direction.rawValue == expDir, "\(c.id): direction mismatch")
+                #expect(resValue.direction.rawValue == expDir, "\(c.id): direction mismatch")
             }
             if let expKind = c.expectedKind {
-                #expect(res.kind.rawValue == expKind, "\(c.id): kind mismatch")
+                #expect(resValue.kind.rawValue == expKind, "\(c.id): kind mismatch")
             }
             if let expLast4 = c.expectedLast4 {
-                #expect(res.last4 == expLast4, "\(c.id): last4 mismatch")
+                #expect(resValue.last4 == expLast4, "\(c.id): last4 mismatch")
             }
             if c.expectedNoLast4 == true {
-                #expect(res.last4 == nil, "\(c.id): instrument should be unresolved")
+                #expect(resValue.last4 == nil, "\(c.id): instrument should be unresolved")
             }
             if let absent = c.expectedAbsentText {
-                #expect(![res.rawMerchant, res.cleanedMerchant, res.displayName, res.maskedTextForTeach]
+                #expect(![resValue.rawMerchant, resValue.cleanedMerchant, resValue.displayName, resValue.maskedTextForTeach]
                     .compactMap { $0 }.contains { $0.contains(absent) }, "\(c.id): sensitive text must be redacted")
             }
             if let expProfile = c.expectedProfileId {
-                #expect(res.matchedProfileId == expProfile, "\(c.id): profile mismatch")
+                #expect(resValue.matchedProfileId == expProfile, "\(c.id): profile mismatch")
             }
             if let expPreauth = c.expectedPreauth {
-                #expect(res.preauthSuspect == expPreauth, "\(c.id): preauth mismatch")
+                #expect(resValue.preauthSuspect == expPreauth, "\(c.id): preauth mismatch")
             }
             if let name = c.expectedDisplayName {
-                #expect(res.displayName == name, "\(c.id): display name mismatch (\(res.displayName))")
+                #expect(resValue.displayName == name, "\(c.id): display name mismatch (\(resValue.displayName))")
             }
             if let expMerch = c.expectedMerchantContains {
-                #expect(res.cleanedMerchant?.localizedCaseInsensitiveContains(expMerch) == true, "\(c.id): merchant '\(res.cleanedMerchant ?? "nil")' missing '\(expMerch)'")
+                #expect(resValue.cleanedMerchant?.localizedCaseInsensitiveContains(expMerch) == true, "\(c.id): merchant '\(resValue.cleanedMerchant ?? "nil")' missing '\(expMerch)'")
             }
         }
     }

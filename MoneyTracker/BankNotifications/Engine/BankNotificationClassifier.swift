@@ -23,7 +23,9 @@ nonisolated struct BankLexicon: Equatable, Sendable {
     }
 
     let terms: [String: [String]]
+    private let termBytes: [String: [[UInt8]]]
     let movementKinds: [(term: String, kind: BankMovementKind, incoming: Bool)]
+    let movementKindBytes: [(bytes: [UInt8], kind: BankMovementKind, incoming: Bool)]
 
     static let empty = BankLexicon(file: File(version: 1, classes: [:], amountRoles: [:]))
 
@@ -37,22 +39,65 @@ nonisolated struct BankLexicon: Equatable, Sendable {
 
     init(file: File) {
         var terms: [String: [String]] = [:]
+        var termBytes: [String: [[UInt8]]] = [:]
         var folded: [String: [(term: String, kind: BankMovementKind)]] = [:]
         for (name, entries) in file.classes {
             let pairs = entries.map { (term: BankTextNormalizer.foldForMatch($0.t), kind: BankMovementKind(lexiconKind: $0.k)) }
             folded[name] = pairs
-            terms[name] = pairs.map(\.term)
+            let list = pairs.map(\.term)
+            terms[name] = list
+            termBytes[name] = list.map { Array($0.utf8) }
         }
         self.terms = terms
+        self.termBytes = termBytes
         let incoming = (folded["movementIn"] ?? []).map { (term: $0.term, kind: $0.kind, incoming: true) }
         let outgoing = (folded["movementOut"] ?? []).map { (term: $0.term, kind: $0.kind, incoming: false) }
         movementKinds = incoming + outgoing
+        movementKindBytes = movementKinds.map { (bytes: Array($0.term.utf8), kind: $0.kind, incoming: $0.incoming) }
     }
 
     static func == (lhs: BankLexicon, rhs: BankLexicon) -> Bool { lhs.terms == rhs.terms }
 
     func contains(_ name: String, in folded: String) -> Bool {
-        (terms[name] ?? []).contains { folded.contains($0) }
+        BankTextNormalizer.fastContainsAnyBytes(folded, termBytes[name] ?? [])
+    }
+
+    func containsMovementKind(in folded: String) -> Bool {
+        var h = folded
+        return h.withUTF8 { hBuf in
+            guard let hPtr = hBuf.baseAddress else { return false }
+            let hCount = hBuf.count
+            for item in movementKindBytes {
+                let nCount = item.bytes.count
+                if nCount == 0 { return true }
+                guard hCount >= nCount else { continue }
+                let found = item.bytes.withUnsafeBufferPointer { nBuf -> Bool in
+                    guard let nPtr = nBuf.baseAddress else { return false }
+                    return memmem(hPtr, hCount, nPtr, nCount) != nil
+                }
+                if found { return true }
+            }
+            return false
+        }
+    }
+
+    func firstMovementKind(in folded: String, incoming: Bool) -> BankMovementKind? {
+        var h = folded
+        return h.withUTF8 { hBuf in
+            guard let hPtr = hBuf.baseAddress else { return nil }
+            let hCount = hBuf.count
+            for item in movementKindBytes where item.incoming == incoming {
+                let nCount = item.bytes.count
+                if nCount == 0 { return item.kind }
+                guard hCount >= nCount else { continue }
+                let found = item.bytes.withUnsafeBufferPointer { nBuf -> Bool in
+                    guard let nPtr = nBuf.baseAddress else { return false }
+                    return memmem(hPtr, hCount, nPtr, nCount) != nil
+                }
+                if found { return item.kind }
+            }
+            return nil
+        }
     }
 }
 
@@ -103,13 +148,20 @@ nonisolated enum BankNotificationClassifier {
 
     /// Segnatura completa `fonte|scheletro(titolo)|scheletro(prime 8 parole del corpo)`.
     static func ignoreSignature(envelope: BankNotificationEnvelope) -> String? {
-        let source = BankTextNormalizer.foldForMatch(envelope.sourceId).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !source.isEmpty else { return nil }
-        let title = titleKey(envelope)
-        let body = skeleton(
-            BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body),
-            maxWords: 8
+        let normalizedTitle = BankTextNormalizer.normalizeWorkingText(title: envelope.title, subtitle: "", body: "")
+        let normalizedBody = BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body)
+        return ignoreSignature(
+            sourceId: envelope.sourceId,
+            normalizedTitle: normalizedTitle,
+            normalizedBody: normalizedBody
         )
+    }
+
+    static func ignoreSignature(sourceId: String, normalizedTitle: String, normalizedBody: String) -> String? {
+        let source = BankTextNormalizer.foldForMatch(sourceId).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !source.isEmpty else { return nil }
+        let title = skeleton(normalizedTitle, maxWords: nil)
+        let body = skeleton(normalizedBody, maxWords: 8)
         guard !title.isEmpty || !body.isEmpty else { return nil }
         return "\(source)|\(title)|\(body)"
     }

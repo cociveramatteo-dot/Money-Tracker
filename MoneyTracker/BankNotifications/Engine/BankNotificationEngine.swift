@@ -94,12 +94,10 @@ nonisolated enum BankNotificationEngine {
             body: envelope.body
         )
         let folded = BankTextNormalizer.foldForMatch(working)
-        let foldedTitle = BankTextNormalizer.foldForMatch(
-            BankTextNormalizer.normalizeWorkingText(title: envelope.title, subtitle: "", body: "")
-        )
-        let foldedBody = BankTextNormalizer.foldForMatch(
-            BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body)
-        )
+        let normalizedTitle = BankTextNormalizer.normalizeWorkingText(title: envelope.title, subtitle: "", body: "")
+        let normalizedBody = BankTextNormalizer.normalizeWorkingText(title: "", subtitle: envelope.subtitle, body: envelope.body)
+        let foldedTitle = BankTextNormalizer.foldForMatch(normalizedTitle)
+        let foldedBody = BankTextNormalizer.foldForMatch(normalizedBody)
 
         if BankNotificationClassifier.isSecurity(folded, lexicon: lexicon) {
             return BankParseResult(outcome: .drop, messageClass: .security)
@@ -125,16 +123,20 @@ nonisolated enum BankNotificationEngine {
         )
         let matchedRule = userRules.first { rule in
             rule.sourceId.caseInsensitiveCompare(envelope.sourceId) == .orderedSame &&
-            folded.contains(BankTextNormalizer.foldForMatch(rule.containsKeyword))
+            BankTextNormalizer.fastContains(folded, BankTextNormalizer.foldForMatch(rule.containsKeyword))
         }
-        let signature = BankNotificationClassifier.ignoreSignature(envelope: envelope)
+        let signature = BankNotificationClassifier.ignoreSignature(
+            sourceId: envelope.sourceId,
+            normalizedTitle: normalizedTitle,
+            normalizedBody: normalizedBody
+        )
         var amountOutcome = BankAmountParser.extract(
             normalizedText: working,
             afterAnchor: matchedProfile?.amount?.after
         )
         let hasAmount = amountOutcome != .none
-        let hasMovementWord = BankNoiseFilter.movementKeywords.contains(where: { folded.contains($0) }) ||
-            lexicon.movementKinds.contains(where: { folded.contains($0.term) }) ||
+        let hasMovementWord = BankTextNormalizer.fastContainsAny(folded, BankNoiseFilter.movementKeywords) ||
+            lexicon.containsMovementKind(in: folded) ||
             lexicon.contains("fee", in: folded) || lexicon.contains("interest", in: folded) ||
             BankTransferDraft.signals(in: working).explicit || hasPaymentVerb(folded)
         var messageClass = BankNotificationClassifier.classify(
@@ -165,7 +167,7 @@ nonisolated enum BankNotificationEngine {
         }
         let declaredPending = messageClass == .status
 
-        let titleKey = BankNotificationClassifier.titleKey(envelope)
+        let titleKey = BankNotificationClassifier.skeleton(normalizedTitle, maxWords: nil)
         let candidates = learnedFormats.compactMap { candidate -> (BankFormatCandidate, BankParsedAmount)? in
             guard matchedProfile == nil, !candidate.amountDisabled, candidate.titleKey == titleKey,
                   let amount = candidate.spec.amount(in: working) else { return nil }
@@ -182,7 +184,7 @@ nonisolated enum BankNotificationEngine {
         }
 
         // L'aggiornamento deve riportare la coppia precedente/nuovo nella stessa valuta.
-        let update = amountUpdateTokens.contains(where: { folded.contains($0) }) ? updatedAmounts(in: working) : nil
+        let update = BankTextNormalizer.fastContainsAny(folded, amountUpdateTokens) ? updatedAmounts(in: working) : nil
         if let update { amountOutcome = .found(update.new) }
         var parsedAmount: BankParsedAmount?
         switch amountOutcome {
@@ -294,10 +296,10 @@ nonisolated enum BankNotificationEngine {
         // 9. Preauth & Amount update
         let foldedMerchant = BankTextNormalizer.foldForMatch(cleaned ?? "")
         let preauth = awaitsSettlement || (!explicitSettlement && kind == .cardPayment && (
-            preauthMerchantTokens.contains(where: { foldedMerchant.contains($0) }) ||
-            preauthTextTokens.contains(where: { folded.contains($0) })
+            BankTextNormalizer.fastContainsAny(foldedMerchant, preauthMerchantTokens) ||
+            BankTextNormalizer.fastContainsAny(folded, preauthTextTokens)
         ))
-        let isAmountUpdate = amountUpdateTokens.contains(where: { folded.contains($0) })
+        let isAmountUpdate = BankTextNormalizer.fastContainsAny(folded, amountUpdateTokens)
 
         // 10. Fingerprint
         let fp = BankFingerprint.compute(
@@ -462,16 +464,16 @@ nonisolated enum BankNotificationEngine {
         if let rule { return (rule.direction, rule.kind) }
 
         let combined = "\(foldedTitle)\n\(foldedBody)"
-        let inMatch = inRules.first { _, words in words.contains { combined.contains($0) } }?.0 ??
-            lexicon.movementKinds.first { $0.incoming && combined.contains($0.term) }?.kind
-        let outMatch = outRules.first { _, words in words.contains { combined.contains($0) } }?.0 ??
-            lexicon.movementKinds.first { !$0.incoming && combined.contains($0.term) }?.kind ??
+        let inMatch = inRules.first { _, words in BankTextNormalizer.fastContainsAny(combined, words) }?.0 ??
+            lexicon.firstMovementKind(in: combined, incoming: true)
+        let outMatch = outRules.first { _, words in BankTextNormalizer.fastContainsAny(combined, words) }?.0 ??
+            lexicon.firstMovementKind(in: combined, incoming: false) ??
             (hasPaymentVerb(combined) ? .cardPayment : nil)
 
         // Interessi e commissioni (§26.3): solo se nessun altro verbo indica un movimento diverso.
         let outIsGenericDebit = outMatch == nil || (outMatch == .cardPayment &&
-            !outRules.last!.1.contains { $0 != "addebit" && combined.contains($0) } &&
-            !lexicon.movementKinds.contains { !$0.incoming && combined.contains($0.term) })
+            !outRules.last!.1.contains { $0 != "addebit" && BankTextNormalizer.fastContains(combined, $0) } &&
+            lexicon.firstMovementKind(in: combined, incoming: false) == nil)
         if explicitSign <= 0, lexicon.contains("fee", in: combined), inMatch == nil, outIsGenericDebit {
             return (.out, .fee)
         }
@@ -482,8 +484,8 @@ nonisolated enum BankNotificationEngine {
         if explicitSign > 0 { return (.in, inMatch ?? .incomeOther) }
         if explicitSign < 0 { return (.out, outMatch ?? .cardPayment) }
 
-        let titleIn = inRules.first { _, words in words.contains { foldedTitle.contains($0) } }?.0
-        let titleOut = outRules.first { _, words in words.contains { foldedTitle.contains($0) } }?.0
+        let titleIn = inRules.first { _, words in BankTextNormalizer.fastContainsAny(foldedTitle, words) }?.0
+        let titleOut = outRules.first { _, words in BankTextNormalizer.fastContainsAny(foldedTitle, words) }?.0
         if let titleIn, titleOut == nil, outMatch == nil { return (.in, titleIn) }
         if let titleOut, titleIn == nil, inMatch == nil { return (.out, titleOut) }
 
