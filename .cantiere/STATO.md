@@ -1,6 +1,6 @@
 # STATO DEL CANTIERE
 
-In turno: capocantiere (Claude Code · Sonnet) dalle 2026-12-07 18:13 — chiusura verso 1.0
+In turno: nessuno
 Ultimo checkpoint: 2026-12-07 17:33 (checkpoint-2026-12-07-1733, completo, Commissione Suprema approvata senza bloccanti, su redesign-sentiero)
 Fase: 2.0 COCI con «Collega avviso» installata e verificata sull’iPhone di Matteo il 2026-12-04 22:16. Saldo a righe, comando Bilancio Sentiero e pulsante di importazione confermati da Matteo. Spese ed entrate via Siri e Tocco posteriore confermati su iPhone. Ricezione bancaria confermata. Specifica del filtro generico aggiornata, ricerca e progetto della memoria personale e del filtro nella §22. S-83 include la memoria di sistema S-83n come grafo logico interno per account. Inventario dei flussi e dei dati da apprendere nella §22.7. Prima correzione filtro e conferma implementata su iOS e Android. Piano di passaggio nella §23. Gestione di consegne, autorizzazioni e conferma ripetuta disponibile su iOS e Android (§23.5), 13 e 20 test mirati verdi. Valuta, identificativi multipli e oscuramento completati su iOS e Android (§23.6). Giroconti manuali unificati su iOS e Android (§23.7), con i pianificati esclusi dalla previsione. Giroconti dalla cassetta disponibili con revisione e riconciliazione su riferimenti qualificati (§23.8). Card Sentiero aggiornata con badge crediti su due righe. Restano altri casi del filtro, prova sui telefoni e poi memoria di sistema S-83n.
 Build installata 2026-12-05 11:55: 2.0 COCI da 3c1a332 (build 3), sopra l’app iPhone, con le correzioni della Commissione Suprema. Installazione confermata da CoreDevice. Matteo conferma di aver provato sull’iPhone i casi Conti collegati 1–3 e 11–14 (COCI da 3c1a332), senza segnalare problemi.
@@ -111,9 +111,5 @@ Ultimo checkpoint: 2026-12-07 17:33 (checkpoint-2026-12-07-1733, completo, Commi
 **Mappa reparti (2026-12-07 12:20):** dopo il crash del Mac (8 GB) le 4 imprese dell'ondata 2 NON girano più insieme: coda una alla volta (.cantiere/tmp/coda.sh). ../MoneyTracker-s93 (Codex, 1° in coda) · ../MoneyTracker-s91u (Antigravity, 2°) · ../MoneyTracker-s83w (Antigravity, 3°) · ../MoneyTracker-s83f1 (lavoro a metà, ultimo).
 **Mappa reparti (2026-12-07 17:35):** nessuna cartella clonata aperta. Tutto l'ondata 2 di S-83 unito in redesign-sentiero.
 
-## Mappa dei reparti (2026-12-07 18:13)
-| Cartella | Ramo | Task | Esecutore | Stato |
-|---|---|---|---|---|
-| ../MoneyTracker-chiusura1 | chiusura1 | spezzare file grandi iOS/Android, test 50 ms, markConfirmed atomico, cancellazione memoria transazionale | Antigravity (via impresa.sh, si rilancia da solo) | in corso dalle 18:12, log .cantiere/tmp/impresa-chiusura1.log |
-| (principale, sola lettura) | redesign-sentiero | riconciliazione dei 17 task [~] | collaudatore (Sonnet) | in corso, report .cantiere/tmp/riconciliazione-piano.md |
-Regola: una sola build/simulatore alla volta (Mac 8 GB). Codex non c'è più.
+## Mappa dei reparti
+Nessun reparto aperto (chiusura1–4 unite in redesign-sentiero f1e62f0, cartelle e rami rimossi). Codex non c'è più; squadra: Matteo + Claude + Antigravity.
