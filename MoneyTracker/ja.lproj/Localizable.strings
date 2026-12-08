@@ -1227,6 +1227,8 @@
 "bank_notif_transfer_review" = "振替を保存できませんでした。口座と関連する通知を確認してください。";
 "bank_notif_transfer_error_title" = "確認を完了できませんでした";
 "bank_notif_transfer_inbox_pending" = "振替は保存されましたが、受信トレイを更新できませんでした。受信トレイを再度開くか更新して同期を完了してください。";
+"bank_notif_transfer_existing_inbox_error" = "振替はすでに登録されていますが、受信トレイを更新できませんでした。もう一度お試しください。";
+"bank_notif_transfer_convert_rolled_back" = "振替への変換を完了できませんでした。元の取引はそのまま残っています。";
 "bank_notif_transfer_recorded_amount" = "登録済みの金額";
 "bank_notif_transfer_amount_to_confirm" = "確認する金額";
 "bank_notif_transfer_amount_review" = "通知を紐付けるには、口座の通貨で登録済みの金額を確認してください。";

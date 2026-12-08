@@ -915,7 +915,7 @@ struct BankTransferDraftTests {
         #expect(phase1Token == nil)
         #expect(phase1SaveCalls == 0)
         #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 1)
-        #expect(model.lastConfirmationError == .rolledBack)
+        #expect(model.lastConfirmationError == .conversionRolledBack)
 
         // 2. Fase 2 KO (SwiftData save fallisce) -> original intatto, staging scartato.
         let phase2Token = await BankDraftConfirmationService.convertSingleSideToTransfer(
@@ -925,7 +925,7 @@ struct BankTransferDraftTests {
         )
         #expect(phase2Token == nil)
         #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 1)
-        #expect(model.lastConfirmationError == .rolledBack)
+        #expect(model.lastConfirmationError == .conversionRolledBack)
 
         // 3. Fase 3 KO dopo Fase 2 OK -> Fase 4 ripristina original con tutti i campi e lo marca dirty in SyncService.
         SyncService.shared.dirtyTransactionIds.remove(originalId)
@@ -945,7 +945,7 @@ struct BankTransferDraftTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
         #expect(phase3Token == nil)
         #expect(phase3Calls == 2)
-        #expect(model.lastConfirmationError == .rolledBack)
+        #expect(model.lastConfirmationError == .conversionRolledBack)
 
         let rowsAfterRestore = try context.fetch(FetchDescriptor<Transaction>())
         #expect(rowsAfterRestore.count == 1)
@@ -1299,14 +1299,147 @@ struct BankTransferDraftTests {
         #endif
     }
 
-    @Test("Nuove chiavi di errore conferma giroconto presenti nelle 7 lingue")
+    @Test("Errore I/O con giroconto già esistente (createdNew=false) segnala existingTransferInboxUpdateFailed e non rolledBack")
+    func existingTransferIoFailureDistinguishesErrorMessage() async throws {
+        #if DEBUG
+        let schema = Schema(versionedSchema: SchemaV4.self)
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
+        let context = container.mainContext
+        let debit = Account(name: "Origine", type: .conto, initialBalance: 300)
+        let credit = Account(name: "Destinazione", type: .conto, initialBalance: 50)
+        context.insert(debit)
+        context.insert(credit)
+        try context.save()
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bank-existing-io-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let store = BankInboxStore(
+            fileURL: dir.appendingPathComponent("bank-inbox-v1.json"),
+            profilesProvider: { [] },
+            memoryService: MemoryService(directoryURL: dir.appendingPathComponent("mem"))
+        )
+        let model = BankInboxViewModel(store: store)
+        let entitlement = EntitlementStore(
+            cacheStore: InMemoryStoreCache(),
+            sharedDefaults: UserDefaults(suiteName: "test.bank-existing-io.\(UUID().uuidString)")
+        )
+        entitlement.setDebugForceAccess("full")
+        let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        let now: Int64 = 1_796_120_000
+
+        // 1. confirmOwnTransfer con giroconto già registrato (secondo avviso collegato) e cassetta in sola lettura.
+        let outDraft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico inviato 45,00 \(currency). Giroconto. TRN: EX12345678901",
+                postedAtEpochSeconds: now
+            ),
+            appCurrency: currency, nowEpochSeconds: now
+        ))
+        let firstOk = await BankDraftConfirmationService.confirmOwnTransfer(
+            outDraft, amount: 45, date: Date(timeIntervalSince1970: TimeInterval(now)),
+            debit: debit, credit: credit, currency: currency,
+            context: context, viewModel: model, entitlementStore: entitlement
+        )
+        #expect(firstOk == true)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 2)
+
+        let inDraft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 45,00 \(currency). TRN: EX12345678901",
+                postedAtEpochSeconds: now + 60
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 60
+        ))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+        let linkFail = await BankDraftConfirmationService.confirmOwnTransfer(
+            inDraft, amount: 45, date: Date(timeIntervalSince1970: TimeInterval(now + 60)),
+            debit: debit, credit: credit, currency: currency,
+            context: context, viewModel: model, entitlementStore: entitlement
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        #expect(linkFail == false)
+        #expect(model.lastConfirmationError == .existingTransferInboxUpdateFailed)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 2)
+
+        // 2. confirmTransferPair con movimenti già esistenti (idempotenza) e cassetta in sola lettura.
+        let dPair = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico inviato 22,00 \(currency) verso Conto B",
+                postedAtEpochSeconds: now + 300
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 300
+        ))
+        let cPair = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 22,00 \(currency) da Conto A",
+                postedAtEpochSeconds: now + 330
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 330
+        ))
+        let pair = try #require(await store.promoteDraftsAsTransferPair(
+            debitDraftId: dPair.id, creditDraftId: cPair.id, nowEpochSeconds: now + 340
+        ))
+        let group = BankTransferPairing.pairGroupID(
+            pair: pair, debitDraft: dPair, creditDraft: cPair, debitAccountId: debit.id, creditAccountId: credit.id
+        )
+        let preDebit = Transaction(
+            name: TransferPresentation.defaultStoredTitle, amount: 22, type: .uscita,
+            category: "Giroconto", categoryIcon: "arrow.left.arrow.right",
+            date: Date(timeIntervalSince1970: TimeInterval(now + 300)),
+            isTransfer: true, transferGroupId: group.uuidString, account: debit
+        )
+        preDebit.id = BankTransferDraft.legID(group, credit: false)
+        let preCredit = Transaction(
+            name: TransferPresentation.defaultStoredTitle, amount: 22, type: .entrata,
+            category: "Giroconto", categoryIcon: "arrow.left.arrow.right",
+            date: Date(timeIntervalSince1970: TimeInterval(now + 300)),
+            isTransfer: true, transferGroupId: group.uuidString, account: credit
+        )
+        preCredit.id = BankTransferDraft.legID(group, credit: true)
+        context.insert(preDebit)
+        context.insert(preCredit)
+        try context.save()
+
+        model.clearConfirmationError()
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+        let pairExistingFail = await BankDraftConfirmationService.confirmTransferPair(
+            pair, debit: debit, credit: credit, transferAmount: 22,
+            date: Date(timeIntervalSince1970: TimeInterval(now + 300)),
+            recordFeeAsExpense: false, currency: currency, nowEpochSeconds: now + 360,
+            context: context, viewModel: model, entitlementStore: entitlement
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        #expect(pairExistingFail == false)
+        #expect(model.lastConfirmationError == .existingTransferInboxUpdateFailed)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 4)
+        #endif
+    }
+
+    @Test("Chiavi di errore conferma giroconto presenti e complete nelle 7 lingue")
     func transferErrorLocalizationKeys() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("MoneyTracker")
         let languages = ["it", "en", "de", "es", "fr", "ja", "zh-Hans"]
-        let requiredKeys = ["bank_notif_transfer_error_title", "bank_notif_transfer_inbox_pending"]
+        let requiredKeys = Array(Set(
+            ["bank_notif_transfer_error_title", "bank_notif_transfer_review", "bank_notif_transfer_inbox_pending",
+             "bank_notif_transfer_existing_inbox_error", "bank_notif_transfer_convert_rolled_back"]
+            + BankTransferConfirmationError.allCases.map(\.localizationKey)
+        )).sorted()
         for lang in languages {
             let url = root.appendingPathComponent("\(lang).lproj/Localizable.strings")
             let data = try Data(contentsOf: url)

@@ -121,9 +121,8 @@ struct BankDraftEditorSheet: View {
                     }
                     if transferNeedsReview {
                         Text(ownTransfer
-                             ? (BankInboxViewModel.shared.lastConfirmationError == .inboxUpdatePending
-                                ? L("bank_notif_transfer_inbox_pending", "Il giroconto è stato salvato, ma la cassetta non è stata aggiornata. Riapri o aggiorna la cassetta per completare l'allineamento.")
-                                : L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate."))
+                             ? (BankInboxViewModel.shared.lastConfirmationError?.localizedMessage()
+                                ?? L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate."))
                              : L("bank_accounts_confirm_review", "Ricontrolla i dati della bozza e il conto."))
                             .foregroundStyle(DS.negative)
                     }

@@ -335,7 +335,7 @@ enum BankDraftConfirmationService {
         case .failed(.preconditionFailed):
             return false
         case .failed(.ioFailed):
-            viewModel.recordConfirmationError(.rolledBack)
+            viewModel.recordConfirmationError(existingPair == nil ? .rolledBack : .existingTransferInboxUpdateFailed)
             return false
         }
 
@@ -408,7 +408,7 @@ enum BankDraftConfirmationService {
                     viewModel.recordConfirmationError(.inboxUpdatePending)
                 }
             } else if reason == .ioFailed {
-                viewModel.recordConfirmationError(.rolledBack)
+                viewModel.recordConfirmationError(.existingTransferInboxUpdateFailed)
             }
             return false
         }
@@ -530,7 +530,7 @@ enum BankDraftConfirmationService {
         case .failed(.preconditionFailed):
             return false
         case .failed(.ioFailed):
-            viewModel.recordConfirmationError(.rolledBack)
+            viewModel.recordConfirmationError(existingPair == nil ? .rolledBack : .existingTransferInboxUpdateFailed)
             return false
         }
 
@@ -661,7 +661,7 @@ enum BankDraftConfirmationService {
                     viewModel.recordConfirmationError(.inboxUpdatePending)
                 }
             } else if reason == .ioFailed {
-                viewModel.recordConfirmationError(.rolledBack)
+                viewModel.recordConfirmationError(.existingTransferInboxUpdateFailed)
             }
             return false
         }
@@ -767,7 +767,7 @@ enum BankDraftConfirmationService {
         case .failed(.preconditionFailed):
             return nil
         case .failed(.ioFailed):
-            viewModel.recordConfirmationError(.rolledBack)
+            viewModel.recordConfirmationError(.conversionRolledBack)
             return nil
         }
 
@@ -808,7 +808,7 @@ enum BankDraftConfirmationService {
             context.rollback()
             AccountBalanceCache.shared.invalidateAll()
             await viewModel.discardStagedCommit(staged)
-            viewModel.recordConfirmationError(.rolledBack)
+            viewModel.recordConfirmationError(.conversionRolledBack)
             return nil
         }
 
@@ -873,7 +873,7 @@ enum BankDraftConfirmationService {
             if saveCompensation(context: context, saveContext: saveContext) {
                 AccountBalanceCache.shared.invalidateAll()
                 SyncService.shared.markTransactionDirty(restored.id)
-                viewModel.recordConfirmationError(.rolledBack)
+                viewModel.recordConfirmationError(.conversionRolledBack)
             } else {
                 context.rollback()
                 AccountBalanceCache.shared.invalidateAll()

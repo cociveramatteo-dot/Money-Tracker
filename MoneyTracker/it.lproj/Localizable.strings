@@ -807,6 +807,8 @@
 "bank_notif_transfer_review" = "Giroconto non salvato. Controlla i conti e le notifiche collegate.";
 "bank_notif_transfer_error_title" = "Conferma non completata";
 "bank_notif_transfer_inbox_pending" = "Il giroconto è stato salvato, ma la cassetta non è stata aggiornata. Riapri o aggiorna la cassetta per completare l'allineamento.";
+"bank_notif_transfer_existing_inbox_error" = "Il giroconto è già registrato, ma non è stato possibile aggiornare la cassetta. Riprova.";
+"bank_notif_transfer_convert_rolled_back" = "Conversione in trasferimento non completata. Il movimento originale è rimasto intatto.";
 "bank_notif_transfer_recorded_amount" = "Importo registrato";
 "bank_notif_transfer_amount_to_confirm" = "Importo da confermare";
 "bank_notif_transfer_amount_review" = "Per collegare l’avviso, conferma l’importo registrato nella valuta del conto.";

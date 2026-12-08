@@ -411,9 +411,8 @@ struct BankInboxSheet: View {
                 }
             } message: {
                 Text(
-                    vm.lastConfirmationError == .inboxUpdatePending
-                    ? L("bank_notif_transfer_inbox_pending", "Il giroconto è stato salvato, ma la cassetta non è stata aggiornata. Riapri o aggiorna la cassetta per completare l'allineamento.")
-                    : L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate.")
+                    vm.lastConfirmationError?.localizedMessage()
+                    ?? L("bank_notif_transfer_review", "Giroconto non salvato. Controlla i conti e le notifiche collegate.")
                 )
             }
             .deleteConfirmationAlert($pendingDelete)

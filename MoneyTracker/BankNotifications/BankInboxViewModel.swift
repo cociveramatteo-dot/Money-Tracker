@@ -2,9 +2,41 @@ import Foundation
 import Observation
 import SwiftData
 
-nonisolated enum BankTransferConfirmationError: Equatable, Sendable {
+nonisolated enum BankTransferConfirmationError: CaseIterable, Equatable, Sendable {
     case rolledBack
+    case existingTransferInboxUpdateFailed
+    case conversionRolledBack
     case inboxUpdatePending
+
+    var localizationKey: String {
+        switch self {
+        case .rolledBack:
+            return "bank_notif_transfer_review"
+        case .existingTransferInboxUpdateFailed:
+            return "bank_notif_transfer_existing_inbox_error"
+        case .conversionRolledBack:
+            return "bank_notif_transfer_convert_rolled_back"
+        case .inboxUpdatePending:
+            return "bank_notif_transfer_inbox_pending"
+        }
+    }
+
+    var fallbackMessage: String {
+        switch self {
+        case .rolledBack:
+            return "Giroconto non salvato. Controlla i conti e le notifiche collegate."
+        case .existingTransferInboxUpdateFailed:
+            return "Il giroconto è già registrato, ma non è stato possibile aggiornare la cassetta. Riprova."
+        case .conversionRolledBack:
+            return "Conversione in trasferimento non completata. Il movimento originale è rimasto intatto."
+        case .inboxUpdatePending:
+            return "Il giroconto è stato salvato, ma la cassetta non è stata aggiornata. Riapri o aggiorna la cassetta per completare l'allineamento."
+        }
+    }
+
+    func localizedMessage(in bundle: Bundle = .main) -> String {
+        bundle.localizedString(forKey: localizationKey, value: fallbackMessage, table: nil)
+    }
 }
 
 /// Bridge `@MainActor @Observable` per osservare `BankInboxStore` dalle viste SwiftUI.
