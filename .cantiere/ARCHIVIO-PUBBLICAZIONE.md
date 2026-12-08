@@ -1,7 +1,6 @@
-# ARCHIVIO PUBBLICAZIONE — congelato il 2026-12-03 15:59
+# ARCHIVIO PUBBLICAZIONE — RIAPERTO il 2026-12-07 18:01
 
-> Matteo ha rimandato il lancio a data indefinita (dopo il meet Startup Geeks): l'app resta sua.
-> Queste voci **non sono da fare**: non vanno proposte, ricordate né messe nei riepiloghi, nei cartellini,
+> Il 2026-12-03 il lancio era stato rimandato; il 2026-12-07 18:01 Matteo ha deciso di andare al lancio (vedi DECISIONI.md). Le voci sotto tornano da fare.
 > in PER-MATTEO o nei checkpoint. Si riaprono SOLO quando Matteo dice di voler pubblicare.
 > Istruzioni passo passo conservate: `.cantiere/archivio/pubblicazione/istruzioni-matteo-2026-12-02.md`.
 

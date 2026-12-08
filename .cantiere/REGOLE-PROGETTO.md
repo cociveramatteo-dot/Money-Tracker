@@ -115,15 +115,12 @@ ramo fa fallire i test UI («unknown model version») senza che l'app sia rotta.
 - se si usa `xcodebuild` a mano: prima `xcrun simctl uninstall 0C1336D0-EDF4-4F7B-90F4-DE4EBE60A654 com.bucktrail.app`;
 - il simulatore «iPhone 18 Pro» (senza B) è di Matteo: non si tocca.
 
-## Lancio rimandato: archivio pubblicazione (decisione di Matteo, 2026-12-03)
+## Verso il lancio: versione 1.0 (decisione di Matteo, 2026-12-07 — sostituisce «Lancio rimandato» del 03/12)
 
-Il lancio è rimandato a data indefinita e l'app è per uso di Matteo. Le voci in `.cantiere/ARCHIVIO-PUBBLICAZIONE.md`
-sono **congelate**: nessuno le propone, le ricorda o le mette fra le cose da fare, finché Matteo non dice di voler pubblicare.
-Il codice di login Apple/Google e acquisto resta dov'è, spento in Release: non si toglie e non si accende.
-
-**Dal 2026-12-03 sono in pausa anche SOCIAL e la landing page:** niente post, calendario, modifiche o pubblicazioni del sito, né promemoria, finché Matteo non li riapre.
-**Le notifiche banca (S-83) invece si fanno** (colori della cassetta e prove sui telefoni compresi).
-**Stress test:** se ne farà uno totale (iOS + Android) da capo, solo quando e come lo dice Matteo.
+Si lavora per una **1.0 stabile, collaudata, iOS e Android pronte insieme** (iOS non esce prima che Android sia pronta). Ambito: tutto ciò che è in `redesign-sentiero`;
+**fuori:** valute (S-81), allegati (S-82), banca diretta (S-60). Le voci di `.cantiere/ARCHIVIO-PUBBLICAZIONE.md` sono di nuovo da fare. Social e landing tornano da pianificare
+dopo la chiusura tecnica (le regole SOCIAL restano valide). Il codice di login/acquisto resta spento finché Matteo non decide l'accensione (S-89/S-92).
+Dettaglio in `DECISIONI.md`. **Stress test totale iOS+Android:** ora è previsto prima del lancio, nel modo che dirà Matteo.
 
 ## «2.0 COCI» è la versione di lavoro (decisione di Matteo, 2026-12-03)
 
