@@ -308,4 +308,732 @@ struct BankTransferDraftTests {
         #expect((await store.reloadFromDisk()).drafts.first { $0.id == convertDraft.id }?.status == .pending)
         #endif
     }
+
+    @Test("markTransferPairConfirmed rifiuta coppie rejected, richiede entrambe le bozze e ripristina su errore I/O")
+    func markTransferPairConfirmedGuards() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bank-pair-guards-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let store = BankInboxStore(
+            fileURL: dir.appendingPathComponent("inbox.json"),
+            profilesProvider: { [] },
+            memoryService: MemoryService(directoryURL: dir.appendingPathComponent("mem"))
+        )
+        let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        let now: Int64 = 1_796_060_000
+        let debitAccId = UUID().uuidString
+        let creditAccId = UUID().uuidString
+
+        let debitDraft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico inviato 50,00 \(currency) verso Conto B",
+                postedAtEpochSeconds: now
+            ),
+            appCurrency: currency, nowEpochSeconds: now
+        ))
+        let creditDraft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 50,00 \(currency) da Conto A",
+                postedAtEpochSeconds: now + 90
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 90
+        ))
+
+        let pair = try #require(await store.promoteDraftsAsTransferPair(
+            debitDraftId: debitDraft.id,
+            creditDraftId: creditDraft.id,
+            nowEpochSeconds: now + 100
+        ))
+        #expect(pair.state == .fused)
+
+        // 1. Manca la bozza di addebito -> rifiuta e non modifica né coppia né bozza di accredito.
+        let missingDebit = await store.markTransferPairConfirmed(
+            pairId: pair.id,
+            debitDraftId: UUID().uuidString,
+            creditDraftId: creditDraft.id,
+            debitTransactionId: UUID().uuidString,
+            creditTransactionId: UUID().uuidString,
+            debitAccountId: debitAccId,
+            creditAccountId: creditAccId,
+            counterpartyKey: nil,
+            nowEpochSeconds: now + 120
+        )
+        #expect(missingDebit == false)
+        var snap = await store.reloadFromDisk()
+        #expect(snap.transferPairs?.first { $0.id == pair.id }?.state == .fused)
+        #expect(snap.drafts.first { $0.id == debitDraft.id }?.status == .pending)
+        #expect(snap.drafts.first { $0.id == creditDraft.id }?.status == .pending)
+
+        // 2. Manca la bozza di accredito -> rifiuta e non modifica né coppia né bozza di addebito.
+        let missingCredit = await store.markTransferPairConfirmed(
+            pairId: pair.id,
+            debitDraftId: debitDraft.id,
+            creditDraftId: UUID().uuidString,
+            debitTransactionId: UUID().uuidString,
+            creditTransactionId: UUID().uuidString,
+            debitAccountId: debitAccId,
+            creditAccountId: creditAccId,
+            counterpartyKey: nil,
+            nowEpochSeconds: now + 125
+        )
+        #expect(missingCredit == false)
+        snap = await store.reloadFromDisk()
+        #expect(snap.transferPairs?.first { $0.id == pair.id }?.state == .fused)
+        #expect(snap.drafts.first { $0.id == debitDraft.id }?.status == .pending)
+        #expect(snap.drafts.first { $0.id == creditDraft.id }?.status == .pending)
+
+        // 3. Stesso draftId per entrambi i lati -> rifiuta.
+        let duplicateSide = await store.markTransferPairConfirmed(
+            pairId: pair.id,
+            debitDraftId: debitDraft.id,
+            creditDraftId: debitDraft.id,
+            debitTransactionId: UUID().uuidString,
+            creditTransactionId: UUID().uuidString,
+            debitAccountId: debitAccId,
+            creditAccountId: creditAccId,
+            counterpartyKey: nil,
+            nowEpochSeconds: now + 128
+        )
+        #expect(duplicateSide == false)
+
+        // 4. Errore persistenza su disco -> rifiuta e ripristina lo snapshot in memoria.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+        let ioFailed = await store.markTransferPairConfirmed(
+            pairId: pair.id,
+            debitDraftId: debitDraft.id,
+            creditDraftId: creditDraft.id,
+            debitTransactionId: UUID().uuidString,
+            creditTransactionId: UUID().uuidString,
+            debitAccountId: debitAccId,
+            creditAccountId: creditAccId,
+            counterpartyKey: nil,
+            nowEpochSeconds: now + 130
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        #expect(ioFailed == false)
+        let inMemoryAfterIOFail = await store.currentSnapshot()
+        #expect(inMemoryAfterIOFail.transferPairs?.first { $0.id == pair.id }?.state == .fused)
+        #expect(inMemoryAfterIOFail.drafts.first { $0.id == debitDraft.id }?.status == .pending)
+        #expect(inMemoryAfterIOFail.drafts.first { $0.id == creditDraft.id }?.status == .pending)
+
+        // 5. Coppia rifiutata (.rejected) -> markTransferPairConfirmed la rifiuta sempre.
+        await store.rejectTransferPair(pairId: pair.id, nowEpochSeconds: now + 140)
+        let rejectedConfirm = await store.markTransferPairConfirmed(
+            pairId: pair.id,
+            debitDraftId: debitDraft.id,
+            creditDraftId: creditDraft.id,
+            debitTransactionId: UUID().uuidString,
+            creditTransactionId: UUID().uuidString,
+            debitAccountId: debitAccId,
+            creditAccountId: creditAccId,
+            counterpartyKey: nil,
+            nowEpochSeconds: now + 150
+        )
+        #expect(rejectedConfirm == false)
+        snap = await store.reloadFromDisk()
+        #expect(snap.transferPairs?.first { $0.id == pair.id }?.state == .rejected)
+        #expect(snap.drafts.first { $0.id == debitDraft.id }?.status == .pending)
+        #expect(snap.drafts.first { $0.id == creditDraft.id }?.status == .pending)
+
+        // 6. Nuova promozione valida -> conferma entrambi i lati e la coppia.
+        let promotedAgain = try #require(await store.promoteDraftsAsTransferPair(
+            debitDraftId: debitDraft.id,
+            creditDraftId: creditDraft.id,
+            nowEpochSeconds: now + 160
+        ))
+        let txDebitId = UUID().uuidString
+        let txCreditId = UUID().uuidString
+        let confirmed = await store.markTransferPairConfirmed(
+            pairId: promotedAgain.id,
+            debitDraftId: debitDraft.id,
+            creditDraftId: creditDraft.id,
+            debitTransactionId: txDebitId,
+            creditTransactionId: txCreditId,
+            debitAccountId: debitAccId,
+            creditAccountId: creditAccId,
+            counterpartyKey: nil,
+            nowEpochSeconds: now + 170
+        )
+        #expect(confirmed == true)
+        snap = await store.reloadFromDisk()
+        #expect(snap.transferPairs?.first { $0.id == promotedAgain.id }?.state == .confirmed)
+        #expect(snap.drafts.first { $0.id == debitDraft.id }?.status == .confirmed)
+        #expect(snap.drafts.first { $0.id == debitDraft.id }?.linkedTransactionId == txDebitId)
+        #expect(snap.drafts.first { $0.id == creditDraft.id }?.status == .confirmed)
+        #expect(snap.drafts.first { $0.id == creditDraft.id }?.linkedTransactionId == txCreditId)
+    }
+
+    @Test("confirmTransferPair gestisce KO di SwiftData, cassetta, compenso con retry e doppio fallimento auto-riparante")
+    func confirmTransferPairFailureAndRecoveryPaths() async throws {
+        #if DEBUG
+        let originalDirty = SyncService.shared.dirtyTransactionIds
+        defer { SyncService.shared.dirtyTransactionIds = originalDirty }
+
+        let schema = Schema(versionedSchema: SchemaV4.self)
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
+        let context = container.mainContext
+        let debit = Account(name: "Origine", type: .conto, initialBalance: 300)
+        let credit = Account(name: "Destinazione", type: .conto, initialBalance: 50)
+        context.insert(debit)
+        context.insert(credit)
+        try context.save()
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bank-pair-ko-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let store = BankInboxStore(
+            fileURL: dir.appendingPathComponent("inbox.json"),
+            profilesProvider: { [] },
+            memoryService: MemoryService(directoryURL: dir.appendingPathComponent("mem"))
+        )
+        let model = BankInboxViewModel(store: store)
+        let entitlement = EntitlementStore(
+            cacheStore: InMemoryStoreCache(),
+            sharedDefaults: UserDefaults(suiteName: "test.bank-pair-ko.\(UUID().uuidString)")
+        )
+        entitlement.setDebugForceAccess("full")
+        let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        let now: Int64 = 1_796_070_000
+
+        let debitDraft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico inviato 52,00 \(currency) verso Conto B",
+                postedAtEpochSeconds: now
+            ),
+            appCurrency: currency, nowEpochSeconds: now
+        ))
+        let creditDraft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 50,00 \(currency) da Conto A",
+                postedAtEpochSeconds: now + 60
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 60
+        ))
+        let pair = try #require(await store.promoteDraftsAsTransferPair(
+            debitDraftId: debitDraft.id,
+            creditDraftId: creditDraft.id,
+            nowEpochSeconds: now + 80
+        ))
+        #expect(pair.feeCents == 200)
+
+        // 1. Fase 1 KO (cartella sola lettura prima del salvataggio) -> SwiftData mai toccato.
+        var saveCalls = 0
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+        let phase1Fail = await BankDraftConfirmationService.confirmTransferPair(
+            pair, debit: debit, credit: credit, transferAmount: 50,
+            date: Date(timeIntervalSince1970: TimeInterval(now)),
+            recordFeeAsExpense: true, currency: currency, nowEpochSeconds: now + 90,
+            context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { _ in saveCalls += 1; return true }
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        #expect(phase1Fail == false)
+        #expect(saveCalls == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 0)
+        #expect(debit.currentBalance == 300)
+        #expect(credit.currentBalance == 50)
+        #expect(model.lastConfirmationError == .rolledBack)
+
+        // 2. Fase 2 KO (SwiftData save fallisce) -> staging scartato, nessuna scrittura, nessuna bozza confermata.
+        let phase2Fail = await BankDraftConfirmationService.confirmTransferPair(
+            pair, debit: debit, credit: credit, transferAmount: 50,
+            date: Date(timeIntervalSince1970: TimeInterval(now)),
+            recordFeeAsExpense: true, currency: currency, nowEpochSeconds: now + 95,
+            context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { _ in false }
+        )
+        #expect(phase2Fail == false)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 0)
+        #expect(debit.currentBalance == 300)
+        #expect(credit.currentBalance == 50)
+        #expect(model.lastConfirmationError == .rolledBack)
+        let stagingLeftovers = (try FileManager.default.contentsOfDirectory(atPath: dir.path)).filter { $0.contains(".staging-") }
+        #expect(stagingLeftovers.isEmpty)
+
+        // 3. Fase 3 KO dopo SwiftData save riuscito -> Fase 4 compensa (rimuove 2 leg + commissione).
+        var phase3Calls = 0
+        let phase3RolledBack = await BankDraftConfirmationService.confirmTransferPair(
+            pair, debit: debit, credit: credit, transferAmount: 50,
+            date: Date(timeIntervalSince1970: TimeInterval(now)),
+            recordFeeAsExpense: true, currency: currency, nowEpochSeconds: now + 100,
+            context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                phase3Calls += 1
+                let ok = ctx.safeSave()
+                if phase3Calls == 1 {
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+                }
+                return ok
+            }
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        #expect(phase3RolledBack == false)
+        #expect(phase3Calls == 2)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 0)
+        #expect(debit.currentBalance == 300)
+        #expect(credit.currentBalance == 50)
+        #expect(model.lastConfirmationError == .rolledBack)
+        let snapAfterPhase3 = await store.reloadFromDisk()
+        #expect(snapAfterPhase3.transferPairs?.first { $0.id == pair.id }?.state == .fused)
+        #expect(snapAfterPhase3.drafts.filter { $0.status == .pending }.count == 2)
+
+        // 4. Fase 3 KO + compenso transitorio fallito al primo tentativo ma riuscito al retry.
+        var retryCalls = 0
+        let recoveredOnRetry = await BankDraftConfirmationService.confirmTransferPair(
+            pair, debit: debit, credit: credit, transferAmount: 50,
+            date: Date(timeIntervalSince1970: TimeInterval(now)),
+            recordFeeAsExpense: true, currency: currency, nowEpochSeconds: now + 105,
+            context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                retryCalls += 1
+                if retryCalls == 1 {
+                    let ok = ctx.safeSave()
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+                    return ok
+                }
+                if retryCalls == 2 { return false }
+                return ctx.safeSave()
+            }
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        #expect(recoveredOnRetry == false)
+        #expect(retryCalls == 3)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 0)
+        #expect(debit.currentBalance == 300)
+        #expect(credit.currentBalance == 50)
+        #expect(model.lastConfirmationError == .rolledBack)
+
+        // 5. Doppio fallimento: Fase 3 KO + entrambi i tentativi di compenso KO ->
+        //    context pulito, saldi e dirty sync coerenti, errore esplicito e auto-riparazione al reload().
+        var doubleFailCalls = 0
+        let doubleFailed = await BankDraftConfirmationService.confirmTransferPair(
+            pair, debit: debit, credit: credit, transferAmount: 50,
+            date: Date(timeIntervalSince1970: TimeInterval(now)),
+            recordFeeAsExpense: true, currency: currency, nowEpochSeconds: now + 110,
+            context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                doubleFailCalls += 1
+                if doubleFailCalls == 1 {
+                    let ok = ctx.safeSave()
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+                    return ok
+                }
+                return false
+            }
+        )
+        #expect(doubleFailed == false)
+        #expect(doubleFailCalls == 3)
+        #expect(context.hasChanges == false)
+        let committedRows = try context.fetch(FetchDescriptor<Transaction>())
+        #expect(committedRows.count == 3)
+        #expect(debit.currentBalance == 248)
+        #expect(credit.currentBalance == 100)
+        for row in committedRows {
+            #expect(SyncService.shared.dirtyTransactionIds.contains(row.id))
+        }
+        #expect(model.lastConfirmationError == .inboxUpdatePending)
+        #expect(await store.hasPendingConfirmations == true)
+
+        // Ripristina i permessi e ricarica: la cassetta si allinea automaticamente senza duplicati.
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        await model.reload()
+        #expect(model.lastConfirmationError == nil)
+        #expect(await store.hasPendingConfirmations == false)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 3)
+        let healedSnap = await store.reloadFromDisk()
+        #expect(healedSnap.transferPairs?.first { $0.id == pair.id }?.state == .confirmed)
+        #expect(healedSnap.drafts.first { $0.id == debitDraft.id }?.status == .confirmed)
+        #expect(healedSnap.drafts.first { $0.id == creditDraft.id }?.status == .confirmed)
+
+        // 6. Coppia rifiutata (.rejected) -> confirmTransferPair restituisce false senza scrivere nulla.
+        let d2 = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico inviato 30,00 \(currency) verso Conto B",
+                postedAtEpochSeconds: now + 500
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 500
+        ))
+        let c2 = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 30,00 \(currency) da Conto A",
+                postedAtEpochSeconds: now + 560
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 560
+        ))
+        let pair2 = try #require(await store.promoteDraftsAsTransferPair(
+            debitDraftId: d2.id, creditDraftId: c2.id, nowEpochSeconds: now + 580
+        ))
+        await model.rejectTransferPair(pairId: pair2.id, nowEpochSeconds: now + 590)
+        let rejectedOk = await BankDraftConfirmationService.confirmTransferPair(
+            pair2, debit: debit, credit: credit, transferAmount: 30,
+            date: Date(timeIntervalSince1970: TimeInterval(now + 500)),
+            currency: currency, nowEpochSeconds: now + 600,
+            context: context, viewModel: model, entitlementStore: entitlement
+        )
+        #expect(rejectedOk == false)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 3)
+        #endif
+    }
+
+    @Test("confirmOwnTransfer gestisce scrittura concorrente in cassetta e doppio fallimento con auto-riparazione")
+    func confirmOwnTransferConcurrentIngestAndDoubleFailureRecovery() async throws {
+        #if DEBUG
+        let originalDirty = SyncService.shared.dirtyTransactionIds
+        defer { SyncService.shared.dirtyTransactionIds = originalDirty }
+
+        let schema = Schema(versionedSchema: SchemaV4.self)
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
+        let context = container.mainContext
+        let debit = Account(name: "Origine", type: .conto, initialBalance: 200)
+        let credit = Account(name: "Destinazione", type: .conto, initialBalance: 50)
+        context.insert(debit)
+        context.insert(credit)
+        try context.save()
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bank-own-e3-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let inboxURL = dir.appendingPathComponent("inbox.json")
+        let store = BankInboxStore(
+            fileURL: inboxURL,
+            profilesProvider: { [] },
+            memoryService: MemoryService(directoryURL: dir.appendingPathComponent("mem"))
+        )
+        let model = BankInboxViewModel(store: store)
+        let entitlement = EntitlementStore(
+            cacheStore: InMemoryStoreCache(),
+            sharedDefaults: UserDefaults(suiteName: "test.bank-own-e3.\(UUID().uuidString)")
+        )
+        entitlement.setDebugForceAccess("full")
+        let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        let now: Int64 = 1_796_080_000
+
+        #expect(await store.saveAccountLink(BankAccountLink(
+            id: UUID(), sourceId: "banka", kind: .account, suffix: "3333",
+            accountId: debit.id, label: nil, verified: true, enabled: true, updatedAtEpochSeconds: now
+        )))
+        #expect(await store.saveAccountLink(BankAccountLink(
+            id: UUID(), sourceId: "bankb", kind: .account, suffix: "4444",
+            accountId: credit.id, label: nil, verified: true, enabled: true, updatedAtEpochSeconds: now
+        )))
+
+        // 1. Scrittura concorrente di un App Intent tra Fase 1 e Fase 3 -> nessuna bozza persa.
+        let out1 = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico inviato 20,00 \(currency) dal tuo conto ••••3333. Giroconto. TRN: GH12345678901",
+                postedAtEpochSeconds: now
+            ),
+            appCurrency: currency, nowEpochSeconds: now
+        ))
+        let in1 = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 20,00 \(currency) sul tuo conto ••••4444. TRN: GH12345678901",
+                postedAtEpochSeconds: now + 30
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 30
+        ))
+        let concurrentDraftId = UUID().uuidString
+        let okConcurrent = await BankDraftConfirmationService.confirmOwnTransfer(
+            out1, amount: 20, date: Date(timeIntervalSince1970: TimeInterval(now)),
+            debit: debit, credit: credit, currency: currency,
+            context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                let saved = ctx.safeSave()
+                // Simula un App Intent che scrive una nuova bozza su disco tra Fase 1 e Fase 3.
+                if let data = try? Data(contentsOf: inboxURL),
+                   var diskSnap = try? JSONDecoder().decode(BankInboxSnapshot.self, from: data) {
+                    let extraItem = BankDraftItem(
+                        id: concurrentDraftId, status: .pending, channel: .iosNotification,
+                        sourceId: "banka", sourceLabel: "Bank A", direction: .out, kind: .cardPayment,
+                        amountCents: 999, currency: currency, last4: nil,
+                        rawMerchant: "Bar", cleanedMerchant: "Bar", merchantKey: "bar",
+                        displayName: "Bar", suggestedCategory: nil, suggestedAccountId: nil,
+                        eventAtEpochSeconds: now + 45, createdAtEpochSeconds: now + 45,
+                        resolvedAtEpochSeconds: nil, preauthSuspect: false, isFromSms: false,
+                        foreignCurrencyNotice: nil, fingerprint: nil, duplicateCount: 0,
+                        possibleDuplicateOfId: nil, linkedTransactionId: nil, existingMatchDismissed: nil
+                    )
+                    diskSnap.drafts.append(extraItem)
+                    if let updated = try? JSONEncoder().encode(diskSnap) {
+                        try? updated.write(to: inboxURL, options: .atomic)
+                    }
+                }
+                return saved
+            }
+        )
+        #expect(okConcurrent == true)
+        let afterConcurrent = await store.reloadFromDisk()
+        #expect(afterConcurrent.drafts.first { $0.id == out1.id }?.status == .confirmed)
+        #expect(afterConcurrent.drafts.first { $0.id == in1.id }?.status == .confirmed)
+        #expect(afterConcurrent.drafts.first { $0.id == concurrentDraftId }?.status == .pending)
+
+        // 2. Doppio fallimento (Fase 3 KO + compenso KO) -> rollback context, errore esplicito e auto-riparazione.
+        let out2 = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico inviato 35,00 \(currency) dal tuo conto ••••3333. Giroconto. TRN: IJ12345678902",
+                postedAtEpochSeconds: now + 300
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 300
+        ))
+        let in2 = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 35,00 \(currency) sul tuo conto ••••4444. TRN: IJ12345678902",
+                postedAtEpochSeconds: now + 330
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 330
+        ))
+        var calls = 0
+        let doubleFail = await BankDraftConfirmationService.confirmOwnTransfer(
+            out2, amount: 35, date: Date(timeIntervalSince1970: TimeInterval(now + 300)),
+            debit: debit, credit: credit, currency: currency,
+            context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                calls += 1
+                if calls == 1 {
+                    let ok = ctx.safeSave()
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+                    return ok
+                }
+                return false
+            }
+        )
+        #expect(doubleFail == false)
+        #expect(calls == 3)
+        #expect(context.hasChanges == false)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 4)
+        #expect(debit.currentBalance == 145)
+        #expect(credit.currentBalance == 105)
+        #expect(model.lastConfirmationError == .inboxUpdatePending)
+        #expect(await store.hasPendingConfirmations == true)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        await model.reload()
+        #expect(model.lastConfirmationError == nil)
+        #expect(await store.hasPendingConfirmations == false)
+        let healed = await store.reloadFromDisk()
+        #expect(healed.drafts.first { $0.id == out2.id }?.status == .confirmed)
+        #expect(healed.drafts.first { $0.id == in2.id }?.status == .confirmed)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 4)
+        #endif
+    }
+
+    @Test("T10 convertSingleSideToTransfer: ripristino sicuro con dirty sync, protezione SyncBaseline e doppio fallimento")
+    func convertSingleSideRollbackSyncAndDoubleFailureRecovery() async throws {
+        #if DEBUG
+        let originalDirty = SyncService.shared.dirtyTransactionIds
+        defer { SyncService.shared.dirtyTransactionIds = originalDirty }
+
+        let schema = Schema(versionedSchema: SchemaV4.self)
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
+        let context = container.mainContext
+        let debit = Account(name: "Origine", type: .conto, initialBalance: 200)
+        let credit = Account(name: "Destinazione", type: .conto, initialBalance: 50)
+        context.insert(debit)
+        context.insert(credit)
+
+        let originalDate = Date(timeIntervalSince1970: 1_796_090_000)
+        let originalCreatedAt = Date(timeIntervalSince1970: 1_796_089_500)
+        let original = Transaction(
+            name: "Bonifico originale", amount: 25, type: .uscita,
+            category: "Altro", categoryIcon: "tag",
+            date: originalDate, isDone: true, isFixed: true,
+            notes: "nota preservata", account: debit
+        )
+        original.createdAt = originalCreatedAt
+        context.insert(original)
+        try context.save()
+        let originalId = original.id
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bank-t10-e3-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let store = BankInboxStore(
+            fileURL: dir.appendingPathComponent("inbox.json"),
+            profilesProvider: { [] },
+            memoryService: MemoryService(directoryURL: dir.appendingPathComponent("mem"))
+        )
+        let model = BankInboxViewModel(store: store)
+        let entitlement = EntitlementStore(
+            cacheStore: InMemoryStoreCache(),
+            sharedDefaults: UserDefaults(suiteName: "test.bank-t10-e3.\(UUID().uuidString)")
+        )
+        entitlement.setDebugForceAccess("full")
+        let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        let now: Int64 = 1_796_090_300
+
+        let convertDraft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 25,00 \(currency) sul conto ••••2222 da Matteo",
+                postedAtEpochSeconds: now
+            ),
+            appCurrency: currency, nowEpochSeconds: now
+        ))
+
+        // 1. Fase 1 KO (cassetta sola lettura) -> SwiftData non viene mai toccato, original mai cancellato.
+        var phase1SaveCalls = 0
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+        let phase1Token = await BankDraftConfirmationService.convertSingleSideToTransfer(
+            convertDraft, existingTransaction: original, debit: debit, credit: credit,
+            nowEpochSeconds: now, context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { _ in phase1SaveCalls += 1; return true }
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        #expect(phase1Token == nil)
+        #expect(phase1SaveCalls == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 1)
+        #expect(model.lastConfirmationError == .rolledBack)
+
+        // 2. Fase 2 KO (SwiftData save fallisce) -> original intatto, staging scartato.
+        let phase2Token = await BankDraftConfirmationService.convertSingleSideToTransfer(
+            convertDraft, existingTransaction: original, debit: debit, credit: credit,
+            nowEpochSeconds: now, context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { _ in false }
+        )
+        #expect(phase2Token == nil)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 1)
+        #expect(model.lastConfirmationError == .rolledBack)
+
+        // 3. Fase 3 KO dopo Fase 2 OK -> Fase 4 ripristina original con tutti i campi e lo marca dirty in SyncService.
+        SyncService.shared.dirtyTransactionIds.remove(originalId)
+        var phase3Calls = 0
+        let phase3Token = await BankDraftConfirmationService.convertSingleSideToTransfer(
+            convertDraft, existingTransaction: original, debit: debit, credit: credit,
+            nowEpochSeconds: now, context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                phase3Calls += 1
+                let ok = ctx.safeSave()
+                if phase3Calls == 1 {
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+                }
+                return ok
+            }
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        #expect(phase3Token == nil)
+        #expect(phase3Calls == 2)
+        #expect(model.lastConfirmationError == .rolledBack)
+
+        let rowsAfterRestore = try context.fetch(FetchDescriptor<Transaction>())
+        #expect(rowsAfterRestore.count == 1)
+        let restored = try #require(rowsAfterRestore.first { $0.id == originalId })
+        #expect(restored.isTransfer == false)
+        #expect(restored.name == "Bonifico originale")
+        #expect(restored.amount == 25)
+        #expect(restored.isFixed == true)
+        #expect(restored.notes == "nota preservata")
+        #expect(restored.createdAt == originalCreatedAt)
+        #expect(restored.account?.id == debit.id)
+        #expect(debit.currentBalance == 175)
+        #expect(credit.currentBalance == 50)
+        // Verifica sync: nessun tombstone per Transaction in SyncService, ma restored.id è marcato dirty
+        // così né un pull né un push (anche se un push intermedio avesse rimosso originalId dal server) possono perderlo.
+        #expect(SyncService.shared.dirtyTransactionIds.contains(originalId))
+        let planStillRemote = SyncBaseline.plan(
+            local: [originalId], remote: [originalId], base: [originalId],
+            dirty: SyncService.shared.dirtyTransactionIds, fullUpsert: false
+        )
+        #expect(planStillRemote.deleteRemote.isEmpty)
+        #expect(planStillRemote.newBase.contains(originalId))
+        let planAfterInterimRemoteDelete = SyncBaseline.plan(
+            local: [originalId], remote: [], base: [],
+            dirty: SyncService.shared.dirtyTransactionIds, fullUpsert: false
+        )
+        #expect(planAfterInterimRemoteDelete.deleteRemote.isEmpty)
+        #expect(planAfterInterimRemoteDelete.deletedElsewhere.isEmpty)
+        #expect(planAfterInterimRemoteDelete.upload.contains(originalId))
+        #expect(planAfterInterimRemoteDelete.newBase.contains(originalId))
+
+        // 4. Doppio fallimento su T10 (Fase 3 KO + compenso KO) -> context pulito, leg dirty, auto-riparazione su reload().
+        var doubleFailCalls = 0
+        let doubleFailToken = await BankDraftConfirmationService.convertSingleSideToTransfer(
+            convertDraft, existingTransaction: restored, debit: debit, credit: credit,
+            nowEpochSeconds: now, context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                doubleFailCalls += 1
+                if doubleFailCalls == 1 {
+                    let ok = ctx.safeSave()
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+                    return ok
+                }
+                return false
+            }
+        )
+        #expect(doubleFailToken == nil)
+        #expect(doubleFailCalls == 3)
+        #expect(context.hasChanges == false)
+        let rowsAfterDoubleFail = try context.fetch(FetchDescriptor<Transaction>())
+        #expect(rowsAfterDoubleFail.count == 2)
+        #expect(rowsAfterDoubleFail.allSatisfy { $0.isTransfer })
+        #expect(debit.currentBalance == 175)
+        #expect(credit.currentBalance == 75)
+        for leg in rowsAfterDoubleFail {
+            #expect(SyncService.shared.dirtyTransactionIds.contains(leg.id))
+        }
+        #expect(model.lastConfirmationError == .inboxUpdatePending)
+        #expect(await store.hasPendingConfirmations == true)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        await model.reload()
+        #expect(model.lastConfirmationError == nil)
+        #expect(await store.hasPendingConfirmations == false)
+        let healedDraft = try #require((await store.reloadFromDisk()).drafts.first { $0.id == convertDraft.id })
+        #expect(healedDraft.status == .confirmed)
+        #expect(healedDraft.linkedTransactionId != nil)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 2)
+        #endif
+    }
+
+    @Test("Nuove chiavi di errore conferma giroconto presenti nelle 7 lingue")
+    func transferErrorLocalizationKeys() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("MoneyTracker")
+        let languages = ["it", "en", "de", "es", "fr", "ja", "zh-Hans"]
+        let requiredKeys = ["bank_notif_transfer_error_title", "bank_notif_transfer_inbox_pending"]
+        for lang in languages {
+            let url = root.appendingPathComponent("\(lang).lproj/Localizable.strings")
+            let data = try Data(contentsOf: url)
+            let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String]
+            let dict = try #require(plist, "Invalid strings file for \(lang)")
+            for key in requiredKeys {
+                let value = dict[key]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                #expect(!value.isEmpty, "Missing key \(key) in \(lang)")
+            }
+        }
+    }
 }
