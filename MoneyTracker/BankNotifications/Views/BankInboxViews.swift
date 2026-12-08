@@ -422,7 +422,7 @@ struct BankInboxSheet: View {
                 await refreshMemoryProposals(drafts: snapshot.activeDrafts)
             }
             .task {
-                await vm.reload()
+                await vm.reload(context: context)
                 let activeDigital = Set(accounts.filter { !$0.isArchived && $0.accountType != .contanti }.map(\.id))
                 await vm.reconcileWalletPairs(activeAccountIDs: activeDigital)
                 await vm.reconcileTransferPairs(accounts: accounts)

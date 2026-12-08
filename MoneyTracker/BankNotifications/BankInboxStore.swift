@@ -134,8 +134,9 @@ actor BankInboxStore {
     let usesDynamicAppScope: Bool
     var snapshot: BankInboxSnapshot
     var pendingInboxConfirmations: [StagedBankInboxCommit.Kind] = []
+    var isFlushingPendingConfirmations = false
 
-    var hasPendingConfirmations: Bool { !pendingInboxConfirmations.isEmpty }
+    var hasPendingConfirmations: Bool { !pendingInboxConfirmations.isEmpty || isFlushingPendingConfirmations }
 
     init(
         fileURL: URL? = nil,
@@ -688,6 +689,7 @@ actor BankInboxStore {
             defer { releaseFileLock(fileLock) }
             snapshot = BankInboxSnapshot()
             snapshot.accountLinks = []
+            pendingInboxConfirmations.removeAll()
             // Il file legacy dei collegamenti appartiene all'utente che esce: va svuotato, altrimenti l'import
             // una tantum e il ripiego in sola lettura lo passerebbero all'account successivo.
             return persist() && clearLegacyAccountLinks()

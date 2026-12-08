@@ -69,7 +69,7 @@ enum BankDraftConfirmationService {
         guard let transactionID = UUID(uuidString: draft.id), inboxesConfirming.insert(inbox).inserted else { return nil }
         defer { inboxesConfirming.remove(inbox) }
 
-        await viewModel.reload()
+        await viewModel.reload(context: context)
         guard let current = viewModel.snapshot.activeDrafts.first(where: { $0.id == draft.id }),
               current.awaitsSettlement != true, current.possibleDuplicateOfId == nil,
               current.eventAtEpochSeconds == draft.eventAtEpochSeconds,
@@ -182,7 +182,7 @@ enum BankDraftConfirmationService {
               inboxesConfirming.insert(inbox).inserted else { return false }
         defer { inboxesConfirming.remove(inbox) }
 
-        await viewModel.reload()
+        await viewModel.reload(context: context)
         let currentScope = MemoryScopeDefaults.load()
         let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
         guard !currentScope.demoMode, currentScope.scope == scope,
@@ -250,7 +250,7 @@ enum BankDraftConfirmationService {
               let draftID = UUID(uuidString: draft.id), inboxesConfirming.insert(inbox).inserted else { return false }
         defer { inboxesConfirming.remove(inbox) }
 
-        await viewModel.reload()
+        await viewModel.reload(context: context)
         guard let current = viewModel.snapshot.activeDrafts.first(where: { $0.id == draft.id }),
               current.eventAtEpochSeconds == draft.eventAtEpochSeconds, current.amountCents == draft.amountCents,
               current.transferReferenceHash == draft.transferReferenceHash, current.currency == draft.currency,
@@ -291,9 +291,11 @@ enum BankDraftConfirmationService {
         guard let existing = try? context.fetch(request),
               confirmed.isEmpty || existing.contains(where: { linkedIDs.contains($0.id) }) else { return false }
         let sourceID: UUID
+        let destinationID: UUID
         let existingPair: (source: Transaction, destination: Transaction)?
         if existing.isEmpty {
             sourceID = debitID
+            destinationID = creditID
             existingPair = nil
         } else {
             let eventDate = Date(timeIntervalSince1970: TimeInterval(current.eventAtEpochSeconds))
@@ -302,6 +304,7 @@ enum BankDraftConfirmationService {
                   let incoming = existing.first(where: { $0.transactionType == .entrata && $0.account?.id == credit.id }),
                   !confirmed.isEmpty || out.id == draftID || abs(out.date.timeIntervalSince(eventDate)) <= 604800 else { return false }
             sourceID = out.id
+            destinationID = incoming.id
             existingPair = (out, incoming)
         }
 
@@ -321,6 +324,7 @@ enum BankDraftConfirmationService {
             draftId: current.id,
             counterpartDraftId: counterpartId,
             linkedTransactionId: sourceID.uuidString,
+            counterpartTransactionId: destinationID.uuidString,
             accountObservations: observations,
             nowEpochSeconds: Int64(Date().timeIntervalSince1970)
         ))
@@ -399,7 +403,7 @@ enum BankDraftConfirmationService {
                     SyncService.shared.markTransactionDirty(source.id)
                     SyncService.shared.markTransactionDirty(destination.id)
                     if reason == .ioFailed {
-                        await viewModel.enqueuePendingConfirmation(staged.kind)
+                        await viewModel.enqueuePendingConfirmation(staged.kind, context: context)
                     }
                     viewModel.recordConfirmationError(.inboxUpdatePending)
                 }
@@ -442,7 +446,7 @@ enum BankDraftConfirmationService {
               inboxesConfirming.insert(inbox).inserted else { return false }
         defer { inboxesConfirming.remove(inbox) }
 
-        await viewModel.reload()
+        await viewModel.reload(context: context)
         // m5: ricontrolla che la coppia esista ancora nello snapshot e non sia stata rifiutata
         guard let currentPair = (viewModel.snapshot.transferPairs ?? []).first(where: { $0.id == pair.id }),
               currentPair.debitDraftId == pair.debitDraftId,
@@ -652,7 +656,7 @@ enum BankDraftConfirmationService {
                     SyncService.shared.markTransactionDirty(destination.id)
                     if let insertedFee { SyncService.shared.markTransactionDirty(insertedFee.id) }
                     if reason == .ioFailed {
-                        await viewModel.enqueuePendingConfirmation(staged.kind)
+                        await viewModel.enqueuePendingConfirmation(staged.kind, context: context)
                     }
                     viewModel.recordConfirmationError(.inboxUpdatePending)
                 }
@@ -698,7 +702,7 @@ enum BankDraftConfirmationService {
               inboxesConfirming.insert(inbox).inserted else { return nil }
         defer { inboxesConfirming.remove(inbox) }
 
-        await viewModel.reload()
+        await viewModel.reload(context: context)
         guard let current = viewModel.snapshot.activeDrafts.first(where: { $0.id == draft.id }),
               let amount = current.decimalAmount, amount > 0,
               existingTransaction.amount == amount,
@@ -746,12 +750,14 @@ enum BankDraftConfirmationService {
             : Date(timeIntervalSince1970: TimeInterval(current.eventAtEpochSeconds))
 
         let linkedId = (current.direction == .in ? creditID : debitID).uuidString
+        let companionId = (current.direction == .in ? debitID : creditID).uuidString
         let memoryEventId = "convert|\(current.id)|\(originalSnapshot.id.uuidString.lowercased())"
 
         // Fase 1: prepara e valida la cassetta su file di staging PRIMA di toccare SwiftData (non cancella E se fallisce).
         let prepared = await viewModel.prepareStagedCommit(.singleDraft(
             draftId: current.id,
             linkedTransactionId: linkedId,
+            companionTransactionId: companionId,
             nowEpochSeconds: nowEpochSeconds
         ))
         let staged: StagedBankInboxCommit
@@ -874,7 +880,7 @@ enum BankDraftConfirmationService {
                 SyncService.shared.markTransactionDirty(source.id)
                 SyncService.shared.markTransactionDirty(destination.id)
                 if reason == .ioFailed {
-                    await viewModel.enqueuePendingConfirmation(staged.kind)
+                    await viewModel.enqueuePendingConfirmation(staged.kind, context: context)
                 }
                 viewModel.recordConfirmationError(.inboxUpdatePending)
             }
@@ -960,7 +966,7 @@ enum BankDraftConfirmationService {
               inboxesConfirming.insert(inbox).inserted else { return false }
         defer { inboxesConfirming.remove(inbox) }
 
-        await viewModel.reload()
+        await viewModel.reload(context: context)
         guard let current = viewModel.snapshot.activeDrafts.first(where: { $0.id == draft.id }),
               let amount = current.decimalAmount, amount == debit.amount else { return false }
 

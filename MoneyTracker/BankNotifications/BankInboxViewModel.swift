@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 
 nonisolated enum BankTransferConfirmationError: Equatable, Sendable {
     case rolledBack
@@ -30,6 +31,7 @@ final class BankInboxViewModel {
     private(set) var lastTransferPairing: BankTransferPairingResult? = nil
     private(set) var lastConfirmationError: BankTransferConfirmationError? = nil
     private let store: BankInboxStore
+    private weak var pendingConfirmationContext: ModelContext?
 
     init(store: BankInboxStore = .shared) {
         self.store = store
@@ -43,13 +45,34 @@ final class BankInboxViewModel {
         lastConfirmationError = error
     }
 
-    func reload() async {
-        _ = await store.flushPendingConfirmations()
+    func reload(context: ModelContext? = nil) async {
+        if let context {
+            pendingConfirmationContext = context
+        }
+        _ = await store.flushPendingConfirmations { [weak self] transactionIds in
+            guard let self else { return .unavailable }
+            return await self.validatePendingTransactions(transactionIds)
+        }
         _ = await store.recoverPendingLearning()
         snapshot = await store.reloadFromDisk()
         if lastConfirmationError == .inboxUpdatePending, !(await store.hasPendingConfirmations) {
             lastConfirmationError = nil
         }
+    }
+
+    private func validatePendingTransactions(_ transactionIds: [UUID]) -> BankInboxPendingValidation {
+        guard let context = pendingConfirmationContext else { return .unavailable }
+        for txId in transactionIds {
+            var descriptor = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == txId })
+            descriptor.fetchLimit = 1
+            guard let matches = try? context.fetch(descriptor) else {
+                return .unavailable
+            }
+            if matches.isEmpty {
+                return .stale
+            }
+        }
+        return .valid
     }
 
     func forgetMemory() async {
@@ -97,6 +120,7 @@ final class BankInboxViewModel {
     }
 
     func clearAll(deleteMemory: Bool = true) async {
+        lastConfirmationError = nil
         await store.clearAll(deleteMemory: deleteMemory)
         snapshot = await store.currentSnapshot()
     }
@@ -196,7 +220,10 @@ final class BankInboxViewModel {
         return result
     }
 
-    func enqueuePendingConfirmation(_ kind: StagedBankInboxCommit.Kind) async {
+    func enqueuePendingConfirmation(_ kind: StagedBankInboxCommit.Kind, context: ModelContext? = nil) async {
+        if let context {
+            pendingConfirmationContext = context
+        }
         await store.enqueuePendingConfirmation(kind)
     }
 

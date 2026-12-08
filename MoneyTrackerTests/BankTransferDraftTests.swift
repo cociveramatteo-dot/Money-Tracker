@@ -1094,6 +1094,211 @@ struct BankTransferDraftTests {
         #expect(!BankInboxStore.isActiveStaging(staged.stagingURL))
     }
 
+    @Test("flushPendingConfirmations verifica i movimenti in SwiftData e scarta voci se l'utente li ha cancellati")
+    func flushPendingConfirmationsDropsDeletedTransactionsAndLeavesDraftPending() async throws {
+        #if DEBUG
+        let originalDirty = SyncService.shared.dirtyTransactionIds
+        defer { SyncService.shared.dirtyTransactionIds = originalDirty }
+
+        let schema = Schema(versionedSchema: SchemaV4.self)
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration.isolatedInMemory(schema: schema))
+        let context = container.mainContext
+        let debit = Account(name: "Origine", type: .conto, initialBalance: 500)
+        let credit = Account(name: "Destinazione", type: .conto, initialBalance: 100)
+        context.insert(debit)
+        context.insert(credit)
+        try context.save()
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bank-flush-deleted-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let store = BankInboxStore(
+            fileURL: dir.appendingPathComponent("bank-inbox-v1.json"),
+            profilesProvider: { [] },
+            memoryService: MemoryService(directoryURL: dir.appendingPathComponent("mem"))
+        )
+        let model = BankInboxViewModel(store: store)
+        let entitlement = EntitlementStore(
+            cacheStore: InMemoryStoreCache(),
+            sharedDefaults: UserDefaults(suiteName: "test.bank-flush-deleted.\(UUID().uuidString)")
+        )
+        entitlement.setDebugForceAccess("full")
+        let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        let now: Int64 = 1_796_110_000
+
+        // Caso A: transferPair -> doppio fallimento -> utente cancella il giroconto -> reload() scarta e lascia pending -> riconferma ripara.
+        let dPair = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico inviato 40,00 \(currency) verso Conto B",
+                postedAtEpochSeconds: now
+            ),
+            appCurrency: currency, nowEpochSeconds: now
+        ))
+        let cPair = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 40,00 \(currency) da Conto A",
+                postedAtEpochSeconds: now + 30
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 30
+        ))
+        let pair = try #require(await store.promoteDraftsAsTransferPair(
+            debitDraftId: dPair.id, creditDraftId: cPair.id, nowEpochSeconds: now + 40
+        ))
+        var pairCalls = 0
+        let pairDoubleFail = await BankDraftConfirmationService.confirmTransferPair(
+            pair, debit: debit, credit: credit, transferAmount: 40,
+            date: Date(timeIntervalSince1970: TimeInterval(now)),
+            recordFeeAsExpense: false, currency: currency, nowEpochSeconds: now + 50,
+            context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                pairCalls += 1
+                if pairCalls == 1 {
+                    let ok = ctx.safeSave()
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+                    return ok
+                }
+                return false
+            }
+        )
+        #expect(pairDoubleFail == false)
+        #expect(await store.hasPendingConfirmations == true)
+        #expect(model.lastConfirmationError == .inboxUpdatePending)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 2)
+
+        // Se la validazione è temporaneamente non disponibile, la voce resta in coda e la bozza resta pending.
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        let unavailableResolved = await store.flushPendingConfirmations { _ in .unavailable }
+        #expect(unavailableResolved == 0)
+        #expect(await store.hasPendingConfirmations == true)
+
+        // L'utente cancella nel frattempo i movimenti creati dal giroconto.
+        for tx in try context.fetch(FetchDescriptor<Transaction>()) {
+            context.delete(tx)
+        }
+        try context.save()
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 0)
+
+        await model.reload()
+        #expect(await store.hasPendingConfirmations == false)
+        #expect(model.lastConfirmationError == nil)
+        let snapAfterDelete = await store.reloadFromDisk()
+        #expect(snapAfterDelete.drafts.first { $0.id == dPair.id }?.status == .pending)
+        #expect(snapAfterDelete.drafts.first { $0.id == dPair.id }?.linkedTransactionId == nil)
+        #expect(snapAfterDelete.drafts.first { $0.id == cPair.id }?.status == .pending)
+        #expect(snapAfterDelete.drafts.first { $0.id == cPair.id }?.linkedTransactionId == nil)
+        #expect(snapAfterDelete.transferPairs?.first { $0.id == pair.id }?.state == .fused)
+
+        // Riconfermando si ripara tutto normalmente.
+        let reconfirmed = await BankDraftConfirmationService.confirmTransferPair(
+            pair, debit: debit, credit: credit, transferAmount: 40,
+            date: Date(timeIntervalSince1970: TimeInterval(now)),
+            recordFeeAsExpense: false, currency: currency, nowEpochSeconds: now + 90,
+            context: context, viewModel: model, entitlementStore: entitlement
+        )
+        #expect(reconfirmed == true)
+        #expect(try context.fetchCount(FetchDescriptor<Transaction>()) == 2)
+        let snapAfterReconfirm = await store.reloadFromDisk()
+        #expect(snapAfterReconfirm.drafts.first { $0.id == dPair.id }?.status == .confirmed)
+        #expect(snapAfterReconfirm.drafts.first { $0.id == cPair.id }?.status == .confirmed)
+
+        // Caso B: ownTransfer -> doppio fallimento -> utente cancella anche un solo lato -> reload() scarta e lascia pending.
+        let ownDraft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico inviato 60,00 \(currency). Giroconto. TRN: ZX99999999901",
+                postedAtEpochSeconds: now + 200
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 200
+        ))
+        var ownCalls = 0
+        let ownDoubleFail = await BankDraftConfirmationService.confirmOwnTransfer(
+            ownDraft, amount: 60, date: Date(timeIntervalSince1970: TimeInterval(now + 200)),
+            debit: debit, credit: credit, currency: currency,
+            context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                ownCalls += 1
+                if ownCalls == 1 {
+                    let ok = ctx.safeSave()
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+                    return ok
+                }
+                return false
+            }
+        )
+        #expect(ownDoubleFail == false)
+        #expect(await store.hasPendingConfirmations == true)
+        // Elimina solo il lato credit del giroconto ownTransfer (amount == 60, entrata).
+        let ownCreditLeg = try #require((try context.fetch(FetchDescriptor<Transaction>())).first {
+            $0.amount == 60 && $0.transactionType == .entrata
+        })
+        context.delete(ownCreditLeg)
+        try context.save()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+
+        await model.reload(context: context)
+        #expect(await store.hasPendingConfirmations == false)
+        #expect(model.lastConfirmationError == nil)
+        let ownAfterDelete = try #require((await store.reloadFromDisk()).drafts.first { $0.id == ownDraft.id })
+        #expect(ownAfterDelete.status == .pending)
+        #expect(ownAfterDelete.linkedTransactionId == nil)
+
+        // Caso C: T10 convertSingleSideToTransfer -> doppio fallimento -> utente cancella i leg -> reload() scarta e lascia pending.
+        let origTx = Transaction(
+            name: "Spesa convertibile", amount: 18, type: .uscita,
+            category: "Altro", categoryIcon: "tag",
+            date: Date(timeIntervalSince1970: TimeInterval(now + 400)), isDone: true,
+            notes: "", account: debit
+        )
+        context.insert(origTx)
+        try context.save()
+        let t10Draft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "bankb", sourceLabel: "Bank B",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 18,00 \(currency) da Matteo",
+                postedAtEpochSeconds: now + 410
+            ),
+            appCurrency: currency, nowEpochSeconds: now + 410
+        ))
+        var t10Calls = 0
+        let t10DoubleFail = await BankDraftConfirmationService.convertSingleSideToTransfer(
+            t10Draft, existingTransaction: origTx, debit: debit, credit: credit,
+            nowEpochSeconds: now + 420, context: context, viewModel: model, entitlementStore: entitlement,
+            saveContext: { ctx in
+                t10Calls += 1
+                if t10Calls == 1 {
+                    let ok = ctx.safeSave()
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+                    return ok
+                }
+                return false
+            }
+        )
+        #expect(t10DoubleFail == nil)
+        #expect(await store.hasPendingConfirmations == true)
+        for tx in try context.fetch(FetchDescriptor<Transaction>()) where tx.amount == 18 {
+            context.delete(tx)
+        }
+        try context.save()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+
+        await model.reload(context: context)
+        #expect(await store.hasPendingConfirmations == false)
+        #expect(model.lastConfirmationError == nil)
+        let t10AfterDelete = try #require((await store.reloadFromDisk()).drafts.first { $0.id == t10Draft.id })
+        #expect(t10AfterDelete.status == .pending)
+        #expect(t10AfterDelete.linkedTransactionId == nil)
+        #endif
+    }
+
     @Test("Nuove chiavi di errore conferma giroconto presenti nelle 7 lingue")
     func transferErrorLocalizationKeys() throws {
         let root = URL(fileURLWithPath: #filePath)

@@ -17,12 +17,22 @@ nonisolated enum BankInboxCommitResult: Equatable, Sendable {
     case failed(BankInboxCommitFailure)
 }
 
+nonisolated enum BankInboxPendingValidation: Equatable, Sendable {
+    /// Tutti i movimenti collegati esistono ancora: si può completare la conferma in cassetta.
+    case valid
+    /// Almeno un movimento collegato non esiste più (es. cancellato dall'utente): scarta la voce e lascia la bozza pending.
+    case stale
+    /// Verifica non disponibile ora (es. errore di lettura o contesto assente): conserva in coda per ritentare.
+    case unavailable
+}
+
 nonisolated struct StagedBankInboxCommit: Sendable {
     nonisolated enum Kind: Sendable {
         case ownTransfer(
             draftId: String,
             counterpartDraftId: String?,
             linkedTransactionId: String,
+            counterpartTransactionId: String? = nil,
             accountObservations: [BankAccountObservation],
             nowEpochSeconds: Int64
         )
@@ -40,17 +50,30 @@ nonisolated struct StagedBankInboxCommit: Sendable {
         case singleDraft(
             draftId: String,
             linkedTransactionId: String?,
+            companionTransactionId: String? = nil,
             nowEpochSeconds: Int64
         )
 
         var deduplicationKey: String {
             switch self {
-            case let .ownTransfer(draftId, counterpartDraftId, linkedTransactionId, _, _):
+            case let .ownTransfer(draftId, counterpartDraftId, linkedTransactionId, _, _, _):
                 return "own|\(draftId)|\(counterpartDraftId ?? "")|\(linkedTransactionId)"
             case let .transferPair(pairId, debitDraftId, creditDraftId, debitTransactionId, creditTransactionId, _, _, _, _):
                 return "pair|\(pairId)|\(debitDraftId)|\(creditDraftId)|\(debitTransactionId)|\(creditTransactionId)"
-            case let .singleDraft(draftId, linkedTransactionId, _):
+            case let .singleDraft(draftId, linkedTransactionId, _, _):
                 return "single|\(draftId)|\(linkedTransactionId ?? "")"
+            }
+        }
+
+        /// ID dei movimenti SwiftData che devono esistere ancora prima di applicare la conferma pendente.
+        var requiredTransactionIdStrings: [String] {
+            switch self {
+            case let .ownTransfer(_, _, linkedTransactionId, counterpartTransactionId, _, _):
+                return [linkedTransactionId, counterpartTransactionId].compactMap { $0 }.filter { !$0.isEmpty }
+            case let .transferPair(_, _, _, debitTransactionId, creditTransactionId, _, _, _, _):
+                return [debitTransactionId, creditTransactionId].filter { !$0.isEmpty }
+            case let .singleDraft(_, linkedTransactionId, companionTransactionId, _):
+                return [linkedTransactionId, companionTransactionId].compactMap { $0 }.filter { !$0.isEmpty }
             }
         }
     }
@@ -218,7 +241,7 @@ extension BankInboxStore {
 
     private func applyKind(_ kind: StagedBankInboxCommit.Kind, to target: inout BankInboxSnapshot) -> [BankDraftItem]? {
         switch kind {
-        case let .ownTransfer(draftId, counterpartDraftId, linkedTransactionId, accountObservations, nowEpochSeconds):
+        case let .ownTransfer(draftId, counterpartDraftId, linkedTransactionId, _, accountObservations, nowEpochSeconds):
             return applyOwnTransferConfirmation(
                 to: &target,
                 draftId: draftId,
@@ -238,7 +261,7 @@ extension BankInboxStore {
                 nowEpochSeconds: nowEpochSeconds
             ) else { return nil }
             return []
-        case let .singleDraft(draftId, linkedTransactionId, nowEpochSeconds):
+        case let .singleDraft(draftId, linkedTransactionId, _, nowEpochSeconds):
             guard let draft = applySingleDraftConfirmation(
                 to: &target,
                 draftId: draftId,
@@ -251,7 +274,7 @@ extension BankInboxStore {
 
     private func isAlreadyApplied(_ kind: StagedBankInboxCommit.Kind, in current: BankInboxSnapshot) -> Bool {
         switch kind {
-        case let .ownTransfer(draftId, counterpartDraftId, linkedTransactionId, _, _):
+        case let .ownTransfer(draftId, counterpartDraftId, linkedTransactionId, _, _, _):
             guard let primary = current.drafts.first(where: { $0.id == draftId }),
                   primary.status == .confirmed,
                   primary.linkedTransactionId == linkedTransactionId else { return false }
@@ -269,7 +292,7 @@ extension BankInboxStore {
                   let credit = current.drafts.first(where: { $0.id == creditDraftId }) else { return false }
             return debit.status == .confirmed && debit.linkedTransactionId == debitTransactionId &&
                 credit.status == .confirmed && credit.linkedTransactionId == creditTransactionId
-        case let .singleDraft(draftId, linkedTransactionId, _):
+        case let .singleDraft(draftId, linkedTransactionId, _, _):
             guard let draft = current.drafts.first(where: { $0.id == draftId }) else { return false }
             return draft.status == .confirmed && draft.linkedTransactionId == linkedTransactionId
         }
@@ -278,11 +301,11 @@ extension BankInboxStore {
     private func runPostCommitLearning(for kind: StagedBankInboxCommit.Kind, drafts: [BankDraftItem]) async {
         guard !memoryReadOnly else { return }
         switch kind {
-        case let .ownTransfer(_, _, _, _, nowEpochSeconds):
+        case let .ownTransfer(_, _, _, _, _, nowEpochSeconds):
             for draft in drafts {
                 await applyLearningAndStamp(draft: draft, nowEpochSeconds: nowEpochSeconds)
             }
-        case let .singleDraft(_, _, nowEpochSeconds):
+        case let .singleDraft(_, _, _, nowEpochSeconds):
             for draft in drafts {
                 await applyLearningAndStamp(draft: draft, nowEpochSeconds: nowEpochSeconds)
             }
@@ -304,7 +327,7 @@ extension BankInboxStore {
     /// il JSON aggiornato in un file di staging nella stessa cartella prima che SwiftData venga toccato.
     func prepareStagedCommit(_ kind: StagedBankInboxCommit.Kind) async -> BankInboxPrepareResult {
         switch kind {
-        case let .ownTransfer(_, _, _, _, nowEpochSeconds), let .singleDraft(_, _, nowEpochSeconds):
+        case let .ownTransfer(_, _, _, _, _, nowEpochSeconds), let .singleDraft(_, _, _, nowEpochSeconds):
             await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
         case .transferPair:
             break
@@ -400,16 +423,43 @@ extension BankInboxStore {
         }
     }
 
-    /// Ritenta in modo sicuro le conferme cassetta accodate non appena il disco torna scrivibile.
+    /// Ritenta in modo sicuro le conferme cassetta accodate non appena il disco torna scrivibile,
+    /// verificando prima che tutti i movimenti collegati esistano ancora in SwiftData.
     @discardableResult
-    func flushPendingConfirmations() async -> Int {
-        guard !pendingInboxConfirmations.isEmpty else { return 0 }
+    func flushPendingConfirmations(
+        validateTransactions: @Sendable ([UUID]) async -> BankInboxPendingValidation
+    ) async -> Int {
+        guard !isFlushingPendingConfirmations, !pendingInboxConfirmations.isEmpty else { return 0 }
+        isFlushingPendingConfirmations = true
+        defer { isFlushingPendingConfirmations = false }
+
         let queued = pendingInboxConfirmations
+        pendingInboxConfirmations.removeAll()
         var remaining: [StagedBankInboxCommit.Kind] = []
         var learningBatch: [(StagedBankInboxCommit.Kind, [BankDraftItem])] = []
         var resolved = 0
 
         for kind in queued {
+            let requiredStrings = kind.requiredTransactionIdStrings
+            let requiredUUIDs = requiredStrings.compactMap(UUID.init(uuidString:))
+            if requiredUUIDs.count != requiredStrings.count {
+                // ID non valido: scarta la voce e lascia la bozza pending.
+                continue
+            }
+            if !requiredUUIDs.isEmpty {
+                let verdict = await validateTransactions(requiredUUIDs)
+                switch verdict {
+                case .valid:
+                    break
+                case .stale:
+                    // Almeno un movimento è stato cancellato nel frattempo: scarta la voce e lascia la bozza pending.
+                    continue
+                case .unavailable:
+                    remaining.append(kind)
+                    continue
+                }
+            }
+
             let step: (keep: Bool, committedDrafts: [BankDraftItem]?, resolved: Bool) = {
                 guard let fileLock = acquireFileLock() else { return (true, nil, false) }
                 defer { releaseFileLock(fileLock) }
@@ -438,7 +488,11 @@ extension BankInboxStore {
             }
         }
 
-        pendingInboxConfirmations = remaining
+        let newlyEnqueued = pendingInboxConfirmations
+        pendingInboxConfirmations.removeAll()
+        for item in remaining + newlyEnqueued {
+            enqueuePendingConfirmation(item)
+        }
         for (kind, drafts) in learningBatch {
             await runPostCommitLearning(for: kind, drafts: drafts)
         }
