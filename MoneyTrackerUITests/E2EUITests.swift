@@ -69,15 +69,18 @@ final class E2EUITests: XCTestCase {
         screenshot("02-frase", when: first)
         tap(next)
         let validation = app.staticTexts["e2e_phrase_error"]
-        XCTAssertTrue(validation.exists)
+        XCTAssertTrue(validation.waitForExistence(timeout: 5))
         if language == "it" { XCTAssertEqual(validation.label, "La frase deve avere almeno 10 caratteri.") }
         screenshot("02-frase-corta")
 
         type(phrase, in: first)
         type("different phrase", in: second)
         tap(next)
-        XCTAssertTrue(validation.exists)
-        if language == "it" { XCTAssertEqual(validation.label, "Le due frasi non coincidono.") }
+        XCTAssertTrue(validation.waitForExistence(timeout: 5))
+        if language == "it" {
+            let mismatch = expectation(for: NSPredicate(format: "label == %@", "Le due frasi non coincidono."), evaluatedWith: validation)
+            wait(for: [mismatch], timeout: 5)
+        }
         type(phrase, in: second, replacing: "different phrase")
         tap(next)
         try acknowledgeKey(capture: "03-recupero")
@@ -205,12 +208,18 @@ final class E2EUITests: XCTestCase {
         if let capture { screenshot(capture) }
         let confirmation = app.textFields["e2e_key_confirmation"]
         type(last.lowercased(), in: confirmation)
-        XCTAssertTrue(saved.isEnabled)
+        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: saved)
+        wait(for: [enabled], timeout: 5)
         tap(saved)
     }
 
     private func type(_ value: String, in field: XCUIElement, replacing old: String = "") {
-        tap(field)
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        for _ in 0..<3 {
+            tap(field)
+            if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: focused, object: field)], timeout: 2) == .completed { break }
+        }
+        XCTAssertTrue(focused.evaluate(with: field), "Campo senza focus: \(field.identifier)")
         if !old.isEmpty { field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)) }
         field.typeText(value + "\n")
     }

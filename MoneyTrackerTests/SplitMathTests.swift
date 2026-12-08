@@ -687,6 +687,40 @@ struct SplitMathTests {
 
     // MARK: - Deterministic PRNG (SplitMix64)
 
+    @Test func currencyFractionDigitsAndCaseFoldingMatchAndroidParity() throws {
+        let expectedDigits: [(String, Int)] = [
+            ("IQD", 0), ("iqd", 0), ("HUF", 0), ("JPY", 0),
+            ("EUR", 2), ("XXX", 2),
+            ("BHD", 3), ("JOD", 3), ("KWD", 3), ("LYD", 3), ("OMR", 3), ("TND", 3),
+            ("CLF", 4), ("UYW", 4),
+        ]
+        for (currency, digits) in expectedDigits {
+            #expect(SplitMath.fractionDigits(forCurrencyCode: currency) == digits, "Currency \(currency)")
+        }
+        #expect(SplitMath.minorUnit(forCurrencyCode: "IQD") == 1)
+        #expect(SplitMath.minorUnit(forCurrencyCode: "KWD") == (try dec("0.001")))
+
+        let cases: [(String, String)] = [
+            ("Straße", "strasse"),
+            ("STRASSE", "strasse"),
+            ("STRAẞE", "strasse"),
+            ("İpek", "ipek"),
+            ("Ipek", "ipek"),
+            ("ıpek", "ıpek"),
+            ("ΟΣ", "οσ"),
+            ("ος", "οσ"),
+            ("οσ", "οσ"),
+            ("  Oﬃce\tCafé  ", "office cafe"),
+            ("José", "jose"),
+            ("Jose\u{0301}", "jose"),
+            ("ば", "ば"),
+            ("は\u{3099}", "ば"),
+        ]
+        for (raw, expected) in cases {
+            #expect(SplitIndex.normalizePersonName(raw) == expected, "Input \(raw)")
+        }
+    }
+
     private struct SplitMix64 {
         private var state: UInt64
         init(seed: UInt64) { self.state = seed }

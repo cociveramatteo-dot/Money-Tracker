@@ -4,6 +4,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
 
 class MemoryPanelTest {
     @get:Rule val folder = TemporaryFolder()
@@ -56,6 +57,84 @@ class MemoryPanelTest {
         for (entry in snapshot(service, identity)) assertTrue(service.write(identity) { it.panel().restore(entry) } == true)
         assertEquals(4L, service.read(identity) { it.ignoreHits("wise", signature) })
         assertEquals(2, snapshot(service, identity).first { it.kind == MemoryPanelEntry.Kind.FORMATS }.confirmations)
+    }
+
+    @Test fun panelDeleteAndForgetAllAreTransactionalAllOrNothing() {
+        val backing = MemorySqliteTestDatabase(folder.newFolder())
+        var failSqlContaining: String? = null
+        var failDelete = false
+        val intercepting = object : MemoryDatabase by backing {
+            override fun delete(scope: String) {
+                if (failDelete) { failDelete = false; throw IOException("Injected file deletion failure") }
+                backing.delete(scope)
+            }
+
+            override fun <T> write(scope: String, action: (MemorySql) -> T): T = backing.write(scope) { raw ->
+                action(object : MemorySql {
+                    override fun execute(sql: String, vararg args: String?) {
+                        val needle = failSqlContaining
+                        if (needle != null && sql.contains(needle, ignoreCase = true)) {
+                            failSqlContaining = null
+                            throw IOException("Injected mid-transaction failure on: $needle")
+                        }
+                        raw.execute(sql, *args)
+                    }
+
+                    override fun rows(sql: String, vararg args: String) = raw.rows(sql, *args)
+                })
+            }
+        }
+        val service = MemoryService(intercepting)
+        val identity = MemoryIdentity(null)
+        val link = MemoryLink(MemoryNode.party("Supermercato"), MemoryNode.title("Spesa"), "titled")
+        val signature = "wise|aggiornamenti|scheletro"
+        assertTrue(service.write(identity) { graph ->
+            graph.record(link, MemoryEvent("orig-1", 10, EvidenceKind.CORRECT))
+            graph.recordIgnoreSignature("wise", signature, 10)
+            true
+        } == true)
+        backing.raw(checkNotNull(identity.scope)) { sql ->
+            sql.execute(
+                "INSERT INTO format_template(source_key,title_key,spec,state,confirmations,created_at) VALUES ('wise','pagamento','{}','provisional',1,10);",
+            )
+        }
+        val initialEntries = snapshot(service, identity)
+        assertEquals(3, initialEntries.size)
+
+        // 1. Fallimento a metà della cancellazione di un formato (dopo archiviazione in meta): rollback totale.
+        val formatEntry = initialEntries.first { it.kind == MemoryPanelEntry.Kind.FORMATS }
+        failSqlContaining = "DELETE FROM format_template"
+        assertNull(service.write(identity) { it.panel().delete(formatEntry) })
+        assertEquals(3, snapshot(service, identity).size)
+        assertTrue(snapshot(service, identity).all { it.deletedAt == null })
+        backing.raw("local") {
+            assertEquals(0L, it.long("SELECT COUNT(*) FROM meta WHERE key GLOB 'memory-panel-deleted:*'"))
+            assertEquals(1L, it.long("SELECT COUNT(*) FROM format_template WHERE source_key='wise'"))
+        }
+
+        // 2. Fallimento a metà della cancellazione di una voce grafo (dopo inserimento evidence REVOKE): rollback totale.
+        val edgeEntry = initialEntries.first { it.id.startsWith("edge:") }
+        failSqlContaining = "UPDATE edge SET"
+        assertNull(service.write(identity) { it.panel().delete(edgeEntry) })
+        assertEquals("Spesa", service.read(identity) { it.suggestTitle("Supermercato", 20).single().key })
+        assertTrue(snapshot(service, identity).all { it.deletedAt == null })
+
+        // 3. Fallimento della cancellazione del file in «Dimentica tutto»: tutto resta intatto.
+        failDelete = true
+        assertFalse(service.forgetAll(identity))
+        assertEquals(3, snapshot(service, identity).size)
+        assertEquals("Spesa", service.read(identity) { it.suggestTitle("Supermercato", 20).single().key })
+        assertEquals(0L, service.read(identity) { it.ignoreHits("wise", signature) })
+        backing.raw("local") {
+            assertEquals(1L, it.long("SELECT COUNT(*) FROM edge"))
+            assertEquals(1L, it.long("SELECT COUNT(*) FROM format_template"))
+            assertEquals(1L, it.long("SELECT COUNT(*) FROM ignore_signature"))
+        }
+
+        // 4. Senza errori, «Dimentica tutto» cancella il file, lo ricrea vuoto e marca legacy_import_v1=1.
+        assertTrue(service.forgetAll(identity))
+        assertTrue(snapshot(service, identity).isEmpty())
+        assertEquals("1", service.read(identity) { it.meta("legacy_import_v1") })
     }
 
     private fun snapshot(service: MemoryService, identity: MemoryIdentity) =

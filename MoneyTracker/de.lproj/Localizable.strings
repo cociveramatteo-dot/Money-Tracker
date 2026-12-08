@@ -1225,6 +1225,10 @@
 "transfer_optional_title" = "Titel (optional)";
 
 "bank_notif_transfer_review" = "Überweisung nicht gespeichert. Prüfe die Konten und zugehörigen Mitteilungen.";
+"bank_notif_transfer_error_title" = "Bestätigung nicht abgeschlossen";
+"bank_notif_transfer_inbox_pending" = "Die Überweisung wurde gespeichert, aber das Postfach konnte nicht aktualisiert werden. Öffne oder aktualisiere das Postfach erneut.";
+"bank_notif_transfer_existing_inbox_error" = "Die Überweisung ist bereits erfasst, aber das Postfach konnte nicht aktualisiert werden. Bitte versuche es erneut.";
+"bank_notif_transfer_convert_rolled_back" = "Umwandlung in eine Überweisung nicht abgeschlossen. Die ursprüngliche Buchung blieb unverändert.";
 "bank_notif_transfer_recorded_amount" = "Erfasster Betrag";
 "bank_notif_transfer_amount_to_confirm" = "Zu bestätigender Betrag";
 "bank_notif_transfer_amount_review" = "Bestätige den erfassten Betrag in der Kontowährung, um die Mitteilung zu verknüpfen.";

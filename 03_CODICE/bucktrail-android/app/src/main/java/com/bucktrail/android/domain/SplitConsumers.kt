@@ -7,13 +7,21 @@ import java.util.UUID
 
 /** Consumatori di `SplitIndex` senza accesso a Room. */
 object SplitConsumers {
+    /** Ordine deterministico identico a iOS (`SplitConsumers.swift`): totale assoluto decrescente, poi `id` crescente. */
+    private val HABIT_ORDER = Comparator<RecurringSeries> { lhs, rhs ->
+        val cmpTotal = rhs.totalAmount.abs().compareTo(lhs.totalAmount.abs())
+        if (cmpTotal != 0) cmpTotal else lhs.id.compareTo(rhs.id)
+    }
+
     /** Rileva le abitudini senza contare i rimborsi puri e usando gli importi statistici degli split. */
     fun habits(
         transactions: List<TransactionData>,
         zone: ZoneId,
         splitIndex: SplitIndex = SplitIndex.EMPTY,
     ): List<RecurringSeries> {
-        if (splitIndex.isEmpty) return RecurringSeriesDetector.detect(transactions, zone)
+        if (splitIndex.isEmpty) {
+            return RecurringSeriesDetector.detect(transactions, zone).sortedWith(HABIT_ORDER)
+        }
 
         val eligible = transactions.filter { transaction ->
             val id = runCatching { UUID.fromString(transaction.id) }.getOrNull()
@@ -33,6 +41,6 @@ object SplitConsumers {
                 average = average,
                 lastAmount = amounts.lastOrNull() ?: BigDecimal.ZERO,
             )
-        }.sortedByDescending { it.totalAmount.abs() }
+        }.sortedWith(HABIT_ORDER)
     }
 }

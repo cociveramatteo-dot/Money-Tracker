@@ -49,14 +49,17 @@ final class PlannedExpenseSwipeUITests: MoneyTrackerUITestCase {
         let doneValue = language == "de" ? "Erledigt" : "Fatto"
         let confirmLabel = language == "de" ? "Bestätigen" : "Conferma"
         for (initial, action, result) in [(plannedValue, confirmLabel, doneValue), (doneValue, plannedValue, plannedValue)] {
-            let row = scrollToTransactionRow(named: name)
+            let row = scrollToSwipeableRow(named: name)
             XCTAssertTrue(row.isHittable)
             XCTAssertEqual(row.value as? String, initial)
             let button = app.buttons[action]
-            let before = row.coordinate(withNormalizedOffset: CGVector(dx: 0.23, dy: 0.5))
-            let after = row.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.5))
-            before.press(forDuration: 0.05, thenDragTo: after)
-            XCTAssertTrue(button.waitForExistence(timeout: 3))
+            for _ in 0..<3 {
+                let before = row.coordinate(withNormalizedOffset: CGVector(dx: 0.23, dy: 0.5))
+                let after = row.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.5))
+                before.press(forDuration: 0.05, thenDragTo: after)
+                if button.waitForExistence(timeout: 3) { break }
+            }
+            XCTAssertTrue(button.exists)
             button.tap()
             let movedRow = scrollToTransactionRow(named: name)
             let expected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", result), object: movedRow)
@@ -66,5 +69,21 @@ final class PlannedExpenseSwipeUITests: MoneyTrackerUITestCase {
             attachment.lifetime = .keepAlways
             add(attachment)
         }
+    }
+
+    /// Garantisce che la riga sia ben visibile sopra la tab bar flottante prima dello swipe orizzontale
+    /// (a inizio mese le fisse pianificate future spingono «Oggi» sul bordo inferiore della lista).
+    @MainActor
+    private func scrollToSwipeableRow(named name: String) -> XCUIElement {
+        let row = scrollToTransactionRow(named: name)
+        let tabBarTop = app.buttons["tab_movimenti"].frame.minY
+        let listBottom = app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch.frame.maxY : tabBarTop
+        let safeBottom = min(tabBarTop, listBottom) - 16
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        for _ in 0..<6 where row.exists && row.frame.maxY > safeBottom {
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        return row
     }
 }

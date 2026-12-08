@@ -68,6 +68,10 @@ internal class MemoryService(private val database: MemoryDatabase) {
         return MemoryPanelSnapshot(bytes, entries)
     }
 
+    /**
+     * «Dimentica tutto»: cancella davvero il file dell'account (pagine libere, WAL e copie `.corrupt` comprese),
+     * poi lo ricrea con il marcatore di importazione. Prima verifica la versione senza distruggere niente.
+     */
     @Synchronized
     fun forgetAll(identity: MemoryIdentity): Boolean {
         val scope = identity.scope ?: return false

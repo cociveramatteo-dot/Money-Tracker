@@ -192,19 +192,23 @@ final class NewFlowsR15UITests: MoneyTrackerUITestCase {
         enterTransactionField("tf_name", text: "Bar Caffè")
         saveTransactionForm()
 
-        // Apri Impostazioni -> Cassetta bozze
+        // Apri Impostazioni -> Notifiche banca -> Cassetta bozze
         let settingsBtn = app.buttons["Impostazioni"].firstMatch
         XCTAssertTrue(settingsBtn.waitForExistence(timeout: 8))
         settingsBtn.tap()
 
         let scroll = app.scrollViews.firstMatch
-        let inboxRow = app.buttons["btn_bankOpenInbox"].firstMatch
-        for _ in 0..<18 where !inboxRow.isHittable { scroll.swipeUp() }
-        XCTAssertTrue(inboxRow.isHittable, "Riga Cassetta bozze non raggiungibile in Impostazioni")
+        let bankRow = app.buttons["btn_siriBankAutomation"].firstMatch
+        for _ in 0..<12 where !bankRow.isHittable { scroll.swipeUp() }
+        XCTAssertTrue(bankRow.isHittable, "Riga Notifiche banca non raggiungibile in Impostazioni")
         let siri = app.buttons["btn_siriOpenShortcuts"].firstMatch
         XCTAssertTrue(siri.exists)
-        XCTAssertLessThan(inboxRow.frame.midY, siri.frame.midY)
+        XCTAssertLessThan(bankRow.frame.midY, siri.frame.midY)
         saveShot("r24-settings-bank-it-light")
+        bankRow.tap()
+
+        let inboxRow = app.buttons["btn_bankOpenInbox"].firstMatch
+        XCTAssertTrue(inboxRow.waitForExistence(timeout: 6), "Riga Cassetta bozze non trovata in Notifiche banca")
         inboxRow.tap()
 
         // Simula 1ª notifica UniCredit (4,50 €) -> appare il match esistente «È questo» / «È un altro»
@@ -268,10 +272,12 @@ final class NewFlowsR15UITests: MoneyTrackerUITestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 6))
         XCTAssertFalse(confirm.isEnabled)
         app.buttons["bank_draft_account"].firstMatch.tap()
-        let wallet = app.buttons["Contanti"].firstMatch
-        XCTAssertTrue(wallet.waitForExistence(timeout: 6))
-        wallet.tap()
-        XCTAssertTrue(confirm.isEnabled)
+        let account = app.buttons["Conto Corrente"].firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["Contanti"].firstMatch.exists, "S-83w: Contanti non deve comparire nel picker bozza banca")
+        account.tap()
+        let confirmEnabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: confirm)
+        wait(for: [confirmEnabled], timeout: 5)
     }
 
 }

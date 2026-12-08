@@ -44,11 +44,16 @@ internal class MemorySqliteTestDatabase(private val directory: File) : MemoryDat
                 sql.execute("PRAGMA foreign_keys=ON")
                 sql.rows("PRAGMA journal_mode=WAL")
                 connection.autoCommit = false
-                if (version == 0L) schemaStatements(resource(SCHEMA_NAME).decodeToString()).forEach { sql.execute(it) }
-                val result = action(sql)
-                connection.commit()
-                writeCount++
-                result
+                try {
+                    if (version == 0L) schemaStatements(resource(SCHEMA_NAME).decodeToString()).forEach { sql.execute(it) }
+                    val result = action(sql)
+                    connection.commit()
+                    writeCount++
+                    result
+                } catch (error: Throwable) {
+                    runCatching { connection.rollback() }
+                    throw error
+                }
             }
         } catch (error: SQLException) {
             if (error.errorCode == 11 || error.errorCode == 26) throw CorruptMemoryFile(error)

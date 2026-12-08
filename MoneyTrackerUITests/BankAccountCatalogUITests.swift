@@ -4,7 +4,7 @@ final class BankAccountCatalogUITests: XCTestCase {
     @MainActor
     func testVerifiedCardLocksDraftAndLinksBackToAccountSettings() {
         let app = XCUIApplication()
-        app.launchArguments = ["--uitesting", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        app.launchArguments = ["--uitesting", "--uitesting-bank-connection", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
         app.launch()
         let settings = app.buttons["Impostazioni"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
@@ -65,6 +65,7 @@ final class BankAccountCatalogUITests: XCTestCase {
         let save = app.buttons["bank_accounts_save"]
         XCTAssertTrue(save.isEnabled)
         save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 6))
 
         let nav = app.navigationBars["Conto Corrente"]
         XCTAssertTrue(nav.waitForExistence(timeout: 6))

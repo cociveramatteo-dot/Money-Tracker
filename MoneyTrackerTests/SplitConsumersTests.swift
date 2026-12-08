@@ -507,6 +507,39 @@ struct SplitConsumersTests {
         #expect(habits[0].isVariableAmount == false)
     }
 
+    @Test("Consumatore Abitudini: a pari totale l'ordine è deterministico per id (identico ad Android)")
+    func habitsTieBreakingIsDeterministicById() {
+        let acc = Account(name: "Conto", type: .conto, initialBalance: 2000)
+        let dates = [date(2026, 9, 10), date(2026, 10, 10), date(2026, 11, 10)]
+
+        // Due serie con totale 90 €: "Zeta" prima in ingresso, "Alfa" dopo
+        let zeta = dates.map { Transaction(name: "Zeta Club", amount: 30, type: .uscita, category: "Svago", date: $0, isDone: true, account: acc) }
+        let alfa = dates.map { Transaction(name: "Alfa Gym", amount: 30, type: .uscita, category: "Salute", date: $0, isDone: true, account: acc) }
+
+        let emptyForward = SplitConsumers.habits(from: zeta + alfa, splitIndex: .empty)
+        let emptyReversed = SplitConsumers.habits(from: alfa + zeta, splitIndex: .empty)
+        #expect(emptyForward.map(\.id) == ["alfa gym|Salute|Uscita", "zeta club|Svago|Uscita"])
+        #expect(emptyReversed.map(\.id) == emptyForward.map(\.id))
+
+        // Con split che portano due serie diverse allo stesso totale effettivo (60 € ciascuna)
+        let beta = dates.map { Transaction(name: "Beta Cena", amount: 40, type: .uscita, category: "Cibo", date: $0, isDone: true, account: acc) }
+        let gamma = dates.map { Transaction(name: "Gamma Pranzo", amount: 20, type: .uscita, category: "Cibo", date: $0, isDone: true, account: acc) }
+        let betaSplits = beta.map { tx in
+            Split(
+                expenseTransactionId: tx.id,
+                mode: "equal",
+                includeMe: true,
+                participants: [SplitParticipant(id: UUID(), name: "Marco", order: 0)]
+            )
+        }
+        let splitIdx = SplitSnapshotAdapter.buildIndex(splits: betaSplits, payments: [], transactions: gamma + beta)
+        let splitOrder1 = SplitConsumers.habits(from: gamma + beta, splitIndex: splitIdx)
+        let splitOrder2 = SplitConsumers.habits(from: beta + gamma, splitIndex: splitIdx)
+        #expect(splitOrder1.map(\.id) == ["beta cena|Cibo|Uscita", "gamma pranzo|Cibo|Uscita"])
+        #expect(splitOrder2.map(\.id) == splitOrder1.map(\.id))
+        #expect(splitOrder1.allSatisfy { $0.totalAmount == 60 })
+    }
+
     // MARK: - Caso 52: Cache a impronta per SplitIndex
 
     @Test("Caso 52: SplitIndexCache colpisce la cache su dati invariati e si invalida su ogni modifica rilevante")

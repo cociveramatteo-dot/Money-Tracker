@@ -1226,6 +1226,10 @@
 "transfer_optional_title" = "Title (optional)";
 
 "bank_notif_transfer_review" = "Transfer could not be saved. Check the accounts and related notifications.";
+"bank_notif_transfer_error_title" = "Confirmation not completed";
+"bank_notif_transfer_inbox_pending" = "The transfer was saved, but the inbox could not be updated. Reopen or refresh the inbox to finish syncing.";
+"bank_notif_transfer_existing_inbox_error" = "The transfer is already recorded, but the inbox could not be updated. Please try again.";
+"bank_notif_transfer_convert_rolled_back" = "Conversion to transfer was not completed. The original transaction was left intact.";
 "bank_notif_transfer_recorded_amount" = "Recorded amount";
 "bank_notif_transfer_amount_to_confirm" = "Amount to confirm";
 "bank_notif_transfer_amount_review" = "To link the notice, confirm the recorded amount in the account currency.";
