@@ -113,3 +113,4 @@ Ultimo checkpoint: 2026-12-07 17:33 (checkpoint-2026-12-07-1733, completo, Commi
 
 ## Mappa dei reparti
 Nessun reparto aperto (chiusura1–4 unite in redesign-sentiero f1e62f0, cartelle e rami rimossi). Codex non c'è più; squadra: Matteo + Claude + Antigravity.
+2026-12-08 18:49 · S-91m catture tour completate da impresa (Antigravity): 123 PNG unici in `.cantiere/tmp/s91-catture/` + `INDICE.md` con percorsi e coordinate reali in px (su `iPhone 18 Pro B`, barra `09:41`, nessuna modifica al codice app).
