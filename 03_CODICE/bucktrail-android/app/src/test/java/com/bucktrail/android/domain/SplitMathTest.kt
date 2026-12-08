@@ -54,29 +54,78 @@ class SplitMathTest {
     }
 
     @Test fun currencyFractionDigitsMatchIosNumberFormatter() {
-        val expectedDigits = mapOf(
-            "IQD" to 0, "iqd" to 0, "HUF" to 0, "EUR" to 2,
-            "JPY" to 0, "KWD" to 3, "UYW" to 4, "XXX" to 2,
+        val zeroDigitCurrencies = listOf(
+            "ADP", "AFN", "ALL", "BIF", "BYR", "CLP", "COP", "DJF", "ESP", "GNF",
+            "HUF", "IDR", "IQD", "IRR", "ISK", "ITL", "JPY", "KMF", "KPW", "KRW",
+            "LAK", "LBP", "LUF", "MGA", "MGF", "MMK", "MRO", "PKR", "PYG", "RSD",
+            "RWF", "SLL", "SOS", "STD", "SYP", "TMM", "TRL", "UGX", "UYI", "VND",
+            "VUV", "XAF", "XOF", "XPF", "YER", "ZMK", "ZWD",
         )
-        for ((currency, digits) in expectedDigits) {
-            assertEquals(currency, digits, SplitMath.fractionDigits(currency))
+        val threeDigitCurrencies = listOf("BHD", "JOD", "KWD", "LYD", "OMR", "TND")
+        val fourDigitCurrencies = listOf("CLF", "UYW")
+        val twoDigitSampleCurrencies = listOf(
+            "AED", "ARS", "AUD", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK", "EGP",
+            "EUR", "GBP", "HKD", "ILS", "INR", "MXN", "MYR", "NOK", "NZD", "PHP",
+            "PLN", "RON", "RUB", "SAR", "SEK", "SGD", "THB", "TRY", "TWD", "UAH",
+            "USD", "ZAR", "XXX", "ZZZ",
+        )
+
+        for (code in zeroDigitCurrencies) {
+            assertEquals(code, 0, SplitMath.fractionDigits(code))
+            assertEquals(code.lowercase(), 0, SplitMath.fractionDigits(code.lowercase()))
+        }
+        for (code in threeDigitCurrencies) {
+            assertEquals(code, 3, SplitMath.fractionDigits(code))
+            assertEquals(code.lowercase(), 3, SplitMath.fractionDigits(code.lowercase()))
+        }
+        for (code in fourDigitCurrencies) {
+            assertEquals(code, 4, SplitMath.fractionDigits(code))
+            assertEquals(code.lowercase(), 4, SplitMath.fractionDigits(code.lowercase()))
+        }
+        for (code in twoDigitSampleCurrencies) {
+            assertEquals(code, 2, SplitMath.fractionDigits(code))
+            assertEquals(code.lowercase(), 2, SplitMath.fractionDigits(code.lowercase()))
         }
         assertDecEquals("1", SplitMath.minorUnit("IQD"))
+        assertDecEquals("0.001", SplitMath.minorUnit("KWD"))
+        assertDecEquals("0.0001", SplitMath.minorUnit("CLF"))
     }
 
     @Test fun personNamesUseLocaleIndependentCaseFolding() {
         val cases = mapOf(
+            // ß / ẞ
             "Straße" to "strasse",
             "STRASSE" to "strasse",
             "STRAẞE" to "strasse",
+            "ß" to "ss",
+            "ẞ" to "ss",
+            "groß" to "gross",
+            "GROẞ" to "gross",
+            // İ / I / ı / NFD I + U+0307
             "İpek" to "ipek",
+            "I\u0307pek" to "ipek",
             "Ipek" to "ipek",
             "ıpek" to "ıpek",
+            "İ" to "i",
+            "i\u0307" to "i",
+            // Greek sigma (Σ / σ / ς) + accents
             "ΟΣ" to "οσ",
             "ος" to "οσ",
             "οσ" to "οσ",
+            "ς" to "σ",
+            "ΟΔΟΣ" to "οδοσ",
+            "οδός" to "οδοσ",
+            "οδο\u0301ς" to "οδοσ",
+            // Cyrillic & ligatures & Latin NFD vs NFC
             "ᲂ" to "ᲂ",
             "  Oﬃce\tCafé  " to "office cafe",
+            "  Oﬃce\tCafe\u0301  " to "office cafe",
+            "Müller" to "muller",
+            "Mu\u0308ller" to "muller",
+            "Niño" to "nino",
+            "Nin\u0303o" to "nino",
+            "Åsa" to "asa",
+            "A\u030Asa" to "asa",
         )
         for ((name, expected) in cases) {
             assertEquals(name, expected, SplitIndex.normalizePersonName(name))

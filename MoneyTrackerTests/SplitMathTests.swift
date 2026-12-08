@@ -688,33 +688,119 @@ struct SplitMathTests {
     // MARK: - Deterministic PRNG (SplitMix64)
 
     @Test func currencyFractionDigitsAndCaseFoldingMatchAndroidParity() throws {
-        let expectedDigits: [(String, Int)] = [
-            ("IQD", 0), ("iqd", 0), ("HUF", 0), ("JPY", 0),
-            ("EUR", 2), ("XXX", 2),
-            ("BHD", 3), ("JOD", 3), ("KWD", 3), ("LYD", 3), ("OMR", 3), ("TND", 3),
-            ("CLF", 4), ("UYW", 4),
+        // Intera tabella Android SplitMath.kt (r.260-269): 0, 3, 4 decimali + 2 decimali e lowercase
+        let zeroDigitCurrencies: Set<String> = [
+            "ADP", "AFN", "ALL", "BIF", "BYR", "CLP", "COP", "DJF", "ESP", "GNF",
+            "HUF", "IDR", "IQD", "IRR", "ISK", "ITL", "JPY", "KMF", "KPW", "KRW",
+            "LAK", "LBP", "LUF", "MGA", "MGF", "MMK", "MRO", "PKR", "PYG", "RSD",
+            "RWF", "SLL", "SOS", "STD", "SYP", "TMM", "TRL", "UGX", "UYI", "VND",
+            "VUV", "XAF", "XOF", "XPF", "YER", "ZMK", "ZWD",
         ]
-        for (currency, digits) in expectedDigits {
-            #expect(SplitMath.fractionDigits(forCurrencyCode: currency) == digits, "Currency \(currency)")
+        let threeDigitCurrencies: Set<String> = [
+            "BHD", "JOD", "KWD", "LYD", "OMR", "TND",
+        ]
+        let fourDigitCurrencies: Set<String> = [
+            "CLF", "UYW",
+        ]
+        let twoDigitSampleCurrencies: [String] = [
+            "AED", "ARS", "AUD", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK", "EGP",
+            "EUR", "GBP", "HKD", "ILS", "INR", "MXN", "MYR", "NOK", "NZD", "PHP",
+            "PLN", "RON", "RUB", "SAR", "SEK", "SGD", "THB", "TRY", "TWD", "UAH",
+            "USD", "ZAR", "XXX", "ZZZ",
+        ]
+
+        for code in zeroDigitCurrencies.sorted() {
+            #expect(SplitMath.fractionDigits(forCurrencyCode: code) == 0, "Zero-digit currency \(code)")
+            #expect(SplitMath.fractionDigits(forCurrencyCode: code.lowercased()) == 0, "Zero-digit lowercase \(code)")
+        }
+        for code in threeDigitCurrencies.sorted() {
+            #expect(SplitMath.fractionDigits(forCurrencyCode: code) == 3, "Three-digit currency \(code)")
+            #expect(SplitMath.fractionDigits(forCurrencyCode: code.lowercased()) == 3, "Three-digit lowercase \(code)")
+        }
+        for code in fourDigitCurrencies.sorted() {
+            #expect(SplitMath.fractionDigits(forCurrencyCode: code) == 4, "Four-digit currency \(code)")
+            #expect(SplitMath.fractionDigits(forCurrencyCode: code.lowercased()) == 4, "Four-digit lowercase \(code)")
+        }
+        for code in twoDigitSampleCurrencies {
+            #expect(SplitMath.fractionDigits(forCurrencyCode: code) == 2, "Two-digit currency \(code)")
+            #expect(SplitMath.fractionDigits(forCurrencyCode: code.lowercased()) == 2, "Two-digit lowercase \(code)")
+        }
+        // Verifica esaustiva di tutte le valute ISO comuni conosciute da iOS rispetto alla tabella Android
+        for code in Locale.commonISOCurrencyCodes {
+            let upper = code.uppercased()
+            let expected: Int
+            if zeroDigitCurrencies.contains(upper) {
+                expected = 0
+            } else if threeDigitCurrencies.contains(upper) {
+                expected = 3
+            } else if fourDigitCurrencies.contains(upper) {
+                expected = 4
+            } else {
+                expected = 2
+            }
+            #expect(SplitMath.fractionDigits(forCurrencyCode: upper) == expected, "ISO currency parity mismatch for \(upper)")
         }
         #expect(SplitMath.minorUnit(forCurrencyCode: "IQD") == 1)
         #expect(SplitMath.minorUnit(forCurrencyCode: "KWD") == (try dec("0.001")))
+        #expect(SplitMath.minorUnit(forCurrencyCode: "CLF") == (try dec("0.0001")))
 
+        // Vettori di case-folding e NFD identici a SplitMathTest.kt (Android)
         let cases: [(String, String)] = [
+            // ß / ẞ
             ("Straße", "strasse"),
             ("STRASSE", "strasse"),
             ("STRAẞE", "strasse"),
+            ("ß", "ss"),
+            ("ẞ", "ss"),
+            ("groß", "gross"),
+            ("GROẞ", "gross"),
+            // İ / I / ı / NFD I + U+0307
             ("İpek", "ipek"),
+            ("I\u{0307}pek", "ipek"),
             ("Ipek", "ipek"),
             ("ıpek", "ıpek"),
+            ("İ", "i"),
+            ("i\u{0307}", "i"),
+            // Greek sigma (Σ / σ / ς) + accents
             ("ΟΣ", "οσ"),
             ("ος", "οσ"),
             ("οσ", "οσ"),
+            ("ς", "σ"),
+            ("ΟΔΟΣ", "οδοσ"),
+            ("οδός", "οδοσ"),
+            ("οδο\u{0301}ς", "οδοσ"),
+            ("Μάϊος", "μαιοσ"),
+            // Cyrillic & special
+            ("ᲂ", "ᲂ"),
+            ("Фёдор", "федор"),
+            // Ligatures, whitespace, Latin NFD vs NFC
             ("  Oﬃce\tCafé  ", "office cafe"),
+            ("  Oﬃce\tCafe\u{0301}  ", "office cafe"),
             ("José", "jose"),
+            ("jose", "jose"),
             ("Jose\u{0301}", "jose"),
+            ("Müller", "muller"),
+            ("Mu\u{0308}ller", "muller"),
+            ("Niño", "nino"),
+            ("Nin\u{0303}o", "nino"),
+            ("Åsa", "asa"),
+            ("A\u{030A}sa", "asa"),
+            // Non-Latin scripts & marks preserved / stripped identically
+            ("שָׁלוֹם", "שָׁלוֹם"),
+            ("أحمد", "أحمد"),
+            ("क्", "क्"),
+            ("☀\u{FE0F}", "☀\u{FE0F}"),
+            ("a\u{0897}", "a"),
+            ("a\u{20DD}", "a"),
+            // Japanese voicing marks (NFC vs NFD)
             ("ば", "ば"),
             ("は\u{3099}", "ば"),
+            ("ぱ", "ぱ"),
+            ("は\u{309A}", "ぱ"),
+            ("ガ", "ガ"),
+            ("カ\u{3099}", "ガ"),
+            ("は\u{0301}\u{3099}", "ば"),
+            ("は\u{3099}\u{0301}", "ば\u{0301}"),
         ]
         for (raw, expected) in cases {
             #expect(SplitIndex.normalizePersonName(raw) == expected, "Input \(raw)")
