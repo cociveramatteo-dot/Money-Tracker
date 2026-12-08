@@ -39,6 +39,93 @@ actor BankInboxStore {
     /// Limiti per sorgente (§12.4): oltre, la voce viene ignorata e conteggiata in `sourceHealth.ignoredCount`.
     static let maxEntriesPerSourcePerHour = 30
     static let maxEntriesPerSourcePerDay = 200
+    /// Età massima di un file `*.staging-*.tmp` orfano prima della rimozione automatica (10 minuti).
+    static let stagingOrphanMaxAge: TimeInterval = 10 * 60
+
+    private final class ActiveStagingRegistry: @unchecked Sendable {
+        static let shared = ActiveStagingRegistry()
+        private let lock = NSLock()
+        private var activePaths: Set<String> = []
+
+        private func canonicalPath(for url: URL) -> String {
+            url.deletingLastPathComponent()
+                .resolvingSymlinksInPath()
+                .standardizedFileURL
+                .appendingPathComponent(url.lastPathComponent)
+                .path
+        }
+
+        func register(_ url: URL) {
+            let path = canonicalPath(for: url)
+            lock.lock()
+            activePaths.insert(path)
+            lock.unlock()
+        }
+
+        func unregister(_ url: URL) {
+            let path = canonicalPath(for: url)
+            lock.lock()
+            activePaths.remove(path)
+            lock.unlock()
+        }
+
+        func contains(_ url: URL) -> Bool {
+            let path = canonicalPath(for: url)
+            lock.lock()
+            let present = activePaths.contains(path)
+            lock.unlock()
+            return present
+        }
+    }
+
+    static func registerActiveStaging(_ url: URL) {
+        ActiveStagingRegistry.shared.register(url)
+    }
+
+    static func unregisterActiveStaging(_ url: URL) {
+        ActiveStagingRegistry.shared.unregister(url)
+    }
+
+    static func isActiveStaging(_ url: URL) -> Bool {
+        ActiveStagingRegistry.shared.contains(url)
+    }
+
+    static func isStagingTempFileName(_ name: String) -> Bool {
+        guard name.hasSuffix(".tmp"),
+              let marker = name.range(of: ".staging-"),
+              marker.lowerBound > name.startIndex else { return false }
+        let tmpStart = name.index(name.endIndex, offsetBy: -4)
+        return marker.upperBound < tmpStart
+    }
+
+    @discardableResult
+    static func cleanupOrphanStagingFiles(
+        nextTo inboxURL: URL,
+        now: Date = Date(),
+        maxAge: TimeInterval = BankInboxStore.stagingOrphanMaxAge
+    ) -> Int {
+        let dir = inboxURL.deletingLastPathComponent()
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: dir,
+            includingPropertiesForKeys: [.isRegularFileKey, .contentModificationDateKey, .creationDateKey],
+            options: [.skipsSubdirectoryDescendants]
+        ) else { return 0 }
+
+        var removed = 0
+        for entryURL in entries {
+            guard isStagingTempFileName(entryURL.lastPathComponent),
+                  !isActiveStaging(entryURL) else { continue }
+            guard let values = try? entryURL.resourceValues(forKeys: [.isRegularFileKey, .contentModificationDateKey, .creationDateKey]),
+                  values.isRegularFile == true,
+                  let refDate = values.contentModificationDate ?? values.creationDate else { continue }
+            if now.timeIntervalSince(refDate) >= maxAge {
+                if (try? FileManager.default.removeItem(at: entryURL)) != nil {
+                    removed += 1
+                }
+            }
+        }
+        return removed
+    }
 
     let fileURL: URL
     let profilesProvider: @Sendable () -> [BankProfile]
@@ -71,6 +158,9 @@ actor BankInboxStore {
             self.memoryService = fileURL == nil
                 ? MemoryService.shared
                 : MemoryService(directoryURL: resolvedURL.deletingLastPathComponent(), accessMode: .readWrite)
+        }
+        if !memoryReadOnly {
+            Self.cleanupOrphanStagingFiles(nextTo: resolvedURL)
         }
         self.snapshot = Self.loadFromDisk(url: resolvedURL)
         self.snapshot.accountLinks = Self.loadLegacyAccountLinks(nextTo: resolvedURL, legacy: self.snapshot.cardLinks)
@@ -364,6 +454,9 @@ actor BankInboxStore {
     func reloadFromDisk() async -> BankInboxSnapshot {
         if let fileLock = acquireFileLock() {
             defer { releaseFileLock(fileLock) }
+            if !memoryReadOnly {
+                Self.cleanupOrphanStagingFiles(nextTo: fileURL)
+            }
             reloadInboxFileOnly()
         }
         await syncAccountLinksFromMemory()

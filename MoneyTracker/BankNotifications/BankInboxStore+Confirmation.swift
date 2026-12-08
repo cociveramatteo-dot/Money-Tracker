@@ -324,8 +324,10 @@ extension BankInboxStore {
             return .failed(.ioFailed)
         }
         let stagingURL = dir.appendingPathComponent("bank-inbox-v1.staging-\(UUID().uuidString).tmp")
+        Self.registerActiveStaging(stagingURL)
         guard (try? data.write(to: stagingURL, options: [.completeFileProtectionUntilFirstUserAuthentication])) != nil else {
             try? FileManager.default.removeItem(at: stagingURL)
+            Self.unregisterActiveStaging(stagingURL)
             return .failed(.ioFailed)
         }
         applyInboxFileAttributes(to: stagingURL)
@@ -341,12 +343,14 @@ extension BankInboxStore {
     /// Scarta il file di staging quando il salvataggio SwiftData della Fase 2 fallisce.
     func discardStagedCommit(_ staged: StagedBankInboxCommit) {
         try? FileManager.default.removeItem(at: staged.stagingURL)
+        Self.unregisterActiveStaging(staged.stagingURL)
     }
 
     /// Fase 3 (commit a due fasi): promuove atomicamente il file di staging via POSIX `rename`
     /// se il file su disco non è cambiato, altrimenti ricarica e riapplica senza perdere ingressi concorrenti.
     func commitStagedCommit(_ staged: StagedBankInboxCommit) async -> BankInboxCommitResult {
         let outcome: (result: BankInboxCommitResult, drafts: [BankDraftItem]) = {
+            defer { Self.unregisterActiveStaging(staged.stagingURL) }
             guard let fileLock = acquireFileLock() else {
                 try? FileManager.default.removeItem(at: staged.stagingURL)
                 return (.failed(.ioFailed), [])

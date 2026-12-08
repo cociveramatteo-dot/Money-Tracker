@@ -1017,6 +1017,83 @@ struct BankTransferDraftTests {
         #endif
     }
 
+    @Test("Pulizia file di staging orfani: rimuove vecchi >10 min su init/reload senza toccare conferme attive")
+    func orphanStagingCleanupOnInitAndReload() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bank-staging-cleanup-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let inboxURL = dir.appendingPathComponent("bank-inbox-v1.json")
+        let oldOrphanURL = dir.appendingPathComponent("bank-inbox-v1.staging-\(UUID().uuidString).tmp")
+        let recentStagingURL = dir.appendingPathComponent("bank-inbox-v1.staging-\(UUID().uuidString).tmp")
+        let unrelatedTmpURL = dir.appendingPathComponent("other-file.tmp")
+
+        try Data("{}".utf8).write(to: oldOrphanURL)
+        try Data("{}".utf8).write(to: recentStagingURL)
+        try Data("keep".utf8).write(to: unrelatedTmpURL)
+        let elevenMinutesAgo = Date().addingTimeInterval(-11 * 60)
+        let oneMinuteAgo = Date().addingTimeInterval(-60)
+        try FileManager.default.setAttributes([.modificationDate: elevenMinutesAgo], ofItemAtPath: oldOrphanURL.path)
+        try FileManager.default.setAttributes([.modificationDate: oneMinuteAgo], ofItemAtPath: recentStagingURL.path)
+        try FileManager.default.setAttributes([.modificationDate: elevenMinutesAgo], ofItemAtPath: unrelatedTmpURL.path)
+
+        // 1. All'init lo store elimina l'orfano >10 min ma preserva il file recente e i file non-staging.
+        let store = BankInboxStore(
+            fileURL: inboxURL,
+            profilesProvider: { [] },
+            memoryService: MemoryService(directoryURL: dir.appendingPathComponent("mem"))
+        )
+        #expect(!FileManager.default.fileExists(atPath: oldOrphanURL.path))
+        #expect(FileManager.default.fileExists(atPath: recentStagingURL.path))
+        #expect(FileManager.default.fileExists(atPath: unrelatedTmpURL.path))
+
+        // 2. Su reloadFromDisk() un orfano vecchio viene rimosso, mentre lo staging di una conferma attiva
+        //    nello stesso processo non viene mai toccato (neanche se retrodatato >10 min).
+        let now: Int64 = 1_796_100_000
+        let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
+        let draft = try #require(await store.ingest(
+            envelope: BankNotificationEnvelope(
+                channel: .iosNotification, sourceId: "banka", sourceLabel: "Bank A",
+                title: "Bonifico", subtitle: "",
+                body: "Bonifico ricevuto 15,00 \(currency) da Matteo",
+                postedAtEpochSeconds: now
+            ),
+            appCurrency: currency, nowEpochSeconds: now
+        ))
+        let prepared = await store.prepareStagedCommit(.singleDraft(
+            draftId: draft.id,
+            linkedTransactionId: UUID().uuidString,
+            nowEpochSeconds: now
+        ))
+        guard case .staged(let staged) = prepared else {
+            Issue.record("Expected staged commit")
+            return
+        }
+        try FileManager.default.setAttributes([.modificationDate: elevenMinutesAgo], ofItemAtPath: staged.stagingURL.path)
+
+        let secondOrphanURL = dir.appendingPathComponent("bank-inbox-v1.staging-\(UUID().uuidString).tmp")
+        try Data("{}".utf8).write(to: secondOrphanURL)
+        try FileManager.default.setAttributes([.modificationDate: elevenMinutesAgo], ofItemAtPath: secondOrphanURL.path)
+
+        _ = await store.reloadFromDisk()
+        #expect(!FileManager.default.fileExists(atPath: secondOrphanURL.path))
+        #expect(FileManager.default.fileExists(atPath: staged.stagingURL.path))
+
+        // Anche un secondo init sullo stesso percorso nello stesso processo non tocca lo staging attivo.
+        _ = BankInboxStore(
+            fileURL: inboxURL,
+            profilesProvider: { [] },
+            memoryService: MemoryService(directoryURL: dir.appendingPathComponent("mem2"))
+        )
+        #expect(FileManager.default.fileExists(atPath: staged.stagingURL.path))
+
+        // La conferma attiva completa regolarmente e rimuove il file di staging.
+        let commitResult = await store.commitStagedCommit(staged)
+        #expect(commitResult == .committed)
+        #expect(!FileManager.default.fileExists(atPath: staged.stagingURL.path))
+        #expect(!BankInboxStore.isActiveStaging(staged.stagingURL))
+    }
+
     @Test("Nuove chiavi di errore conferma giroconto presenti nelle 7 lingue")
     func transferErrorLocalizationKeys() throws {
         let root = URL(fileURLWithPath: #filePath)
