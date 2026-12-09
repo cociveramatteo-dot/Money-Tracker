@@ -44,6 +44,19 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
 
     // MARK: - 1. Welcome 4 screens + once-only + Skip
 
+    /// S-91r3: pillola «Primi passi» lunga fino a destra in Statistiche; spazio sotto la card in Conti.
+    func testPrimiPassiPillAndAccountsSpacing() {
+        launchApp(extraArgs: ["-S91PrimiPassi"])
+        XCTAssertTrue(app.buttons["tab_conti"].waitForExistence(timeout: 6))
+        app.buttons["tab_conti"].tap()
+        sleep(2)
+        saveShot("90-conti-spazio-it-light")
+        app.buttons["tab_statistiche"].tap()
+        sleep(2)
+        saveShot("90-statistiche-pillola-it-light")
+        XCTAssertTrue(element("guide_primiPassi_card").exists)
+    }
+
     func testWelcomeFlowAndOnceOnly() throws {
         launchApp(extraArgs: ["-S91Welcome", "-S91ResetWelcome"])
         XCTAssertTrue(app.otherElements["welcome_screen"].waitForExistence(timeout: 6))

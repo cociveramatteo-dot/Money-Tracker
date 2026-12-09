@@ -5,6 +5,8 @@ import SwiftUI
 /// ha la X per chiuderla e sparisce da sola quando tutte le voci sono spuntate.
 struct GuidePrimiPassiPanel: View {
     let isDemoMode: Bool
+    /// Senza «+» (Statistiche) la pillola chiusa arriva fino al margine destro.
+    var hasFab: Bool = true
     let onStartTour: () -> Void
     let onAddAccount: () -> Void
     let onAddExpense: () -> Void
@@ -44,9 +46,10 @@ struct GuidePrimiPassiPanel: View {
                 )
                 // Chiusa: pillola a sinistra del «+» (stessa altezza, stessi margini). Aperta: sopra la tab bar, copre il «+».
                 .padding(.leading, isExpanded ? 12 : 22)
-                .padding(.trailing, isExpanded ? 12 : 22 + 58 + 22)
+                .padding(.trailing, isExpanded ? 12 : (hasFab ? 22 + 58 + 22 : 22))
                 .padding(.bottom, isExpanded ? FloatingTabBar.reservedHeight + 4 : 100)
                 .animation(.spring(response: 0.35, dampingFraction: 0.85), value: isExpanded)
+                .animation(.spring(response: 0.35, dampingFraction: 0.85), value: hasFab)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

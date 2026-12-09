@@ -114,6 +114,7 @@ struct ContentView: View {
                !isSplitDetailPresented {
                 GuidePrimiPassiPanel(
                     isDemoMode: demoModeEnabled,
+                    hasFab: selectedTab != 2,
                     onStartTour: {
                         GuideStore.shared.openTourChapterPicker(
                             demoModeEnabled: demoModeEnabled,

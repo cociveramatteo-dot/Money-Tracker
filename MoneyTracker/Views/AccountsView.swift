@@ -211,13 +211,13 @@ struct AccountsView: View {
                 .background(DS.hero, in: RoundedRectangle(cornerRadius: 24))
                 .guideAnchor(.accountsHeroCard, cornerRadius: 24, padding: 4)
                 .listRowBackground(DS.paper).listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 10, trailing: 16))
 
                 if active.count >= 2 {
                     GuideInlineTipSlot(id: .t09Accounts, condition: active.count >= 2)
                         .listRowBackground(DS.paper)
                         .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 0, trailing: 16))
                 }
 
                 if active.isEmpty {
@@ -243,9 +243,6 @@ struct AccountsView: View {
                             balance: { $0.currentBalance },
                             isExcluded: { $0.isExcludedFromTotal }
                         )
-                        Color.clear.frame(height: 10)
-                            .listRowBackground(DS.paper).listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets())
                         ForEach(Array(flatOrdered.enumerated()), id: \.element.id) { index, acc in
                             activeAccountListRow(acc, index: index, count: flatOrdered.count, expectedByID: expectedByID, isTourAnchor: index == 0)
                         }
@@ -270,7 +267,7 @@ struct AccountsView: View {
                             }
                             .font(DS.Typo.secondary).fontWeight(.semibold).foregroundStyle(DS.smoke)
                             .listRowBackground(DS.paper).listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: item.group.id == firstGroupID ? 10 : 18, leading: 20, bottom: 8, trailing: 20))
+                            .listRowInsets(EdgeInsets(top: item.group.id == firstGroupID ? 0 : 18, leading: 20, bottom: 8, trailing: 20))
                             .accessibilityIdentifier("accountGroupHeader_\(item.group.rawValue)")
                             ForEach(Array(item.accounts.enumerated()), id: \.element.id) { index, acc in
                                 activeAccountListRow(acc, index: index, count: item.accounts.count, expectedByID: expectedByID, isTourAnchor: item.group.id == firstGroupID && index == 0)
@@ -350,6 +347,7 @@ struct AccountsView: View {
                     .listRowBackground(DS.paper).listRowSeparator(.hidden)
             }
             .listStyle(.plain)
+            .environment(\.defaultMinListRowHeight, 1)
             .scrollContentBackground(.hidden)
             .background(DS.paper)
             .scrollIndicators(.hidden)

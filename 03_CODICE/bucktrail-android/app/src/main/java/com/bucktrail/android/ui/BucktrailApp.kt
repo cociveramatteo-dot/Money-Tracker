@@ -661,7 +661,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         // «Primi passi» come tendina dal basso (S-91r): si alza e si abbassa, X per chiudere, sparisce da sola a fine lista.
         val psSpec = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.85f, stiffness = 300f)
         val psStart by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) 12.dp else Dim.fabEnd.dp, psSpec, label = "ps_start")
-        val psEnd by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) 12.dp else (Dim.fabEnd + Dim.fabSize + Dim.fabEnd).dp, psSpec, label = "ps_end")
+        val psEnd by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) 12.dp else if (tab == Tab.Statistics) Dim.fabEnd.dp else (Dim.fabEnd + Dim.fabSize + Dim.fabEnd).dp, psSpec, label = "ps_end")
         val psBottom by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) (Dim.tabBarReserved + 4).dp else Dim.fabBottom.dp, psSpec, label = "ps_bottom")
         if ((guideController.shouldShowGettingStartedCard(gettingStartedProgress, ledger.demo) || primiPassiLinger) &&
             !guideController.isTourActive && guideController.activeMap == null && !isModalSheetOpen
