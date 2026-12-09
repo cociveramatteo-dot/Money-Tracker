@@ -255,8 +255,8 @@
     "semantic_hash": ""
   },
   "docs/MoneyTracker.md": {
-    "mtime": 1796785883.6243854,
-    "ast_hash": "9ff179f112c06810f882ee68680a56bc",
+    "mtime": 1796797187.957824,
+    "ast_hash": "ec9ed30b2eda9c8b99d79b8e7f2fc156",
     "semantic_hash": ""
   },
   "docs/MoneyTracker.pdf": {
@@ -530,8 +530,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1796784921.133654,
-    "ast_hash": "79842d562389dd6db3dcb2302562c566",
+    "mtime": 1796797187.989931,
+    "ast_hash": "d04285e1d7ae702e4c7eb92b84dcd037",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
@@ -555,8 +555,8 @@
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796785883.6533546,
-    "ast_hash": "e185e3871d14556ced9b5bf23e959c54",
+    "mtime": 1796797188.0233376,
+    "ast_hash": "0735e8ccb1f2c08de19f6a221e7d3345",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -1340,13 +1340,13 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/AppViewModel.kt": {
-    "mtime": 1796774879.2945442,
-    "ast_hash": "fb2106ceeae97199f7fe03d8dc12ceca",
+    "mtime": 1796795458.3420777,
+    "ast_hash": "155ab49353c4556ee3fac2001dc1bdf4",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/BucktrailApp.kt": {
-    "mtime": 1796774879.2788508,
-    "ast_hash": "b2d3712cea41a25ada27043851a5f02e",
+    "mtime": 1796794913.0294423,
+    "ast_hash": "db9b1f0464b48589c5ca490cbe3ba667",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/Formatters.kt": {
@@ -1365,13 +1365,13 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/components/SfIcons.kt": {
-    "mtime": 1796463318.339863,
-    "ast_hash": "c66302b5d0083a4a2b79b674a40a15ce",
+    "mtime": 1796794969.0692933,
+    "ast_hash": "291a287e18b356d9234afd5662bdf3a7",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/components/Sheets.kt": {
-    "mtime": 1796778124.6880083,
-    "ast_hash": "2138b97e7e85f2597865df2a5fef909c",
+    "mtime": 1796794285.7728205,
+    "ast_hash": "6cf65cc5f9581d0cd3291d5dfdbed378",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/components/Shell.kt": {
@@ -1385,13 +1385,13 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/forms/AddAccountForm.kt": {
-    "mtime": 1796774879.2423306,
-    "ast_hash": "5d5aa4e6bae5c438ce6fe108e814487f",
+    "mtime": 1796794499.9202287,
+    "ast_hash": "952c1d825cd24e3ede0d9bf3379331cc",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/forms/AddTransactionForm.kt": {
-    "mtime": 1796774879.315009,
-    "ast_hash": "fcf385a2ffc9b8bb9aac5dcbc4c68ebe",
+    "mtime": 1796795496.4492192,
+    "ast_hash": "8c4b9b65e4f6deabc072ea44b1eb03c1",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/forms/AddTransferForm.kt": {
@@ -1405,8 +1405,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/forms/FormParts.kt": {
-    "mtime": 1795483198.2901654,
-    "ast_hash": "455f2981d30209ed7326a54a4e6a8811",
+    "mtime": 1796794285.7860756,
+    "ast_hash": "bf975759c49656e8e5f695175f2e1ba4",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/forms/PlanForms.kt": {
@@ -1420,8 +1420,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/AccountsScreen.kt": {
-    "mtime": 1796774804.8181264,
-    "ast_hash": "61f020d881bc8bfa07af0f2b3975f3ef",
+    "mtime": 1796794707.4397914,
+    "ast_hash": "0f69d53999859dcc276cfd76185dc23c",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/AdvancedFilterSheet.kt": {
@@ -1440,33 +1440,33 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/HomeScreen.kt": {
-    "mtime": 1796463318.3415012,
-    "ast_hash": "a0c89cf3782a616fb06387676130f700",
+    "mtime": 1796795496.4156942,
+    "ast_hash": "c34774388e20a5d12b32e326c5766a43",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/MovementsScreen.kt": {
-    "mtime": 1796463318.3418252,
-    "ast_hash": "b6cd24f70605803fac865596b38173b9",
+    "mtime": 1796794707.4545212,
+    "ast_hash": "9e8f92dfec0d70ba3f1e35939359a3df",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/PlanScreen.kt": {
-    "mtime": 1796279567.0214794,
-    "ast_hash": "275aa83bfe2ec86c5c4e74daf0c3ff15",
+    "mtime": 1796794707.4653049,
+    "ast_hash": "aca74689f532f7b548da62c7aec723c4",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/RecurrenceScreens.kt": {
-    "mtime": 1796279567.02176,
-    "ast_hash": "146c09548c30edd06816d028898f5033",
+    "mtime": 1796794707.4711838,
+    "ast_hash": "6b5352239c62e3e6623225d4b0ae0d6c",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/SettingsSheets.kt": {
-    "mtime": 1796778618.795906,
-    "ast_hash": "98a4acbf37affcce51f064b6ec86c1d8",
+    "mtime": 1796795496.430728,
+    "ast_hash": "eac34e67437dcc2d20f3cb9a8803572b",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/StatisticsScreen.kt": {
-    "mtime": 1796279567.0227447,
-    "ast_hash": "5d821d2c2ea3ba7df7e3399d80002cd0",
+    "mtime": 1796796159.1681268,
+    "ast_hash": "6fdf9b325a16eb34461fc08daf84493b",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/TransactionRow.kt": {
@@ -1720,8 +1720,8 @@
     "semantic_hash": ""
   },
   ".cantiere/android-parita.md": {
-    "mtime": 1796200813.588475,
-    "ast_hash": "4da3b739d4d95a21656b379f7d9beabf",
+    "mtime": 1796797188.0564165,
+    "ast_hash": "3bd7e5ae5a16307d78e206949bc4408c",
     "semantic_hash": ""
   },
   ".cantiere/android-stress-test.md": {
@@ -2520,8 +2520,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/WhatIfSheet.kt": {
-    "mtime": 1795864721.5161047,
-    "ast_hash": "abfcbdaa07fe4490463d5484871aa903",
+    "mtime": 1796795539.7562814,
+    "ast_hash": "e2d9722112afa531db1ba4c2f5da644e",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/domain/RecurringSeriesDetectorTest.kt": {
@@ -3000,13 +3000,13 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/splits/SplitDetailScreen.kt": {
-    "mtime": 1796077630.4196131,
-    "ast_hash": "4418219df222e27e5bb25feb3735cfc4",
+    "mtime": 1796795768.1333637,
+    "ast_hash": "0d20f02a1e7cb9d87574d2c32c5c4396",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/splits/SplitEditor.kt": {
-    "mtime": 1796077630.419915,
-    "ast_hash": "b4e7bdc9fe0c318f175d4ac754059df1",
+    "mtime": 1796794295.4996238,
+    "ast_hash": "cce4ca38387a540e17c12b575541f6aa",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/splits/SplitPeopleScreen.kt": {
@@ -6337,6 +6337,66 @@
   "MoneyTrackerUITests/GuideS91UITests.swift": {
     "mtime": 1796784034.715632,
     "ast_hash": "532c618acec1e699468d8435e6854936",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/androidTest/java/com/bucktrail/android/ui/GuideS91UiTest.kt": {
+    "mtime": 1796796159.1976967,
+    "ast_hash": "7241d328ded5858e22dbb4d258d07008",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/GuideAnchor.kt": {
+    "mtime": 1796795974.229321,
+    "ast_hash": "ac32cbf0b03c0f5f76ef2ea2af4d54a6",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/GuideCatalog.kt": {
+    "mtime": 1796796159.1385899,
+    "ast_hash": "c1751defebc00e3fccb80d7fa5331621",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/GuideController.kt": {
+    "mtime": 1796795974.256793,
+    "ast_hash": "56af1b368e146ce4939fd4a0678e7c79",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/GuideEmptyState.kt": {
+    "mtime": 1796794102.0643573,
+    "ast_hash": "1aabcd10f111b9551138b2a7108b381f",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/GuideGettingStartedCard.kt": {
+    "mtime": 1796794102.0880919,
+    "ast_hash": "300a0f91548495d40c0574bc3a6df81f",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/GuideHubSheets.kt": {
+    "mtime": 1796794693.7201614,
+    "ast_hash": "1e398c5ece7cbe57be2bbee6a7eba27e",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/GuideTipCard.kt": {
+    "mtime": 1796794102.0774105,
+    "ast_hash": "096b4bcf1c07b7aedc91f1049e742f52",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/GuideTipEngine.kt": {
+    "mtime": 1796795103.8417852,
+    "ast_hash": "23166c6439b97f6921261d09f8f7a7d3",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/SpotlightOverlay.kt": {
+    "mtime": 1796795768.1143258,
+    "ast_hash": "e4591bcd29531fe7f525cad5f3ee1814",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/guide/WelcomeScreen.kt": {
+    "mtime": 1796795458.3901052,
+    "ast_hash": "b1690a85739bfd00b05a0212013f13ad",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/ui/guide/GuideTourAndTipsTest.kt": {
+    "mtime": 1796795019.7620764,
+    "ast_hash": "05ac48237f872e9f6d75f1f31be5e2fa",
     "semantic_hash": ""
   }
 }
