@@ -1449,3 +1449,12 @@
 "wallet_guide_ios_step4" = "Lege die letzten 4 Ziffern der Karten unter «Verknüpfte Konten» oder beim Bearbeiten eines Kontos fest.";
 "memory_amount_proposal" = "Üblicherweise %@";
 "· Ultimo usato" = "· Zuletzt verwendet";
+
+/* S-93b Cache cleanup */
+"cache_section_title" = "Cache";
+"cache_clean_button_format" = "%@ freigeben";
+"cache_clean_empty" = "Nichts zu löschen";
+"cache_cleaning_progress" = "Wird geleert…";
+"cache_clean_explanation" = "Löscht temporäre Dateien, Cache und Exporte. Konten, Buchungen, Budgets, Ziele, Einstellungen und Backups bleiben.";
+"cache_cleaned_toast_format" = "Cache geleert · %@ freigegeben";
+"cache_cleaned_toast_simple" = "Cache bereits leer";

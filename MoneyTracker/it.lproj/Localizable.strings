@@ -1029,3 +1029,12 @@
 "wallet_guide_ios_step4" = "Imposta le ultime 4 cifre delle carte in «Conti collegati» o nella modifica del conto.";
 "memory_amount_proposal" = "Solitamente %@";
 "· Ultimo usato" = "· Ultimo usato";
+
+/* S-93b Cache cleanup */
+"cache_section_title" = "Cache";
+"cache_clean_button_format" = "Libera %@";
+"cache_clean_empty" = "Niente da pulire";
+"cache_cleaning_progress" = "Pulizia in corso…";
+"cache_clean_explanation" = "Rimuove file temporanei, cache ed export. Conti, movimenti, budget, obiettivi, impostazioni e backup sono salvi.";
+"cache_cleaned_toast_format" = "Cache pulita · liberati %@";
+"cache_cleaned_toast_simple" = "Cache già pulita";

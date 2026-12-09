@@ -1450,3 +1450,12 @@
 "wallet_guide_ios_step4" = "Set each card's last 4 digits in «Linked accounts» or while editing an account.";
 "memory_amount_proposal" = "Usually %@";
 "· Ultimo usato" = "· Last used";
+
+/* S-93b Cache cleanup */
+"cache_section_title" = "Cache";
+"cache_clean_button_format" = "Free %@";
+"cache_clean_empty" = "Nothing to clear";
+"cache_cleaning_progress" = "Clearing…";
+"cache_clean_explanation" = "Clears temporary files, cache, and exports. Accounts, transactions, budgets, goals, settings, and backups stay safe.";
+"cache_cleaned_toast_format" = "Cache cleared · freed %@";
+"cache_cleaned_toast_simple" = "Cache already clear";

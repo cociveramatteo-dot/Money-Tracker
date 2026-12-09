@@ -1452,3 +1452,12 @@
 "wallet_guide_ios_step4" = "在“关联账户”或编辑账户时设置每张卡的后 4 位数字。";
 "memory_amount_proposal" = "通常 %@";
 "· Ultimo usato" = "· 上次使用";
+
+/* S-93b Cache cleanup */
+"cache_section_title" = "缓存";
+"cache_clean_button_format" = "释放 %@";
+"cache_clean_empty" = "没有可清理的内容";
+"cache_cleaning_progress" = "正在清理…";
+"cache_clean_explanation" = "仅清除临时文件、缓存和导出残留。账户、交易、预算、目标、设置和备份均不受影响。";
+"cache_cleaned_toast_format" = "缓存已清理 · 已释放 %@";
+"cache_cleaned_toast_simple" = "缓存已清空";

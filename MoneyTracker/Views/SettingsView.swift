@@ -574,16 +574,42 @@ struct SettingsView: View {
                         }
                     }
 
-                    Spacer(minLength: DS.Space.xxl)
+                    ThinDivider()
+
+                    CacheSettingsSection(onCleaned: showCacheCleanedToast)
+
+                    ThinDivider()
+
+                    // MARK: Profilo / Account
+                    accountSection
                 }
                 .padding(.horizontal, DS.Layout.margin)
-                // MARK: Profilo / Account
-                accountSection
-                    .padding(.top, DS.Space.xl)
-                    .padding(.horizontal, DS.Layout.margin)
+                .padding(.bottom, DS.Space.xxl)
             }
             .background(DS.paper)
             .scrollIndicators(.hidden)
+            .overlay(alignment: .bottom) {
+                if let toast = cacheToastMessage {
+                    HStack(spacing: DS.Space.s) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .scaledFont(size: 15)
+                            .foregroundStyle(DS.heroAccent)
+                        Text(toast)
+                            .scaledFont(size: 13, weight: .medium)
+                            .foregroundStyle(DS.heroText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, DS.Space.l)
+                    .padding(.vertical, DS.Space.m)
+                    .background(DS.hero, in: Capsule())
+                    .shadow(color: Color.black.opacity(0.18), radius: 10, y: 4)
+                    .padding(.horizontal, DS.Layout.margin)
+                    .padding(.bottom, DS.Space.l)
+                    .allowsHitTesting(false)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .accessibilityIdentifier("toast_cacheCleaned")
+                }
+            }
             .navigationTitle("Impostazioni")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -596,6 +622,39 @@ struct SettingsView: View {
             .onAppear {
                 // PERF-04: fetch only the count, not all rows
                 transactionCount = (try? context.fetchCount(FetchDescriptor<Transaction>())) ?? 0
+            }
+            .onDisappear {
+                cacheToastTask?.cancel()
+            }
+        }
+    }
+
+    private func showCacheCleanedToast(freedBytes: Int64) {
+        let message: String
+        if freedBytes > 0 {
+            let format = Bundle.main.localizedString(
+                forKey: "cache_cleaned_toast_format",
+                value: "Cache pulita · liberati %@",
+                table: nil
+            )
+            message = String(format: format, AppCacheCleaner.formattedSize(freedBytes))
+        } else {
+            message = Bundle.main.localizedString(
+                forKey: "cache_cleaned_toast_simple",
+                value: "Cache già pulita",
+                table: nil
+            )
+        }
+        cacheToastTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.22)) {
+            cacheToastMessage = message
+        }
+        UIAccessibility.post(notification: .announcement, argument: message)
+        cacheToastTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.6))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.22)) {
+                cacheToastMessage = nil
             }
         }
     }
@@ -629,6 +688,8 @@ struct SettingsView: View {
     @State private var androidPasswordResetSent  = false
     @State private var androidEmailCopied        = false
     @State private var showAuditLog = false
+    @State private var cacheToastMessage: String? = nil
+    @State private var cacheToastTask: Task<Void, Never>? = nil
 
     @ViewBuilder private var accountSection: some View {
         let auth = SupabaseManager.shared

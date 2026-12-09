@@ -1449,3 +1449,12 @@
 "wallet_guide_ios_step4" = "「連携口座」または口座の編集画面で、カードの下4桁を設定してください。";
 "memory_amount_proposal" = "通常 %@";
 "· Ultimo usato" = "· 前回使用";
+
+/* S-93b Cache cleanup */
+"cache_section_title" = "キャッシュ";
+"cache_clean_button_format" = "%@ を解放";
+"cache_clean_empty" = "削除する項目はありません";
+"cache_cleaning_progress" = "クリア中…";
+"cache_clean_explanation" = "一時ファイル・キャッシュ・出力残りのみ削除します。口座・取引・予算・目標・設定・バックアップは保持されます。";
+"cache_cleaned_toast_format" = "キャッシュをクリア · %@ を解放";
+"cache_cleaned_toast_simple" = "キャッシュは空です";

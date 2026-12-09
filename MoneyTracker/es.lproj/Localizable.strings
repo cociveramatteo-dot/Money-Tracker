@@ -1449,3 +1449,12 @@
 "wallet_guide_ios_step4" = "Indica los últimos 4 dígitos de tus tarjetas en «Cuentas conectadas» o al editar una cuenta.";
 "memory_amount_proposal" = "Habitualmente %@";
 "· Ultimo usato" = "· Última usada";
+
+/* S-93b Cache cleanup */
+"cache_section_title" = "Caché";
+"cache_clean_button_format" = "Liberar %@";
+"cache_clean_empty" = "Nada que limpiar";
+"cache_cleaning_progress" = "Limpiando…";
+"cache_clean_explanation" = "Borra temporales, caché y exportaciones. Cuentas, movimientos, presupuestos, objetivos, ajustes y copias siguen.";
+"cache_cleaned_toast_format" = "Caché limpiada · %@ liberados";
+"cache_cleaned_toast_simple" = "Caché ya limpia";

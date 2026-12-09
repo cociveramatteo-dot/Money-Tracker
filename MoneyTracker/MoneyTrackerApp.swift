@@ -55,6 +55,12 @@ struct MoneyTrackerApp: App {
             UserDefaults.standard.set(true, forKey: "demoModeEnabled")
             UserDefaults.standard.set(false, forKey: "appLockEnabled")
             UserDefaults.standard.set(true, forKey: "notificationsEnabled")
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--uitesting-seed-cache") {
+                let seedURL = FileManager.default.temporaryDirectory.appendingPathComponent("report_seed_cache.pdf")
+                try? Data(repeating: 0x25, count: 3_200_000).write(to: seedURL, options: .atomic)
+            }
+            #endif
         } else if !Self.isRunningUnitTests {
             // R-13: registra subito le App Shortcuts pronte per Siri e Comandi rapidi.
             MoneyTrackerShortcuts.updateAppShortcutParameters()
