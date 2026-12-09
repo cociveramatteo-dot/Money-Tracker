@@ -1507,6 +1507,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Assicura che il database DEMO abbia almeno una spesa pianificata scaduta per la tappa 1.2 («Da confermare»).
      * Non tocca MAI il database reale dell'utente (`ledger.demo` deve essere true).
      */
+    /** Giro «Spese divise»: la demo deve avere un credito aperto, altrimenti le tappe 3.2/3.3 non hanno ancora. */
+    fun ensureDemoOpenCreditIfNeeded() = viewModelScope.launch {
+        runCatching {
+            val snap = repository.snapshot()
+            if (!snap.demo) return@launch
+            val index = snap.splitIndex(data.value.prefs.currencyCode)
+            val hasOpen = index.resultsBySplitId.values.any {
+                it.isValid && it.status == com.bucktrail.android.domain.SplitStatus.OPEN && it.openCredit.signum() > 0
+            }
+            if (!hasOpen) application.resetDemoData()
+        }
+    }
+
     fun ensureDemoOverdueExpenseIfNeeded(today: java.time.LocalDate, zone: ZoneId) = viewModelScope.launch {
         runCatching {
             val snap = repository.snapshot()

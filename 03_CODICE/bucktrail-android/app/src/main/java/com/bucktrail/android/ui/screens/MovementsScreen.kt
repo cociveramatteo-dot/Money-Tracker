@@ -416,7 +416,7 @@ fun MovementsScreen(
                 is MovementItem.Real -> item.tx.id
                 is MovementItem.Virtual -> item.occurrence.id.toString()
             }
-            Box(Modifier.conditionalGuideAnchor(itemKey == firstMovAnchorId, GuideAnchorId.MOVEMENTS_FIRST_ROW, cornerRadiusDp = 18f, paddingDp = 4f)) {
+            Box(Modifier.conditionalGuideAnchor(itemKey == firstMovAnchorId, GuideAnchorId.MOVEMENTS_FIRST_ROW, cornerRadiusDp = 18f, paddingDp = 4f, lockHorizontal = true)) {
                 when (item) {
                     is MovementItem.Real -> TransactionRow(
                         item.tx, ledger.accounts, currency, hidden, today, zone, res, compact = true,

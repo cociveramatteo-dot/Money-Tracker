@@ -52,12 +52,16 @@ fun GuideGettingStartedCard(
     onAddPlanned: () -> Unit,
     onOpenWhatIf: () -> Unit,
     modifier: Modifier = Modifier,
+    settingsList: Boolean = false,
+    onToggle: (String, Boolean) -> Unit = { _, _ -> },
+    onRestart: (() -> Unit)? = null,
 ) {
     val c = Bt.colors
     val haptic = LocalHapticFeedback.current
     val cardShape = RoundedCornerShape(20.dp)
     val animatedFraction by animateFloatAsState(targetValue = progress.fraction.coerceIn(0f, 1f), label = "gs_progress")
     val closeDesc = stringResource(R.string.guide_gs_close_a11y)
+    val restartDesc = stringResource(R.string.guide_gs_restart_a11y)
     val doneA11y = stringResource(R.string.guide_done_a11y)
     val todoA11y = stringResource(R.string.guide_todo_a11y)
 
@@ -97,7 +101,21 @@ fun GuideGettingStartedCard(
                 color = c.ink,
                 modifier = Modifier.weight(1f),
             )
-            if (onDismiss != null) {
+            if (settingsList && onRestart != null) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable(role = Role.Button) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onRestart()
+                        }
+                        .semantics { contentDescription = restartDesc }
+                        .testTag("guide_primiPassi_restart"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(SfIcons.forName("arrow.counterclockwise"), null, tint = c.smoke, modifier = Modifier.size(18.dp))
+                }
+            } else if (onDismiss != null) {
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -136,32 +154,35 @@ fun GuideGettingStartedCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            row.action()
-                        }
-                        .semantics(mergeDescendants = true) {
-                            stateDescription = if (row.isDone) doneA11y else todoA11y
-                        }
-                        .padding(vertical = 4.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("guide_primiPassi_row_${row.id}"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(20.dp)
-                            .clip(CircleShape)
-                            .then(
-                                if (row.isDone) Modifier.background(c.accent)
-                                else Modifier.border(1.5.dp, c.fog, CircleShape)
-                            ),
+                            .size(48.dp)
+                            .clickable(role = Role.Checkbox) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onToggle(row.id, !row.isDone)
+                            }
+                            .semantics { stateDescription = if (row.isDone) doneA11y else todoA11y }
+                            .testTag("guide_primiPassi_check_${row.id}"),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (row.isDone) {
-                            Icon(SfIcons.forName("checkmark"), null, tint = c.onAccent, modifier = Modifier.size(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .then(
+                                    if (row.isDone) Modifier.background(c.accent)
+                                    else Modifier.border(1.5.dp, c.fog, CircleShape)
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (row.isDone) {
+                                Icon(SfIcons.forName("checkmark"), null, tint = c.onAccent, modifier = Modifier.size(12.dp))
+                            }
                         }
                     }
                     Text(
@@ -171,7 +192,14 @@ fun GuideGettingStartedCard(
                             textDecoration = if (row.isDone) TextDecoration.LineThrough else TextDecoration.None,
                         ),
                         color = if (row.isDone) c.smoke else c.ink,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (settingsList || row.isDone) onToggle(row.id, !row.isDone) else row.action()
+                            }
+                            .padding(vertical = 10.dp),
                     )
                 }
             }

@@ -169,6 +169,7 @@ fun Modifier.guideAnchor(
     cornerRadiusDp: Float = 18f,
     paddingDp: Float = 6f,
     hostOverride: GuideTourHost? = null,
+    lockHorizontal: Boolean = false,
 ): Modifier = composed {
     val controller = LocalGuideController.current ?: return@composed this
     val host = hostOverride ?: LocalGuideHost.current
@@ -179,10 +180,19 @@ fun Modifier.guideAnchor(
     this.onGloballyPositioned { coords ->
         if (coords.isAttached && coords.size.width > 0 && coords.size.height > 0) {
             val pos = coords.positionInRoot()
+            var left = pos.x
+            var right = pos.x + coords.size.width.toFloat()
+            // Righe con gesto di scorrimento: il buco resta fermo mentre la riga si sposta (S-91r).
+            if (lockHorizontal) {
+                controller.anchors.recordFor(id, host)?.takeIf { it.token == token }?.let {
+                    left = it.rectInRoot.left
+                    right = it.rectInRoot.right
+                }
+            }
             val rect = Rect(
-                left = pos.x,
+                left = left,
                 top = pos.y,
-                right = pos.x + coords.size.width.toFloat(),
+                right = right,
                 bottom = pos.y + coords.size.height.toFloat(),
             )
             controller.anchors.update(
@@ -203,7 +213,8 @@ fun Modifier.conditionalGuideAnchor(
     cornerRadiusDp: Float = 18f,
     paddingDp: Float = 6f,
     hostOverride: GuideTourHost? = null,
-): Modifier = if (enabled) guideAnchor(id, cornerRadiusDp, paddingDp, hostOverride) else this
+    lockHorizontal: Boolean = false,
+): Modifier = if (enabled) guideAnchor(id, cornerRadiusDp, paddingDp, hostOverride, lockHorizontal) else this
 
 /**
  * Auto-scroll basato sulle coordinate reali (`boundsInRoot`) dell'ancora richiesta da Tour o Mappe:

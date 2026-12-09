@@ -1408,6 +1408,7 @@
     <string name="guide_gestures_splits_title">Dépenses partagées</string>
     <string name="guide_gs_all_done">C\'est fait, vous êtes prêt !</string>
     <string name="guide_gs_close_a11y">Fermer Premiers pas</string>
+    <string name="guide_gs_restart_a11y">Relancer Premiers pas</string>
     <string name="guide_gs_header_format">Premiers pas · %1$d sur %2$d</string>
     <string name="guide_gs_show_in_home">Réafficher sur l\'accueil</string>
     <string name="guide_gs_step1">Faire la visite guidée</string>

@@ -224,7 +224,7 @@ fun AccountsScreen(
                             flatOrdered.forEachIndexed { i, acc ->
                                 key(acc.id) {
                                     if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
-                                    Box(Modifier.conditionalGuideAnchor(i == 0, GuideAnchorId.ACCOUNTS_FIRST_ROW, cornerRadiusDp = 18f, paddingDp = 4f)) {
+                                    Box(Modifier.conditionalGuideAnchor(i == 0, GuideAnchorId.ACCOUNTS_FIRST_ROW, cornerRadiusDp = 18f, paddingDp = 4f, lockHorizontal = true)) {
                                         AccountRow(acc, ctx, archivedRow = false)
                                     }
                                 }
@@ -368,7 +368,7 @@ private fun AccountGroup(title: String, accounts: List<AccountEntity>, ctx: Acco
             ordered.forEachIndexed { i, acc ->
                 key(acc.id) {
                     if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
-                    Box(Modifier.conditionalGuideAnchor(anchorFirstRow && i == 0, GuideAnchorId.ACCOUNTS_FIRST_ROW, cornerRadiusDp = 18f, paddingDp = 4f)) {
+                    Box(Modifier.conditionalGuideAnchor(anchorFirstRow && i == 0, GuideAnchorId.ACCOUNTS_FIRST_ROW, cornerRadiusDp = 18f, paddingDp = 4f, lockHorizontal = true)) {
                         AccountRow(acc, ctx, archivedRow = false)
                     }
                 }

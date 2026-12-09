@@ -264,16 +264,18 @@ fun HomeScreen(
     val gettingStartedProgress = remember(
         guideController?.completedChapters,
         guideController?.hasTriedWhatIf,
+        guideController?.gettingStartedOverrides,
         ledger.accounts,
         ledger.transactions,
     ) {
-        GuideGettingStartedProgress(
+        val auto = GuideGettingStartedProgress(
             didCompleteBasicsTour = guideController?.completedChapters?.contains(com.bucktrail.android.ui.guide.GuideChapterId.BASICS) == true,
             hasAccount = ledger.accounts.any { !it.isArchived },
             hasExpense = ledger.transactions.any { it.type == com.bucktrail.android.domain.Amounts.TYPE_EXPENSE && !it.isTransfer },
             hasPlannedOrFixed = ledger.transactions.any { !it.isDone || it.isFixed || it.recurringFrequency.isNotEmpty() || it.templateId.isNotEmpty() },
             hasTriedWhatIf = guideController?.hasTriedWhatIf == true,
         )
+        guideController?.applyOverrides(auto) ?: auto
     }
 
     Column(
@@ -316,6 +318,7 @@ fun HomeScreen(
         if (guideController != null && guideController.shouldShowGettingStartedCard(gettingStartedProgress, ledger.demo)) {
             GuideGettingStartedCard(
                 progress = gettingStartedProgress,
+                onToggle = { id, done -> guideController.setGettingStartedStep(id, done) },
                 onDismiss = { guideController.dismissGettingStarted() },
                 onStartTour = onStartDemoTour,
                 onAddAccount = onAddAccountFromGettingStarted,
@@ -514,7 +517,7 @@ fun HomeScreen(
             Box(
                 Modifier
                     .padding(horizontal = Dim.cardMargin.dp)
-                    .guideAnchor(GuideAnchorId.HOME_OVERDUE_SECTION, cornerRadiusDp = 20f, paddingDp = 6f),
+                    .guideAnchor(GuideAnchorId.HOME_OVERDUE_SECTION, cornerRadiusDp = 20f, paddingDp = 6f, lockHorizontal = true),
             ) {
                 com.bucktrail.android.ui.OverduePlannedSection(
                     items = overdue,

@@ -31,6 +31,7 @@ class GuidePrefsStore(private val context: Context) {
         val completedChapters = stringPreferencesKey("guide_completed_chapters")
         val gettingStartedDismissed = booleanPreferencesKey("guide_getting_started_dismissed")
         val triedWhatIf = booleanPreferencesKey("guide_action_tried_whatif")
+        val gsOverrides = stringPreferencesKey("guide_gs_manual_overrides")
         val lastNewTipAt = longPreferencesKey("guide_tip_last_shown_at")
         val homeOpens = intPreferencesKey("guide_tip_home_opens")
         val manualMovements = intPreferencesKey("guide_tip_manual_movements")
@@ -43,6 +44,7 @@ class GuidePrefsStore(private val context: Context) {
         val completedChapters: Set<GuideChapterId>,
         val gettingStartedDismissed: Boolean,
         val triedWhatIf: Boolean,
+        val gettingStartedOverrides: Map<String, Boolean>,
         val tipSnapshot: GuideTipSnapshot,
     )
 
@@ -64,6 +66,9 @@ class GuidePrefsStore(private val context: Context) {
             completedChapters = chapters,
             gettingStartedDismissed = p[K.gettingStartedDismissed] ?: false,
             triedWhatIf = p[K.triedWhatIf] ?: false,
+            gettingStartedOverrides = (p[K.gsOverrides] ?: "").split(",")
+                .mapNotNull { e -> e.split("=").takeIf { it.size == 2 }?.let { it[0] to (it[1] == "1") } }
+                .toMap(),
             tipSnapshot = GuideTipSnapshot(
                 lastNewTipAtMs = p[K.lastNewTipAt] ?: 0L,
                 homeOpenCount = p[K.homeOpens] ?: 0,
@@ -80,6 +85,9 @@ class GuidePrefsStore(private val context: Context) {
     }
     suspend fun setGettingStartedDismissed(dismissed: Boolean) = context.guideDataStore.edit {
         it[K.gettingStartedDismissed] = dismissed
+    }
+    suspend fun setGettingStartedOverrides(map: Map<String, Boolean>) = context.guideDataStore.edit {
+        it[K.gsOverrides] = map.entries.sortedBy { e -> e.key }.joinToString(",") { e -> "${e.key}=${if (e.value) 1 else 0}" }
     }
     suspend fun setTriedWhatIf(value: Boolean) = context.guideDataStore.edit { it[K.triedWhatIf] = value }
     suspend fun saveTipSnapshot(snapshot: GuideTipSnapshot) = context.guideDataStore.edit { p ->
@@ -156,6 +164,9 @@ class GuideController(
         private set
     var hasTriedWhatIf by mutableStateOf(false)
         private set
+    /** Scelte manuali dell'utente sui Primi passi (S-91r): prevalgono sul calcolo automatico. */
+    var gettingStartedOverrides by mutableStateOf<Map<String, Boolean>>(emptyMap())
+        private set
 
     // Global tip gate
     var paywallShownInSession by mutableStateOf(false)
@@ -168,6 +179,7 @@ class GuideController(
                 completedChapters = state.completedChapters
                 isGettingStartedDismissed = state.gettingStartedDismissed
                 hasTriedWhatIf = state.triedWhatIf
+                gettingStartedOverrides = state.gettingStartedOverrides
                 tips.hydrate(state.tipSnapshot)
             } else {
                 hasSeenWelcome = false
@@ -205,6 +217,31 @@ class GuideController(
             scope.launch(Dispatchers.IO) { runCatching { prefsStore.setTriedWhatIf(true) } }
         }
         tips.recordAction(GuideTipAction.OPENED_WHAT_IF)
+    }
+
+    fun applyOverrides(p: GuideGettingStartedProgress): GuideGettingStartedProgress {
+        val o = gettingStartedOverrides
+        return GuideGettingStartedProgress(
+            didCompleteBasicsTour = o["tour"] ?: p.didCompleteBasicsTour,
+            hasAccount = o["accounts"] ?: p.hasAccount,
+            hasExpense = o["expense"] ?: p.hasExpense,
+            hasPlannedOrFixed = o["planned"] ?: p.hasPlannedOrFixed,
+            hasTriedWhatIf = o["whatif"] ?: p.hasTriedWhatIf,
+        )
+    }
+
+    fun setGettingStartedStep(id: String, done: Boolean) {
+        gettingStartedOverrides = gettingStartedOverrides + (id to done)
+        val snap = gettingStartedOverrides
+        scope.launch(Dispatchers.IO) { runCatching { prefsStore.setGettingStartedOverrides(snap) } }
+    }
+
+    /** «Riavvia Primi passi»: tutte le voci da fare e la scheda torna in Home. Nessun dato dell'utente viene toccato. */
+    fun restartGettingStarted() {
+        gettingStartedOverrides = listOf("tour", "accounts", "expense", "planned", "whatif").associateWith { false }
+        val snap = gettingStartedOverrides
+        scope.launch(Dispatchers.IO) { runCatching { prefsStore.setGettingStartedOverrides(snap) } }
+        reopenGettingStarted()
     }
 
     fun dismissGettingStarted() {
@@ -359,7 +396,16 @@ class GuideController(
 
     // ---- Maps ----
 
+    /** Controllo della demo registrato da BucktrailApp: le Mappe si aprono sempre sui dati demo (S-91r). */
+    var demoIsOn: (() -> Boolean)? = null
+    var setDemo: ((Boolean) -> Unit)? = null
+    private var didEnableDemoForMap = false
+
     fun openMap(mapId: GuideMapId) {
+        if (mapId.host != GuideTourHost.SETTINGS && activeMap == null && demoIsOn?.invoke() == false) {
+            didEnableDemoForMap = true
+            setDemo?.invoke(true)
+        }
         pickerJob?.cancel()
         summaryJob?.cancel()
         isShowingChapterPicker = false
@@ -385,6 +431,10 @@ class GuideController(
         activeMap = null
         highlightedMapPin = null
         clearNavigationRequests()
+        if (didEnableDemoForMap) {
+            didEnableDemoForMap = false
+            setDemo?.invoke(false)
+        }
     }
 
     private fun applyMapNavigation(def: GuideMapDefinition) {

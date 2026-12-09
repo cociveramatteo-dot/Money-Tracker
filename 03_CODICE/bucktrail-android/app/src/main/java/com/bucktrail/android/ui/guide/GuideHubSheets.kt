@@ -390,7 +390,10 @@ private fun GuidePrimiPassiSubPage(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         GuideGettingStartedCard(
-            progress = progress,
+            progress = controller.applyOverrides(progress),
+            settingsList = true,
+            onToggle = { id, done -> controller.setGettingStartedStep(id, done) },
+            onRestart = { controller.restartGettingStarted() },
             onDismiss = null,
             onStartTour = onStartTour,
             onAddAccount = {},

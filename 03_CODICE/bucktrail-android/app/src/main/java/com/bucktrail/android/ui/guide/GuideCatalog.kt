@@ -276,6 +276,7 @@ object GuideCatalog {
             titleRes = R.string.guide_step_1_3_title,
             bodyRes = R.string.guide_step_1_3_body,
             preferredPlacement = GuideBubblePlacement.BELOW,
+            allowHoleInteraction = true,
             opensAddTransaction = true,
         ),
         GuideTourStep(

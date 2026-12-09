@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -426,9 +427,15 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             guideController.requestedOpenGuida = false
         }
     }
+    // Le Mappe si aprono sempre sui dati demo (S-91r): ogni elemento numerato esiste a prescindere dai dati dell'utente.
+    SideEffect {
+        guideController.demoIsOn = { ledger.demo }
+        guideController.setDemo = { vm.setDemoMode(it) }
+    }
     LaunchedEffect(guideController.tourPreparationNonce, ledger.demo) {
         if (guideController.tourPreparationNonce > 0 && ledger.demo) {
             vm.ensureDemoOverdueExpenseIfNeeded(today, zone)
+            if (guideController.activeChapter == GuideChapterId.SPLITS) vm.ensureDemoOpenCreditIfNeeded()
         }
     }
     val isModalSheetOpen = editor != null || settingsOpen || guideHubOpen || whatIfOpen || homeOrderOpen ||
@@ -438,16 +445,18 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     val gettingStartedProgress = remember(
         guideController.completedChapters,
         guideController.hasTriedWhatIf,
+        guideController.gettingStartedOverrides,
         ledger.accounts,
         ledger.transactions,
     ) {
-        GuideGettingStartedProgress(
+        val auto = GuideGettingStartedProgress(
             didCompleteBasicsTour = GuideChapterId.BASICS in guideController.completedChapters,
             hasAccount = ledger.accounts.any { !it.isArchived },
             hasExpense = ledger.transactions.any { it.type == com.bucktrail.android.domain.Amounts.TYPE_EXPENSE && !it.isTransfer },
             hasPlannedOrFixed = ledger.transactions.any { !it.isDone || it.isFixed || it.recurringFrequency.isNotEmpty() || it.templateId.isNotEmpty() },
             hasTriedWhatIf = guideController.hasTriedWhatIf,
         )
+        guideController.applyOverrides(auto)
     }
     // copie mancanti delle serie: all'avvio, a ogni cambio giorno e quando cambiano le regole
     LaunchedEffect(data.loaded, today, ledger.rules.size) { vm.materializeDue() }

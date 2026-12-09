@@ -256,6 +256,12 @@ class BucktrailApplication : Application() {
         if (repository.isDemo) DemoSeeder.seedIfNeeded(repository.dao, prefs, ::demoName) else repository.seed()
     }
 
+    /** Rigenera i dati del database DEMO separato (mai quello reale). Solo se la demo è attiva. */
+    suspend fun resetDemoData() {
+        if (!repository.isDemo) return
+        DemoSeeder.forceReset(demoDatabase.dao(), prefs, ::demoName)
+    }
+
     /** Entra o esce dalla modalità demo senza riavviare: cambia il database attivo. */
     suspend fun setDemoMode(enabled: Boolean) {
         if (enabled) {

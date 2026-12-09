@@ -1379,6 +1379,7 @@
     <string name="guide_gestures_splits_title">分摊与报销</string>
     <string name="guide_gs_all_done">全部完成，开始吧！</string>
     <string name="guide_gs_close_a11y">关闭新手入门</string>
+    <string name="guide_gs_restart_a11y">重新开始新手入门</string>
     <string name="guide_gs_header_format">新手入门 · %1$d / %2$d</string>
     <string name="guide_gs_show_in_home">重新在首页显示</string>
     <string name="guide_gs_step1">体验交互导览</string>

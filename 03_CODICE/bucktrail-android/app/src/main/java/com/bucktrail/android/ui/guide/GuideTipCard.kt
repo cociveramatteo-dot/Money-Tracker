@@ -181,15 +181,19 @@ fun GuideInlineTipSlot(
         isPaywallOpen = isPaywallOpen,
         isModalSheetOpen = isModalSheetOpen,
     )
-    val eligible = controller.tips.canShow(id, conditionMet = condition, context = ctx)
+    // Un solo suggerimento alla volta (S-91r): compare solo la scheda ATTIVA; la prenotazione dello slot è qui sotto.
+    val tips = controller.tips
+    val revision = tips.revision
+    val eligible = (ctx.forcedTipId != null || tips.activeTipId == id) &&
+        tips.canShow(id, conditionMet = condition, context = ctx)
+    LaunchedEffect(id, condition, isDemoMode, isModalSheetOpen, revision) {
+        if (tips.activeTipId == null) tips.markDisplayedIfEligible(id, conditionMet = condition, context = ctx)
+    }
+    DisposableEffect(id) {
+        onDispose { tips.releaseActiveSlot(id) }
+    }
     if (eligible) {
         val def = GuideCatalog.tip(id)
-        LaunchedEffect(id, condition, isDemoMode, isModalSheetOpen) {
-            controller.tips.markDisplayedIfEligible(id, conditionMet = condition, context = ctx)
-        }
-        DisposableEffect(id) {
-            onDispose { controller.tips.releaseActiveSlot(id) }
-        }
         GuideTipCard(
             tip = def,
             onDismiss = { controller.tips.dismiss(id) },

@@ -238,12 +238,13 @@ private fun TourSpotlightLayer(
         if (resolvedHole != null && step.allowHoleInteraction) {
             val hole = resolvedHole.first
             val noRipple = remember { MutableInteractionSource() }
+            val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
             if (hole.top > 0f) {
                 Box(
                     Modifier
                         .offset { IntOffset(0, 0) }
                         .size(with(density) { wPx.toDp() }, with(density) { hole.top.toDp() })
-                        .clickable(interactionSource = noRipple, indication = null) {},
+                        .clickable(interactionSource = noRipple, indication = null) { focusManager.clearFocus() },
                 )
             }
             if (hPx - hole.bottom > 0f) {
@@ -251,7 +252,7 @@ private fun TourSpotlightLayer(
                     Modifier
                         .offset { IntOffset(0, hole.bottom.roundToInt()) }
                         .size(with(density) { wPx.toDp() }, with(density) { (hPx - hole.bottom).toDp() })
-                        .clickable(interactionSource = noRipple, indication = null) {},
+                        .clickable(interactionSource = noRipple, indication = null) { focusManager.clearFocus() },
                 )
             }
             if (hole.left > 0f) {
@@ -259,7 +260,7 @@ private fun TourSpotlightLayer(
                     Modifier
                         .offset { IntOffset(0, hole.top.roundToInt()) }
                         .size(with(density) { hole.left.toDp() }, with(density) { hole.height.toDp() })
-                        .clickable(interactionSource = noRipple, indication = null) {},
+                        .clickable(interactionSource = noRipple, indication = null) { focusManager.clearFocus() },
                 )
             }
             if (wPx - hole.right > 0f) {

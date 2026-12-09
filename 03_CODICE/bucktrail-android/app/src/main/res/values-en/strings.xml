@@ -1397,6 +1397,7 @@
     <string name="guide_gestures_splits_title">Shared expenses</string>
     <string name="guide_gs_all_done">All set, you\'re ready!</string>
     <string name="guide_gs_close_a11y">Dismiss Getting started</string>
+    <string name="guide_gs_restart_a11y">Restart Getting started</string>
     <string name="guide_gs_header_format">Getting started · %1$d of %2$d</string>
     <string name="guide_gs_show_in_home">Show on Home again</string>
     <string name="guide_gs_step1">Take the guided tour</string>
