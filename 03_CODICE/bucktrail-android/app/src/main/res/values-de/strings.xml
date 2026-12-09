@@ -1326,4 +1326,13 @@
     <string name="wallet_guide_android_step3">3. Lege die letzten 4 Ziffern der Karten unter «Verknüpfte Konten» oder beim Bearbeiten eines Kontos fest.</string>
     <string name="memory_amount_proposal">Üblicherweise %1$s</string>
     <string name="memory_account_last_used">· Zuletzt verwendet</string>
+
+    <!-- S-93b Cache cleanup -->
+    <string name="cache_section_title">Cache</string>
+    <string name="cache_clean_button_format">%1$s freigeben</string>
+    <string name="cache_clean_empty">Nichts zu löschen</string>
+    <string name="cache_cleaning_progress">Wird geleert…</string>
+    <string name="cache_clean_explanation">Löscht temporäre Dateien, Cache und Exporte. Konten, Buchungen, Budgets, Ziele, Einstellungen und Backups bleiben.</string>
+    <string name="cache_cleaned_toast_format">Cache geleert · %1$s freigegeben</string>
+    <string name="cache_cleaned_toast_simple">Cache bereits leer</string>
 </resources>

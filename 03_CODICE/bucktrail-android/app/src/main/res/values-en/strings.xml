@@ -1326,4 +1326,13 @@
     <string name="wallet_guide_android_step3">3. Set each card\'s last 4 digits in «Linked accounts» or while editing an account.</string>
     <string name="memory_amount_proposal">Usually %1$s</string>
     <string name="memory_account_last_used">· Last used</string>
+
+    <!-- S-93b Cache cleanup -->
+    <string name="cache_section_title">Cache</string>
+    <string name="cache_clean_button_format">Free %1$s</string>
+    <string name="cache_clean_empty">Nothing to clear</string>
+    <string name="cache_cleaning_progress">Clearing…</string>
+    <string name="cache_clean_explanation">Clears temporary files, cache, and exports. Accounts, transactions, budgets, goals, settings, and backups stay safe.</string>
+    <string name="cache_cleaned_toast_format">Cache cleared · freed %1$s</string>
+    <string name="cache_cleaned_toast_simple">Cache already clear</string>
 </resources>

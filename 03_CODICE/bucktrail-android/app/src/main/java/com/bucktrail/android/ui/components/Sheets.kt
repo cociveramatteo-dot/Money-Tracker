@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -92,7 +93,9 @@ fun BarAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
 fun SheetPage(
     title: String, onDismiss: () -> Unit, modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null,
-    scroll: Boolean = true, largeTitle: Boolean = false, bottomFraction: Float? = null, content: @Composable ColumnScope.() -> Unit,
+    scroll: Boolean = true, largeTitle: Boolean = false, bottomFraction: Float? = null,
+    overlay: (@Composable BoxScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Bt.colors
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -101,7 +104,7 @@ fun SheetPage(
         val frame = if (bottomFraction == null) Modifier.fillMaxSize().background(c.paper).systemBarsPadding().imePadding().wrapContentWidth(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxSize()
         else Modifier.fillMaxWidth().fillMaxHeight(bottomFraction).clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp)).background(c.paper).navigationBarsPadding().imePadding()
         Box(
-            if (bottomFraction == null) Modifier else Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f))
+            if (bottomFraction == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f))
                 .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onDismiss),
             contentAlignment = Alignment.BottomCenter,
         ) {
@@ -124,6 +127,7 @@ fun SheetPage(
                 content = content,
             )
         }
+        overlay?.invoke(this)
         }
     }
 }

@@ -1308,4 +1308,13 @@
     <string name="wallet_guide_android_step3">3. 在“关联账户”或编辑账户时设置每张卡的后 4 位数字。</string>
     <string name="memory_amount_proposal">通常 %1$s</string>
     <string name="memory_account_last_used">· 上次使用</string>
+
+    <!-- S-93b Cache cleanup -->
+    <string name="cache_section_title">缓存</string>
+    <string name="cache_clean_button_format">释放 %1$s</string>
+    <string name="cache_clean_empty">没有可清理的内容</string>
+    <string name="cache_cleaning_progress">正在清理…</string>
+    <string name="cache_clean_explanation">仅清除临时文件、缓存和导出残留。账户、交易、预算、目标、设置和备份均不受影响。</string>
+    <string name="cache_cleaned_toast_format">缓存已清理 · 已释放 %1$s</string>
+    <string name="cache_cleaned_toast_simple">缓存已清空</string>
 </resources>

@@ -1308,4 +1308,13 @@
     <string name="wallet_guide_android_step3">3. 「連携口座」または口座の編集画面で、カードの下4桁を設定してください。</string>
     <string name="memory_amount_proposal">通常 %1$s</string>
     <string name="memory_account_last_used">· 前回使用</string>
+
+    <!-- S-93b Cache cleanup -->
+    <string name="cache_section_title">キャッシュ</string>
+    <string name="cache_clean_button_format">%1$s を解放</string>
+    <string name="cache_clean_empty">削除する項目はありません</string>
+    <string name="cache_cleaning_progress">クリア中…</string>
+    <string name="cache_clean_explanation">一時ファイル・キャッシュ・出力残りのみ削除します。口座・取引・予算・目標・設定・バックアップは保持されます。</string>
+    <string name="cache_cleaned_toast_format">キャッシュをクリア · %1$s を解放</string>
+    <string name="cache_cleaned_toast_simple">キャッシュは空です</string>
 </resources>

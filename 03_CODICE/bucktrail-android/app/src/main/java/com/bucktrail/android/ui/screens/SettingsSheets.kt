@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -33,25 +34,32 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -60,7 +68,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
+import com.bucktrail.android.data.AppCacheCleaner
 import com.bucktrail.android.data.AuditLog
+import com.bucktrail.android.data.CacheSizeFormatter
 import com.bucktrail.android.domain.AuditDiff
 import com.bucktrail.android.export.ShareFiles
 import com.bucktrail.android.notifications.rememberNotificationPermission
@@ -68,6 +78,7 @@ import com.bucktrail.android.security.Authenticator
 import com.bucktrail.android.ui.components.BtAlert
 import com.bucktrail.android.ui.components.EmptyState
 import com.bucktrail.android.ui.theme.Dim
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import androidx.compose.ui.window.Dialog
@@ -140,12 +151,42 @@ fun SettingsSheet(
     var csvBusy by remember { mutableStateOf(false) }
     var jsonBusy by remember { mutableStateOf(false) }
     var exportFailed by remember { mutableStateOf(false) }
+    var cacheRefreshKey by remember { mutableIntStateOf(0) }
+    var cacheToastMessage by remember { mutableStateOf<String?>(null) }
+    var cacheToastNonce by remember { mutableIntStateOf(0) }
+    LaunchedEffect(cacheToastNonce) {
+        if (cacheToastMessage != null) {
+            delay(2600L)
+            cacheToastMessage = null
+        }
+    }
     DisposableEffect(Unit) { onDispose { ShareFiles.clear(context) } }
 
     SheetPage(
         stringResource(R.string.impostazioni), actions.onClose,
         trailing = { BarAction(stringResource(R.string.chiudi), actions.onClose, Modifier.testTag("btn_closeSettings")) },
         largeTitle = true,
+        overlay = {
+            cacheToastMessage?.let { msg ->
+                Row(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .shadow(8.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(c.hero)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("toast_cacheCleaned"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(SfIcons.forName("checkmark.circle.fill"), null, tint = c.heroAccent, modifier = Modifier.size(16.dp))
+                    Text(msg, style = Typo.secondary.copy(fontWeight = FontWeight.Medium), color = c.heroText)
+                }
+            }
+        },
     ) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             if (storeSection != null) {
@@ -346,14 +387,14 @@ fun SettingsSheet(
                 Text(stringResource(R.string.esporta_tutte_le_transazioni_in_formato), style = Typo.formOption.copy(fontSize = 13.sp), color = c.smoke)
                 ExportButton(
                     csv, csvBusy, stringResource(R.string.genera_csv), stringResource(R.string.condividi_csv), primary = true, "btn_generateCsv",
-                    onGenerate = { scope.launch { csvBusy = true; csv = actions.onExportCsv(); csvBusy = false; if (csv == null) exportFailed = true } },
+                    onGenerate = { scope.launch { csvBusy = true; csv = actions.onExportCsv(); csvBusy = false; if (csv == null) exportFailed = true else cacheRefreshKey++ } },
                     onShare = { csv?.let { ShareFiles.share(context, it, "text/csv") } },
                 )
                 ThinDivider(color = c.fog)
                 Text(stringResource(R.string.esporta_json_descrizione), style = Typo.formOption.copy(fontSize = 13.sp), color = c.smoke)
                 ExportButton(
                     json, jsonBusy, stringResource(R.string.esporta_json_genera), stringResource(R.string.esporta_json_condividi), primary = false, "btn_generateJson",
-                    onGenerate = { scope.launch { jsonBusy = true; json = actions.onExportJson(); jsonBusy = false; if (json == null) exportFailed = true } },
+                    onGenerate = { scope.launch { jsonBusy = true; json = actions.onExportJson(); jsonBusy = false; if (json == null) exportFailed = true else cacheRefreshKey++ } },
                     onShare = { json?.let { ShareFiles.share(context, it, "application/json") } },
                 )
                 if (exportFailed) Text(stringResource(R.string.esporta_errore), style = Typo.formOptionSub, color = c.danger)
@@ -441,6 +482,21 @@ fun SettingsSheet(
                 OptionRow(stringResource(R.string.transazioni_totali)) { Text("${data.ledger.transactions.size}", style = Typo.formOption, color = c.smoke, modifier = Modifier.testTag("settings_txCount")) }
             }
             ThinDivider(color = c.fog)
+            // Cache (S-93b, tra Info e Account, identico a iOS)
+            CacheSettingsSection(
+                refreshKey = cacheRefreshKey,
+                onCleaned = { freedBytes ->
+                    csv = null
+                    json = null
+                    cacheToastMessage = if (freedBytes > 0L) {
+                        context.getString(R.string.cache_cleaned_toast_format, CacheSizeFormatter.format(freedBytes))
+                    } else {
+                        context.getString(R.string.cache_cleaned_toast_simple)
+                    }
+                    cacheToastNonce++
+                },
+            )
+            ThinDivider(color = c.fog)
             // Account (in fondo, come iOS)
             AccountSection(account)
         }
@@ -461,6 +517,81 @@ fun SettingsSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CacheSettingsSection(
+    refreshKey: Int,
+    onCleaned: (Long) -> Unit,
+) {
+    val c = Bt.colors
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val cleaner = remember(context) { AppCacheCleaner.forContext(context) }
+    var cacheBytes by remember { mutableStateOf<Long?>(null) }
+    var isCleaning by remember { mutableStateOf(false) }
+
+    LaunchedEffect(cleaner, refreshKey) {
+        cacheBytes = cleaner.calculateSize()
+    }
+
+    val bytes = cacheBytes ?: 0L
+    val canClean = !isCleaning && bytes > 0L
+    val buttonLabel = when {
+        isCleaning -> stringResource(R.string.cache_cleaning_progress)
+        bytes > 0L -> stringResource(R.string.cache_clean_button_format, CacheSizeFormatter.format(bytes))
+        else -> stringResource(R.string.cache_clean_empty)
+    }
+    val buttonBg = when {
+        isCleaning -> c.ink.copy(alpha = 0.6f)
+        canClean -> c.ink
+        else -> c.fog
+    }
+    val buttonFg = if (isCleaning || canClean) c.surface else c.smoke
+
+    SettingsSection {
+        SectionLabel(stringResource(R.string.cache_section_title))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dim.buttonHeight.dp)
+                .clip(RoundedCornerShape(Dim.buttonRadius.dp))
+                .background(buttonBg)
+                .clickable(enabled = canClean, role = Role.Button) {
+                    if (!canClean) return@clickable
+                    scope.launch {
+                        isCleaning = true
+                        val result = cleaner.clean()
+                        cacheBytes = result.remainingBytes
+                        isCleaning = false
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onCleaned(result.freedBytes)
+                    }
+                }
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .testTag("btn_cleanCache"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (isCleaning) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = buttonFg, strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                buttonLabel,
+                style = Typo.primaryButton,
+                color = buttonFg,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Text(
+            stringResource(R.string.cache_clean_explanation),
+            style = Typo.caption,
+            color = c.smoke,
+            modifier = Modifier.testTag("label_cleanCacheExplanation"),
+        )
     }
 }
 

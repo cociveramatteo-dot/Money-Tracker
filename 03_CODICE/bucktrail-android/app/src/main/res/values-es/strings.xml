@@ -1337,4 +1337,13 @@
     <string name="wallet_guide_android_step3">3. Indica los últimos 4 dígitos de tus tarjetas en «Cuentas conectadas» o al editar una cuenta.</string>
     <string name="memory_amount_proposal">Habitualmente %1$s</string>
     <string name="memory_account_last_used">· Última usada</string>
+
+    <!-- S-93b Cache cleanup -->
+    <string name="cache_section_title">Caché</string>
+    <string name="cache_clean_button_format">Liberar %1$s</string>
+    <string name="cache_clean_empty">Nada que limpiar</string>
+    <string name="cache_cleaning_progress">Limpiando…</string>
+    <string name="cache_clean_explanation">Borra temporales, caché y exportaciones. Cuentas, movimientos, presupuestos, objetivos, ajustes y copias siguen.</string>
+    <string name="cache_cleaned_toast_format">Caché limpiada · %1$s liberados</string>
+    <string name="cache_cleaned_toast_simple">Caché ya limpia</string>
 </resources>
