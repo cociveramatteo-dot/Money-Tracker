@@ -7,22 +7,28 @@ struct BankHomeBannerView: View {
     private var vm: BankInboxViewModel { BankInboxViewModel.shared }
 
     var body: some View {
-        let count = vm.snapshot.activeDrafts.count
+        let count = vm.snapshot.visibleActiveDrafts.count
         if count > 0 {
             HStack(spacing: DS.Space.s) {
-                Image(systemName: "tray.and.arrow.down.fill")
+                Image(systemName: BankFeatureFlags.genericNotificationsEnabled ? "tray.and.arrow.down.fill" : "wallet.bifold.fill")
                     .scaledFont(size: 14, weight: .semibold)
                     .foregroundStyle(DS.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(count == 1
-                         ? L("bank_notif_home_banner_title_one", "1 movimento dalla banca da confermare")
+                         ? (BankFeatureFlags.genericNotificationsEnabled
+                            ? L("bank_notif_home_banner_title_one", "1 movimento dalla banca da confermare")
+                            : L("wallet_home_banner_title_one", "1 pagamento Wallet da confermare"))
                          : String.localizedStringWithFormat(
-                             L("bank_notif_home_banner_title", "%lld movimenti dalla banca da confermare"),
+                             BankFeatureFlags.genericNotificationsEnabled
+                                ? L("bank_notif_home_banner_title", "%lld movimenti dalla banca da confermare")
+                                : L("wallet_home_banner_title", "%lld pagamenti Wallet da confermare"),
                              Int64(count)
                          ))
                     .font(DS.Typo.secondary.weight(.semibold))
                     .foregroundStyle(DS.ink)
-                    Text(L("bank_notif_beta_caption", "Notifiche sul dispositivo · Beta"))
+                    Text(BankFeatureFlags.genericNotificationsEnabled
+                         ? L("bank_notif_beta_caption", "Notifiche sul dispositivo · Beta")
+                         : L("wallet_caption", "Pagamenti Wallet sul dispositivo"))
                         .font(DS.Typo.caption)
                         .foregroundStyle(DS.smoke)
                 }
@@ -211,7 +217,7 @@ struct BankInboxSheet: View {
             cachedRefundIndex = index
             return index
         }
-        return rules.snapshot.activeDrafts.filter { d in
+        return rules.snapshot.visibleActiveDrafts.filter { d in
             !pairedIds.contains(d.id) &&
             d.status == .pending && d.transferReferenceHash == nil && d.accountEvidence?.settlement != true && d.suggestsOwnTransfer != true && !d.preauthSuspect && d.foreignAmount(in: currencyCode) == nil &&
             d.direction != .unknown &&
@@ -235,20 +241,25 @@ struct BankInboxSheet: View {
 
     var body: some View {
         let snapshot = vm.snapshot
+        let visibleDrafts = snapshot.visibleActiveDrafts
         let index = BankTransferDraft.ReferenceIndex(snapshot.drafts)
         let rules = BankDraftAccounts(accounts: accounts, snapshot: snapshot, referenceIndex: index)
-        let walletPairs = rules.walletPairs()
+        let walletPairs = BankFeatureFlags.genericNotificationsEnabled ? rules.walletPairs() : []
         let walletPairedIds = Set(walletPairs.flatMap { [$0.walletDraftId, $0.bankDraftId] })
-        let activeById = Dictionary(snapshot.activeDrafts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let activeTransferPairs = snapshot.activeTransferPairs.filter {
-            activeById[$0.debitDraftId] != nil && activeById[$0.creditDraftId] != nil
-        }
+        let activeById = Dictionary(visibleDrafts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let activeTransferPairs = BankFeatureFlags.genericNotificationsEnabled
+            ? snapshot.activeTransferPairs.filter {
+                activeById[$0.debitDraftId] != nil && activeById[$0.creditDraftId] != nil
+            }
+            : []
         let fusedTransferPairs = activeTransferPairs.filter { $0.state == .fused }
         let suggestedTransferPairs = activeTransferPairs.filter { $0.state == .proposed }
-        let ambiguousChoices = (vm.lastTransferPairing?.ambiguousChoices ?? []).filter { choice in
-            activeById[choice.anchorDraftId] != nil &&
-            choice.candidateDraftIds.filter { activeById[$0] != nil }.count > 1
-        }
+        let ambiguousChoices = BankFeatureFlags.genericNotificationsEnabled
+            ? (vm.lastTransferPairing?.ambiguousChoices ?? []).filter { choice in
+                activeById[choice.anchorDraftId] != nil &&
+                choice.candidateDraftIds.filter { activeById[$0] != nil }.count > 1
+            }
+            : []
         let hiddenFusedIds = Set(fusedTransferPairs.flatMap { [$0.debitDraftId, $0.creditDraftId] })
         let suggestedPairIds = Set(suggestedTransferPairs.flatMap { [$0.debitDraftId, $0.creditDraftId] })
         let transferExcludedIds: Set<String> = {
@@ -259,7 +270,7 @@ struct BankInboxSheet: View {
             }
             return s
         }()
-        let standaloneDrafts = snapshot.activeDrafts.filter {
+        let standaloneDrafts = visibleDrafts.filter {
             !walletPairedIds.contains($0.id) && !hiddenFusedIds.contains($0.id) && !suggestedPairIds.contains($0.id)
         }
         let ready = readyDrafts(using: rules, transferExcludedIds: transferExcludedIds)
@@ -273,7 +284,7 @@ struct BankInboxSheet: View {
                     if let undoToken = lastConversionUndo {
                         conversionUndoBanner(token: undoToken)
                     }
-                    if snapshot.activeDrafts.isEmpty {
+                    if visibleDrafts.isEmpty {
                         emptyStateCard
                     } else {
                         if !walletPairs.isEmpty {
@@ -313,7 +324,7 @@ struct BankInboxSheet: View {
                         }
                     }
 
-                    if !vm.snapshot.teachItems.isEmpty {
+                    if BankFeatureFlags.genericNotificationsEnabled && !vm.snapshot.teachItems.isEmpty {
                         teachSection
                     }
 
@@ -327,7 +338,9 @@ struct BankInboxSheet: View {
                 .padding(.vertical, DS.Space.m)
             }
             .background(DS.paper)
-            .navigationTitle(L("bank_notif_inbox_title", "Movimenti dalla banca"))
+            .navigationTitle(BankFeatureFlags.genericNotificationsEnabled
+                             ? L("bank_notif_inbox_title", "Movimenti dalla banca")
+                             : L("wallet_inbox_title", "Pagamenti Wallet"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -423,8 +436,11 @@ struct BankInboxSheet: View {
             .task {
                 await vm.reload(context: context)
                 let activeDigital = Set(accounts.filter { !$0.isArchived && $0.accountType != .contanti }.map(\.id))
-                await vm.reconcileWalletPairs(activeAccountIDs: activeDigital)
-                await vm.reconcileTransferPairs(accounts: accounts)
+                await vm.migrateWalletAssociationsIfNeeded(activeAccountIds: activeDigital)
+                if BankFeatureFlags.genericNotificationsEnabled {
+                    await vm.reconcileWalletPairs(activeAccountIDs: activeDigital)
+                    await vm.reconcileTransferPairs(accounts: accounts)
+                }
             }
         }
     }
@@ -434,13 +450,17 @@ struct BankInboxSheet: View {
             Text(L("bank_notif_empty_title", "Nessuna bozza in attesa"))
                 .font(DS.Typo.sectionTitle)
                 .foregroundStyle(DS.ink)
-            Text(L("bank_notif_empty_body", "Quando arriva una notifica dalla tua banca, apparirà qui come bozza pronta da confermare con un tocco."))
+            Text(BankFeatureFlags.genericNotificationsEnabled
+                 ? L("bank_notif_empty_body", "Quando arriva una notifica dalla tua banca, apparirà qui come bozza pronta da confermare con un tocco.")
+                 : L("wallet_empty_body", "Quando paghi con Apple Pay o Wallet, la bozza apparirà qui pronta da confermare con un tocco."))
                 .font(DS.Typo.secondary)
                 .foregroundStyle(DS.smoke)
             Button {
                 showSetupGuide = true
             } label: {
-                Text(L("bank_notif_open_guide_cta", "Configura con Comandi"))
+                Text(BankFeatureFlags.genericNotificationsEnabled
+                     ? L("bank_notif_open_guide_cta", "Configura con Comandi")
+                     : L("wallet_notif_open_guide_cta", "Configura Wallet"))
                     .font(DS.Typo.rowName.weight(.semibold))
                     .foregroundStyle(DS.onAccent)
                     .padding(.horizontal, DS.Space.m)
@@ -537,13 +557,23 @@ struct BankInboxSheet: View {
             Button {
                 Task {
                     await vm.setEnabled(true)
-                    await vm.injectDemoNotification(
-                        title: "Pagamento carta",
-                        body: "Pagamento di 4,50 € carta ***2813 presso BAR NNAO MM"
-                    )
+                    if BankFeatureFlags.genericNotificationsEnabled {
+                        await vm.injectDemoNotification(
+                            title: "Pagamento carta",
+                            body: "Pagamento di 4,50 € carta ***2813 presso BAR NNAO MM"
+                        )
+                    } else {
+                        await vm.injectDemoWalletPayment(
+                            amountText: "4,50 €",
+                            merchant: "Bar Mario",
+                            cardLast4: "2813"
+                        )
+                    }
                 }
             } label: {
-                Text(L("bank_notif_sim_btn", "Simula notifica UniCredit (4,50 €)"))
+                Text(BankFeatureFlags.genericNotificationsEnabled
+                     ? L("bank_notif_sim_btn", "Simula notifica UniCredit (4,50 €)")
+                     : L("wallet_sim_btn", "Simula pagamento Wallet (4,50 €)"))
                     .font(DS.Typo.secondary.weight(.semibold))
                     .foregroundStyle(DS.accent)
             }

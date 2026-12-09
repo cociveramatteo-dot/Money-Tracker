@@ -50,6 +50,65 @@ nonisolated enum MemoryReuse {
         return suggestion.topCategoryId.flatMap { byKey[$0] }
     }
 
+    static func account(
+        for description: String,
+        direction: BankMovementDirection,
+        activeAccountIds: Set<String>,
+        service: MemoryService? = nil
+    ) async -> String? {
+        guard direction != .unknown, !activeAccountIds.isEmpty,
+              let party = counterparty(description) else { return nil }
+        let scope = MemoryScopeDefaults.load()
+        let reader = service ?? .readOnlyForActiveAppScope()
+        let accountId = await reader.suggestAccountFromHistory(
+            counterpartyKey: party, direction: direction, activeAccountIds: activeAccountIds
+        )
+        guard service != nil || MemoryScopeDefaults.load() == scope else { return nil }
+        return accountId
+    }
+
+    static func recurringAmountCents(
+        for description: String,
+        direction: BankMovementDirection,
+        minCount: Int = 2,
+        service: MemoryService? = nil
+    ) async -> Int64? {
+        guard direction != .unknown, let party = counterparty(description) else { return nil }
+        let scope = MemoryScopeDefaults.load()
+        let reader = service ?? .readOnlyForActiveAppScope()
+        let cents = await reader.suggestRecurringAmountFromHistory(
+            counterpartyKey: party, direction: direction, minCount: minCount
+        )
+        guard service != nil || MemoryScopeDefaults.load() == scope else { return nil }
+        return cents
+    }
+
+    static func recordManualMovement(
+        name: String,
+        direction: BankMovementDirection,
+        categoryId: String,
+        accountId: String?,
+        amount: Decimal,
+        at: Date,
+        service: MemoryService = .shared
+    ) async {
+        guard direction != .unknown, amount > 0, let party = counterparty(name) else { return }
+        let cents = NSDecimalNumber(decimal: amount * Decimal(100))
+            .rounding(accordingToBehavior: NSDecimalNumberHandler(
+                roundingMode: .plain, scale: 0, raiseOnExactness: false,
+                raiseOnOverflow: false, raiseOnUnderflow: false, raiseOnDivideByZero: false
+            )).int64Value
+        guard cents > 0 else { return }
+        _ = await service.recordManualMovement(
+            counterpartyKey: party,
+            direction: direction,
+            categoryId: categoryId,
+            accountId: accountId ?? "",
+            amountCents: cents,
+            at: Int64(at.timeIntervalSince1970)
+        )
+    }
+
     static func recurringMatches(
         title: String, cents: Int64, eventAt: Int64, accountId: String?,
         candidates: [ExistingTxForDedup]

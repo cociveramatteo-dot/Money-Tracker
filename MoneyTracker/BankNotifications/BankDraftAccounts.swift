@@ -22,12 +22,13 @@ struct BankDraftAccounts {
         self.referenceIndex = referenceIndex
         let digital = accounts.filter { $0.accountType != .contanti }
         let profileIDs = Set(digital.map(\.id))
-        links = snapshot.activeAccountLinks.filter { profileIDs.contains($0.accountId) }
+        let rawLinks = snapshot.activeAccountLinks.filter { profileIDs.contains($0.accountId) }
         let rawEdges = snapshot.activeAssociationEdges
+        let baseEdges: [BankAssociationEdge]
         if !rawEdges.isEmpty {
-            associationEdges = rawEdges.filter { profileIDs.contains($0.accountId) }
+            baseEdges = rawEdges.filter { profileIDs.contains($0.accountId) }
         } else {
-            associationEdges = links.map { link in
+            baseEdges = rawLinks.map { link in
                 BankAssociationEdge(
                     sourceId: BankAccountDirectory.sourceKey(link.sourceId),
                     kind: link.kind,
@@ -42,6 +43,50 @@ struct BankDraftAccounts {
                     label: link.label
                 )
             }
+        }
+        // S-93a: quando `walletAccounts` è presente e il generico è archiviato, Wallet risolve SOLO
+        // sui conti con interruttore Wallet acceso e sulle loro ultime 4 cifre attive (regole a-d).
+        if !BankFeatureFlags.genericNotificationsEnabled, let walletMap = snapshot.walletAccounts, !walletMap.isEmpty {
+            let walletSources = [BankAccountDirectory.appleWalletSourceId, BankAccountDirectory.googleWalletSourceId]
+            let nonWalletEdges = baseEdges.filter { !BankAccountDirectory.isWalletSource($0.sourceId) }
+            var walletEdges: [BankAssociationEdge] = []
+            var walletLinks: [BankAccountLink] = []
+            for (rawId, cfg) in walletMap {
+                guard cfg.enabled, let accId = UUID(uuidString: rawId), profileIDs.contains(accId) else { continue }
+                for digits in cfg.digits {
+                    for src in walletSources {
+                        walletEdges.append(BankAssociationEdge(
+                            sourceId: src,
+                            kind: .walletCard,
+                            suffix: digits,
+                            accountId: accId,
+                            state: .verified,
+                            enabled: true,
+                            confirmations: 1,
+                            contradictions: 0,
+                            lastAtEpochSeconds: 0,
+                            linkId: nil,
+                            label: nil
+                        ))
+                        walletLinks.append(BankAccountLink(
+                            id: BankTransferDraft.stableID("wallet|\(src)|\(digits)|\(accId.uuidString)"),
+                            sourceId: src,
+                            kind: .walletCard,
+                            suffix: digits,
+                            accountId: accId,
+                            label: nil,
+                            verified: true,
+                            enabled: true,
+                            updatedAtEpochSeconds: 0
+                        ))
+                    }
+                }
+            }
+            associationEdges = nonWalletEdges + walletEdges
+            links = rawLinks.filter { !BankAccountDirectory.isWalletSource($0.sourceId) } + walletLinks
+        } else {
+            associationEdges = baseEdges
+            links = rawLinks
         }
         let activeDigital = digital.filter { !$0.isArchived }
         activeAccountIDs = Set(activeDigital.map(\.id))
@@ -60,6 +105,12 @@ struct BankDraftAccounts {
     func scopeAccountIDs(for sourceId: String) -> Set<UUID> {
         let src = BankAccountDirectory.sourceKey(sourceId)
         guard BankAccountDirectory.isConcreteSource(src) else { return [] }
+        // S-93a: per Wallet (con configurazione 4 cifre attiva) nessuna preselezione «unico conto della fonte»; conta solo il match 4 cifre.
+        if !BankFeatureFlags.genericNotificationsEnabled &&
+            BankAccountDirectory.isWalletSource(src) &&
+            snapshot.walletAccounts?.isEmpty == false {
+            return []
+        }
         var ids = Set<UUID>()
         for (rawId, connection) in snapshot.accountConnections ?? [:] {
             guard connection.enabled, connection.source == src,

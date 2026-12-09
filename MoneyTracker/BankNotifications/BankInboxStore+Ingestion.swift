@@ -9,8 +9,13 @@ extension BankInboxStore {
         appCurrency: String = "EUR",
         nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970),
         requiresEnabled: Bool = false,
-        fromAutomation: Bool = false
+        fromAutomation: Bool = false,
+        allowGenericSources: Bool = BankFeatureFlags.genericNotificationsEnabled
     ) async -> BankDraftItem? {
+        let isWalletEnvelope = BankAccountDirectory.isWalletSource(envelope.sourceId, channel: envelope.channel)
+        if !allowGenericSources && !isWalletEnvelope {
+            return nil
+        }
         await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
         let reader = usesDynamicAppScope
             ? MemoryService.readOnlyForActiveAppScope(directoryURL: fileURL.deletingLastPathComponent())

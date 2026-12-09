@@ -573,7 +573,7 @@ struct MemoryServiceTests {
                 title: "", subtitle: "", body: "Pagamento carta ***2813 18,90 EUR presso ESSELUNGA",
                 postedAtEpochSeconds: 1_796_000_100
             ),
-            nowEpochSeconds: 1_796_000_100
+            nowEpochSeconds: 1_796_000_100, allowGenericSources: true
         )
         #expect(draft != nil)
 
@@ -1214,7 +1214,7 @@ struct MemoryServiceTests {
                 title: "", subtitle: "", body: "Pagamento di 9,50 EUR presso BAR CENTRALE",
                 postedAtEpochSeconds: 1_796_000_000
             ),
-            nowEpochSeconds: 1_796_000_000
+            nowEpochSeconds: 1_796_000_000, allowGenericSources: true
         )
         #expect(firstDraft != nil)
         #expect(!FileManager.default.fileExists(atPath: emptyDir.appendingPathComponent("memory-v1-local.sqlite").path))
@@ -1254,7 +1254,7 @@ struct MemoryServiceTests {
                 title: "", subtitle: "", body: "Pagamento carta ***2813 14,00 EUR presso BAR CENTRALE",
                 postedAtEpochSeconds: 1_796_000_100
             ),
-            nowEpochSeconds: 1_796_000_100
+            nowEpochSeconds: 1_796_000_100, allowGenericSources: true
         )
         let elapsed = Date().timeIntervalSince(start)
         #expect(ingested != nil)

@@ -44,13 +44,13 @@ struct BankAntiDuplicateTests {
         let store = try makeStore(dir)
         await store.setEnabled(true)
         for n in 1...31 {
-            _ = await store.ingest(envelope: envelope(euros: n, at: Self.t0 + Int64(n)), nowEpochSeconds: Self.t0 + Int64(n))
+            _ = await store.ingest(envelope: envelope(euros: n, at: Self.t0 + Int64(n)), nowEpochSeconds: Self.t0 + Int64(n), allowGenericSources: true)
         }
         let snap = await store.currentSnapshot()
         #expect(snap.drafts.count == BankInboxStore.maxEntriesPerSourcePerHour)
         #expect(snap.sourceHealth.first { $0.sourceId == "unicredit" }?.ignoredCount == 1)
         // Un'altra sorgente non è toccata dal limite.
-        let other = await store.ingest(envelope: envelope(euros: 99, at: Self.t0 + 40, source: "intesa"), nowEpochSeconds: Self.t0 + 40)
+        let other = await store.ingest(envelope: envelope(euros: 99, at: Self.t0 + 40, source: "intesa"), nowEpochSeconds: Self.t0 + 40, allowGenericSources: true)
         #expect(other != nil)
     }
 
@@ -64,7 +64,7 @@ struct BankAntiDuplicateTests {
         for hour in 0..<8 {
             for _ in 0..<30 {
                 let at = Self.t0 + Int64(hour) * 3_700 + Int64(euros)
-                _ = await store.ingest(envelope: envelope(euros: euros, at: at), nowEpochSeconds: at)
+                _ = await store.ingest(envelope: envelope(euros: euros, at: at), nowEpochSeconds: at, allowGenericSources: true)
                 euros += 1
             }
         }
@@ -79,10 +79,10 @@ struct BankAntiDuplicateTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = try makeStore(dir)
         await store.setEnabled(true)
-        let first = await store.ingest(envelope: envelope(euros: 5, at: Self.t0), nowEpochSeconds: Self.t0)
+        let first = await store.ingest(envelope: envelope(euros: 5, at: Self.t0), nowEpochSeconds: Self.t0, allowGenericSources: true)
         #expect(first != nil)
         let later = Self.t0 + 61 * 86_400
-        _ = await store.ingest(envelope: envelope(euros: 6, at: later), nowEpochSeconds: later)
+        _ = await store.ingest(envelope: envelope(euros: 6, at: later), nowEpochSeconds: later, allowGenericSources: true)
         let snap = await store.currentSnapshot()
         #expect(snap.drafts.count == 1)
         #expect(snap.drafts.first?.amountCents == 600)
@@ -95,7 +95,7 @@ struct BankAntiDuplicateTests {
         let appStore = try makeStore(dir)
         await appStore.setEnabled(true)
         let intentStore = try makeStore(dir)
-        let draft = try #require(await intentStore.ingest(envelope: envelope(euros: 7, at: Self.t0), nowEpochSeconds: Self.t0))
+        let draft = try #require(await intentStore.ingest(envelope: envelope(euros: 7, at: Self.t0), nowEpochSeconds: Self.t0, allowGenericSources: true))
         // appStore ha lo snapshot vecchio (senza la bozza): deve ricaricare prima di scrivere.
         await appStore.dismissDraft(draftId: draft.id)
         let snap = await appStore.currentSnapshot()
@@ -124,7 +124,7 @@ struct BankAntiDuplicateTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = try makeStore(dir)
         await store.setEnabled(true)
-        let draft = try #require(await store.ingest(envelope: envelope(euros: 12, at: Self.t0), nowEpochSeconds: Self.t0))
+        let draft = try #require(await store.ingest(envelope: envelope(euros: 12, at: Self.t0), nowEpochSeconds: Self.t0, allowGenericSources: true))
 
         let container = try makeContainer()
         let context = container.mainContext

@@ -427,7 +427,7 @@ struct AccountRow: View {
                 } else {
                     Text(account.accountType.localizedName).font(DS.Typo.caption).foregroundStyle(DS.smoke)
                 }
-                if !account.isArchived, account.accountType != .contanti {
+                if BankFeatureFlags.genericNotificationsEnabled, !account.isArchived, account.accountType != .contanti {
                     let status = BankInboxViewModel.shared.snapshot.connectionStatus(
                         for: account.id, legacyEnabled: AccountNotificationLinkStore.isLinked(accountId: account.id)
                     )
@@ -459,6 +459,7 @@ struct AccountRow: View {
 struct AddAccountView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Query private var allAccounts: [Account]
 
     var editing: Account? = nil
 
@@ -482,7 +483,22 @@ struct AddAccountView: View {
     @State private var draftBankLinks: [BankAccountLink] = []
     @State private var walletEditEnabled: Bool? = nil
     @State private var walletCustomLast4: String = ""
+    @State private var walletEnabled = false
+    @State private var walletDigits: [String] = []
+    @State private var walletMovedConflictDigits: Set<String> = []
+    @State private var walletLoadedFromStore = false
     private var bankVM: BankInboxViewModel { .shared }
+
+    private var otherWalletOwners: [String: (id: UUID, name: String)] {
+        let currentId = editing?.id ?? draftAccountID
+        var map: [String: (id: UUID, name: String)] = [:]
+        for acc in allAccounts where !acc.isArchived && acc.accountType != .contanti && acc.id != currentId {
+            for d in bankVM.snapshot.walletActiveDigits(for: acc.id) where !walletMovedConflictDigits.contains(d) {
+                map[d] = (acc.id, acc.name)
+            }
+        }
+        return map
+    }
 
     private var savedWalletEnabled: Bool {
         guard let editing else { return false }
@@ -624,19 +640,32 @@ struct AddAccountView: View {
                         ThinDivider()
 
                         if type != .contanti && editing?.isArchived != true {
-                            BankConnectionControls(connection: bankConnection) { bankEdit = $0 }
-                            if bankVM.snapshot.enabled {
-                                BankWalletAccountToggleCard(
+                            if BankFeatureFlags.genericNotificationsEnabled {
+                                BankConnectionControls(connection: bankConnection) { bankEdit = $0 }
+                                if bankVM.snapshot.enabled {
+                                    BankWalletAccountToggleCard(
+                                        accountId: editing?.id ?? draftAccountID,
+                                        accountName: name.isEmpty ? String(localized: "Nuovo conto") : name,
+                                        pendingEnabled: walletEnabledBinding,
+                                        pendingCustomLast4: $walletCustomLast4
+                                    )
+                                    Button("bank_accounts_manage") {
+                                        bankCatalog = editing == nil || bankEdit != nil || !draftBankLinks.isEmpty ? .draft : .saved
+                                    }
+                                        .foregroundStyle(DS.accent)
+                                        .accessibilityIdentifier("bank_connection_manage")
+                                }
+                            } else {
+                                WalletAccountOptionSection(
                                     accountId: editing?.id ?? draftAccountID,
                                     accountName: name.isEmpty ? String(localized: "Nuovo conto") : name,
-                                    pendingEnabled: walletEnabledBinding,
-                                    pendingCustomLast4: $walletCustomLast4
+                                    enabled: $walletEnabled,
+                                    digits: $walletDigits,
+                                    otherAccountOwners: otherWalletOwners,
+                                    onMoveConflict: { digits, _ in
+                                        walletMovedConflictDigits.insert(digits)
+                                    }
                                 )
-                                Button("bank_accounts_manage") {
-                                    bankCatalog = editing == nil || bankEdit != nil || !draftBankLinks.isEmpty ? .draft : .saved
-                                }
-                                    .foregroundStyle(DS.accent)
-                                    .accessibilityIdentifier("bank_connection_manage")
                             }
                             ThinDivider()
                         }
@@ -656,8 +685,9 @@ struct AddAccountView: View {
                         }
                     }
                     .disabled(name.isEmpty || saving ||
-                              (type != .contanti && bankVM.snapshot.enabled && bankEdit?.enabled == true && !bankConnection.hasBank) ||
-                              bankDraftsBlockSave)
+                              (BankFeatureFlags.genericNotificationsEnabled &&
+                               ((type != .contanti && bankVM.snapshot.enabled && bankEdit?.enabled == true && !bankConnection.hasBank) ||
+                                bankDraftsBlockSave)))
                         .accessibilityIdentifier("btn_saveAccount")
                 }
                 .padding(.horizontal, DS.Layout.margin)
@@ -675,7 +705,21 @@ struct AddAccountView: View {
                 }
             }
             .onAppear { load() }
-            .task { await bankVM.reload() }
+            .task {
+                await bankVM.reload()
+                if !BankFeatureFlags.genericNotificationsEnabled {
+                    let activeIDs = Set(allAccounts.filter { !$0.isArchived && $0.accountType != .contanti }.map(\.id))
+                    await bankVM.migrateWalletAssociationsIfNeeded(activeAccountIds: activeIDs)
+                    if !walletLoadedFromStore {
+                        if let editing {
+                            let cfg = bankVM.snapshot.walletConfig(for: editing.id)
+                            walletEnabled = cfg.enabled
+                            walletDigits = cfg.enabled ? cfg.digits : []
+                        }
+                        walletLoadedFromStore = true
+                    }
+                }
+            }
             .interactiveDismissDisabled(saving)
             .sheet(item: $bankCatalog) { route in
                 if let editing, route == .saved {
@@ -730,22 +774,38 @@ struct AddAccountView: View {
             name: name, type: type, initialBalance: b, isExcludedFromTotal: excludeFromTotal
         ) : nil
         newAccount?.id = draftAccountID
-        if type != .contanti, bankVM.snapshot.enabled,
-           let id = (editing ?? newAccount)?.id {
-            if bankEdit != nil || !draftBankLinks.isEmpty,
-               !(await bankVM.saveConnection(bankConnection, for: id, links: draftBankLinks)) {
-                bankSaveFailed = true
-                return
-            }
-            let walletChanged = walletEditEnabled != nil ||
-                BankAccountIdentifierKind.walletCard.normalizedSuffix(walletCustomLast4) != nil
-            if walletChanged {
-                let targetEnabled = walletEditEnabled ?? savedWalletEnabled
-                _ = await bankVM.setWalletEnabled(
+        if type != .contanti, let id = (editing ?? newAccount)?.id {
+            if BankFeatureFlags.genericNotificationsEnabled {
+                if bankVM.snapshot.enabled {
+                    if bankEdit != nil || !draftBankLinks.isEmpty,
+                       !(await bankVM.saveConnection(bankConnection, for: id, links: draftBankLinks)) {
+                        bankSaveFailed = true
+                        return
+                    }
+                    let walletChanged = walletEditEnabled != nil ||
+                        BankAccountIdentifierKind.walletCard.normalizedSuffix(walletCustomLast4) != nil
+                    if walletChanged {
+                        let targetEnabled = walletEditEnabled ?? savedWalletEnabled
+                        _ = await bankVM.setWalletEnabled(
+                            accountId: id,
+                            enabled: targetEnabled,
+                            customLast4: targetEnabled ? BankAccountIdentifierKind.walletCard.normalizedSuffix(walletCustomLast4) : nil
+                        )
+                    }
+                }
+            } else if editing?.isArchived != true {
+                let activeIDs = Set(allAccounts.filter { !$0.isArchived && $0.accountType != .contanti }.map(\.id))
+                let res = await bankVM.saveWalletAccountConfig(
                     accountId: id,
-                    enabled: targetEnabled,
-                    customLast4: targetEnabled ? BankAccountIdentifierKind.walletCard.normalizedSuffix(walletCustomLast4) : nil
+                    enabled: walletEnabled,
+                    digits: walletDigits,
+                    activeAccountIds: activeIDs,
+                    moveConflictingDigits: !walletMovedConflictDigits.isEmpty
                 )
+                if res != .saved {
+                    bankSaveFailed = true
+                    return
+                }
             }
         }
         if let a = editing {

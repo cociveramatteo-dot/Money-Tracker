@@ -286,7 +286,7 @@ struct BankAssociationVectorsTests {
                     postedAtEpochSeconds: step.at ?? 1733500000,
                     instrumentHint: step.instrumentHint
                 )
-                let draft = try #require(await store.ingest(envelope: env, appCurrency: "EUR", nowEpochSeconds: step.at ?? 1733500000), "\(tag) ingest returned nil")
+                let draft = try #require(await store.ingest(envelope: env, appCurrency: "EUR", nowEpochSeconds: step.at ?? 1733500000, allowGenericSources: true), "\(tag) ingest returned nil")
                 if let alias = step.draftAlias {
                     draftIdsByAlias[alias] = draft.id
                 }
@@ -523,7 +523,7 @@ struct BankAssociationVectorsTests {
                 title: "Apple Pay", subtitle: "", body: "Pagamento 100,00 EUR presso Revolut",
                 postedAtEpochSeconds: now, instrumentHint: "UniCredit ••1234"
             ),
-            nowEpochSeconds: now
+            nowEpochSeconds: now, allowGenericSources: true
         ))
         let rules = BankDraftAccounts(accounts: [a, b], snapshot: await store.currentSnapshot())
         #expect(rules.counterpart(for: w) == nil)
@@ -593,7 +593,7 @@ struct BankAssociationVectorsTests {
                     body: "Pagamento carta ***2813 di 9,60 EUR presso PEPCO",
                     postedAtEpochSeconds: now - 300
                 ),
-                appCurrency: "EUR", nowEpochSeconds: now
+                appCurrency: "EUR", nowEpochSeconds: now, allowGenericSources: true
             )
             _ = await store.ingest(
                 envelope: BankNotificationEnvelope(
@@ -602,7 +602,7 @@ struct BankAssociationVectorsTests {
                     body: "Pagamento di 12,50 EUR presso LIDL",
                     postedAtEpochSeconds: now - 900
                 ),
-                appCurrency: "EUR", nowEpochSeconds: now
+                appCurrency: "EUR", nowEpochSeconds: now, allowGenericSources: true
             )
             let vm = BankInboxViewModel(store: store)
             await vm.reload()
@@ -659,7 +659,7 @@ struct BankAssociationVectorsTests {
                     body: "Pagamento 18,50 EUR presso Pizzeria Da Ciro",
                     postedAtEpochSeconds: now - 400, instrumentHint: "UniCredit ••1234"
                 ),
-                appCurrency: "EUR", nowEpochSeconds: now
+                appCurrency: "EUR", nowEpochSeconds: now, allowGenericSources: true
             )
             _ = await store.ingest(
                 envelope: BankNotificationEnvelope(
@@ -668,7 +668,7 @@ struct BankAssociationVectorsTests {
                     body: "Pagamento carta ***1234 di 18,50 EUR",
                     postedAtEpochSeconds: now - 340
                 ),
-                appCurrency: "EUR", nowEpochSeconds: now
+                appCurrency: "EUR", nowEpochSeconds: now, allowGenericSources: true
             )
             // Coppia 2: W04 (suffisso dispositivo Wallet 9876 != carta fisica Fineco 2813)
             _ = await store.ingest(
@@ -678,7 +678,7 @@ struct BankAssociationVectorsTests {
                     body: "Pagamento 24,90 EUR presso Bar Centrale",
                     postedAtEpochSeconds: now - 1200, instrumentHint: "Fineco ••9876"
                 ),
-                appCurrency: "EUR", nowEpochSeconds: now
+                appCurrency: "EUR", nowEpochSeconds: now, allowGenericSources: true
             )
             _ = await store.ingest(
                 envelope: BankNotificationEnvelope(
@@ -687,7 +687,7 @@ struct BankAssociationVectorsTests {
                     body: "Pagamento carta ***2813 di 24,90 EUR presso BAR CENTRALE",
                     postedAtEpochSeconds: now - 1140
                 ),
-                appCurrency: "EUR", nowEpochSeconds: now
+                appCurrency: "EUR", nowEpochSeconds: now, allowGenericSources: true
             )
             _ = await store.reconcileWalletPairs(activeAccountIDs: [unicredit.id, fineco.id], nowEpochSeconds: now)
             let vm = BankInboxViewModel(store: store)

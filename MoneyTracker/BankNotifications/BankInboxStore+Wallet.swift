@@ -2,7 +2,514 @@ import Foundation
 import CoreFoundation
 import Darwin
 
+nonisolated enum WalletDigitMutationResult: Equatable, Sendable {
+    case saved
+    case invalidDigits
+    case duplicateInSameAccount
+    case conflictWithAccount(UUID)
+    case failed
+}
+
 extension BankInboxStore {
+    // MARK: - S-93a Wallet + Ultime 4 cifre (regole a–d, duplicati, migrazione)
+
+    nonisolated static func normalizeWalletLast4(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count == 4, trimmed.unicodeScalars.allSatisfy({ $0.value >= 48 && $0.value <= 57 }) else {
+            return nil
+        }
+        return trimmed
+    }
+
+    private func walletAccountKey(for accountId: UUID, in map: [String: WalletAccountConfig]) -> String {
+        map.keys.first { $0.caseInsensitiveCompare(accountId.uuidString) == .orderedSame } ?? accountId.uuidString
+    }
+
+    /// Regole (c) e (d): spegnendo, le cifre non vengono più assegnate; riaccendendo da spento, tutte le 4 cifre registrate si azzerano.
+    @discardableResult
+    func setWalletAccountEnabled(
+        accountId: UUID,
+        enabled: Bool,
+        walletSourceId: String = BankAccountDirectory.appleWalletSourceId,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        guard !memoryReadOnly else { return false }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        var shouldRevokeMemory = false
+        let persistedOK: Bool = {
+            guard let fileLock = acquireFileLock() else { return false }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            var map = snapshot.walletAccounts ?? [:]
+            let key = walletAccountKey(for: accountId, in: map)
+            let current = map[key] ?? WalletAccountConfig(enabled: false, digits: [])
+            if !enabled {
+                // Regola (c): spento -> nessuna associazione attiva per questo conto
+                map[key] = WalletAccountConfig(enabled: false, digits: current.digits)
+                shouldRevokeMemory = true
+            } else if !current.enabled {
+                // Regola (d): riaccensione da spento -> azzera tutte le 4 cifre registrate
+                map[key] = WalletAccountConfig(enabled: true, digits: [])
+                shouldRevokeMemory = true
+            } else {
+                // Già acceso: nessuna modifica
+                return true
+            }
+            snapshot.walletAccounts = map
+            return persist()
+        }()
+        guard persistedOK else { return false }
+        if shouldRevokeMemory {
+            _ = await memoryService.setWalletEnabled(
+                accountId: accountId.uuidString,
+                enabled: false,
+                walletSourceKey: walletSourceId,
+                cardSuffixes: [],
+                customLast4: nil,
+                eventId: "wallet-reset|\(accountId.uuidString)|\(nowEpochSeconds)|\(UUID().uuidString)",
+                at: nowEpochSeconds
+            )
+            await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        }
+        return true
+    }
+
+    /// Regola (a): aggiunge 4 cifre al conto e accende Wallet per quel conto.
+    /// Blocca duplicati sullo stesso conto o su un altro conto attivo salvo `moveFromConflict == true`.
+    @discardableResult
+    func addWalletDigits(
+        _ rawDigits: String,
+        for accountId: UUID,
+        activeAccountIds: Set<UUID>? = nil,
+        moveFromConflict: Bool = false,
+        walletSourceId: String = BankAccountDirectory.appleWalletSourceId,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> WalletDigitMutationResult {
+        guard !memoryReadOnly else { return .failed }
+        guard let digits = Self.normalizeWalletLast4(rawDigits) else { return .invalidDigits }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+
+        var removedFromOwner: UUID? = nil
+        var clearedOldEdgesForTarget = false
+        let mutationResult: WalletDigitMutationResult = {
+            guard let fileLock = acquireFileLock() else { return .failed }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            var map = snapshot.walletAccounts ?? [:]
+            let targetKey = walletAccountKey(for: accountId, in: map)
+            let current = map[targetKey] ?? WalletAccountConfig(enabled: false, digits: [])
+
+            if current.enabled && current.digits.contains(digits) {
+                return .duplicateInSameAccount
+            }
+            if let conflictId = snapshot.walletOwnerAccountId(
+                for: digits, excluding: accountId, activeAccountIds: activeAccountIds
+            ) {
+                if !moveFromConflict {
+                    return .conflictWithAccount(conflictId)
+                }
+                let conflictKey = walletAccountKey(for: conflictId, in: map)
+                if var conflictCfg = map[conflictKey] {
+                    conflictCfg.digits.removeAll { $0 == digits }
+                    map[conflictKey] = conflictCfg
+                }
+                removedFromOwner = conflictId
+            }
+
+            // Se era spento, regola (d) + (a): riparte da zero e inserisce le nuove cifre.
+            var nextDigits = current.enabled ? current.digits : []
+            if !current.enabled {
+                clearedOldEdgesForTarget = true
+            }
+            if !nextDigits.contains(digits) {
+                nextDigits.append(digits)
+                nextDigits.sort()
+            }
+            map[targetKey] = WalletAccountConfig(enabled: true, digits: nextDigits)
+            snapshot.walletAccounts = map
+            return persist() ? .saved : .failed
+        }()
+
+        guard mutationResult == .saved else { return mutationResult }
+
+        if let conflictId = removedFromOwner {
+            _ = await memoryService.revokeAccount(
+                sourceKey: walletSourceId,
+                kind: .walletCard,
+                suffix: digits,
+                accountId: conflictId.uuidString,
+                eventId: "wallet-move-revoke|\(conflictId.uuidString)|\(digits)|\(nowEpochSeconds)|\(UUID().uuidString)",
+                at: nowEpochSeconds
+            )
+        }
+        if clearedOldEdgesForTarget {
+            _ = await memoryService.setWalletEnabled(
+                accountId: accountId.uuidString,
+                enabled: false,
+                walletSourceKey: walletSourceId,
+                cardSuffixes: [],
+                customLast4: nil,
+                eventId: "wallet-clear-before-add|\(accountId.uuidString)|\(nowEpochSeconds)|\(UUID().uuidString)",
+                at: nowEpochSeconds
+            )
+        }
+        _ = await memoryService.verifyAccountAndRevokeSuspended(
+            sourceKey: walletSourceId,
+            kind: .walletCard,
+            suffix: digits,
+            accountId: accountId.uuidString,
+            eventId: "wallet-add|\(accountId.uuidString)|\(digits)|\(nowEpochSeconds)|\(UUID().uuidString)",
+            at: nowEpochSeconds,
+            origin: "wallet_manual"
+        )
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return .saved
+    }
+
+    /// Modifica una coppia di 4 cifre esistente per `accountId`.
+    @discardableResult
+    func editWalletDigits(
+        oldDigits: String,
+        newRawDigits: String,
+        for accountId: UUID,
+        activeAccountIds: Set<UUID>? = nil,
+        moveFromConflict: Bool = false,
+        walletSourceId: String = BankAccountDirectory.appleWalletSourceId,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> WalletDigitMutationResult {
+        guard !memoryReadOnly else { return .failed }
+        guard let newDigits = Self.normalizeWalletLast4(newRawDigits),
+              let cleanOld = Self.normalizeWalletLast4(oldDigits) else { return .invalidDigits }
+        if cleanOld == newDigits { return .saved }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+
+        var removedFromOwner: UUID? = nil
+        let mutationResult: WalletDigitMutationResult = {
+            guard let fileLock = acquireFileLock() else { return .failed }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            var map = snapshot.walletAccounts ?? [:]
+            let targetKey = walletAccountKey(for: accountId, in: map)
+            var current = map[targetKey] ?? WalletAccountConfig(enabled: false, digits: [])
+            guard current.enabled, current.digits.contains(cleanOld) else { return .failed }
+            if current.digits.contains(newDigits) { return .duplicateInSameAccount }
+
+            if let conflictId = snapshot.walletOwnerAccountId(
+                for: newDigits, excluding: accountId, activeAccountIds: activeAccountIds
+            ) {
+                if !moveFromConflict {
+                    return .conflictWithAccount(conflictId)
+                }
+                let conflictKey = walletAccountKey(for: conflictId, in: map)
+                if var conflictCfg = map[conflictKey] {
+                    conflictCfg.digits.removeAll { $0 == newDigits }
+                    map[conflictKey] = conflictCfg
+                }
+                removedFromOwner = conflictId
+            }
+
+            current.digits.removeAll { $0 == cleanOld }
+            current.digits.append(newDigits)
+            current.digits.sort()
+            map[targetKey] = current
+            snapshot.walletAccounts = map
+            return persist() ? .saved : .failed
+        }()
+
+        guard mutationResult == .saved else { return mutationResult }
+
+        if let conflictId = removedFromOwner {
+            _ = await memoryService.revokeAccount(
+                sourceKey: walletSourceId,
+                kind: .walletCard,
+                suffix: newDigits,
+                accountId: conflictId.uuidString,
+                eventId: "wallet-edit-move-revoke|\(conflictId.uuidString)|\(newDigits)|\(nowEpochSeconds)|\(UUID().uuidString)",
+                at: nowEpochSeconds
+            )
+        }
+        _ = await memoryService.revokeAccount(
+            sourceKey: walletSourceId,
+            kind: .walletCard,
+            suffix: cleanOld,
+            accountId: accountId.uuidString,
+            eventId: "wallet-edit-revoke|\(accountId.uuidString)|\(cleanOld)|\(nowEpochSeconds)|\(UUID().uuidString)",
+            at: nowEpochSeconds
+        )
+        _ = await memoryService.verifyAccountAndRevokeSuspended(
+            sourceKey: walletSourceId,
+            kind: .walletCard,
+            suffix: newDigits,
+            accountId: accountId.uuidString,
+            eventId: "wallet-edit-add|\(accountId.uuidString)|\(newDigits)|\(nowEpochSeconds)|\(UUID().uuidString)",
+            at: nowEpochSeconds,
+            origin: "wallet_manual"
+        )
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return .saved
+    }
+
+    /// Elimina una voce di 4 cifre dal conto.
+    @discardableResult
+    func removeWalletDigits(
+        _ rawDigits: String,
+        for accountId: UUID,
+        walletSourceId: String = BankAccountDirectory.appleWalletSourceId,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        guard !memoryReadOnly, let digits = Self.normalizeWalletLast4(rawDigits) else { return false }
+        let persistedOK: Bool = {
+            guard let fileLock = acquireFileLock() else { return false }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            var map = snapshot.walletAccounts ?? [:]
+            let key = walletAccountKey(for: accountId, in: map)
+            guard var current = map[key] else { return true }
+            current.digits.removeAll { $0 == digits }
+            map[key] = current
+            snapshot.walletAccounts = map
+            return persist()
+        }()
+        guard persistedOK else { return false }
+        _ = await memoryService.revokeAccount(
+            sourceKey: walletSourceId,
+            kind: .walletCard,
+            suffix: digits,
+            accountId: accountId.uuidString,
+            eventId: "wallet-remove|\(accountId.uuidString)|\(digits)|\(nowEpochSeconds)|\(UUID().uuidString)",
+            at: nowEpochSeconds
+        )
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return true
+    }
+
+    /// Salvataggio atomico della configurazione Wallet da «Modifica conto» / «Nuovo conto».
+    @discardableResult
+    func saveWalletAccountConfig(
+        accountId: UUID,
+        enabled: Bool,
+        digits rawDigits: [String],
+        activeAccountIds: Set<UUID>? = nil,
+        moveConflictingDigits: Bool = false,
+        walletSourceId: String = BankAccountDirectory.appleWalletSourceId,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> WalletDigitMutationResult {
+        guard !memoryReadOnly else { return .failed }
+        var normalizedDigits: [String] = []
+        if enabled {
+            for raw in rawDigits {
+                guard let clean = Self.normalizeWalletLast4(raw) else { return .invalidDigits }
+                if !normalizedDigits.contains(clean) {
+                    normalizedDigits.append(clean)
+                }
+            }
+            normalizedDigits.sort()
+        }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+
+        var removedFromOwners: [(UUID, String)] = []
+        var removedFromTarget: [String] = []
+        let mutationResult: WalletDigitMutationResult = {
+            guard let fileLock = acquireFileLock() else { return .failed }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            var map = snapshot.walletAccounts ?? [:]
+            let targetKey = walletAccountKey(for: accountId, in: map)
+            let previous = map[targetKey] ?? WalletAccountConfig(enabled: false, digits: [])
+
+            if enabled {
+                for d in normalizedDigits {
+                    if let conflictId = snapshot.walletOwnerAccountId(
+                        for: d, excluding: accountId, activeAccountIds: activeAccountIds
+                    ) {
+                        if !moveConflictingDigits {
+                            return .conflictWithAccount(conflictId)
+                        }
+                        let cKey = walletAccountKey(for: conflictId, in: map)
+                        if var cCfg = map[cKey] {
+                            cCfg.digits.removeAll { $0 == d }
+                            map[cKey] = cCfg
+                        }
+                        removedFromOwners.append((conflictId, d))
+                    }
+                }
+                removedFromTarget = previous.digits.filter { !normalizedDigits.contains($0) }
+                map[targetKey] = WalletAccountConfig(enabled: true, digits: normalizedDigits)
+            } else {
+                removedFromTarget = previous.digits
+                map[targetKey] = WalletAccountConfig(enabled: false, digits: previous.digits)
+            }
+            snapshot.walletAccounts = map
+            return persist() ? .saved : .failed
+        }()
+
+        guard mutationResult == .saved else { return mutationResult }
+
+        for (ownerId, d) in removedFromOwners {
+            _ = await memoryService.revokeAccount(
+                sourceKey: walletSourceId,
+                kind: .walletCard,
+                suffix: d,
+                accountId: ownerId.uuidString,
+                eventId: "wallet-save-move|\(ownerId.uuidString)|\(d)|\(nowEpochSeconds)|\(UUID().uuidString)",
+                at: nowEpochSeconds
+            )
+        }
+        if !enabled {
+            _ = await memoryService.setWalletEnabled(
+                accountId: accountId.uuidString,
+                enabled: false,
+                walletSourceKey: walletSourceId,
+                cardSuffixes: [],
+                customLast4: nil,
+                eventId: "wallet-save-off|\(accountId.uuidString)|\(nowEpochSeconds)|\(UUID().uuidString)",
+                at: nowEpochSeconds
+            )
+        } else {
+            for old in removedFromTarget {
+                _ = await memoryService.revokeAccount(
+                    sourceKey: walletSourceId,
+                    kind: .walletCard,
+                    suffix: old,
+                    accountId: accountId.uuidString,
+                    eventId: "wallet-save-revoke|\(accountId.uuidString)|\(old)|\(nowEpochSeconds)|\(UUID().uuidString)",
+                    at: nowEpochSeconds
+                )
+            }
+            for d in normalizedDigits {
+                _ = await memoryService.verifyAccountAndRevokeSuspended(
+                    sourceKey: walletSourceId,
+                    kind: .walletCard,
+                    suffix: d,
+                    accountId: accountId.uuidString,
+                    eventId: "wallet-save-verify|\(accountId.uuidString)|\(d)|\(nowEpochSeconds)|\(UUID().uuidString)",
+                    at: nowEpochSeconds,
+                    origin: "wallet_manual"
+                )
+            }
+        }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return .saved
+    }
+
+    /// Migrazione una tantum sicura (S-93a): conserva tutte le associazioni esistenti con 4 cifre numeriche
+    /// (accendendo il conto per Wallet), ignorando in sicurezza profili banca, `sourceOnly`, `alias` e suffissi non numerici.
+    @discardableResult
+    func migrateWalletAssociationsIfNeeded(
+        activeAccountIds: Set<UUID>? = nil,
+        walletSourceId: String = BankAccountDirectory.appleWalletSourceId,
+        nowEpochSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    ) async -> Bool {
+        guard !memoryReadOnly else { return false }
+        let memStatus = await memoryService.storeStatus()
+        guard memStatus != .disabledDemo else { return false }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+
+        struct Candidate {
+            let accountId: UUID
+            let digits: String
+            let priority: Int // maggiore = più prioritario
+            let updatedAt: Int64
+        }
+
+        var newlyVerified: [(UUID, String)] = []
+        let migrated: Bool = {
+            guard let fileLock = acquireFileLock() else { return false }
+            defer { releaseFileLock(fileLock) }
+            reloadInboxFileOnly()
+            if (snapshot.walletMigrationVersion ?? 0) >= 1 { return false }
+
+            var candidates: [Candidate] = []
+            func eligible(_ id: UUID) -> Bool {
+                activeAccountIds == nil || activeAccountIds?.contains(id) == true
+            }
+
+            for edge in snapshot.associationEdges ?? [] {
+                guard edge.enabled,
+                      edge.state == .verified || edge.state == .assumed,
+                      eligible(edge.accountId),
+                      edge.kind == .walletCard || edge.kind == .card || edge.kind == .account,
+                      let digits = Self.normalizeWalletLast4(edge.suffix) else { continue }
+                let prio: Int = switch (edge.kind, edge.state) {
+                case (.walletCard, .verified): 5
+                case (.card, .verified): 4
+                case (.walletCard, .assumed): 3
+                case (.account, .verified): 2
+                default: 1
+                }
+                candidates.append(Candidate(accountId: edge.accountId, digits: digits, priority: prio, updatedAt: edge.lastAtEpochSeconds))
+            }
+
+            for link in snapshot.accountLinks ?? [] {
+                guard link.enabled,
+                      eligible(link.accountId),
+                      link.kind == .walletCard || link.kind == .card || link.kind == .account,
+                      let digits = Self.normalizeWalletLast4(link.suffix) else { continue }
+                let prio: Int = switch (link.kind, link.verified) {
+                case (.walletCard, true): 5
+                case (.card, true): 4
+                case (.walletCard, false): 2
+                default: 1
+                }
+                candidates.append(Candidate(accountId: link.accountId, digits: digits, priority: prio, updatedAt: link.updatedAtEpochSeconds))
+            }
+
+            for legacy in snapshot.cardLinks {
+                guard let id = UUID(uuidString: legacy.accountId),
+                      eligible(id),
+                      let raw = legacy.last4,
+                      let digits = Self.normalizeWalletLast4(raw) else { continue }
+                candidates.append(Candidate(accountId: id, digits: digits, priority: 1, updatedAt: 0))
+            }
+
+            // Dedup deterministico per cifre: stesse 4 cifre non possono puntare a due conti
+            var winnerByDigits: [String: Candidate] = [:]
+            for c in candidates {
+                if let existing = winnerByDigits[c.digits] {
+                    let better = (c.priority > existing.priority) ||
+                        (c.priority == existing.priority && c.updatedAt > existing.updatedAt) ||
+                        (c.priority == existing.priority && c.updatedAt == existing.updatedAt &&
+                            c.accountId.uuidString < existing.accountId.uuidString)
+                    if better { winnerByDigits[c.digits] = c }
+                } else {
+                    winnerByDigits[c.digits] = c
+                }
+            }
+
+            var map = snapshot.walletAccounts ?? [:]
+            for (digits, winner) in winnerByDigits {
+                let key = walletAccountKey(for: winner.accountId, in: map)
+                var cfg = map[key] ?? WalletAccountConfig(enabled: true, digits: [])
+                cfg.enabled = true
+                if !cfg.digits.contains(digits) {
+                    cfg.digits.append(digits)
+                    cfg.digits.sort()
+                }
+                map[key] = cfg
+                newlyVerified.append((winner.accountId, digits))
+            }
+
+            snapshot.walletAccounts = map
+            snapshot.walletMigrationVersion = 1
+            return persist()
+        }()
+
+        guard migrated else { return false }
+        for (accId, digits) in newlyVerified {
+            _ = await memoryService.verifyAccountAndRevokeSuspended(
+                sourceKey: walletSourceId,
+                kind: .walletCard,
+                suffix: digits,
+                accountId: accId.uuidString,
+                eventId: "wallet-migrate-v1|\(accId.uuidString)|\(digits)",
+                at: nowEpochSeconds,
+                origin: "wallet_migration"
+            )
+        }
+        await syncAccountLinksFromMemory(nowEpochSeconds: nowEpochSeconds)
+        return true
+    }
+
     // MARK: - Strato 3 & Wallet Actions (§27, S-83w1)
 
     /// Risposta «Sì» a una domanda in linea (A05 «La carta ••X è di Y?», W04 «Nel Wallet ••9876 è ••1234 di X?»).

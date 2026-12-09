@@ -149,6 +149,11 @@ nonisolated struct BankIgnoreHit: Codable, Equatable, Sendable {
     let at: Int64
 }
 
+nonisolated struct WalletAccountConfig: Codable, Equatable, Sendable {
+    var enabled: Bool = false
+    var digits: [String] = []
+}
+
 nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var version: Int = 1
     var enabled: Bool = false
@@ -172,6 +177,10 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var memoryPersonAliases: Set<String>? = nil
     var memoryTransferPairs: [MemoryTransferPairRecord]? = nil
     var memoryNormalHistoryCounterparties: Set<String>? = nil
+    /// S-93a: configurazione Wallet (acceso/spento + ultime 4 cifre) per conto.
+    var walletAccounts: [String: WalletAccountConfig]? = nil
+    /// S-93a: versione migrazione una tantum delle associazioni 4 cifre esistenti.
+    var walletMigrationVersion: Int? = nil
 
     var activeTransferPairs: [BankTransferPair] {
         (transferPairs ?? []).filter { $0.state == .fused || $0.state == .proposed }
@@ -181,5 +190,46 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
         drafts
             .filter { $0.status == .pending || $0.status == .incomplete }
             .sorted { $0.eventAtEpochSeconds > $1.eventAtEpochSeconds }
+    }
+
+    /// Bozze visibili nella UI: quando le notifiche generiche sono archiviate (`!genericNotificationsEnabled`),
+    /// mostra solo le bozze provenienti da Wallet.
+    var visibleActiveDrafts: [BankDraftItem] {
+        if BankFeatureFlags.genericNotificationsEnabled { return activeDrafts }
+        return activeDrafts.filter { BankWalletPairing.isWalletDraft($0) }
+    }
+
+    func walletConfig(for accountId: UUID) -> WalletAccountConfig {
+        if let direct = walletAccounts?[accountId.uuidString] { return direct }
+        if let match = walletAccounts?.first(where: { $0.key.caseInsensitiveCompare(accountId.uuidString) == .orderedSame }) {
+            return match.value
+        }
+        return WalletAccountConfig(enabled: false, digits: [])
+    }
+
+    func isWalletEnabled(for accountId: UUID) -> Bool {
+        walletConfig(for: accountId).enabled
+    }
+
+    func walletActiveDigits(for accountId: UUID) -> [String] {
+        let cfg = walletConfig(for: accountId)
+        return cfg.enabled ? cfg.digits : []
+    }
+
+    func walletOwnerAccountId(
+        for digits: String,
+        excluding: UUID? = nil,
+        activeAccountIds: Set<UUID>? = nil
+    ) -> UUID? {
+        guard let normalized = BankAccountIdentifierKind.walletCard.normalizedSuffix(digits) else { return nil }
+        for (rawId, config) in walletAccounts ?? [:] {
+            guard config.enabled,
+                  let uuid = UUID(uuidString: rawId),
+                  uuid != excluding,
+                  activeAccountIds == nil || activeAccountIds?.contains(uuid) == true,
+                  config.digits.contains(normalized) else { continue }
+            return uuid
+        }
+        return nil
     }
 }

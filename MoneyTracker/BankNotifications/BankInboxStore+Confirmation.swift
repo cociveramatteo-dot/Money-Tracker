@@ -135,6 +135,31 @@ extension BankInboxStore {
                 }
                 snapshot.cardLinks.append(BankCardLink(sourceId: src.sourceId, last4: src.last4, accountId: accountId))
             }
+            // S-93a regola 2(b): bozza Wallet associata a un conto -> accende Wallet sul conto e salva le 4 cifre
+            if rememberIdentifier,
+               let accountId, let accUUID = UUID(uuidString: accountId),
+               BankWalletPairing.isWalletDraft(snapshot.drafts[idx]) {
+                let rawLast4 = snapshot.drafts[idx].accountEvidence?.local.first(where: { $0.kind == .walletCard })?.suffix
+                    ?? snapshot.drafts[idx].last4
+                if let digits = rawLast4.flatMap(BankInboxStore.normalizeWalletLast4) {
+                    var map = snapshot.walletAccounts ?? [:]
+                    for (otherKey, var otherCfg) in map where otherKey.caseInsensitiveCompare(accUUID.uuidString) != .orderedSame {
+                        if otherCfg.digits.contains(digits) {
+                            otherCfg.digits.removeAll { $0 == digits }
+                            map[otherKey] = otherCfg
+                        }
+                    }
+                    let targetKey = map.keys.first { $0.caseInsensitiveCompare(accUUID.uuidString) == .orderedSame } ?? accUUID.uuidString
+                    let current = map[targetKey] ?? WalletAccountConfig(enabled: false, digits: [])
+                    var nextDigits = current.enabled ? current.digits : []
+                    if !nextDigits.contains(digits) {
+                        nextDigits.append(digits)
+                        nextDigits.sort()
+                    }
+                    map[targetKey] = WalletAccountConfig(enabled: true, digits: nextDigits)
+                    snapshot.walletAccounts = map
+                }
+            }
             if let learn = learnMerchant,
                let key = BankMerchantNameCleaner.memoryKey(cleanedMerchant: learn.rawCleaned),
                !learn.customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

@@ -2,7 +2,8 @@ import XCTest
 
 final class BankAccountCatalogUITests: XCTestCase {
     @MainActor
-    func testVerifiedCardLocksDraftAndLinksBackToAccountSettings() {
+    func testVerifiedCardLocksDraftAndLinksBackToAccountSettings() throws {
+        throw XCTSkip("ARCHIVIATO S-93a (2026-12-09): catalogo notifiche bancarie generiche spento con BankFeatureFlags.genericNotificationsEnabled = false per il lancio 1.0")
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting", "--uitesting-bank-connection", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
         app.launch()

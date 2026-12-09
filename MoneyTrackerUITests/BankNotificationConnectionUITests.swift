@@ -2,6 +2,7 @@ import XCTest
 
 final class BankNotificationConnectionUITests: MoneyTrackerUITestCase {
     override func setUpWithError() throws {
+        throw XCTSkip("ARCHIVIATO S-93a (2026-12-09): flusso notifiche bancarie generiche spento con BankFeatureFlags.genericNotificationsEnabled = false per il lancio 1.0")
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["--uitesting", "--uitesting-bank-connection", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]

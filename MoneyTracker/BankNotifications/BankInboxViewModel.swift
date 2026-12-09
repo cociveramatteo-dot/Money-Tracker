@@ -171,6 +171,88 @@ final class BankInboxViewModel {
         snapshot = await store.currentSnapshot()
     }
 
+    func injectDemoWalletPayment(amountText: String = "4,50 €", merchant: String = "Bar Mario", cardLast4: String = "2813") async {
+        let env = BankNotificationEnvelope(
+            channel: .iosWallet,
+            sourceId: BankAccountDirectory.appleWalletSourceId,
+            sourceLabel: "Apple Wallet",
+            title: "Apple Pay",
+            subtitle: "",
+            body: "Pagamento \(amountText) presso \(merchant)",
+            postedAtEpochSeconds: Int64(Date().timeIntervalSince1970),
+            instrumentHint: "Visa •••• \(cardLast4)"
+        )
+        _ = await store.ingest(envelope: env)
+        snapshot = await store.currentSnapshot()
+    }
+
+    @discardableResult
+    func migrateWalletAssociationsIfNeeded(activeAccountIds: Set<UUID>? = nil) async -> Bool {
+        let ok = await store.migrateWalletAssociationsIfNeeded(activeAccountIds: activeAccountIds)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    @discardableResult
+    func setWalletAccountEnabled(accountId: UUID, enabled: Bool) async -> Bool {
+        let ok = await store.setWalletAccountEnabled(accountId: accountId, enabled: enabled)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    @discardableResult
+    func addWalletDigits(
+        _ rawDigits: String,
+        for accountId: UUID,
+        activeAccountIds: Set<UUID>? = nil,
+        moveFromConflict: Bool = false
+    ) async -> WalletDigitMutationResult {
+        let res = await store.addWalletDigits(
+            rawDigits, for: accountId, activeAccountIds: activeAccountIds, moveFromConflict: moveFromConflict
+        )
+        snapshot = await store.currentSnapshot()
+        return res
+    }
+
+    @discardableResult
+    func editWalletDigits(
+        oldDigits: String,
+        newRawDigits: String,
+        for accountId: UUID,
+        activeAccountIds: Set<UUID>? = nil,
+        moveFromConflict: Bool = false
+    ) async -> WalletDigitMutationResult {
+        let res = await store.editWalletDigits(
+            oldDigits: oldDigits, newRawDigits: newRawDigits, for: accountId,
+            activeAccountIds: activeAccountIds, moveFromConflict: moveFromConflict
+        )
+        snapshot = await store.currentSnapshot()
+        return res
+    }
+
+    @discardableResult
+    func removeWalletDigits(_ rawDigits: String, for accountId: UUID) async -> Bool {
+        let ok = await store.removeWalletDigits(rawDigits, for: accountId)
+        snapshot = await store.currentSnapshot()
+        return ok
+    }
+
+    @discardableResult
+    func saveWalletAccountConfig(
+        accountId: UUID,
+        enabled: Bool,
+        digits: [String],
+        activeAccountIds: Set<UUID>? = nil,
+        moveConflictingDigits: Bool = false
+    ) async -> WalletDigitMutationResult {
+        let res = await store.saveWalletAccountConfig(
+            accountId: accountId, enabled: enabled, digits: digits,
+            activeAccountIds: activeAccountIds, moveConflictingDigits: moveConflictingDigits
+        )
+        snapshot = await store.currentSnapshot()
+        return res
+    }
+
     func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID,
                         links: [BankAccountLink] = []) async -> Bool {
         let saved = await store.saveConnection(connection, for: accountID, links: links)

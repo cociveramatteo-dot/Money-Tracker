@@ -501,6 +501,9 @@ private struct RootView: View {
                     )
                     await BankInboxViewModel.shared.reload()
                     guard !MoneyTrackerApp.isRunningUnitTests else { return }
+                    if !demoModeEnabled && !MoneyTrackerApp.isUITesting {
+                        await BankInboxViewModel.shared.migrateWalletAssociationsIfNeeded()
+                    }
                     await refreshMemoryHistoryIndexIfNeeded()
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,
@@ -567,6 +570,9 @@ private struct RootView: View {
                     )
                     await BankInboxViewModel.shared.reload()
                     guard !MoneyTrackerApp.isRunningUnitTests else { return }
+                    if !demoModeEnabled && !MoneyTrackerApp.isUITesting {
+                        await BankInboxViewModel.shared.migrateWalletAssociationsIfNeeded()
+                    }
                     await refreshMemoryHistoryIndexIfNeeded()
                     await EntitlementStore.shared.refresh(
                         isDemo: demoModeEnabled || MoneyTrackerApp.isUITesting,

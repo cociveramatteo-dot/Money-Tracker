@@ -65,7 +65,7 @@ struct BankFormatVectorsTests {
         let profiles = profilesEnabled ? BankNotificationEngine.loadBundledProfiles() : []
         let inbox = BankInboxStore(fileURL: file, profilesProvider: { profiles }, memoryService: memory)
         @Sendable func receive(_ inbox: BankInboxStore, _ body: String, at: Int64) async throws -> BankDraftItem {
-            try #require(await inbox.ingest(envelope: envelope(f.source, body, title: f.title, at: at), nowEpochSeconds: at))
+            try #require(await inbox.ingest(envelope: envelope(f.source, body, title: f.title, at: at), nowEpochSeconds: at, allowGenericSources: true))
         }
         func confirm(_ draft: BankDraftItem, cents: Int64, at: Int64) async {
             await inbox.markConfirmed(draftId: draft.id, linkedTransactionId: UUID().uuidString,
@@ -110,11 +110,11 @@ struct BankFormatVectorsTests {
         let first = envelope(f.source, f.first, at: epoch)
         let firstKey = try #require(BankNotificationClassifier.ignoreSignature(envelope: first))
         #expect(await memory.recordIgnoreSignature(sourceKey: f.source, signature: firstKey, at: epoch))
-        _ = await inbox.ingest(envelope: envelope(f.source, f.next, at: epoch + 1), nowEpochSeconds: epoch + 1)
-        _ = await inbox.ingest(envelope: envelope(f.otherSource, f.next, at: epoch + 2), nowEpochSeconds: epoch + 2)
+        _ = await inbox.ingest(envelope: envelope(f.source, f.next, at: epoch + 1), nowEpochSeconds: epoch + 1, allowGenericSources: true)
+        _ = await inbox.ingest(envelope: envelope(f.otherSource, f.next, at: epoch + 2), nowEpochSeconds: epoch + 2, allowGenericSources: true)
         #expect(await memory.ignoreHits(sourceKey: f.source, signature: firstKey) == 1)
         let reader = BankInboxStore(fileURL: directory.appendingPathComponent("inbox.json"), memoryReadOnly: true)
-        _ = await reader.ingest(envelope: envelope(f.source, f.next, at: epoch + 10), nowEpochSeconds: epoch + 10)
+        _ = await reader.ingest(envelope: envelope(f.source, f.next, at: epoch + 10), nowEpochSeconds: epoch + 10, allowGenericSources: true)
         #expect(await memory.ignoreHits(sourceKey: f.source, signature: firstKey) == 1)
         _ = await inbox.currentSnapshot()
         #expect(await memory.ignoreHits(sourceKey: f.source, signature: firstKey) == 2)
@@ -123,11 +123,11 @@ struct BankFormatVectorsTests {
         let otp = envelope(f.source, f.security, at: epoch + 3)
         let otpKey = try #require(BankNotificationClassifier.ignoreSignature(envelope: otp))
         #expect(await memory.recordIgnoreSignature(sourceKey: f.source, signature: otpKey, at: epoch + 3))
-        _ = await inbox.ingest(envelope: otp, nowEpochSeconds: epoch + 3)
+        _ = await inbox.ingest(envelope: otp, nowEpochSeconds: epoch + 3, allowGenericSources: true)
         #expect(await memory.ignoreHits(sourceKey: f.source, signature: otpKey) == 0)
         #expect((await inbox.currentSnapshot()).teachItems.isEmpty)
         let draft = try #require(await inbox.ingest(
-            envelope: envelope(f.source, "Paid €2.00 at Bar Roma", at: epoch + 4), nowEpochSeconds: epoch + 4))
+            envelope: envelope(f.source, "Paid €2.00 at Bar Roma", at: epoch + 4), nowEpochSeconds: epoch + 4, allowGenericSources: true))
         #expect(await inbox.ignoreMessages(like: draft.id, nowEpochSeconds: epoch + 5))
         #expect((await inbox.currentSnapshot()).activeDrafts.isEmpty)
         let key = try #require(draft.ignoreSignature)
@@ -141,8 +141,8 @@ struct BankFormatVectorsTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let f = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: fixtureURL)).update
         let inbox = BankInboxStore(fileURL: directory.appendingPathComponent("inbox.json"))
-        let before = try #require(await inbox.ingest(envelope: envelope(f.source, f.initial, at: epoch), nowEpochSeconds: epoch))
-        let after = try #require(await inbox.ingest(envelope: envelope(f.source, f.changed, at: epoch + 60), nowEpochSeconds: epoch + 60))
+        let before = try #require(await inbox.ingest(envelope: envelope(f.source, f.initial, at: epoch), nowEpochSeconds: epoch, allowGenericSources: true))
+        let after = try #require(await inbox.ingest(envelope: envelope(f.source, f.changed, at: epoch + 60), nowEpochSeconds: epoch + 60, allowGenericSources: true))
         #expect(before.amountCents == f.initialCents)
         #expect(after.id == before.id && after.amountCents == f.updatedCents && after.amountUpdated == true)
         #expect((await inbox.currentSnapshot()).activeDrafts.count == 1)

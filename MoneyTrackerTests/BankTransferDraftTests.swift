@@ -35,7 +35,7 @@ struct BankTransferDraftTests {
             let item = await store.ingest(
                 envelope: BankNotificationEnvelope(channel: .iosNotification, sourceId: bank, sourceLabel: bank,
                     title: "Bonifico", subtitle: "", body: body, postedAtEpochSeconds: now + delay),
-                appCurrency: currency, nowEpochSeconds: now + delay
+                appCurrency: currency, nowEpochSeconds: now + delay, allowGenericSources: true
             )
             return try #require(item)
         }
@@ -213,7 +213,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 40,00 \(currency) dal tuo conto ••••1111. Giroconto. TRN: AB12345678988",
                 postedAtEpochSeconds: now
             ),
-            appCurrency: currency, nowEpochSeconds: now
+            appCurrency: currency, nowEpochSeconds: now, allowGenericSources: true
         ))
         let inDraft = try #require(await store.ingest(
             envelope: BankNotificationEnvelope(
@@ -222,7 +222,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 40,00 \(currency) sul tuo conto ••••2222. TRN: AB12345678988",
                 postedAtEpochSeconds: now + 120
             ),
-            appCurrency: currency, nowEpochSeconds: now + 120
+            appCurrency: currency, nowEpochSeconds: now + 120, allowGenericSources: true
         ))
         #expect(outDraft.transferReferenceHash != nil)
         #expect(inDraft.transferReferenceHash == outDraft.transferReferenceHash)
@@ -290,7 +290,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 15,00 \(currency) sul conto ••••2222 da Matteo",
                 postedAtEpochSeconds: now + 900
             ),
-            appCurrency: currency, nowEpochSeconds: now + 900
+            appCurrency: currency, nowEpochSeconds: now + 900, allowGenericSources: true
         ))
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
         let failedConvert = await BankDraftConfirmationService.convertSingleSideToTransfer(
@@ -334,7 +334,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 50,00 \(currency) verso Conto B",
                 postedAtEpochSeconds: now
             ),
-            appCurrency: currency, nowEpochSeconds: now
+            appCurrency: currency, nowEpochSeconds: now, allowGenericSources: true
         ))
         let creditDraft = try #require(await store.ingest(
             envelope: BankNotificationEnvelope(
@@ -343,7 +343,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 50,00 \(currency) da Conto A",
                 postedAtEpochSeconds: now + 90
             ),
-            appCurrency: currency, nowEpochSeconds: now + 90
+            appCurrency: currency, nowEpochSeconds: now + 90, allowGenericSources: true
         ))
 
         let pair = try #require(await store.promoteDraftsAsTransferPair(
@@ -512,7 +512,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 52,00 \(currency) verso Conto B",
                 postedAtEpochSeconds: now
             ),
-            appCurrency: currency, nowEpochSeconds: now
+            appCurrency: currency, nowEpochSeconds: now, allowGenericSources: true
         ))
         let creditDraft = try #require(await store.ingest(
             envelope: BankNotificationEnvelope(
@@ -521,7 +521,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 50,00 \(currency) da Conto A",
                 postedAtEpochSeconds: now + 60
             ),
-            appCurrency: currency, nowEpochSeconds: now + 60
+            appCurrency: currency, nowEpochSeconds: now + 60, allowGenericSources: true
         ))
         let pair = try #require(await store.promoteDraftsAsTransferPair(
             debitDraftId: debitDraft.id,
@@ -667,7 +667,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 30,00 \(currency) verso Conto B",
                 postedAtEpochSeconds: now + 500
             ),
-            appCurrency: currency, nowEpochSeconds: now + 500
+            appCurrency: currency, nowEpochSeconds: now + 500, allowGenericSources: true
         ))
         let c2 = try #require(await store.ingest(
             envelope: BankNotificationEnvelope(
@@ -676,7 +676,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 30,00 \(currency) da Conto A",
                 postedAtEpochSeconds: now + 560
             ),
-            appCurrency: currency, nowEpochSeconds: now + 560
+            appCurrency: currency, nowEpochSeconds: now + 560, allowGenericSources: true
         ))
         let pair2 = try #require(await store.promoteDraftsAsTransferPair(
             debitDraftId: d2.id, creditDraftId: c2.id, nowEpochSeconds: now + 580
@@ -746,7 +746,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 20,00 \(currency) dal tuo conto ••••3333. Giroconto. TRN: GH12345678901",
                 postedAtEpochSeconds: now
             ),
-            appCurrency: currency, nowEpochSeconds: now
+            appCurrency: currency, nowEpochSeconds: now, allowGenericSources: true
         ))
         let in1 = try #require(await store.ingest(
             envelope: BankNotificationEnvelope(
@@ -755,7 +755,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 20,00 \(currency) sul tuo conto ••••4444. TRN: GH12345678901",
                 postedAtEpochSeconds: now + 30
             ),
-            appCurrency: currency, nowEpochSeconds: now + 30
+            appCurrency: currency, nowEpochSeconds: now + 30, allowGenericSources: true
         ))
         let concurrentDraftId = UUID().uuidString
         let okConcurrent = await BankDraftConfirmationService.confirmOwnTransfer(
@@ -800,7 +800,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 35,00 \(currency) dal tuo conto ••••3333. Giroconto. TRN: IJ12345678902",
                 postedAtEpochSeconds: now + 300
             ),
-            appCurrency: currency, nowEpochSeconds: now + 300
+            appCurrency: currency, nowEpochSeconds: now + 300, allowGenericSources: true
         ))
         let in2 = try #require(await store.ingest(
             envelope: BankNotificationEnvelope(
@@ -809,7 +809,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 35,00 \(currency) sul tuo conto ••••4444. TRN: IJ12345678902",
                 postedAtEpochSeconds: now + 330
             ),
-            appCurrency: currency, nowEpochSeconds: now + 330
+            appCurrency: currency, nowEpochSeconds: now + 330, allowGenericSources: true
         ))
         var calls = 0
         let doubleFail = await BankDraftConfirmationService.confirmOwnTransfer(
@@ -900,7 +900,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 25,00 \(currency) sul conto ••••2222 da Matteo",
                 postedAtEpochSeconds: now
             ),
-            appCurrency: currency, nowEpochSeconds: now
+            appCurrency: currency, nowEpochSeconds: now, allowGenericSources: true
         ))
 
         // 1. Fase 1 KO (cassetta sola lettura) -> SwiftData non viene mai toccato, original mai cancellato.
@@ -1058,7 +1058,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 15,00 \(currency) da Matteo",
                 postedAtEpochSeconds: now
             ),
-            appCurrency: currency, nowEpochSeconds: now
+            appCurrency: currency, nowEpochSeconds: now, allowGenericSources: true
         ))
         let prepared = await store.prepareStagedCommit(.singleDraft(
             draftId: draft.id,
@@ -1137,7 +1137,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 40,00 \(currency) verso Conto B",
                 postedAtEpochSeconds: now
             ),
-            appCurrency: currency, nowEpochSeconds: now
+            appCurrency: currency, nowEpochSeconds: now, allowGenericSources: true
         ))
         let cPair = try #require(await store.ingest(
             envelope: BankNotificationEnvelope(
@@ -1146,7 +1146,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 40,00 \(currency) da Conto A",
                 postedAtEpochSeconds: now + 30
             ),
-            appCurrency: currency, nowEpochSeconds: now + 30
+            appCurrency: currency, nowEpochSeconds: now + 30, allowGenericSources: true
         ))
         let pair = try #require(await store.promoteDraftsAsTransferPair(
             debitDraftId: dPair.id, creditDraftId: cPair.id, nowEpochSeconds: now + 40
@@ -1216,7 +1216,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 60,00 \(currency). Giroconto. TRN: ZX99999999901",
                 postedAtEpochSeconds: now + 200
             ),
-            appCurrency: currency, nowEpochSeconds: now + 200
+            appCurrency: currency, nowEpochSeconds: now + 200, allowGenericSources: true
         ))
         var ownCalls = 0
         let ownDoubleFail = await BankDraftConfirmationService.confirmOwnTransfer(
@@ -1266,7 +1266,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 18,00 \(currency) da Matteo",
                 postedAtEpochSeconds: now + 410
             ),
-            appCurrency: currency, nowEpochSeconds: now + 410
+            appCurrency: currency, nowEpochSeconds: now + 410, allowGenericSources: true
         ))
         var t10Calls = 0
         let t10DoubleFail = await BankDraftConfirmationService.convertSingleSideToTransfer(
@@ -1339,7 +1339,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 45,00 \(currency). Giroconto. TRN: EX12345678901",
                 postedAtEpochSeconds: now
             ),
-            appCurrency: currency, nowEpochSeconds: now
+            appCurrency: currency, nowEpochSeconds: now, allowGenericSources: true
         ))
         let firstOk = await BankDraftConfirmationService.confirmOwnTransfer(
             outDraft, amount: 45, date: Date(timeIntervalSince1970: TimeInterval(now)),
@@ -1356,7 +1356,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 45,00 \(currency). TRN: EX12345678901",
                 postedAtEpochSeconds: now + 60
             ),
-            appCurrency: currency, nowEpochSeconds: now + 60
+            appCurrency: currency, nowEpochSeconds: now + 60, allowGenericSources: true
         ))
 
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
@@ -1378,7 +1378,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico inviato 22,00 \(currency) verso Conto B",
                 postedAtEpochSeconds: now + 300
             ),
-            appCurrency: currency, nowEpochSeconds: now + 300
+            appCurrency: currency, nowEpochSeconds: now + 300, allowGenericSources: true
         ))
         let cPair = try #require(await store.ingest(
             envelope: BankNotificationEnvelope(
@@ -1387,7 +1387,7 @@ struct BankTransferDraftTests {
                 body: "Bonifico ricevuto 22,00 \(currency) da Conto A",
                 postedAtEpochSeconds: now + 330
             ),
-            appCurrency: currency, nowEpochSeconds: now + 330
+            appCurrency: currency, nowEpochSeconds: now + 330, allowGenericSources: true
         ))
         let pair = try #require(await store.promoteDraftsAsTransferPair(
             debitDraftId: dPair.id, creditDraftId: cPair.id, nowEpochSeconds: now + 340

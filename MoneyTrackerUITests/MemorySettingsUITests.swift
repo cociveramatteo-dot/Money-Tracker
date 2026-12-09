@@ -2,7 +2,8 @@ import XCTest
 
 final class MemorySettingsUITests: XCTestCase {
     @MainActor
-    func testMemoryManagementInLightAndDark() {
+    func testMemoryManagementInLightAndDark() throws {
+        throw XCTSkip("ARCHIVIATO S-93a (2026-12-09): pannello «Cosa ha imparato Bucktrail» rimosso dalla UI per il lancio 1.0 (BankFeatureFlags.memoryPanelEnabled = false)")
         continueAfterFailure = false
         let appearance = XCUIDevice.shared.appearance
         defer { XCUIDevice.shared.appearance = appearance }

@@ -345,6 +345,156 @@ extension MemoryService {
         }
     }
 
+    // MARK: - S-93a Estensioni memoria manuale (conto + importo ricorrente + aggiornamento immediato)
+
+    /// Registra immediatamente un movimento manuale completato in `history_index` senza attendere il riavvio dell'app.
+    @discardableResult
+    func recordManualMovement(
+        counterpartyKey: String,
+        direction: BankMovementDirection,
+        categoryId: String,
+        accountId: String,
+        amountCents: Int64,
+        at: Int64
+    ) -> Bool {
+        guard let store = writableStore, direction != .unknown else { return false }
+        let cp = MemoryScope.normalizedKey(counterpartyKey)
+        guard !cp.isEmpty, !isSensitive(cp) else { return false }
+        let cleanCat = categoryId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanAcc = accountId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let validCents: Int64? = amountCents > 0 ? amountCents : nil
+        do {
+            return try store.inTransaction {
+                let existing = try store.query(
+                    """
+                    SELECT count, last_at, amount_mode_cents
+                    FROM history_index
+                    WHERE counterparty_key = ? AND direction = ? AND category_id = ? AND account_id = ?
+                    LIMIT 1;
+                    """,
+                    bind: { stmt in
+                        MemoryStore.bindText(stmt, 1, cp)
+                        MemoryStore.bindText(stmt, 2, direction.rawValue)
+                        MemoryStore.bindText(stmt, 3, cleanCat)
+                        MemoryStore.bindText(stmt, 4, cleanAcc)
+                    },
+                    map: { stmt in
+                        (Int(sqlite3_column_int(stmt, 0)), sqlite3_column_int64(stmt, 1), MemoryStore.columnInt64(stmt, 2))
+                    }
+                ).first
+                if let prev = existing {
+                    let nextMode = validCents ?? prev.2
+                    try store.step(
+                        """
+                        UPDATE history_index
+                        SET count = ?, last_at = MAX(?, ?), amount_mode_cents = ?
+                        WHERE counterparty_key = ? AND direction = ? AND category_id = ? AND account_id = ?;
+                        """,
+                        bind: { stmt in
+                            sqlite3_bind_int(stmt, 1, Int32(prev.0 + 1))
+                            sqlite3_bind_int64(stmt, 2, prev.1)
+                            sqlite3_bind_int64(stmt, 3, at)
+                            MemoryStore.bindInt64(stmt, 4, nextMode)
+                            MemoryStore.bindText(stmt, 5, cp)
+                            MemoryStore.bindText(stmt, 6, direction.rawValue)
+                            MemoryStore.bindText(stmt, 7, cleanCat)
+                            MemoryStore.bindText(stmt, 8, cleanAcc)
+                        }
+                    )
+                } else {
+                    try store.step(
+                        """
+                        INSERT INTO history_index(counterparty_key, direction, category_id, account_id, count, last_at, amount_mode_cents)
+                        VALUES(?, ?, ?, ?, 1, ?, ?);
+                        """,
+                        bind: { stmt in
+                            MemoryStore.bindText(stmt, 1, cp)
+                            MemoryStore.bindText(stmt, 2, direction.rawValue)
+                            MemoryStore.bindText(stmt, 3, cleanCat)
+                            MemoryStore.bindText(stmt, 4, cleanAcc)
+                            sqlite3_bind_int64(stmt, 5, at)
+                            MemoryStore.bindInt64(stmt, 6, validCents)
+                        }
+                    )
+                }
+                try store.setMeta("history_fingerprint", value: "")
+                return true
+            }
+        } catch {
+            return false
+        }
+    }
+
+    /// Suggerisce il conto più frequente (a parità, il più recente) usato per questa controparte e direzione.
+    func suggestAccountFromHistory(
+        counterpartyKey: String,
+        direction: BankMovementDirection,
+        activeAccountIds: Set<String>
+    ) -> String? {
+        guard let store = readableStore, direction != .unknown, !activeAccountIds.isEmpty else { return nil }
+        let cp = MemoryScope.normalizedKey(counterpartyKey)
+        guard !cp.isEmpty else { return nil }
+        do {
+            let rows = try store.query(
+                """
+                SELECT account_id, SUM(count) AS total_count, MAX(last_at) AS max_last_at
+                FROM history_index
+                WHERE counterparty_key = ? AND direction = ? AND account_id != ''
+                GROUP BY account_id
+                ORDER BY total_count DESC, max_last_at DESC, account_id ASC;
+                """,
+                bind: { stmt in
+                    MemoryStore.bindText(stmt, 1, cp)
+                    MemoryStore.bindText(stmt, 2, direction.rawValue)
+                },
+                map: { stmt in MemoryStore.columnText(stmt, 0) ?? "" }
+            )
+            let lowerActive = Dictionary(activeAccountIds.map { ($0.lowercased(), $0) }, uniquingKeysWith: { first, _ in first })
+            for raw in rows {
+                if let matched = lowerActive[raw.lowercased()] {
+                    return matched
+                }
+            }
+            return nil
+        } catch {
+            return nil
+        }
+    }
+
+    /// Suggerisce l'importo ricorrente (in centesimi) per una controparte registrata almeno `minCount` volte.
+    func suggestRecurringAmountFromHistory(
+        counterpartyKey: String,
+        direction: BankMovementDirection,
+        minCount: Int = 2
+    ) -> Int64? {
+        guard let store = readableStore, direction != .unknown, minCount >= 1 else { return nil }
+        let cp = MemoryScope.normalizedKey(counterpartyKey)
+        guard !cp.isEmpty else { return nil }
+        do {
+            let rows = try store.query(
+                """
+                SELECT amount_mode_cents, SUM(count) AS total_count, MAX(last_at) AS max_last_at
+                FROM history_index
+                WHERE counterparty_key = ? AND direction = ? AND amount_mode_cents IS NOT NULL AND amount_mode_cents > 0
+                GROUP BY amount_mode_cents
+                ORDER BY total_count DESC, max_last_at DESC, amount_mode_cents ASC
+                LIMIT 1;
+                """,
+                bind: { stmt in
+                    MemoryStore.bindText(stmt, 1, cp)
+                    MemoryStore.bindText(stmt, 2, direction.rawValue)
+                },
+                map: { stmt in
+                    (sqlite3_column_int64(stmt, 0), Int(sqlite3_column_int(stmt, 1)))
+                }
+            )
+            guard let top = rows.first, top.0 > 0, top.1 >= minCount else { return nil }
+            return top.0
+        } catch {
+            return nil
+        }
+    }
+
 }
 
 // MARK: - S12 History Snapshot Extractor (MainActor -> Sendable off-main-thread rebuild)

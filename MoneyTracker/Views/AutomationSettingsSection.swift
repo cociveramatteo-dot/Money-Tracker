@@ -15,24 +15,31 @@ struct AutomationSettingsSection: View {
 
                 ThinDivider()
                 NavigationLink {
-                    AutomationPage("automation_bank_title") {
-                        Text("bank_notif_beta_caption")
+                    AutomationPage(BankFeatureFlags.genericNotificationsEnabled ? "automation_bank_title" : "wallet_settings_title") {
+                        Text(BankFeatureFlags.genericNotificationsEnabled ? "bank_notif_beta_caption" : "wallet_caption")
                             .font(DS.Typo.caption)
                             .foregroundStyle(DS.smoke)
                         BankSettingsSection()
                     }
                 } label: {
-                    AutomationRow(icon: "bell", title: "automation_bank_title", subtitle: "automation_bank_subtitle", showsChevron: true)
+                    AutomationRow(
+                        icon: BankFeatureFlags.genericNotificationsEnabled ? "bell" : "wallet.bifold",
+                        title: BankFeatureFlags.genericNotificationsEnabled ? "automation_bank_title" : "wallet_settings_title",
+                        subtitle: BankFeatureFlags.genericNotificationsEnabled ? "automation_bank_subtitle" : "wallet_settings_subtitle",
+                        showsChevron: true
+                    )
                 }
                 .accessibilityIdentifier("btn_siriBankAutomation")
 
-                ThinDivider()
-                NavigationLink {
-                    MemorySettingsView()
-                } label: {
-                    AutomationRow(icon: "brain", title: "memory_panel_title", subtitle: "memory_panel_subtitle", showsChevron: true)
+                if BankFeatureFlags.memoryPanelEnabled {
+                    ThinDivider()
+                    NavigationLink {
+                        MemorySettingsView()
+                    } label: {
+                        AutomationRow(icon: "brain", title: "memory_panel_title", subtitle: "memory_panel_subtitle", showsChevron: true)
+                    }
+                    .accessibilityIdentifier("memory_open")
                 }
-                .accessibilityIdentifier("memory_open")
 
                 ThinDivider()
                 NavigationLink {
@@ -277,7 +284,6 @@ struct AutomationLink: View {
         Button {
             Task {
                 if enableBankInbox { await BankInboxViewModel.shared.setEnabled(true) }
-                if enableBankInbox { await BankInboxViewModel.shared.setEnabled(true) }
                 openURL(url) { accepted in showsError = !accepted }
             }
         } label: {
@@ -317,7 +323,19 @@ struct BankAutomationGuide: View {
     var bank: String? = nil
 
     var body: some View {
-        if #available(iOS 27, *) {
+        if !BankFeatureFlags.genericNotificationsEnabled {
+            AutomationStep(1, "wallet_guide_ios_step1") {
+                AutomationLink("bank_notif_open_shortcuts", url: AutomationLinks.shortcuts, enableBankInbox: true)
+                    .accessibilityIdentifier("btn_bankGuideOpenShortcuts")
+            }
+            AutomationStep(2, "wallet_guide_ios_step2")
+            AutomationStep(3, "wallet_guide_ios_step3")
+            AutomationStep(4, "wallet_guide_ios_step4")
+            Text("wallet_guide_privacy_note")
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.smoke)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if #available(iOS 27, *) {
             AutomationStep(1, "automation_bank_import", image: "automation-bank-model") {
                 AutomationLink("automation_add_in_shortcuts", url: AutomationLinks.bank, enableBankInbox: bank == nil)
                     .accessibilityIdentifier("btn_bankGuideOpenShortcuts")

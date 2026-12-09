@@ -8,7 +8,7 @@ struct BankSetupGuideSheet: View {
 
     var body: some View {
         NavigationStack {
-            AutomationPage("bank_notif_guide_title") {
+            AutomationPage(BankFeatureFlags.genericNotificationsEnabled ? "bank_notif_guide_title" : "wallet_guide_title") {
                 BankAutomationGuide(bank: bank)
             }
             .toolbar {
@@ -30,21 +30,29 @@ struct BankReceptionToggle: View {
             Toggle(isOn: Binding(
                 get: { vm.snapshot.enabled },
                 set: { enabled in
-                    if !enabled && !vm.snapshot.activeDrafts.isEmpty {
+                    if !enabled && !vm.snapshot.visibleActiveDrafts.isEmpty {
                         showDisableConfirm = true
                     } else {
                         Task { await vm.setEnabled(enabled) }
                     }
                 }
             )) {
-                Label("bank_notif_enable_toggle", systemImage: "bell.badge")
+                Label(
+                    BankFeatureFlags.genericNotificationsEnabled ? "bank_notif_enable_toggle" : "wallet_notif_enable_toggle",
+                    systemImage: BankFeatureFlags.genericNotificationsEnabled ? "bell.badge" : "wallet.bifold"
+                )
                     .font(DS.Typo.rowName.weight(.semibold))
             }
             .tint(DS.accent)
             .frame(minHeight: 44)
             .accessibilityIdentifier("bank_notif_enable_toggle")
         }
-        .alert(L("bank_notif_disable_title", "Disattivare le notifiche bancarie?"), isPresented: $showDisableConfirm) {
+        .alert(
+            BankFeatureFlags.genericNotificationsEnabled
+                ? L("bank_notif_disable_title", "Disattivare le notifiche bancarie?")
+                : L("wallet_notif_disable_title", "Disattivare i pagamenti Wallet?"),
+            isPresented: $showDisableConfirm
+        ) {
             Button(L("bank_notif_keep_drafts", "Tieni le bozze")) {
                 Task { await vm.setEnabled(false, clearDraftsOnDisable: false) }
             }
@@ -60,7 +68,7 @@ struct BankReceptionToggle: View {
     }
 }
 
-/// Sezione «Movimenti dalla banca (Beta)» in `SettingsView` + lista S-83n «Nomi memorizzati».
+/// Sezione «Pagamenti con il telefono» (o «Movimenti dalla banca» se generico attivo) in `SettingsView`.
 struct BankSettingsSection: View {
     @State private var showInbox = false
     @State private var showGuide = false
@@ -70,23 +78,41 @@ struct BankSettingsSection: View {
 
     private var vm: BankInboxViewModel { BankInboxViewModel.shared }
 
+    private var hasAnyStoredData: Bool {
+        if BankFeatureFlags.genericNotificationsEnabled {
+            return !vm.snapshot.drafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty ||
+                !(vm.snapshot.accountLinks ?? []).isEmpty || !(vm.snapshot.accountConnections ?? [:]).isEmpty
+        }
+        return !vm.snapshot.visibleActiveDrafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty ||
+            (vm.snapshot.walletAccounts?.values.contains { $0.enabled || !$0.digits.isEmpty } == true)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
             BankReceptionToggle()
-            block("bank_notif_open_guide_cta", icon: "gearshape", identifier: "btn_bankOpenGuide") { showGuide = true }
-            block("bank_notif_open_inbox", icon: "tray.and.arrow.down", count: vm.snapshot.activeDrafts.count,
+            block(
+                BankFeatureFlags.genericNotificationsEnabled ? "bank_notif_open_guide_cta" : "wallet_notif_open_guide_cta",
+                icon: "gearshape",
+                identifier: "btn_bankOpenGuide"
+            ) { showGuide = true }
+            block("bank_notif_open_inbox", icon: "tray.and.arrow.down", count: vm.snapshot.visibleActiveDrafts.count,
                   identifier: "btn_bankOpenInbox") { showInbox = true }
             block("bank_accounts_title", icon: "building.columns", identifier: "btn_bankAccounts") { showAccountDirectory = true }
             block("bank_notif_merchant_memory_row", icon: "person.text.rectangle", count: vm.snapshot.merchantMemory.count,
                   identifier: "btn_bankOpenMemory") { showMemoryList = true }
-            if !vm.snapshot.drafts.isEmpty || !vm.snapshot.merchantMemory.isEmpty ||
-                !(vm.snapshot.accountLinks ?? []).isEmpty || !(vm.snapshot.accountConnections ?? [:]).isEmpty {
+            if hasAnyStoredData {
                 block("bank_notif_clear_all", icon: "trash", identifier: "btn_bankClearAll", destructive: true) {
                     showClearAllConfirm = true
                 }
             }
         }
-        .sheet(isPresented: $showAccountDirectory) { BankAccountCatalogSheet() }
+        .sheet(isPresented: $showAccountDirectory) {
+            if BankFeatureFlags.genericNotificationsEnabled {
+                BankAccountCatalogSheet()
+            } else {
+                WalletLinkedAccountsSheet()
+            }
+        }
         .sheet(isPresented: $showInbox) { BankInboxSheet() }
         .sheet(isPresented: $showGuide) { BankSetupGuideSheet() }
         .sheet(isPresented: $showMemoryList) { BankMerchantMemorySheet() }
@@ -140,11 +166,17 @@ struct BankMerchantMemorySheet: View {
         NavigationStack {
             List {
                 if vm.snapshot.merchantMemory.isEmpty {
-                    Text(Bundle.main.localizedString(
-                        forKey: "bank_notif_merchant_memory_empty",
-                        value: "Quando rinomini un movimento arrivato dalla banca o ne cambi la categoria, Bucktrail lo ricorderà qui.",
-                        table: nil
-                    ))
+                    Text(BankFeatureFlags.genericNotificationsEnabled
+                         ? Bundle.main.localizedString(
+                             forKey: "bank_notif_merchant_memory_empty",
+                             value: "Quando rinomini un movimento arrivato dalla banca o ne cambi la categoria, Bucktrail lo ricorderà qui.",
+                             table: nil
+                         )
+                         : Bundle.main.localizedString(
+                             forKey: "wallet_notif_merchant_memory_empty",
+                             value: "Quando rinomini un pagamento arrivato da Wallet o ne cambi la categoria, Bucktrail lo ricorderà qui.",
+                             table: nil
+                         ))
                     .font(DS.Typo.secondary)
                     .foregroundStyle(DS.smoke)
                 } else {

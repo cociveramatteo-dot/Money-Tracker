@@ -10,6 +10,8 @@ struct RegisterFromNotificationIntent: AppIntent {
     static let description = IntentDescription("Salva come bozza un movimento letto da una notifica bancaria sul dispositivo.")
     static let openAppWhenRun: Bool = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+    /// S-93a: archiviato per il lancio 1.0 (`BankFeatureFlags.genericNotificationsEnabled = false`).
+    static var isDiscoverable: Bool { BankFeatureFlags.genericNotificationsEnabled }
 
     @Parameter(title: "bank_notif_intent_text", description: "bank_notif_intent_text_help")
     var text: String
@@ -24,6 +26,7 @@ struct RegisterFromNotificationIntent: AppIntent {
     var dateText: String?
 
     func perform() async throws -> some IntentResult {
+        guard BankFeatureFlags.genericNotificationsEnabled else { return .result() }
         let store = BankInboxStore.intentShared
         let enabled = await store.isEnabled()
         guard enabled else { return .result() }

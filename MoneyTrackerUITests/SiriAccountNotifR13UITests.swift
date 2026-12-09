@@ -47,18 +47,14 @@ final class SiriAccountNotifR13UITests: MoneyTrackerUITestCase {
         app.navigationBars.firstMatch.buttons.firstMatch.tap()
     }
 
-    /// S-83c: la guida compare solo dopo aver scelto la banca (stato «In attesa»).
+    /// S-93a: attiva «Pagamenti con il telefono (Wallet)» e verifica la comparsa di «Gestisci associazioni».
     @MainActor
-    private func turnOnConnection(_ toggle: XCUIElement, in scroll: XCUIElement) {
+    private func turnOnWalletConnection(_ toggle: XCUIElement, in scroll: XCUIElement) {
         for _ in 0..<4 where !toggle.isHittable { scroll.swipeUp() }
         setSwitchOn(toggle)
-        let bank = app.buttons["bank_connection_bank"].firstMatch
-        XCTAssertTrue(bank.waitForExistence(timeout: 5), "Scelta della banca non visibile")
-        for _ in 0..<4 where !bank.isHittable { scroll.swipeUp() }
-        bank.tap()
-        let fineco = app.buttons["Fineco"].firstMatch
-        XCTAssertTrue(fineco.waitForExistence(timeout: 5))
-        fineco.tap()
+        let manage = app.buttons["bank_connection_manage"].firstMatch
+        for _ in 0..<4 where !manage.isHittable { scroll.swipeUp() }
+        XCTAssertTrue(manage.waitForExistence(timeout: 5), "Riga Gestisci associazioni non visibile")
     }
 
     @MainActor
@@ -99,25 +95,18 @@ final class SiriAccountNotifR13UITests: MoneyTrackerUITestCase {
 
         app.buttons["btn_closeSettings"].firstMatch.tap()
 
-        // 2) Conti -> Modifica conto -> toggle Collega il conto tramite notifiche espandibile
+        // 2) Conti -> Modifica conto -> toggle Pagamenti con il telefono (Wallet) (S-93a)
         goToTab("Conti")
         let account = openBankAccount(named: "Conto Corrente")
 
         let editScroll = app.scrollViews.firstMatch
-        let toggle = app.switches["toggle_accountBankNotif"].firstMatch
+        let toggle = app.switches["toggle_accountWallet"].firstMatch
         for _ in 0..<8 {
             if toggle.exists && toggle.isHittable { break }
             editScroll.swipeUp()
         }
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Toggle Collega il conto tramite notifiche non trovato")
-        turnOnConnection(toggle, in: editScroll)
-
-        let activateBtn = app.buttons["btn_accountBankNotifActivate"].firstMatch
-        for _ in 0..<3 {
-            if activateBtn.exists && activateBtn.isHittable { break }
-            editScroll.swipeUp()
-        }
-        XCTAssertTrue(activateBtn.waitForExistence(timeout: 5), "Card espansa con tasto Attiva non visibile")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Toggle Pagamenti con il telefono (Wallet) non trovato")
+        turnOnWalletConnection(toggle, in: editScroll)
         saveShot("r13-account-bank-notif-it-light")
 
         // Salva il conto e verifica che non ci siano errori
@@ -157,19 +146,13 @@ final class SiriAccountNotifR13UITests: MoneyTrackerUITestCase {
         openBankAccount(named: "Girokonto")
 
         let editScroll = app.scrollViews.firstMatch
-        let toggle = app.switches["toggle_accountBankNotif"].firstMatch
+        let toggle = app.switches["toggle_accountWallet"].firstMatch
         for _ in 0..<10 {
             if toggle.exists && toggle.isHittable { break }
             editScroll.swipeUp()
         }
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        turnOnConnection(toggle, in: editScroll)
-        let activateBtn = app.buttons["btn_accountBankNotifActivate"].firstMatch
-        for _ in 0..<4 {
-            if activateBtn.exists && activateBtn.isHittable { break }
-            editScroll.swipeUp()
-        }
-        XCTAssertTrue(activateBtn.waitForExistence(timeout: 5))
+        turnOnWalletConnection(toggle, in: editScroll)
         saveShot("r13-account-bank-notif-de-dark-xl")
     }
 }

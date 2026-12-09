@@ -220,12 +220,19 @@ nonisolated enum BankAccountDirectory {
         return key == appleWalletSourceId || key == googleWalletSourceId
     }
 
-    /// §27.4: se `instrumentHint` termina con 4 cifre -> `walletCard`, altrimenti `alias` normalizzato (<= 40 char).
+    /// §27.4: se `instrumentHint` contiene/termina con 4 cifre -> `walletCard`, altrimenti `alias` normalizzato (<= 40 char).
     static func walletIdentifier(from instrumentHint: String) -> BankOwnedIdentifier? {
         let trimmed = instrumentHint.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !containsSensitiveIdentifier(trimmed) else { return nil }
         if let range = trimmed.range(of: #"(?<![0-9])[0-9]{4}$"#, options: .regularExpression) {
             let digits = String(trimmed[range])
+            if let suffix = BankAccountIdentifierKind.walletCard.normalizedSuffix(digits) {
+                return BankOwnedIdentifier(kind: .walletCard, suffix: suffix)
+            }
+        }
+        if let regex = try? NSRegularExpression(pattern: #"(?:[*•…x]{2,}|termina(?:nte)?\s+(?:con|in)|ending\s+(?:in|with))[ \t]*([0-9]{4})(?![0-9])"#, options: [.caseInsensitive]),
+           let match = regex.firstMatch(in: trimmed, range: NSRange(location: 0, length: (trimmed as NSString).length)) {
+            let digits = (trimmed as NSString).substring(with: match.range(at: 1))
             if let suffix = BankAccountIdentifierKind.walletCard.normalizedSuffix(digits) {
                 return BankOwnedIdentifier(kind: .walletCard, suffix: suffix)
             }

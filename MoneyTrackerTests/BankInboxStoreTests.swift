@@ -33,7 +33,7 @@ struct BankInboxStoreTests {
             postedAtEpochSeconds: 1_796_047_500,
             deliveryIdentity: "delivery-1"
         )
-        let d1 = await store.ingest(envelope: env, nowEpochSeconds: 1_796_047_500)
+        let d1 = await store.ingest(envelope: env, nowEpochSeconds: 1_796_047_500, allowGenericSources: true)
         #expect(d1 != nil)
         #expect(d1?.amountCents == 450)
         #expect(d1?.last4 == "2813")
@@ -50,7 +50,7 @@ struct BankInboxStoreTests {
                 postedAtEpochSeconds: 1_796_047_620,
                 deliveryIdentity: "delivery-1"
             ),
-            nowEpochSeconds: 1_796_047_620
+            nowEpochSeconds: 1_796_047_620, allowGenericSources: true
         )
         #expect(d2 == nil)
         let snapAfterDup = await store.currentSnapshot()
@@ -78,7 +78,7 @@ struct BankInboxStoreTests {
                 body: "Pagamento di 2,80 € carta ***2813 presso BAR NNAO MM",
                 postedAtEpochSeconds: 1_796_060_000
             ),
-            nowEpochSeconds: 1_796_060_000
+            nowEpochSeconds: 1_796_060_000, allowGenericSources: true
         )
         #expect(d3?.displayName == "Bar")
         #expect(d3?.suggestedCategory == "Caffè & Bar")
@@ -103,7 +103,7 @@ struct BankInboxStoreTests {
                 body: "Pagamento di 3,60 € presso BAR NNAO MM",
                 postedAtEpochSeconds: 1_796_060_700
             ),
-            nowEpochSeconds: 1_796_060_700
+            nowEpochSeconds: 1_796_060_700, allowGenericSources: true
         )
         let noCardDraft = try #require(missingCard)
         #expect(noCardDraft.last4 == nil)
@@ -119,7 +119,7 @@ struct BankInboxStoreTests {
                 body: "Pagamento di 3,80 € carta ***6344 presso BAR NNAO MM",
                 postedAtEpochSeconds: 1_796_060_800
             ),
-            nowEpochSeconds: 1_796_060_800
+            nowEpochSeconds: 1_796_060_800, allowGenericSources: true
         )
         let cardDraft = try #require(otherCard)
         #expect(cardDraft.last4 == "6344")
@@ -148,22 +148,22 @@ struct BankInboxStoreTests {
         }
 
         let purchase = "Pagamento 5,00 EUR carta ***2813 presso BAR ROSSI"
-        let one = await store.ingest(envelope: notification(purchase, 301), nowEpochSeconds: now)
-        let two = await store.ingest(envelope: notification(purchase, 299), nowEpochSeconds: now + 20)
+        let one = await store.ingest(envelope: notification(purchase, 301), nowEpochSeconds: now, allowGenericSources: true)
+        let two = await store.ingest(envelope: notification(purchase, 299), nowEpochSeconds: now + 20, allowGenericSources: true)
         let first = try #require(one)
         let second = try #require(two)
         #expect(first.id != second.id)
         #expect(second.possibleDuplicateOfId == first.id)
 
         let holdText = "Preautorizzazione pagamento 100,00 EUR presso HOTEL ROSSI; ID operazione ABC-12345"
-        let hold = await store.ingest(envelope: notification(holdText, 30, delivery: "key"), nowEpochSeconds: now + 30)
+        let hold = await store.ingest(envelope: notification(holdText, 30, delivery: "key"), nowEpochSeconds: now + 30, allowGenericSources: true)
         let waiting = try #require(hold)
         #expect(waiting.awaitsSettlement == true)
-        let holdReplay = await store.ingest(envelope: notification(holdText, 31), nowEpochSeconds: now + 31)
+        let holdReplay = await store.ingest(envelope: notification(holdText, 31), nowEpochSeconds: now + 31, allowGenericSources: true)
         #expect(holdReplay == nil)
         let sameReferenceRefund = await store.ingest(
             envelope: notification("Rimborso 17,00 EUR; importo contabilizzato; ID operazione ABC-12345", 32),
-            nowEpochSeconds: now + 32
+            nowEpochSeconds: now + 32, allowGenericSources: true
         )
         #expect(sameReferenceRefund?.direction == .in)
         #expect(sameReferenceRefund?.id != waiting.id)
@@ -172,67 +172,67 @@ struct BankInboxStoreTests {
         #expect(await store.currentSnapshot().activeDrafts.contains { $0.id == waiting.id })
 
         let authentication = "Preautorizzazione rilasciata; ID operazione ABC-12345; OTP 654321"
-        _ = await store.ingest(envelope: notification(authentication, 35), nowEpochSeconds: now + 35)
+        _ = await store.ingest(envelope: notification(authentication, 35), nowEpochSeconds: now + 35, allowGenericSources: true)
         #expect(await store.currentSnapshot().activeDrafts.contains { $0.id == waiting.id && $0.awaitsSettlement == true })
 
         let postedText = "Pagamento contabilizzato 83,00 EUR presso HOTEL ROSSI; ID operazione ABC-12345"
-        let foreign = await store.ingest(envelope: notification(postedText, 40, source: "other-bank"), nowEpochSeconds: now + 40)
+        let foreign = await store.ingest(envelope: notification(postedText, 40, source: "other-bank"), nowEpochSeconds: now + 40, allowGenericSources: true)
         #expect(foreign?.id != waiting.id)
         #expect(await store.currentSnapshot().activeDrafts.contains { $0.id == waiting.id })
-        let posted = await store.ingest(envelope: notification(postedText, 60, delivery: "key"), nowEpochSeconds: now + 60)
+        let posted = await store.ingest(envelope: notification(postedText, 60, delivery: "key"), nowEpochSeconds: now + 60, allowGenericSources: true)
         #expect(posted?.id == waiting.id)
         #expect(posted?.amountCents == 8300)
         #expect(posted?.awaitsSettlement != true)
-        let late = await store.ingest(envelope: notification(holdText, 50), nowEpochSeconds: now + 65)
+        let late = await store.ingest(envelope: notification(holdText, 50), nowEpochSeconds: now + 65, allowGenericSources: true)
         #expect(late == nil)
 
         let otherHold = await store.ingest(
             envelope: notification(holdText.replacingOccurrences(of: "ABC-12345", with: "DEF-34567"), 70),
-            nowEpochSeconds: now + 70
+            nowEpochSeconds: now + 70, allowGenericSources: true
         )
         let otherID = try #require(otherHold).id
         let release = await store.ingest(
             envelope: notification("Preautorizzazione rilasciata 100,00 EUR; ID operazione DEF-34567", 80),
-            nowEpochSeconds: now + 80
+            nowEpochSeconds: now + 80, allowGenericSources: true
         )
         #expect(release == nil)
         #expect(await store.currentSnapshot().drafts.first { $0.id == otherID }?.status == .dismissed)
         let refund = await store.ingest(
-            envelope: notification("Rimborso 17,00 EUR presso HOTEL ROSSI", 90), nowEpochSeconds: now + 90
+            envelope: notification("Rimborso 17,00 EUR presso HOTEL ROSSI", 90), nowEpochSeconds: now + 90, allowGenericSources: true
         )
         #expect(refund?.direction == .in)
         #expect(refund?.amountCents == 1700)
 
         let refundFirst = await store.ingest(
             envelope: notification("Rimborso 17,00 EUR; importo contabilizzato; ID operazione XYZ-12345", 91),
-            nowEpochSeconds: now + 91
+            nowEpochSeconds: now + 91, allowGenericSources: true
         )
         let holdAfterRefund = await store.ingest(
             envelope: notification(holdText.replacingOccurrences(of: "ABC-12345", with: "XYZ-12345"), 92),
-            nowEpochSeconds: now + 92
+            nowEpochSeconds: now + 92, allowGenericSources: true
         )
         #expect(refundFirst?.direction == .in)
         #expect(holdAfterRefund?.awaitsSettlement == true)
 
         _ = await store.ingest(
             envelope: notification("Preautorizzazione rilasciata 100,00 EUR; ID operazione MNO-34567", 93),
-            nowEpochSeconds: now + 93
+            nowEpochSeconds: now + 93, allowGenericSources: true
         )
         let restarted = BankInboxStore(fileURL: url, profilesProvider: { [] })
         let holdAfterRelease = await restarted.ingest(
             envelope: notification(holdText.replacingOccurrences(of: "ABC-12345", with: "MNO-34567"), 92),
-            nowEpochSeconds: now + 94
+            nowEpochSeconds: now + 94, allowGenericSources: true
         )
         #expect(holdAfterRelease == nil)
 
         let releaseDifferentCard = "Preautorizzazione rilasciata 100,00 EUR carta ***1111; ID operazione OPP-34567"
-        _ = await restarted.ingest(envelope: notification(releaseDifferentCard, 100), nowEpochSeconds: now + 100)
+        _ = await restarted.ingest(envelope: notification(releaseDifferentCard, 100), nowEpochSeconds: now + 100, allowGenericSources: true)
         let otherCardHold = await restarted.ingest(
             envelope: notification("Preautorizzazione pagamento 100,00 EUR carta ***2222; ID operazione OPP-34567", 101),
-            nowEpochSeconds: now + 101
+            nowEpochSeconds: now + 101, allowGenericSources: true
         )
         let otherCardDraft = try #require(otherCardHold)
-        _ = await restarted.ingest(envelope: notification(releaseDifferentCard, 102), nowEpochSeconds: now + 102)
+        _ = await restarted.ingest(envelope: notification(releaseDifferentCard, 102), nowEpochSeconds: now + 102, allowGenericSources: true)
         #expect(await restarted.currentSnapshot().activeDrafts.contains { $0.id == otherCardDraft.id })
     }
 
@@ -258,7 +258,7 @@ struct BankInboxStoreTests {
         let envelope = BankNotificationEnvelope(channel: .iosNotification, sourceId: "bank", sourceLabel: "Banca",
                                                title: "Carta", subtitle: "", body: "Pagamento 5,00 EUR presso BAR ROSSI",
                                                postedAtEpochSeconds: 1_796_047_500)
-        let ingested = await store.ingest(envelope: envelope)
+        let ingested = await store.ingest(envelope: envelope, allowGenericSources: true)
         let draft = try #require(ingested)
 
         let recovered = Transaction(name: "Nome già salvato", amount: 5, type: .uscita, account: account)
@@ -311,7 +311,7 @@ struct BankInboxStoreTests {
         let envelope = BankNotificationEnvelope(channel: .iosNotification, sourceId: "bank", sourceLabel: "Banca",
                                                title: "Carta", subtitle: "", body: "Pagamento 10 \(previous) presso BAR ROSSI",
                                                postedAtEpochSeconds: 1_796_047_500)
-        let ingested = await store.ingest(envelope: envelope, appCurrency: previous)
+        let ingested = await store.ingest(envelope: envelope, appCurrency: previous, allowGenericSources: true)
         let draft = try #require(ingested)
         #expect(draft.status == .pending)
         #expect(draft.foreignAmount(in: previous) == nil)

@@ -134,7 +134,7 @@ struct BankDraftEditorSheet: View {
                     }
                     if recordedTransfer != nil {
                         Text(L("bank_notif_transfer_already_recorded", "Giroconto già registrato"))
-                    } else {
+                    } else if BankFeatureFlags.genericNotificationsEnabled {
                         Toggle(NSLocalizedString("Trasferimento tra conti", comment: ""), isOn: $ownTransfer)
                             .accessibilityIdentifier("bank_draft_own_transfer")
                     }
@@ -213,8 +213,9 @@ struct BankDraftEditorSheet: View {
                             Toggle(label, isOn: $rememberAccount)
                                 .accessibilityIdentifier("bank_draft_remember_identifier")
                         }
-                        if !localAssociation.locked && BankAccountDirectory.isConcreteSource(draft.sourceId) &&
-                           (localAssociation.scopeEmpty || selectedAccountOutsideScope) {
+                        if BankFeatureFlags.genericNotificationsEnabled &&
+                            !localAssociation.locked && BankAccountDirectory.isConcreteSource(draft.sourceId) &&
+                            (localAssociation.scopeEmpty || selectedAccountOutsideScope) {
                             Toggle(
                                 String.localizedStringWithFormat(
                                     L("bank_notif_link_account_to_source", "Collega questo conto a %@"),
@@ -236,7 +237,11 @@ struct BankDraftEditorSheet: View {
                 }
             }
             .sheet(isPresented: $showAccountDirectory) {
-                BankAccountCatalogSheet(initialAccountID: ownTransfer ? (fromID ?? toID) : accountID)
+                if BankFeatureFlags.genericNotificationsEnabled {
+                    BankAccountCatalogSheet(initialAccountID: ownTransfer ? (fromID ?? toID) : accountID)
+                } else {
+                    WalletLinkedAccountsSheet(initialAccountID: accountID)
+                }
             }
             .navigationTitle(L("bank_notif_edit_title", "Modifica bozza"))
             .navigationBarTitleDisplayMode(.inline)
@@ -264,7 +269,8 @@ struct BankDraftEditorSheet: View {
                         guard let acc = activeAccounts.first(where: { $0.id == accountID }) else { return }
                         let hasUnknownIdentifier = !localAssociation.locked &&
                             !(localAssociation.unknownIdentifiers.isEmpty && (draft.accountEvidence?.local.isEmpty ?? true))
-                        let shouldLinkScope = !localAssociation.locked && BankAccountDirectory.isConcreteSource(draft.sourceId) &&
+                        let shouldLinkScope = BankFeatureFlags.genericNotificationsEnabled &&
+                            !localAssociation.locked && BankAccountDirectory.isConcreteSource(draft.sourceId) &&
                             (localAssociation.scopeEmpty || selectedAccountOutsideScope) && linkAccountToSource
                         Task {
                             let tx = await BankDraftConfirmationService.confirmDraft(

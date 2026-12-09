@@ -18,7 +18,7 @@ struct BankAccountDirectoryTests {
             let draft = await store.ingest(
                 envelope: BankNotificationEnvelope(channel: .iosNotification, sourceId: source, sourceLabel: source,
                     title: "", subtitle: "", body: body, postedAtEpochSeconds: time),
-                appCurrency: currency, nowEpochSeconds: time
+                appCurrency: currency, nowEpochSeconds: time, allowGenericSources: true
             )
             return try #require(draft)
         }
@@ -204,7 +204,7 @@ struct BankAccountDirectoryTests {
         #expect(snapshot.accountLinks?.contains(linked) == true)
         let late = BankNotificationEnvelope(channel: .iosNotification, sourceId: "test-a", sourceLabel: "test-a",
             title: "", subtitle: "", body: "Pagamento carta ***9988 9,01 EUR presso BAR", postedAtEpochSeconds: fixture.now)
-        #expect(await shortcut.ingest(envelope: late, requiresEnabled: true) == nil)
+        #expect(await shortcut.ingest(envelope: late, requiresEnabled: true, allowGenericSources: true) == nil)
 
     }
 

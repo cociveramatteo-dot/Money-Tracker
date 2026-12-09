@@ -305,7 +305,7 @@ struct BankTransferVectorsTests {
                     postedAtEpochSeconds: step.at ?? 1733500000,
                     instrumentHint: step.instrumentHint
                 )
-                let item = await store.ingest(envelope: env, appCurrency: appCurrency, nowEpochSeconds: step.at ?? 1733500000)
+                let item = await store.ingest(envelope: env, appCurrency: appCurrency, nowEpochSeconds: step.at ?? 1733500000, allowGenericSources: true)
                 let draft = try #require(item, "\(tag) ingest returned nil")
                 draftIdByAlias[alias] = draft.id
                 await viewModel.reload()

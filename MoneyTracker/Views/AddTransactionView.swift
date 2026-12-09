@@ -32,9 +32,13 @@ struct AddTransactionView: View {
     @State private var newTransactionId = UUID()
     @State private var notes:                String      = ""
     @State private var showCatPicker:        Bool        = false
+    @AppStorage("demoModeEnabled") private var demoModeEnabled = false
     @State private var suggestedCat:         String      = ""
     @State private var suggestionFromHistory = false
     @State private var memoryCategory: MemoryReuse.CategoryChoice?
+    @State private var suggestedRecurringAmount: Decimal? = nil
+    @State private var accountManuallyOverridden = false
+    @State private var accountSuggestedFromMemory = false
     @State private var accountUsageCounts:   [UUID: Int] = [:]
     /// true = l'utente ha scelto la categoria manualmente dal picker in questa sessione.
     /// Quando è true, il cambio del nome NON sovrascrive la categoria.
@@ -270,6 +274,29 @@ struct AddTransactionView: View {
                                 .onSubmit { focus = .nome }
                                 .accessibilityIdentifier("tf_amount")
                         }
+                        if editing == nil,
+                           amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                           let recAmt = suggestedRecurringAmount {
+                            Button {
+                                amount = recAmt.editableString
+                                suggestedRecurringAmount = nil
+                            } label: {
+                                Label(
+                                    String.localizedStringWithFormat(
+                                        NSLocalizedString("memory_amount_proposal", value: "Solitamente %@", comment: ""),
+                                        recAmt.currencyFormatted
+                                    ),
+                                    systemImage: "sparkles"
+                                )
+                                .font(DS.Typo.caption.weight(.semibold))
+                                .foregroundStyle(DS.accent)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(DS.accentSoft, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("memory_amount_proposal")
+                        }
                         ThinDivider()
                     }
 
@@ -287,13 +314,12 @@ struct AddTransactionView: View {
                             }
                             .onChange(of: name) { _, v in
                                 memoryCategory = nil
-                                guard !categoryManuallyOverridden else { return }
+                                suggestedRecurringAmount = nil
                                 // Debounce 280ms: annulla il task precedente ad ogni keystroke
                                 classifyTask?.cancel()
                                 classifyTask = Task {
                                     try? await Task.sleep(nanoseconds: 280_000_000)
                                     guard !Task.isCancelled else { return }
-                                    guard !categoryManuallyOverridden else { return }
                                     await refreshCategoryProposal(for: v, legacyFallback: true)
                                 }
                             }
@@ -349,11 +375,21 @@ struct AddTransactionView: View {
 
                     if !activeAccounts.isEmpty {
                         VStack(alignment: .leading, spacing: DS.Space.m) {
-                            SectionLabel(text: "Conto")
+                            HStack(spacing: DS.Space.xs) {
+                                SectionLabel(text: "Conto")
+                                if accountSuggestedFromMemory {
+                                    Text(LocalizedStringKey("· Ultimo usato"))
+                                        .scaledFont(size: 11)
+                                        .foregroundStyle(DS.smoke)
+                                        .accessibilityIdentifier("memory_account_suggested_label")
+                                }
+                            }
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: DS.Space.l) {
                                     ForEach(activeAccounts) { acc in
                                         Button {
+                                            accountManuallyOverridden = true
+                                            accountSuggestedFromMemory = false
                                             selectedAccount = selectedAccount?.id == acc.id ? nil : acc
                                         } label: {
                                             VStack(spacing: 5) {
@@ -701,6 +737,9 @@ struct AddTransactionView: View {
             suggestedCat             = ""
             suggestionFromHistory    = false
             categoryManuallyOverridden = false
+            accountManuallyOverridden = false
+            accountSuggestedFromMemory = false
+            suggestedRecurringAmount = nil
             selectedAccount          = activeAccounts.first
             return
         }
@@ -730,18 +769,60 @@ struct AddTransactionView: View {
         }
     }
 
-    /// Suggerisce la categoria: prima l'ultima usata per lo stesso nome, poi le parole chiave.
+    /// Suggerisce categoria, conto e importo tipico dalla memoria (S-93a), con ripiego su storico/parole chiave.
     private func refreshCategoryProposal(for description: String, legacyFallback: Bool) async {
         let direction: BankMovementDirection = type == .entrata ? .in : .out
-        let proposal = if editing == nil {
-            await MemoryReuse.category(for: description, direction: direction, catalog: categories.map(\.memoryChoice))
-        } else {
-            nil as MemoryReuse.CategoryChoice?
+        let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            suggestedRecurringAmount = nil
+            accountSuggestedFromMemory = false
+            if !categoryManuallyOverridden {
+                suggestedCat = ""
+                suggestionFromHistory = false
+                selectedCat = nil
+                memoryCategory = nil
+            }
+            return
         }
-        guard !Task.isCancelled, name == description, !categoryManuallyOverridden else { return }
-        if let proposal, categories.contains(where: { $0.memoryChoice == proposal }) {
-            memoryCategory = proposal
-        } else if legacyFallback {
+
+        if editing == nil && !demoModeEnabled {
+            let activeIDs = Set(activeAccounts.map { $0.id.uuidString })
+            let catalog = categories.map(\.memoryChoice)
+            async let catProposal = MemoryReuse.category(
+                for: description, direction: direction, catalog: catalog
+            )
+            async let accProposal = MemoryReuse.account(
+                for: description, direction: direction, activeAccountIds: activeIDs
+            )
+            async let amtProposal = MemoryReuse.recurringAmountCents(
+                for: description, direction: direction
+            )
+            let (proposal, accId, amtCents) = await (catProposal, accProposal, amtProposal)
+            guard !Task.isCancelled, name == description else { return }
+
+            if !categoryManuallyOverridden {
+                if let proposal, let matchedCat = categories.first(where: { $0.memoryChoice == proposal }) {
+                    memoryCategory = nil
+                    suggestedCat = matchedCat.name
+                    suggestionFromHistory = true
+                    selectedCat = matchedCat
+                } else if legacyFallback {
+                    applySuggestion(for: description)
+                }
+            }
+            if !accountManuallyOverridden,
+               let accId,
+               let matchedAcc = activeAccounts.first(where: { $0.id.uuidString.caseInsensitiveCompare(accId) == .orderedSame }) {
+                selectedAccount = matchedAcc
+                accountSuggestedFromMemory = true
+            }
+            if amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let amtCents, amtCents > 0 {
+                suggestedRecurringAmount = Decimal(amtCents) / Decimal(100)
+            } else {
+                suggestedRecurringAmount = nil
+            }
+        } else if !categoryManuallyOverridden && legacyFallback {
             applySuggestion(for: description)
         }
     }
@@ -864,6 +945,24 @@ struct AddTransactionView: View {
             }
         }
         guard context.safeSave() else { return }
+
+        if isDone && !demoModeEnabled {
+            let memDirection: BankMovementDirection = type == .entrata ? .in : .out
+            let memCatId = selectedCat?.id.uuidString ?? categories.first(where: { $0.name == catName })?.id.uuidString ?? ""
+            let memAccId = selectedAccount?.id.uuidString
+            let memName = name
+            let memDate = date
+            Task {
+                await MemoryReuse.recordManualMovement(
+                    name: memName,
+                    direction: memDirection,
+                    categoryId: memCatId,
+                    accountId: memAccId,
+                    amount: amt,
+                    at: memDate
+                )
+            }
+        }
 
         if type == .uscita && isDone {
             SystemNotificationManager.shared.checkBudgets(context: context, forMonth: date)

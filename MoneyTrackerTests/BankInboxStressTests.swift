@@ -31,7 +31,7 @@ struct BankInboxStressTests {
         await store.setEnabled(true)
         for i in 0..<1000 {
             let at = Self.t0 + Int64(i % 60)
-            _ = await store.ingest(envelope: env("Pagamento di 12,00 € carta ***2813 presso BAR ROSSI", at: at, delivery: "same-delivery"), nowEpochSeconds: at)
+            _ = await store.ingest(envelope: env("Pagamento di 12,00 € carta ***2813 presso BAR ROSSI", at: at, delivery: "same-delivery"), nowEpochSeconds: at, allowGenericSources: true)
         }
         let snap = await store.currentSnapshot()
         #expect(snap.drafts.count == 1)
@@ -45,7 +45,7 @@ struct BankInboxStressTests {
         await store.setEnabled(true)
         for i in 0..<1000 {
             let at = Self.t0 + Int64(i % 3000)
-            _ = await store.ingest(envelope: env("Pagamento di \(i + 1),00 € carta ***2813 presso NEGOZIO \(i)", at: at, source: "src\(i % 40)"), nowEpochSeconds: at)
+            _ = await store.ingest(envelope: env("Pagamento di \(i + 1),00 € carta ***2813 presso NEGOZIO \(i)", at: at, source: "src\(i % 40)"), nowEpochSeconds: at, allowGenericSources: true)
         }
         let snap = await store.currentSnapshot()
         for s in 0..<40 {
@@ -75,7 +75,7 @@ struct BankInboxStressTests {
         ]
         for (i, b) in bodies.enumerated() {
             let at = Self.t0 + Int64(i) * 700
-            _ = await store.ingest(envelope: env(b, at: at, title: i % 2 == 0 ? "" : "Título 🙂"), nowEpochSeconds: at)
+            _ = await store.ingest(envelope: env(b, at: at, title: i % 2 == 0 ? "" : "Título 🙂"), nowEpochSeconds: at, allowGenericSources: true)
         }
         let snap = await store.currentSnapshot()
         for d in snap.drafts { if let c = d.amountCents { #expect(c >= 0) } }
@@ -89,12 +89,12 @@ struct BankInboxStressTests {
         let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
         let store = try makeStore(dir)
         await store.setEnabled(true)
-        _ = await store.ingest(envelope: env("Pagamento di 7,00 € carta ***2813 presso BAR ROSSI", at: Self.t0), nowEpochSeconds: Self.t0)
+        _ = await store.ingest(envelope: env("Pagamento di 7,00 € carta ***2813 presso BAR ROSSI", at: Self.t0), nowEpochSeconds: Self.t0, allowGenericSources: true)
         let later = Self.t0 + 59 * 86_400
-        _ = await store.ingest(envelope: env("Pagamento di 8,00 € carta ***2813 presso BAR BIANCHI", at: later), nowEpochSeconds: later)
+        _ = await store.ingest(envelope: env("Pagamento di 8,00 € carta ***2813 presso BAR BIANCHI", at: later), nowEpochSeconds: later, allowGenericSources: true)
         #expect(await store.currentSnapshot().drafts.count == 2)
         let muchLater = Self.t0 + 61 * 86_400
-        _ = await store.ingest(envelope: env("Pagamento di 9,00 € carta ***2813 presso BAR VERDI", at: muchLater), nowEpochSeconds: muchLater)
+        _ = await store.ingest(envelope: env("Pagamento di 9,00 € carta ***2813 presso BAR VERDI", at: muchLater), nowEpochSeconds: muchLater, allowGenericSources: true)
         let snap = await store.currentSnapshot()
         #expect(!snap.drafts.contains { $0.createdAtEpochSeconds == Self.t0 })
     }
