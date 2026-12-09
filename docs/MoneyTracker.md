@@ -1,6 +1,6 @@
 # MoneyTracker — Documento Completo
 
-*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.38 (app 2.0 COCI)*
+*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.39 (app 2.0 COCI)*
 
 > **Nome visualizzato:** l'app compare sotto l'icona come **"Bucktrail"** (`INFOPLIST_KEY_CFBundleDisplayName`). La cartella e il target Xcode si chiamano `MoneyTracker`. Il bundle identifier iOS è `com.bucktrail.app`.
 
@@ -394,6 +394,7 @@ Il tab Pianifica ha un selettore a pillola Budget / Obiettivi, con hero ad anell
 - Avviso saldo basso per conto (persistito in UserDefaults)
 - **Automazioni (iOS):** «Siri» apre «Automazioni Siri», con le frasi per aggiungere una spesa, aggiungere un’entrata e chiedere il saldo. «Pagamenti con il telefono» raccoglie la configurazione Apple Wallet, la cassetta delle bozze, i conti collegati (per ultime 4 cifre) e gli esercenti memorizzati. «Comando rapido» importa «Aggiungi movimento» e guida al tocco posteriore doppio o triplo. Le guide usano schermate ingrandibili.
 - Sezione "Home": toggle indipendenti per mostrare/nascondere le mini-card "Spese fisse mensili"/"Entrate fisse mensili"
+- Sezione "Cache" (tra "Info" e "Account", S-93b, identica su iOS e Android): pulsante primario Sentiero (`Libera X,X MB`, calcolato in tempo reale fuori dal main thread; se 0 byte diventa `Niente da pulire` disabilitato) senza alert di conferma, con due righe di spiegazione in `inkSecondary` (`DS.smoke`) e feedback aptico + toast leggero non bloccante dopo la pulizia. Elimina solo dati temporanei rigenerabili (`URLCache`, `Library/Caches` escluse cartelle di sistema/SQLite gestite da iOS, `tmp/`, `Documents/Inbox` su iOS; `cacheDir` e `externalCacheDir` su Android, inclusi file PDF/CSV/JSON residui) senza mai toccare database SwiftData/Room, Keychain/AndroidKeyStore, chiavi/backup E2E, preferenze, backup automatici di import, `AuditLogger`, cassetta bozze Wallet o memoria SQLite.
 - Sezione "Dati": «Importa dati…» (backup JSON o CSV esportato dall'app, con anteprima) e «Annulla ultima importazione» per 7 giorni. Limiti noti di import/export:
   - **File oltre 50 MB:** l'import rifiuta i file sopra 50 MB, anche quando il sistema non ne dichiara la dimensione (lettura a blocchi). Il backup JSON esportato supera i 50 MB oltre circa 90.000 movimenti: sopra questa soglia l'export non si può reimportare.
   - **Importi con più di 2 decimali:** Android salva gli importi in centesimi, mentre l'export iOS passa da `Double`. Con più di 2 decimali i due export possono differire nelle ultime cifre (Android arrotonda al centesimo). Con importi reali a 2 decimali coincidono.
@@ -611,6 +612,12 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 ## 10. Changelog
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
+
+### v3.39 (9 dicembre 2026) — S-93b: pulsante «Pulisci cache» in Impostazioni (iOS e Android)
+
+- **Sezione «Cache» in Impostazioni (iOS e Android):** posizionata tra «Info» e «Account» con struttura identica sulle due piattaforme. Pulsante primario Sentiero adattivo chiaro/scuro (`DS.ink`/`DS.paper` su iOS, `c.ink`/`c.surface` su Android; stato disabilitato `fog`/`smoke`) con peso calcolato realmente fuori dal main thread (`Libera X,X MB` / `Niente da pulire`), nessun alert di conferma, due righe compatte di spiegazione in `inkSecondary` (`smoke`) nelle 7 lingue (senza troncamento anche in tedesco e testo grande) e feedback immediato con aptico + toast capsule non bloccante (`Cache pulita · liberati X,X MB`).
+- **Motore sicuro (`AppCacheCleaner` su iOS e Android):** elimina esclusivamente dati rigenerabili e residui temporanei (`URLCache.shared`, `Library/Caches` escluse directory di sistema iOS e file gestiti da `URLCache`, `tmp/`, `Documents/Inbox`, cache in memoria `AccountBalanceCache` su iOS; `cacheDir` e `externalCacheDir` + azzeramento handle export temporanei su Android), con blocco difensivo di symlink esterni e nomi di file utente. Mai toccati database SwiftData/Room, Keychain/AndroidKeyStore, chiavi/backup E2E, preferenze, backup automatici import, `AuditLogger`, cassetta bozze o memoria.
+- **Verifiche:** iOS 725/725 unitari (`AppCacheCleanerTests` 6/6, `CoreLocalizationAuditTests` 3/3) + `CacheCleanupUITests` 2/2 (chiaro, scuro, DE AX-XL, navigazione e export PDF post-pulizia) + 6 screenshot verificati; Android `assembleDebug`, `lintDebug` (0 errori), 711/714 unitari (3 saltati, `AppCacheCleanerTest` 4/4) + `CacheCleanupUiTest` chiaro e scuro su `Bucktrail_API_36` + 4 screenshot verificati.
 
 ### v3.38 (9 dicembre 2026) — S-93a: archiviazione notifiche bancarie generiche, solo Wallet + ultime 4 cifre e memoria manuale (iOS e Android)
 
