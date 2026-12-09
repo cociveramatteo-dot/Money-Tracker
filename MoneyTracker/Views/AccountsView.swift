@@ -173,7 +173,7 @@ struct AccountsView: View {
                 }
                 .foregroundStyle(DS.ink)
                 .listRowBackground(DS.paper).listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 12, trailing: 20))
+                .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 18, trailing: 20))
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Patrimonio totale").font(DS.Typo.secondary).foregroundStyle(DS.heroSecondary)
@@ -211,7 +211,7 @@ struct AccountsView: View {
                 .background(DS.hero, in: RoundedRectangle(cornerRadius: 24))
                 .guideAnchor(.accountsHeroCard, cornerRadius: 24, padding: 4)
                 .listRowBackground(DS.paper).listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 10, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 22, trailing: 16))
 
                 if active.count >= 2 {
                     GuideInlineTipSlot(id: .t09Accounts, condition: active.count >= 2)
