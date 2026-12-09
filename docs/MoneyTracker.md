@@ -624,6 +624,11 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.45 (9 dicembre 2026) — S-91r3: tendina «Primi passi» a pillola, più fluidità (iOS + Android)
+- **Primi passi chiusa:** pillola a sinistra del «+», stessa altezza (58) e stessi angoli, margine dal bordo e distanza dal «+» uguali (22). Mostra titolo, avanzamento, freccia e X.
+- **Primi passi aperta:** stessa dimensione di prima, sopra la tab bar, copre il «+» in tutte le schermate.
+- **Fluidità:** spostamento del buco e della bolla tra le tappe del tour più morbido; passaggio demo ↔ dati veri con dissolvenza; apertura/chiusura della tendina con molla.
+
 ### v3.44 (9 dicembre 2026) — S-91r2: seconda tornata di correzioni al tour (iOS + Android)
 
 Tour: tasto «Indietro» in ogni tappa; l'occhio dei saldi (capitolo 4) non fa più avanzare da solo; nelle tappe «prova» lo scorrimento verticale è bloccato ovunque, anche dentro il riquadro; i riquadri dei gesti (righe, conti, Da confermare) sono a tutta larghezza e restano fermi; «Da recuperare» evidenzia solo il blocco; con la tastiera aperta in «Nome e importo» la bolla non copre il campo. Primi passi diventa una tendina dal basso (si alza e si abbassa, X per chiudere, sparisce da sola a lista completata). Guida: tolte le voci «Mappe» e «Rivedi i suggerimenti» (le Mappe si aprono solo dal «?»; tutti i 12 suggerimenti sono già spiegati nel tour). Pulsante «?» ora anche in Home, Statistiche, Pianifica e Nuovo movimento (non nel foglio Trasferimenti, che non ha mappa). Demo: parte fresca a ogni capitolo e a ogni «?», e torna allo stato iniziale quando si spegne; il «?» porta sempre alla schermata giusta. Pallini delle mappe: i chip dei Movimenti non coprono più il testo.

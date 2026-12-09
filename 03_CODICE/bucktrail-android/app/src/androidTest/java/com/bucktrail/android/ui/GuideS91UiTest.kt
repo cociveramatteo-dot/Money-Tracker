@@ -405,11 +405,17 @@ class GuideS91UiTest {
         runBlocking {
             app.prefs.setNotifications(false)
             app.setDemoMode(false)
+            app.entitlements.startLocalTrial()   // prova locale: il test non dipende dallo stato dell'emulatore
         }
         waitController()
         rule.onNodeWithTag("tab_movimenti").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("btn_movementsMapHelp").fetchSemanticsNodes().isNotEmpty() }
         sdShot("help-movimenti")
+        if (rule.onAllNodesWithTag("guide_primiPassi_toggle").fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNodeWithTag("guide_primiPassi_toggle").performClick(); Thread.sleep(900)
+            sdShot("primi-aperta")
+            rule.onNodeWithTag("guide_primiPassi_toggle").performClick(); Thread.sleep(900)
+        }
         rule.onNodeWithTag("btn_movementsMapHelp").assertIsDisplayed().performClick()
         rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_map_overlay_movements").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("guide_map_overlay_movements").assertIsDisplayed()

@@ -42,6 +42,11 @@ struct GuidePrimiPassiPanel: View {
                     onAddPlanned: onAddExpense,
                     onOpenWhatIf: onOpenWhatIf
                 )
+                // Chiusa: pillola a sinistra del «+» (stessa altezza, stessi margini). Aperta: sopra la tab bar, copre il «+».
+                .padding(.leading, isExpanded ? 12 : 22)
+                .padding(.trailing, isExpanded ? 12 : 22 + 58 + 22)
+                .padding(.bottom, isExpanded ? FloatingTabBar.reservedHeight + 4 : 100)
+                .animation(.spring(response: 0.35, dampingFraction: 0.85), value: isExpanded)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

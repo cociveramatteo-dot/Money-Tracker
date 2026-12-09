@@ -68,7 +68,83 @@ struct GuideGettingStartedCard: View {
         ]
     }
 
+    private var titleText: String {
+        progress.isAllDone
+            ? GuideL10n.string("guide_gs_all_done", fallback: "Fatto, sei pronto!")
+            : GuideL10n.format("guide_gs_header_format", fallback: "Primi passi · %lld di %lld",
+                               Int64(progress.completedCount), Int64(progress.totalCount))
+    }
+
+    /// Tendina chiusa: pillola alta come il «+», con titolo, avanzamento, freccia per aprire e X.
+    private var compactBody: some View {
+        HStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text(titleText)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(DS.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(DS.divider)
+                        Capsule().fill(DS.accent)
+                            .frame(width: max(0, geo.size.width * progress.fraction))
+                    }
+                }
+                .frame(height: 5)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                haptic(.soft)
+                withAnimation(reduceMotion ? .none : .spring(response: 0.35, dampingFraction: 0.85)) { isExpanded.wrappedValue = true }
+            } label: {
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(DS.smoke)
+                    .frame(width: 32, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(GuideL10n.string("guide_gs_expand_a11y", fallback: "Espandi Primi passi"))
+            .accessibilityIdentifier("guide_primiPassi_toggle")
+            Button {
+                haptic(.soft)
+                onDismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(DS.smoke)
+                    .frame(width: 36, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(GuideL10n.string("guide_gs_close_a11y", fallback: "Chiudi Primi passi"))
+            .accessibilityIdentifier("guide_primiPassi_close")
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 4)
+        .frame(height: 58)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(DS.fog, lineWidth: 1))
+        .shadow(color: Color.black.opacity(0.18), radius: 12, y: 4)
+        .contentShape(RoundedRectangle(cornerRadius: 20))
+        .onTapGesture {
+            haptic(.soft)
+            withAnimation(reduceMotion ? .none : .spring(response: 0.35, dampingFraction: 0.85)) { isExpanded.wrappedValue = true }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("guide_primiPassi_card")
+    }
+
     var body: some View {
+        if style == .panel && !isExpanded.wrappedValue {
+            compactBody
+        } else {
+            fullBody
+        }
+    }
+
+    private var fullBody: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: DS.Space.s) {
                 Text(
@@ -90,7 +166,7 @@ struct GuideGettingStartedCard: View {
                 if style == .panel {
                     Button {
                         haptic(.soft)
-                        withAnimation(reduceMotion ? .none : .easeInOut(duration: 0.2)) { isExpanded.wrappedValue.toggle() }
+                        withAnimation(reduceMotion ? .none : .spring(response: 0.35, dampingFraction: 0.85)) { isExpanded.wrappedValue.toggle() }
                     } label: {
                         Image(systemName: isExpanded.wrappedValue ? "chevron.down" : "chevron.up")
                             .font(.system(size: 13, weight: .semibold))

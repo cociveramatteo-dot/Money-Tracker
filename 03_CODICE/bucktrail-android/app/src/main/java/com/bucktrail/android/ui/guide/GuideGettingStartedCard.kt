@@ -79,6 +79,65 @@ fun GuideGettingStartedCard(
         StepRow("whatif", R.string.guide_gs_step5, progress.hasTriedWhatIf, onOpenWhatIf),
     )
 
+    if (panel && !expanded && onToggleExpanded != null) {
+        // Tendina chiusa: pillola alta come il «+», con titolo, avanzamento, freccia per aprire e X.
+        val toggleDesc = stringResource(R.string.guide_gs_expand_a11y)
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(58.dp)
+                .shadow(12.dp, cardShape, ambientColor = c.ink.copy(alpha = 0.18f), spotColor = c.ink.copy(alpha = 0.18f))
+                .clip(cardShape)
+                .background(c.surface)
+                .border(1.dp, c.fog, cardShape)
+                .clickable(role = Role.Button) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onToggleExpanded()
+                }
+                .padding(start = 14.dp, end = 2.dp)
+                .testTag("guide_primiPassi_card"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(
+                    text = if (progress.isAllDone) stringResource(R.string.guide_gs_all_done)
+                    else stringResource(R.string.guide_gs_header_format, progress.completedCount, progress.totalCount),
+                    style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
+                    color = c.ink,
+                    maxLines = 1,
+                )
+                Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(c.divider)) {
+                    Box(Modifier.fillMaxWidth(animatedFraction).fillMaxHeight().clip(CircleShape).background(c.accent))
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .semantics { contentDescription = toggleDesc }
+                    .testTag("guide_primiPassi_toggle"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(SfIcons.forName("chevron.up"), null, tint = c.smoke, modifier = Modifier.size(18.dp))
+            }
+            if (onDismiss != null) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clickable(role = Role.Button) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDismiss()
+                        }
+                        .semantics { contentDescription = closeDesc }
+                        .testTag("guide_primiPassi_close"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(SfIcons.forName("xmark"), null, tint = c.smoke, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+        return
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()

@@ -97,6 +97,16 @@ struct ContentView: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
             }
 
+            let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented
+            fabButton
+                .guideAnchor(.fabButton, cornerRadius: 20, padding: 6)
+                .padding(.trailing, 22)
+                .padding(.bottom, 100)
+                .opacity(fabHidden ? 0 : 1)
+                .scaleEffect(fabHidden ? 0.7 : 1)
+                .animation(.spring(response: 0.25, dampingFraction: 0.8), value: fabHidden)
+                .allowsHitTesting(!fabHidden)
+
             if !GuideStore.shared.isGettingStartedDismissed,
                !demoModeEnabled || GuideFeatures.forcedPrimiPassiInUITesting,
                !GuideStore.shared.isTourActive,
@@ -118,20 +128,9 @@ struct ContentView: View {
                         GuideStore.shared.requestedOpenWhatIf = true
                     }
                 )
-                .padding(.horizontal, 12)
-                .padding(.bottom, FloatingTabBar.reservedHeight + 70)
                 .frame(maxHeight: .infinity, alignment: .bottom)
             }
 
-            let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented
-            fabButton
-                .guideAnchor(.fabButton, cornerRadius: 20, padding: 6)
-                .padding(.trailing, 22)
-                .padding(.bottom, 100)
-                .opacity(fabHidden ? 0 : 1)
-                .scaleEffect(fabHidden ? 0.7 : 1)
-                .animation(.spring(response: 0.25, dampingFraction: 0.8), value: fabHidden)
-                .allowsHitTesting(!fabHidden)
         }
         .sheet(isPresented: $showAdd, onDismiss: {
             addTxPreselectSplitForTour = false

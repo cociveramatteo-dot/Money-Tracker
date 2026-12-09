@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.bucktrail.android.data.toData
@@ -658,6 +659,10 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         if (session != null && !ledger.demo) SyncBanner(syncStatus, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp))
         FloatingTabBar(tab, labels, { tab = it; searching = false }, Modifier.align(Alignment.BottomCenter))
         // «Primi passi» come tendina dal basso (S-91r): si alza e si abbassa, X per chiudere, sparisce da sola a fine lista.
+        val psSpec = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.85f, stiffness = 300f)
+        val psStart by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) 12.dp else Dim.fabEnd.dp, psSpec, label = "ps_start")
+        val psEnd by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) 12.dp else (Dim.fabEnd + Dim.fabSize + Dim.fabEnd).dp, psSpec, label = "ps_end")
+        val psBottom by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) (Dim.tabBarReserved + 4).dp else Dim.fabBottom.dp, psSpec, label = "ps_bottom")
         if ((guideController.shouldShowGettingStartedCard(gettingStartedProgress, ledger.demo) || primiPassiLinger) &&
             !guideController.isTourActive && guideController.activeMap == null && !isModalSheetOpen
         ) {
@@ -676,11 +681,12 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     guideController.markTriedWhatIf()
                     whatIfOpen = true
                 },
+                // Chiusa: pillola a sinistra del «+» (stessa altezza e stessi margini). Aperta: sopra la tab bar, copre il «+».
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.BottomStart)
+                    .zIndex(2f)
                     .navigationBarsPadding()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = (Dim.fabBottom + Dim.fabSize + 10).dp),
+                    .padding(start = psStart, end = psEnd, bottom = psBottom),
             )
         }
         undo?.let { u ->

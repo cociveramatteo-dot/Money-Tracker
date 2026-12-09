@@ -254,7 +254,7 @@ private struct TourSpotlightLayer: View {
         .accessibilityAction(.escape) {
             onSkip()
         }
-        .animation(reduceMotion ? .none : .easeInOut(duration: 0.22), value: step.id)
+        .animation(reduceMotion ? .none : .smooth(duration: 0.38), value: step.id)
         .task(id: step.id) {
             // Annuncio VoiceOver + focus sulla bolla
             let title = GuideL10n.string(step.titleKey, fallback: step.titleFallback)
