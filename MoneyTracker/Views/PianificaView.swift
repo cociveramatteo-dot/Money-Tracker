@@ -86,6 +86,7 @@ struct PianificaView: View {
             currencyCode: currencyCode
         )
         NavigationStack {
+            ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
 
@@ -105,11 +106,13 @@ struct PianificaView: View {
                     }
                     .foregroundStyle(DS.ink)
                     .padding(.horizontal, DS.Layout.margin)
+                    .id(GuideAnchorID.planningSegmentPicker)
                     HStack(spacing: 4) {
                         segButton("Budget", tag: 0)
                         segButton("Obiettivi", tag: 1)
                     }
                     .padding(4).background(DS.fog, in: RoundedRectangle(cornerRadius: 14))
+                    .guideAnchor(.planningSegmentPicker, cornerRadius: 14, padding: 4)
                     .padding(.horizontal, 16).padding(.top, 8)
 
                     if segment == 0 {
@@ -126,6 +129,22 @@ struct PianificaView: View {
             .contentMargins(.bottom, DS.Space.xxl + DS.Space.xl + DS.Space.l, for: .scrollContent)
             .background(DS.paper)
             .scrollIndicators(.hidden)
+            .onChange(of: GuideStore.shared.requestedScrollNonce) { _, _ in
+                guard let target = GuideStore.shared.requestedScrollAnchor else { return }
+                switch target {
+                case .planningSegmentPicker:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.planningSegmentPicker, anchor: .top)
+                    }
+                case .planningFirstBudgetCard:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.planningFirstBudgetCard, anchor: .center)
+                    }
+                default:
+                    break
+                }
+            }
+            }
             .refreshable { await SyncService.shared.manualRefresh(context: context) }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showAddBudget) { AddBudgetView(month: selectedMonth) }
@@ -148,12 +167,14 @@ struct PianificaView: View {
         HStack(spacing: DS.Space.s) {
             if segment == 0 {
                 SortMenuButton(spec: $budgetSortSpec, accessibilityId: "btn_budgetSort", iconOnly: true)
+                    .guideAnchor(.planningSortButton, cornerRadius: 12, padding: 4)
                 Button { showHistory = true } label: {
                     Image(systemName: "clock.arrow.circlepath").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Storico Budget")
                 .accessibilityIdentifier("btn_budgetHistory")
+                .guideAnchor(.planningHistoryButton, cornerRadius: 12, padding: 4)
             } else {
                 SortMenuButton(spec: $goalSortSpec, accessibilityId: "btn_goalSort", iconOnly: true)
             }
@@ -200,26 +221,30 @@ struct PianificaView: View {
             showAccountSide: $showAccountBudgetsHero,
             reduceMotion: reduceMotion
         )
+        .guideAnchor(.planningHeroCard, cornerRadius: 24, padding: 4)
         .padding(.horizontal, 16).padding(.top, 4)
 
         let visibleBudgets = currentBudgets.filter {
             BudgetHeroSummary.isAccountBudget(category: $0.category) == showAccountBudgetsHero
         }
         if visibleBudgets.isEmpty {
-            EmptyStateView(
-                icon: "chart.bar",
-                title: showAccountBudgetsHero ? "budget_hero_no_account_budgets" : "budget_hero_no_category_budgets",
-                subtitle: "Imposta un limite mensile per categoria o conto.",
-                cta: "Aggiungi budget",
-                ctaAction: { FullAccessGate.run { showAddBudget = true } }
+            GuideEmptyStateView(
+                title: GuideL10n.string("guide_empty_budget_title", fallback: "Metti un tetto a una categoria"),
+                bodyText: GuideL10n.string("guide_empty_budget_body", fallback: "Ti avvisiamo prima di sforarlo."),
+                primaryTitle: GuideL10n.string("guide_empty_budget_cta", fallback: "Crea budget"),
+                primaryAction: { FullAccessGate.run { showAddBudget = true } },
+                primaryIdentifier: "budget_empty_cta"
             )
             .padding(.top, DS.Space.xl)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("budget_list_empty")
         } else {
             let sortedBudgets = ListSorting.sortBudgets(visibleBudgets, spentMap: map, by: budgetSortSpec)
             VStack(spacing: 8) {
-                ForEach(Array(sortedBudgets.enumerated()), id: \.element.id) { _, budget in
+                ForEach(Array(sortedBudgets.enumerated()), id: \.element.id) { idx, budget in
                     PlanningBudgetCard(budget: budget, spentAmount: map[budget.id] ?? 0)
+                        .modifier(ConditionalGuideAnchor(enabled: idx == 0, id: .planningFirstBudgetCard, cornerRadius: 18, padding: 5))
+                        .id(idx == 0 ? GuideAnchorID.planningFirstBudgetCard : nil)
                         .accessibilityIdentifier("budgetRow_\(budget.id.uuidString)")
                         .contextMenu {
                             Button(role: .destructive) {
@@ -270,12 +295,12 @@ struct PianificaView: View {
 
         // Lista obiettivi
         if goals.isEmpty {
-            EmptyStateView(
-                icon: "target",
-                title: "Nessun obiettivo",
-                subtitle: "Imposta un obiettivo di risparmio e tieni traccia dei tuoi progressi.",
-                cta: "Aggiungi obiettivo",
-                ctaAction: { FullAccessGate.run { showAddGoal = true } }
+            GuideEmptyStateView(
+                title: GuideL10n.string("guide_empty_goals_title", fallback: "Dai un nome a un obiettivo"),
+                bodyText: GuideL10n.string("guide_empty_goals_body", fallback: "Una vacanza, un fondo di sicurezza: segui quanto manca."),
+                primaryTitle: GuideL10n.string("guide_empty_goals_cta", fallback: "Crea obiettivo"),
+                primaryAction: { FullAccessGate.run { showAddGoal = true } },
+                primaryIdentifier: "goals_empty_cta"
             )
             .padding(.top, DS.Space.xl)
         } else {

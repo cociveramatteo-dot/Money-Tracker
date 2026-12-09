@@ -60,6 +60,15 @@ struct MoneyTrackerApp: App {
                 let seedURL = FileManager.default.temporaryDirectory.appendingPathComponent("report_seed_cache.pdf")
                 try? Data(repeating: 0x25, count: 3_200_000).write(to: seedURL, options: .atomic)
             }
+            if ProcessInfo.processInfo.arguments.contains("-S91ResetWelcome") {
+                UserDefaults.standard.removeObject(forKey: "guide_welcome_seen")
+            }
+            if ProcessInfo.processInfo.arguments.contains("-S91ResetTips") {
+                GuideStore.shared.tips.resetAllTips()
+            }
+            if ProcessInfo.processInfo.arguments.contains("-S91ResetTour") {
+                UserDefaults.standard.removeObject(forKey: "guide_completed_chapters")
+            }
             #endif
         } else if !Self.isRunningUnitTests {
             // R-13: registra subito le App Shortcuts pronte per Siri e Comandi rapidi.
@@ -134,9 +143,17 @@ struct MoneyTrackerApp: App {
                 ?? { fatalError("Impossibile creare ModelContainer: \(error)") }()
         }
 
+        #if DEBUG
+        let emptyDemoForUITests = Self.isUITesting && ProcessInfo.processInfo.arguments.contains("-S91EmptyDemo")
+        #else
+        let emptyDemoForUITests = false
+        #endif
+
         // "demo" come nome → SwiftData crea demo.store nella sua cartella standard.
         // url è una proprietà read-only calcolata da ModelConfiguration, non un parametro init.
-        let demoConfig = ModelConfiguration("demo", schema: schema, isStoredInMemoryOnly: false)
+        let demoConfig = emptyDemoForUITests
+            ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            : ModelConfiguration("demo", schema: schema, isStoredInMemoryOnly: false)
 
         do {
             demoContainer = try ModelContainer(
@@ -145,17 +162,21 @@ struct MoneyTrackerApp: App {
                 configurations: demoConfig
             )
             // Proteggi il file demo (accessibile dopo il primo sblocco post-riavvio)
-            applyFileProtection(to: demoConfig.url, level: .completeUntilFirstUserAuthentication)
+            if !emptyDemoForUITests {
+                applyFileProtection(to: demoConfig.url, level: .completeUntilFirstUserAuthentication)
+            }
             let demoCtx = demoContainer.mainContext
             Category.seedIfNeeded(context: demoCtx)
-            // Semina tutti i dati demo subito in init() — in modo sincrono, prima che
-            // qualsiasi @Query si abboni al container. Così quando l'utente attiva la
-            // modalità demo i dati sono già presenti e non serve nessun .task asincrono.
-            DemoDataSeeder.seedIfNeeded(context: demoCtx, includeSplits: true)
-            // Stato demo sempre pulito e deterministico a ogni lancio dei test UI —
-            // altrimenti transazioni/conti aggiunti dal test precedente si accumulerebbero.
-            if Self.isUITesting {
-                DemoDataSeeder.forceReset(context: demoCtx, includeSplits: true)
+            if !emptyDemoForUITests {
+                // Semina tutti i dati demo subito in init() — in modo sincrono, prima che
+                // qualsiasi @Query si abboni al container. Così quando l'utente attiva la
+                // modalità demo i dati sono già presenti e non serve nessun .task asincrono.
+                DemoDataSeeder.seedIfNeeded(context: demoCtx, includeSplits: true)
+                // Stato demo sempre pulito e deterministico a ogni lancio dei test UI —
+                // altrimenti transazioni/conti aggiunti dal test precedente si accumulerebbero.
+                if Self.isUITesting {
+                    DemoDataSeeder.forceReset(context: demoCtx, includeSplits: true)
+                }
             }
         } catch {
             // Fallback sicuro: in-memory (la demo funziona ma non persiste tra i lanci)
@@ -439,6 +460,10 @@ private struct RootView: View {
         Group {
             if MoneyTrackerApp.isUITesting {
                 uiTestView
+            } else if GuideStore.shared.shouldShowInitialWelcome {
+                WelcomeView {
+                    GuideStore.shared.markWelcomeSeen()
+                }
             } else if auth.isLoading {
                 // Splash — visibile solo per il tempo necessario a controllare
                 // la sessione salvata nel Keychain (di solito < 0.5 s).
@@ -455,6 +480,14 @@ private struct RootView: View {
                 // l'app torna in foreground, non la sola sessione Supabase.
                 mainAppView
                     .appLockGate()
+            }
+        }
+        .fullScreenCover(isPresented: Binding(
+            get: { GuideStore.shared.isPresentingWelcome },
+            set: { GuideStore.shared.isPresentingWelcome = $0 }
+        )) {
+            WelcomeView {
+                GuideStore.shared.markWelcomeSeen()
             }
         }
         .recurrenceErrorAlert(recurrenceStatus)
@@ -675,6 +708,10 @@ private struct RootView: View {
         #if DEBUG
         if E2EUITestHarness.isRequested {
             E2EUITestHarness()
+        } else if GuideStore.shared.shouldShowInitialWelcome {
+            WelcomeView {
+                GuideStore.shared.markWelcomeSeen()
+            }
         } else if ProcessInfo.processInfo.arguments.contains("-UITestAuthWelcome") {
             AuthWelcomeView(lastMethodStore: Self.uiTestLastLoginMethodStore())
         } else {
@@ -781,6 +818,7 @@ private struct RootView: View {
                     scheduleRecurrenceRefresh(false)
                 }
         }
+        .guideHost(.root)
         // Real-time sync: ogni volta che il real store salva, triggera un push
         // con debounce 1.5s. Così i dati arrivano su Supabase subito dopo l'inserimento.
         // Ignorato in demo mode (demoContainer ha il suo context separato).

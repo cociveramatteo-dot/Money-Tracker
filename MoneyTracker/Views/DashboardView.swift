@@ -30,6 +30,8 @@ struct DashboardView: View {
 
     @State private var showSettings          = false
     @State private var showWhatIf            = false
+    @State private var whatIfTourSample      = false
+    @State private var recordedHomeOpen      = false
     @State private var showRecentMovements   = true
     @State private var showAccountOrder      = false
     @State private var editingTransaction: Transaction? = nil
@@ -199,22 +201,122 @@ struct DashboardView: View {
         let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
         let openCreditsTotal = openCredits.reduce(Decimal.zero) { $0 + $1.0.openCredit }
         let reminderPlan = splitReminderPlan(splitIndex: splitIndex, openCredits: openCredits)
+        let gettingStartedProgress = GuideGettingStartedProgress(
+            didCompleteBasicsTour: GuideStore.shared.completedChapters.contains(.basics),
+            hasAccount: accounts.contains { !$0.isArchived },
+            hasExpense: transactions.contains { $0.transactionType == .uscita && !$0.isTransfer },
+            hasPlannedOrFixed: transactions.contains { !$0.isDone || $0.isFixed || !$0.recurringFrequency.isEmpty || !$0.templateId.isEmpty },
+            hasTriedWhatIf: GuideStore.shared.hasTriedWhatIf
+        )
         NavigationStack {
+            ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
+                        .id(GuideAnchorID.homeHeroCard)
                     StoreHomeBannerView()
                     BankHomeBannerView()
+                    if GuideStore.shared.shouldShowGettingStartedCard(progress: gettingStartedProgress, isDemoMode: demoModeEnabled) {
+                        GuideGettingStartedCard(
+                            progress: gettingStartedProgress,
+                            onDismiss: {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    GuideStore.shared.dismissGettingStarted()
+                                }
+                            },
+                            onStartTour: {
+                                GuideStore.shared.openTourChapterPicker(
+                                    demoModeEnabled: demoModeEnabled,
+                                    setDemoMode: { demoModeEnabled = $0 }
+                                )
+                            },
+                            onAddAccount: { goToTab(4) },
+                            onAddExpense: { FullAccessGate.run { showAdd = true } },
+                            onAddPlanned: { FullAccessGate.run { showAdd = true } },
+                            onOpenWhatIf: {
+                                GuideStore.shared.markTriedWhatIf()
+                                showWhatIf = true
+                            }
+                        )
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, DS.Space.m)
+                    }
+                    GuideInlineTipSlot(
+                        id: .t02WhatIf,
+                        condition: GuideStore.shared.tips.homeOpenCount >= 3 && transactions.count >= 5
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, DS.Space.m)
+
                     saldoHeroSection(appliedCredits: forecast.appliedCredits, openCreditsTotal: openCreditsTotal)
+
+                    GuideInlineTipSlot(
+                        id: .t01Sentiero,
+                        condition: !transactions.isEmpty
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.top, DS.Space.m)
+
                     contiSection(plannedByAccount: projection.plannedByAccount)
+
+                    GuideInlineTipSlot(
+                        id: .t11QuickAdd,
+                        condition: GuideStore.shared.tips.manualMovementsCount >= 10,
+                        onCTA: {
+                            GuideStore.shared.requestedSettingsSubroute = .quickAdd
+                            GuideStore.shared.requestedOpenSettings = true
+                        }
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.top, DS.Space.m)
+
                     fisseDelMeseSection(splitIndex: splitIndex)
+                        .id(GuideAnchorID.homeFixedSection)
                     daConfermareSection(overduePlanned)
+                        .id(GuideAnchorID.homeOverdueSection)
                     ultimiMovimentiSection(splitIndex: splitIndex)
+
+                    GuideInlineTipSlot(
+                        id: .t12Wallet,
+                        condition: GuideStore.shared.tips.manualMovementsCount >= 15,
+                        onCTA: {
+                            GuideStore.shared.requestedSettingsSubroute = .wallet
+                            GuideStore.shared.requestedOpenSettings = true
+                        }
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.top, DS.Space.m)
+
                     daRecuperareSection(openCredits)
+                        .id(GuideAnchorID.homeOpenCreditsCard)
                     // Lascia scorrere anche l’ultimo importo sopra il pulsante + flottante.
                     Color.clear.frame(height: 72)
                         .accessibilityHidden(true)
                 }
+            }
+            .onChange(of: GuideStore.shared.requestedScrollNonce) { _, _ in
+                guard let target = GuideStore.shared.requestedScrollAnchor else { return }
+                switch target {
+                case .homeHeroCard, .homeWhatIfButton, .homeEyeButton, .homeSettingsButton, .homeTrailChart:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.homeHeroCard, anchor: .top)
+                    }
+                case .homeOverdueSection:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.homeOverdueSection, anchor: .top)
+                    }
+                case .homeFixedSection:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.homeFixedSection, anchor: .top)
+                    }
+                case .homeOpenCreditsCard:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.homeOpenCreditsCard, anchor: .center)
+                    }
+                default:
+                    break
+                }
+            }
             }
             .background(DS.paper)
             .scrollIndicators(.hidden)
@@ -290,11 +392,63 @@ struct DashboardView: View {
                 refreshProjectionDay()
             }
             .sheet(isPresented: $showSettings)     { SettingsView() }
-            .sheet(isPresented: $showWhatIf)       {
-                WhatIfView(baselines: whatIfBaselines(
-                    plannedByAccount: projection.plannedByAccount,
-                    appliedCredits: forecast.appliedCredits
-                ))
+            .sheet(isPresented: $showWhatIf, onDismiss: {
+                whatIfTourSample = false
+            }) {
+                WhatIfView(
+                    baselines: whatIfBaselines(
+                        plannedByAccount: projection.plannedByAccount,
+                        appliedCredits: forecast.appliedCredits
+                    ),
+                    tourSampleHypotheses: whatIfTourSample
+                )
+            }
+            .onAppear {
+                if !recordedHomeOpen && !demoModeEnabled {
+                    recordedHomeOpen = true
+                    GuideStore.shared.tips.recordHomeOpen()
+                }
+            }
+            .onChange(of: gettingStartedProgress.isAllDone) { wasDone, isDone in
+                guard !wasDone, isDone, !demoModeEnabled, !GuideStore.shared.isGettingStartedDismissed else { return }
+                GuideStore.shared.showGettingStartedCompletedBanner = true
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(2.2))
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        GuideStore.shared.showGettingStartedCompletedBanner = false
+                        GuideStore.shared.dismissGettingStarted()
+                    }
+                }
+            }
+            .onChange(of: GuideStore.shared.tourPreparationNonce) { _, _ in
+                if GuideStore.shared.activeChapter == .basics {
+                    GuideStore.shared.ensureDemoOverdueExpenseIfNeeded(in: context, isDemoMode: demoModeEnabled)
+                }
+            }
+            .onChange(of: GuideStore.shared.requestedOpenWhatIf) { _, shouldOpen in
+                guard shouldOpen else { return }
+                whatIfTourSample = true
+                showWhatIf = true
+                GuideStore.shared.requestedOpenWhatIf = false
+            }
+            .onChange(of: GuideStore.shared.requestedPushFirstSplitDetail) { _, shouldPush in
+                guard shouldPush else { return }
+                GuideStore.shared.requestedPushFirstSplitDetail = false
+                if let firstId = openCredits.first?.0.splitId {
+                    selectedSplitId = firstId
+                } else {
+                    GuideStore.shared.skipMissingAnchorIfNeeded(stepID: "3.3")
+                }
+            }
+            .onChange(of: GuideStore.shared.requestedDismissSheetsToken) { _, _ in
+                showSettings = false
+                showWhatIf = false
+                editingTransaction = nil
+                showAccountOrder = false
+                if GuideStore.shared.currentStep?.pushesFirstSplitDetail != true {
+                    selectedSplitId = nil
+                    showSplitPeople = false
+                }
             }
             .sheet(item: $editingTransaction)       { AddTransactionView(editing: $0) }
             .sheet(item: $recurrenceSelection)      { RecurrenceEditorView(selection: $0) }
@@ -319,13 +473,25 @@ struct DashboardView: View {
             }
             Spacer(minLength: DS.Space.s)
             HStack(spacing: DS.Space.s) {
-                headerButton(symbol: "plus.forwardslash.minus", label: "Simulazione") { showWhatIf = true }
+                headerButton(symbol: "plus.forwardslash.minus", label: "Simulazione") {
+                    GuideStore.shared.markTriedWhatIf()
+                    if GuideStore.shared.currentStep?.expectedGesture == .tapWhatIf {
+                        GuideStore.shared.handleInteractiveGesture(.tapWhatIf)
+                    } else {
+                        whatIfTourSample = false
+                        showWhatIf = true
+                    }
+                }
                     .accessibilityIdentifier("home.whatIfButton")
+                    .guideAnchor(.homeWhatIfButton, cornerRadius: 14, padding: 5)
                 headerButton(symbol: hideBalance ? "eye.slash" : "eye",
                              label: hideBalance ? "Mostra importi" : "Oscura importi") {
                     withAnimation(.easeInOut(duration: 0.2)) { hideBalance.toggle() }
+                    GuideStore.shared.handleInteractiveGesture(.tapEye)
                 }
+                    .guideAnchor(.homeEyeButton, cornerRadius: 14, padding: 5)
                 headerButton(symbol: "gearshape", label: "Impostazioni") { showSettings = true }
+                    .guideAnchor(.homeSettingsButton, cornerRadius: 14, padding: 5)
             }
             .fixedSize()
         }
@@ -403,6 +569,7 @@ struct DashboardView: View {
                 creditsAmount: footer.openCreditsTotal.map { Text(hideBalance ? money($0) : "+" + money($0)) },
                 onOpenCredits: openReimbursements
             )
+            .guideAnchor(.homeHeroCard, cornerRadius: 26, padding: 5)
             .padding(.horizontal, 16)
         }
     }
@@ -421,6 +588,7 @@ struct DashboardView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Conti in home")
                 .accessibilityIdentifier("btn_homeAccountOrder")
+                .guideAnchor(.homeAccountOrderButton, cornerRadius: 10, padding: 2)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: DS.Space.s) {
@@ -527,6 +695,7 @@ struct DashboardView: View {
                 }
             }
             .padding(.horizontal, DS.Layout.margin)
+            .guideAnchor(.homeFixedSection, cornerRadius: 16, padding: 4)
         }
     }
 
@@ -575,23 +744,33 @@ struct DashboardView: View {
 
     @ViewBuilder
     private func daConfermareSection(_ items: [Transaction]) -> some View {
-        OverduePlannedSection(
-            items: items,
-            formattedAmount: { money($0.amount) },
-            onSeeAll: { goToTab(1) },
-            onEdit: { openTransactionEditor($0) },
-            onConfirm: { t in
-                guard FullAccessGate.allowWrite() else { return }
-                haptic(.soft)
-                t.isDone = true
-                context.safeSave()
-            },
-            onPostpone: { t in
-                guard FullAccessGate.allowWrite() else { return }
-                haptic(.soft)
-                postponingTransaction = t
+        VStack(alignment: .leading, spacing: 0) {
+            if !items.isEmpty {
+                GuideInlineTipSlot(id: .t03Overdue, condition: !items.isEmpty)
+                    .padding(.horizontal, 16)
+                    .padding(.top, DS.Space.m)
             }
-        )
+            OverduePlannedSection(
+                items: items,
+                formattedAmount: { money($0.amount) },
+                onSeeAll: { goToTab(1) },
+                onEdit: { openTransactionEditor($0) },
+                onConfirm: { t in
+                    guard FullAccessGate.allowWrite() else { return }
+                    haptic(.soft)
+                    t.isDone = true
+                    context.safeSave()
+                    GuideStore.shared.tips.recordAction(.confirmedOverdue)
+                    GuideStore.shared.handleInteractiveGesture(.confirmOverdue)
+                },
+                onPostpone: { t in
+                    guard FullAccessGate.allowWrite() else { return }
+                    haptic(.soft)
+                    postponingTransaction = t
+                }
+            )
+            .guideAnchor(.homeOverdueSection, cornerRadius: 20, padding: 4)
+        }
     }
 
     // MARK: - Ultimi Movimenti
@@ -612,13 +791,24 @@ struct DashboardView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ultimi movimenti")
             }
+            .guideAnchor(.homeRecentHeader, cornerRadius: 12, padding: 2)
 
             if showRecentMovements {
                 if recent.isEmpty {
-                    EmptyStateView(
-                        icon: "tray",
-                        title: "Nessun movimento",
-                        subtitle: "Premi + per aggiungere la tua prima spesa."
+                    GuideEmptyStateView(
+                        title: GuideL10n.string("guide_empty_home_title", fallback: "Il sentiero parte dalla prima spesa"),
+                        bodyText: GuideL10n.string("guide_empty_home_body", fallback: "Registrane una e vedrai il saldo di oggi e quello atteso a fine mese."),
+                        primaryTitle: GuideL10n.string("guide_empty_add_cta", fallback: "Aggiungi"),
+                        primaryAction: { FullAccessGate.run { showAdd = true } },
+                        secondaryTitle: GuideL10n.string("store_try_demo_cta", fallback: "Guarda la demo"),
+                        secondaryAction: {
+                            GuideStore.shared.openTourChapterPicker(
+                                demoModeEnabled: demoModeEnabled,
+                                setDemoMode: { demoModeEnabled = $0 }
+                            )
+                        },
+                        primaryIdentifier: "home_empty_add",
+                        secondaryIdentifier: "home_empty_demo"
                     )
                     .transition(.opacity)
                 } else {
@@ -742,6 +932,7 @@ struct DashboardView: View {
                 onSeeAll: openReimbursements,
                 onShowPeople: { showSplitPeople = true }
             )
+            .guideAnchor(.homeOpenCreditsCard, cornerRadius: 20, padding: 4)
         }
     }
 
@@ -895,6 +1086,7 @@ struct HomeAccountOrderSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, DS.Layout.margin)
+            .guideAnchor(.homeFixedSection, cornerRadius: 16, padding: 4)
                 .padding(.vertical, 10)
                 ThinDivider()
 

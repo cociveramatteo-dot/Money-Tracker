@@ -8,6 +8,7 @@ struct HabitsView: View {
     @Query private var splits: [Split]
     @Query private var splitPayments: [SplitPayment]
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
+    @AppStorage("demoModeEnabled") private var demoModeEnabled: Bool = false
 
     @State private var searchQuery = ""
     @State private var selectedCategory = ""
@@ -88,11 +89,19 @@ struct HabitsView: View {
             }
 
             if detected.isEmpty {
-                EmptyStateView(
-                    icon: "arrow.triangle.2.circlepath",
-                    title: "Nessuna abitudine",
-                    subtitle: "I movimenti che si ripetono almeno 3 volte in 3 mesi diversi appariranno qui."
+                GuideEmptyStateView(
+                    title: GuideL10n.string("guide_empty_habits_title", fallback: "Servono 3 mesi di movimenti"),
+                    bodyText: GuideL10n.string("guide_empty_habits_body", fallback: "Le spese che ripeti spesso compaiono da sole. Intanto guardale nella demo."),
+                    primaryTitle: GuideL10n.string("store_try_demo_cta", fallback: "Guarda la demo"),
+                    primaryAction: {
+                        GuideStore.shared.openTourChapterPicker(
+                            demoModeEnabled: demoModeEnabled,
+                            setDemoMode: { demoModeEnabled = $0 }
+                        )
+                    },
+                    primaryIdentifier: "habits_empty_demo"
                 )
+                .padding(.top, DS.Space.xl)
                 Spacer()
             } else if series.isEmpty {
                 EmptyStateView(
@@ -104,8 +113,9 @@ struct HabitsView: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: DS.Space.m) {
-                        ForEach(series) { s in
+                        ForEach(Array(series.enumerated()), id: \.element.id) { idx, s in
                             RecurringSeriesCard(series: s)
+                                .modifier(ConditionalGuideAnchor(enabled: idx == 0, id: .habitsFirstCard, cornerRadius: 18, padding: 5))
                                 .contentShape(Rectangle())
                                 .accessibilityIdentifier("habitCard_\(s.name)")
                                 .onTapGesture { selectedSeries = s }

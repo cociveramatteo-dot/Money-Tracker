@@ -50,8 +50,12 @@ struct HomeOpenCreditsCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 haptic(.soft)
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
-                    isExpanded.toggle()
+                if GuideStore.shared.currentStep?.expectedGesture == .tapOpenCredits {
+                    GuideStore.shared.handleInteractiveGesture(.tapOpenCredits)
+                } else {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                        isExpanded.toggle()
+                    }
                 }
             } label: {
                 headerContent

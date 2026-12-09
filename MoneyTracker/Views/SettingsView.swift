@@ -26,10 +26,14 @@ extension EnvironmentValues {
 }
 
 struct SettingsView: View {
+    var initialSubroute: GuideSettingsSubroute? = nil
+
     @Environment(\.modelContext) private var context
     @Environment(\.accountModelContext) private var accountContext
     @Environment(\.dismiss)      private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var navPath: [GuideSettingsSubroute] = []
+    @State private var didApplyInitialSubroute = false
 
     // PERF-04: replaced @Query (keeps all rows in memory) with lazy fetch for count + CSV
     @State private var transactionCount: Int = 0
@@ -108,7 +112,8 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $navPath) {
+            ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.xxl) {
 
@@ -139,6 +144,7 @@ struct SettingsView: View {
                             .foregroundStyle(DS.ink)
                         }
                         .buttonStyle(.plain)
+                        .guideAnchor(.settingsAuditLogRow, cornerRadius: 12, padding: 4)
                     }
 
                     ThinDivider()
@@ -159,6 +165,8 @@ struct SettingsView: View {
                             showCurrencyConfirm = true
                         }
                     }
+                    .guideAnchor(.settingsCurrencyRow, cornerRadius: 12, padding: 4)
+                    .id(GuideAnchorID.settingsCurrencyRow)
                     .sheet(isPresented: $showCurrencyConfirm) {
                         CurrencyConfirmSheet(
                             newSymbol: currencies.first(where: { $0.code == pendingCurrency })?.symbol ?? pendingCurrency,
@@ -296,6 +304,7 @@ struct SettingsView: View {
                             .labelsHidden()
                             .disabled(!biometricAvailable)
                         }
+                        .guideAnchor(.settingsFaceIDRow, cornerRadius: 12, padding: 4)
 
                         ThinDivider()
 
@@ -318,6 +327,7 @@ struct SettingsView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .guideAnchor(.settingsAuditLogRow, cornerRadius: 12, padding: 4)
                     }
 
                     ThinDivider()
@@ -501,6 +511,8 @@ struct SettingsView: View {
                         SectionLabel(text: "Importazione dati")
                         ImportDataSection()
                     }
+                    .guideAnchor(.settingsImportSection, cornerRadius: 14, padding: 4)
+                    .id(GuideAnchorID.settingsImportSection)
 
                     ThinDivider()
 
@@ -525,6 +537,8 @@ struct SettingsView: View {
                                 .labelsHidden()
                                 .accessibilityIdentifier("toggle_demoMode")
                         }
+                        .guideAnchor(.settingsDemoToggle, cornerRadius: 12, padding: 4)
+                        .id(GuideAnchorID.settingsDemoToggle)
 
                         if demoModeEnabled {
                             HStack(spacing: DS.Space.s) {
@@ -545,7 +559,7 @@ struct SettingsView: View {
 
                     ThinDivider()
 
-                    AutomationSettingsSection()
+                    AutomationSettingsSection(onCloseSettingsForAction: { dismiss() })
 
                     ThinDivider()
 
@@ -577,6 +591,8 @@ struct SettingsView: View {
                     ThinDivider()
 
                     CacheSettingsSection(onCleaned: showCacheCleanedToast)
+                        .guideAnchor(.settingsCacheSection, cornerRadius: 14, padding: 4)
+                        .id(GuideAnchorID.settingsCacheSection)
 
                     ThinDivider()
 
@@ -588,6 +604,26 @@ struct SettingsView: View {
             }
             .background(DS.paper)
             .scrollIndicators(.hidden)
+            .onChange(of: GuideStore.shared.requestedScrollNonce) { _, _ in
+                guard let target = GuideStore.shared.requestedScrollAnchor else { return }
+                switch target {
+                case .settingsCurrencyRow, .settingsFaceIDRow, .settingsAuditLogRow:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.settingsCurrencyRow, anchor: .top)
+                    }
+                case .settingsImportSection, .settingsDemoToggle, .settingsSiriRow, .settingsWalletRow:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.settingsDemoToggle, anchor: .center)
+                    }
+                case .settingsCacheSection:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.settingsCacheSection, anchor: .bottom)
+                    }
+                default:
+                    break
+                }
+            }
+            }
             .overlay(alignment: .bottom) {
                 if let toast = cacheToastMessage {
                     HStack(spacing: DS.Space.s) {
@@ -612,7 +648,41 @@ struct SettingsView: View {
             }
             .navigationTitle("Impostazioni")
             .navigationBarTitleDisplayMode(.large)
+            .navigationDestination(for: GuideSettingsSubroute.self) { route in
+                switch route {
+                case .guideHub:
+                    GuideHubView(onCloseSettingsForAction: { dismiss() })
+                case .quickAdd:
+                    GuideQuickAddInfoView()
+                case .siri:
+                    SiriAutomationPage()
+                case .backTap:
+                    AutomationPage("automation_shortcut_title") {
+                        SectionLabel(text: "automation_movement_title")
+                        BackTapSetupGuide()
+                    }
+                case .wallet:
+                    AutomationPage(BankFeatureFlags.genericNotificationsEnabled ? "automation_bank_title" : "wallet_settings_title") {
+                        Text(BankFeatureFlags.genericNotificationsEnabled ? "bank_notif_beta_caption" : "wallet_caption")
+                            .font(DS.Typo.caption)
+                            .foregroundStyle(DS.smoke)
+                        BankSettingsSection()
+                    }
+                }
+            }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        haptic(.soft)
+                        GuideStore.shared.openMap(.settingsPart1)
+                    } label: {
+                        Image(systemName: "questionmark.circle")
+                            .scaledFont(size: 16, weight: .medium)
+                            .foregroundStyle(DS.smoke)
+                    }
+                    .accessibilityLabel(GuideL10n.string("guide_hub_maps_title", fallback: "Mappe"))
+                    .accessibilityIdentifier("btn_settingsMapHelp")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     GhostButton(title: "Chiudi") { dismiss() }
                         .accessibilityIdentifier("btn_closeSettings")
@@ -622,11 +692,20 @@ struct SettingsView: View {
             .onAppear {
                 // PERF-04: fetch only the count, not all rows
                 transactionCount = (try? context.fetchCount(FetchDescriptor<Transaction>())) ?? 0
+                if !didApplyInitialSubroute, let sub = initialSubroute {
+                    didApplyInitialSubroute = true
+                    navPath = [sub]
+                }
+            }
+            .onChange(of: GuideStore.shared.requestedSettingsSubroute) { _, newSub in
+                guard let newSub else { return }
+                navPath = [newSub]
             }
             .onDisappear {
                 cacheToastTask?.cancel()
             }
         }
+        .guideHost(.settingsSheet)
     }
 
     private func showCacheCleanedToast(freedBytes: Int64) {

@@ -14,6 +14,7 @@ struct AddTransactionView: View {
     @Query(sort: \Category.sortOrder) private var categories: [Category]
 
     var editing: Transaction? = nil
+    var preselectSplitForTour: Bool = false
 
     @State private var name:            String      = ""
     @State private var amount:          String      = ""
@@ -211,11 +212,13 @@ struct AddTransactionView: View {
 
     private var transactionForm: some View {
         NavigationStack {
+            ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.xxl) {
 
                     UnderlineSegment(options: TransactionType.allCases, selected: $type)
                         .disabled(splitIsLocked || isLinkedReimbursement)
+                        .id(GuideAnchorID.addTxAmountField)
 
                     if let linkedExpenseName = linkedReimbursementExpenseName, let editing {
                         HStack(spacing: DS.Space.m) {
@@ -259,119 +262,12 @@ struct AddTransactionView: View {
                         .accessibilityIdentifier("split_linked_reimbursement_banner")
                     }
 
-                    VStack(alignment: .leading, spacing: DS.Space.m) {
-                        SectionLabel(text: "Importo")
-                        HStack(alignment: .lastTextBaseline, spacing: 4) {
-                            Text(type == .uscita ? "−\(Double.currencySymbol)" : "+\(Double.currencySymbol)")
-                                .scaledFont(size: 28, weight: .ultraLight)
-                                .foregroundStyle(DS.smoke)
-                            TextField("0", text: $amount)
-                                .scaledFont(size: 56, weight: .black)
-                                .foregroundStyle(DS.ink)
-                                .keyboardType(.decimalPad)
-                                .focused($focus, equals: .importo)
-                                .submitLabel(.next)
-                                .onSubmit { focus = .nome }
-                                .accessibilityIdentifier("tf_amount")
-                        }
-                        if editing == nil,
-                           amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                           let recAmt = suggestedRecurringAmount {
-                            Button {
-                                amount = recAmt.editableString
-                                suggestedRecurringAmount = nil
-                            } label: {
-                                Label(
-                                    String.localizedStringWithFormat(
-                                        NSLocalizedString("memory_amount_proposal", value: "Solitamente %@", comment: ""),
-                                        recAmt.currencyFormatted
-                                    ),
-                                    systemImage: "sparkles"
-                                )
-                                .font(DS.Typo.caption.weight(.semibold))
-                                .foregroundStyle(DS.accent)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(DS.accentSoft, in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("memory_amount_proposal")
-                        }
-                        ThinDivider()
-                    }
+                    nameAmountCategorySection
 
-                    VStack(alignment: .leading, spacing: DS.Space.m) {
-                        SectionLabel(text: "Descrizione")
-                        TextField("es. Affitto, Netflix, Pizza...", text: $name)
-                            .scaledFont(size: 22, weight: .light)
-                            .foregroundStyle(DS.ink)
-                            .focused($focus, equals: .nome)
-                            .submitLabel(.done)
-                            .onSubmit {
-                                focus = nil
-                                let v = Decimal.parseAmount(amount) ?? 0
-                                if !name.isEmpty && v > 0 && v <= 1_000_000_000 { save() }
-                            }
-                            .onChange(of: name) { _, v in
-                                memoryCategory = nil
-                                suggestedRecurringAmount = nil
-                                // Debounce 280ms: annulla il task precedente ad ogni keystroke
-                                classifyTask?.cancel()
-                                classifyTask = Task {
-                                    try? await Task.sleep(nanoseconds: 280_000_000)
-                                    guard !Task.isCancelled else { return }
-                                    await refreshCategoryProposal(for: v, legacyFallback: true)
-                                }
-                            }
-                            .accessibilityIdentifier("tf_name")
-                        ThinDivider()
-                    }
-
-                    VStack(alignment: .leading, spacing: DS.Space.m) {
-                        SectionLabel(text: "Categoria")
-                        Button { showCatPicker = true } label: {
-                            HStack {
-                                Image(systemName: selectedCat?.icon ?? "circle.dotted")
-                                    .scaledFont(size: 14)
-                                    .foregroundStyle(DS.smoke)
-                                    .frame(width: 20)
-                                (selectedCat.map { DS.categoryText($0.name) } ?? Text("Scegli..."))
-                                    .scaledFont(size: 17, weight: .medium)
-                                    .foregroundStyle(selectedCat != nil ? DS.ink : DS.smoke)
-                                if let cat = selectedCat, cat.name == suggestedCat {
-                                    Text(suggestionFromHistory ? LocalizedStringKey("· Ultima usata") : LocalizedStringKey("· suggerita"))
-                                        .scaledFont(size: 12)
-                                        .foregroundStyle(DS.smoke)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .scaledFont(size: 11)
-                                    .foregroundStyle(DS.smoke)
-                            }
-                        }
-                        .accessibilityIdentifier("btn_categoryPicker")
-                        if let suggestion = memoryCategory {
-                            Button {
-                                guard let category = categories.first(where: { $0.memoryChoice == suggestion }) else { return }
-                                categoryManuallyOverridden = true
-                                memoryCategory = nil
-                                selectedCat = category
-                            } label: {
-                                Label(
-                                    String.localizedStringWithFormat(
-                                        NSLocalizedString("memory_category_proposal", comment: ""),
-                                        suggestion.name
-                                    ),
-                                    systemImage: "sparkles"
-                                )
-                                .font(DS.Typo.caption)
-                                .foregroundStyle(DS.accent)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("memory_category_proposal")
-                        }
-                        ThinDivider()
-                    }
+                    GuideInlineTipSlot(
+                        id: .t05Category,
+                        condition: (selectedCat != nil && selectedCat?.name == suggestedCat) || memoryCategory != nil
+                    )
 
                     if !activeAccounts.isEmpty {
                         VStack(alignment: .leading, spacing: DS.Space.m) {
@@ -408,93 +304,7 @@ struct AddTransactionView: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: DS.Space.l) {
-                        SectionLabel(text: "Opzioni")
-
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(LocalizedStringKey(type == .uscita ? "Spesa fissa" : "Entrata fissa"))
-                                    .scaledFont(size: 15)
-                                    .foregroundStyle(DS.ink)
-                                Text("Appare in 'Fissi del mese' nella home")
-                                    .scaledFont(size: 11)
-                                    .foregroundStyle(DS.smoke)
-                            }
-                            Spacer()
-                            Toggle("", isOn: Binding(
-                                get: { isFixed },
-                                set: { newValue in
-                                    isFixed = newValue
-                                    isDone = Self.defaultDone(isFixed: newValue, date: date)
-                                }
-                            ))
-                                .tint(DS.ink)
-                                .labelsHidden()
-                                .accessibilityIdentifier("toggle_isFixed")
-                        }
-
-                        // "Già effettuato" appare per le voci fisse, con data futura o se era pianificata all'apertura (S-73i)
-                        if Self.shouldShowDoneToggle(isFixed: isFixed, date: date, wasPlannedOnOpen: wasPlannedOnOpen) {
-                            ThinDivider()
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Già effettuato")
-                                        .scaledFont(size: 15)
-                                        .foregroundStyle(DS.ink)
-                                    Text("Togli la spunta se è pianificata ma non ancora fatta")
-                                        .scaledFont(size: 11)
-                                        .foregroundStyle(DS.smoke)
-                                }
-                                Spacer()
-                                Toggle("", isOn: $isDone)
-                                    .tint(DS.ink)
-                                    .labelsHidden()
-                                    .accessibilityIdentifier("toggle_isDone")
-                            }
-                        }
-
-                        ThinDivider()
-
-                        formTypeSelector
-
-                        if formKind == .recurring && editing == nil {
-                            HStack {
-                                Text("Ricorrenza")
-                                    .scaledFont(size: 15)
-                                    .foregroundStyle(DS.smoke)
-                                Spacer()
-                                Picker("", selection: $recurringFrequency) {
-                                    ForEach(frequencies.filter { !$0.value.isEmpty }, id: \.value) { f in
-                                        Text(LocalizedStringKey(f.label)).tag(f.value)
-                                    }
-                                }
-                                .pickerStyle(.menu)
-                                .accessibilityIdentifier("picker_recurrence")
-                                .tint(DS.ink)
-                            }
-                        }
-                        ThinDivider()
-
-                        HStack {
-                            Text("Data")
-                                .scaledFont(size: 15)
-                                .foregroundStyle(DS.smoke)
-                            Spacer()
-                            DatePicker("", selection: Binding(
-                                get: { date },
-                                set: { newDate in
-                                    date = newDate
-                                    if !isFixed {
-                                        isDone = !Self.isFutureDate(newDate)
-                                    }
-                                }
-                            ), displayedComponents: [.date])
-                                .labelsHidden()
-                                .tint(DS.ink)
-                                .accessibilityIdentifier("picker_date")
-                        }
-                        ThinDivider()
-                    }
+                    optionsSection
 
                     VStack(alignment: .leading, spacing: DS.Space.m) {
                         SectionLabel(text: "Note")
@@ -505,10 +315,13 @@ struct AddTransactionView: View {
                             .accessibilityIdentifier("tf_notes")
                         ThinDivider()
                     }
+                    .guideAnchor(.addTxNotesField, cornerRadius: 12, padding: 4)
 
                     PrimaryButton(title: editing == nil ? "split_save_transaction" : "split_update_transaction") { save() }
                         .disabled(isSaveDisabled)
                         .accessibilityIdentifier("btn_saveTransaction")
+                        .guideAnchor(.addTxSaveButton, cornerRadius: 14, padding: 4)
+                        .id(GuideAnchorID.addTxSaveButton)
                     if formKind == .split, isSaveDisabled, let validationKey = splitEvaluation.validationKey {
                         Text(String(format: NSLocalizedString("split_save_blocked", comment: ""), NSLocalizedString(validationKey, comment: "")))
                             .scaledFont(size: 13, weight: .medium)
@@ -525,6 +338,26 @@ struct AddTransactionView: View {
             .scrollIndicators(.hidden)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("transaction_form_scroll")
+            .onChange(of: GuideStore.shared.requestedScrollNonce) { _, _ in
+                guard let target = GuideStore.shared.requestedScrollAnchor else { return }
+                switch target {
+                case .addTxAmountField, .addTxNameAndAmountArea:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.addTxAmountField, anchor: .top)
+                    }
+                case .addTxSplitEditorArea:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.addTxSplitEditorArea, anchor: .top)
+                    }
+                case .addTxSaveButton, .addTxFixedToggle, .addTxDateRow, .addTxNotesField:
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.addTxSaveButton, anchor: .bottom)
+                    }
+                default:
+                    break
+                }
+            }
+            }
             .navigationTitle(LocalizedStringKey(editing == nil ? "Nuovo movimento" : "Modifica movimento"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -581,7 +414,10 @@ struct AddTransactionView: View {
             } message: {
                 Text("split_remove_confirmation_message")
             }
-            .onAppear { load() }
+            .onAppear {
+                load()
+                configureSplitTourSampleIfNeeded()
+            }
             .onChange(of: type) { _, newType in
                 memoryCategory = nil
                 classifyTask?.cancel()
@@ -593,6 +429,242 @@ struct AddTransactionView: View {
                 }
             }
         }
+        .guideHost(.addTransactionSheet)
+    }
+
+    private var hasFiveOrMoreExpenses: Bool {
+        transactions.filter { $0.transactionType == .uscita && !$0.isTransfer }.count >= 5
+    }
+
+    private func configureSplitTourSampleIfNeeded() {
+        guard preselectSplitForTour, editing == nil else { return }
+        focus = nil
+        amount = "90"
+        name = GuideL10n.string("demo.tx.ristorante", fallback: "Ristorante")
+        formKind = .split
+        splitDraft.includeMe = true
+        splitDraft.participants = [
+            SplitEditorParticipant(name: GuideL10n.string("demo.person.marco", fallback: "Marco")),
+            SplitEditorParticipant(name: GuideL10n.string("demo.person.anna", fallback: "Anna")),
+        ]
+    }
+
+    private var optionsSection: some View {
+        VStack(alignment: .leading, spacing: DS.Space.l) {
+            SectionLabel(text: "Opzioni")
+
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(LocalizedStringKey(type == .uscita ? "Spesa fissa" : "Entrata fissa"))
+                        .scaledFont(size: 15)
+                        .foregroundStyle(DS.ink)
+                    Text("Appare in 'Fissi del mese' nella home")
+                        .scaledFont(size: 11)
+                        .foregroundStyle(DS.smoke)
+                }
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { isFixed },
+                    set: { newValue in
+                        isFixed = newValue
+                        isDone = Self.defaultDone(isFixed: newValue, date: date)
+                    }
+                ))
+                .tint(DS.ink)
+                .labelsHidden()
+                .accessibilityIdentifier("toggle_isFixed")
+            }
+            .guideAnchor(.addTxFixedToggle, cornerRadius: 12, padding: 4)
+
+            if Self.shouldShowDoneToggle(isFixed: isFixed, date: date, wasPlannedOnOpen: wasPlannedOnOpen) {
+                ThinDivider()
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Già effettuato")
+                            .scaledFont(size: 15)
+                            .foregroundStyle(DS.ink)
+                        Text("Togli la spunta se è pianificata ma non ancora fatta")
+                            .scaledFont(size: 11)
+                            .foregroundStyle(DS.smoke)
+                    }
+                    Spacer()
+                    Toggle("", isOn: $isDone)
+                        .tint(DS.ink)
+                        .labelsHidden()
+                        .accessibilityIdentifier("toggle_isDone")
+                }
+            }
+
+            ThinDivider()
+
+            formTypeSelector
+
+            GuideInlineTipSlot(
+                id: .t07Split,
+                condition: type == .uscita && editing == nil && hasFiveOrMoreExpenses
+            )
+
+            if formKind == .recurring && editing == nil {
+                HStack {
+                    Text("Ricorrenza")
+                        .scaledFont(size: 15)
+                        .foregroundStyle(DS.smoke)
+                    Spacer()
+                    Picker("", selection: $recurringFrequency) {
+                        ForEach(frequencies.filter { !$0.value.isEmpty }, id: \.value) { f in
+                            Text(LocalizedStringKey(f.label)).tag(f.value)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("picker_recurrence")
+                    .tint(DS.ink)
+                }
+            }
+            ThinDivider()
+
+            HStack {
+                Text("Data")
+                    .scaledFont(size: 15)
+                    .foregroundStyle(DS.smoke)
+                Spacer()
+                DatePicker("", selection: Binding(
+                    get: { date },
+                    set: { newDate in
+                        date = newDate
+                        if !isFixed {
+                            isDone = !Self.isFutureDate(newDate)
+                        }
+                    }
+                ), displayedComponents: [.date])
+                .labelsHidden()
+                .tint(DS.ink)
+                .accessibilityIdentifier("picker_date")
+            }
+            .guideAnchor(.addTxDateRow, cornerRadius: 12, padding: 4)
+            GuideInlineTipSlot(id: .t06FutureDate, condition: Self.isFutureDate(date))
+            ThinDivider()
+        }
+    }
+
+    private var nameAmountCategorySection: some View {
+        VStack(alignment: .leading, spacing: DS.Space.xxl) {
+            VStack(alignment: .leading, spacing: DS.Space.m) {
+                SectionLabel(text: "Importo")
+                HStack(alignment: .lastTextBaseline, spacing: 4) {
+                    Text(type == .uscita ? "−\(Double.currencySymbol)" : "+\(Double.currencySymbol)")
+                        .scaledFont(size: 28, weight: .ultraLight)
+                        .foregroundStyle(DS.smoke)
+                    TextField("0", text: $amount)
+                        .scaledFont(size: 56, weight: .black)
+                        .foregroundStyle(DS.ink)
+                        .keyboardType(.decimalPad)
+                        .focused($focus, equals: .importo)
+                        .submitLabel(.next)
+                        .onSubmit { focus = .nome }
+                        .accessibilityIdentifier("tf_amount")
+                }
+                if editing == nil,
+                   amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                   let recAmt = suggestedRecurringAmount {
+                    Button {
+                        amount = recAmt.editableString
+                        suggestedRecurringAmount = nil
+                    } label: {
+                        Label(
+                            String.localizedStringWithFormat(
+                                NSLocalizedString("memory_amount_proposal", value: "Solitamente %@", comment: ""),
+                                recAmt.currencyFormatted
+                            ),
+                            systemImage: "sparkles"
+                        )
+                        .font(DS.Typo.caption.weight(.semibold))
+                        .foregroundStyle(DS.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(DS.accentSoft, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("memory_amount_proposal")
+                }
+                ThinDivider()
+            }
+            .guideAnchor(.addTxAmountField, cornerRadius: 14, padding: 4)
+
+            VStack(alignment: .leading, spacing: DS.Space.m) {
+                SectionLabel(text: "Descrizione")
+                TextField("es. Affitto, Netflix, Pizza...", text: $name)
+                    .scaledFont(size: 22, weight: .light)
+                    .foregroundStyle(DS.ink)
+                    .focused($focus, equals: .nome)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        focus = nil
+                        let v = Decimal.parseAmount(amount) ?? 0
+                        if !name.isEmpty && v > 0 && v <= 1_000_000_000 { save() }
+                    }
+                    .onChange(of: name) { _, v in
+                        memoryCategory = nil
+                        suggestedRecurringAmount = nil
+                        classifyTask?.cancel()
+                        classifyTask = Task {
+                            try? await Task.sleep(nanoseconds: 280_000_000)
+                            guard !Task.isCancelled else { return }
+                            await refreshCategoryProposal(for: v, legacyFallback: true)
+                        }
+                    }
+                    .accessibilityIdentifier("tf_name")
+                ThinDivider()
+            }
+
+            VStack(alignment: .leading, spacing: DS.Space.m) {
+                SectionLabel(text: "Categoria")
+                Button { showCatPicker = true } label: {
+                    HStack {
+                        Image(systemName: selectedCat?.icon ?? "circle.dotted")
+                            .scaledFont(size: 14)
+                            .foregroundStyle(DS.smoke)
+                            .frame(width: 20)
+                        (selectedCat.map { DS.categoryText($0.name) } ?? Text("Scegli..."))
+                            .scaledFont(size: 17, weight: .medium)
+                            .foregroundStyle(selectedCat != nil ? DS.ink : DS.smoke)
+                        if let cat = selectedCat, cat.name == suggestedCat {
+                            Text(suggestionFromHistory ? LocalizedStringKey("· Ultima usata") : LocalizedStringKey("· suggerita"))
+                                .scaledFont(size: 12)
+                                .foregroundStyle(DS.smoke)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .scaledFont(size: 11)
+                            .foregroundStyle(DS.smoke)
+                    }
+                }
+                .accessibilityIdentifier("btn_categoryPicker")
+                if let suggestion = memoryCategory {
+                    Button {
+                        guard let category = categories.first(where: { $0.memoryChoice == suggestion }) else { return }
+                        categoryManuallyOverridden = true
+                        memoryCategory = nil
+                        selectedCat = category
+                    } label: {
+                        Label(
+                            String.localizedStringWithFormat(
+                                NSLocalizedString("memory_category_proposal", comment: ""),
+                                suggestion.name
+                            ),
+                            systemImage: "sparkles"
+                        )
+                        .font(DS.Typo.caption)
+                        .foregroundStyle(DS.accent)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("memory_category_proposal")
+                }
+                ThinDivider()
+            }
+            .guideAnchor(.addTxCategoryRow, cornerRadius: 12, padding: 4)
+        }
+        .guideAnchor(.addTxNameAndAmountArea, cornerRadius: 20, padding: 10)
+        .id(GuideAnchorID.addTxNameAndAmountArea)
     }
 
     private var formTypeSelector: some View {
@@ -624,6 +696,11 @@ struct AddTransactionView: View {
                         }
                         .disabled(disabled)
                         .accessibilityIdentifier("split_type_\(kind.rawValue)")
+                        .guideAnchor(
+                            kind == .normal ? .addTxTypeNormal : (kind == .recurring ? .addTxTypeRecurring : .addTxTypeSplit),
+                            cornerRadius: 22,
+                            padding: 2
+                        )
                     }
                 }
             }
@@ -656,6 +733,7 @@ struct AddTransactionView: View {
                     recentNames: recentSplitNames,
                     onRemoveDivision: requestSplitRemoval
                 )
+                .id(GuideAnchorID.addTxSplitEditorArea)
             }
         }
     }
@@ -945,6 +1023,15 @@ struct AddTransactionView: View {
             }
         }
         guard context.safeSave() else { return }
+
+        if !demoModeEnabled {
+            if editing == nil {
+                GuideStore.shared.tips.recordManualMovementSaved()
+            }
+            if formKind == .split {
+                GuideStore.shared.tips.recordAction(.savedSplitExpense)
+            }
+        }
 
         if isDone && !demoModeEnabled {
             let memDirection: BankMovementDirection = type == .entrata ? .in : .out

@@ -72,6 +72,7 @@ struct TransactionsView: View {
     var isSplitDetailPresented: Binding<Bool>? = nil
     /// Filtro richiesto da un'altra schermata (Home «Vedi tutti» → «Da rimborsare», S-80 §6.3); consumato e azzerato.
     var requestedFilter: Binding<TxFilter?>? = nil
+    var onAdd: (() -> Void)? = nil
 
     @State private var selectedType:   TxFilter = .tutti
     @State private var selectedMonth            = Date()
@@ -222,6 +223,7 @@ struct TransactionsView: View {
                     .accessibilityLabel(Text("Filtri"))
                     .accessibilityValue(Text("\(activeAdvancedFilterCount)"))
                     .accessibilityIdentifier("btn_advancedFilter")
+                    .guideAnchor(.movementsAdvancedFilter, cornerRadius: 14, padding: 4)
                     Button { showSettings = true } label: {
                         Image(systemName: "gearshape")
                             .scaledFont(size: 16)
@@ -237,13 +239,16 @@ struct TransactionsView: View {
                     .padding(.top, DS.Space.s)
                     .padding(.bottom, DS.Space.xs)
                     .focused($searchFocused)
+                    .guideAnchor(.movementsSearchField, cornerRadius: 12, padding: 2)
 
                 typeChips
+                    .guideAnchor(.movementsTypeChips, cornerRadius: 12, padding: 2)
 
                 if selectedType == .daRimborsare {
                     reimbursementsFilter
                 } else {
                     secondaryChips
+                        .guideAnchor(.movementsSecondaryChips, cornerRadius: 12, padding: 2)
 
                     let transfers = TransferPresentation.Index(all)
                     let currentList = filtered(for: selectedType, transfers: transfers)
@@ -251,17 +256,33 @@ struct TransactionsView: View {
                     let overdue = overduePlanned
                     if currentList.isEmpty && virtual.isEmpty && overdue.isEmpty {
                         let queryEmpty = hubSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        EmptyStateView(
-                            icon: queryEmpty ? "tray" : "magnifyingglass",
-                            title: queryEmpty ? "Nessun movimento" : "Nessun risultato",
-                            subtitle: !queryEmpty
-                                ? "Nessun movimento corrisponde alla ricerca."
-                                : selectedType == .ricorrenti
-                                    ? "Nessuna serie programmata in questo mese."
-                                    : "I movimenti di questo periodo appariranno qui."
-                        )
-                        Spacer()
+                        if queryEmpty && selectedType != .ricorrenti, let onAdd {
+                            GuideEmptyStateView(
+                                title: GuideL10n.string("guide_empty_mov_title", fallback: "Nessun movimento"),
+                                bodyText: GuideL10n.string("guide_empty_mov_body", fallback: "Spese, entrate e trasferimenti appariranno qui, giorno per giorno."),
+                                primaryTitle: GuideL10n.string("guide_empty_add_cta", fallback: "Aggiungi"),
+                                primaryAction: onAdd,
+                                primaryIdentifier: "movements_empty_add"
+                            )
+                            .padding(.top, DS.Space.xl)
+                            Spacer()
+                        } else {
+                            EmptyStateView(
+                                icon: queryEmpty ? "tray" : "magnifyingglass",
+                                title: queryEmpty ? "Nessun movimento" : "Nessun risultato",
+                                subtitle: !queryEmpty
+                                    ? "Nessun movimento corrisponde alla ricerca."
+                                    : selectedType == .ricorrenti
+                                        ? "Nessuna serie programmata in questo mese."
+                                        : "I movimenti di questo periodo appariranno qui."
+                            )
+                            Spacer()
+                        }
                     } else {
+                        GuideInlineTipSlot(id: .t04Movements, condition: all.count >= 3)
+                            .padding(.horizontal, 16)
+                            .padding(.top, DS.Space.xs)
+                            .padding(.bottom, DS.Space.xs)
                         movementList(currentList, virtual: virtual, overdue: overdue, transfers: transfers)
                     }
                 }
@@ -488,6 +509,7 @@ struct TransactionsView: View {
         let layout = MovementListLayout.make(real: snapshot, virtual: virtual, isFutureMonth: isFutureMonth)
         let totals = MovementSectionTotals.compute(real: snapshot, virtual: virtual, splitIndex: splitIndex)
         let ruleIDs = Set(rules.map { $0.id.uuidString })
+        let firstMovementAnchorID: MovementListItem.ID? = layout.planned.first?.id ?? layout.days.first?.items.first?.id
         return List {
             if !overdue.isEmpty {
                 Section {
@@ -505,7 +527,7 @@ struct TransactionsView: View {
             if !layout.planned.isEmpty {
                 Section {
                     ForEach(layout.planned) { item in
-                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfers: transfers, isFirst: item.id == layout.planned.first?.id, isLast: item.id == layout.planned.last?.id)
+                        listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfers: transfers, isFirst: item.id == layout.planned.first?.id, isLast: item.id == layout.planned.last?.id, isTourAnchor: item.id == firstMovementAnchorID)
                     }
                 } header: {
                     groupHeader(NSLocalizedString("In arrivo · pianificati", comment: ""), items: layout.planned, splitIndex: splitIndex, planned: true)
@@ -519,7 +541,7 @@ struct TransactionsView: View {
                 ForEach(orderedDays, id: \.day) { group in
                     Section {
                         ForEach(group.items) { item in
-                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfers: transfers, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id)
+                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfers: transfers, isFirst: item.id == group.items.first?.id, isLast: item.id == group.items.last?.id, isTourAnchor: item.id == firstMovementAnchorID)
                         }
                     } header: {
                         groupHeader(dayTitle(group.day), items: group.items, splitIndex: splitIndex)
@@ -531,7 +553,7 @@ struct TransactionsView: View {
                 if !flatItems.isEmpty {
                     Section {
                         ForEach(flatItems) { item in
-                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfers: transfers, isFirst: item.id == flatItems.first?.id, isLast: item.id == flatItems.last?.id)
+                            listItemRow(item, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfers: transfers, isFirst: item.id == flatItems.first?.id, isLast: item.id == flatItems.last?.id, isTourAnchor: item.id == flatItems.first?.id)
                         }
                     } header: {
                         groupHeader("\(sortSpec.key.localizedTitle) \(sortSpec.ascending ? "↑" : "↓")", items: flatItems, splitIndex: splitIndex)
@@ -620,10 +642,10 @@ struct TransactionsView: View {
     }
 
     @ViewBuilder
-    private func listItemRow(_ item: MovementListItem, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, transfers: TransferPresentation.Index, isFirst: Bool, isLast: Bool) -> some View {
+    private func listItemRow(_ item: MovementListItem, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, transfers: TransferPresentation.Index, isFirst: Bool, isLast: Bool, isTourAnchor: Bool = false) -> some View {
         switch item {
         case .real(let t):
-            swipeableRow(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfer: transfers.presentation(for: t), isFirst: isFirst, isLast: isLast)
+            swipeableRow(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfer: transfers.presentation(for: t), isFirst: isFirst, isLast: isLast, isTourAnchor: isTourAnchor)
         case .virtual(let occ):
             virtualCell(occ)
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
@@ -761,6 +783,7 @@ struct TransactionsView: View {
                     .accessibilityIdentifier("txRow_\(t.id.uuidString)")
                     .accessibilityValue(Text(t.isDone ? "Fatto" : "Pianificato"))
                     .onTapGesture {
+                        GuideStore.shared.tips.recordAction(.interactedMovementRow)
                         // I trasferimenti sono 2 transazioni collegate (transferGroupId): l'editor
                         // generico modificherebbe solo una delle due gambe, disallineando i saldi
                         // dei due conti coinvolti — per questo usano AddTransferView (che aggiorna
@@ -808,7 +831,7 @@ struct TransactionsView: View {
     // MARK: - Riga con swipe actions (riusata da tutte le sezioni)
 
     @ViewBuilder
-    private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, transfer: TransferPresentation?, isFirst: Bool, isLast: Bool) -> some View {
+    private func swipeableRow(_ t: Transaction, ruleIDs: Set<String>, splitIndex: SplitIndex, rowLookup: SplitDeletion.RowLookup, transfer: TransferPresentation?, isFirst: Bool, isLast: Bool, isTourAnchor: Bool = false) -> some View {
         let canToggle = (!t.isTransfer || (transfer?.debit != nil && transfer?.credit != nil)) &&
             SwipeRules.canToggleDone(
                 isFixed: t.isFixed,
@@ -821,6 +844,7 @@ struct TransactionsView: View {
             canMarkForReimbursement: splitIndex.canMarkForReimbursement(t)
         )
         transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfer: transfer)
+            .modifier(ConditionalGuideAnchor(enabled: isTourAnchor, id: .movementsFirstRow, cornerRadius: 18, padding: 4))
             .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
             .listRowInsets(EdgeInsets())
             .listRowBackground(
@@ -877,8 +901,13 @@ struct TransactionsView: View {
                         // R-09: ogni eliminazione passa per l'alert di conferma (niente role: .destructive sullo swipe).
                         Button {
                             haptic(.medium)
-                            FullAccessGate.run {
-                                requestDelete(t, rowLookup: rowLookup)
+                            GuideStore.shared.tips.recordAction(.interactedMovementRow)
+                            if GuideStore.shared.currentStep?.expectedGesture == .swipeMovementLeft {
+                                GuideStore.shared.handleInteractiveGesture(.swipeMovementLeft)
+                            } else {
+                                FullAccessGate.run {
+                                    requestDelete(t, rowLookup: rowLookup)
+                                }
                             }
                         } label: {
                             Label("Elimina", systemImage: desc.systemImage)

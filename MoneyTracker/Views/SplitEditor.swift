@@ -354,6 +354,7 @@ struct SplitEditor: View {
             .padding(DS.Space.l)
             .background(hasError ? DS.dangerSoft : DS.plannedSoft, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(hasError ? DS.danger.opacity(0.5) : DS.planned.opacity(0.5)))
+            .guideAnchor(.addTxSplitEditorArea, cornerRadius: 16, padding: 6)
 
             if evaluation.received > 0 {
                 Text(String(format: NSLocalizedString("split_already_received", comment: ""), evaluation.received.currencyFormatted))

@@ -53,8 +53,8 @@ struct SplitCreditsFilterView: View {
                 if rows.isEmpty {
                     EmptyStateView(
                         icon: "person.2",
-                        title: emptyTitle,
-                        subtitle: "split_filter_empty_subtitle"
+                        title: segment == .open && query.isEmpty ? "guide_empty_splits_open_title" : emptyTitle,
+                        subtitle: segment == .open && query.isEmpty ? "guide_empty_splits_open_body" : "split_filter_empty_subtitle"
                     )
                     .padding(.top, DS.Space.xl)
                     .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))

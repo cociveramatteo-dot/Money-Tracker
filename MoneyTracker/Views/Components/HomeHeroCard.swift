@@ -48,6 +48,7 @@ struct HomeHeroCard: View {
                 .accessibilityIdentifier("home_actualBalance")
             TrailView(trail: trail, monthStart: monthStart, monthEnd: monthEnd)
                 .padding(.top, DS.Space.m)
+                .guideAnchor(.homeTrailChart, cornerRadius: 12, padding: 4)
             if expectedAmount != nil || creditsAmount != nil {
                 Rectangle().fill(DS.heroDivider).frame(height: 1)
                     .padding(.top, DS.Space.m).accessibilityHidden(true)
@@ -122,5 +123,6 @@ struct HomeHeroCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home_openCredits")
+        .guideAnchor(.homeHeroCreditsBadge, cornerRadius: 16, padding: 4)
     }
 }

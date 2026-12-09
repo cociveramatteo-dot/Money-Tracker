@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct AutomationSettingsSection: View {
+    var onCloseSettingsForAction: (() -> Void)? = nil
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
             SectionLabel(text: "automation_title")
@@ -12,6 +14,15 @@ struct AutomationSettingsSection: View {
                     AutomationRow(icon: "mic", title: "Siri", subtitle: "automation_siri_subtitle", showsChevron: true)
                 }
                 .accessibilityIdentifier("btn_automationSiri")
+                .guideAnchor(.settingsSiriRow, cornerRadius: 12, padding: 2)
+
+                ThinDivider()
+                NavigationLink {
+                    GuideHubView(onCloseSettingsForAction: onCloseSettingsForAction)
+                } label: {
+                    AutomationRow(icon: "book", title: "guide_title", subtitle: "guide_settings_row_subtitle", showsChevron: true)
+                }
+                .accessibilityIdentifier("btn_openGuide")
 
                 ThinDivider()
                 NavigationLink {
@@ -30,6 +41,7 @@ struct AutomationSettingsSection: View {
                     )
                 }
                 .accessibilityIdentifier("btn_siriBankAutomation")
+                .guideAnchor(.settingsWalletRow, cornerRadius: 12, padding: 2)
 
                 if BankFeatureFlags.memoryPanelEnabled {
                     ThinDivider()
@@ -60,7 +72,7 @@ struct AutomationSettingsSection: View {
     }
 }
 
-private struct SiriAutomationPage: View {
+struct SiriAutomationPage: View {
     var body: some View {
         AutomationPage("automation_siri_title") {
             Text("automation_siri_setup")
@@ -81,6 +93,7 @@ private struct SiriAutomationPage: View {
             .padding(.horizontal, DS.Space.m)
             .background(DS.surface, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(DS.divider, lineWidth: 1))
+            .guideAnchor(.siriShortcutsCard, cornerRadius: 16, padding: 6)
         }
     }
 }
@@ -203,6 +216,12 @@ struct AutomationStep<Actions: View>: View {
                     AutomationPhonePreview(image: image)
                         .frame(maxWidth: 154)
                         .frame(maxWidth: .infinity)
+                        .modifier(ConditionalGuideAnchor(
+                            enabled: number == 1 && image == "automation-movement",
+                            id: .backTapPreviewCard,
+                            cornerRadius: 24,
+                            padding: 5
+                        ))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("automation_enlarge_image"))

@@ -153,6 +153,7 @@ struct StatisticsView: View {
                     }
                     .disabled(isGeneratingPDF)
                     .accessibilityIdentifier("statistics_pdf")
+                    .guideAnchor(.statisticsPdfButton, cornerRadius: 12, padding: 5)
                     Button { showSettings = true } label: {
                         Image(systemName: "gearshape").frame(width: 44, height: 44)
                     }.accessibilityLabel("Impostazioni")
@@ -162,6 +163,7 @@ struct StatisticsView: View {
                 MonthBar(month: $selectedMonth)
                     .frame(minHeight: 44)
                     .padding(.horizontal, DS.Layout.margin)
+                    .guideAnchor(.statisticsMonthBar, cornerRadius: 12, padding: 2)
 
                 let summaryLayout = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(spacing: DS.Space.s))
@@ -200,6 +202,7 @@ struct StatisticsView: View {
                                 .accessibilityAddTraits(trendMonths == n ? [.isSelected] : [])
                             }
                         }.padding(3).background(DS.divider, in: RoundedRectangle(cornerRadius: 10))
+                        .guideAnchor(.statisticsRangeToggle, cornerRadius: 10, padding: 3)
                     }
                     HStack(spacing: 14) {
                         legendItem(color: DS.ink, label: "Uscite")
@@ -261,7 +264,15 @@ struct StatisticsView: View {
                 .background(DS.surface, in: RoundedRectangle(cornerRadius: 22))
                 .padding(.horizontal, 16).padding(.top, 10)
 
-                Button { showHabits = true } label: {
+                let hasDetectedHabits = !SplitConsumers.habits(from: transactions, splitIndex: splitIndex).isEmpty
+                GuideInlineTipSlot(id: .t10Habits, condition: hasDetectedHabits)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+
+                Button {
+                    GuideStore.shared.tips.recordAction(.openedHabits)
+                    showHabits = true
+                } label: {
                     HStack(spacing: DS.Space.m) {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .scaledFont(size: 16)
@@ -295,6 +306,17 @@ struct StatisticsView: View {
         .refreshable { await SyncService.shared.manualRefresh(context: context) }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .onChange(of: GuideStore.shared.requestedPushHabits) { _, shouldPush in
+            guard shouldPush else { return }
+            GuideStore.shared.requestedPushHabits = false
+            showHabits = true
+        }
+        .onChange(of: GuideStore.shared.requestedDismissSheetsToken) { _, _ in
+            showSettings = false
+            if GuideStore.shared.currentStep?.pushesHabits != true {
+                showHabits = false
+            }
+        }
         .sheet(isPresented: $showShareSheet, onDismiss: { pdfURL = nil }) {
             if let url = pdfURL { ShareSheet(items: [url]) }
         }

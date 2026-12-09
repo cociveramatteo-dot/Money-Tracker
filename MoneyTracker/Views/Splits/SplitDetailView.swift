@@ -145,7 +145,8 @@ struct SplitDetailView: View {
         let hasDuplicate = splitIndex.hasDuplicateSplits(forExpenseId: expense.id)
         let primarySplitId = splitIndex.primarySplitIdByExpenseId[expense.id]
 
-        return List {
+        return ScrollViewReader { scrollProxy in
+        List {
             // Testata
             headerCard(split: split, expense: expense, result: result)
                 .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 8, trailing: 16))
@@ -348,6 +349,14 @@ struct SplitDetailView: View {
         .background(DS.paper)
         .scrollIndicators(.hidden)
         .accessibilityIdentifier("split_detail_list")
+        .onChange(of: GuideStore.shared.requestedScrollNonce) { _, _ in
+            if GuideStore.shared.requestedScrollAnchor == .splitDetailRegisterPaymentRow {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    scrollProxy.scrollTo(GuideAnchorID.splitDetailRegisterPaymentRow, anchor: .center)
+                }
+            }
+        }
+        }
     }
 
     // MARK: - Header Card (Mockup 07)
@@ -660,7 +669,15 @@ struct SplitDetailView: View {
             }
 
             if !result.isReadOnlyFuture && result.status != .archived {
+                let firstUnsettledId = result.participants.first(where: { !$0.isSettled })?.id
                 participantActions(participant: participant, displayName: displayName, split: split, expense: expense)
+                    .modifier(ConditionalGuideAnchor(
+                        enabled: participant.id == firstUnsettledId,
+                        id: .splitDetailRegisterPaymentRow,
+                        cornerRadius: 12,
+                        padding: 6
+                    ))
+                    .id(participant.id == firstUnsettledId ? GuideAnchorID.splitDetailRegisterPaymentRow : nil)
             }
         }
         .padding(16)

@@ -106,6 +106,7 @@ struct BankSettingsSection: View {
                 }
             }
         }
+        .guideAnchor(.walletSettingsCard, cornerRadius: 16, padding: 6)
         .sheet(isPresented: $showAccountDirectory) {
             if BankFeatureFlags.genericNotificationsEnabled {
                 BankAccountCatalogSheet()

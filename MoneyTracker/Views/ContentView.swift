@@ -9,7 +9,11 @@ struct ContentView: View {
     @State private var showAddGoal          = false
     @State private var showAddAccount       = false
     @State private var showSettingsFromPaywall = false
+    @State private var showSettingsFromGuide = false
+    @State private var addTxPreselectSplitForTour = false
     @State private var isSearchingTransactions = false
+    @AppStorage("demoModeEnabled") private var demoModeEnabled = false
+    @State private var didApplyLaunchGuideAction = false
     /// Dettaglio credito / «Per persona» aperto nello stack di Home e di Movimenti (S-80j3).
     /// Un flag per scheda: lo scrive solo la vista che possiede lo stack, così cambiando scheda
     /// il dettaglio rimasto aperto e la tab bar restano coerenti.
@@ -57,7 +61,8 @@ struct ContentView: View {
                 TransactionsView(
                     isSearchActive: $isSearchingTransactions,
                     isSplitDetailPresented: $movementsSplitDetailPresented,
-                    requestedFilter: $transactionsFilterRequest
+                    requestedFilter: $transactionsFilterRequest,
+                    onAdd: { FullAccessGate.run { showAdd = true } }
                 )
                     .hidingNativeTabBar()
                     .tag(1)
@@ -92,6 +97,7 @@ struct ContentView: View {
 
             let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented
             fabButton
+                .guideAnchor(.fabButton, cornerRadius: 20, padding: 6)
                 .padding(.trailing, 22)
                 .padding(.bottom, 100)
                 .opacity(fabHidden ? 0 : 1)
@@ -99,9 +105,82 @@ struct ContentView: View {
                 .animation(.spring(response: 0.25, dampingFraction: 0.8), value: fabHidden)
                 .allowsHitTesting(!fabHidden)
         }
-        .sheet(isPresented: $showAdd)      { AddTransactionView() }
-        .sheet(isPresented: $showTransfer) { AddTransferView() }
-        .sheet(isPresented: $showSettingsFromPaywall) { SettingsView() }
+        .sheet(isPresented: $showAdd, onDismiss: {
+            addTxPreselectSplitForTour = false
+            GuideStore.shared.openSheetCount = max(0, GuideStore.shared.openSheetCount - 1)
+        }) {
+            AddTransactionView(preselectSplitForTour: addTxPreselectSplitForTour)
+                .onAppear { GuideStore.shared.openSheetCount += 1 }
+        }
+        .sheet(isPresented: $showTransfer, onDismiss: {
+            GuideStore.shared.openSheetCount = max(0, GuideStore.shared.openSheetCount - 1)
+        }) {
+            AddTransferView()
+                .onAppear { GuideStore.shared.openSheetCount += 1 }
+        }
+        .sheet(isPresented: $showSettingsFromPaywall, onDismiss: {
+            GuideStore.shared.openSheetCount = max(0, GuideStore.shared.openSheetCount - 1)
+        }) {
+            SettingsView()
+                .onAppear { GuideStore.shared.openSheetCount += 1 }
+        }
+        .sheet(isPresented: $showSettingsFromGuide, onDismiss: {
+            GuideStore.shared.openSheetCount = max(0, GuideStore.shared.openSheetCount - 1)
+            GuideStore.shared.requestedOpenSettings = false
+            GuideStore.shared.requestedSettingsSubroute = nil
+        }) {
+            SettingsView(initialSubroute: GuideStore.shared.requestedSettingsSubroute)
+                .onAppear { GuideStore.shared.openSheetCount += 1 }
+        }
+        .onChange(of: GuideStore.shared.requestedTab) { _, newTab in
+            guard let newTab else { return }
+            selectedTab = newTab
+            GuideStore.shared.requestedTab = nil
+        }
+        .onChange(of: GuideStore.shared.requestedPlanningSegment) { _, newSeg in
+            guard let newSeg else { return }
+            planningSegment = newSeg
+            GuideStore.shared.requestedPlanningSegment = nil
+        }
+        .onChange(of: GuideStore.shared.requestedOpenAddTransaction) { _, shouldOpen in
+            guard shouldOpen else { return }
+            addTxPreselectSplitForTour = GuideStore.shared.requestedAddTxPreselectSplit
+            showAdd = true
+            GuideStore.shared.requestedOpenAddTransaction = false
+        }
+        .onChange(of: GuideStore.shared.requestedOpenSettings) { _, shouldOpen in
+            guard shouldOpen else { return }
+            if !showSettingsFromGuide {
+                showSettingsFromGuide = true
+            }
+        }
+        .onChange(of: GuideStore.shared.requestedDismissSheetsToken) { _, _ in
+            showAdd = false
+            showTransfer = false
+            showAddBudget = false
+            showAddGoal = false
+            showAddAccount = false
+            showSettingsFromPaywall = false
+            showSettingsFromGuide = false
+        }
+        .onChange(of: EntitlementStore.shared.presentedPaywallContext != nil) { _, isOpen in
+            if isOpen { GuideStore.shared.paywallShownInSession = true }
+        }
+        .task {
+            guard !didApplyLaunchGuideAction else { return }
+            didApplyLaunchGuideAction = true
+            if let chapter = GuideFeatures.forcedTourChapterInUITesting {
+                try? await Task.sleep(for: .milliseconds(350))
+                GuideStore.shared.startChapter(chapter, demoModeEnabled: demoModeEnabled, setDemoMode: { demoModeEnabled = $0 })
+            } else if let mapID = GuideFeatures.forcedMapInUITesting {
+                try? await Task.sleep(for: .milliseconds(350))
+                GuideStore.shared.openMap(mapID)
+            } else if GuideFeatures.forcedOpenGuidaInUITesting {
+                try? await Task.sleep(for: .milliseconds(300))
+                GuideStore.shared.requestedSettingsSubroute = .guideHub
+                GuideStore.shared.requestedOpenSettings = true
+            }
+        }
         .sheet(item: Binding(
             get: { EntitlementStore.shared.presentedPaywallContext },
             set: { EntitlementStore.shared.presentedPaywallContext = $0 }

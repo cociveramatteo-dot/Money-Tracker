@@ -47,7 +47,8 @@ struct AccountsView: View {
         _ acc: Account,
         index: Int,
         count: Int,
-        expectedByID: [PersistentIdentifier: Decimal]
+        expectedByID: [PersistentIdentifier: Decimal],
+        isTourAnchor: Bool = false
     ) -> some View {
         let swipeSpec = SwipeRules.accountSpec(isArchived: acc.isArchived)
         AccountRow(
@@ -55,9 +56,13 @@ struct AccountsView: View {
             expectedBalance: expectedByID[acc.persistentModelID],
             hidden: hideBalance
         )
+        .modifier(ConditionalGuideAnchor(enabled: isTourAnchor, id: .accountsFirstRow, cornerRadius: 18, padding: 4))
         .contentShape(Rectangle())
         .accessibilityIdentifier("accountRow_\(acc.name)")
-        .onTapGesture { FullAccessGate.run { editing = acc } }
+        .onTapGesture {
+            GuideStore.shared.tips.recordAction(.interactedAccountRow)
+            FullAccessGate.run { editing = acc }
+        }
         // S-91u: swipe centralizzato via SwipeRules, uniforme a Movimenti (sinistra = Elimina con conferma,
         // senza full swipe né role .destructive; nessuno swipe a destra; tap = Modifica; pressione lunga = menu).
         .swipeActions(
@@ -69,7 +74,12 @@ struct AccountsView: View {
                 case .delete:
                     Button {
                         haptic(.medium)
-                        FullAccessGate.run { accountToDelete = acc }
+                        GuideStore.shared.tips.recordAction(.interactedAccountRow)
+                        if GuideStore.shared.currentStep?.expectedGesture == .swipeAccountLeft {
+                            GuideStore.shared.handleInteractiveGesture(.swipeAccountLeft)
+                        } else {
+                            FullAccessGate.run { accountToDelete = acc }
+                        }
                     } label: {
                         Label("Elimina", systemImage: desc.systemImage)
                     }
@@ -154,6 +164,7 @@ struct AccountsView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(NSLocalizedString("account_order_title", value: "Ordina conti", comment: "Order accounts")))
                         .accessibilityIdentifier("btn_accountsOrder")
+                        .guideAnchor(.accountsOrderButton, cornerRadius: 12, padding: 4)
                     }
                     Button { showSettings = true } label: {
                         Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle())
@@ -197,16 +208,24 @@ struct AccountsView: View {
                 }
                 .padding(.horizontal, 20).padding(.vertical, 18)
                 .background(DS.hero, in: RoundedRectangle(cornerRadius: 24))
+                .guideAnchor(.accountsHeroCard, cornerRadius: 24, padding: 4)
                 .listRowBackground(DS.paper).listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
 
+                if active.count >= 2 {
+                    GuideInlineTipSlot(id: .t09Accounts, condition: active.count >= 2)
+                        .listRowBackground(DS.paper)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
+                }
+
                 if active.isEmpty {
-                    EmptyStateView(
-                        icon: "creditcard",
-                        title: "Nessun conto",
-                        subtitle: "Aggiungi un conto per iniziare a tracciare le tue finanze.",
-                        cta: "Aggiungi conto",
-                        ctaAction: { FullAccessGate.run { showAdd = true } }
+                    GuideEmptyStateView(
+                        title: GuideL10n.string("guide_empty_accounts_title", fallback: "Parti dai tuoi conti"),
+                        bodyText: GuideL10n.string("guide_empty_accounts_body", fallback: "Aggiungi ogni conto con il saldo vero: da lì il sentiero sa dove sei."),
+                        primaryTitle: GuideL10n.string("guide_empty_accounts_cta", fallback: "Aggiungi conto"),
+                        primaryAction: { FullAccessGate.run { showAdd = true } },
+                        primaryIdentifier: "accounts_empty_cta"
                     )
                     .listRowBackground(DS.paper)
                     .listRowSeparator(.hidden)
@@ -227,7 +246,7 @@ struct AccountsView: View {
                             .listRowBackground(DS.paper).listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets())
                         ForEach(Array(flatOrdered.enumerated()), id: \.element.id) { index, acc in
-                            activeAccountListRow(acc, index: index, count: flatOrdered.count, expectedByID: expectedByID)
+                            activeAccountListRow(acc, index: index, count: flatOrdered.count, expectedByID: expectedByID, isTourAnchor: index == 0)
                         }
                     } else {
                         let groups = AccountOrdering.orderedGroups(
@@ -239,6 +258,7 @@ struct AccountsView: View {
                             balance: { $0.currentBalance },
                             isExcluded: { $0.isExcludedFromTotal }
                         )
+                        let firstGroupID = groups.first?.group.id
                         ForEach(groups, id: \.group.id) { item in
                             HStack(alignment: .firstTextBaseline) {
                                 Text(item.group.localizedTitle)
@@ -252,7 +272,7 @@ struct AccountsView: View {
                             .listRowInsets(EdgeInsets(top: 18, leading: 20, bottom: 8, trailing: 20))
                             .accessibilityIdentifier("accountGroupHeader_\(item.group.rawValue)")
                             ForEach(Array(item.accounts.enumerated()), id: \.element.id) { index, acc in
-                                activeAccountListRow(acc, index: index, count: item.accounts.count, expectedByID: expectedByID)
+                                activeAccountListRow(acc, index: index, count: item.accounts.count, expectedByID: expectedByID, isTourAnchor: item.group.id == firstGroupID && index == 0)
                             }
                         }
                     }
@@ -351,6 +371,20 @@ struct AccountsView: View {
                 refreshProjectionDay()
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .onChange(of: GuideStore.shared.requestedEditFirstAccount) { _, shouldOpen in
+                guard shouldOpen else { return }
+                GuideStore.shared.requestedEditFirstAccount = false
+                if let first = active.first {
+                    editing = first
+                } else {
+                    GuideStore.shared.skipMissingAnchorIfNeeded(stepID: "4.1")
+                }
+            }
+            .onChange(of: GuideStore.shared.requestedDismissSheetsToken) { _, _ in
+                editing = nil
+                showSettings = false
+                showOrderSheet = false
+            }
             .sheet(isPresented: $showOrderSheet) {
                 AccountsOrderSheet(
                     activeAccounts: active,
@@ -538,6 +572,7 @@ struct AddAccountView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.xxl) {
 
@@ -594,6 +629,10 @@ struct AddAccountView: View {
                         }
                         ThinDivider()
                     }
+                    .guideAnchor(.editAccountBalanceArea, cornerRadius: 16, padding: 6)
+                    .id(GuideAnchorID.editAccountBalanceArea)
+
+                    GuideInlineTipSlot(id: .t08Reconcile, condition: editing != nil)
 
                     VStack(alignment: .leading, spacing: DS.Space.l) {
                         SectionLabel(text: "Opzioni")
@@ -697,6 +736,14 @@ struct AddAccountView: View {
             .background(DS.paper)
             .scrollIndicators(.hidden)
             .disabled(saving)
+            .onChange(of: GuideStore.shared.requestedScrollNonce) { _, _ in
+                if GuideStore.shared.requestedScrollAnchor == .editAccountBalanceArea {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        scrollProxy.scrollTo(GuideAnchorID.editAccountBalanceArea, anchor: .bottom)
+                    }
+                }
+            }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
@@ -737,6 +784,7 @@ struct AddAccountView: View {
                 }
             }
         }
+        .guideHost(.editAccountSheet)
     }
 
     private var draftAccount: Account {
@@ -843,6 +891,7 @@ struct AddAccountView: View {
         guard FullAccessGate.allowWrite() else { return }
         let delta = newBalance - account.currentBalance
         guard delta != 0 else { return }
+        GuideStore.shared.tips.recordAction(.adjustedAccountBalance)
 
         let catName = "Rettifica saldo"
         let catIcon = (try? context.fetch(

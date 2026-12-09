@@ -304,8 +304,12 @@ struct StorePaywallSheet: View {
 
             if isFirstStart {
                 Button {
-                    demoModeEnabled = true
+                    let wasDemo = demoModeEnabled
                     dismiss()
+                    GuideStore.shared.openTourChapterPicker(
+                        demoModeEnabled: wasDemo,
+                        setDemoMode: { demoModeEnabled = $0 }
+                    )
                 } label: {
                     Text(L("store_try_demo_cta", "Guarda la demo"))
                         .font(DS.Typo.secondary.weight(.semibold))

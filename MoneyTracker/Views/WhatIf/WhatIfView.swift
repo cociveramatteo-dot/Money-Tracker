@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WhatIfView: View {
     let baselines: [WhatIfBaseline]
+    var tourSampleHypotheses: Bool = false
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -53,8 +54,11 @@ struct WhatIfView: View {
                     addHypothesisButton
 
                     if dynamicTypeSize.isAccessibilitySize {
-                        resultsCard(res)
-                        footerNote
+                        VStack(alignment: .leading, spacing: DS.Space.s) {
+                            resultsCard(res)
+                                .guideAnchor(.whatIfResultsCard, cornerRadius: 18, padding: 6)
+                            footerNote
+                        }
                     }
                 }
                 .padding(.horizontal, DS.Layout.margin)
@@ -68,6 +72,7 @@ struct WhatIfView: View {
                 if !dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: DS.Space.s) {
                         resultsCard(res)
+                            .guideAnchor(.whatIfResultsCard, cornerRadius: 18, padding: 6)
                         footerNote
                     }
                     .padding(.horizontal, DS.Layout.margin)
@@ -99,6 +104,25 @@ struct WhatIfView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("whatIf.sheet")
+        .guideHost(.whatIfSheet)
+        .onAppear {
+            if tourSampleHypotheses && items.isEmpty {
+                items = [
+                    WhatIfHypothesis(
+                        amountText: "350",
+                        isIncome: false,
+                        name: GuideL10n.string("guide_demo_whatif_expense", fallback: "Weekend fuori"),
+                        isOn: true
+                    ),
+                    WhatIfHypothesis(
+                        amountText: "120",
+                        isIncome: true,
+                        name: GuideL10n.string("guide_demo_whatif_income", fallback: "Rimborso amici"),
+                        isOn: true
+                    ),
+                ]
+            }
+        }
         .presentationDetents([.large])
         .presentationBackground(DS.paper)
     }
