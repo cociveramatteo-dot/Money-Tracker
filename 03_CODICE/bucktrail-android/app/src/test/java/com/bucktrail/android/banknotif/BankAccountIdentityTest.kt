@@ -155,7 +155,7 @@ class BankAccountIdentityTest {
         try {
             val file = File(directory, "inbox.json")
             val store = BankInboxStore(file) { emptyList() }
-            val first = requireNotNull(store.ingest(envelope("Pagamento carta ***7554 12,40 EUR presso CAFFE ROMA"), nowEpochSeconds = epoch))
+            val first = requireNotNull(store.ingest(envelope("Pagamento carta ***7554 12,40 EUR presso CAFFE ROMA"), nowEpochSeconds = epoch, allowGenericSources = true))
             val key = requireNotNull(first.accountEvidence?.local)
             assertTrue(store.state.value.accountLinks.isEmpty())
             store.markConfirmed(first.id, "tx", nowEpochSeconds = epoch, observedAccounts = listOf(key to debit.id))
@@ -165,7 +165,7 @@ class BankAccountIdentityTest {
             assertTrue(store.saveAccountLink(observation.copy(verified = true, label = "Carta di prova")))
             assertTrue(store.saveAccountLink(link(BankIdentifierKind.SOURCE_ONLY, null)))
             val second = requireNotNull(store.ingest(envelope("Pagamento carta ***9876 3,50 EUR presso ALTRO BAR", time = epoch + 10),
-                nowEpochSeconds = epoch + 10))
+                nowEpochSeconds = epoch + 10, allowGenericSources = true))
             val restored = BankInboxStore(file) { emptyList() }.state.value
             assertEquals(second.accountEvidence, restored.activeDrafts.single().accountEvidence)
             assertTrue(restored.accountLinks.first { it.kind == BankIdentifierKind.SOURCE_ONLY }.suspended)

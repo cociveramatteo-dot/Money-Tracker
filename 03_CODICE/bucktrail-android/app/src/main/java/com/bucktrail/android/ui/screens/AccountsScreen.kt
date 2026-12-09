@@ -411,8 +411,10 @@ private fun AccountRow(account: AccountEntity, ctx: AccountRowContext, archivedR
                             style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.plannedText, maxLines = 2)
                         else -> Text(stringResource(accountTypeRes(type)), style = Typo.caption, color = c.smoke, maxLines = 1)
                     }
-                    ctx.bankStatuses[account.id]?.takeUnless { it == BankConnectionStatus.OFF }?.let {
-                        BankConnectionStatusLabel(it)
+                    if (com.bucktrail.android.banknotif.BankFeatureFlags.genericNotificationsEnabled) {
+                        ctx.bankStatuses[account.id]?.takeUnless { it == BankConnectionStatus.OFF }?.let {
+                            BankConnectionStatusLabel(it)
+                        }
                     }
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {

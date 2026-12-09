@@ -514,8 +514,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     when (val e = editor) {
         null -> Unit
         "account:new" -> AddAccountForm(null, java.math.BigDecimal.ZERO, false, null, ledger.categories, data.prefs.currencyCode,
-            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankConnection, it.allowBankReading, it.bankLinks, it.walletEnabled, it.walletCustomLast4) }, onClose = noopClose,
-            bankStore = vm.bankInboxStore, onOpenBankSetup = { bankSetupOpen = true })
+            onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankConnection, it.allowBankReading, it.bankLinks, it.walletEnabled, it.walletCustomLast4, it.walletDigits, it.walletMoveConflicts) }, onClose = noopClose,
+            bankStore = vm.bankInboxStore, onOpenBankSetup = { bankSetupOpen = true }, allAccounts = ledger.accounts)
         "budget:new" -> AddBudgetForm(
             java.time.YearMonth.from(today).plusMonths(planMonth.toLong()), ledger.categories, ledger.accounts, data.prefs.currencyCode,
             onSave = { vm.saveBudget(it) }, onClose = noopClose,
@@ -536,7 +536,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     AddAccountForm(
                         account, Balance.current(account.toData(), txs), ledger.transactions.any { it.accountId == account.id },
                         data.prefs.balanceThresholds[account.id], ledger.categories, data.prefs.currencyCode,
-                        onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankConnection, it.allowBankReading, it.bankLinks, it.walletEnabled, it.walletCustomLast4) }, onClose = noopClose,
+                        onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankConnection, it.allowBankReading, it.bankLinks, it.walletEnabled, it.walletCustomLast4, it.walletDigits, it.walletMoveConflicts) }, onClose = noopClose,
                         onOpenBankSetup = { bankSetupOpen = true },
                         bankStore = vm.bankInboxStore,
                         legacyBankLink = account.id in data.prefs.accountBankNotifIds,
@@ -545,6 +545,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                             bankLinkedAccountsFromEditor = true
                             bankLinkedAccountsOpen = true
                         },
+                        allAccounts = ledger.accounts,
                     )
                 }
             }
@@ -596,7 +597,9 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 },
             )
         },
-        onOpenLearnedMemory = { learnedMemoryOpen = true },
+        onOpenLearnedMemory = if (com.bucktrail.android.banknotif.BankFeatureFlags.memoryPanelEnabled) {
+            { learnedMemoryOpen = true }
+        } else null,
         bankSection = {
             com.bucktrail.android.banknotif.ui.BankSettingsSection(
                 store = vm.bankInboxStore,
@@ -612,7 +615,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             )
         },
     )
-    if (settingsOpen && learnedMemoryOpen) {
+    if (com.bucktrail.android.banknotif.BankFeatureFlags.memoryPanelEnabled && settingsOpen && learnedMemoryOpen) {
         vm.bankInboxStore.memoryIdentity()?.let { identity ->
             androidx.compose.runtime.key(identity) {
                 com.bucktrail.android.ui.screens.MemorySettingsScreen(vm.bankInboxStore, identity, data.ledger) {
@@ -796,23 +799,39 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         )
     }
     if (bankLinkedAccountsOpen) {
-        com.bucktrail.android.banknotif.ui.BankLinkedAccountsModal(
-            store = vm.bankInboxStore,
-            accounts = ledger.accounts,
-            initialAccountId = bankLinkedAccountId,
-            onSaveLink = vm::saveBankAccountLink,
-            onSaveConnection = vm::saveBankConnection,
-            onOpenSetup = { bankSetupOpen = true },
-            legacyBankLinks = data.prefs.accountBankNotifIds,
-            onDismiss = {
-                bankLinkedAccountsOpen = false
-                when {
-                    bankLinkedAccountsFromEditor -> bankLinkedAccountsFromEditor = false
-                    bankLinkedAccountsFromInbox -> bankInboxOpen = true
-                    else -> settingsOpen = true
-                }
-            },
-        )
+        if (com.bucktrail.android.banknotif.BankFeatureFlags.genericNotificationsEnabled) {
+            com.bucktrail.android.banknotif.ui.BankLinkedAccountsModal(
+                store = vm.bankInboxStore,
+                accounts = ledger.accounts,
+                initialAccountId = bankLinkedAccountId,
+                onSaveLink = vm::saveBankAccountLink,
+                onSaveConnection = vm::saveBankConnection,
+                onOpenSetup = { bankSetupOpen = true },
+                legacyBankLinks = data.prefs.accountBankNotifIds,
+                onDismiss = {
+                    bankLinkedAccountsOpen = false
+                    when {
+                        bankLinkedAccountsFromEditor -> bankLinkedAccountsFromEditor = false
+                        bankLinkedAccountsFromInbox -> bankInboxOpen = true
+                        else -> settingsOpen = true
+                    }
+                },
+            )
+        } else {
+            com.bucktrail.android.banknotif.ui.WalletLinkedAccountsModal(
+                store = vm.bankInboxStore,
+                accounts = ledger.accounts,
+                initialAccountId = bankLinkedAccountId,
+                onDismiss = {
+                    bankLinkedAccountsOpen = false
+                    when {
+                        bankLinkedAccountsFromEditor -> bankLinkedAccountsFromEditor = false
+                        bankLinkedAccountsFromInbox -> bankInboxOpen = true
+                        else -> settingsOpen = true
+                    }
+                },
+            )
+        }
     }
     if (bankSetupOpen) {
         com.bucktrail.android.banknotif.ui.BankAndroidSetupModal(
@@ -868,6 +887,8 @@ private fun TransactionEditor(
         zone = zone,
         classify = vm::classify,
         memoryCategory = vm::rememberedCategory,
+        memoryAccount = vm::rememberedAccount,
+        memoryAmountCents = vm::rememberedAmountCents,
         memoryScope = vm.bankInboxStore.memoryIdentity()?.scope,
         onManageCategories = onManageCategories,
         onUnlinkReimbursement = vm::unlinkReimbursement,

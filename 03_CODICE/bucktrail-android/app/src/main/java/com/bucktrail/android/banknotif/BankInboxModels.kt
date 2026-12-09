@@ -139,6 +139,11 @@ data class SourceHealth(
 
 data class BankIgnoreHit(val id: String, val scope: String, val source: String, val signature: String, val at: Long)
 
+data class WalletAccountConfig(
+    val enabled: Boolean = false,
+    val digits: List<String> = emptyList(),
+)
+
 data class BankInboxSnapshot(
     val version: Int = 1,
     val enabled: Boolean = false,
@@ -171,15 +176,59 @@ data class BankInboxSnapshot(
     val memoryPersonAliases: Set<String> = emptySet(),
     val memoryTransferPairs: List<MemoryTransferPairRecord> = emptyList(),
     val memoryNormalHistoryCounterparties: Set<String> = emptySet(),
+    /** S-93a: configurazione Wallet (acceso/spento + ultime 4 cifre) per conto. */
+    val walletAccounts: Map<String, WalletAccountConfig> = emptyMap(),
+    /** S-93a: versione migrazione una tantum delle associazioni 4 cifre esistenti. */
+    val walletMigrationVersion: Int = 0,
 ) {
     val activeDrafts: List<BankDraftItem>
         get() = drafts.filter { it.status == BankDraftStatus.PENDING || it.status == BankDraftStatus.INCOMPLETE }
             .sortedByDescending { it.eventAtEpochSeconds }
 
+    /** Bozze visibili nella UI: con generico archiviato mostra solo Wallet. */
+    val visibleActiveDrafts: List<BankDraftItem>
+        get() = if (BankFeatureFlags.genericNotificationsEnabled) activeDrafts
+        else activeDrafts.filter { BankWalletPairing.isWalletDraft(it) }
+
     val activeTransferPairs: List<BankTransferPair>
         get() = transferPairs.filter {
             it.state == BankTransferPairState.FUSED || it.state == BankTransferPairState.PROPOSED
         }
+
+    fun walletConfig(accountId: String): WalletAccountConfig =
+        walletAccounts[accountId]
+            ?: walletAccounts.entries.firstOrNull { it.key.equals(accountId, ignoreCase = true) }?.value
+            ?: WalletAccountConfig()
+
+    fun isWalletEnabled(accountId: String): Boolean = walletConfig(accountId).enabled
+
+    fun walletActiveDigits(accountId: String): List<String> {
+        val cfg = walletConfig(accountId)
+        return if (cfg.enabled) cfg.digits else emptyList()
+    }
+
+    fun walletOwnerAccountId(
+        digits: String,
+        excluding: String? = null,
+        activeAccountIds: Set<String>? = null,
+    ): String? {
+        val clean = normalizeWalletLast4(digits) ?: return null
+        val activeLower = activeAccountIds?.map { it.lowercase() }?.toSet()
+        for ((rawId, cfg) in walletAccounts) {
+            if (!cfg.enabled) continue
+            if (excluding != null && rawId.equals(excluding, ignoreCase = true)) continue
+            if (activeLower != null && rawId.lowercase() !in activeLower) continue
+            if (clean in cfg.digits) return rawId
+        }
+        return null
+    }
+}
+
+fun normalizeWalletLast4(raw: String): String? {
+    val trimmed = raw.trim()
+    if (trimmed.length != 4) return null
+    if (!trimmed.all { it in '0'..'9' }) return null
+    return trimmed
 }
 
 internal fun BankInboxSnapshot.ownsDraft(draft: BankDraftItem, scope: String?): Boolean =

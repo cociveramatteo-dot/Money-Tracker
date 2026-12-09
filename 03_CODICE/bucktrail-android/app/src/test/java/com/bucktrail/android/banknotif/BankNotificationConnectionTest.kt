@@ -30,19 +30,19 @@ class BankNotificationConnectionTest {
                 assertTrue(first.await())
                 assertTrue(second.await())
                 assertEquals(listOf("com.unicredit"), store.state.value.allowedPackages)
-                store.ingest(notice("com.unicredit"))
-                store.ingest(notice("com.fineco.it"), fromListener = true)
-                store.ingest(notice("com.unicredit", NotificationChannel.IOS_SMS), fromListener = true)
+                store.ingest(notice("com.unicredit"), allowGenericSources = true)
+                store.ingest(notice("com.fineco.it"), fromListener = true, allowGenericSources = true)
+                store.ingest(notice("com.unicredit", NotificationChannel.IOS_SMS), fromListener = true, allowGenericSources = true)
                 assertEquals(BankConnectionStatus.WAITING, store.state.value.connectionStatus(store.state.value.connection("first")))
                 assertTrue(store.state.value.automaticNotificationSources.isEmpty())
 
-                store.ingest(notice("com.unicredit"), fromListener = true)
+                store.ingest(notice("com.unicredit"), fromListener = true, allowGenericSources = true)
                 assertEquals(setOf("com.unicredit"), store.state.value.automaticNotificationSources)
                 assertEquals(BankConnectionStatus.CONNECTED, store.state.value.connectionStatus(store.state.value.connection("second")))
 
                 store.setEnabled(false, clearDraftsOnDisable = true)
                 assertFalse(store.saveConnection("first", BankNotificationConnection()))
-                store.ingest(notice("com.unicredit"), fromListener = true)
+                store.ingest(notice("com.unicredit"), fromListener = true, allowGenericSources = true)
                 val reopened = BankInboxStore(file) { emptyList() }
                 assertEquals(connection, reopened.state.value.connection("FIRST"))
                 assertEquals(BankConnectionStatus.OFF, reopened.state.value.connectionStatus(connection))
@@ -79,7 +79,7 @@ class BankNotificationConnectionTest {
             assertTrue(store.saveConnection("new", connection, allowReading = true))
             assertTrue(store.saveConnection("second", connection))
             assertEquals(listOf(connection.source), store.state.value.allowedPackages)
-            store.ingest(notice(connection.source), fromListener = true)
+            store.ingest(notice(connection.source), fromListener = true, allowGenericSources = true)
             assertEquals(BankConnectionStatus.CONNECTED, store.state.value.connectionStatus(connection))
         } finally {
             dir.deleteRecursively()

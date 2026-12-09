@@ -277,7 +277,7 @@ class BankTransferVectorsTest {
                         postedAtEpochSeconds = step.long("at") ?: 1733500000L,
                         instrumentHint = step.str("instrumentHint"),
                     )
-                    val draft = store.ingest(env, appCurrency = appCurrency, nowEpochSeconds = step.long("at") ?: 1733500000L)
+                    val draft = store.ingest(env, appCurrency = appCurrency, nowEpochSeconds = step.long("at") ?: 1733500000L, allowGenericSources = true)
                     assertNotNull("$tag ingest returned null", draft)
                     draftIdByAlias[alias] = draft!!.id
                 }
@@ -770,10 +770,10 @@ class BankTransferVectorsTest {
         assertTrue(store.saveConnection(acc4.id, BankNotificationConnection(true, "de.number26.n26"), allowReading = true))
 
         val base = 1_733_500_000L
-        val d1 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "com.unicredit", "UniCredit", "Bonifico disposto", "", "Bonifico disposto di 50,00 EUR", base), appCurrency = "EUR", nowEpochSeconds = base)!!
-        val d2 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "com.fineco", "Fineco", "Bonifico disposto", "", "Bonifico disposto di 50,00 EUR", base + 7_200), appCurrency = "EUR", nowEpochSeconds = base + 7_200)!!
-        val d3 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "com.revolut.revolut", "Revolut", "Bonifico ricevuto", "", "Hai ricevuto un bonifico di 50,00 EUR", base + 120), appCurrency = "EUR", nowEpochSeconds = base + 120)!!
-        val d4 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "de.number26.n26", "N26", "Bonifico ricevuto", "", "Hai ricevuto un bonifico di 50,00 EUR", base + 7_320), appCurrency = "EUR", nowEpochSeconds = base + 7_320)!!
+        val d1 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "com.unicredit", "UniCredit", "Bonifico disposto", "", "Bonifico disposto di 50,00 EUR", base), appCurrency = "EUR", nowEpochSeconds = base, allowGenericSources = true)!!
+        val d2 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "com.fineco", "Fineco", "Bonifico disposto", "", "Bonifico disposto di 50,00 EUR", base + 7_200), appCurrency = "EUR", nowEpochSeconds = base + 7_200, allowGenericSources = true)!!
+        val d3 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "com.revolut.revolut", "Revolut", "Bonifico ricevuto", "", "Hai ricevuto un bonifico di 50,00 EUR", base + 120), appCurrency = "EUR", nowEpochSeconds = base + 120, allowGenericSources = true)!!
+        val d4 = store.ingest(NotificationEnvelope(NotificationChannel.ANDROID_NOTIFICATION, "de.number26.n26", "N26", "Bonifico ricevuto", "", "Hai ricevuto un bonifico di 50,00 EUR", base + 7_320), appCurrency = "EUR", nowEpochSeconds = base + 7_320, allowGenericSources = true)!!
 
         val initial = store.reconcileTransferPairs(accounts, nowEpochSeconds = base + 7_400)
         assertTrue(initial.activePairs.isEmpty())

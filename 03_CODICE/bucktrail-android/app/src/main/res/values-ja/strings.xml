@@ -1268,4 +1268,44 @@
     <string name="memory_recurring_proposal">%1$sの支払いですか？</string>
     <string name="memory_refund_proposal">%1$sからの返金ですか？</string>
     <string name="memory_refund_unavailable">この返金候補は利用できなくなりました。</string>
+
+    <!-- S-93a Wallet + Memory -->
+    <string name="wallet_settings_title">スマホ決済</string>
+    <string name="wallet_caption">端末内のWallet支払い</string>
+    <string name="wallet_notif_enable_toggle">Walletの支払いから下書きを受け取る</string>
+    <string name="wallet_notif_disable_title">Wallet決済をオフにしますか？</string>
+    <string name="wallet_notif_open_guide_cta">Walletを設定</string>
+    <string name="wallet_notif_merchant_memory_empty">Walletから届いた支払いの名前やカテゴリを変更すると、Bucktrailがここに記憶します。</string>
+    <string name="wallet_home_banner_title_one">確認待ちのWallet支払い 1件</string>
+    <string name="wallet_home_banner_title">確認待ちのWallet支払い %1$d件</string>
+    <string name="wallet_inbox_title">Walletの支払い</string>
+    <string name="wallet_empty_body_android">Google Walletで支払うと、ワンタップで確認できる下書きがここに届きます。</string>
+    <string name="wallet_sim_btn">Wallet支払いをシミュレート (4.50 €)</string>
+    <string name="wallet_account_toggle_title">スマホ決済 (Wallet)</string>
+    <string name="wallet_account_toggle_hint_off">この口座で行われたWallet支払いを認識します</string>
+    <string name="wallet_account_no_digits">下4桁が未設定です</string>
+    <string name="wallet_manage_associations">紐付けを管理</string>
+    <string name="wallet_reception_off_hint">設定で「Walletの支払いから下書きを受け取る」をオンにしてください</string>
+    <string name="wallet_digits_explanation">この口座に紐づくWallet内カードの末尾4桁を入力してください。</string>
+    <string name="wallet_digits_empty_title">紐付けられたカードはありません</string>
+    <string name="wallet_digits_empty_body">「桁を追加」をタップしてWalletカードの下4桁を紐付けてください。</string>
+    <string name="wallet_add_digits">桁を追加</string>
+    <string name="wallet_edit_digits_title">桁を編集</string>
+    <string name="wallet_digits_input_hint">Wallet内のカードの下4桁を入力してください。</string>
+    <string name="wallet_digits_invalid">半角数字4桁を正確に入力してください。</string>
+    <string name="wallet_digits_duplicate_same">この4桁はすでにこの口座に紐付けられています。</string>
+    <string name="wallet_digits_conflict_title">すでに紐付け済みの桁</string>
+    <string name="wallet_digits_conflict_message">下4桁 ••%1$s はすでに「%2$s」に紐付けられています。「%3$s」へ移動しますか？</string>
+    <string name="wallet_digits_conflict_keep_other">%1$s に残す</string>
+    <string name="wallet_digits_conflict_move_here">%1$s に移動</string>
+    <string name="wallet_digits_delete_confirm">この口座から •••• %1$s を削除しますか？</string>
+    <string name="wallet_linked_accounts_caption">スマホ決済に使う口座でWalletをオンにし、カードの下4桁を設定してください。</string>
+    <string name="wallet_guide_title">Walletを接続</string>
+    <string name="wallet_guide_privacy_note">支払いは確認用の下書きとして端末内にのみ保存されます。テキストが外部に送信されることはありません。</string>
+    <string name="wallet_guide_android_disclosure">Bucktrailは確認用の下書きを作成するため、端末上でGoogle Walletの支払い通知のみを読み取ります。SMSや他のアプリは読み取らず、通知テキストを外部に送信することはありません。</string>
+    <string name="wallet_guide_android_step1">1. 上のボタンからBucktrailに通知アクセス権限を許可します。</string>
+    <string name="wallet_guide_android_step2">2. 端末でGoogle Walletの通知がオンになっていることを確認してください。</string>
+    <string name="wallet_guide_android_step3">3. 「連携口座」または口座の編集画面で、カードの下4桁を設定してください。</string>
+    <string name="memory_amount_proposal">通常 %1$s</string>
+    <string name="memory_account_last_used">· 前回使用</string>
 </resources>

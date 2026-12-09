@@ -73,6 +73,15 @@ internal object BankInboxCodec {
         })
         put("enabled", s.enabled)
         put("disclosureAccepted", s.disclosureAccepted)
+        if (s.walletMigrationVersion > 0) put("walletMigrationVersion", s.walletMigrationVersion)
+        if (s.walletAccounts.isNotEmpty()) put("walletAccounts", buildJsonObject {
+            s.walletAccounts.forEach { (id, cfg) ->
+                put(id, buildJsonObject {
+                    put("enabled", cfg.enabled)
+                    put("digits", buildJsonArray { cfg.digits.forEach { add(JsonPrimitive(it)) } })
+                })
+            }
+        })
         put("accountConnections", buildJsonObject {
             s.accountConnections.forEach { (id, connection) ->
                 put(id, buildJsonObject {
@@ -522,7 +531,17 @@ internal object BankInboxCodec {
                     rejectedCounterpartyKey = p.str("rejectedCounterpartyKey"),
                     rejectedAtEpochSeconds = p["rejectedAtEpochSeconds"]?.jsonPrimitive?.longOrNull,
                 )
-            }
+            },
+            walletAccounts = (o["walletAccounts"] as? JsonObject).orEmpty().mapNotNull { (id, value) ->
+                val row = value as? JsonObject ?: return@mapNotNull null
+                val enabled = row["enabled"]?.jsonPrimitive?.booleanOrNull ?: false
+                val digits = (row["digits"] as? JsonArray).orEmpty()
+                    .mapNotNull { normalizeWalletLast4(it.jsonPrimitive.content) }
+                    .distinct()
+                    .sorted()
+                id to WalletAccountConfig(enabled = enabled, digits = digits)
+            }.toMap(),
+            walletMigrationVersion = o["walletMigrationVersion"]?.jsonPrimitive?.intOrNull ?: 0,
         )
     }
 }

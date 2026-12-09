@@ -54,7 +54,7 @@ class BankFormatVectorsTest {
             ) else emptyList()
             var inbox = BankInboxStore(file, memory = adapter, profilesProvider = { profiles })
             suspend fun receive(body: String, at: Long): BankDraftItem =
-                requireNotNull(inbox.ingest(envelope(f.text("source"), body, f.text("title"), at), nowEpochSeconds = at))
+                requireNotNull(inbox.ingest(envelope(f.text("source"), body, f.text("title"), at), nowEpochSeconds = at, allowGenericSources = true))
             suspend fun confirm(draft: BankDraftItem, cents: Long, at: Long) {
                 inbox.markConfirmed(draft.id, UUID.randomUUID().toString(), nowEpochSeconds = at,
                     formatConfirmation = BankFormatConfirmation(cents, "EUR", "out"))
@@ -102,13 +102,13 @@ class BankFormatVectorsTest {
         val test = f.getValue("ignore").jsonObject
         val firstKey = requireNotNull(BankNotificationClassifier.ignoreSignature(envelope(test.text("source"), test.text("first"), at = epoch)))
         assertTrue(memory.write(identity) { it.recordIgnoreSignature(test.text("source"), firstKey, epoch) } == true)
-        inbox.ingest(envelope(test.text("source"), test.text("next"), at = epoch + 1), nowEpochSeconds = epoch + 1)
-        inbox.ingest(envelope(test.text("otherSource"), test.text("next"), at = epoch + 2), nowEpochSeconds = epoch + 2)
+        inbox.ingest(envelope(test.text("source"), test.text("next"), at = epoch + 1), nowEpochSeconds = epoch + 1, allowGenericSources = true)
+        inbox.ingest(envelope(test.text("otherSource"), test.text("next"), at = epoch + 2), nowEpochSeconds = epoch + 2, allowGenericSources = true)
         assertEquals(1L, memory.read(identity) { it.ignoreHits(test.text("source"), firstKey) })
         inbox.setEnabled(true)
         inbox.setAllowedPackages(setOf(test.text("source")))
         inbox.ingest(envelope(test.text("source"), test.text("next"), at = epoch + 10),
-            nowEpochSeconds = epoch + 10, fromListener = true)
+            nowEpochSeconds = epoch + 10, fromListener = true, allowGenericSources = true)
         assertEquals(1L, memory.read(identity) { it.ignoreHits(test.text("source"), firstKey) })
         inbox.refreshMemory(LedgerState(), identity, indexHistory = false)
         assertEquals(2L, memory.read(identity) { it.ignoreHits(test.text("source"), firstKey) })
@@ -117,10 +117,10 @@ class BankFormatVectorsTest {
         val otp = envelope(test.text("source"), test.text("security"), at = epoch + 3)
         val otpKey = requireNotNull(BankNotificationClassifier.ignoreSignature(otp))
         assertTrue(memory.write(identity) { it.recordIgnoreSignature(test.text("source"), otpKey, epoch + 3) } == true)
-        inbox.ingest(otp, nowEpochSeconds = epoch + 3)
+        inbox.ingest(otp, nowEpochSeconds = epoch + 3, allowGenericSources = true)
         assertEquals(0L, memory.read(identity) { it.ignoreHits(test.text("source"), otpKey) })
         assertTrue(inbox.state.value.teachItems.isEmpty())
-        val draft = requireNotNull(inbox.ingest(envelope(test.text("source"), "Paid €2.00 at Bar Roma", at = epoch + 4), nowEpochSeconds = epoch + 4))
+        val draft = requireNotNull(inbox.ingest(envelope(test.text("source"), "Paid €2.00 at Bar Roma", at = epoch + 4), nowEpochSeconds = epoch + 4, allowGenericSources = true))
         assertTrue(inbox.ignoreMessages(draft.id, epoch + 5))
         assertTrue(inbox.state.value.activeDrafts.isEmpty())
         val key = requireNotNull(draft.ignoreSignature)
@@ -132,8 +132,8 @@ class BankFormatVectorsTest {
     fun update() = runBlocking {
         val test = f.getValue("update").jsonObject
         val inbox = BankInboxStore(File(folder.newFolder(), "inbox.json")) { emptyList() }
-        val before = requireNotNull(inbox.ingest(envelope(test.text("source"), test.text("initial"), at = epoch), nowEpochSeconds = epoch))
-        val after = requireNotNull(inbox.ingest(envelope(test.text("source"), test.text("changed"), at = epoch + 60), nowEpochSeconds = epoch + 60))
+        val before = requireNotNull(inbox.ingest(envelope(test.text("source"), test.text("initial"), at = epoch), nowEpochSeconds = epoch, allowGenericSources = true))
+        val after = requireNotNull(inbox.ingest(envelope(test.text("source"), test.text("changed"), at = epoch + 60), nowEpochSeconds = epoch + 60, allowGenericSources = true))
         assertEquals(test.cents("initialCents"), before.amountCents)
         assertEquals(before.id, after.id)
         assertEquals(test.cents("updatedCents"), after.amountCents)

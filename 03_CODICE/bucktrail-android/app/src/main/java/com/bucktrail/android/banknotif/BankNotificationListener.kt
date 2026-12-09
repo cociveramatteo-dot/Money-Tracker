@@ -28,13 +28,23 @@ class BankNotificationListener : NotificationListenerService() {
         val pkg = statusBar.packageName ?: return
         if (pkg == packageName) return
 
-        // Annota in memoria solo il packageName per la lista «app recenti» (senza leggere extras)
-        BankListenerRuntime.recordObservedPackage(pkg)
+        // Con notifiche generiche archiviate (S-93a), accetta SOLO il pacchetto ufficiale Google Wallet
+        // senza leggere extras né annotare altre app.
+        if (!BankFeatureFlags.genericNotificationsEnabled) {
+            if (pkg !in BankFeatureFlags.androidWalletPackages) return
+            val app = applicationContext as? BucktrailApplication ?: return
+            val snap = app.bankInboxStore.state.value
+            if (!snap.enabled) return
+        } else {
+            // Annota in memoria solo il packageName per la lista «app recenti» (senza leggere extras)
+            BankListenerRuntime.recordObservedPackage(pkg)
+            val app = applicationContext as? BucktrailApplication ?: return
+            val snap = app.bankInboxStore.state.value
+            if (!snap.enabled) return
+            if (pkg !in snap.allowedPackages) return
+        }
 
         val app = applicationContext as? BucktrailApplication ?: return
-        val snap = app.bankInboxStore.state.value
-        if (!snap.enabled) return
-        if (pkg !in snap.allowedPackages) return
 
         val notif = statusBar.notification ?: return
         if ((notif.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return

@@ -226,6 +226,7 @@ object BankAccountIdentity {
     private val ibanInLabel = Regex("""(?i)\b[a-z]{2}[ \t]*[0-9]{2}(?:[ \t-]*[a-z0-9]){10,30}\b""")
     private val sensitivePattern = Regex("""(?i)\b(?:[a-z]{2}[0-9]{2}(?:[ -]?[a-z0-9]){11,30}|[0-9](?:[ -]?[0-9]){11,}|(?:cvv|cvc|otp|pin)[ :#-]*[0-9]{3,})\b""")
     private val trailing4Digits = Regex("""(?<![0-9])[0-9]{4}$""")
+    private val embeddedWallet4Digits = Regex("""(?i)(?:[*•…x]{2,}|termina(?:nte)?\s+(?:con|in)|ending\s+(?:in|with))[ \t]*([0-9]{4})(?![0-9])""")
 
     fun safeAlias(label: String): String? {
         val normalized = TextNormalizer.normalizeWorkingText("", "", label)
@@ -253,13 +254,18 @@ object BankAccountIdentity {
     fun containsSensitiveIdentifier(value: String): Boolean =
         sensitivePattern.containsMatchIn(value)
 
-    /** §27.4: se `instrumentHint` termina con 4 cifre -> `walletCard`, altrimenti `alias` normalizzato (<= 40 char). */
+    /** §27.4: se `instrumentHint` contiene/termina con 4 cifre -> `walletCard`, altrimenti `alias` normalizzato (<= 40 char). */
     fun walletIdentifier(instrumentHint: String): BankIdentifier? {
         val trimmed = instrumentHint.trim()
         if (trimmed.isEmpty() || containsSensitiveIdentifier(trimmed)) return null
         val match = trailing4Digits.find(trimmed)
         if (match != null) {
             val suffix = BankIdentifierKind.WALLET_CARD.suffix(match.value)
+            if (suffix != null) return BankIdentifier(BankIdentifierKind.WALLET_CARD, suffix)
+        }
+        val embedded = embeddedWallet4Digits.find(trimmed)
+        if (embedded != null) {
+            val suffix = BankIdentifierKind.WALLET_CARD.suffix(embedded.groupValues[1])
             if (suffix != null) return BankIdentifier(BankIdentifierKind.WALLET_CARD, suffix)
         }
         val alias = BankIdentifierKind.ALIAS.suffix(trimmed)
@@ -937,8 +943,8 @@ class BankDraftAccounts(
     private val profileIds = digitalAccounts.map { it.id.lowercase(Locale.ROOT) }.toSet()
     private val activeAccounts = digitalAccounts.filterNot { it.isArchived }
     private val activeIds = activeAccounts.map { it.id }.toSet()
-    private val associationEdges: List<BankAssociationEdge> =
-        if (snapshot.activeAssociationEdges.isNotEmpty()) {
+    private val associationEdges: List<BankAssociationEdge> = run {
+        val base = if (snapshot.activeAssociationEdges.isNotEmpty()) {
             snapshot.activeAssociationEdges.filter { it.accountId.lowercase(Locale.ROOT) in profileIds }
         } else {
             snapshot.activeAccountLinks.filter { it.accountId.lowercase(Locale.ROOT) in profileIds }.map { link ->
@@ -961,10 +967,45 @@ class BankDraftAccounts(
                 )
             }
         }
+        // S-93a: quando le notifiche generiche sono archiviate e `walletAccounts` è presente,
+        // Wallet risolve SOLO sui conti con interruttore acceso e sulle loro ultime 4 cifre attive.
+        if (!BankFeatureFlags.genericNotificationsEnabled && snapshot.walletAccounts.isNotEmpty()) {
+            val walletSources = listOf(BankAccountIdentity.APPLE_WALLET_SOURCE_ID, BankAccountIdentity.GOOGLE_WALLET_SOURCE_ID)
+            val nonWallet = base.filterNot { BankAccountIdentity.isWalletSource(it.sourceId) }
+            val walletEdges = buildList {
+                for ((rawId, cfg) in snapshot.walletAccounts) {
+                    if (!cfg.enabled || rawId.lowercase(Locale.ROOT) !in profileIds) continue
+                    for (digits in cfg.digits) {
+                        for (src in walletSources) {
+                            add(BankAssociationEdge(
+                                sourceId = src,
+                                kind = BankIdentifierKind.WALLET_CARD,
+                                suffix = digits,
+                                accountId = rawId,
+                                state = "verified",
+                                enabled = true,
+                                confirmations = 1,
+                                contradictions = 0,
+                                lastAtEpochSeconds = 0L,
+                            ))
+                        }
+                    }
+                }
+            }
+            nonWallet + walletEdges
+        } else base
+    }
 
     fun scopeAccountIds(sourceId: String): Set<String> {
         val src = BankAccountIdentity.sourceKey(sourceId)
         if (!BankAccountIdentity.isConcreteSource(src)) return emptySet()
+        // S-93a: per Wallet (con configurazione 4 cifre attiva) nessuna preselezione «unico conto della fonte»; conta solo il match sulle 4 cifre.
+        if (!BankFeatureFlags.genericNotificationsEnabled &&
+            BankAccountIdentity.isWalletSource(src) &&
+            snapshot.walletAccounts.isNotEmpty()
+        ) {
+            return emptySet()
+        }
         val activeByLower = activeAccounts.associateBy { it.id.lowercase(Locale.ROOT) }
         val result = linkedSetOf<String>()
         for ((rawId, conn) in snapshot.accountConnections) {

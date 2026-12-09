@@ -1286,4 +1286,44 @@
     <string name="memory_recurring_proposal">Is this the payment for %1$s?</string>
     <string name="memory_refund_proposal">Reimbursement from %1$s?</string>
     <string name="memory_refund_unavailable">The reimbursement proposal is no longer available.</string>
+
+    <!-- S-93a Wallet + Memory -->
+    <string name="wallet_settings_title">Phone payments</string>
+    <string name="wallet_caption">On-device Wallet payments</string>
+    <string name="wallet_notif_enable_toggle">Receive drafts from Wallet payments</string>
+    <string name="wallet_notif_disable_title">Turn off Wallet payments?</string>
+    <string name="wallet_notif_open_guide_cta">Set up Wallet</string>
+    <string name="wallet_notif_merchant_memory_empty">When you rename a Wallet payment or change its category, Bucktrail will remember it here.</string>
+    <string name="wallet_home_banner_title_one">1 Wallet payment to confirm</string>
+    <string name="wallet_home_banner_title">%1$d Wallet payments to confirm</string>
+    <string name="wallet_inbox_title">Wallet payments</string>
+    <string name="wallet_empty_body_android">When you pay with Google Wallet, the draft will appear here ready to confirm with one tap.</string>
+    <string name="wallet_sim_btn">Simulate Wallet payment (€4.50)</string>
+    <string name="wallet_account_toggle_title">Phone payments (Wallet)</string>
+    <string name="wallet_account_toggle_hint_off">Recognize Wallet payments made with this account</string>
+    <string name="wallet_account_no_digits">No digits set</string>
+    <string name="wallet_manage_associations">Manage associations</string>
+    <string name="wallet_reception_off_hint">Turn on «Receive drafts from Wallet payments» in Settings</string>
+    <string name="wallet_digits_explanation">Enter the last 4 digits of the cards linked to this account in your phone Wallet.</string>
+    <string name="wallet_digits_empty_title">No card linked</string>
+    <string name="wallet_digits_empty_body">Tap «Add digits» to link the last 4 digits of your Wallet card.</string>
+    <string name="wallet_add_digits">Add digits</string>
+    <string name="wallet_edit_digits_title">Edit digits</string>
+    <string name="wallet_digits_input_hint">Enter the last 4 digits of the card in Wallet.</string>
+    <string name="wallet_digits_invalid">Enter exactly 4 numeric digits.</string>
+    <string name="wallet_digits_duplicate_same">These digits are already linked to this account.</string>
+    <string name="wallet_digits_conflict_title">Digits already linked</string>
+    <string name="wallet_digits_conflict_message">Digits ••%1$s are already linked to %2$s. Move them to %3$s or keep them there?</string>
+    <string name="wallet_digits_conflict_keep_other">Keep on %1$s</string>
+    <string name="wallet_digits_conflict_move_here">Move to %1$s</string>
+    <string name="wallet_digits_delete_confirm">Remove digits •••• %1$s from this account?</string>
+    <string name="wallet_linked_accounts_caption">Turn on Wallet for the accounts you use with your phone and set each card\'s last 4 digits.</string>
+    <string name="wallet_guide_title">Connect Wallet</string>
+    <string name="wallet_guide_privacy_note">Payments stay on your phone as drafts to confirm. No text ever leaves your device.</string>
+    <string name="wallet_guide_android_disclosure">Bucktrail reads only Google Wallet payment notifications on your device to create drafts to confirm. It never reads SMS or other apps, and never sends notification text off your phone.</string>
+    <string name="wallet_guide_android_step1">1. Grant Bucktrail notification access using the button above.</string>
+    <string name="wallet_guide_android_step2">2. Make sure Google Wallet notifications are turned on on your phone.</string>
+    <string name="wallet_guide_android_step3">3. Set each card\'s last 4 digits in «Linked accounts» or while editing an account.</string>
+    <string name="memory_amount_proposal">Usually %1$s</string>
+    <string name="memory_account_last_used">· Last used</string>
 </resources>

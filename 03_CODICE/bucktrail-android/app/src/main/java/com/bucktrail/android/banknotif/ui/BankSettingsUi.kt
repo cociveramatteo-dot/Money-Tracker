@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bucktrail.android.R
+import com.bucktrail.android.banknotif.BankFeatureFlags
 import com.bucktrail.android.banknotif.BankInboxStore
 import com.bucktrail.android.banknotif.BankListenerRuntime
 import com.bucktrail.android.banknotif.KnownBankApps
@@ -53,7 +54,7 @@ fun BankHomeBanner(
     modifier: Modifier = Modifier
 ) {
     val snap by store.state.collectAsStateWithLifecycle()
-    val count = snap.activeDrafts.size
+    val count = snap.visibleActiveDrafts.size
     if (count <= 0) return
     val c = Bt.colors
     Row(
@@ -69,16 +70,21 @@ fun BankHomeBanner(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = if (count == 1) {
-                    stringResource(R.string.bank_notif_home_banner_title_one)
+                text = if (BankFeatureFlags.genericNotificationsEnabled) {
+                    if (count == 1) stringResource(R.string.bank_notif_home_banner_title_one)
+                    else stringResource(R.string.bank_notif_home_banner_title, count)
                 } else {
-                    stringResource(R.string.bank_notif_home_banner_title, count)
+                    if (count == 1) stringResource(R.string.wallet_home_banner_title_one)
+                    else stringResource(R.string.wallet_home_banner_title, count)
                 },
                 style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
                 color = c.ink
             )
             Text(
-                text = stringResource(R.string.bank_notif_beta_caption),
+                text = stringResource(
+                    if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_beta_caption
+                    else R.string.wallet_caption
+                ),
                 style = Typo.caption,
                 color = c.smoke
             )
@@ -107,14 +113,17 @@ internal fun BankReceptionToggle(store: BankInboxStore) {
     var showDisableAlert by remember { mutableStateOf(false) }
 
     BankSettingsBlock(
-        title = stringResource(R.string.bank_notif_enable_toggle),
-        icon = "bell",
+        title = stringResource(
+            if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_enable_toggle
+            else R.string.wallet_notif_enable_toggle
+        ),
+        icon = if (BankFeatureFlags.genericNotificationsEnabled) "bell" else "creditcard",
         tag = "bank_receiveNotifications",
         trailing = {
             Switch(
                 checked = snap.enabled,
                 onCheckedChange = { next ->
-                    if (!next && snap.activeDrafts.isNotEmpty()) {
+                    if (!next && snap.visibleActiveDrafts.isNotEmpty()) {
                         showDisableAlert = true
                     } else {
                         scope.launch { store.setEnabled(next) }
@@ -127,7 +136,15 @@ internal fun BankReceptionToggle(store: BankInboxStore) {
         AlertDialog(
             onDismissRequest = { showDisableAlert = false },
             containerColor = c.surface,
-            title = { Text(stringResource(R.string.bank_notif_disable_title), color = c.ink) },
+            title = {
+                Text(
+                    stringResource(
+                        if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_disable_title
+                        else R.string.wallet_notif_disable_title
+                    ),
+                    color = c.ink,
+                )
+            },
             confirmButton = {
                 Text(
                     text = stringResource(R.string.bank_notif_delete_drafts),
@@ -172,15 +189,26 @@ fun BankSettingsSection(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = stringResource(R.string.bank_notif_settings_section),
+            text = stringResource(
+                if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_settings_section
+                else R.string.wallet_settings_title
+            ),
             style = Typo.sectionTitle,
             color = c.ink
         )
         BankReceptionToggle(store)
-        BankSettingsBlock(stringResource(R.string.bank_notif_open_guide_cta), "gearshape", onClick = onOpenSetup)
+        BankSettingsBlock(
+            stringResource(
+                if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_open_guide_cta
+                else R.string.wallet_notif_open_guide_cta
+            ),
+            "gearshape",
+            tag = "btn_bankOpenGuide",
+            onClick = onOpenSetup,
+        )
         BankSettingsBlock(
             stringResource(R.string.bank_notif_open_inbox), "tray", onClick = onOpenInbox,
-            trailing = { Text("${snap.activeDrafts.size} ›", style = Typo.secondary, color = c.smoke) },
+            trailing = { Text("${snap.visibleActiveDrafts.size} ›", style = Typo.secondary, color = c.smoke) },
         )
         BankSettingsBlock(
             stringResource(R.string.bank_accounts_title), "link", tag = "bank_openLinkedAccounts",
@@ -190,9 +218,14 @@ fun BankSettingsSection(
             stringResource(R.string.bank_notif_merchant_memory_row), "bookmark", onClick = onOpenMemory,
             trailing = { Text("${snap.merchantMemory.size} ›", style = Typo.secondary, color = c.smoke) },
         )
-        if (snap.drafts.isNotEmpty() || snap.merchantMemory.isNotEmpty() || snap.accountLinks.isNotEmpty() ||
-            snap.cardLinks.isNotEmpty() || snap.accountConnections.isNotEmpty()
-        ) {
+        val hasStoredData = if (BankFeatureFlags.genericNotificationsEnabled) {
+            snap.drafts.isNotEmpty() || snap.merchantMemory.isNotEmpty() || snap.accountLinks.isNotEmpty() ||
+                snap.cardLinks.isNotEmpty() || snap.accountConnections.isNotEmpty()
+        } else {
+            snap.visibleActiveDrafts.isNotEmpty() || snap.merchantMemory.isNotEmpty() ||
+                snap.walletAccounts.values.any { it.enabled || it.digits.isNotEmpty() }
+        }
+        if (hasStoredData) {
             BankSettingsBlock(
                 stringResource(R.string.bank_notif_clear_all), "trash", tint = c.danger,
                 onClick = { showClearAlert = true },
@@ -258,8 +291,22 @@ fun BankAndroidSetupModal(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(stringResource(R.string.bank_notif_android_disclosure_title), style = Typo.sectionTitle, color = c.ink)
-            Text(stringResource(R.string.bank_notif_android_disclosure_body), style = Typo.secondary, color = c.smoke)
+            Text(
+                stringResource(
+                    if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_android_disclosure_title
+                    else R.string.wallet_guide_title
+                ),
+                style = Typo.sectionTitle,
+                color = c.ink,
+            )
+            Text(
+                stringResource(
+                    if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_android_disclosure_body
+                    else R.string.wallet_guide_android_disclosure
+                ),
+                style = Typo.secondary,
+                color = c.smoke,
+            )
 
             Column(
                 Modifier
@@ -275,43 +322,65 @@ fun BankAndroidSetupModal(
                     color = if (hasAccess) c.accent else c.ink
                 )
                 SmallPill(stringResource(R.string.bank_notif_android_open_access), primary = !hasAccess) {
-                    scope.launch { store.setDisclosureAccepted(true) }
+                    scope.launch {
+                        store.setDisclosureAccepted(true)
+                        if (!BankFeatureFlags.genericNotificationsEnabled) {
+                            store.setEnabled(true)
+                        }
+                    }
                     BankListenerRuntime.openNotificationListenerSettings(context)
                 }
             }
 
-            Text(stringResource(R.string.bank_notif_android_apk_hint), style = Typo.caption, color = c.smoke)
-
-            Text(stringResource(R.string.bank_notif_android_choose_apps), style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
-            if (KnownBankApps.hasPotentialDuplicateSelection(selected)) {
-                WarningBadge(stringResource(R.string.bank_notif_android_dup_warning))
-            }
-
-            val allOptions = KnownBankApps.entries.map { it.packageName to it.label } +
-                observed.filter { pkg -> KnownBankApps.entries.none { it.packageName == pkg } }.map { it to it }
-
-            for ((pkg, label) in allOptions) {
-                val checked = pkg in selected
-                Row(
+            if (!BankFeatureFlags.genericNotificationsEnabled) {
+                Column(
                     Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            val next = if (checked) selected - pkg else selected + pkg
-                            scope.launch { store.setAllowedPackages(next) }
-                        }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(c.surface)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Checkbox(
-                        checked = checked,
-                        onCheckedChange = { on ->
-                            val next = if (on) selected + pkg else selected - pkg
-                            scope.launch { store.setAllowedPackages(next) }
+                    Text(stringResource(R.string.wallet_guide_android_step1), style = Typo.rowName, color = c.ink)
+                    Text(stringResource(R.string.wallet_guide_android_step2), style = Typo.rowName, color = c.ink)
+                    Text(stringResource(R.string.wallet_guide_android_step3), style = Typo.rowName, color = c.ink)
+                }
+                Text(stringResource(R.string.bank_notif_android_apk_hint), style = Typo.caption, color = c.smoke)
+                Text(stringResource(R.string.wallet_guide_privacy_note), style = Typo.caption, color = c.smoke)
+            } else {
+                Text(stringResource(R.string.bank_notif_android_apk_hint), style = Typo.caption, color = c.smoke)
+
+                Text(stringResource(R.string.bank_notif_android_choose_apps), style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+                if (KnownBankApps.hasPotentialDuplicateSelection(selected)) {
+                    WarningBadge(stringResource(R.string.bank_notif_android_dup_warning))
+                }
+
+                val allOptions = KnownBankApps.entries.map { it.packageName to it.label } +
+                    observed.filter { pkg -> KnownBankApps.entries.none { it.packageName == pkg } }.map { it to it }
+
+                for ((pkg, label) in allOptions) {
+                    val checked = pkg in selected
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val next = if (checked) selected - pkg else selected + pkg
+                                scope.launch { store.setAllowedPackages(next) }
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = { on ->
+                                val next = if (on) selected + pkg else selected - pkg
+                                scope.launch { store.setAllowedPackages(next) }
+                            }
+                        )
+                        Column {
+                            Text(label, style = Typo.rowName, color = c.ink)
+                            Text(pkg, style = Typo.caption, color = c.smoke)
                         }
-                    )
-                    Column {
-                        Text(label, style = Typo.rowName, color = c.ink)
-                        Text(pkg, style = Typo.caption, color = c.smoke)
                     }
                 }
             }
@@ -347,7 +416,14 @@ fun BankMerchantMemoryModal(
         ) {
             Text(stringResource(R.string.bank_notif_merchant_memory_row), style = Typo.sectionTitle, color = c.ink)
             if (snap.merchantMemory.isEmpty()) {
-                Text(stringResource(R.string.bank_notif_merchant_memory_empty), style = Typo.secondary, color = c.smoke)
+                Text(
+                    stringResource(
+                        if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_merchant_memory_empty
+                        else R.string.wallet_notif_merchant_memory_empty
+                    ),
+                    style = Typo.secondary,
+                    color = c.smoke,
+                )
             } else {
                 for (rule in snap.merchantMemory) {
                     Row(

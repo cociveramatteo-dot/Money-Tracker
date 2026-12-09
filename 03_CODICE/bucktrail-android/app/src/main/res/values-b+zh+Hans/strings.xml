@@ -1268,4 +1268,44 @@
     <string name="memory_recurring_proposal">这是%1$s的本期付款吗？</string>
     <string name="memory_refund_proposal">这是%1$s的还款吗？</string>
     <string name="memory_refund_unavailable">此还款建议已不可用。</string>
+
+    <!-- S-93a Wallet + Memory -->
+    <string name="wallet_settings_title">手机支付</string>
+    <string name="wallet_caption">设备端钱包支付</string>
+    <string name="wallet_notif_enable_toggle">从钱包支付接收草稿</string>
+    <string name="wallet_notif_disable_title">关闭钱包支付？</string>
+    <string name="wallet_notif_open_guide_cta">配置钱包</string>
+    <string name="wallet_notif_merchant_memory_empty">当你重命名来自钱包的付款或更改其分类时，Bucktrail 会在此记住。</string>
+    <string name="wallet_home_banner_title_one">1 笔钱包付款待确认</string>
+    <string name="wallet_home_banner_title">%1$d 笔钱包付款待确认</string>
+    <string name="wallet_inbox_title">钱包付款</string>
+    <string name="wallet_empty_body_android">当你使用 Google 钱包付款时，草稿会显示在这里，轻点即可确认。</string>
+    <string name="wallet_sim_btn">模拟钱包付款 (4.50 €)</string>
+    <string name="wallet_account_toggle_title">手机支付（钱包）</string>
+    <string name="wallet_account_toggle_hint_off">识别通过此账户完成的钱包付款</string>
+    <string name="wallet_account_no_digits">未设置尾号</string>
+    <string name="wallet_manage_associations">管理关联</string>
+    <string name="wallet_reception_off_hint">请在设置中开启“从钱包支付接收草稿”</string>
+    <string name="wallet_digits_explanation">请输入手机钱包中关联到此账户的银行卡后 4 位数字。</string>
+    <string name="wallet_digits_empty_title">尚未关联卡片</string>
+    <string name="wallet_digits_empty_body">轻点“添加尾号”以关联你的钱包卡后 4 位数字。</string>
+    <string name="wallet_add_digits">添加尾号</string>
+    <string name="wallet_edit_digits_title">编辑尾号</string>
+    <string name="wallet_digits_input_hint">请输入钱包中该卡片的后 4 位数字。</string>
+    <string name="wallet_digits_invalid">请输入准确的 4 位数字。</string>
+    <string name="wallet_digits_duplicate_same">该尾号已关联到此账户。</string>
+    <string name="wallet_digits_conflict_title">尾号已关联</string>
+    <string name="wallet_digits_conflict_message">尾号 ••%1$s 已关联到“%2$s”。要改绑到“%3$s”还是保留原关联？</string>
+    <string name="wallet_digits_conflict_keep_other">保留在 %1$s</string>
+    <string name="wallet_digits_conflict_move_here">改绑到 %1$s</string>
+    <string name="wallet_digits_delete_confirm">要从此账户移除尾号 •••• %1$s 吗？</string>
+    <string name="wallet_linked_accounts_caption">为手机支付使用的账户开启钱包，并设置银行卡后 4 位数字。</string>
+    <string name="wallet_guide_title">连接钱包</string>
+    <string name="wallet_guide_privacy_note">付款仅以待确认草稿保存在手机本地，绝不会将任何通知文本发送到设备之外。</string>
+    <string name="wallet_guide_android_disclosure">Bucktrail 仅在本地读取 Google 钱包的付款通知以生成待确认草稿，不会读取短信或其他应用，也绝不会将通知内容发送到手机之外。</string>
+    <string name="wallet_guide_android_step1">1. 通过上方按钮授予 Bucktrail 通知访问权限。</string>
+    <string name="wallet_guide_android_step2">2. 确保手机上已开启 Google 钱包通知。</string>
+    <string name="wallet_guide_android_step3">3. 在“关联账户”或编辑账户时设置每张卡的后 4 位数字。</string>
+    <string name="memory_amount_proposal">通常 %1$s</string>
+    <string name="memory_account_last_used">· 上次使用</string>
 </resources>

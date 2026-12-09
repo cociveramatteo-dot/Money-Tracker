@@ -35,12 +35,12 @@ class BankInboxStoreAndroidTest {
             postedAtEpochSeconds = 1_796_047_500L,
             deliveryIdentity = "delivery-1",
         )
-        val d1 = store.ingest(env, nowEpochSeconds = 1_796_047_500L)
+        val d1 = store.ingest(env, nowEpochSeconds = 1_796_047_500L, allowGenericSources = true)
         assertNotNull(d1)
         assertEquals(1, store.state.value.activeDrafts.size)
 
         // 2. Replay of the same delivery increments duplicateCount without creating new draft
-        val d2 = store.ingest(env.copy(postedAtEpochSeconds = 1_796_047_620L), nowEpochSeconds = 1_796_047_620L)
+        val d2 = store.ingest(env.copy(postedAtEpochSeconds = 1_796_047_620L), nowEpochSeconds = 1_796_047_620L, allowGenericSources = true)
         assertNull(d2)
         assertEquals(1, store.state.value.activeDrafts.size)
         assertEquals(1, store.state.value.activeDrafts.first().duplicateCount)
@@ -60,7 +60,7 @@ class BankInboxStoreAndroidTest {
         // 4. Subsequent notification from same merchant applies learned name, category and linked account!
         val d3 = store.ingest(
             env.copy(body = "Pagamento di 2,80 € carta ***2813 presso BAR NNAO MM", postedAtEpochSeconds = 1_796_060_000L),
-            nowEpochSeconds = 1_796_060_000L
+            nowEpochSeconds = 1_796_060_000L, allowGenericSources = true
         )
         assertNotNull(d3)
         assertEquals("Bar", d3!!.displayName)
@@ -77,14 +77,14 @@ class BankInboxStoreAndroidTest {
         )
         val missingCard = requireNotNull(store.ingest(
             env.copy(body = "Pagamento di 3,60 € presso BAR NNAO MM", postedAtEpochSeconds = 1_796_060_700L),
-            nowEpochSeconds = 1_796_060_700L,
+            nowEpochSeconds = 1_796_060_700L, allowGenericSources = true
         ))
         assertNull(missingCard.last4)
         assertNull(missingCard.suggestedAccountId)
 
         val otherCard = requireNotNull(store.ingest(
             env.copy(body = "Pagamento di 3,80 € carta ***6344 presso BAR NNAO MM", postedAtEpochSeconds = 1_796_060_800L),
-            nowEpochSeconds = 1_796_060_800L,
+            nowEpochSeconds = 1_796_060_800L, allowGenericSources = true
         ))
         assertEquals("6344", otherCard.last4)
         assertNull(otherCard.suggestedAccountId)
@@ -118,7 +118,7 @@ class BankInboxStoreAndroidTest {
                     NotificationEnvelope(
                         NotificationChannel.ANDROID_NOTIFICATION, source, "Banca", "Carta", "", body, now + offset, delivery,
                     ),
-                    nowEpochSeconds = now + offset,
+                    nowEpochSeconds = now + offset, allowGenericSources = true
                 )
 
             val purchase = "Pagamento 5,00 EUR carta ***2813 presso BAR ROSSI"
@@ -166,18 +166,18 @@ class BankInboxStoreAndroidTest {
                 NotificationChannel.ANDROID_NOTIFICATION, "bank", "Banca", "Carta", "",
                 holdText.replace("ABC-12345", "MNO-34567"), now + 92,
             )
-            assertNull(restarted.ingest(delayed, nowEpochSeconds = now + 94))
+            assertNull(restarted.ingest(delayed, nowEpochSeconds = now + 94, allowGenericSources = true))
             val releaseDifferentCard = delayed.copy(
                 body = "Preautorizzazione rilasciata 100,00 EUR carta ***1111; ID operazione OPP-34567",
                 postedAtEpochSeconds = now + 100,
             )
-            assertNull(restarted.ingest(releaseDifferentCard, nowEpochSeconds = now + 100))
+            assertNull(restarted.ingest(releaseDifferentCard, nowEpochSeconds = now + 100, allowGenericSources = true))
             val otherCardHold = delayed.copy(
                 body = "Preautorizzazione pagamento 100,00 EUR carta ***2222; ID operazione OPP-34567",
                 postedAtEpochSeconds = now + 101,
             )
-            val otherCardDraft = requireNotNull(restarted.ingest(otherCardHold, nowEpochSeconds = now + 101))
-            assertNull(restarted.ingest(releaseDifferentCard, nowEpochSeconds = now + 102))
+            val otherCardDraft = requireNotNull(restarted.ingest(otherCardHold, nowEpochSeconds = now + 101, allowGenericSources = true))
+            assertNull(restarted.ingest(releaseDifferentCard, nowEpochSeconds = now + 102, allowGenericSources = true))
             assertTrue(restarted.state.value.activeDrafts.any { it.id == otherCardDraft.id })
         } finally {
             dir.deleteRecursively()
@@ -193,7 +193,7 @@ class BankInboxStoreAndroidTest {
                 NotificationChannel.ANDROID_NOTIFICATION, "bank", "Banca", "Carta", "",
                 "Pagamento 10 CAD presso BAR ROSSI", 1796047500L,
             )
-            val draft = requireNotNull(store.ingest(envelope, appCurrency = "CAD", nowEpochSeconds = 1796047500))
+            val draft = requireNotNull(store.ingest(envelope, appCurrency = "CAD", nowEpochSeconds = 1796047500, allowGenericSources = true))
             assertEquals(BankDraftStatus.PENDING, draft.status)
             assertNull(draft.foreignAmount("CAD"))
             assertEquals("10 CAD", draft.foreignAmount("EUR"))

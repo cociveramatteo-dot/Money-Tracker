@@ -32,7 +32,7 @@ class BankInboxStressTest {
         val t0 = 1_796_047_500L
         for (i in 0 until 1000) {
             val at = t0 + (i % 60)
-            store.ingest(env("Pagamento di 12,00 € carta ***2813 presso BAR ROSSI", at, delivery = "same-delivery"), nowEpochSeconds = at)
+            store.ingest(env("Pagamento di 12,00 € carta ***2813 presso BAR ROSSI", at, delivery = "same-delivery"), nowEpochSeconds = at, allowGenericSources = true)
         }
         assertEquals(1, store.state.value.drafts.size)
     }
@@ -43,7 +43,7 @@ class BankInboxStressTest {
         val t0 = 1_796_047_500L
         for (i in 0 until 1000) {
             val at = t0 + (i % 3000)
-            store.ingest(env("Pagamento di ${i + 1},00 € carta ***2813 presso NEGOZIO $i", at, src = "src${i % 40}"), nowEpochSeconds = at)
+            store.ingest(env("Pagamento di ${i + 1},00 € carta ***2813 presso NEGOZIO $i", at, src = "src${i % 40}"), nowEpochSeconds = at, allowGenericSources = true)
         }
         for (s in 0 until 40) {
             val n = store.state.value.drafts.count { it.sourceId == "src$s" }
@@ -68,7 +68,7 @@ class BankInboxStressTest {
         val t0 = 1_796_047_500L
         bodies.forEachIndexed { i, b ->
             val at = t0 + i * 700L
-            store.ingest(env(b, at, title = if (i % 2 == 0) "" else "Título 🙂"), nowEpochSeconds = at)
+            store.ingest(env(b, at, title = if (i % 2 == 0) "" else "Título 🙂"), nowEpochSeconds = at, allowGenericSources = true)
         }
         store.state.value.drafts.forEach { d -> d.amountCents?.let { assertTrue(it >= 0) } }
         val reloaded = newStore(dir)

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bucktrail.android.banknotif.BankAccountLink
+import com.bucktrail.android.banknotif.BankFeatureFlags
 import com.bucktrail.android.banknotif.BankIdentifierKind
 import com.bucktrail.android.banknotif.BankInboxStore
 import com.bucktrail.android.banknotif.BankNotificationConnection
@@ -41,6 +42,7 @@ import com.bucktrail.android.banknotif.ui.BankConnectionControls
 import com.bucktrail.android.banknotif.ui.BankSettingsBlock
 import com.bucktrail.android.banknotif.ui.BankLinkedAccountsModal
 import com.bucktrail.android.banknotif.ui.BankWalletAccountToggleCard
+import com.bucktrail.android.banknotif.ui.WalletAccountOptionSection
 import java.util.UUID
 import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
@@ -73,6 +75,8 @@ class AccountSaveRequest(
     val bankLinks: List<BankAccountLink> = emptyList(),
     val walletEnabled: Boolean? = null,
     val walletCustomLast4: String? = null,
+    val walletDigits: List<String>? = null,
+    val walletMoveConflicts: Boolean = false,
 )
 
 internal fun bankDraftsBlockSave(
@@ -91,6 +95,7 @@ fun AddAccountForm(
     onOpenBankSetup: () -> Unit,
     onManageBankConnection: (() -> Unit)? = null,
     legacyBankLink: Boolean = false,
+    allAccounts: List<AccountEntity> = emptyList(),
 ) {
     val c = Bt.colors
     val scope = rememberCoroutineScope()
@@ -119,6 +124,27 @@ fun AddAccountForm(
     var walletEnabledEdit by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var walletCustomLast4 by rememberSaveable { mutableStateOf("") }
     val effectiveWalletEnabled = walletEnabledEdit ?: savedWalletEnabled
+    val initialWalletCfg = remember(bankSnapshot.walletAccounts, existing?.id) {
+        existing?.let { bankSnapshot.walletConfig(it.id) } ?: com.bucktrail.android.banknotif.WalletAccountConfig()
+    }
+    var walletV2Enabled by rememberSaveable(existing?.id) { mutableStateOf(initialWalletCfg.enabled) }
+    var walletV2Digits by remember(existing?.id) { mutableStateOf(if (initialWalletCfg.enabled) initialWalletCfg.digits else emptyList()) }
+    var walletMovedConflictDigits by remember(existing?.id) { mutableStateOf(emptySet<String>()) }
+    var walletV2Synced by remember(existing?.id) { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(existing?.id, allAccounts.size) {
+        if (!BankFeatureFlags.genericNotificationsEnabled) {
+            val activeIds = allAccounts.filterNot { it.isArchived || AccountType.from(it.type) == AccountType.Cash }.map { it.id }.toSet()
+            bankStore.migrateWalletAssociationsIfNeeded(activeAccountIds = activeIds.ifEmpty { null })
+            if (!walletV2Synced) {
+                existing?.let {
+                    val cfg = bankStore.state.value.walletConfig(it.id)
+                    walletV2Enabled = cfg.enabled
+                    walletV2Digits = if (cfg.enabled) cfg.digits else emptyList()
+                }
+                walletV2Synced = true
+            }
+        }
+    }
     val changeConnection: (BankNotificationConnection, Boolean) -> Unit = { update, allowReading ->
         if (allowReading || update.source != bankSourceEdit) approvedSource = update.source.takeIf { allowReading }
         bankEnabledEdit = update.enabled
@@ -139,8 +165,8 @@ fun AddAccountForm(
         connectionEnabled = connection.enabled,
     )
     val valid = name.isNotBlank() && Amounts.isValidBalance(value) &&
-        (!hasBankControls || !bankSnapshot.enabled || bankEdit?.enabled != true || bankEdit.hasBank) &&
-        !draftLinksBlockSave
+        (!BankFeatureFlags.genericNotificationsEnabled ||
+            ((!hasBankControls || !bankSnapshot.enabled || bankEdit?.enabled != true || bankEdit.hasBank) && !draftLinksBlockSave))
 
     FullScreenForm(onDismiss = { if (!saving) onClose() }, cancelTag = "btn_cancelAddAccount") {
         Text(stringResource(if (existing == null) R.string.nuovo_conto else R.string.modifica_conto), style = Typo.sheetTitle, color = c.ink)
@@ -197,34 +223,60 @@ fun AddAccountForm(
             ThinDivider(color = c.fog)
             if (hasBankControls) {
                 Spacer(Modifier.height(8.dp))
-                BankConnectionControls(
-                    bankStore, bankSnapshot, connection,
-                    onChange = changeConnection,
-                    onOpenSetup = onOpenBankSetup,
-                    saving = saving,
-                    approvedSource = approvedSource,
-                )
-                if (bankSnapshot.enabled) {
-                    Spacer(Modifier.height(12.dp))
-                    BankWalletAccountToggleCard(
-                        accountId = accountId,
-                        snapshot = bankSnapshot,
-                        pendingEnabled = effectiveWalletEnabled,
-                        onEnabledChange = { walletEnabledEdit = it },
-                        pendingCustomLast4 = walletCustomLast4,
-                        onCustomLast4Change = { walletCustomLast4 = it },
-                        enabled = !saving,
+                if (BankFeatureFlags.genericNotificationsEnabled) {
+                    BankConnectionControls(
+                        bankStore, bankSnapshot, connection,
+                        onChange = changeConnection,
+                        onOpenSetup = onOpenBankSetup,
+                        saving = saving,
+                        approvedSource = approvedSource,
                     )
-                    Spacer(Modifier.height(12.dp))
-                    BankSettingsBlock(
-                        stringResource(R.string.bank_account_manage), "link", tag = "bank_connection_manage",
-                        onClick = {
-                            if (bankEdit == null && draftLinks.isEmpty() && onManageBankConnection != null) {
-                                onManageBankConnection()
-                            } else {
-                                draftCatalog = true
+                    if (bankSnapshot.enabled) {
+                        Spacer(Modifier.height(12.dp))
+                        BankWalletAccountToggleCard(
+                            accountId = accountId,
+                            snapshot = bankSnapshot,
+                            pendingEnabled = effectiveWalletEnabled,
+                            onEnabledChange = { walletEnabledEdit = it },
+                            pendingCustomLast4 = walletCustomLast4,
+                            onCustomLast4Change = { walletCustomLast4 = it },
+                            enabled = !saving,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        BankSettingsBlock(
+                            stringResource(R.string.bank_account_manage), "link", tag = "bank_connection_manage",
+                            onClick = {
+                                if (bankEdit == null && draftLinks.isEmpty() && onManageBankConnection != null) {
+                                    onManageBankConnection()
+                                } else {
+                                    draftCatalog = true
+                                }
+                            },
+                        )
+                    }
+                } else {
+                    val otherOwners = remember(allAccounts, bankSnapshot.walletAccounts, accountId, walletMovedConflictDigits) {
+                        buildMap<String, Pair<String, String>> {
+                            for (acc in allAccounts) {
+                                if (acc.isArchived || AccountType.from(acc.type) == AccountType.Cash || acc.id.equals(accountId, ignoreCase = true)) continue
+                                for (d in bankSnapshot.walletActiveDigits(acc.id)) {
+                                    if (d !in walletMovedConflictDigits) put(d, acc.id to acc.name)
+                                }
                             }
-                        },
+                        }
+                    }
+                    WalletAccountOptionSection(
+                        accountId = accountId,
+                        accountName = name.ifBlank { stringResource(R.string.nuovo_conto) },
+                        store = bankStore,
+                        snapshot = bankSnapshot,
+                        enabled = walletV2Enabled,
+                        digits = walletV2Digits,
+                        otherAccountOwners = otherOwners,
+                        onEnabledChange = { walletV2Enabled = it },
+                        onDigitsChange = { walletV2Digits = it },
+                        onMoveConflict = { d, _ -> walletMovedConflictDigits = walletMovedConflictDigits + d },
+                        controlsEnabled = !saving,
                     )
                 }
             }
@@ -255,14 +307,25 @@ fun AddAccountForm(
                     val saveBank = hasBankControls && bankSnapshot.enabled
                     val cleanCustomLast4 = BankIdentifierKind.WALLET_CARD.suffix(walletCustomLast4)
                     val walletChanged = walletEnabledEdit != null || cleanCustomLast4 != null
-                    val ok = onSave(AccountSaveRequest(
-                        account, adjustment, threshold.trim(), addToHome = existing == null && !excluded,
-                        bankConnection = connection.takeIf { saveBank && (bankEdit != null || draftLinks.isNotEmpty()) },
-                        allowBankReading = saveBank && approvedSource == connection.source,
-                        bankLinks = if (saveBank) draftLinks else emptyList(),
-                        walletEnabled = effectiveWalletEnabled.takeIf { saveBank && walletChanged },
-                        walletCustomLast4 = cleanCustomLast4.takeIf { saveBank && effectiveWalletEnabled },
-                    ))
+                    val ok = onSave(
+                        if (BankFeatureFlags.genericNotificationsEnabled) {
+                            AccountSaveRequest(
+                                account, adjustment, threshold.trim(), addToHome = existing == null && !excluded,
+                                bankConnection = connection.takeIf { saveBank && (bankEdit != null || draftLinks.isNotEmpty()) },
+                                allowBankReading = saveBank && approvedSource == connection.source,
+                                bankLinks = if (saveBank) draftLinks else emptyList(),
+                                walletEnabled = effectiveWalletEnabled.takeIf { saveBank && walletChanged },
+                                walletCustomLast4 = cleanCustomLast4.takeIf { saveBank && effectiveWalletEnabled },
+                            )
+                        } else {
+                            AccountSaveRequest(
+                                account, adjustment, threshold.trim(), addToHome = existing == null && !excluded,
+                                walletEnabled = walletV2Enabled.takeIf { hasBankControls },
+                                walletDigits = walletV2Digits.takeIf { hasBankControls },
+                                walletMoveConflicts = walletMovedConflictDigits.isNotEmpty(),
+                            )
+                        }
+                    )
                     saving = false
                     if (ok) onClose() else failed = true
                 }

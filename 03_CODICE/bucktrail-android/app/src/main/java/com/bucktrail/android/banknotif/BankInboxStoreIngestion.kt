@@ -25,10 +25,18 @@ internal suspend fun BankInboxStore.ingestImpl(
     appCurrency: String = "EUR",
     nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
     fromListener: Boolean = false,
+    allowGenericSources: Boolean = BankFeatureFlags.genericNotificationsEnabled,
 ): BankDraftItem? = mutex.withLock {
     val identity = memory?.identity()
     if (identity?.demo == true) return@withLock null
-    if (fromListener && (!persisted.enabled || envelope.sourceId !in persisted.allowedPackages ||
+    val isWalletSource = BankAccountIdentity.isWalletSource(envelope.sourceId, envelope.channel)
+    if (!allowGenericSources && !isWalletSource) return@withLock null
+    val packageAllowed = if (!allowGenericSources) {
+        envelope.sourceId in BankFeatureFlags.androidWalletPackages
+    } else {
+        envelope.sourceId in persisted.allowedPackages
+    }
+    if (fromListener && (!persisted.enabled || !packageAllowed ||
             envelope.channel != NotificationChannel.ANDROID_NOTIFICATION)) return@withLock null
     val current = if (memory != null && identity != null) memory.snapshot(identity, persisted) else _state.value
     val received = if (fromListener) current.copy(

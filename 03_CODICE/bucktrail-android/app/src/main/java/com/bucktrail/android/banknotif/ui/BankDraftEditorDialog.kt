@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bucktrail.android.R
 import com.bucktrail.android.banknotif.BankAccountAssociation
+import com.bucktrail.android.banknotif.BankFeatureFlags
 import com.bucktrail.android.banknotif.BankAccountIdentity
 import com.bucktrail.android.banknotif.BankAccountMatch
 import com.bucktrail.android.banknotif.BankAccountMatchState
@@ -141,7 +142,7 @@ internal fun BankDraftEditorDialog(
                 if (recorded != null || hasCounterpart) {
                     Text(stringResource(if (recorded != null) R.string.bank_notif_transfer_already_recorded
                     else R.string.trasferimento_tra_conti), style = Typo.caption, color = c.ink)
-                } else {
+                } else if (BankFeatureFlags.genericNotificationsEnabled) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = ownTransfer, onCheckedChange = { ownTransferRequested = it })
                         Text(stringResource(R.string.trasferimento_tra_conti), style = Typo.caption, color = c.ink)

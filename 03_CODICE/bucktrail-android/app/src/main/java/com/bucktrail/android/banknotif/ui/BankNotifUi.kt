@@ -57,6 +57,7 @@ import com.bucktrail.android.banknotif.BankTransferPair
 import com.bucktrail.android.banknotif.BankTransferPairState
 import com.bucktrail.android.banknotif.BankTransferPairing
 import com.bucktrail.android.domain.SplitIndex
+import com.bucktrail.android.banknotif.BankFeatureFlags
 import com.bucktrail.android.banknotif.BankInboxStore
 import com.bucktrail.android.banknotif.engine.NotificationChannel
 import com.bucktrail.android.banknotif.engine.NotificationEnvelope
@@ -148,17 +149,19 @@ internal fun BankInboxModal(
     val scope = rememberCoroutineScope()
     val snap by store.state.collectAsStateWithLifecycle()
     val lastPairing by store.lastTransferPairing.collectAsStateWithLifecycle()
-    val activeDrafts = remember(snap.drafts) { snap.activeDrafts }
+    val activeDrafts = remember(snap.drafts) { snap.visibleActiveDrafts }
     val activeById = remember(activeDrafts) { activeDrafts.associateBy { it.id } }
     val res = LocalContext.current.resources
     var pendingDelete by remember { mutableStateOf<com.bucktrail.android.ui.components.DeleteConfirmation?>(null) }
     val activeAccounts = remember(accounts) { accounts.filter { !it.isArchived } }
     val activeDigitalIds = remember(accounts) { BankAccountIdentity.eligible(accounts).filterNot { it.isArchived }.map { it.id }.toSet() }
     val rules = remember(accounts, snap) { BankDraftAccounts(accounts, snap) }
-    val walletPairs = remember(rules) { rules.walletPairs() }
+    val walletPairs = remember(rules) { if (BankFeatureFlags.genericNotificationsEnabled) rules.walletPairs() else emptyList() }
     val walletPairedIds = remember(walletPairs) { walletPairs.flatMap { listOf(it.walletDraftId, it.bankDraftId) }.toSet() }
     val activeTransferPairs = remember(snap.transferPairs, activeById) {
-        snap.activeTransferPairs.filter { it.debitDraftId in activeById && it.creditDraftId in activeById }
+        if (BankFeatureFlags.genericNotificationsEnabled) {
+            snap.activeTransferPairs.filter { it.debitDraftId in activeById && it.creditDraftId in activeById }
+        } else emptyList()
     }
     val fusedTransferPairs = remember(activeTransferPairs) {
         activeTransferPairs.filter { it.state == BankTransferPairState.FUSED }
@@ -167,9 +170,11 @@ internal fun BankInboxModal(
         activeTransferPairs.filter { it.state == BankTransferPairState.PROPOSED }
     }
     val ambiguousTransferChoices = remember(lastPairing, activeById) {
-        lastPairing?.ambiguousChoices.orEmpty().filter { choice ->
-            choice.anchorDraftId in activeById && choice.candidateDraftIds.count { it in activeById } > 1
-        }
+        if (BankFeatureFlags.genericNotificationsEnabled) {
+            lastPairing?.ambiguousChoices.orEmpty().filter { choice ->
+                choice.anchorDraftId in activeById && choice.candidateDraftIds.count { it in activeById } > 1
+            }
+        } else emptyList()
     }
     val hiddenFusedIds = remember(fusedTransferPairs) {
         fusedTransferPairs.flatMap { listOf(it.debitDraftId, it.creditDraftId) }.toSet()
@@ -235,7 +240,8 @@ internal fun BankInboxModal(
     }
 
     LaunchedEffect(activeDrafts.size, activeDigitalIds) {
-        if (activeDrafts.isNotEmpty()) {
+        store.migrateWalletAssociationsIfNeeded(activeAccountIds = activeDigitalIds)
+        if (BankFeatureFlags.genericNotificationsEnabled && activeDrafts.isNotEmpty()) {
             store.reconcileWalletPairs(activeDigitalIds)
             store.reconcileTransferPairs(accounts)
         }
@@ -296,7 +302,14 @@ internal fun BankInboxModal(
         ) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.bank_notif_inbox_title), style = Typo.sectionTitle, color = c.ink)
+                    Text(
+                        stringResource(
+                            if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_inbox_title
+                            else R.string.wallet_inbox_title
+                        ),
+                        style = Typo.sectionTitle,
+                        color = c.ink,
+                    )
                     Text(
                         text = stringResource(R.string.bank_notif_guide_short),
                         style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
@@ -317,7 +330,14 @@ internal fun BankInboxModal(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(stringResource(R.string.bank_notif_empty_title), style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
-                        Text(stringResource(R.string.bank_notif_empty_body), style = Typo.secondary, color = c.smoke)
+                        Text(
+                            stringResource(
+                                if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_empty_body
+                                else R.string.wallet_empty_body_android
+                            ),
+                            style = Typo.secondary,
+                            color = c.smoke,
+                        )
                     }
                 }
             } else {
@@ -879,23 +899,40 @@ internal fun BankInboxModal(
                     ) {
                         Text(stringResource(R.string.bank_notif_sim_title), style = Typo.caption, color = c.smoke)
                         Text(
-                            text = stringResource(R.string.bank_notif_sim_btn),
+                            text = stringResource(
+                                if (BankFeatureFlags.genericNotificationsEnabled) R.string.bank_notif_sim_btn
+                                else R.string.wallet_sim_btn
+                            ),
                             style = Typo.secondary.copy(fontWeight = FontWeight.SemiBold),
                             color = c.accent,
                             modifier = Modifier.clickable {
                                 scope.launch {
                                     store.setEnabled(true)
-                                    store.ingest(
-                                        NotificationEnvelope(
-                                            channel = NotificationChannel.ANDROID_NOTIFICATION,
-                                            sourceId = "com.unicredit",
-                                            sourceLabel = "UniCredit",
-                                            title = "Pagamento carta",
-                                            subtitle = "",
-                                            body = "Pagamento di 4,50 € carta ***2813 presso BAR NNAO MM",
-                                            postedAtEpochSeconds = System.currentTimeMillis() / 1000L
+                                    if (BankFeatureFlags.genericNotificationsEnabled) {
+                                        store.ingest(
+                                            NotificationEnvelope(
+                                                channel = NotificationChannel.ANDROID_NOTIFICATION,
+                                                sourceId = "com.unicredit",
+                                                sourceLabel = "UniCredit",
+                                                title = "Pagamento carta",
+                                                subtitle = "",
+                                                body = "Pagamento di 4,50 € carta ***2813 presso BAR NNAO MM",
+                                                postedAtEpochSeconds = System.currentTimeMillis() / 1000L
+                                            )
                                         )
-                                    )
+                                    } else {
+                                        store.ingest(
+                                            NotificationEnvelope(
+                                                channel = NotificationChannel.ANDROID_NOTIFICATION,
+                                                sourceId = BankAccountIdentity.GOOGLE_WALLET_SOURCE_ID,
+                                                sourceLabel = "Google Wallet",
+                                                title = "Bar Mario",
+                                                subtitle = "",
+                                                body = "€4.50 at Bar Mario · Visa ••2813",
+                                                postedAtEpochSeconds = System.currentTimeMillis() / 1000L
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         )

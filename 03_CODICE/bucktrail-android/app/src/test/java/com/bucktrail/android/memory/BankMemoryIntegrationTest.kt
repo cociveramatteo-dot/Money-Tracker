@@ -171,7 +171,7 @@ class BankMemoryIntegrationTest {
             sql.rows("PRAGMA journal_mode=DELETE")
             sql.execute("BEGIN EXCLUSIVE")
             val started = System.nanoTime()
-            val draft = runBlocking { inbox.ingest(envelope, nowEpochSeconds = now, fromListener = true) }
+            val draft = runBlocking { inbox.ingest(envelope, nowEpochSeconds = now, fromListener = true, allowGenericSources = true) }
             assertNotNull(draft)
             assertEquals(4500L, draft?.amountCents ?: 0L)
             // SQLite gets 200 ms. Scheduling and parsing get a small CI allowance.

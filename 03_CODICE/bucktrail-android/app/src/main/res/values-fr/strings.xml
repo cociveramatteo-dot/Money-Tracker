@@ -1297,4 +1297,44 @@
     <string name="memory_recurring_proposal">Est-ce l’échéance de %1$s ?</string>
     <string name="memory_refund_proposal">Remboursement de %1$s ?</string>
     <string name="memory_refund_unavailable">La proposition de remboursement n’est plus disponible.</string>
+
+    <!-- S-93a Wallet + Memory -->
+    <string name="wallet_settings_title">Paiements avec le téléphone</string>
+    <string name="wallet_caption">Paiements Wallet sur l\'appareil</string>
+    <string name="wallet_notif_enable_toggle">Recevoir des brouillons depuis Wallet</string>
+    <string name="wallet_notif_disable_title">Désactiver les paiements Wallet ?</string>
+    <string name="wallet_notif_open_guide_cta">Configurer Wallet</string>
+    <string name="wallet_notif_merchant_memory_empty">Lorsque vous renommez un paiement Wallet ou changez sa catégorie, Bucktrail s\'en souviendra ici.</string>
+    <string name="wallet_home_banner_title_one">1 paiement Wallet à confirmer</string>
+    <string name="wallet_home_banner_title">%1$d paiements Wallet à confirmer</string>
+    <string name="wallet_inbox_title">Paiements Wallet</string>
+    <string name="wallet_empty_body_android">Lorsque vous payez avec Google Wallet, le brouillon apparaît ici prêt à confirmer en un geste.</string>
+    <string name="wallet_sim_btn">Simuler un paiement Wallet (4,50 €)</string>
+    <string name="wallet_account_toggle_title">Paiements avec le téléphone (Wallet)</string>
+    <string name="wallet_account_toggle_hint_off">Reconnaît les paiements Wallet effectués avec ce compte</string>
+    <string name="wallet_account_no_digits">Aucun chiffre défini</string>
+    <string name="wallet_manage_associations">Gérer les associations</string>
+    <string name="wallet_reception_off_hint">Activez « Recevoir des brouillons depuis Wallet » dans Réglages</string>
+    <string name="wallet_digits_explanation">Saisissez les 4 derniers chiffres des cartes associées à ce compte dans votre Wallet.</string>
+    <string name="wallet_digits_empty_title">Aucune carte associée</string>
+    <string name="wallet_digits_empty_body">Touchez « Ajouter des chiffres » pour associer les 4 derniers chiffres de votre carte Wallet.</string>
+    <string name="wallet_add_digits">Ajouter des chiffres</string>
+    <string name="wallet_edit_digits_title">Modifier les chiffres</string>
+    <string name="wallet_digits_input_hint">Saisissez les 4 derniers chiffres de la carte dans Wallet.</string>
+    <string name="wallet_digits_invalid">Saisissez exactement 4 chiffres.</string>
+    <string name="wallet_digits_duplicate_same">Ces chiffres sont déjà associés à ce compte.</string>
+    <string name="wallet_digits_conflict_title">Chiffres déjà associés</string>
+    <string name="wallet_digits_conflict_message">Les chiffres ••%1$s sont déjà associés à %2$s. Les déplacer vers %3$s ou les laisser là ?</string>
+    <string name="wallet_digits_conflict_keep_other">Garder sur %1$s</string>
+    <string name="wallet_digits_conflict_move_here">Déplacer vers %1$s</string>
+    <string name="wallet_digits_delete_confirm">Supprimer les chiffres •••• %1$s de ce compte ?</string>
+    <string name="wallet_linked_accounts_caption">Activez Wallet pour les comptes utilisés avec le téléphone et saisissez les 4 derniers chiffres.</string>
+    <string name="wallet_guide_title">Connecter Wallet</string>
+    <string name="wallet_guide_privacy_note">Les paiements restent sur votre téléphone comme brouillons à confirmer. Aucun texte ne quitte l\'appareil.</string>
+    <string name="wallet_guide_android_disclosure">Bucktrail lit uniquement les notifications de paiement Google Wallet sur l\'appareil pour créer des brouillons à confirmer. Aucun SMS ni autre app n\'est lu et aucun texte ne quitte le téléphone.</string>
+    <string name="wallet_guide_android_step1">1. Accordez l\'accès aux notifications à Bucktrail via le bouton ci-dessus.</string>
+    <string name="wallet_guide_android_step2">2. Vérifiez que les notifications de Google Wallet sont activées sur votre téléphone.</string>
+    <string name="wallet_guide_android_step3">3. Définissez les 4 derniers chiffres des cartes dans « Comptes associés » ou en modifiant un compte.</string>
+    <string name="memory_amount_proposal">Habituellement %1$s</string>
+    <string name="memory_account_last_used">· Dernier utilisé</string>
 </resources>

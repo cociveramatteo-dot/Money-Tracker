@@ -220,7 +220,7 @@ class BankAssociationVectorsTest {
                     val draft = store.ingest(
                         envelope = env,
                         appCurrency = "EUR",
-                        nowEpochSeconds = step.long("at") ?: 1_733_500_000L,
+                        nowEpochSeconds = step.long("at") ?: 1_733_500_000L, allowGenericSources = true
                     )
                     assertNotNull("$tag ingest returned null", draft)
                     step.str("draftAlias")?.let { draftIdsByAlias[it] = draft!!.id }
@@ -470,7 +470,7 @@ class BankAssociationVectorsTest {
                 postedAtEpochSeconds = now,
                 instrumentHint = "UniCredit ••1234",
             ),
-            nowEpochSeconds = now,
+            nowEpochSeconds = now, allowGenericSources = true
         )
         assertNotNull(w)
         assertNull(BankAccountIdentity.reciprocal(w!!, store.state.value, listOf(a, b)))

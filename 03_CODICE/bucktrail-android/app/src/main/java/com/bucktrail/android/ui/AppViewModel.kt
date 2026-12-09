@@ -183,6 +183,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return bankInboxStore.suggestedCategory(name, direction, categories, identity)
     }
 
+    internal suspend fun rememberedAccount(
+        name: String, direction: String, activeAccountIds: Set<String>,
+    ): String? {
+        val identity = application.bankMemoryIdentity()
+        if (!application.canIndexBankMemory(identity)) return null
+        return bankInboxStore.suggestedAccount(name, direction, activeAccountIds, identity)
+    }
+
+    internal suspend fun rememberedAmountCents(
+        name: String, direction: String,
+    ): Long? {
+        val identity = application.bankMemoryIdentity()
+        if (!application.canIndexBankMemory(identity)) return null
+        return bankInboxStore.suggestedRecurringAmountCents(name, direction, minCount = 2, expected = identity)
+    }
+
 
     /** Ultima eliminazione, in attesa di «Annulla» (barra temporanea): movimenti oppure una serie (con la sua `restore`). */
     data class UndoState(
@@ -441,6 +457,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Dopo il salvataggio (§5.5): Uscita fatta → avvisi budget; conto → soglia saldo. */
     private fun afterTransactionSaved(t: TransactionEntity) {
+        if (t.isDone && !t.isTransfer) {
+            val identity = application.bankMemoryIdentity()
+            if (application.canIndexBankMemory(identity)) {
+                val catId = data.value.ledger.categories
+                    .filter { it.name.equals(t.category, ignoreCase = true) }
+                    .singleOrNull()?.id.orEmpty()
+                val dir = if (t.type == Amounts.TYPE_INCOME) "in" else "out"
+                viewModelScope.launch {
+                    runCatching {
+                        bankInboxStore.recordManualMovement(
+                            name = t.name,
+                            direction = dir,
+                            categoryId = catId,
+                            accountId = t.accountId,
+                            amountCents = t.amountCents,
+                            atEpochSeconds = t.date / 1000L,
+                            expected = identity,
+                        )
+                    }
+                }
+            }
+        }
         if (!data.value.prefs.notificationsEnabled) return
         viewModelScope.launch {
             runCatching {
@@ -564,19 +602,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         bankLinks: List<BankAccountLink> = emptyList(),
         walletEnabled: Boolean? = null,
         walletCustomLast4: String? = null,
+        walletDigits: List<String>? = null,
+        walletMoveConflicts: Boolean = false,
     ): Boolean {
         if (!fullAccessGate.allowWriteOrPrompt()) return false
-        if (bankConnection != null &&
-            !runCatching { bankInboxStore.saveConnection(account.id, bankConnection, allowBankReading, bankLinks) }.getOrDefault(false)
-        ) return false
-        if (walletEnabled != null) {
-            runCatching {
-                bankInboxStore.setWalletEnabled(
+        if (com.bucktrail.android.banknotif.BankFeatureFlags.genericNotificationsEnabled) {
+            if (bankConnection != null &&
+                !runCatching { bankInboxStore.saveConnection(account.id, bankConnection, allowBankReading, bankLinks) }.getOrDefault(false)
+            ) return false
+            if (walletEnabled != null) {
+                runCatching {
+                    bankInboxStore.setWalletEnabled(
+                        accountId = account.id,
+                        enabled = walletEnabled,
+                        customLast4 = walletCustomLast4,
+                    )
+                }
+            }
+        } else if (walletEnabled != null && walletDigits != null) {
+            val activeIds = data.value.ledger.accounts
+                .filterNot { it.isArchived || AccountType.from(it.type) == AccountType.Cash }
+                .map { it.id }.toSet()
+            val saved = runCatching {
+                bankInboxStore.saveWalletAccountConfig(
                     accountId = account.id,
                     enabled = walletEnabled,
-                    customLast4 = walletCustomLast4,
+                    digits = walletDigits,
+                    activeAccountIds = activeIds,
+                    moveConflictingDigits = walletMoveConflicts,
                 )
-            }
+            }.getOrNull()
+            if (saved !is com.bucktrail.android.banknotif.WalletDigitMutationResult.Saved) return false
         }
         val ok = runCatching { repository.dao.saveAccountWithAdjustment(account, adjustment) }.isSuccess
         if (!ok) return false

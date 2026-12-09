@@ -1298,4 +1298,44 @@
     <string name="memory_recurring_proposal">È la rata di %1$s?</string>
     <string name="memory_refund_proposal">Rimborso di %1$s?</string>
     <string name="memory_refund_unavailable">La proposta di rimborso non è più disponibile.</string>
+
+    <!-- S-93a Wallet + Memory -->
+    <string name="wallet_settings_title">Pagamenti con il telefono</string>
+    <string name="wallet_caption">Pagamenti Wallet sul dispositivo</string>
+    <string name="wallet_notif_enable_toggle">Ricevi bozze dai pagamenti Wallet</string>
+    <string name="wallet_notif_disable_title">Disattivare i pagamenti Wallet?</string>
+    <string name="wallet_notif_open_guide_cta">Configura Wallet</string>
+    <string name="wallet_notif_merchant_memory_empty">Quando rinomini un pagamento arrivato da Wallet o ne cambi la categoria, Bucktrail lo ricorderà qui.</string>
+    <string name="wallet_home_banner_title_one">1 pagamento Wallet da confermare</string>
+    <string name="wallet_home_banner_title">%1$d pagamenti Wallet da confermare</string>
+    <string name="wallet_inbox_title">Pagamenti Wallet</string>
+    <string name="wallet_empty_body_android">Quando paghi con Google Wallet, la bozza apparirà qui pronta da confermare con un tocco.</string>
+    <string name="wallet_sim_btn">Simula pagamento Wallet (4,50 €)</string>
+    <string name="wallet_account_toggle_title">Pagamenti con il telefono (Wallet)</string>
+    <string name="wallet_account_toggle_hint_off">Riconosci i pagamenti Wallet fatti con questo conto</string>
+    <string name="wallet_account_no_digits">Nessuna cifra impostata</string>
+    <string name="wallet_manage_associations">Gestisci associazioni</string>
+    <string name="wallet_reception_off_hint">Attiva «Ricevi bozze dai pagamenti Wallet» nelle impostazioni</string>
+    <string name="wallet_digits_explanation">Inserisci le ultime 4 cifre delle carte collegate a questo conto nel Wallet del telefono.</string>
+    <string name="wallet_digits_empty_title">Nessuna carta associata</string>
+    <string name="wallet_digits_empty_body">Tocca «Aggiungi cifre» per abbinare le ultime 4 cifre della tua carta Wallet.</string>
+    <string name="wallet_add_digits">Aggiungi cifre</string>
+    <string name="wallet_edit_digits_title">Modifica cifre</string>
+    <string name="wallet_digits_input_hint">Inserisci le ultime 4 cifre della carta nel Wallet.</string>
+    <string name="wallet_digits_invalid">Inserisci esattamente 4 cifre numeriche.</string>
+    <string name="wallet_digits_duplicate_same">Queste cifre sono già collegate a questo conto.</string>
+    <string name="wallet_digits_conflict_title">Cifre già collegate</string>
+    <string name="wallet_digits_conflict_message">Le cifre ••%1$s sono già collegate a %2$s. Vuoi spostarle su %3$s o lasciarle dove sono?</string>
+    <string name="wallet_digits_conflict_keep_other">Tieni su %1$s</string>
+    <string name="wallet_digits_conflict_move_here">Sposta su %1$s</string>
+    <string name="wallet_digits_delete_confirm">Rimuovere le cifre •••• %1$s da questo conto?</string>
+    <string name="wallet_linked_accounts_caption">Attiva Wallet per i conti che usi col telefono e imposta le ultime 4 cifre delle carte.</string>
+    <string name="wallet_guide_title">Collega Wallet</string>
+    <string name="wallet_guide_privacy_note">I pagamenti restano sul telefono come bozze da confermare. Nessun testo viene inviato fuori dal dispositivo.</string>
+    <string name="wallet_guide_android_disclosure">Bucktrail legge sul dispositivo solo le notifiche di pagamento di Google Wallet per creare bozze da confermare. Non legge SMS né altre app e non invia mai il testo delle notifiche fuori dal telefono.</string>
+    <string name="wallet_guide_android_step1">1. Concedi a Bucktrail l\'accesso alle notifiche dal pulsante qui sopra.</string>
+    <string name="wallet_guide_android_step2">2. Assicurati che le notifiche di Google Wallet siano attive sul telefono.</string>
+    <string name="wallet_guide_android_step3">3. Imposta le ultime 4 cifre delle carte in «Conti collegati» o nella modifica del conto.</string>
+    <string name="memory_amount_proposal">Solitamente %1$s</string>
+    <string name="memory_account_last_used">· Ultimo usato</string>
 </resources>

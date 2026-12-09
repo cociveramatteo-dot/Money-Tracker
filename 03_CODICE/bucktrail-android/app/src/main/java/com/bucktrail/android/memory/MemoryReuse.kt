@@ -34,6 +34,20 @@ internal object MemoryReuse {
         return graph.suggestCategory(party, direction, byKey.keys, now).firstOrNull()?.key?.let(byKey::get)
     }
 
+    fun account(
+        graph: MemoryGraph, party: String, direction: String, activeAccountIds: Set<String>,
+    ): String? {
+        if (direction != "in" && direction != "out" || activeAccountIds.isEmpty()) return null
+        return graph.suggestAccountFromHistory(party, direction, activeAccountIds)
+    }
+
+    fun recurringAmountCents(
+        graph: MemoryGraph, party: String, direction: String, minCount: Int = 2,
+    ): Long? {
+        if (direction != "in" && direction != "out") return null
+        return graph.suggestRecurringAmountFromHistory(party, direction, minCount)
+    }
+
     fun recurringMatches(
         title: String, cents: Long, eventAt: Long, accountId: String?, candidates: List<ExistingTxForDedup>,
     ): String? {

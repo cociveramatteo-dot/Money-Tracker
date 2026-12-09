@@ -124,6 +124,8 @@ fun AddTransactionForm(
     zone: ZoneId,
     classify: suspend (String) -> String,
     memoryCategory: suspend (String, String, List<CategoryEntity>) -> CategoryEntity? = { _, _, _ -> null },
+    memoryAccount: suspend (String, String, Set<String>) -> String? = { _, _, _ -> null },
+    memoryAmountCents: suspend (String, String) -> Long? = { _, _ -> null },
     memoryScope: String? = null,
     onManageCategories: () -> Unit,
     onUnlinkReimbursement: suspend (TransactionEntity) -> Unit,
@@ -224,16 +226,46 @@ fun AddTransactionForm(
     var showSplitRemovalConfirmation by remember { mutableStateOf(false) }
     val date = LocalDate.ofEpochDay(dateEpochDay)
 
-    // Suggerimento categoria (debounce 280 ms), solo se l'utente non l'ha scelta a mano
+    // Suggerimento categoria, conto e importo tipico dalla memoria (debounce 280 ms, S-93a)
+    var accountManuallyOverridden by remember(existing?.id) { mutableStateOf(false) }
+    var accountSuggestedFromMemory by remember(existing?.id) { mutableStateOf(false) }
+    var suggestedAmountCents by remember(existing?.id) { mutableStateOf<Long?>(null) }
+
     LaunchedEffect(name, income, categories, history.size, memoryScope, chosenCategory) {
-        if (chosenCategory != null || name.isBlank()) { suggested = null; return@LaunchedEffect }
+        if (name.isBlank()) {
+            suggested = null
+            rememberedCategory = null
+            suggestedAmountCents = null
+            accountSuggestedFromMemory = false
+            return@LaunchedEffect
+        }
         delay(280)
+        val dir = if (income) "in" else "out"
         if (existing == null) {
-            rememberedCategory = memoryCategory(name, if (income) "in" else "out", categories)
-            if (rememberedCategory != null) {
-                suggested = null
+            if (!accountManuallyOverridden && active.isNotEmpty()) {
+                val activeIds = active.map { it.id }.toSet()
+                val recAcc = memoryAccount(name, dir, activeIds)
+                if (recAcc != null && active.any { it.id == recAcc }) {
+                    accountId = recAcc
+                    accountSuggestedFromMemory = true
+                }
+            }
+            if (amountText.isBlank()) {
+                suggestedAmountCents = memoryAmountCents(name, dir)?.takeIf { it > 0L }
+            } else {
+                suggestedAmountCents = null
+            }
+        }
+        if (chosenCategory != null) return@LaunchedEffect
+        if (existing == null) {
+            val fromMemory = memoryCategory(name, dir, categories)
+            if (fromMemory != null) {
+                rememberedCategory = null
+                suggested = fromMemory.name
+                suggestedFromHistory = true
                 return@LaunchedEffect
             }
+            rememberedCategory = null
         }
         val key = KeywordCategoryClassifier.fold(name.trim().split(" ").first())
         val past = history.filter { it.isDone && !it.isTransfer && it.id != existing?.id && KeywordCategoryClassifier.fold(it.name).contains(key) }
@@ -527,9 +559,23 @@ fun AddTransactionForm(
                             Box(Modifier.weight(1f)) {
                                 if (amountText.isEmpty()) Text("0", style = Typo.formAmount, color = c.smoke.copy(alpha = 0.45f))
                                 BasicTextField(
-                                    amountText, { amountText = it.take(14) }, singleLine = true, textStyle = Typo.formAmount.copy(color = c.ink),
+                                    amountText, { amountText = it.take(14); if (it.isNotBlank()) suggestedAmountCents = null }, singleLine = true, textStyle = Typo.formAmount.copy(color = c.ink),
                                     cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     modifier = Modifier.fillMaxWidth().testTag("tf_amount"),
+                                )
+                            }
+                        }
+                        if (existing == null && amountText.isBlank()) {
+                            suggestedAmountCents?.let { recCents ->
+                                val recDecimal = Amounts.fromCents(recCents)
+                                TextChip(
+                                    stringResource(R.string.memory_amount_proposal, Fmt.currency(recDecimal, currency)),
+                                    false,
+                                    {
+                                        amountText = Amounts.editableString(recDecimal)
+                                        suggestedAmountCents = null
+                                    },
+                                    Modifier.testTag("memory_amount_proposal"),
                                 )
                             }
                         }
@@ -575,10 +621,29 @@ fun AddTransactionForm(
 
                     // Conto
                     if (active.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionLabel(stringResource(R.string.conto))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SectionLabel(stringResource(R.string.conto))
+                            if (accountSuggestedFromMemory) {
+                                Text(
+                                    stringResource(R.string.memory_account_last_used),
+                                    style = Typo.formOptionSub,
+                                    color = c.smoke,
+                                    modifier = Modifier.testTag("memory_account_suggested_label"),
+                                )
+                            }
+                        }
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                             active.forEach { acc ->
-                                TextChip(acc.name, accountId == acc.id, { accountId = if (accountId == acc.id) null else acc.id }, Modifier.testTag("accountChip_${acc.name}"))
+                                TextChip(
+                                    acc.name,
+                                    accountId == acc.id,
+                                    {
+                                        accountManuallyOverridden = true
+                                        accountSuggestedFromMemory = false
+                                        accountId = if (accountId == acc.id) null else acc.id
+                                    },
+                                    Modifier.testTag("accountChip_${acc.name}"),
+                                )
                             }
                         }
                     }

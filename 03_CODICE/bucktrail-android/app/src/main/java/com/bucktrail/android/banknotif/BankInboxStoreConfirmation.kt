@@ -228,9 +228,31 @@ internal suspend fun BankInboxStore.markConfirmedImpl(
         ) else it
     }
     val (dissolvedDrafts, dissolvedPairs) = dissolveActivePairsContaining(updatedDrafts, persisted.transferPairs, draftId)
+    // S-93a regola 2(b): bozza Wallet associata a un conto -> accende Wallet sul conto e salva le 4 cifre
+    var nextWalletAccounts = persisted.walletAccounts
+    if (rememberIdentifier && !accountId.isNullOrBlank() && BankWalletPairing.isWalletDraft(current)) {
+        val rawLast4 = current.accountEvidence?.localIdentifiers
+            ?.firstOrNull { it.kind == BankIdentifierKind.WALLET_CARD }?.suffix
+            ?: current.last4
+        val cleanDigits = rawLast4?.let(::normalizeWalletLast4)
+        if (cleanDigits != null) {
+            val map = persisted.walletAccounts.toMutableMap()
+            for ((otherKey, otherCfg) in map.toMap()) {
+                if (!otherKey.equals(accountId, ignoreCase = true) && cleanDigits in otherCfg.digits) {
+                    map[otherKey] = otherCfg.copy(digits = otherCfg.digits.filterNot { it == cleanDigits })
+                }
+            }
+            val targetKey = map.keys.firstOrNull { it.equals(accountId, ignoreCase = true) } ?: accountId
+            val existingCfg = map[targetKey] ?: WalletAccountConfig()
+            val baseDigits = if (existingCfg.enabled) existingCfg.digits else emptyList()
+            val updatedDigits = (baseDigits + cleanDigits).distinct().sorted()
+            map[targetKey] = WalletAccountConfig(enabled = true, digits = updatedDigits)
+            nextWalletAccounts = map
+        }
+    }
     if (memory != null) {
         withContext(Dispatchers.IO) {
-            writeDisk(persisted.copy(drafts = dissolvedDrafts, transferPairs = dissolvedPairs))
+            writeDisk(persisted.copy(drafts = dissolvedDrafts, transferPairs = dissolvedPairs, walletAccounts = nextWalletAccounts))
             if (identity != null && (learning != null || feedback != null) && initializeMemoryLocked(identity)) {
                 recoverMemoryLocked(identity, nowEpochSeconds)
             }
@@ -254,6 +276,7 @@ internal suspend fun BankInboxStore.markConfirmedImpl(
         }
     }
     writeLocked(cur.copy(drafts = updatedDrafts, cardLinks = nextLinks, merchantMemory = nextMemory,
+        walletAccounts = nextWalletAccounts,
         accountLinks = observeAccounts(cur.accountLinks, current, observedAccounts, nowEpochSeconds)))
 }
 

@@ -839,6 +839,81 @@ internal class MemoryGraph(private val sql: MemorySql) {
         ).filter { it[0] in valid }.map { MemoryCandidate(it[0]!!, "history", it[1]!!.toLong(), it[2]!!.toInt()) }
     }
 
+    /** S-93a: registra subito un movimento manuale completato in `history_index`. */
+    fun recordManualMovement(
+        party: String,
+        direction: String,
+        categoryId: String,
+        accountId: String,
+        amountCents: Long,
+        at: Long,
+    ) {
+        if (direction !in setOf("in", "out")) return
+        val cp = MemoryNode.party(party).key
+        if (cp.isBlank() || BankAccountIdentity.containsSensitiveIdentifier(cp)) return
+        val cat = categoryId.trim()
+        val acc = accountId.trim()
+        val existing = sql.rows(
+            """SELECT count,last_at,amount_mode_cents FROM history_index
+               WHERE counterparty_key=? AND direction=? AND category_id=? AND account_id=? LIMIT 1""",
+            cp, direction, cat, acc,
+        ).firstOrNull()
+        if (existing != null) {
+            val nextCount = (existing[0]?.toIntOrNull() ?: 0) + 1
+            val nextAt = maxOf(existing[1]?.toLongOrNull() ?: 0L, at)
+            val nextMode = if (amountCents > 0L) amountCents else (existing[2]?.toLongOrNull() ?: 0L)
+            sql.execute(
+                """UPDATE history_index SET count=?,last_at=?,amount_mode_cents=?
+                   WHERE counterparty_key=? AND direction=? AND category_id=? AND account_id=?""",
+                nextCount.toString(), nextAt.toString(), nextMode.toString(), cp, direction, cat, acc,
+            )
+        } else {
+            sql.execute(
+                """INSERT INTO history_index(counterparty_key,direction,category_id,account_id,count,last_at,amount_mode_cents)
+                   VALUES (?,?,?,?,?,?,?)""",
+                cp, direction, cat, acc, "1", at.toString(), amountCents.coerceAtLeast(0L).toString(),
+            )
+        }
+    }
+
+    /** S-93a: suggerisce il conto più frequente (a parità, più recente) per controparte e direzione. */
+    fun suggestAccountFromHistory(party: String, direction: String, activeAccountIds: Set<String>): String? {
+        if (direction !in setOf("in", "out") || activeAccountIds.isEmpty()) return null
+        val cp = MemoryNode.party(party).key
+        if (cp.isBlank()) return null
+        val byLower = activeAccountIds.associateBy { it.lowercase() }
+        val rows = sql.rows(
+            """SELECT account_id FROM history_index
+               WHERE counterparty_key=? AND direction=? AND account_id<>''
+               GROUP BY account_id
+               ORDER BY SUM(count) DESC,MAX(last_at) DESC,account_id""",
+            cp, direction,
+        )
+        for (row in rows) {
+            val raw = row[0] ?: continue
+            byLower[raw.lowercase()]?.let { return it }
+        }
+        return null
+    }
+
+    /** S-93a: suggerisce l'importo ricorrente (centesimi) se visto almeno `minCount` volte. */
+    fun suggestRecurringAmountFromHistory(party: String, direction: String, minCount: Int = 2): Long? {
+        if (direction !in setOf("in", "out") || minCount < 1) return null
+        val cp = MemoryNode.party(party).key
+        if (cp.isBlank()) return null
+        val row = sql.rows(
+            """SELECT amount_mode_cents,SUM(count) FROM history_index
+               WHERE counterparty_key=? AND direction=? AND amount_mode_cents IS NOT NULL AND amount_mode_cents>0
+               GROUP BY amount_mode_cents
+               ORDER BY SUM(count) DESC,MAX(last_at) DESC,amount_mode_cents
+               LIMIT 1""",
+            cp, direction,
+        ).firstOrNull() ?: return null
+        val cents = row[0]?.toLongOrNull() ?: return null
+        val count = row[1]?.toIntOrNull() ?: 0
+        return cents.takeIf { it > 0L && count >= minCount }
+    }
+
     fun rebuildHistory(entries: List<MemoryHistoryEntry>) {
         sql.execute("DELETE FROM history_index")
         val grouped = entries.groupBy {

@@ -29,7 +29,20 @@ class BankNotifStringsTest {
         "bank_notif_android_apk_hint", "bank_notif_access_granted", "bank_notif_access_missing",
         "bank_notif_dup_badge", "bank_notif_dup_is_this", "bank_notif_dup_is_other",
         "bank_notif_transfer_amount_review", "bank_notif_transfer_recorded_amount", "bank_notif_transfer_amount_to_confirm",
-        "account_bank_notif_step2_android"
+        "account_bank_notif_step2_android",
+        // S-93a Wallet + Memory keys
+        "wallet_settings_title", "wallet_caption", "wallet_notif_enable_toggle", "wallet_notif_disable_title",
+        "wallet_notif_open_guide_cta", "wallet_notif_merchant_memory_empty", "wallet_home_banner_title_one",
+        "wallet_home_banner_title", "wallet_inbox_title", "wallet_empty_body_android", "wallet_sim_btn",
+        "wallet_account_toggle_title", "wallet_account_toggle_hint_off", "wallet_account_no_digits",
+        "wallet_manage_associations", "wallet_reception_off_hint", "wallet_digits_explanation",
+        "wallet_digits_empty_title", "wallet_digits_empty_body", "wallet_add_digits",
+        "wallet_edit_digits_title", "wallet_digits_input_hint", "wallet_digits_invalid",
+        "wallet_digits_duplicate_same", "wallet_digits_conflict_title", "wallet_digits_conflict_message",
+        "wallet_digits_conflict_keep_other", "wallet_digits_conflict_move_here", "wallet_digits_delete_confirm",
+        "wallet_linked_accounts_caption", "wallet_guide_title", "wallet_guide_privacy_note",
+        "wallet_guide_android_disclosure", "wallet_guide_android_step1", "wallet_guide_android_step2",
+        "wallet_guide_android_step3", "memory_amount_proposal", "memory_account_last_used"
     )
 
     @Test

@@ -43,6 +43,7 @@ import java.io.File
 import java.math.BigDecimal
 import java.util.UUID
 
+@org.junit.Ignore("ARCHIVIATO S-93a (2026-12-09): notifiche bancarie generiche archiviate per il lancio 1.0 (BankFeatureFlags.genericNotificationsEnabled = false)")
 @RunWith(AndroidJUnit4::class)
 class BankNotificationConnectionUiTest {
     @get:Rule val rule = createComposeRule()

@@ -155,6 +155,41 @@ class BankInboxStore internal constructor(
         }
     }
 
+    internal suspend fun suggestedAccount(
+        description: String, direction: String, activeAccountIds: Set<String>,
+        expected: MemoryIdentity? = memoryIdentity(),
+    ): String? {
+        val party = com.bucktrail.android.memory.MemoryReuse.counterparty(description) ?: return null
+        return readReuse(expected) {
+            com.bucktrail.android.memory.MemoryReuse.account(it, party, direction, activeAccountIds)
+        }
+    }
+
+    internal suspend fun suggestedRecurringAmountCents(
+        description: String, direction: String, minCount: Int = 2,
+        expected: MemoryIdentity? = memoryIdentity(),
+    ): Long? {
+        val party = com.bucktrail.android.memory.MemoryReuse.counterparty(description) ?: return null
+        return readReuse(expected) {
+            com.bucktrail.android.memory.MemoryReuse.recurringAmountCents(it, party, direction, minCount)
+        }
+    }
+
+    internal suspend fun recordManualMovement(
+        name: String, direction: String, categoryId: String, accountId: String?,
+        amountCents: Long, atEpochSeconds: Long,
+        expected: MemoryIdentity? = memoryIdentity(),
+    ) = withContext(Dispatchers.IO) {
+        val adapter = memory ?: return@withContext
+        if (expected == null || expected.demo || adapter.identity() != expected) return@withContext
+        val party = com.bucktrail.android.memory.MemoryReuse.counterparty(name) ?: return@withContext
+        if (amountCents <= 0L) return@withContext
+        adapter.write(expected) { graph ->
+            graph.recordManualMovement(party, direction, categoryId, accountId.orEmpty(), amountCents, atEpochSeconds)
+        }
+        adapter.invalidateHistory()
+    }
+
     internal suspend fun refreshMemory(ledger: LedgerState, expected: MemoryIdentity, indexHistory: Boolean) =
         withContext(Dispatchers.IO) {
             val adapter = memory ?: return@withContext
@@ -178,7 +213,13 @@ class BankInboxStore internal constructor(
                 initialized
             }
             // WAL readers can continue while the ledger index is rebuilt.
-            if (available) adapter.rebuildHistory(expected, entries)
+            if (available) {
+                adapter.rebuildHistory(expected, entries)
+                if (!expected.demo && persisted.walletMigrationVersion < 1) {
+                    val activeIds = ledger.accounts.filterNot { it.isArchived }.map { it.id }.toSet()
+                    migrateWalletAssociationsIfNeeded(activeAccountIds = activeIds)
+                }
+            }
         }
 
     internal fun initializeMemoryLocked(identity: MemoryIdentity): Boolean {
@@ -379,7 +420,8 @@ class BankInboxStore internal constructor(
         appCurrency: String = "EUR",
         nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
         fromListener: Boolean = false,
-    ): BankDraftItem? = ingestImpl(envelope, appCurrency, nowEpochSeconds, fromListener)
+        allowGenericSources: Boolean = BankFeatureFlags.genericNotificationsEnabled,
+    ): BankDraftItem? = ingestImpl(envelope, appCurrency, nowEpochSeconds, fromListener, allowGenericSources)
 
     suspend fun saveAccountLink(
         link: BankAccountLink,
@@ -449,6 +491,61 @@ class BankInboxStore internal constructor(
         customLast4: String? = null,
         nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
     ): Boolean = setWalletEnabledImpl(accountId, enabled, walletSourceId, customLast4, nowEpochSeconds)
+
+    suspend fun setWalletAccountEnabled(
+        accountId: String,
+        enabled: Boolean,
+        walletSourceId: String = BankAccountIdentity.GOOGLE_WALLET_SOURCE_ID,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): Boolean = setWalletAccountEnabledImpl(accountId, enabled, walletSourceId, nowEpochSeconds)
+
+    suspend fun addWalletDigits(
+        rawDigits: String,
+        accountId: String,
+        activeAccountIds: Set<String>? = null,
+        moveFromConflict: Boolean = false,
+        walletSourceId: String = BankAccountIdentity.GOOGLE_WALLET_SOURCE_ID,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): WalletDigitMutationResult = addWalletDigitsImpl(
+        rawDigits, accountId, activeAccountIds, moveFromConflict, walletSourceId, nowEpochSeconds,
+    )
+
+    suspend fun editWalletDigits(
+        oldDigits: String,
+        newRawDigits: String,
+        accountId: String,
+        activeAccountIds: Set<String>? = null,
+        moveFromConflict: Boolean = false,
+        walletSourceId: String = BankAccountIdentity.GOOGLE_WALLET_SOURCE_ID,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): WalletDigitMutationResult = editWalletDigitsImpl(
+        oldDigits, newRawDigits, accountId, activeAccountIds, moveFromConflict, walletSourceId, nowEpochSeconds,
+    )
+
+    suspend fun removeWalletDigits(
+        rawDigits: String,
+        accountId: String,
+        walletSourceId: String = BankAccountIdentity.GOOGLE_WALLET_SOURCE_ID,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): Boolean = removeWalletDigitsImpl(rawDigits, accountId, walletSourceId, nowEpochSeconds)
+
+    suspend fun saveWalletAccountConfig(
+        accountId: String,
+        enabled: Boolean,
+        digits: List<String>,
+        activeAccountIds: Set<String>? = null,
+        moveConflictingDigits: Boolean = false,
+        walletSourceId: String = BankAccountIdentity.GOOGLE_WALLET_SOURCE_ID,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): WalletDigitMutationResult = saveWalletAccountConfigImpl(
+        accountId, enabled, digits, activeAccountIds, moveConflictingDigits, walletSourceId, nowEpochSeconds,
+    )
+
+    suspend fun migrateWalletAssociationsIfNeeded(
+        activeAccountIds: Set<String>? = null,
+        walletSourceId: String = BankAccountIdentity.GOOGLE_WALLET_SOURCE_ID,
+        nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+    ): Boolean = migrateWalletAssociationsIfNeededImpl(activeAccountIds, walletSourceId, nowEpochSeconds)
 
     suspend fun reconcileWalletPairs(
         activeAccountIds: Set<String>,

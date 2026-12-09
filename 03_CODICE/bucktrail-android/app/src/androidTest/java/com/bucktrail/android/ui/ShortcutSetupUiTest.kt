@@ -50,28 +50,21 @@ class ShortcutSetupUiTest {
             app.demoDatabase.dao().accounts().first { !it.isArchived && AccountType.from(it.type) != AccountType.Cash }.name
         }
         rule.onNodeWithTag("accountRow_$bankAccountName").performScrollTo().performClick()
-        rule.onNodeWithTag("toggle_accountBankNotif").performScrollTo().performClick()
-        // S-83c: la guida compare solo dopo aver scelto la banca.
-        rule.onNodeWithTag("bank_connection_bank").performScrollTo().performClick()
-        rule.onNodeWithText("UniCredit").performScrollTo().performClick()
-        val consent = rule.onNodeWithTag("bank_connection_allow_reading")
-        if (consent.isDisplayed()) consent.performClick()
-        rule.onNodeWithTag("btn_accountBankNotifActivate").performScrollTo().assertIsDisplayed()
+        // S-93a: interruttore Wallet + Gestisci associazioni al posto del vecchio collegamento bancario generico.
+        rule.onNodeWithTag("toggle_accountWallet").performScrollTo().performClick()
+        rule.onNodeWithTag("bank_connection_manage").performScrollTo().assertIsDisplayed()
         capture("account")
-        rule.onNodeWithTag("btn_accountBankNotifActivate").performClick()
-
-        val disclosure = rule.activity.getString(R.string.bank_notif_android_disclosure_title)
-        val chooseApps = rule.activity.getString(R.string.bank_notif_android_choose_apps)
-        rule.onNodeWithText(disclosure).assertIsDisplayed()
-        capture("bank-consent")
-        rule.onNodeWithText(chooseApps).performScrollTo().assertIsDisplayed()
-        capture("choose-banks")
-
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         rule.onNodeWithTag("btn_cancelAddAccount").performClick()
+
         rule.onNodeWithTag("btn_openSettings").performClick()
         rule.onNodeWithTag("btn_addTile").performScrollTo().assertIsDisplayed()
         capture("quick-settings")
+        rule.onNodeWithTag("memory_open").assertDoesNotExist()
+        rule.onNodeWithTag("btn_bankOpenGuide").performScrollTo().performClick()
+        val disclosure = rule.activity.getString(R.string.wallet_guide_title)
+        rule.onNodeWithText(disclosure).assertIsDisplayed()
+        capture("wallet-consent")
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
     }
 
     private fun capture(screen: String) {

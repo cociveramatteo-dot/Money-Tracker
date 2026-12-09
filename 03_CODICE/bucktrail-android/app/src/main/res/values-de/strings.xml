@@ -1286,4 +1286,44 @@
     <string name="memory_recurring_proposal">Ist das die Rate für %1$s?</string>
     <string name="memory_refund_proposal">Rückzahlung von %1$s?</string>
     <string name="memory_refund_unavailable">Der Rückzahlungsvorschlag ist nicht mehr verfügbar.</string>
+
+    <!-- S-93a Wallet + Memory -->
+    <string name="wallet_settings_title">Zahlungen mit dem Telefon</string>
+    <string name="wallet_caption">Wallet-Zahlungen auf dem Gerät</string>
+    <string name="wallet_notif_enable_toggle">Entwürfe aus Wallet-Zahlungen erhalten</string>
+    <string name="wallet_notif_disable_title">Wallet-Zahlungen deaktivieren?</string>
+    <string name="wallet_notif_open_guide_cta">Wallet einrichten</string>
+    <string name="wallet_notif_merchant_memory_empty">Wenn du eine Wallet-Zahlung umbenennst oder die Kategorie änderst, merkt Bucktrail es sich hier.</string>
+    <string name="wallet_home_banner_title_one">1 Wallet-Zahlung zu bestätigen</string>
+    <string name="wallet_home_banner_title">%1$d Wallet-Zahlungen zu bestätigen</string>
+    <string name="wallet_inbox_title">Wallet-Zahlungen</string>
+    <string name="wallet_empty_body_android">Wenn du mit Google Wallet zahlst, erscheint der Entwurf hier zum Bestätigen mit einem Tipp.</string>
+    <string name="wallet_sim_btn">Wallet-Zahlung simulieren (4,50 €)</string>
+    <string name="wallet_account_toggle_title">Zahlungen mit dem Telefon (Wallet)</string>
+    <string name="wallet_account_toggle_hint_off">Erkennt Wallet-Zahlungen über dieses Konto</string>
+    <string name="wallet_account_no_digits">Keine Ziffern festgelegt</string>
+    <string name="wallet_manage_associations">Zuordnungen verwalten</string>
+    <string name="wallet_reception_off_hint">Aktiviere «Entwürfe aus Wallet-Zahlungen erhalten» in den Einstellungen</string>
+    <string name="wallet_digits_explanation">Gib die letzten 4 Ziffern der Karten ein, die in deinem Wallet mit diesem Konto verknüpft sind.</string>
+    <string name="wallet_digits_empty_title">Keine Karte zugeordnet</string>
+    <string name="wallet_digits_empty_body">Tippe auf «Ziffern hinzufügen», um die letzten 4 Ziffern deiner Wallet-Karte zuzuordnen.</string>
+    <string name="wallet_add_digits">Ziffern hinzufügen</string>
+    <string name="wallet_edit_digits_title">Ziffern bearbeiten</string>
+    <string name="wallet_digits_input_hint">Gib die letzten 4 Ziffern der Karte im Wallet ein.</string>
+    <string name="wallet_digits_invalid">Gib genau 4 Ziffern ein.</string>
+    <string name="wallet_digits_duplicate_same">Diese Ziffern sind bereits mit diesem Konto verknüpft.</string>
+    <string name="wallet_digits_conflict_title">Ziffern bereits verknüpft</string>
+    <string name="wallet_digits_conflict_message">Die Ziffern ••%1$s sind bereits mit %2$s verknüpft. Zu %3$s verschieben oder dort behalten?</string>
+    <string name="wallet_digits_conflict_keep_other">Bei %1$s behalten</string>
+    <string name="wallet_digits_conflict_move_here">Zu %1$s verschieben</string>
+    <string name="wallet_digits_delete_confirm">Ziffern •••• %1$s von diesem Konto entfernen?</string>
+    <string name="wallet_linked_accounts_caption">Aktiviere Wallet für Konten, die du mit dem Telefon nutzt, und lege die letzten 4 Ziffern fest.</string>
+    <string name="wallet_guide_title">Wallet verbinden</string>
+    <string name="wallet_guide_privacy_note">Zahlungen bleiben als Entwürfe auf deinem Gerät. Es wird kein Text nach außen gesendet.</string>
+    <string name="wallet_guide_android_disclosure">Bucktrail liest auf dem Gerät ausschließlich Zahlungsbenachrichtigungen von Google Wallet, um Entwürfe zu erstellen. SMS und andere Apps werden nicht gelesen und kein Text verlässt das Gerät.</string>
+    <string name="wallet_guide_android_step1">1. Erteile Bucktrail über die Schaltfläche oben den Benachrichtigungszugriff.</string>
+    <string name="wallet_guide_android_step2">2. Stelle sicher, dass die Benachrichtigungen von Google Wallet aktiviert sind.</string>
+    <string name="wallet_guide_android_step3">3. Lege die letzten 4 Ziffern der Karten unter «Verknüpfte Konten» oder beim Bearbeiten eines Kontos fest.</string>
+    <string name="memory_amount_proposal">Üblicherweise %1$s</string>
+    <string name="memory_account_last_used">· Zuletzt verwendet</string>
 </resources>

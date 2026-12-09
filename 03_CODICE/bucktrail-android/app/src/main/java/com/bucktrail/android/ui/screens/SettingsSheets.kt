@@ -386,7 +386,7 @@ fun SettingsSheet(
                 bankSection()
                 ThinDivider(color = c.fog)
             }
-            if (onOpenLearnedMemory != null) {
+            if (com.bucktrail.android.banknotif.BankFeatureFlags.memoryPanelEnabled && onOpenLearnedMemory != null) {
                 SettingsSection {
                     SectionLabel(stringResource(R.string.memory_panel_automations))
                     Row(
@@ -419,7 +419,13 @@ fun SettingsSheet(
                 if (Build.VERSION.SDK_INT >= 33) ShortcutActivateRow(stringResource(R.string.scorciatoie_aggiungi_tile), "btn_addTile") {
                     com.bucktrail.android.shortcuts.ShortcutSetup.requestTile(context)
                 }
-                ShortcutActivateRow(stringResource(R.string.siri_bank_automation_title), "btn_shortcutsBankNotif") {
+                ShortcutActivateRow(
+                    stringResource(
+                        if (com.bucktrail.android.banknotif.BankFeatureFlags.genericNotificationsEnabled) R.string.siri_bank_automation_title
+                        else R.string.wallet_notif_open_guide_cta
+                    ),
+                    "btn_shortcutsBankNotif",
+                ) {
                     actions.onOpenBankSetup()
                 }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.fog.copy(alpha = 0.5f)).padding(12.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
