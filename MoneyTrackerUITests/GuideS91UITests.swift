@@ -405,4 +405,32 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
         XCTAssertTrue(app.buttons["guide_hub_tour"].waitForExistence(timeout: 8))
         saveShot("92-guida-hub-de-xl")
     }
+
+    // MARK: - S-91s: pulsante «?» contestuale in Movimenti e Conti
+
+    func testContextualHelpButtons() throws {
+        for (language, locale, size, suffix) in [
+            ("it", "it_IT", "UICTContentSizeCategoryL", "it-light"),
+            ("de", "de_DE", "UICTContentSizeCategoryXXXL", "de-xxxl"),
+        ] {
+            launchApp(extraArgs: ["-S91ResetTour"], language: language, locale: locale, size: size)
+            XCTAssertTrue(app.buttons["tab_movimenti"].waitForExistence(timeout: 8))
+            app.buttons["tab_movimenti"].tap()
+            XCTAssertTrue(element("btn_movementsMapHelp").waitForExistence(timeout: 5))
+            saveShot("96-help-movimenti-\(suffix)")
+            element("btn_movementsMapHelp").tap()
+            XCTAssertTrue(element("guide_map_overlay_movements").waitForExistence(timeout: 6))
+            saveShot("96-help-movimenti-mappa-\(suffix)")
+            app.buttons["guide_map_close"].tap()
+
+            app.buttons["tab_conti"].tap()
+            XCTAssertTrue(element("btn_accountsMapHelp").waitForExistence(timeout: 5))
+            saveShot("96-help-conti-\(suffix)")
+            element("btn_accountsMapHelp").tap()
+            XCTAssertTrue(element("guide_map_overlay_accounts").waitForExistence(timeout: 6))
+            saveShot("96-help-conti-mappa-\(suffix)")
+            app.buttons["guide_map_close"].tap()
+            app.terminate()
+        }
+    }
 }

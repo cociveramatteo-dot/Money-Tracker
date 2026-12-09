@@ -259,6 +259,7 @@ fun MovementsScreen(
 
     Column(Modifier.fillMaxSize()) {
         PageHeader(stringResource(R.string.movimenti)) {
+            com.bucktrail.android.ui.guide.GuideHelpButton(com.bucktrail.android.ui.guide.GuideMapId.MOVEMENTS, "btn_movementsMapHelp")
             RoundIconButton(SfIcons.forName("line.3.horizontal.decrease"), stringResource(R.string.filtri), { showFilters = true }, Modifier.guideAnchor(GuideAnchorId.MOVEMENTS_ADVANCED_FILTER, cornerRadiusDp = 16f, paddingDp = 5f).testTag("btn_advancedFilter"), badge = advancedCount)
             PlainIconButton("gearshape", stringResource(R.string.impostazioni), actions.onSettings, Modifier.testTag("btn_openSettings"))
         }

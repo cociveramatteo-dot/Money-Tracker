@@ -624,6 +624,10 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.43 (9 dicembre 2026) — S-91r / S-91s: correzioni al tour dopo la prova di Matteo e pulsante «?» contestuale
+
+Tour (iOS + Android): il riquadro evidenziato resta fermo mentre si scorre una riga (Movimenti, Conti, Da confermare) e «Da confermare» non ha più vuoto sopra il titolo; la tappa «Nome e importo» è modificabile dentro il tour (la bolla lascia posto alla tastiera); Primi passi spuntabili e de-spuntabili (la scelta manuale prevale sul calcolo automatico), in Guida come sezione di punti con barra e freccia che riavvia da capo; le Mappe si aprono sempre sui dati demo; i suggerimenti compaiono uno alla volta anche dopo «Rivedi i suggerimenti»; il capitolo «Spese divise» rigenera la demo se non ha più un credito aperto. Pulsante «?» contestuale in Movimenti e Conti (apre la mappa della schermata); Home, Statistiche e Pianifica non lo hanno perché la barra è già piena. Dettaglio in `.cantiere/tmp/s91s-aiuto.md`.
+
 ### v3.42 (9 dicembre 2026) — S-93z: collaudo finale notte S-93/S-91
 
 Chiuso dal capocantiere: correzioni al tour iOS/Android e alla pulizia cache, test iOS (11 UI + 732 unitari) e Android verdi, controllo visivo a campione contro il mockup. Dettaglio in `.cantiere/tmp/collaudo-s93z.md`.

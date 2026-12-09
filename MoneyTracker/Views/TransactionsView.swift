@@ -195,6 +195,7 @@ struct TransactionsView: View {
                         .minimumScaleFactor(0.65)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: DS.Space.s)
+                    GuideHelpButton(map: .movements, identifier: "btn_movementsMapHelp")
                     Button { showAdvancedFilter = true } label: {
                         Image(systemName: "line.3.horizontal.decrease")
                             .scaledFont(size: 16)

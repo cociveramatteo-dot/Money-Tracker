@@ -153,6 +153,7 @@ fun AccountsScreen(
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.conti)) {
+            com.bucktrail.android.ui.guide.GuideHelpButton(com.bucktrail.android.ui.guide.GuideMapId.ACCOUNTS, "btn_accountsMapHelp")
             if (active.isNotEmpty() || archived.isNotEmpty()) {
                 PlainIconButton(
                     "arrow.up.arrow.down",

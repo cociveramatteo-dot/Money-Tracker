@@ -17,3 +17,4 @@
    - `assembleDebug`, `assembleRelease` (R8 + `lintVitalRelease`), `lintDebug`, `testDebugUnitTest` tutti verdi.
    - Emulatore Android spento (`adb devices` vuoto).
 5. **Documentazione, grafo, commit e FINITO:** aggiornati `docs/MoneyTracker.md` + `docs/MoneyTracker.pdf`, `.cantiere/DECISIONI.md`, `.cantiere/PIANO.md`, `.cantiere/android-parita.md`, `graphify update .`, commit selettivi su `redesign-sentiero`, scritto `.cantiere/tmp/FINITO`.
+NOTA DI MATTEO (2026-12-09 15:05): leggi in fondo a .cantiere/tmp/p-91r.md la sezione PRECISAZIONE con le foto in .cantiere/tmp/s91r-foto/: correggi tappe 1.2, 1.3, 1.4 e 4.2 come descritto (le foto prevalgono sulle ipotesi).

@@ -157,6 +157,7 @@ struct AccountsView: View {
                 HStack {
                     Text("Conti").font(DS.Typo.screenTitle).tracking(DS.Typo.screenTitleTracking)
                     Spacer()
+                    GuideHelpButton(map: .accounts, identifier: "btn_accountsMapHelp")
                     if !active.isEmpty || !archived.isEmpty {
                         Button { showOrderSheet = true } label: {
                             Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44).contentShape(Rectangle())

@@ -385,4 +385,41 @@ class GuideS91UiTest {
             bmp.recycle()
         }
     }
+
+    private fun sdShot(name: String) {
+        rule.waitForIdle()
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("screencap -p /sdcard/Download/s91-$name.png").close()
+        Thread.sleep(600)
+    }
+
+    @Test
+    fun contextualHelpButtonsOpenTheRightMap() {
+        val app = rule.activity.application as BucktrailApplication
+        runBlocking {
+            app.prefs.setNotifications(false)
+            app.setDemoMode(false)
+        }
+        waitController()
+        rule.onNodeWithTag("tab_movimenti").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("btn_movementsMapHelp").fetchSemanticsNodes().isNotEmpty() }
+        sdShot("help-movimenti")
+        rule.onNodeWithTag("btn_movementsMapHelp").assertIsDisplayed().performClick()
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_map_overlay_movements").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("guide_map_overlay_movements").assertIsDisplayed()
+        Thread.sleep(2500)
+        sdShot("help-movimenti-mappa")
+        rule.onNodeWithTag("guide_map_close").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("guide_map_overlay_movements").fetchSemanticsNodes().isEmpty() }
+
+        rule.onNodeWithTag("tab_conti").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("btn_accountsMapHelp").fetchSemanticsNodes().isNotEmpty() }
+        sdShot("help-conti")
+        rule.onNodeWithTag("btn_accountsMapHelp").assertIsDisplayed().performClick()
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_map_overlay_accounts").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("guide_map_overlay_accounts").assertIsDisplayed()
+        rule.onNodeWithTag("guide_map_close").performClick()
+        // Le Mappe usano la demo ma, chiuse, tornano ai dati dell'utente
+        rule.waitUntil(8_000) { !app.repository.isDemo }
+    }
 }

@@ -1408,6 +1408,7 @@
     <string name="guide_gestures_splits_title">Gastos divididos</string>
     <string name="guide_gs_all_done">¡Listo, ya lo dominas!</string>
     <string name="guide_gs_close_a11y">Cerrar Primeros pasos</string>
+    <string name="guide_help_a11y">Ayuda: cómo usar esta pantalla</string>
     <string name="guide_gs_restart_a11y">Reiniciar Primeros pasos</string>
     <string name="guide_gs_header_format">Primeros pasos · %1$d de %2$d</string>
     <string name="guide_gs_show_in_home">Mostrar de nuevo en Inicio</string>
