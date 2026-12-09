@@ -1,0 +1,377 @@
+import XCTest
+
+/// Test UI & catture visive rigorose per S-91i (Tour e Guida iOS).
+@MainActor
+final class GuideS91UITests: MoneyTrackerUITestCase {
+
+    nonisolated private static let outputDir = "/Users/matteo/Desktop/APP/MoneyTracker/.cantiere/tmp/s91-ios-finale"
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        try? FileManager.default.createDirectory(atPath: Self.outputDir, withIntermediateDirectories: true)
+    }
+
+    private func launchApp(
+        extraArgs: [String] = [],
+        language: String = "it",
+        locale: String = "it_IT",
+        size: String = "UICTContentSizeCategoryL"
+    ) {
+        app = XCUIApplication()
+        app.launchArguments = [
+            "--uitesting",
+            "-AppleLanguages", "(\(language))",
+            "-AppleLocale", locale,
+            "-UIPreferredContentSizeCategoryName", size,
+        ] + extraArgs
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    private func saveShot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.65)
+        let img = app.screenshot()
+        let attachment = XCTAttachment(screenshot: img)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let url = URL(fileURLWithPath: Self.outputDir).appendingPathComponent("\(name).png")
+        try? img.pngRepresentation.write(to: url)
+    }
+
+    // MARK: - 1. Welcome 4 screens + once-only + Skip
+
+    func testWelcomeFlowAndOnceOnly() throws {
+        launchApp(extraArgs: ["-S91Welcome", "-S91ResetWelcome"])
+        XCTAssertTrue(app.otherElements["welcome_screen"].waitForExistence(timeout: 6))
+        saveShot("01-welcome-w1-it-light")
+
+        app.buttons["welcome_next"].tap()
+        XCTAssertTrue(app.staticTexts["welcome_title_1"].waitForExistence(timeout: 3))
+        saveShot("02-welcome-w2-it-light")
+
+        app.buttons["welcome_next"].tap()
+        XCTAssertTrue(app.staticTexts["welcome_title_2"].waitForExistence(timeout: 3))
+        saveShot("03-welcome-w3-it-light")
+
+        app.buttons["welcome_next"].tap()
+        XCTAssertTrue(app.buttons["welcome_start"].waitForExistence(timeout: 3))
+        saveShot("04-welcome-w4-it-light")
+
+        app.buttons["welcome_start"].tap()
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 6))
+
+        // Relaunch without reset: welcome MUST NOT appear a second time
+        app.terminate()
+        launchApp(extraArgs: ["-S91Welcome"])
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.otherElements["welcome_screen"].exists)
+    }
+
+    // MARK: - 2. Chapter 1 Interactive Tour (all 4 steps + real confirm + Done modal)
+
+    func testChapter1TourComplete() throws {
+        launchApp(extraArgs: ["-S91StartTour", "basics"])
+
+        // 1.1 Home sentiero
+        XCTAssertTrue(element("guide_tour_bubble_1.1").waitForExistence(timeout: 8))
+        saveShot("10-tour-1_1-sentiero-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        // 1.2 Da confermare (interactive confirm!)
+        XCTAssertTrue(element("guide_tour_bubble_1.2").waitForExistence(timeout: 8))
+        saveShot("11-tour-1_2-daconfermare-it-light")
+        // Perform real confirm tap inside the spotlight hole if visible, else advance
+        let confirmBtn = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'btn_confirmOverdue_'")).firstMatch
+        if confirmBtn.waitForExistence(timeout: 2) && confirmBtn.isHittable {
+            confirmBtn.tap()
+        } else {
+            app.buttons["guide_tour_next"].tap()
+        }
+
+        // 1.3 Nuovo movimento (inside sheet!)
+        XCTAssertTrue(element("guide_tour_bubble_1.3").waitForExistence(timeout: 8))
+        saveShot("12-tour-1_3-nuovomov-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        // 1.4 Movimenti riga
+        XCTAssertTrue(element("guide_tour_bubble_1.4").waitForExistence(timeout: 8))
+        saveShot("13-tour-1_4-movimenti-it-light")
+        app.buttons["guide_tour_finish"].tap()
+
+        // Done modal
+        XCTAssertTrue(element("guide_chapter_done_basics").waitForExistence(timeout: 8))
+        saveShot("14-tour-done-basics-it-light")
+        app.buttons["guide_done_returnData"].tap()
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 6))
+    }
+
+    // MARK: - 3. Tour Cancel (Salta) & Resume
+
+    func testTourCancelAndResume() throws {
+        launchApp(extraArgs: ["-S91StartTour", "basics"])
+        XCTAssertTrue(element("guide_tour_bubble_1.1").waitForExistence(timeout: 8))
+
+        // Background & foreground during tour: step MUST remain intact
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1.0)
+        app.activate()
+        XCTAssertTrue(element("guide_tour_bubble_1.1").waitForExistence(timeout: 6))
+
+        // Cancel (Salta)
+        app.buttons["guide_tour_skip"].tap()
+        XCTAssertFalse(element("guide_tour_bubble_1.1").waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["tab_home"].exists)
+    }
+
+    // MARK: - 4. Visual Audit: Chapters 2..5, Guida Hub, Gesti utili, Primi passi, Maps, Tips (IT + DE XL)
+
+    func testVisualAuditChapters2To5() throws {
+        // Chapter 2
+        launchApp(extraArgs: ["-S91StartTour", "planning"])
+        XCTAssertTrue(element("guide_tour_bubble_2.1").waitForExistence(timeout: 8))
+        saveShot("20-tour-2_1-whatifbtn-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_2.2").waitForExistence(timeout: 8))
+        saveShot("21-tour-2_2-whatif-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_2.3").waitForExistence(timeout: 8))
+        saveShot("22-tour-2_3-budget-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_2.4").waitForExistence(timeout: 8))
+        saveShot("23-tour-2_4-abitudini-it-light")
+        app.buttons["guide_tour_finish"].tap()
+        XCTAssertTrue(element("guide_chapter_done_planning").waitForExistence(timeout: 8))
+        app.buttons["guide_done_nextChapter"].tap()
+
+        // Chapter 3
+        XCTAssertTrue(element("guide_tour_bubble_3.1").waitForExistence(timeout: 8))
+        saveShot("30-tour-3_1-splitform-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_3.2").waitForExistence(timeout: 8))
+        saveShot("31-tour-3_2-darecuperare-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_3.3").waitForExistence(timeout: 8))
+        saveShot("32-tour-3_3-incassi-it-light")
+        app.buttons["guide_tour_finish"].tap()
+        XCTAssertTrue(element("guide_chapter_done_splits").waitForExistence(timeout: 8))
+        app.buttons["guide_done_nextChapter"].tap()
+
+        // Chapter 4
+        XCTAssertTrue(element("guide_tour_bubble_4.1").waitForExistence(timeout: 8))
+        saveShot("40-tour-4_1-rettifica-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_4.2").waitForExistence(timeout: 8))
+        saveShot("41-tour-4_2-contigesti-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_4.3").waitForExistence(timeout: 8))
+        saveShot("42-tour-4_3-occhio-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_4.4").waitForExistence(timeout: 8))
+        saveShot("43-tour-4_4-pdf-it-light")
+        app.buttons["guide_tour_finish"].tap()
+        XCTAssertTrue(element("guide_chapter_done_accounts").waitForExistence(timeout: 8))
+        app.buttons["guide_done_nextChapter"].tap()
+
+        // Chapter 5
+        XCTAssertTrue(element("guide_tour_bubble_5.1").waitForExistence(timeout: 8))
+        saveShot("50-tour-5_1-siri-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_5.2").waitForExistence(timeout: 8))
+        saveShot("51-tour-5_2-backtap-it-light")
+        app.buttons["guide_tour_next"].tap()
+
+        XCTAssertTrue(element("guide_tour_bubble_5.3").waitForExistence(timeout: 8))
+        saveShot("52-tour-5_3-wallet-it-light")
+        app.buttons["guide_tour_finish"].tap()
+        XCTAssertTrue(element("guide_chapter_done_automations").waitForExistence(timeout: 8))
+    }
+
+    func testVisualAuditGuidaMapsAndTips() throws {
+        // 1. Guida Hub + Gesti utili + Rivedi benvenuto + Chapter Picker (fresh 0 completed -> CONSIGLIATO)
+        launchApp(extraArgs: ["-S91OpenGuida", "-S91ResetTour"])
+        XCTAssertTrue(app.buttons["guide_hub_tour"].waitForExistence(timeout: 8))
+        saveShot("60-guida-hub-it-light")
+
+        app.buttons["guide_hub_gestures"].tap()
+        XCTAssertTrue(element("guide_gestures_screen").waitForExistence(timeout: 6))
+        saveShot("61-guida-gesti-it-light")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["guide_hub_tour"].waitForExistence(timeout: 5))
+
+        // Test "Rivedi il benvenuto"
+        let replayBtn = app.buttons["guide_hub_replayWelcome"]
+        if !replayBtn.isHittable { app.swipeUp() }
+        XCTAssertTrue(replayBtn.waitForExistence(timeout: 4))
+        replayBtn.tap()
+        XCTAssertTrue(element("welcome_screen").waitForExistence(timeout: 6))
+        app.buttons["welcome_skip"].tap()
+        XCTAssertTrue(app.buttons["guide_hub_tour"].waitForExistence(timeout: 6))
+
+        // Open Chapter Picker
+        if !app.buttons["guide_hub_tour"].isHittable { app.swipeDown() }
+        app.buttons["guide_hub_tour"].tap()
+        XCTAssertTrue(element("guide_chapter_picker").waitForExistence(timeout: 8))
+        saveShot("62-chapter-picker-it-light")
+        app.terminate()
+
+        // 2. Primi passi in Home
+        launchApp(extraArgs: ["-S91PrimiPassi"])
+        XCTAssertTrue(element("guide_primiPassi_card").waitForExistence(timeout: 8))
+        saveShot("63-primi-passi-home-it-light")
+        app.terminate()
+
+        // 3. Live Numbered Pin Maps (all 10 maps)
+        for mapID in ["homeTop", "homeScroll", "movements", "addTxTop", "addTxOptions", "planning", "statistics", "accounts", "settingsPart1", "settingsPart2"] {
+            launchApp(extraArgs: ["-S91ShowMap", mapID])
+            XCTAssertTrue(element("guide_map_overlay_\(mapID)").waitForExistence(timeout: 8), "Map \(mapID) not visible")
+            saveShot("70-map-\(mapID)-it-light")
+            app.terminate()
+        }
+
+        // 4. Contextual Tips across Home, Movimenti, Conti, Statistiche
+        for tipID in ["t01_sentiero", "t02_whatif", "t11_quick_add", "t12_wallet"] {
+            launchApp(extraArgs: ["-S91ShowTip", tipID])
+            let tipCard = element("guide_tip_\(tipID)")
+            XCTAssertTrue(tipCard.waitForExistence(timeout: 6), "Tip \(tipID) not present")
+            var swipes = 0
+            while !tipCard.isHittable && swipes < 4 {
+                app.swipeUp()
+                swipes += 1
+                Thread.sleep(forTimeInterval: 0.3)
+            }
+            saveShot("80-tip-\(tipID)-it-light")
+            app.terminate()
+        }
+
+        // T04 on Movimenti
+        launchApp(extraArgs: ["-S91ShowTip", "t04_movements"])
+        XCTAssertTrue(app.buttons["tab_movimenti"].waitForExistence(timeout: 6))
+        app.buttons["tab_movimenti"].tap()
+        XCTAssertTrue(element("guide_tip_t04_movements").waitForExistence(timeout: 6))
+        saveShot("80-tip-t04_movements-it-light")
+        app.terminate()
+
+        // T09 on Conti
+        launchApp(extraArgs: ["-S91ShowTip", "t09_accounts"])
+        XCTAssertTrue(app.buttons["tab_conti"].waitForExistence(timeout: 6))
+        app.buttons["tab_conti"].tap()
+        XCTAssertTrue(element("guide_tip_t09_accounts").waitForExistence(timeout: 6))
+        saveShot("80-tip-t09_accounts-it-light")
+        app.terminate()
+
+        // T10 on Statistiche
+        launchApp(extraArgs: ["-S91ShowTip", "t10_habits"])
+        XCTAssertTrue(app.buttons["tab_statistiche"].waitForExistence(timeout: 6))
+        app.buttons["tab_statistiche"].tap()
+        let t10 = element("guide_tip_t10_habits")
+        XCTAssertTrue(t10.waitForExistence(timeout: 6))
+        var swipes = 0
+        while !t10.isHittable && swipes < 4 {
+            app.swipeUp()
+            swipes += 1
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        saveShot("80-tip-t10_habits-it-light")
+        app.terminate()
+    }
+
+    func testVisualAuditEmptyStates() throws {
+        launchApp(extraArgs: ["-S91EmptyDemo"])
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 8))
+        let homeEmpty = app.buttons["home_empty_add"]
+        XCTAssertTrue(homeEmpty.waitForExistence(timeout: 6))
+        if !homeEmpty.isHittable { app.swipeUp() }
+        saveShot("85-empty-home-it-light")
+
+        app.buttons["tab_movimenti"].tap()
+        XCTAssertTrue(app.buttons["movements_empty_add"].waitForExistence(timeout: 6))
+        saveShot("85-empty-movements-it-light")
+
+        app.buttons["tab_pianifica"].tap()
+        XCTAssertTrue(element("budget_list_empty").waitForExistence(timeout: 6))
+        saveShot("85-empty-budget-it-light")
+
+        let goalsSeg = app.buttons["planning_goals"]
+        XCTAssertTrue(goalsSeg.waitForExistence(timeout: 4))
+        goalsSeg.tap()
+        XCTAssertTrue(app.buttons["goals_empty_cta"].waitForExistence(timeout: 6))
+        saveShot("85-empty-goals-it-light")
+
+        app.buttons["tab_conti"].tap()
+        XCTAssertTrue(app.buttons["accounts_empty_cta"].waitForExistence(timeout: 6))
+        saveShot("85-empty-accounts-it-light")
+    }
+
+    func testVisualAuditDarkMode() throws {
+        // Run this test while simulator is in Dark appearance (xcrun simctl ui ... appearance dark)
+        launchApp(extraArgs: ["-S91Welcome", "-S91ResetWelcome"])
+        XCTAssertTrue(element("welcome_screen").waitForExistence(timeout: 8))
+        saveShot("95-dark-welcome-w1")
+        app.terminate()
+
+        launchApp(extraArgs: ["-S91StartTour", "basics"])
+        XCTAssertTrue(element("guide_tour_bubble_1.1").waitForExistence(timeout: 8))
+        saveShot("95-dark-tour-1_1")
+        app.terminate()
+
+        launchApp(extraArgs: ["-S91ShowMap", "homeTop"])
+        XCTAssertTrue(element("guide_map_overlay_homeTop").waitForExistence(timeout: 8))
+        saveShot("95-dark-map-homeTop")
+        app.terminate()
+
+        launchApp(extraArgs: ["-S91OpenGuida", "-S91ResetTour"])
+        XCTAssertTrue(app.buttons["guide_hub_tour"].waitForExistence(timeout: 8))
+        saveShot("95-dark-guida-hub")
+        app.terminate()
+
+        launchApp(extraArgs: ["-S91ShowTip", "t01_sentiero"])
+        XCTAssertTrue(element("guide_tip_t01_sentiero").waitForExistence(timeout: 8))
+        saveShot("95-dark-tip-t01")
+    }
+
+    func testVisualAuditGermanXL() throws {
+        // German XL: Welcome W1 + Tour 1.1 + Guida Hub
+        launchApp(
+            extraArgs: ["-S91Welcome", "-S91ResetWelcome"],
+            language: "de",
+            locale: "de_DE",
+            size: "UICTContentSizeCategoryXL"
+        )
+        XCTAssertTrue(element("welcome_screen").waitForExistence(timeout: 8))
+        saveShot("90-welcome-w1-de-xl")
+        app.terminate()
+
+        launchApp(
+            extraArgs: ["-S91StartTour", "basics"],
+            language: "de",
+            locale: "de_DE",
+            size: "UICTContentSizeCategoryXL"
+        )
+        XCTAssertTrue(element("guide_tour_bubble_1.1").waitForExistence(timeout: 8))
+        saveShot("91-tour-1_1-de-xl")
+        app.terminate()
+
+        launchApp(
+            extraArgs: ["-S91OpenGuida"],
+            language: "de",
+            locale: "de_DE",
+            size: "UICTContentSizeCategoryXL"
+        )
+        XCTAssertTrue(app.buttons["guide_hub_tour"].waitForExistence(timeout: 8))
+        saveShot("92-guida-hub-de-xl")
+    }
+}
