@@ -1,41 +1,49 @@
 # CHECKPOINT — MoneyTracker (Bucktrail)
-**Data:** 2026-12-07 17:33 · **Tag:** `checkpoint-2026-12-07-1733` · **Fatto da:** capocantiere (Claude Code · Sonnet) · checkpoint completo
+**Data:** 2026-12-10 00:51 · **Tag:** `checkpoint-2026-12-10-0051` · **Fatto da:** capocantiere (Claude Code · Sonnet) · checkpoint completo (fasi eseguite senza subagenti)
 
 ## Siamo qui
-- `redesign-sentiero` contiene ora tutta l'ondata 2 di S-83 oltre alla memoria (n1–n5): associazioni e Wallet (w), classificazione e formati appresi (f1), trasferimenti (g), pannello «Cosa ha imparato» (u1), riuso della memoria (n3), più S-93 (notifica del 1° del mese) e S-91u (swipe Conti). Non è su `main`, non è sull'iPhone.
-- Sul telefono resta la 2.0 COCI da `3c1a332`. La firma scade il 10/12 alle 00:06: reinstallazione il 9/12 (prima il tuo backup).
+- `redesign-sentiero`: Guida e tour completi (S-91, S-91r/s/r2/r3) su iOS e Android, parità di logica. Matteo ha provato la build sul telefono: «va bene tutto».
+- Sul telefono c'è la 2.0 COCI dal commit `1d4393f` (installata il 10/12). La firma gratuita scade intorno al 16/12: reinstallare prima con `installa-coci.sh`.
 - Nessuna cartella clonata aperta, nessuna impresa al lavoro. Lancio, social e landing in pausa.
-- Il Mac ha 8 GB: da ora i lavori girano UNO alla volta (una impresa, una build, un simulatore). Quattro insieme lo hanno mandato in crash.
 
-## Fatto dall'ultimo checkpoint
+## Fatto dall'ultimo checkpoint (07/12 17:33)
+57 commit. Ultimi giorni:
 | Quando | Chi | Cosa |
 |---|---|---|
-| 7/12 | Codex | S-93 notifica del 1° del mese; S-83f1 classificazione/formati/Ignora; avvio S-83u1 e S-83n3 |
-| 7/12 | Antigravity | S-91u swipe Conti; S-83w associazioni+Wallet; S-83g trasferimenti |
-| 7/12 | capocantiere | collaudo di ogni diff (6 lavori), correzioni (preselezione Android, Annulla, scelta T05, JSON Android, vettori T05b), riunioni, suite complete, Commissione, documento v3.37 |
+| 09/12 | capocantiere | S-91r2: Indietro nel tour, occhio senza avanzamento, scorrimento bloccato, Primi passi a tendina, via Mappe/«Rivedi suggerimenti», «?» ovunque, demo fresca |
+| 10/12 | capocantiere | S-91r3: pillola Primi passi accanto al «+» (lunga in Statistiche), aperta sopra la tab bar; spazi in Conti; «?» e tour più fluidi; docs v3.45 |
+| 07–09/12 | agy + capocantiere | S-93z collaudo (cache, tour), S-91 Guida iOS+Android |
 
 ## Stato di salute
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟡 | Android `assembleDebug`, `lintDebug`, 700 unitari (3 saltati). iOS 701/702 seriali: rosso solo il test esistente `BankNotificationEngineTests` «run < 50ms», che sul primo vettore a freddo oscilla (58–100 ms) su questo Mac da 8 GB; la logica è giusta |
-| Commissione Suprema | 🟡 | Approvata, nessun bloccante. Voti 10/10/10 su sicurezza, logica, lingue; 9 su pulizia (file molto grandi), performance e robustezza; i minori corretti ora, restano i file grandi |
-| Guardiano notturno | 🟡 | ultimo rapporto 06/12: 0 errori, 2 avvisi (Instagram 429) |
-| Pagella (misurata) | 🟡 | 97/100, riguarda il sito (in pausa); lingue 61 |
-| Lingue allineate | 🟢 | iOS 1229 chiavi, Android 1216, uguali nelle 7 lingue, nessun duplicato |
-| Sicurezza | 🟢 | nessun log di testi o importi; Sync/Auth/Export/schemi non toccati |
-| Ordine e spazio | 🟢 | 35 GB liberi; tolti 25 MB di log |
-| Grafo aggiornato | 🟢 | `graphify update .` fatto |
+| Build / test / lint | 🟢 | iOS UI Guida 10/10, unit 735; Android Guida 4/4. Avvisi collaudo: solo file .gradle ignorati e console.log in supabase |
+| Guardiano notturno | ⚪ | non applicabile (app nativa) |
+| Pagella (misurata) | 🟡 | 97/100; lingue 61 (misura del sito, non dell'app); mancano giudici |
+| Lingue allineate | 🟢 | 7 lingue iOS e Android per le stringhe nuove |
+| Sicurezza | 🟢 | nessuna modifica a Auth/Sync/Models |
+| Ordine e spazio | 🟢 | magazzino collegato; nessun file pesante in git |
+| Grafo aggiornato | 🟢 | graphify update eseguito |
 
-## Bug e debiti
-- Aperti, minori: file molto grandi da spezzare (`BankInboxViews.swift`, `BankNotifUi.kt`, `BankInboxStore.swift/.kt`, `MemoryService.swift`); transazione Android sulla cancellazione del pannello memoria; formato `learnedCategoryID` diverso (compatibile) tra iOS e Android; blocchi T11 su allegati e modifiche remote non ancora alimentati dalla UI; `markConfirmed` separato dal salvataggio nel giroconto; test cronometrico a freddo (vedi sopra: serve un riscaldamento nel test, che è un test esistente e va deciso da Matteo).
-- Da sapere (cambio di comportamento): Siri ora fa una domanda quando la memoria ha una proposta di categoria («Ti suggerisco X…»).
+## Bug
+- Risolti: tutti i punti di Matteo su tour, Primi passi, «?», demo, spazi Conti.
+- Aperti: S-93f (BankTransferDraftTests oscilla, stato condiviso SyncService).
+
+## Cantiere
+- Spostati/eliminati: niente. Da confermare (Matteo): niente.
+
+## Struttura (dal grafo)
+Guide iOS in `MoneyTracker/Guide/` (store, catalogo, overlay, pannello Primi passi), Android in `ui/guide/`. Demo su contenitore dati separato, azzerato a ogni tour e «?».
 
 ## Domani si riparte così
-1. Sessione nuova → `riprendiamo`.
-2. 9/12: «reinstalla COCI» (prima backup da Impostazioni → Esporta dati): la 2.0 COCI avrà tutta la memoria, i trasferimenti, il pannello e il riuso.
-3. Poi: prove sul telefono (S-83r2) e sul Samsung; decidere se spezzare i file grandi e come sistemare il test dei 50 ms.
+1. Sessione nuova nella cartella → `riprendiamo`
+2. Reinstallare COCI prima del 16/12 (firma 7 giorni), con backup.
+3. Poi: S-93f (test oscillante) → operaio/impresa; Commissione Suprema completa non ancora eseguita sul tour; eventuale mappa «?» per il foglio Trasferimenti.
 
 ## Cose che deve fare Matteo
-- [ ] 9/12: backup e poi «reinstalla COCI» (istruzioni in `PER-MATTEO.md`).
-- [ ] S-83r2: prove su iPhone e Samsung (Conti collegati, casi del filtro, nuovi: trasferimenti, «Cosa ha imparato», suggerimenti di categoria, rimborsi).
-- [ ] Decidere sul test «run < 50ms» (test esistente protetto): scaldare la prima chiamata nel test o alzare la soglia.
+- [ ] Chiudere S-91/r/s/r2/r3 in PIANO (da [~] a [x]) se tutto ok.
+- [ ] Prima del 16/12: dire «installa COCI» per rinnovare la firma.
+
+## Suggerimenti · Rischi
+- Il «?» in Nuovo movimento con dati veri passa alla demo e perde il testo scritto.
+- Il Mac ha 8 GB: un lavoro alla volta.
