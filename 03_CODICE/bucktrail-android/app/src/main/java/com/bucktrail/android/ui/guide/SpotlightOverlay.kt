@@ -312,11 +312,14 @@ private fun TourSpotlightLayer(
             val arrowMarginPx = with(density) { 26.dp.toPx() }
             val clampedArrowXPx = rawArrowX.coerceIn(arrowMarginPx, max(arrowMarginPx, bubbleWidthPx - arrowMarginPx))
 
+            val minScrollablePx = with(density) { 150.dp.toPx() }
             val (bubbleTopPx, arrowEdge, maxBubbleHeightPx) = when {
-                placeBelow && spaceBelow >= estHeightPx ->
+                placeBelow && spaceBelow >= minScrollablePx ->
                     Triple(hole.bottom + gapPx, ArrowEdge.TOP, spaceBelow)
-                !placeBelow && spaceAbove >= estHeightPx ->
-                    Triple(hole.top - gapPx - estHeightPx, ArrowEdge.BOTTOM, spaceAbove)
+                !placeBelow && spaceAbove >= minScrollablePx -> {
+                    val clampedH = min(estHeightPx, spaceAbove)
+                    Triple(hole.top - gapPx - clampedH, ArrowEdge.BOTTOM, spaceAbove)
+                }
                 else -> {
                     val idealTop = if (placeBelow) {
                         min(bottomLimitPx - estHeightPx, hole.bottom + gapPx)
@@ -853,7 +856,8 @@ private fun GuideMapOverlayLayer(
 
         // Scheda legenda collassabile in basso
         val legendShape = RoundedCornerShape(22.dp)
-        val maxLegendH = maxHeight * if (legendCollapsed) 0.14f else 0.40f
+        val expandedFraction = if (maxHeight < 780.dp) 0.34f else 0.40f
+        val maxLegendH = maxHeight * if (legendCollapsed) 0.14f else expandedFraction
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -888,7 +892,7 @@ private fun GuideMapOverlayLayer(
                         text = stringResource(map.titleRes),
                         style = Typo.rowName.copy(fontWeight = FontWeight.Bold),
                         color = c.ink,
-                        minScale = 0.72f,
+                        minScale = 0.56f,
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     Icon(

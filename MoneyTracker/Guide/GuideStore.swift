@@ -24,8 +24,8 @@ final class GuideStore {
     var completedChapterSummary: GuideChapterID? = nil
     /// Vero se il giro ha acceso la modalità demo (così al termine riporta ai dati veri).
     var didEnableDemoForTour: Bool = false
-    /// Vero se la mappa ha acceso la demo per mostrare una schermata popolata.
-    var didEnableDemoForMap: Bool = false
+    private var pickerTask: Task<Void, Never>? = nil
+    private var summaryTask: Task<Void, Never>? = nil
 
     // MARK: Maps
     var activeMap: GuideMapID? = nil
@@ -151,6 +151,8 @@ final class GuideStore {
 
     /// Apre la scelta capitolo accendendo la modalità demo se necessario.
     func openTourChapterPicker(demoModeEnabled: Bool, setDemoMode: (Bool) -> Void) {
+        pickerTask?.cancel()
+        summaryTask?.cancel()
         activeMap = nil
         highlightedMapPin = nil
         completedChapterSummary = nil
@@ -162,14 +164,17 @@ final class GuideStore {
         requestedDismissSheetsToken &+= 1
         requestedOpenSettings = false
         requestedTab = 0
-        Task { @MainActor in
+        pickerTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled, self.activeChapter == nil, self.activeMap == nil else { return }
             self.isShowingChapterPicker = true
         }
     }
 
     /// Avvia direttamente un capitolo del giro guidato nella demo.
     func startChapter(_ chapter: GuideChapterID, demoModeEnabled: Bool, setDemoMode: (Bool) -> Void) {
+        pickerTask?.cancel()
+        summaryTask?.cancel()
         activeMap = nil
         highlightedMapPin = nil
         isShowingChapterPicker = false
@@ -220,20 +225,25 @@ final class GuideStore {
     }
 
     private func finishChapter(_ chapter: GuideChapterID) {
+        pickerTask?.cancel()
+        summaryTask?.cancel()
         completedChapters.insert(chapter)
         defaults.set(completedChapters.map(\.rawValue).sorted(), forKey: Keys.completedChapters)
         activeChapter = nil
         currentStepIndex = 0
         clearNavigationRequests()
         requestedDismissSheetsToken &+= 1
-        Task { @MainActor in
+        summaryTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(260))
+            guard !Task.isCancelled, self.activeChapter == nil, self.activeMap == nil else { return }
             self.completedChapterSummary = chapter
         }
     }
 
     /// Interrompe il giro a metà («Salta»): non segna il capitolo completato, chiude fogli e ripristina la demo se accesa dal giro.
     func cancelTour(setDemoMode: (Bool) -> Void) {
+        pickerTask?.cancel()
+        summaryTask?.cancel()
         isShowingChapterPicker = false
         activeChapter = nil
         currentStepIndex = 0
@@ -248,6 +258,8 @@ final class GuideStore {
 
     /// Chiamato da «Torna ai tuoi dati» a fine capitolo.
     func exitTourToUserData(setDemoMode: (Bool) -> Void) {
+        pickerTask?.cancel()
+        summaryTask?.cancel()
         isShowingChapterPicker = false
         activeChapter = nil
         currentStepIndex = 0
@@ -261,6 +273,8 @@ final class GuideStore {
     // MARK: - Maps
 
     func openMap(_ mapID: GuideMapID) {
+        pickerTask?.cancel()
+        summaryTask?.cancel()
         isShowingChapterPicker = false
         activeChapter = nil
         completedChapterSummary = nil
@@ -301,6 +315,7 @@ final class GuideStore {
                 self.requestedAddTxPreselectSplit = false
                 if let scroll = def.scrollTarget {
                     try? await Task.sleep(for: .milliseconds(380))
+                    guard self.activeMap == def.id else { return }
                     self.requestScroll(to: scroll)
                 }
             }

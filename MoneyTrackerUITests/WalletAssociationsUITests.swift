@@ -86,6 +86,48 @@ final class WalletAssociationsUITests: MoneyTrackerUITestCase {
         saveBtn.tap()
         XCTAssertTrue(nameField.waitForNonExistence(timeout: 8))
 
+        // Regola (d) end-to-end: spegni Wallet -> salva -> riapri -> riaccendi -> cifre azzerate (solo in light per velocità)
+        if theme == "light" {
+            let accRow2 = app.staticTexts["Conto Corrente"].firstMatch
+            XCTAssertTrue(accRow2.waitForExistence(timeout: 6))
+            accRow2.tap()
+            XCTAssertTrue(nameField.waitForExistence(timeout: 6))
+            let wt = app.switches["toggle_accountWallet"].firstMatch
+            reveal(wt)
+            XCTAssertEqual(wt.value as? String, "1", "Wallet toggle must remain ON after saving 4455")
+            wt.tap()
+            reveal(saveBtn)
+            saveBtn.tap()
+            XCTAssertTrue(nameField.waitForNonExistence(timeout: 6))
+
+            // Riapri e riaccendi: le cifre devono azzerarsi
+            XCTAssertTrue(accRow2.waitForExistence(timeout: 6))
+            accRow2.tap()
+            XCTAssertTrue(nameField.waitForExistence(timeout: 6))
+            reveal(wt)
+            XCTAssertEqual(wt.value as? String, "0", "Wallet toggle must be OFF")
+            wt.tap()
+            let manageBtn2 = app.buttons["bank_connection_manage"].firstMatch
+            reveal(manageBtn2)
+            XCTAssertTrue(manageBtn2.waitForExistence(timeout: 5))
+            manageBtn2.tap()
+            XCTAssertFalse(app.staticTexts["•••• 4455"].waitForExistence(timeout: 1.5), "Rule (d): digits must be cleared on re-enable")
+            // Re-aggiungi 4455 per la verifica successiva in Conti collegati
+            let addBtn2 = app.buttons["btn_walletAddDigits"].firstMatch
+            XCTAssertTrue(addBtn2.waitForExistence(timeout: 5))
+            addBtn2.tap()
+            let df2 = app.textFields["tf_walletDigitsInput"].firstMatch
+            XCTAssertTrue(df2.waitForExistence(timeout: 5))
+            df2.tap()
+            df2.typeText("4455")
+            app.buttons["btn_walletDigitsSave"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["•••• 4455"].waitForExistence(timeout: 5))
+            app.buttons["btn_walletAssocClose"].firstMatch.tap()
+            reveal(saveBtn)
+            saveBtn.tap()
+            XCTAssertTrue(nameField.waitForNonExistence(timeout: 6))
+        }
+
         // 2. Impostazioni -> Automazioni: verifica assenza di «Cosa ha imparato Bucktrail»
         let settingsBtn = app.buttons["Impostazioni"].firstMatch
         XCTAssertTrue(settingsBtn.waitForExistence(timeout: 8))

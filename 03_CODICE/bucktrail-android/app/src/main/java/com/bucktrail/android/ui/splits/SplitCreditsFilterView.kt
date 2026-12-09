@@ -239,15 +239,19 @@ fun SplitCreditsFilterView(
         // Lista o stato vuoto
         if (list.results.isEmpty()) {
             val emptyTitleRes = when (segment) {
-                SplitCreditSegment.OPEN -> R.string.split_filter_empty_open
+                SplitCreditSegment.OPEN -> R.string.guide_empty_splits_open_title
                 SplitCreditSegment.SETTLED -> R.string.split_filter_empty_settled
                 SplitCreditSegment.ARCHIVED -> R.string.split_filter_empty_archived
+            }
+            val emptyBodyRes = when (segment) {
+                SplitCreditSegment.OPEN -> R.string.guide_empty_splits_open_body
+                else -> R.string.split_filter_empty_subtitle
             }
             Spacer(Modifier.height(16.dp))
             EmptyState(
                 icon = SfIcons.forName("person.2"),
                 title = stringResource(emptyTitleRes),
-                subtitle = stringResource(R.string.split_filter_empty_subtitle),
+                subtitle = stringResource(emptyBodyRes),
             )
         } else {
             Column(

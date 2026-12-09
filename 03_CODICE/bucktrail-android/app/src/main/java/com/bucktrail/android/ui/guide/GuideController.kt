@@ -238,7 +238,12 @@ class GuideController(
     val currentStep: GuideTourStep?
         get() = currentChapterSteps.getOrNull(currentStepIndex)
 
+    private var pickerJob: kotlinx.coroutines.Job? = null
+    private var summaryJob: kotlinx.coroutines.Job? = null
+
     fun openTourChapterPicker(demoModeEnabled: Boolean, setDemoMode: (Boolean) -> Unit) {
+        pickerJob?.cancel()
+        summaryJob?.cancel()
         activeMap = null
         highlightedMapPin = null
         completedChapterSummary = null
@@ -251,13 +256,17 @@ class GuideController(
         requestedDismissSheetsToken++
         requestedOpenSettings = false
         requestedTab = Tab.Home
-        scope.launch {
+        pickerJob = scope.launch {
             delay(260)
-            isShowingChapterPicker = true
+            if (activeChapter == null && activeMap == null) {
+                isShowingChapterPicker = true
+            }
         }
     }
 
     fun startChapter(chapter: GuideChapterId, demoModeEnabled: Boolean, setDemoMode: (Boolean) -> Unit) {
+        pickerJob?.cancel()
+        summaryJob?.cancel()
         activeMap = null
         highlightedMapPin = null
         isShowingChapterPicker = false
@@ -303,9 +312,8 @@ class GuideController(
         }
     }
 
-    private var summaryJob: kotlinx.coroutines.Job? = null
-
     private fun finishChapter(chapter: GuideChapterId) {
+        pickerJob?.cancel()
         completedChapters = completedChapters + chapter
         scope.launch(Dispatchers.IO) { runCatching { prefsStore.setCompletedChapters(completedChapters) } }
         activeChapter = null
@@ -322,6 +330,7 @@ class GuideController(
     }
 
     fun cancelTour(setDemoMode: (Boolean) -> Unit) {
+        pickerJob?.cancel()
         summaryJob?.cancel()
         isShowingChapterPicker = false
         activeChapter = null
@@ -336,6 +345,7 @@ class GuideController(
     }
 
     fun exitTourToUserData(setDemoMode: (Boolean) -> Unit) {
+        pickerJob?.cancel()
         summaryJob?.cancel()
         isShowingChapterPicker = false
         activeChapter = null
@@ -350,6 +360,7 @@ class GuideController(
     // ---- Maps ----
 
     fun openMap(mapId: GuideMapId) {
+        pickerJob?.cancel()
         summaryJob?.cancel()
         isShowingChapterPicker = false
         activeChapter = null

@@ -307,7 +307,7 @@ struct DashboardView: View {
                     }
                 case .homeFixedSection:
                     withAnimation(.easeInOut(duration: 0.3)) {
-                        scrollProxy.scrollTo(GuideAnchorID.homeFixedSection, anchor: .top)
+                        scrollProxy.scrollTo(GuideAnchorID.homeFixedSection, anchor: UnitPoint(x: 0.5, y: 0.16))
                     }
                 case .homeOpenCreditsCard:
                     withAnimation(.easeInOut(duration: 0.3)) {
@@ -1086,7 +1086,6 @@ struct HomeAccountOrderSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, DS.Layout.margin)
-            .guideAnchor(.homeFixedSection, cornerRadius: 16, padding: 4)
                 .padding(.vertical, 10)
                 ThinDivider()
 

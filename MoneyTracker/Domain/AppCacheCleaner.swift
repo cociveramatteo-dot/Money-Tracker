@@ -208,7 +208,8 @@ nonisolated struct AppCacheCleaner: Sendable {
         let name = url.lastPathComponent
         if Self.protectedUserDataNames.contains(name) { return true }
         if Self.protectedUserDataPrefixes.contains(where: { name.hasPrefix($0) }) { return true }
-        if isCachesRoot(root), parent.path == root.path, Self.systemCacheEntries.contains(name) {
+        if isCachesRoot(root), parent.path == root.path,
+           (Self.systemCacheEntries.contains(name) || name.hasPrefix("com.apple.")) {
             return true
         }
         if isBundleURLCacheContainer(parent), Self.urlCacheManagedEntries.contains(name) {

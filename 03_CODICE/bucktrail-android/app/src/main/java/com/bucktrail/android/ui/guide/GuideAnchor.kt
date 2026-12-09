@@ -238,7 +238,7 @@ fun GuideAutoScrollEffect(
 
         // Attende layout completo della ScrollState e registrazione reale dell'ancora
         var rec: GuideAnchorRecord? = null
-        repeat(16) {
+        repeat(24) {
             rec = controller.anchors.recordFor(anchor, host)
             if (rec != null && scrollState.maxValue in 1 until Int.MAX_VALUE) return@repeat
             delay(45)
@@ -247,12 +247,22 @@ fun GuideAutoScrollEffect(
         if (scrollState.maxValue <= 0 || scrollState.maxValue == Int.MAX_VALUE) return@LaunchedEffect
 
         val isMap = activeMap != null
-        val desiredTopDp = if (isMap) 160.dp else 235.dp
+        val desiredTopDp = if (isMap) 150.dp else 220.dp
         val desiredTopPx = with(density) { desiredTopDp.toPx() }
         val delta = (found.rectInRoot.top - desiredTopPx).roundToInt()
         if (kotlin.math.abs(delta) > 12) {
             val target = (scrollState.value + delta).coerceIn(0, scrollState.maxValue)
-            scrollState.animateScrollTo(target)
+            scrollState.scrollTo(target)
+        }
+        // Secondo assestamento dopo il primo scroll (utile con fontScale >= 1.5 su Dialog lunghi)
+        delay(80)
+        val afterRec = controller.anchors.recordFor(anchor, host)
+        if (afterRec != null && scrollState.maxValue in 1 until Int.MAX_VALUE) {
+            val delta2 = (afterRec.rectInRoot.top - desiredTopPx).roundToInt()
+            if (kotlin.math.abs(delta2) > 20) {
+                val target2 = (scrollState.value + delta2).coerceIn(0, scrollState.maxValue)
+                scrollState.scrollTo(target2)
+            }
         }
     }
 }

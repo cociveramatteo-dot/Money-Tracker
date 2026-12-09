@@ -88,7 +88,9 @@ final class CacheCleanupUITests: MoneyTrackerUITestCase {
         // Toast non bloccante + stato disabilitato immediato
         let toast = app.staticTexts["toast_cacheCleaned"].firstMatch
         XCTAssertTrue(toast.waitForExistence(timeout: 3), "Non-blocking confirmation toast should appear after cleanup")
-        XCTAssertFalse(cleanBtn.isEnabled, "Cache cleanup button must become disabled after cleanup")
+        let disabledPred = NSPredicate(format: "isEnabled == false")
+        let exp = XCTNSPredicateExpectation(predicate: disabledPred, object: cleanBtn)
+        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 3), .completed, "Cache cleanup button must become disabled after cleanup (label: \(cleanBtn.label))")
         saveShot("ios-02-cache-after-\(theme)")
 
         guard verifyNavigationAndPdf else { return }

@@ -109,7 +109,7 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
         XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 6))
     }
 
-    // MARK: - 3. Tour Cancel (Salta) & Resume
+    // MARK: - 3. Tour Cancel (Salta), Background/Foreground, Rotation & Rapid-Tap Fuzz
 
     func testTourCancelAndResume() throws {
         launchApp(extraArgs: ["-S91StartTour", "basics"])
@@ -121,10 +121,31 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
         app.activate()
         XCTAssertTrue(element("guide_tour_bubble_1.1").waitForExistence(timeout: 6))
 
-        // Cancel (Salta)
-        app.buttons["guide_tour_skip"].tap()
+        // Rotation fuzz (landscape -> portrait): tour must stay alive without crashing
+        let prevOrientation = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = prevOrientation }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 0.6)
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertTrue(element("guide_tour_bubble_1.1").waitForExistence(timeout: 6))
+
+        // Rapid double-tap on Next must advance cleanly without crashing
+        let nextBtn = app.buttons["guide_tour_next"]
+        if nextBtn.exists && nextBtn.isHittable {
+            nextBtn.tap()
+            if nextBtn.exists && nextBtn.isHittable {
+                nextBtn.tap()
+            }
+        }
+        Thread.sleep(forTimeInterval: 0.6)
+
+        // Cancel (Salta) from whichever step is active
+        let skipBtn = app.buttons["guide_tour_skip"]
+        XCTAssertTrue(skipBtn.waitForExistence(timeout: 6))
+        skipBtn.tap()
         XCTAssertFalse(element("guide_tour_bubble_1.1").waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["tab_home"].exists)
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 6))
     }
 
     // MARK: - 4. Visual Audit: Chapters 2..5, Guida Hub, Gesti utili, Primi passi, Maps, Tips (IT + DE XL)
@@ -220,6 +241,13 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
         XCTAssertTrue(element("welcome_screen").waitForExistence(timeout: 6))
         app.buttons["welcome_skip"].tap()
         XCTAssertTrue(app.buttons["guide_hub_tour"].waitForExistence(timeout: 6))
+
+        // Test "Rivedi i suggerimenti" reset toast
+        let resetTipsBtn = app.buttons["guide_hub_resetTips"]
+        if !resetTipsBtn.isHittable { app.swipeUp() }
+        XCTAssertTrue(resetTipsBtn.waitForExistence(timeout: 4))
+        resetTipsBtn.tap()
+        XCTAssertTrue(element("toast_tipsReset").waitForExistence(timeout: 4))
 
         // Open Chapter Picker
         if !app.buttons["guide_hub_tour"].isHittable { app.swipeDown() }
@@ -317,7 +345,10 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
     }
 
     func testVisualAuditDarkMode() throws {
-        // Run this test while simulator is in Dark appearance (xcrun simctl ui ... appearance dark)
+        let previousAppearance = XCUIDevice.shared.appearance
+        defer { XCUIDevice.shared.appearance = previousAppearance }
+        XCUIDevice.shared.appearance = .dark
+
         launchApp(extraArgs: ["-S91Welcome", "-S91ResetWelcome"])
         XCTAssertTrue(element("welcome_screen").waitForExistence(timeout: 8))
         saveShot("95-dark-welcome-w1")

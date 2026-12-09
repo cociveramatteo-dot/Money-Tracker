@@ -135,7 +135,7 @@ class GuideTipEngine(
         val last = lastNewTipShownAtMs
         if (last != null) {
             val elapsed = nowProvider() - last
-            if (elapsed < HOURLY_COOLDOWN_MS) return false
+            if (elapsed in 0 until HOURLY_COOLDOWN_MS) return false
         }
         return true
     }

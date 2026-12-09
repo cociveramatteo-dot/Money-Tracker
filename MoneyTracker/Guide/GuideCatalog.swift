@@ -694,7 +694,20 @@ enum GuideCatalog {
     // MARK: Maps (10 maps across 8 areas)
 
     static func map(for id: GuideMapID) -> GuideMapDefinition {
-        allMaps.first { $0.id == id }!
+        if let found = allMaps.first(where: { $0.id == id }) {
+            return found
+        }
+        return GuideMapDefinition(
+            id: id,
+            titleKey: "guide_map_home1_title",
+            titleFallback: "Home",
+            subtitleKey: "guide_map_home1_subtitle",
+            subtitleFallback: "",
+            noteKey: nil,
+            noteFallback: nil,
+            scrollTarget: nil,
+            pins: []
+        )
     }
 
     static let allMaps: [GuideMapDefinition] = [
@@ -866,7 +879,19 @@ enum GuideCatalog {
     // MARK: Tips (12)
 
     static func tip(for id: GuideTipID) -> GuideTipDefinition {
-        allTips.first { $0.id == id }!
+        if let found = allTips.first(where: { $0.id == id }) {
+            return found
+        }
+        return GuideTipDefinition(
+            id: id,
+            scope: .mainTab,
+            titleKey: "guide_tip_t01_title",
+            titleFallback: "",
+            bodyKey: "guide_tip_t01_body",
+            bodyFallback: "",
+            maxDisplays: 1,
+            invalidatingAction: .interactedMovementRow
+        )
     }
 
     static let allTips: [GuideTipDefinition] = [

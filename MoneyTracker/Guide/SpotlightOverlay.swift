@@ -333,8 +333,10 @@ private struct TourSpotlightLayer: View {
         let rawArrowX = hole.midX - bubbleLeft
         let clampedArrowX = min(max(rawArrowX, 28), bubbleWidth - 28)
 
-        if placeBelow && spaceBelow >= estHeight {
-            let y = hole.maxY + gap + estHeight / 2
+        let minScrollableBubble: CGFloat = 150
+        if placeBelow && spaceBelow >= minScrollableBubble {
+            let h = min(estHeight, spaceBelow)
+            let y = hole.maxY + gap + h / 2
             return BubblePlacementResult(
                 centerX: centerX,
                 centerY: y,
@@ -342,8 +344,9 @@ private struct TourSpotlightLayer: View {
                 arrowOffsetX: clampedArrowX,
                 maxHeight: spaceBelow
             )
-        } else if !placeBelow && spaceAbove >= estHeight {
-            let y = hole.minY - gap - estHeight / 2
+        } else if !placeBelow && spaceAbove >= minScrollableBubble {
+            let h = min(estHeight, spaceAbove)
+            let y = hole.minY - gap - h / 2
             return BubblePlacementResult(
                 centerX: centerX,
                 centerY: y,
@@ -815,7 +818,7 @@ private struct GuideMapOverlayLayer: View {
             .frame(width: size.width, height: size.height)
 
             // Scheda legenda collassabile in basso
-            legendCard(maxHeight: size.height * (legendCollapsed ? 0.14 : 0.34))
+            legendCard(maxHeight: size.height * (legendCollapsed ? 0.14 : 0.37))
                 .onGeometryChange(for: CGFloat.self) { geo in
                     geo.size.height
                 } action: { newHeight in

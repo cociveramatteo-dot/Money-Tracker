@@ -324,8 +324,8 @@ private fun TrailIllustration() {
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniAccountTile("Conto Corrente", "13.420,66 €", c.accent, Modifier.weight(1f))
-            MiniAccountTile("Risparmi", "7.662,00 €", c.transfer, Modifier.weight(1f))
+            MiniAccountTile(stringResource(R.string.demo_account_conto), "13.420,66 €", c.accent, Modifier.weight(1f))
+            MiniAccountTile(stringResource(R.string.demo_account_risparmi), "7.662,00 €", c.transfer, Modifier.weight(1f))
         }
     }
 }
@@ -366,7 +366,7 @@ private fun QuickAddIllustration() {
             Text("-€ 42,50", style = Typo.heroAmountSm, color = c.ink)
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Supermercato", style = Typo.rowName, color = c.ink)
+                Text(stringResource(R.string.demo_tx_supermercato), style = Typo.rowName, color = c.ink)
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(10.dp))
@@ -421,7 +421,7 @@ private fun WhatIfIllustration() {
                 Box(Modifier.size(30.dp).clip(CircleShape).background(c.dangerSoft), contentAlignment = Alignment.Center) {
                     Text("−", style = Typo.rowName.copy(fontWeight = FontWeight.Bold), color = c.danger)
                 }
-                Text("Vacanza", style = Typo.rowName, color = c.ink)
+                Text(stringResource(R.string.guide_demo_whatif_expense), style = Typo.rowName, color = c.ink)
             }
             Text("−450,00 €", style = Typo.rowAmount, color = c.danger)
         }
@@ -459,32 +459,50 @@ private fun PrivacyIllustration() {
             .background(c.surface)
             .border(1.dp, c.divider, RoundedCornerShape(20.dp))
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(c.accentSoft), contentAlignment = Alignment.Center) {
-                Icon(SfIcons.forName("lock.shield"), null, tint = c.accent, modifier = Modifier.size(22.dp))
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.accentSoft), contentAlignment = Alignment.Center) {
+                Icon(SfIcons.forName("lock.shield"), null, tint = c.accent, modifier = Modifier.size(20.dp))
             }
             Column {
                 Text(stringResource(R.string.guide_hub_e2e_title), style = Typo.rowName.copy(fontWeight = FontWeight.Bold), color = c.ink)
-                Text("JSON · CSV · PDF", style = Typo.caption, color = c.smoke)
+                Text(stringResource(R.string.guide_welcome_w4_card_sub), style = Typo.caption, color = c.smoke)
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.blocco_app), style = Typo.secondary, color = c.ink)
-            Box(
-                Modifier
-                    .clip(CircleShape)
-                    .background(c.accentSoft)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text("ON", style = Typo.caption.copy(fontWeight = FontWeight.Bold), color = c.accent)
-            }
+        Text(
+            stringResource(R.string.guide_welcome_w4_card_body),
+            style = Typo.secondary,
+            color = c.smoke,
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(c.dangerSoft)
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(SfIcons.forName("lock.shield"), null, tint = c.danger, modifier = Modifier.size(16.dp))
+            Text(
+                stringResource(R.string.guide_welcome_w4_card_warn),
+                style = Typo.caption,
+                color = c.danger,
+            )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.esportazione_dati), style = Typo.secondary, color = c.ink)
-            Icon(SfIcons.forName("checkmark.circle.fill"), null, tint = c.accent, modifier = Modifier.size(18.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(c.ink)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("CSV", style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.paper)
+            Text("JSON", style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.paper)
+            Text("PDF", style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.paper)
         }
     }
 }

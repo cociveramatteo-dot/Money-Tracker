@@ -133,10 +133,10 @@ final class GuideTipEngine {
         // Massimo N comparse (2 o 1).
         guard shownCount(for: id) < def.maxDisplays else { return false }
 
-        // Massimo 1 nuovo suggerimento all'ora.
+        // Massimo 1 nuovo suggerimento all'ora (tollerante a clock skew negativo).
         if let last = lastNewTipShownAt {
             let elapsed = nowProvider().timeIntervalSince(last)
-            if elapsed < Self.hourlyCooldownSeconds { return false }
+            if elapsed >= 0 && elapsed < Self.hourlyCooldownSeconds { return false }
         }
         return true
     }
