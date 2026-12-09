@@ -130,6 +130,8 @@ struct HomeOpenCreditsCard: View {
             RoundedRectangle(cornerRadius: 20)
                 .strokeBorder(DS.planned.opacity(0.35), lineWidth: 1)
         )
+        // S-91r: il buco del giro prende solo il blocco (senza i margini esterni della Home).
+        .guideAnchor(.homeOpenCreditsCard, cornerRadius: 20, padding: 2)
         .padding(.horizontal, 16)
         .padding(.top, DS.Space.l)
         .accessibilityElement(children: .contain)

@@ -119,6 +119,7 @@ fun GuideHostOverlay(
                 controller = controller,
                 onSkip = { controller.cancelTour(onSetDemoMode) },
                 onNext = { controller.advanceStep() },
+                onBack = if (index > 0) ({ controller.previousStep() }) else null,
                 onMissingAnchor = { controller.skipMissingAnchorIfNeeded(currentStep.id) },
             )
         }
@@ -169,6 +170,7 @@ private fun TourSpotlightLayer(
     controller: GuideController,
     onSkip: () -> Unit,
     onNext: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onMissingAnchor: () -> Unit,
 ) {
     val c = Bt.colors
@@ -452,6 +454,26 @@ private fun TourSpotlightLayer(
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            if (onBack != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable(role = Role.Button) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onBack()
+                                        }
+                                        .testTag("guide_tour_back"),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        SfIcons.forName("chevron.left"),
+                                        contentDescription = stringResource(R.string.guide_back),
+                                        tint = c.smoke,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
                             Box(
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
@@ -818,6 +840,7 @@ private fun GuideMapOverlayLayer(
                         GuidePinPlacement.TRAILING_CENTER -> Offset(rect.right - with(density) { 10.dp.toPx() }, rect.center.y)
                         GuidePinPlacement.LEADING_CENTER -> Offset(rect.left + with(density) { 10.dp.toPx() }, rect.center.y)
                         GuidePinPlacement.TOP_LEADING -> Offset(rect.left + with(density) { 8.dp.toPx() }, rect.top + with(density) { 6.dp.toPx() })
+                        GuidePinPlacement.EDGE_TOP_TRAILING -> Offset(rect.right - with(density) { 14.dp.toPx() }, rect.top - with(density) { 3.dp.toPx() })
                         GuidePinPlacement.BOTTOM_TRAILING -> Offset(rect.right - with(density) { 8.dp.toPx() }, rect.bottom - with(density) { 6.dp.toPx() })
                     }
                     if (raw.y <= pinMaxY) {

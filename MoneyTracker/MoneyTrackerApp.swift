@@ -579,7 +579,9 @@ private struct RootView: View {
         .onChange(of: notificationsEnabled) { _, _ in
             refreshMonthlyStartNotification()
         }
-        .onChange(of: demoModeEnabled) { _, _ in
+        .onChange(of: demoModeEnabled) { _, isOn in
+            // S-91r: spenta la demo, i dati di prova tornano allo stato iniziale.
+            if !isOn { GuideStore.shared.demoResetHandler?() }
             refreshMonthlyStartNotification()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in

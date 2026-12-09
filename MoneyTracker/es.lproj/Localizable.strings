@@ -1757,3 +1757,6 @@
 "guide_welcome_w4_card_sub" = "Cifrado de extremo a extremo";
 "guide_welcome_w4_card_warn" = "Solo tú tienes la frase de seguridad y la clave de recuperación.";
 "guide_welcome_w4_title" = "Tuyos, para siempre";
+"guide_back" = "Atrás";
+"guide_gs_collapse_a11y" = "Contraer Primeros pasos";
+"guide_gs_expand_a11y" = "Expandir Primeros pasos";

@@ -55,6 +55,10 @@ fun GuideGettingStartedCard(
     settingsList: Boolean = false,
     onToggle: (String, Boolean) -> Unit = { _, _ -> },
     onRestart: (() -> Unit)? = null,
+    /** Tendina dal basso (S-91r): si alza e si abbassa come la legenda delle Mappe. */
+    panel: Boolean = false,
+    expanded: Boolean = true,
+    onToggleExpanded: (() -> Unit)? = null,
 ) {
     val c = Bt.colors
     val haptic = LocalHapticFeedback.current
@@ -78,7 +82,7 @@ fun GuideGettingStartedCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(4.dp, cardShape, ambientColor = c.ink.copy(alpha = 0.06f), spotColor = c.ink.copy(alpha = 0.06f))
+            .shadow(if (panel) 14.dp else 4.dp, cardShape, ambientColor = c.ink.copy(alpha = if (panel) 0.18f else 0.06f), spotColor = c.ink.copy(alpha = if (panel) 0.18f else 0.06f))
             .clip(cardShape)
             .background(c.surface)
             .border(1.dp, c.fog, cardShape)
@@ -101,6 +105,22 @@ fun GuideGettingStartedCard(
                 color = c.ink,
                 modifier = Modifier.weight(1f),
             )
+            if (panel && onToggleExpanded != null) {
+                val toggleDesc = stringResource(if (expanded) R.string.guide_gs_collapse_a11y else R.string.guide_gs_expand_a11y)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable(role = Role.Button) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleExpanded()
+                        }
+                        .semantics { contentDescription = toggleDesc }
+                        .testTag("guide_primiPassi_toggle"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(SfIcons.forName(if (expanded) "chevron.down" else "chevron.up"), null, tint = c.smoke, modifier = Modifier.size(18.dp))
+                }
+            }
             if (settingsList && onRestart != null) {
                 Box(
                     modifier = Modifier
@@ -149,7 +169,7 @@ fun GuideGettingStartedCard(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (!panel || expanded) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             rows.forEach { row ->
                 Row(
                     modifier = Modifier

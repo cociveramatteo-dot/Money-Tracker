@@ -1337,3 +1337,6 @@
 "guide_welcome_w4_card_sub" = "Cifratura end-to-end sul dispositivo";
 "guide_welcome_w4_card_warn" = "Solo tu hai la frase di sicurezza e la chiave di recupero.";
 "guide_welcome_w4_title" = "Tuoi, per sempre";
+"guide_back" = "Indietro";
+"guide_gs_collapse_a11y" = "Riduci Primi passi";
+"guide_gs_expand_a11y" = "Espandi Primi passi";

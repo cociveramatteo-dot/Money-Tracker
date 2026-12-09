@@ -441,6 +441,7 @@ fun MovementsScreen(
         }
         LazyColumn(
             Modifier.weight(1f),
+            userScrollEnabled = !(com.bucktrail.android.ui.guide.LocalGuideController.current?.locksUnderlyingScroll ?: false),
             contentPadding = PaddingValues(start = Dim.cardMargin.dp, end = Dim.cardMargin.dp, bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp),
         ) {
             item("tip_t04") {

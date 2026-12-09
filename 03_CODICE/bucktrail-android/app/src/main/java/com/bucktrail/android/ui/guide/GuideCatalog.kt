@@ -168,7 +168,7 @@ enum class GuideMapId(val raw: String, val host: GuideTourHost, val tab: Tab?) {
 }
 
 enum class GuidePinPlacement {
-    CENTER, TOP_TRAILING, TRAILING_CENTER, LEADING_CENTER, TOP_LEADING, BOTTOM_TRAILING
+    CENTER, TOP_TRAILING, TRAILING_CENTER, LEADING_CENTER, TOP_LEADING, BOTTOM_TRAILING, EDGE_TOP_TRAILING
 }
 
 data class GuideMapPin(
@@ -500,7 +500,7 @@ object GuideCatalog {
             scrollTarget = GuideAnchorId.MOVEMENTS_SEARCH_FIELD,
             pins = listOf(
                 GuideMapPin(1, GuideAnchorId.MOVEMENTS_SEARCH_FIELD, GuidePinPlacement.TRAILING_CENTER, R.string.guide_map_mov_p1_t, R.string.guide_map_mov_p1_b),
-                GuideMapPin(2, GuideAnchorId.MOVEMENTS_TYPE_CHIPS, GuidePinPlacement.TRAILING_CENTER, R.string.guide_map_mov_p2_t, R.string.guide_map_mov_p2_b),
+                GuideMapPin(2, GuideAnchorId.MOVEMENTS_TYPE_CHIPS, GuidePinPlacement.EDGE_TOP_TRAILING, R.string.guide_map_mov_p2_t, R.string.guide_map_mov_p2_b),
                 GuideMapPin(3, GuideAnchorId.MOVEMENTS_SECONDARY_CHIPS, GuidePinPlacement.TRAILING_CENTER, R.string.guide_map_mov_p3_t, R.string.guide_map_mov_p3_b),
                 GuideMapPin(4, GuideAnchorId.MOVEMENTS_ADVANCED_FILTER, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_mov_p4_t, R.string.guide_map_mov_p4_b),
                 GuideMapPin(5, GuideAnchorId.MOVEMENTS_FIRST_ROW, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_mov_p5_t, R.string.guide_map_mov_p5_b),

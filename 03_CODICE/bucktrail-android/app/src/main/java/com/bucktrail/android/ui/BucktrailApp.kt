@@ -431,11 +431,13 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     SideEffect {
         guideController.demoIsOn = { ledger.demo }
         guideController.setDemo = { vm.setDemoMode(it) }
+        guideController.demoReset = { vm.resetDemoNow() }
     }
     LaunchedEffect(guideController.tourPreparationNonce, ledger.demo) {
         if (guideController.tourPreparationNonce > 0 && ledger.demo) {
-            vm.ensureDemoOverdueExpenseIfNeeded(today, zone)
-            if (guideController.activeChapter == GuideChapterId.SPLITS) vm.ensureDemoOpenCreditIfNeeded()
+            vm.resetDemoNow().join()
+            vm.ensureDemoOverdueExpenseIfNeeded(today, zone).join()
+            if (guideController.activeChapter == GuideChapterId.SPLITS) vm.ensureDemoOpenCreditIfNeeded().join()
         }
     }
     val isModalSheetOpen = editor != null || settingsOpen || guideHubOpen || whatIfOpen || homeOrderOpen ||
@@ -457,6 +459,16 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             hasTriedWhatIf = guideController.hasTriedWhatIf,
         )
         guideController.applyOverrides(auto)
+    }
+    var primiPassiExpanded by rememberSaveable { mutableStateOf(false) }
+    var primiPassiLinger by remember { mutableStateOf(false) }
+    LaunchedEffect(gettingStartedProgress.isAllDone, ledger.demo) {
+        if (gettingStartedProgress.isAllDone && !ledger.demo && !guideController.isGettingStartedDismissed) {
+            primiPassiLinger = true
+            kotlinx.coroutines.delay(1800)
+            primiPassiLinger = false
+            guideController.dismissGettingStarted()
+        }
     }
     // copie mancanti delle serie: all'avvio, a ogni cambio giorno e quando cambiano le regole
     LaunchedEffect(data.loaded, today, ledger.rules.size) { vm.materializeDue() }
@@ -645,6 +657,32 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         }
         if (session != null && !ledger.demo) SyncBanner(syncStatus, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp))
         FloatingTabBar(tab, labels, { tab = it; searching = false }, Modifier.align(Alignment.BottomCenter))
+        // «Primi passi» come tendina dal basso (S-91r): si alza e si abbassa, X per chiudere, sparisce da sola a fine lista.
+        if ((guideController.shouldShowGettingStartedCard(gettingStartedProgress, ledger.demo) || primiPassiLinger) &&
+            !guideController.isTourActive && guideController.activeMap == null && !isModalSheetOpen
+        ) {
+            com.bucktrail.android.ui.guide.GuideGettingStartedCard(
+                progress = gettingStartedProgress,
+                panel = true,
+                expanded = primiPassiExpanded,
+                onToggleExpanded = { primiPassiExpanded = !primiPassiExpanded },
+                onToggle = { id, done -> guideController.setGettingStartedStep(id, done) },
+                onDismiss = { guideController.dismissGettingStarted() },
+                onStartTour = { guideController.openTourChapterPicker(ledger.demo, vm::setDemoMode) },
+                onAddAccount = { tab = Tab.Accounts },
+                onAddExpense = { writeGate.guardWrite { editor = if (ledger.accounts.none { !it.isArchived }) "account:new" else "tx:new" } },
+                onAddPlanned = { writeGate.guardWrite { editor = "tx:new" } },
+                onOpenWhatIf = {
+                    guideController.markTriedWhatIf()
+                    whatIfOpen = true
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = (Dim.fabBottom + Dim.fabSize + 10).dp),
+            )
+        }
         undo?.let { u ->
             UndoBar(
                 stringResource(if (u.series) R.string.serie_eliminata else if (u.transactions.size > 1) R.string.movimenti_eliminati else R.string.movimento_eliminato), stringResource(R.string.annulla), u.key,

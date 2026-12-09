@@ -3,12 +3,14 @@ import SwiftUI
 /// Scheda «Primi passi · X di 5» in Home (S-91i, tavola `Guida.png` pannello 4).
 /// Le 5 voci si spuntano automaticamente; toccando una voce incompleta si apre l'azione corrispondente.
 struct GuideGettingStartedCard: View {
-    enum Style { case homeCard, settingsList }
+    enum Style { case homeCard, settingsList, panel }
 
     let progress: GuideGettingStartedProgress
     var style: Style = .homeCard
     var onToggle: (String, Bool) -> Void = { _, _ in }
     var onRestart: (() -> Void)? = nil
+    /// Solo per `.panel`: tendina che si alza e si abbassa, come la legenda delle Mappe.
+    var isExpanded: Binding<Bool> = .constant(true)
     let onDismiss: () -> Void
     let onStartTour: () -> Void
     let onAddAccount: () -> Void
@@ -85,6 +87,23 @@ struct GuideGettingStartedCard: View {
 
                 Spacer(minLength: DS.Space.s)
 
+                if style == .panel {
+                    Button {
+                        haptic(.soft)
+                        withAnimation(reduceMotion ? .none : .easeInOut(duration: 0.2)) { isExpanded.wrappedValue.toggle() }
+                    } label: {
+                        Image(systemName: isExpanded.wrappedValue ? "chevron.down" : "chevron.up")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(DS.smoke)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(isExpanded.wrappedValue
+                        ? GuideL10n.string("guide_gs_collapse_a11y", fallback: "Riduci Primi passi")
+                        : GuideL10n.string("guide_gs_expand_a11y", fallback: "Espandi Primi passi"))
+                    .accessibilityIdentifier("guide_primiPassi_toggle")
+                }
                 if style == .settingsList {
                     Button {
                         haptic(.soft)
@@ -132,6 +151,7 @@ struct GuideGettingStartedCard: View {
             .frame(height: 6)
             .accessibilityHidden(true)
 
+            if style != .panel || isExpanded.wrappedValue {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(rows) { row in
                     HStack(alignment: .center, spacing: 10) {
@@ -185,6 +205,7 @@ struct GuideGettingStartedCard: View {
                     .frame(minHeight: 44)
                 }
             }
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -193,7 +214,7 @@ struct GuideGettingStartedCard: View {
             RoundedRectangle(cornerRadius: 20)
                 .strokeBorder(DS.fog, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(style == .homeCard ? 0.06 : 0), radius: 10, y: 4)
+        .shadow(color: Color.black.opacity(style == .settingsList ? 0 : (style == .panel ? 0.18 : 0.06)), radius: style == .panel ? 18 : 10, y: 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("guide_primiPassi_card")
     }

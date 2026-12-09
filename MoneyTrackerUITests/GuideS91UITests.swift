@@ -242,13 +242,6 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
         app.buttons["welcome_skip"].tap()
         XCTAssertTrue(app.buttons["guide_hub_tour"].waitForExistence(timeout: 6))
 
-        // Test "Rivedi i suggerimenti" reset toast
-        let resetTipsBtn = app.buttons["guide_hub_resetTips"]
-        if !resetTipsBtn.isHittable { app.swipeUp() }
-        XCTAssertTrue(resetTipsBtn.waitForExistence(timeout: 4))
-        resetTipsBtn.tap()
-        XCTAssertTrue(element("toast_tipsReset").waitForExistence(timeout: 4))
-
         // Open Chapter Picker
         if !app.buttons["guide_hub_tour"].isHittable { app.swipeDown() }
         app.buttons["guide_hub_tour"].tap()
@@ -259,7 +252,13 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
         // 2. Primi passi in Home
         launchApp(extraArgs: ["-S91PrimiPassi"])
         XCTAssertTrue(element("guide_primiPassi_card").waitForExistence(timeout: 8))
-        saveShot("63-primi-passi-home-it-light")
+        saveShot("63-primi-passi-chiusa-it-light")
+        // Tendina: si alza (mostra le 5 voci) e si abbassa.
+        app.buttons["guide_primiPassi_toggle"].tap()
+        XCTAssertTrue(app.buttons["guide_primiPassi_check_tour"].waitForExistence(timeout: 4))
+        saveShot("63-primi-passi-aperta-it-light")
+        app.buttons["guide_primiPassi_toggle"].tap()
+        XCTAssertFalse(app.buttons["guide_primiPassi_check_tour"].waitForExistence(timeout: 1))
         app.terminate()
 
         // 3. Live Numbered Pin Maps (all 10 maps)
@@ -430,6 +429,29 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
             XCTAssertTrue(element("guide_map_overlay_accounts").waitForExistence(timeout: 6))
             saveShot("96-help-conti-mappa-\(suffix)")
             app.buttons["guide_map_close"].tap()
+
+            // S-91r: «?» anche in Home, Statistiche, Pianifica e Nuovo movimento
+            for (tab, button, map) in [
+                ("tab_home", "btn_homeMapHelp", "homeTop"),
+                ("tab_statistiche", "btn_statisticsMapHelp", "statistics"),
+                ("tab_pianifica", "btn_planningMapHelp", "planning"),
+            ] {
+                app.buttons[tab].tap()
+                XCTAssertTrue(element(button).waitForExistence(timeout: 5), button)
+                saveShot("96-help-\(map)-\(suffix)")
+                element(button).tap()
+                XCTAssertTrue(element("guide_map_overlay_\(map)").waitForExistence(timeout: 6), map)
+                saveShot("96-help-\(map)-mappa-\(suffix)")
+                app.buttons["guide_map_close"].tap()
+            }
+            app.buttons["tab_home"].tap()
+            app.buttons["fabButton"].tap()
+            app.buttons["fabMenu_addTransaction"].tap()
+            XCTAssertTrue(element("btn_addTxMapHelp").waitForExistence(timeout: 6))
+            saveShot("96-help-addtx-\(suffix)")
+            element("btn_addTxMapHelp").tap()
+            XCTAssertTrue(element("guide_map_overlay_addTxTop").waitForExistence(timeout: 8))
+            saveShot("96-help-addtx-mappa-\(suffix)")
             app.terminate()
         }
     }

@@ -316,6 +316,8 @@ enum GuidePinPlacement: Sendable {
     case leadingCenter
     case topLeading
     case bottomTrailing
+    /// Sul bordo alto, a destra: per file di chip che scorrono e non hanno spazio libero dentro (S-91r).
+    case edgeTopTrailing
 }
 
 struct GuideMapPin: Identifiable, Equatable, Sendable {
@@ -757,7 +759,7 @@ enum GuideCatalog {
             scrollTarget: .movementsSearchField,
             pins: [
                 GuideMapPin(number: 1, anchor: .movementsSearchField, placement: .trailingCenter, titleKey: "guide_map_mov_p1_t", titleFallback: "Cerca per nome", bodyKey: "guide_map_mov_p1_b", bodyFallback: "Trova per nome o categoria"),
-                GuideMapPin(number: 2, anchor: .movementsTypeChips, placement: .trailingCenter, titleKey: "guide_map_mov_p2_t", titleFallback: "Chip tipo", bodyKey: "guide_map_mov_p2_b", bodyFallback: "Fisse, Trasf., Uscite, Entrate, Ricorrenti; «Da rimborsare» compare con le spese divise"),
+                GuideMapPin(number: 2, anchor: .movementsTypeChips, placement: .edgeTopTrailing, titleKey: "guide_map_mov_p2_t", titleFallback: "Chip tipo", bodyKey: "guide_map_mov_p2_b", bodyFallback: "Fisse, Trasf., Uscite, Entrate, Ricorrenti; «Da rimborsare» compare con le spese divise"),
                 GuideMapPin(number: 3, anchor: .movementsSecondaryChips, placement: .trailingCenter, titleKey: "guide_map_mov_p3_t", titleFallback: "Mese · Categoria · Ordina", bodyKey: "guide_map_mov_p3_b", bodyFallback: "Cambia periodo, filtra, ordina per data, importo o nome"),
                 GuideMapPin(number: 4, anchor: .movementsAdvancedFilter, placement: .topTrailing, titleKey: "guide_map_mov_p4_t", titleFallback: "Filtri avanzati", bodyKey: "guide_map_mov_p4_b", bodyFallback: "Importo, conto e altro: il numero dice quanti sono attivi"),
                 GuideMapPin(number: 5, anchor: .movementsFirstRow, placement: .topTrailing, titleKey: "guide_map_mov_p5_t", titleFallback: "Riga", bodyKey: "guide_map_mov_p5_b", bodyFallback: "Tocca per modificare, scorri a sinistra per eliminare"),

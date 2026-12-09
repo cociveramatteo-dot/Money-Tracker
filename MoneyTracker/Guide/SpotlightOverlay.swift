@@ -48,6 +48,7 @@ private struct GuideHostModifier: ViewModifier {
                                 onNext: {
                                     guide.advanceStep()
                                 },
+                                onBack: index > 0 ? { guide.previousStep() } : nil,
                                 onMissingAnchor: {
                                     guide.skipMissingAnchorIfNeeded(stepID: step.id)
                                 }
@@ -132,10 +133,14 @@ private struct TourSpotlightLayer: View {
     let proxy: GeometryProxy
     let onSkip: () -> Void
     let onNext: () -> Void
+    var onBack: (() -> Void)? = nil
     let onMissingAnchor: () -> Void
 
     @State private var bubbleSize: CGSize = CGSize(width: 330, height: 190)
-    @State private var keyboardOverlap: CGFloat = 0
+    private var keyboardOverlap: CGFloat {
+        guard let top = GuideStore.shared.keyboardTopGlobal else { return 0 }
+        return max(0, proxy.frame(in: .global).maxY - top)
+    }
     @AccessibilityFocusState private var bubbleFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -245,14 +250,6 @@ private struct TourSpotlightLayer: View {
             }
         }
         .frame(width: size.width, height: size.height)
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            guard let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
-            let bottom = proxy.frame(in: .global).maxY
-            keyboardOverlap = max(0, bottom - end.minY)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            keyboardOverlap = 0
-        }
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) {
             onSkip()
@@ -510,6 +507,21 @@ private struct TourSpotlightLayer: View {
 
     private var actionButtons: some View {
         HStack(spacing: 8) {
+            if let onBack {
+                Button {
+                    haptic(.soft)
+                    onBack()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(DS.Typo.secondary.weight(.semibold))
+                        .foregroundStyle(DS.smoke)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(GuideL10n.string("guide_back", fallback: "Indietro"))
+                .accessibilityIdentifier("guide_tour_back")
+            }
             Button {
                 haptic(.soft)
                 onSkip()
@@ -893,6 +905,8 @@ private struct GuideMapOverlayLayer: View {
             raw = CGPoint(x: rect.minX + 8, y: rect.minY + 6)
         case .bottomTrailing:
             raw = CGPoint(x: rect.maxX - 8, y: rect.maxY - 6)
+        case .edgeTopTrailing:
+            raw = CGPoint(x: rect.maxX - 14, y: rect.minY - 3)
         }
 
         // Se il punto cade sotto il bordo superiore della legenda, non mostrarlo mezzo tagliato

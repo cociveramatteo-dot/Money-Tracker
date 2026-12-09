@@ -1759,3 +1759,6 @@
 "guide_welcome_w4_card_sub" = "Chiffrement de bout en bout";
 "guide_welcome_w4_card_warn" = "Vous seul détenez la phrase secrète et la clé de récupération.";
 "guide_welcome_w4_title" = "À vous, pour toujours";
+"guide_back" = "Retour";
+"guide_gs_collapse_a11y" = "Réduire Premiers pas";
+"guide_gs_expand_a11y" = "Développer Premiers pas";

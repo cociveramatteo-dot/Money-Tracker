@@ -1622,4 +1622,7 @@
     <string name="guide_welcome_w4_card_sub">端末上のエンドツーエンド暗号化</string>
     <string name="guide_welcome_w4_card_warn">パスフレーズと復旧キーを持つのはあなただけです。</string>
     <string name="guide_welcome_w4_title">ずっとあなたのもの</string>
+    <string name="guide_back">戻る</string>
+    <string name="guide_gs_collapse_a11y">はじめにを閉じる</string>
+    <string name="guide_gs_expand_a11y">はじめにを開く</string>
 </resources>

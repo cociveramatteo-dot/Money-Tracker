@@ -83,6 +83,8 @@ struct ContentView: View {
                     .hidingNativeTabBar()
                     .tag(4)
             }
+            // S-91r: durante una tappa «prova» lo scorrimento verticale è bloccato ovunque (anche dentro il buco).
+            .scrollDisabled(GuideStore.shared.locksUnderlyingScroll)
             // Spazio sotto la TabView: i contenuti (anche le schermate aperte in push)
             // finiscono sopra la barra flottante, quindi righe e swipe restano raggiungibili.
             // Nel dettaglio credito la tab bar è nascosta (mockup 07) → nessuno spazio riservato.
@@ -93,6 +95,32 @@ struct ContentView: View {
             if !isSplitDetailPresented {
                 FloatingTabBar(items: Self.tabItems, selection: $selectedTab)
                     .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+
+            if !GuideStore.shared.isGettingStartedDismissed,
+               !demoModeEnabled || GuideFeatures.forcedPrimiPassiInUITesting,
+               !GuideStore.shared.isTourActive,
+               GuideStore.shared.activeMap == nil,
+               !isSplitDetailPresented {
+                GuidePrimiPassiPanel(
+                    isDemoMode: demoModeEnabled,
+                    onStartTour: {
+                        GuideStore.shared.openTourChapterPicker(
+                            demoModeEnabled: demoModeEnabled,
+                            setDemoMode: { demoModeEnabled = $0 }
+                        )
+                    },
+                    onAddAccount: { selectedTab = 4 },
+                    onAddExpense: { FullAccessGate.run { showAdd = true } },
+                    onOpenWhatIf: {
+                        GuideStore.shared.markTriedWhatIf()
+                        selectedTab = 0
+                        GuideStore.shared.requestedOpenWhatIf = true
+                    }
+                )
+                .padding(.horizontal, 12)
+                .padding(.bottom, FloatingTabBar.reservedHeight + 70)
+                .frame(maxHeight: .infinity, alignment: .bottom)
             }
 
             let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented

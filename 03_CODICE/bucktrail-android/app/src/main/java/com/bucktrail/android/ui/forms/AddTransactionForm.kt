@@ -455,15 +455,18 @@ fun AddTransactionForm(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     CancelPill({ if (!saving) onClose() }, Modifier.testTag("btn_cancelAddTransaction"))
-                    BarAction(
-                        stringResource(R.string.split_save),
-                        onClick = { performSave() },
-                        enabled = canSave,
-                        bold = true,
-                        pill = false,
-                        color = if (canSave) c.accent else c.accent.copy(alpha = 0.4f),
-                        modifier = Modifier.testTag("btn_saveTransactionTop"),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        com.bucktrail.android.ui.guide.GuideHelpButton(com.bucktrail.android.ui.guide.GuideMapId.ADD_TX_TOP, "btn_addTxMapHelp")
+                        BarAction(
+                            stringResource(R.string.split_save),
+                            onClick = { performSave() },
+                            enabled = canSave,
+                            bold = true,
+                            pill = false,
+                            color = if (canSave) c.accent else c.accent.copy(alpha = 0.4f),
+                            modifier = Modifier.testTag("btn_saveTransactionTop"),
+                        )
+                    }
                 }
                 Text(
                     titleText,
@@ -489,7 +492,8 @@ fun AddTransactionForm(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
                     )
-                    Box(Modifier.widthIn(min = 76.dp), contentAlignment = Alignment.CenterEnd) {
+                    Row(Modifier.widthIn(min = 76.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                        com.bucktrail.android.ui.guide.GuideHelpButton(com.bucktrail.android.ui.guide.GuideMapId.ADD_TX_TOP, "btn_addTxMapHelp")
                         BarAction(
                             stringResource(R.string.split_save),
                             onClick = { performSave() },
@@ -507,7 +511,7 @@ fun AddTransactionForm(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(scrollState)
+                    .verticalScroll(scrollState, enabled = !(LocalGuideController.current?.locksUnderlyingScroll ?: false))
                     .padding(horizontal = 20.dp, vertical = 16.dp)
                     .testTag("transaction_form_scroll"),
                 verticalArrangement = Arrangement.spacedBy(28.dp),

@@ -253,14 +253,6 @@ private fun GuideHubMainContent(
             )
             ThinDivider(Modifier.padding(start = 62.dp), c.divider)
             GuideHubRow(
-                icon = "map",
-                title = stringResource(R.string.guide_hub_maps_title),
-                subtitle = stringResource(R.string.guide_hub_maps_subtitle),
-                tag = "guide_hub_maps",
-                onClick = { onOpenSubPage(GuideSubPage.MAPS) },
-            )
-            ThinDivider(Modifier.padding(start = 62.dp), c.divider)
-            GuideHubRow(
                 icon = "bolt",
                 title = stringResource(R.string.guide_hub_quick_title),
                 subtitle = stringResource(R.string.guide_hub_quick_subtitle),
@@ -319,14 +311,6 @@ private fun GuideHubMainContent(
                 subtitle = stringResource(R.string.guide_hub_replay_welcome_subtitle),
                 tag = "guide_hub_replayWelcome",
                 onClick = onReplayWelcome,
-            )
-            ThinDivider(Modifier.padding(start = 62.dp), c.divider)
-            GuideHubRow(
-                icon = "lightbulb",
-                title = stringResource(R.string.guide_hub_reset_tips_title),
-                subtitle = stringResource(R.string.guide_hub_reset_tips_subtitle),
-                tag = "guide_hub_resetTips",
-                onClick = onResetTips,
             )
         }
 

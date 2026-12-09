@@ -1757,3 +1757,6 @@
 "guide_welcome_w4_card_sub" = "Ende-zu-Ende-Verschlüsselung";
 "guide_welcome_w4_card_warn" = "Nur du besitzt Passphrase und Wiederherstellungsschlüssel.";
 "guide_welcome_w4_title" = "Für immer deine Daten";
+"guide_back" = "Zurück";
+"guide_gs_collapse_a11y" = "Erste Schritte einklappen";
+"guide_gs_expand_a11y" = "Erste Schritte ausklappen";

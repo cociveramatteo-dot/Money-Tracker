@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -136,6 +138,11 @@ class GuideS91UiTest {
             // Tappa 1.3 (Nuovo movimento dialog)
             rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_tour_bubble_1.3").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithTag("guide_tour_bubble_1.3").assertIsDisplayed()
+            // S-91r: «Indietro» riporta alla tappa precedente, poi si riprende
+            rule.onNodeWithTag("guide_tour_back").performClick()
+            rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_tour_bubble_1.2").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag("guide_tour_next").performClick()
+            rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_tour_bubble_1.3").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithTag("guide_tour_next").performClick()
 
             // Tappa 1.4 (Movimenti prima riga)
@@ -245,8 +252,6 @@ class GuideS91UiTest {
 
         if (mode == "light") {
             rule.onNodeWithTag("guide_hub_quickAdd").performClick(); pause(350); shot(outDir, "13-guida-rapida-android")
-            rule.onNodeWithTag("guide_subpage_back").performClick(); waitTag("guide_hub_tour")
-            rule.onNodeWithTag("guide_hub_maps").performClick(); pause(350); shot(outDir, "14-guida-mappe-lista")
             rule.onNodeWithTag("guide_subpage_back").performClick(); waitTag("guide_hub_tour")
             rule.onNodeWithTag("guide_hub_primiPassi").performClick(); pause(350); shot(outDir, "15-guida-primipassi")
             rule.onNodeWithTag("guide_subpage_back").performClick(); waitTag("guide_hub_tour")
@@ -376,6 +381,7 @@ class GuideS91UiTest {
         val inst = InstrumentationRegistry.getInstrumentation()
         rule.waitForIdle()
         inst.waitForIdleSync()
+        inst.uiAutomation.executeShellCommand("screencap -p /sdcard/Download/s91a-${dir.name.removePrefix("s91-audit-")}-$name.png").close()
         val bmp = inst.uiAutomation.takeScreenshot() ?: return
         try {
             File(dir, "$name.png").outputStream().use {
@@ -421,5 +427,36 @@ class GuideS91UiTest {
         rule.onNodeWithTag("guide_map_close").performClick()
         // Le Mappe usano la demo ma, chiuse, tornano ai dati dell'utente
         rule.waitUntil(8_000) { !app.repository.isDemo }
+
+        // S-91r: «?» anche in Home, Statistiche, Pianifica
+        for ((tab, button, map) in listOf(
+            Triple("tab_home", "btn_homeMapHelp", "homeTop"),
+            Triple("tab_statistiche", "btn_statisticsMapHelp", "statistics"),
+            Triple("tab_pianifica", "btn_planningMapHelp", "planning"),
+        )) {
+            rule.onNodeWithTag(tab).performClick()
+            rule.waitUntil(5_000) { rule.onAllNodesWithTag(button).fetchSemanticsNodes().isNotEmpty() }
+            sdShot("help-$map")
+            rule.onNodeWithTag(button).assertIsDisplayed().performClick()
+            rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_map_overlay_$map").fetchSemanticsNodes().isNotEmpty() }
+            Thread.sleep(1500)
+            sdShot("help-$map-mappa")
+            rule.onNodeWithTag("guide_map_close").performClick()
+            rule.waitUntil(8_000) { !app.repository.isDemo }
+        }
+
+        // «?» nel foglio Nuovo movimento
+        runBlocking { app.setDemoMode(true) }   // senza conti reali il «+» aprirebbe «Nuovo conto»
+        rule.waitUntil(8_000) { app.repository.isDemo }
+        rule.onNodeWithTag("tab_home").performClick()
+        rule.onNodeWithTag("fabButton").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(rule.activity.getString(com.bucktrail.android.R.string.spesa_entrata)).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(rule.activity.getString(com.bucktrail.android.R.string.spesa_entrata)).performClick()
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("btn_addTxMapHelp").fetchSemanticsNodes().isNotEmpty() }
+        sdShot("help-addtx")
+        rule.onNodeWithTag("btn_addTxMapHelp").performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag("guide_map_overlay_addTxTop").fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(1500)
+        sdShot("help-addtx-mappa")
     }
 }

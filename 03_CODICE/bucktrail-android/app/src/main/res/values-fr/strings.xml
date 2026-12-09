@@ -1651,4 +1651,7 @@
     <string name="guide_welcome_w4_card_sub">Chiffrement de bout en bout</string>
     <string name="guide_welcome_w4_card_warn">Vous seul détenez la phrase secrète et la clé de récupération.</string>
     <string name="guide_welcome_w4_title">À vous, pour toujours</string>
+    <string name="guide_back">Retour</string>
+    <string name="guide_gs_collapse_a11y">Réduire Premiers pas</string>
+    <string name="guide_gs_expand_a11y">Développer Premiers pas</string>
 </resources>

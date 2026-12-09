@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import UIKit
 
 // MARK: - GuideAnchorID
 
@@ -104,9 +105,11 @@ final class GuideAnchorRegistry {
     ) {
         var globalRect = globalRect
         // Righe con gesto di scorrimento: il buco deve restare fermo mentre la riga si sposta (S-91r).
-        if lockHorizontal, let existing = records[id], existing.token == token {
-            globalRect.origin.x = existing.globalRect.origin.x
-            globalRect.size.width = existing.globalRect.size.width
+        if lockHorizontal {
+            // Riquadro a tutta larghezza: la riga scorre dentro, il buco non si muove né si restringe.
+            let screenW = UIScreen.main.bounds.width
+            globalRect.origin.x = 12
+            globalRect.size.width = max(100, screenW - 24)
         }
         let q = CGRect(
             x: (globalRect.origin.x * 2).rounded() / 2,

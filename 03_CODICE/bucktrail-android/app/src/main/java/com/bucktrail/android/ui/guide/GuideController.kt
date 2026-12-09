@@ -310,6 +310,7 @@ class GuideController(
         completedChapterSummary = null
         requestedOpenGuida = false
 
+        // S-91r: ogni capitolo parte da una demo completa e fresca (il reset avviene in BucktrailApp a inizio capitolo).
         if (!demoModeEnabled) {
             didEnableDemoForTour = true
             setDemoMode(true)
@@ -335,6 +336,17 @@ class GuideController(
         }
     }
 
+    /** Torna alla tappa precedente (S-91r): si può rivedere senza chiudere e riaprire il giro. */
+    fun previousStep() {
+        if (activeChapter == null || currentStepIndex <= 0) return
+        currentStepIndex--
+        navigateToCurrentStep()
+    }
+
+    /** Durante una tappa «prova» lo scorrimento verticale è bloccato ovunque, anche dentro il buco (S-91r). */
+    val locksUnderlyingScroll: Boolean
+        get() = activeChapter != null && currentStep?.allowHoleInteraction == true
+
     fun skipMissingAnchorIfNeeded(stepId: String) {
         if (currentStep?.id == stepId) advanceStep()
     }
@@ -342,6 +354,8 @@ class GuideController(
     fun handleInteractiveGesture(gesture: GuideTourGesture) {
         val step = currentStep ?: return
         if (step.expectedGesture != gesture) return
+        // Occhio: si accende/spegne a piacere, si prosegue solo con «Avanti» (S-91r).
+        if (gesture == GuideTourGesture.TAP_EYE) return
         val stepId = step.id
         scope.launch {
             delay(320)
@@ -399,12 +413,21 @@ class GuideController(
     /** Controllo della demo registrato da BucktrailApp: le Mappe si aprono sempre sui dati demo (S-91r). */
     var demoIsOn: (() -> Boolean)? = null
     var setDemo: ((Boolean) -> Unit)? = null
+    /** Rigenera i dati demo (solo se la demo è accesa). */
+    var demoReset: (() -> Unit)? = null
     private var didEnableDemoForMap = false
 
     fun openMap(mapId: GuideMapId) {
-        if (mapId.host != GuideTourHost.SETTINGS && activeMap == null && demoIsOn?.invoke() == false) {
-            didEnableDemoForMap = true
-            setDemo?.invoke(true)
+        var swappedDemo = false
+        if (mapId.host != GuideTourHost.SETTINGS && activeMap == null) {
+            // S-91r: la mappa si apre sempre su una demo completa e fresca.
+            if (demoIsOn?.invoke() == false) {
+                didEnableDemoForMap = true
+                swappedDemo = true
+                setDemo?.invoke(true)
+            } else {
+                demoReset?.invoke()
+            }
         }
         pickerJob?.cancel()
         summaryJob?.cancel()
@@ -417,6 +440,12 @@ class GuideController(
         val def = GuideCatalog.map(mapId)
         activeMap = mapId
         applyMapNavigation(def)
+        if (swappedDemo) {
+            scope.launch {
+                delay(700)
+                if (activeMap == mapId) applyMapNavigation(def)
+            }
+        }
     }
 
     fun switchMap(to: GuideMapId) {
@@ -433,7 +462,9 @@ class GuideController(
         clearNavigationRequests()
         if (didEnableDemoForMap) {
             didEnableDemoForMap = false
-            setDemo?.invoke(false)
+            setDemo?.invoke(false)   // spegnendo, la demo viene azzerata
+        } else {
+            demoReset?.invoke()
         }
     }
 

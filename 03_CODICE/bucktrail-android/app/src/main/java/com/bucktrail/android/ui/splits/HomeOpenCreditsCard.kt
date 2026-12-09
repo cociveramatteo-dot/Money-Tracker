@@ -85,6 +85,8 @@ fun HomeOpenCreditsCard(
     onSeeAll: () -> Unit,
     onShowPeople: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Ancora del giro: va applicata DOPO il margine esterno, così il buco prende solo il blocco (S-91r). */
+    anchorModifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
     val c = Bt.colors
@@ -100,6 +102,7 @@ fun HomeOpenCreditsCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Dim.cardMargin.dp)
+            .then(anchorModifier)
             .clip(cardShape)
             .background(c.surface)
             .border(1.dp, c.planned.copy(alpha = 0.35f), cardShape)

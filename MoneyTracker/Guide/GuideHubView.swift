@@ -84,34 +84,6 @@ struct GuideHubView: View {
                     ThinDivider().padding(.leading, 62)
 
                     NavigationLink {
-                        GuideMapsHubView(onOpenMap: { mapID in
-                            if mapID.host == .settingsSheet {
-                                dismiss()
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(240))
-                                    guide.openMap(mapID)
-                                }
-                            } else {
-                                onCloseSettingsForAction?()
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(260))
-                                    guide.openMap(mapID)
-                                }
-                            }
-                        })
-                    } label: {
-                        guideRow(
-                            icon: "map",
-                            title: GuideL10n.string("guide_hub_maps_title", fallback: "Mappe"),
-                            subtitle: GuideL10n.string("guide_hub_maps_subtitle", fallback: "Tutte le zone spiegate in una schermata")
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("guide_hub_maps")
-
-                    ThinDivider().padding(.leading, 62)
-
-                    NavigationLink {
                         GuideQuickAddInfoView()
                     } label: {
                         guideRow(
@@ -206,29 +178,6 @@ struct GuideHubView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("guide_hub_replayWelcome")
 
-                    ThinDivider().padding(.leading, 62)
-
-                    Button {
-                        haptic(.success)
-                        guide.tips.resetAllTips()
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            tipsResetToastVisible = true
-                        }
-                        Task { @MainActor in
-                            try? await Task.sleep(for: .seconds(2.4))
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                tipsResetToastVisible = false
-                            }
-                        }
-                    } label: {
-                        guideRow(
-                            icon: "lightbulb",
-                            title: GuideL10n.string("guide_hub_reset_tips_title", fallback: "Rivedi i suggerimenti"),
-                            subtitle: GuideL10n.string("guide_hub_reset_tips_subtitle", fallback: "Li riaccende tutti")
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("guide_hub_resetTips")
                 }
                 .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))
                 .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(DS.divider, lineWidth: 1))

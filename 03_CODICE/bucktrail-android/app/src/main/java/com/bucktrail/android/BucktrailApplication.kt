@@ -22,6 +22,7 @@ import com.bucktrail.android.sync.SyncEngine
 import com.bucktrail.android.sync.SyncService
 import com.bucktrail.android.sync.e2e.E2EController
 import com.bucktrail.android.sync.e2e.E2EKeyStore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -257,10 +258,13 @@ class BucktrailApplication : Application() {
     }
 
     /** Rigenera i dati del database DEMO separato (mai quello reale). Solo se la demo è attiva. */
-    suspend fun resetDemoData() {
-        if (!repository.isDemo) return
+    suspend fun resetDemoData() = demoResetMutex.withLock {
+        if (!repository.isDemo) return@withLock
         DemoSeeder.forceReset(demoDatabase.dao(), prefs, ::demoName)
     }
+
+    /** Evita due rigenerazioni sovrapposte della demo (giro + cambio modalità). */
+    private val demoResetMutex = kotlinx.coroutines.sync.Mutex()
 
     /** Entra o esce dalla modalità demo senza riavviare: cambia il database attivo. */
     suspend fun setDemoMode(enabled: Boolean) {

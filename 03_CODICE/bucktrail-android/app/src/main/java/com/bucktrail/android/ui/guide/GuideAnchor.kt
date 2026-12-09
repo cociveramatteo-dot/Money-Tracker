@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -174,6 +175,7 @@ fun Modifier.guideAnchor(
     val controller = LocalGuideController.current ?: return@composed this
     val host = hostOverride ?: LocalGuideHost.current
     val token = remember(id) { UUID.randomUUID().toString() }
+    val density = LocalDensity.current.density
     DisposableEffect(controller, id, token) {
         onDispose { controller.anchors.remove(id, token) }
     }
@@ -184,10 +186,10 @@ fun Modifier.guideAnchor(
             var right = pos.x + coords.size.width.toFloat()
             // Righe con gesto di scorrimento: il buco resta fermo mentre la riga si sposta (S-91r).
             if (lockHorizontal) {
-                controller.anchors.recordFor(id, host)?.takeIf { it.token == token }?.let {
-                    left = it.rectInRoot.left
-                    right = it.rectInRoot.right
-                }
+                // Riquadro a tutta larghezza: la riga scorre dentro, il buco non si muove né si restringe.
+                val rootWidth = coords.findRootCoordinates().size.width.toFloat()
+                left = 12f * density
+                right = rootWidth - 12f * density
             }
             val rect = Rect(
                 left = left,

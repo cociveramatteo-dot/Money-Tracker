@@ -1499,9 +1499,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setAppLock(enabled: Boolean) = viewModelScope.launch { prefs.setAppLock(enabled) }
 
     fun setDemoMode(enabled: Boolean) = viewModelScope.launch {
-        application.setDemoMode(enabled)
+        // S-91r: la demo parte sempre fresca e, quando si spegne, torna allo stato iniziale.
+        if (enabled) {
+            application.setDemoMode(true)
+            application.resetDemoData()
+        } else {
+            application.resetDemoData()
+            application.setDemoMode(false)
+        }
         entitlements.refresh(isDemo = enabled, userId = session.value?.userId)
     }
+
+    /** Rigenera i dati demo (no-op se la demo è spenta: `resetDemoData` non tocca mai il database reale). */
+    fun resetDemoNow() = viewModelScope.launch { runCatching { application.resetDemoData() } }
 
     /**
      * Assicura che il database DEMO abbia almeno una spesa pianificata scaduta per la tappa 1.2 («Da confermare»).

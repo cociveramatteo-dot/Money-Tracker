@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import SwiftData
 import SwiftUI
+import UIKit
 
 // MARK: - GuideStore (Central Observable State)
 
@@ -86,6 +87,25 @@ final class GuideStore {
         self.hasTriedWhatIf = defaults.bool(forKey: Keys.triedWhatIf)
         self.gettingStartedOverrides = (defaults.dictionary(forKey: Keys.gettingStartedOverrides) as? [String: Bool]) ?? [:]
         self.tips = GuideTipEngine(defaults: defaults, nowProvider: nowProvider)
+        installKeyboardTracking()
+    }
+
+    /// Bordo alto della tastiera (coordinate globali), `nil` se nascosta. Tracciato fin dall'avvio, così il giro sa
+    /// che la tastiera è già aperta anche quando il foglio «Nuovo movimento» la apre prima che la bolla compaia (S-91r).
+    private(set) var keyboardTopGlobal: CGFloat? = nil
+
+    private func installKeyboardTracking() {
+        NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak self] note in
+            let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+            MainActor.assumeIsolated {
+                guard let end else { return }
+                let screenH = UIScreen.main.bounds.height
+                self?.keyboardTopGlobal = end.minY < screenH - 1 ? end.minY : nil
+            }
+        }
+        NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.keyboardTopGlobal = nil }
+        }
     }
 
     // MARK: - Welcome
@@ -215,6 +235,8 @@ final class GuideStore {
         isShowingChapterPicker = false
         completedChapterSummary = nil
 
+        // S-91r: ogni capitolo parte da una demo completa e fresca.
+        demoResetHandler?()
         if !demoModeEnabled {
             didEnableDemoForTour = true
             setDemoMode(true)
@@ -241,6 +263,18 @@ final class GuideStore {
         }
     }
 
+    /// Torna alla tappa precedente (S-91r): permette di rivedere senza chiudere e riaprire il giro.
+    func previousStep() {
+        guard activeChapter != nil, currentStepIndex > 0 else { return }
+        currentStepIndex -= 1
+        navigateToCurrentStep()
+    }
+
+    /// Con un gesto «prova» il tocco/scorrimento non deve far scorrere la schermata sotto il buco (S-91r).
+    var locksUnderlyingScroll: Bool {
+        activeChapter != nil && currentStep?.allowHoleInteraction == true
+    }
+
     /// Salta la tappa se l'ancora non esiste nei dati attuali (sicurezza anti-crash).
     func skipMissingAnchorIfNeeded(stepID: String) {
         guard currentStep?.id == stepID else { return }
@@ -250,6 +284,8 @@ final class GuideStore {
     /// Notifica dal gesto reale sui dati demo: se corrisponde alla tappa attiva, avanza da solo.
     func handleInteractiveGesture(_ gesture: GuideTourGesture) {
         guard let step = currentStep, step.expectedGesture == gesture else { return }
+        // Occhio (saldi nascosti): si può accendere/spegnere a piacere, si prosegue solo con «Avanti» (S-91r).
+        if gesture == .tapEye { return }
         // Piccola pausa per far percepire il feedback del gesto reale prima di passare alla tappa successiva.
         let stepID = step.id
         Task { @MainActor in
@@ -289,6 +325,7 @@ final class GuideStore {
             didEnableDemoForTour = false
             setDemoMode(false)
         }
+        demoResetHandler?()
     }
 
     /// Chiamato da «Torna ai tuoi dati» a fine capitolo.
@@ -303,6 +340,7 @@ final class GuideStore {
         requestedDismissSheetsToken &+= 1
         didEnableDemoForTour = false
         setDemoMode(false)
+        demoResetHandler?()
     }
 
     // MARK: - Maps
@@ -314,9 +352,15 @@ final class GuideStore {
     private var didEnableDemoForMap = false
 
     func openMap(_ mapID: GuideMapID) {
-        if mapID.host != .settingsSheet, activeMap == nil, demoIsOn?() == false {
-            didEnableDemoForMap = true
-            setDemo?(true)
+        var swappedDemo = false
+        if mapID.host != .settingsSheet, activeMap == nil {
+            // S-91r: la mappa si apre sempre su una demo completa e fresca.
+            demoResetHandler?()
+            if demoIsOn?() == false {
+                didEnableDemoForMap = true
+                swappedDemo = true
+                setDemo?(true)
+            }
         }
         pickerTask?.cancel()
         summaryTask?.cancel()
@@ -328,6 +372,14 @@ final class GuideStore {
         let def = GuideCatalog.map(for: mapID)
         activeMap = mapID
         applyMapNavigation(def)
+        if swappedDemo {
+            // Il cambio di contenitore dati riporta la Home: rinavigo dopo lo scambio.
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(700))
+                guard self.activeMap == mapID else { return }
+                self.applyMapNavigation(def)
+            }
+        }
     }
 
     func switchMap(to mapID: GuideMapID) {
@@ -345,6 +397,7 @@ final class GuideStore {
             didEnableDemoForMap = false
             setDemo?(false)
         }
+        demoResetHandler?()
     }
 
     private func applyMapNavigation(_ def: GuideMapDefinition) {

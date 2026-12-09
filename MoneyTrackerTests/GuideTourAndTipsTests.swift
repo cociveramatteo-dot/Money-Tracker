@@ -387,4 +387,38 @@ struct GuideTourAndTipsTests {
             #expect(!engine.canShow(id, conditionMet: true, context: ctx))
         }
     }
+
+    @Test("Tour: Indietro, occhio senza avanzamento automatico, blocco dello scorrimento nelle tappe «prova»")
+    @MainActor
+    func backEyeAndScrollLock() async throws {
+        let (defaults, suite) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = GuideStore(defaults: defaults)
+        store.startChapter(.basics, demoModeEnabled: true, setDemoMode: { _ in })
+        #expect(store.currentStepIndex == 0)
+        store.previousStep()                 // alla prima tappa non succede nulla
+        #expect(store.currentStepIndex == 0)
+        store.advanceStep(); store.advanceStep()
+        #expect(store.currentStepIndex == 2)
+        store.previousStep()
+        #expect(store.currentStepIndex == 1)
+        #expect(store.currentStep?.id == "1.2")
+
+        // «Gesti sulle righe» (swipe): lo scorrimento verticale è bloccato
+        store.advanceStep(); store.advanceStep()
+        #expect(store.currentStep?.expectedGesture == .swipeMovementLeft)
+        #expect(store.locksUnderlyingScroll)
+
+        // Capitolo 4: l'occhio non fa avanzare da solo
+        store.cancelTour(setDemoMode: { _ in })
+        store.startChapter(.accounts, demoModeEnabled: true, setDemoMode: { _ in })
+        while store.currentStep?.expectedGesture != .tapEye {
+            store.advanceStep()
+            if store.activeChapter == nil { break }
+        }
+        let eyeStep = store.currentStep?.id
+        store.handleInteractiveGesture(.tapEye)
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(store.currentStep?.id == eyeStep)
+    }
 }

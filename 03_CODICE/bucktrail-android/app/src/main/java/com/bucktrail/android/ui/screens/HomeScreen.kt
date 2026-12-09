@@ -280,7 +280,7 @@ fun HomeScreen(
 
     Column(
         Modifier
-            .verticalScroll(scrollState)
+            .verticalScroll(scrollState, enabled = !(LocalGuideController.current?.locksUnderlyingScroll ?: false))
             .padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
@@ -294,7 +294,8 @@ fun HomeScreen(
                 Text(Fmt.headerDate(today, locale).replaceFirstChar { it.titlecase(locale) }, style = Typo.secondary, color = c.smoke, maxLines = 1)
                 FitText(stringResource(R.string.app_name), Typo.wordmark, c.ink, minScale = 0.6f)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.bucktrail.android.ui.guide.GuideHelpButton(com.bucktrail.android.ui.guide.GuideMapId.HOME_TOP, "btn_homeMapHelp")
                 RoundIconButton(
                     SfIcons.forName("plus.forwardslash.minus"),
                     stringResource(R.string.simulazione), onOpenWhatIf,
@@ -313,21 +314,6 @@ fun HomeScreen(
         }
 
         topBanner?.invoke()
-
-        // Scheda «Primi passi» (S-91a, tavola Guida.png pannello 4)
-        if (guideController != null && guideController.shouldShowGettingStartedCard(gettingStartedProgress, ledger.demo)) {
-            GuideGettingStartedCard(
-                progress = gettingStartedProgress,
-                onToggle = { id, done -> guideController.setGettingStartedStep(id, done) },
-                onDismiss = { guideController.dismissGettingStarted() },
-                onStartTour = onStartDemoTour,
-                onAddAccount = onAddAccountFromGettingStarted,
-                onAddExpense = onAddFirstExpense,
-                onAddPlanned = onAddPlannedFromGettingStarted,
-                onOpenWhatIf = onOpenWhatIf,
-                modifier = Modifier.padding(horizontal = Dim.cardMargin.dp),
-            )
-        }
 
         // Tip T02 (vicino a ±): 3ª apertura con ≥5 movimenti
         GuideInlineTipSlot(
@@ -627,7 +613,7 @@ fun HomeScreen(
                 onSelectSplit = onOpenSplit,
                 onSeeAll = onOpenReimbursements,
                 onShowPeople = onOpenSplitPeople,
-                modifier = Modifier.guideAnchor(GuideAnchorId.HOME_OPEN_CREDITS_CARD, cornerRadiusDp = 20f, paddingDp = 6f),
+                anchorModifier = Modifier.guideAnchor(GuideAnchorId.HOME_OPEN_CREDITS_CARD, cornerRadiusDp = 20f, paddingDp = 2f),
             )
         }
 

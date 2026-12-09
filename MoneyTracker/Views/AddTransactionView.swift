@@ -377,6 +377,9 @@ struct AddTransactionView: View {
                             .dynamicTypeSize(...DynamicTypeSize.xLarge)
                     }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    GuideHelpButton(map: .addTxTop, identifier: "btn_addTxMapHelp")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("split_save") { save() }
                         .font(DS.Typo.rowName.weight(.semibold))

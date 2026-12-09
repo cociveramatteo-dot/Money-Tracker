@@ -1758,3 +1758,6 @@
 "guide_welcome_w4_card_sub" = "End-to-end encryption on device";
 "guide_welcome_w4_card_warn" = "Only you hold your passphrase and recovery key.";
 "guide_welcome_w4_title" = "Yours, forever";
+"guide_back" = "Back";
+"guide_gs_collapse_a11y" = "Collapse Getting started";
+"guide_gs_expand_a11y" = "Expand Getting started";

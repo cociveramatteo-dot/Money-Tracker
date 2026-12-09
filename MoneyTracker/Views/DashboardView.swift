@@ -201,13 +201,6 @@ struct DashboardView: View {
         let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
         let openCreditsTotal = openCredits.reduce(Decimal.zero) { $0 + $1.0.openCredit }
         let reminderPlan = splitReminderPlan(splitIndex: splitIndex, openCredits: openCredits)
-        let gettingStartedProgress = GuideStore.shared.applyOverrides(GuideGettingStartedProgress(
-            didCompleteBasicsTour: GuideStore.shared.completedChapters.contains(.basics),
-            hasAccount: accounts.contains { !$0.isArchived },
-            hasExpense: transactions.contains { $0.transactionType == .uscita && !$0.isTransfer },
-            hasPlannedOrFixed: transactions.contains { !$0.isDone || $0.isFixed || !$0.recurringFrequency.isEmpty || !$0.templateId.isEmpty },
-            hasTriedWhatIf: GuideStore.shared.hasTriedWhatIf
-        ))
         NavigationStack {
             ScrollViewReader { scrollProxy in
             ScrollView {
@@ -216,32 +209,6 @@ struct DashboardView: View {
                         .id(GuideAnchorID.homeHeroCard)
                     StoreHomeBannerView()
                     BankHomeBannerView()
-                    if GuideStore.shared.shouldShowGettingStartedCard(progress: gettingStartedProgress, isDemoMode: demoModeEnabled) {
-                        GuideGettingStartedCard(
-                            progress: gettingStartedProgress,
-                            onToggle: { id, done in GuideStore.shared.setGettingStartedStep(id, done: done) },
-                            onDismiss: {
-                                withAnimation(.easeInOut(duration: 0.2)) {
-                                    GuideStore.shared.dismissGettingStarted()
-                                }
-                            },
-                            onStartTour: {
-                                GuideStore.shared.openTourChapterPicker(
-                                    demoModeEnabled: demoModeEnabled,
-                                    setDemoMode: { demoModeEnabled = $0 }
-                                )
-                            },
-                            onAddAccount: { goToTab(4) },
-                            onAddExpense: { FullAccessGate.run { showAdd = true } },
-                            onAddPlanned: { FullAccessGate.run { showAdd = true } },
-                            onOpenWhatIf: {
-                                GuideStore.shared.markTriedWhatIf()
-                                showWhatIf = true
-                            }
-                        )
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, DS.Space.m)
-                    }
                     GuideInlineTipSlot(
                         id: .t02WhatIf,
                         condition: GuideStore.shared.tips.homeOpenCount >= 3 && transactions.count >= 5
@@ -410,17 +377,6 @@ struct DashboardView: View {
                     GuideStore.shared.tips.recordHomeOpen()
                 }
             }
-            .onChange(of: gettingStartedProgress.isAllDone) { wasDone, isDone in
-                guard !wasDone, isDone, !demoModeEnabled, !GuideStore.shared.isGettingStartedDismissed else { return }
-                GuideStore.shared.showGettingStartedCompletedBanner = true
-                Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(2.2))
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        GuideStore.shared.showGettingStartedCompletedBanner = false
-                        GuideStore.shared.dismissGettingStarted()
-                    }
-                }
-            }
             .onChange(of: GuideStore.shared.tourPreparationNonce) { _, _ in
                 if GuideStore.shared.activeChapter == .basics {
                     GuideStore.shared.ensureDemoOverdueExpenseIfNeeded(in: context, isDemoMode: demoModeEnabled)
@@ -479,6 +435,7 @@ struct DashboardView: View {
             }
             Spacer(minLength: DS.Space.s)
             HStack(spacing: DS.Space.s) {
+                GuideHelpButton(map: .homeTop, identifier: "btn_homeMapHelp")
                 headerButton(symbol: "plus.forwardslash.minus", label: "Simulazione") {
                     GuideStore.shared.markTriedWhatIf()
                     if GuideStore.shared.currentStep?.expectedGesture == .tapWhatIf {
@@ -938,7 +895,6 @@ struct DashboardView: View {
                 onSeeAll: openReimbursements,
                 onShowPeople: { showSplitPeople = true }
             )
-            .guideAnchor(.homeOpenCreditsCard, cornerRadius: 20, padding: 4)
         }
     }
 

@@ -140,6 +140,7 @@ struct StatisticsView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
                     Spacer()
+                    GuideHelpButton(map: .statistics, identifier: "btn_statisticsMapHelp")
                     Button { haptic(.soft); generatePDF() } label: {
                         HStack(spacing: 6) {
                             if isGeneratingPDF { ProgressView() }

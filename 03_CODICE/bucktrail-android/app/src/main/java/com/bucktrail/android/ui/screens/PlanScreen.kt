@@ -123,6 +123,7 @@ fun PlanScreen(
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.pianifica)) {
+            com.bucktrail.android.ui.guide.GuideHelpButton(com.bucktrail.android.ui.guide.GuideMapId.PLANNING, "btn_planningMapHelp")
             if (segment == 0) {
                 Box(Modifier.guideAnchor(GuideAnchorId.PLANNING_SORT_BUTTON, cornerRadiusDp = 14f, paddingDp = 4f)) {
                     SortMenuChip(

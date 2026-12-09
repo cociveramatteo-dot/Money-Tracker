@@ -165,6 +165,7 @@ struct PianificaView: View {
 
     private var headerActions: some View {
         HStack(spacing: DS.Space.s) {
+            GuideHelpButton(map: .planning, identifier: "btn_planningMapHelp")
             if segment == 0 {
                 SortMenuButton(spec: $budgetSortSpec, accessibilityId: "btn_budgetSort", iconOnly: true)
                     .guideAnchor(.planningSortButton, cornerRadius: 12, padding: 4)

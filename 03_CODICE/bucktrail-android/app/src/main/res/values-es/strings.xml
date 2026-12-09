@@ -1651,4 +1651,7 @@
     <string name="guide_welcome_w4_card_sub">Cifrado de extremo a extremo</string>
     <string name="guide_welcome_w4_card_warn">Solo tú tienes la frase de seguridad y la clave de recuperación.</string>
     <string name="guide_welcome_w4_title">Tuyos, para siempre</string>
+    <string name="guide_back">Atrás</string>
+    <string name="guide_gs_collapse_a11y">Contraer Primeros pasos</string>
+    <string name="guide_gs_expand_a11y">Expandir Primeros pasos</string>
 </resources>

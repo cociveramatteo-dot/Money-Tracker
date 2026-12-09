@@ -1760,3 +1760,6 @@
 "guide_welcome_w4_card_sub" = "设备端到端加密";
 "guide_welcome_w4_card_warn" = "只有你掌握安全口令和恢复密钥。";
 "guide_welcome_w4_title" = "数据永远属于你";
+"guide_back" = "返回";
+"guide_gs_collapse_a11y" = "收起新手指引";
+"guide_gs_expand_a11y" = "展开新手指引";

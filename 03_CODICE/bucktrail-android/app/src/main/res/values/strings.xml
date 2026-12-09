@@ -1652,4 +1652,7 @@
     <string name="guide_welcome_w4_card_sub">Cifratura end-to-end sul dispositivo</string>
     <string name="guide_welcome_w4_card_warn">Solo tu hai la frase di sicurezza e la chiave di recupero.</string>
     <string name="guide_welcome_w4_title">Tuoi, per sempre</string>
+    <string name="guide_back">Indietro</string>
+    <string name="guide_gs_collapse_a11y">Riduci Primi passi</string>
+    <string name="guide_gs_expand_a11y">Espandi Primi passi</string>
 </resources>
