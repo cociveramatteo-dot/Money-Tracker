@@ -1,5 +1,8 @@
 # Progetto S-83 — Movimenti dalle notifiche della banca (iOS + Android)
 
+> **ARCHIVIATO per il lancio 1.0 (2026-12-09): attivo solo Wallet + ultime 4 cifre (S-93a).**
+> Il codice del motore generico (notifiche banca/SMS/Nexi, profili banca, catalogo conti bancari, giroconti fusi da banca) e del pannello utente «Cosa ha imparato Bucktrail» resta conservato ma spento dietro i flag `BankFeatureFlags.genericNotificationsEnabled = false` e `BankFeatureFlags.memoryPanelEnabled = false` (iOS e Android) per essere ottimizzato e riaperto dopo il lancio (`S-83-post`).
+
 > Architetto (Claude Code · Opus), 2026-12-01, lavoro notturno. **Proposta: va approvata (S-83z) prima del codice.**
 > **Per chi esegue:** parti dal piano di passaggio in §23 e dall’ultima CONSEGNA. Usa §§0.1 e 22 per i criteri aggiornati e §17 per il contesto dei task precedenti.
 > Fonti: `.cantiere/ricerca-s83-banche.md` (ricerca 2026-12-01), `.cantiere/banca-modello-economico.md` (prova reale iOS 27 e testi UniCredit),

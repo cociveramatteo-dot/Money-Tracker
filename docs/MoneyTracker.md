@@ -1,6 +1,6 @@
 # MoneyTracker — Documento Completo
 
-*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.37 (app 2.0 COCI)*
+*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.38 (app 2.0 COCI)*
 
 > **Nome visualizzato:** l'app compare sotto l'icona come **"Bucktrail"** (`INFOPLIST_KEY_CFBundleDisplayName`). La cartella e il target Xcode si chiamano `MoneyTracker`. Il bundle identifier iOS è `com.bucktrail.app`.
 
@@ -392,7 +392,7 @@ Il tab Pianifica ha un selettore a pillola Budget / Obiettivi, con hero ad anell
 - Nessuna selezione del tema: l'app segue il sistema chiaro/scuro (mai `preferredColorScheme`)
 - Toggle "Report mensile PDF" — notifica locale il 1° di ogni mese alle 10:00
 - Avviso saldo basso per conto (persistito in UserDefaults)
-- **Automazioni (iOS):** «Siri» apre «Automazioni Siri», con le frasi per aggiungere una spesa, aggiungere un’entrata e chiedere il saldo. «Notifiche banca» raccoglie la configurazione, la cassetta delle bozze e gli esercenti memorizzati. «Comando rapido» importa «Aggiungi movimento» e guida al tocco posteriore doppio o triplo. Le guide usano schermate ingrandibili.
+- **Automazioni (iOS):** «Siri» apre «Automazioni Siri», con le frasi per aggiungere una spesa, aggiungere un’entrata e chiedere il saldo. «Pagamenti con il telefono» raccoglie la configurazione Apple Wallet, la cassetta delle bozze, i conti collegati (per ultime 4 cifre) e gli esercenti memorizzati. «Comando rapido» importa «Aggiungi movimento» e guida al tocco posteriore doppio o triplo. Le guide usano schermate ingrandibili.
 - Sezione "Home": toggle indipendenti per mostrare/nascondere le mini-card "Spese fisse mensili"/"Entrate fisse mensili"
 - Sezione "Dati": «Importa dati…» (backup JSON o CSV esportato dall'app, con anteprima) e «Annulla ultima importazione» per 7 giorni. Limiti noti di import/export:
   - **File oltre 50 MB:** l'import rifiuta i file sopra 50 MB, anche quando il sistema non ne dichiara la dimensione (lettura a blocchi). Il backup JSON esportato supera i 50 MB oltre circa 90.000 movimenti: sopra questa soglia l'export non si può reimportare.
@@ -410,13 +410,12 @@ Il tab Pianifica ha un selettore a pillola Budget / Obiettivi, con hero ad anell
 - «Aggiungi spesa su Bucktrail» e «Aggiungi entrata su Bucktrail» chiedono i dati mancanti, inclusi descrizione, importo, conto e categoria. «Bilancio Sentiero» restituisce i saldi dei conti su righe separate e si può importare da Automazioni Siri.
 - «Aggiungi movimento» è il comando rapido da associare al doppio o triplo tocco posteriore.
 
-### Notifiche banca e giroconti (S-83)
+### Pagamenti con il telefono (Wallet), giroconti e memoria (S-93a / S-83 archiviato)
 
-- La cassetta su iOS e Android propone bozze da rivedere. Il filtro separa importo, valuta, direzione, esercente o causale e indizi sul conto, riconosce le autorizzazioni e riduce i duplicati. Una valuta estera o un dato ambiguo possono richiedere intervento manuale.
-- «Conti collegati» mostra i conti digitali e le associazioni a sorgenti e identificativi tipizzati. Solo un’associazione verificata e univoca blocca il conto nella bozza. Da «Gestisci associazione» si può correggere la regola per le bozze, conservando i movimenti confermati.
-- Un giroconto tra conti propri appare come una sola riga, con importo senza segno e senza categoria. Il titolo manuale è facoltativo. Dalla cassetta il titolo è «Trasferimento» e un secondo avviso identificabile può collegarsi al giroconto esistente senza ripetere gli effetti sui saldi. I giroconti restano fuori da spese, entrate, statistiche, budget e previsione.
-- La memoria personale di sistema S-83n (§29 della specifica `.cantiere/progetto-s83-notifiche-banca.md`) è implementata su iOS e Android, non ancora installata sul telefono: un archivio SQLite per account (id utente in minuscolo), importazione delle associazioni legacy, «Dimentica tutto», quarantena numerata solo dei file davvero corrotti. iOS e Android tengono i dati allo stesso modo: al massimo 20 evidenze per collegamento (le più vecchie riassunte nel payload con gli ultimi 200 ID evento per non contarle due volte), potatura dei collegamenti `observed` e `void` meno recenti e mai di quelli verificati o revocati, nessuna categoria associata se il nome è duplicato. Restano l’interfaccia «Cosa ha imparato» (S-83u1) e altri casi di rettifica del filtro.
-- Dal 7 dicembre 2026 (v3.37): associazioni con stati verificata/probabile/da scegliere/conflitto e scheda Wallet+banca, formati appresi e «Ignora» per fonte, abbinamento dei trasferimenti (coppia fusa o suggerita, commissione separata, «Annulla»), pannello «Cosa ha imparato Bucktrail» e riuso della memoria in inserimento manuale, Siri, bozze e rimborsi. Dettagli nel changelog.
+- **Ambito lancio 1.0 (S-93a, 9 dicembre 2026):** le notifiche bancarie generiche (app banca, SMS, Nexi, profili banca, catalogo bancario e giroconti fusi da banca) sono **archiviate** dietro `BankFeatureFlags.genericNotificationsEnabled = false` su iOS e Android (codice e test conservati per `S-83-post`). Per la 1.0 resta attivo solo il collegamento con **Wallet** (iOS: Comandi → Automazione → Transazione/Wallet → «Registra pagamento Wallet»; Android: `NotificationListenerService` limitato al solo pacchetto ufficiale Google Wallet `com.google.android.apps.walletnfcrel`).
+- **Conti e ultime 4 cifre:** nella modifica del conto (iOS e Android) e in Impostazioni → Automazioni → «Pagamenti con il telefono» → «Conti collegati» ogni conto digitale ha un interruttore «Pagamenti con il telefono (Wallet)» e la riga «Gestisci associazioni» con elenco delle ultime 4 cifre (aggiunta, modifica, eliminazione, validazione 4 cifre numeriche, controllo conflitti tra conti). L’interruttore si accende inserendo le cifre o associando una bozza Wallet con carta sconosciuta; spegnendolo il conto smette di ricevere smistamento automatico; riaccendendolo le cifre registrate vengono azzerate. Le associazioni esistenti con 4 cifre vengono migrate una tantum senza perdita di dati.
+- **Giroconti manuali:** un giroconto tra conti propri appare come una sola riga, con importo senza segno, senza categoria e con titolo facoltativo. I giroconti restano fuori da spese, entrate, statistiche, budget e previsione.
+- **Memoria interna (senza pannello UI):** la memoria personale SQLite per account (`MemoryService`, esclusa da backup e sync) resta attiva in background su iOS e Android per assistere inserimento manuale, bozze Wallet, Siri e rimborsi; il pannello utente «Cosa ha imparato Bucktrail» è stato rimosso dalla UI per la 1.0 (`BankFeatureFlags.memoryPanelEnabled = false`). Con S-93a la memoria si aggiorna in tempo reale al salvataggio dei movimenti manuali e propone categoria, conto abituale («Ultimo usato») e chip cliccabile per importo ricorrente («Solitamente …»).
 
 ### Tour archiviato
 
@@ -569,7 +568,7 @@ Investimenti automatici (Directa/Fineco API), Crypto wallet tracker, FIRE Calcul
 ### Requisiti
 
 - Mac con Xcode e SDK iOS compatibili con il progetto
-- iPhone con iOS 26.5 o successivo. Il modello di automazione «Notifiche Banca» richiede iOS 27.
+- iPhone con iOS 26.5 o successivo. Le automazioni Apple Wallet usano l’app Comandi di iOS con l’azione «Registra pagamento Wallet».
 - Cavo USB (prima volta)
 
 ### Build personale 2.0 COCI
@@ -612,6 +611,13 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 ## 10. Changelog
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
+
+### v3.38 (9 dicembre 2026) — S-93a: archiviazione notifiche bancarie generiche, solo Wallet + ultime 4 cifre e memoria manuale (iOS e Android)
+
+- **Archiviazione generico:** introdotto `BankFeatureFlags` condiviso concettualmente tra iOS e Android (`genericNotificationsEnabled = false`, `memoryPanelEnabled = false`). Spenti tutti gli ingressi, la UI, le stringhe visibili e `RegisterFromNotificationIntent` delle notifiche bancarie generiche/SMS/Nexi/catalogo banche/giroconti fusi da banca, conservando motore e test per `S-83-post`. Su Android il listener accetta solo il pacchetto Google Wallet (`com.google.android.apps.walletnfcrel`).
+- **Conti e «Pagamenti con il telefono» (Wallet):** nuovo toggle per conto «Pagamenti con il telefono (Wallet)» con «Gestisci associazioni» (lista delle ultime 4 cifre modificabili ed eliminabili + «Aggiungi cifre», validazione 4 cifre, risoluzione conflitti duplicati tra conti, regole accensione/associazione da bozza/spegnimento/azzeramento alla riaccensione, migrazione sicura delle associazioni 4 cifre esistenti). Stesso componente riusato in Impostazioni → Automazioni → «Pagamenti con il telefono» → «Conti collegati». Guida passo passo riscritta solo per Apple Wallet (iOS) e Google Wallet (Android) nelle 7 lingue.
+- **Memoria interna e rimozione pannello UI:** rimossa la voce e la schermata «Cosa ha imparato Bucktrail» da Impostazioni → Automazioni su iOS e Android. Audit completo della memoria in `.cantiere/tmp/audit-memoria.md`; colmate le lacune sicure (aggiornamento immediato `recordManualMovement` al salvataggio manuale, auto-applicazione categoria, suggerimento conto «Ultimo usato», chip facoltativo importo ricorrente «Solitamente …»).
+- **Verifiche:** iOS 719/719 unitari + 10/10 UI (`WalletAssociationsUITests`, `SiriAccountNotifR13UITests`, `AutomationSettingsUITests`, `NewFlowsR15UITests`) + 3 classi UI archiviate disattivate con `XCTSkip` motivato + 12 screenshot chiaro/scuro verificati; Android `assembleDebug`, `lintDebug` (0 errori), 710/710 unitari (3 saltati) + Compose UI (`WalletAssociationsUiTest` 3/3, `ShortcutSetupUiTest` 1/1, `BankNotificationConnectionUiTest` con `@Ignore` motivato).
 
 ### v3.37 (7 dicembre 2026) — S-83 ondata 2: associazioni, classificazione, trasferimenti, «Cosa ha imparato», riuso memoria (iOS e Android)
 
