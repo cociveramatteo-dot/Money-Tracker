@@ -844,7 +844,7 @@ struct TransactionsView: View {
             canMarkForReimbursement: splitIndex.canMarkForReimbursement(t)
         )
         transactionCell(t, ruleIDs: ruleIDs, splitIndex: splitIndex, rowLookup: rowLookup, transfer: transfer)
-            .modifier(ConditionalGuideAnchor(enabled: isTourAnchor, id: .movementsFirstRow, cornerRadius: 18, padding: 4))
+            .modifier(ConditionalGuideAnchor(enabled: isTourAnchor, id: .movementsFirstRow, cornerRadius: 18, padding: 4, lockHorizontal: true))
             .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
             .listRowInsets(EdgeInsets())
             .listRowBackground(

@@ -477,6 +477,7 @@ enum GuideCatalog {
             bodyKey: "guide_step_1_3_body",
             bodyFallback: "Scrivi nome e importo: la categoria la propone Bucktrail. Una data futura rende la spesa pianificata.",
             preferredPlacement: .below,
+            allowHoleInteraction: true,
             opensAddTransaction: true
         ),
         GuideTourStep(

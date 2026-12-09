@@ -178,6 +178,10 @@ struct MoneyTrackerApp: App {
                     DemoDataSeeder.forceReset(context: demoCtx, includeSplits: true)
                 }
             }
+            // Solo il contenitore demo vero (mai il fallback sul reale): il giro «Spese divise» può rigenerare la demo.
+            GuideStore.shared.demoResetHandler = {
+                DemoDataSeeder.forceReset(context: demoCtx, includeSplits: true)
+            }
         } catch {
             // Fallback sicuro: in-memory (la demo funziona ma non persiste tra i lanci)
             Logger.persistence.error("ModelContainer demo non creabile, fallback in-memory: \(error.localizedDescription, privacy: .public)")

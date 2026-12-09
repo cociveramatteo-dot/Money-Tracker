@@ -16,13 +16,13 @@ struct GuideHubView: View {
     private var guide: GuideStore { .shared }
 
     private var gettingStartedProgress: GuideGettingStartedProgress {
-        GuideGettingStartedProgress(
+        guide.applyOverrides(GuideGettingStartedProgress(
             didCompleteBasicsTour: guide.completedChapters.contains(.basics),
             hasAccount: accounts.contains { !$0.isArchived },
             hasExpense: transactions.contains { $0.transactionType == .uscita && !$0.isTransfer },
             hasPlannedOrFixed: transactions.contains { !$0.isDone || $0.isFixed || !$0.recurringFrequency.isEmpty || !$0.templateId.isEmpty },
             hasTriedWhatIf: guide.hasTriedWhatIf
-        )
+        ))
     }
 
     var body: some View {
@@ -484,7 +484,10 @@ private struct GuideGettingStartedDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 GuideGettingStartedCard(
-                    progress: progress,
+                    progress: GuideStore.shared.applyOverrides(progress),
+                    style: .settingsList,
+                    onToggle: { id, done in GuideStore.shared.setGettingStartedStep(id, done: done) },
+                    onRestart: { GuideStore.shared.restartGettingStarted() },
                     onDismiss: {},
                     onStartTour: onStartTour,
                     onAddAccount: {},

@@ -1522,6 +1522,7 @@
 "guide_gestures_splits_title" = "Dépenses partagées";
 "guide_gs_all_done" = "C'est fait, vous êtes prêt !";
 "guide_gs_close_a11y" = "Fermer Premiers pas";
+"guide_gs_restart_a11y" = "Relancer Premiers pas";
 "guide_gs_header_format" = "Premiers pas · %lld sur %lld";
 "guide_gs_show_in_home" = "Réafficher sur l'accueil";
 "guide_gs_step1" = "Faire la visite guidée";

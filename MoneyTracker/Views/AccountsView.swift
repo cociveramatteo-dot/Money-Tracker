@@ -56,7 +56,7 @@ struct AccountsView: View {
             expectedBalance: expectedByID[acc.persistentModelID],
             hidden: hideBalance
         )
-        .modifier(ConditionalGuideAnchor(enabled: isTourAnchor, id: .accountsFirstRow, cornerRadius: 18, padding: 4))
+        .modifier(ConditionalGuideAnchor(enabled: isTourAnchor, id: .accountsFirstRow, cornerRadius: 18, padding: 4, lockHorizontal: true))
         .contentShape(Rectangle())
         .accessibilityIdentifier("accountRow_\(acc.name)")
         .onTapGesture {

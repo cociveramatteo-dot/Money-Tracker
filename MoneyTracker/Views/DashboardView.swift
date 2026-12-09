@@ -201,13 +201,13 @@ struct DashboardView: View {
         let openCredits = Self.openCreditPairs(splitIndex: splitIndex, transactions: transactions)
         let openCreditsTotal = openCredits.reduce(Decimal.zero) { $0 + $1.0.openCredit }
         let reminderPlan = splitReminderPlan(splitIndex: splitIndex, openCredits: openCredits)
-        let gettingStartedProgress = GuideGettingStartedProgress(
+        let gettingStartedProgress = GuideStore.shared.applyOverrides(GuideGettingStartedProgress(
             didCompleteBasicsTour: GuideStore.shared.completedChapters.contains(.basics),
             hasAccount: accounts.contains { !$0.isArchived },
             hasExpense: transactions.contains { $0.transactionType == .uscita && !$0.isTransfer },
             hasPlannedOrFixed: transactions.contains { !$0.isDone || $0.isFixed || !$0.recurringFrequency.isEmpty || !$0.templateId.isEmpty },
             hasTriedWhatIf: GuideStore.shared.hasTriedWhatIf
-        )
+        ))
         NavigationStack {
             ScrollViewReader { scrollProxy in
             ScrollView {
@@ -219,6 +219,7 @@ struct DashboardView: View {
                     if GuideStore.shared.shouldShowGettingStartedCard(progress: gettingStartedProgress, isDemoMode: demoModeEnabled) {
                         GuideGettingStartedCard(
                             progress: gettingStartedProgress,
+                            onToggle: { id, done in GuideStore.shared.setGettingStartedStep(id, done: done) },
                             onDismiss: {
                                 withAnimation(.easeInOut(duration: 0.2)) {
                                     GuideStore.shared.dismissGettingStarted()
@@ -423,6 +424,11 @@ struct DashboardView: View {
             .onChange(of: GuideStore.shared.tourPreparationNonce) { _, _ in
                 if GuideStore.shared.activeChapter == .basics {
                     GuideStore.shared.ensureDemoOverdueExpenseIfNeeded(in: context, isDemoMode: demoModeEnabled)
+                }
+                // Spese divise: il demo deve avere sempre un credito aperto (se l'utente l'ha già incassato/eliminato
+                // nelle prove precedenti, le tappe 3.2 e 3.3 non avrebbero ancora e il capitolo si chiuderebbe da solo).
+                if GuideStore.shared.activeChapter == .splits, demoModeEnabled, openCredits.isEmpty {
+                    GuideStore.shared.demoResetHandler?()
                 }
             }
             .onChange(of: GuideStore.shared.requestedOpenWhatIf) { _, shouldOpen in
@@ -769,7 +775,7 @@ struct DashboardView: View {
                     postponingTransaction = t
                 }
             )
-            .guideAnchor(.homeOverdueSection, cornerRadius: 20, padding: 4)
+            .guideAnchor(.homeOverdueSection, cornerRadius: 20, padding: 4, lockHorizontal: true, trimTop: DS.Space.l)
         }
     }
 

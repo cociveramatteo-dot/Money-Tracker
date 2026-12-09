@@ -135,6 +135,7 @@ private struct TourSpotlightLayer: View {
     let onMissingAnchor: () -> Void
 
     @State private var bubbleSize: CGSize = CGSize(width: 330, height: 190)
+    @State private var keyboardOverlap: CGFloat = 0
     @AccessibilityFocusState private var bubbleFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -221,11 +222,37 @@ private struct TourSpotlightLayer: View {
                         }
                     }
                     .position(x: placement.centerX, y: placement.centerY)
+                    .opacity(keyboardOverlap > 40 ? 0 : 1)
+                    .allowsHitTesting(keyboardOverlap <= 40)
                     .accessibilityFocused($bubbleFocused)
                     .transition(.opacity)
+                // Tastiera aperta (tappa «prova»): la bolla lascia posto; Avanti resta sopra la tastiera.
+                if keyboardOverlap > 40 {
+                    Button {
+                        Self.dismissKeyboard()
+                    } label: {
+                        Text(GuideL10n.string("guide_next", fallback: "Avanti"))
+                            .font(DS.Typo.secondary.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 20)
+                            .frame(minHeight: 44)
+                            .background(Capsule().fill(Color(lightHex: 0x121614, darkHex: 0x121614)))
+                    }
+                    .buttonStyle(.plain)
+                    .position(x: size.width - 70, y: size.height - keyboardOverlap - 34)
+                    .accessibilityIdentifier("guide_keyboard_next")
+                }
             }
         }
         .frame(width: size.width, height: size.height)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            guard let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+            let bottom = proxy.frame(in: .global).maxY
+            keyboardOverlap = max(0, bottom - end.minY)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardOverlap = 0
+        }
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) {
             onSkip()
@@ -255,6 +282,10 @@ private struct TourSpotlightLayer: View {
         }
     }
 
+    private static func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
     @ViewBuilder
     private func quadrantBlockers(around hole: CGRect, in size: CGSize) -> some View {
         // Top
@@ -263,7 +294,7 @@ private struct TourSpotlightLayer: View {
                 .contentShape(Rectangle())
                 .frame(width: size.width, height: hole.minY)
                 .position(x: size.width / 2, y: hole.minY / 2)
-                .onTapGesture {}
+                .onTapGesture { Self.dismissKeyboard() }
         }
         // Bottom
         if size.height - hole.maxY > 0 {
@@ -272,7 +303,7 @@ private struct TourSpotlightLayer: View {
                 .contentShape(Rectangle())
                 .frame(width: size.width, height: h)
                 .position(x: size.width / 2, y: hole.maxY + h / 2)
-                .onTapGesture {}
+                .onTapGesture { Self.dismissKeyboard() }
         }
         // Left
         if hole.minX > 0 {
@@ -280,7 +311,7 @@ private struct TourSpotlightLayer: View {
                 .contentShape(Rectangle())
                 .frame(width: hole.minX, height: hole.height)
                 .position(x: hole.minX / 2, y: hole.midY)
-                .onTapGesture {}
+                .onTapGesture { Self.dismissKeyboard() }
         }
         // Right
         if size.width - hole.maxX > 0 {
@@ -289,7 +320,7 @@ private struct TourSpotlightLayer: View {
                 .contentShape(Rectangle())
                 .frame(width: w, height: hole.height)
                 .position(x: hole.maxX + w / 2, y: hole.midY)
-                .onTapGesture {}
+                .onTapGesture { Self.dismissKeyboard() }
         }
     }
 

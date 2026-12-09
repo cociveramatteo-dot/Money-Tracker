@@ -3,7 +3,12 @@ import SwiftUI
 /// Scheda «Primi passi · X di 5» in Home (S-91i, tavola `Guida.png` pannello 4).
 /// Le 5 voci si spuntano automaticamente; toccando una voce incompleta si apre l'azione corrispondente.
 struct GuideGettingStartedCard: View {
+    enum Style { case homeCard, settingsList }
+
     let progress: GuideGettingStartedProgress
+    var style: Style = .homeCard
+    var onToggle: (String, Bool) -> Void = { _, _ in }
+    var onRestart: (() -> Void)? = nil
     let onDismiss: () -> Void
     let onStartTour: () -> Void
     let onAddAccount: () -> Void
@@ -80,19 +85,35 @@ struct GuideGettingStartedCard: View {
 
                 Spacer(minLength: DS.Space.s)
 
-                Button {
-                    haptic(.soft)
-                    onDismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(DS.smoke)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                if style == .settingsList {
+                    Button {
+                        haptic(.soft)
+                        onRestart?()
+                    } label: {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(DS.smoke)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(GuideL10n.string("guide_gs_restart_a11y", fallback: "Riavvia Primi passi"))
+                    .accessibilityIdentifier("guide_primiPassi_restart")
+                } else {
+                    Button {
+                        haptic(.soft)
+                        onDismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(DS.smoke)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(GuideL10n.string("guide_gs_close_a11y", fallback: "Chiudi Primi passi"))
+                    .accessibilityIdentifier("guide_primiPassi_close")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(GuideL10n.string("guide_gs_close_a11y", fallback: "Chiudi Primi passi"))
-                .accessibilityIdentifier("guide_primiPassi_close")
             }
             .padding(.top, -6)
             .padding(.trailing, -10)
@@ -113,43 +134,55 @@ struct GuideGettingStartedCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(rows) { row in
-                    Button {
-                        haptic(.soft)
-                        row.action()
-                    } label: {
-                        HStack(alignment: .center, spacing: 10) {
+                    HStack(alignment: .center, spacing: 10) {
+                        Button {
+                            haptic(.soft)
+                            onToggle(row.id, !row.isDone)
+                        } label: {
                             ZStack {
                                 if row.isDone {
                                     Circle()
                                         .fill(DS.accent)
-                                        .frame(width: 20, height: 20)
+                                        .frame(width: 22, height: 22)
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 10, weight: .bold))
+                                        .font(.system(size: 11, weight: .bold))
                                         .foregroundStyle(DS.onAccent)
                                 } else {
                                     Circle()
                                         .strokeBorder(DS.fog, lineWidth: 1.5)
-                                        .frame(width: 20, height: 20)
+                                        .frame(width: 22, height: 22)
                                 }
                             }
-                            .accessibilityHidden(true)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("guide_primiPassi_check_\(row.id)")
+                        .accessibilityLabel(GuideL10n.string(row.titleKey, fallback: row.titleFallback))
+                        .accessibilityValue(row.isDone
+                            ? GuideL10n.string("guide_done_a11y", fallback: "Completato")
+                            : GuideL10n.string("guide_todo_a11y", fallback: "Da fare"))
+                        .accessibilityAddTraits(.isButton)
 
+                        Button {
+                            haptic(.soft)
+                            if style == .settingsList || row.isDone { onToggle(row.id, !row.isDone) } else { row.action() }
+                        } label: {
                             Text(GuideL10n.string(row.titleKey, fallback: row.titleFallback))
                                 .font(DS.Typo.secondary.weight(row.isDone ? .regular : .semibold))
                                 .foregroundStyle(row.isDone ? DS.smoke : DS.ink)
                                 .strikethrough(row.isDone, color: DS.smoke)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 5)
+                                .frame(minHeight: 32)
+                                .contentShape(Rectangle())
                         }
-                        .padding(.vertical, 5)
-                        .frame(minHeight: 32)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("guide_primiPassi_row_\(row.id)")
+                        .accessibilityHidden(true)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("guide_primiPassi_row_\(row.id)")
-                    .accessibilityValue(row.isDone
-                        ? GuideL10n.string("guide_done_a11y", fallback: "Completato")
-                        : GuideL10n.string("guide_todo_a11y", fallback: "Da fare"))
+                    .frame(minHeight: 44)
                 }
             }
         }
@@ -160,7 +193,7 @@ struct GuideGettingStartedCard: View {
             RoundedRectangle(cornerRadius: 20)
                 .strokeBorder(DS.fog, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.06), radius: 10, y: 4)
+        .shadow(color: Color.black.opacity(style == .homeCard ? 0.06 : 0), radius: 10, y: 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("guide_primiPassi_card")
     }

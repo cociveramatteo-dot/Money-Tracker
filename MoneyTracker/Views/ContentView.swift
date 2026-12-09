@@ -166,6 +166,10 @@ struct ContentView: View {
         .onChange(of: EntitlementStore.shared.presentedPaywallContext != nil) { _, isOpen in
             if isOpen { GuideStore.shared.paywallShownInSession = true }
         }
+        .onAppear {
+            GuideStore.shared.demoIsOn = { UserDefaults.standard.bool(forKey: "demoModeEnabled") }
+            GuideStore.shared.setDemo = { UserDefaults.standard.set($0, forKey: "demoModeEnabled") }
+        }
         .task {
             guard !didApplyLaunchGuideAction else { return }
             didApplyLaunchGuideAction = true

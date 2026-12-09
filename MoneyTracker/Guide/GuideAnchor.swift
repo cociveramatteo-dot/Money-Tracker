@@ -99,8 +99,15 @@ final class GuideAnchorRegistry {
         token: UUID,
         globalRect: CGRect,
         cornerRadius: CGFloat,
-        padding: CGFloat
+        padding: CGFloat,
+        lockHorizontal: Bool = false
     ) {
+        var globalRect = globalRect
+        // Righe con gesto di scorrimento: il buco deve restare fermo mentre la riga si sposta (S-91r).
+        if lockHorizontal, let existing = records[id], existing.token == token {
+            globalRect.origin.x = existing.globalRect.origin.x
+            globalRect.size.width = existing.globalRect.size.width
+        }
         let q = CGRect(
             x: (globalRect.origin.x * 2).rounded() / 2,
             y: (globalRect.origin.y * 2).rounded() / 2,
@@ -127,6 +134,8 @@ private struct GuideAnchorModifier: ViewModifier {
     let id: GuideAnchorID
     let cornerRadius: CGFloat
     let padding: CGFloat
+    let lockHorizontal: Bool
+    let trimTop: CGFloat
     @State private var token = UUID()
 
     func body(content: Content) -> some View {
@@ -135,12 +144,18 @@ private struct GuideAnchorModifier: ViewModifier {
                 proxy.frame(in: .global)
             } action: { newRect in
                 guard newRect.width > 0.5, newRect.height > 0.5 else { return }
+                var rect = newRect
+                if trimTop > 0, rect.height > trimTop + 20 {
+                    rect.origin.y += trimTop
+                    rect.size.height -= trimTop
+                }
                 GuideAnchorRegistry.shared.update(
                     id: id,
                     token: token,
-                    globalRect: newRect,
+                    globalRect: rect,
                     cornerRadius: cornerRadius,
-                    padding: padding
+                    padding: padding,
+                    lockHorizontal: lockHorizontal
                 )
             }
             .onDisappear {
@@ -154,9 +169,11 @@ extension View {
     func guideAnchor(
         _ id: GuideAnchorID,
         cornerRadius: CGFloat = 18,
-        padding: CGFloat = 6
+        padding: CGFloat = 6,
+        lockHorizontal: Bool = false,
+        trimTop: CGFloat = 0
     ) -> some View {
-        modifier(GuideAnchorModifier(id: id, cornerRadius: cornerRadius, padding: padding))
+        modifier(GuideAnchorModifier(id: id, cornerRadius: cornerRadius, padding: padding, lockHorizontal: lockHorizontal, trimTop: trimTop))
     }
 }
 
@@ -165,11 +182,12 @@ struct ConditionalGuideAnchor: ViewModifier {
     let id: GuideAnchorID
     var cornerRadius: CGFloat = 18
     var padding: CGFloat = 6
+    var lockHorizontal: Bool = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if enabled {
-            content.guideAnchor(id, cornerRadius: cornerRadius, padding: padding)
+            content.guideAnchor(id, cornerRadius: cornerRadius, padding: padding, lockHorizontal: lockHorizontal)
         } else {
             content
         }

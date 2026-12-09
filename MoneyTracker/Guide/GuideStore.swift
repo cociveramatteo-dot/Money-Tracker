@@ -48,9 +48,15 @@ final class GuideStore {
     /// Contatore incrementato quando il tour prepara i dati demo (es. spesa scaduta per 1.2).
     var tourPreparationNonce: Int = 0
 
+    /// Impostato dall'app SOLO quando esiste il contenitore demo separato (mai il reale): rigenera i dati demo.
+    var demoResetHandler: (() -> Void)? = nil
+
     // MARK: Primi passi
     private(set) var isGettingStartedDismissed: Bool
     private(set) var hasTriedWhatIf: Bool
+    /// Scelte manuali dell'utente sui Primi passi (S-91r): prevalgono sul calcolo automatico e restano finché
+    /// l'utente non le cambia o riavvia i Primi passi.
+    private(set) var gettingStartedOverrides: [String: Bool]
     var showGettingStartedCompletedBanner: Bool = false
 
     // MARK: Global context for Tips gate
@@ -65,6 +71,7 @@ final class GuideStore {
         static let completedChapters = "guide_completed_chapters"
         static let gettingStartedDismissed = "guide_getting_started_dismissed"
         static let triedWhatIf = "guide_action_tried_whatif"
+        static let gettingStartedOverrides = "guide_gs_manual_overrides"
     }
 
     init(
@@ -77,6 +84,7 @@ final class GuideStore {
         self.completedChapters = Set(savedRaw.compactMap(GuideChapterID.init(rawValue:)))
         self.isGettingStartedDismissed = defaults.bool(forKey: Keys.gettingStartedDismissed)
         self.hasTriedWhatIf = defaults.bool(forKey: Keys.triedWhatIf)
+        self.gettingStartedOverrides = (defaults.dictionary(forKey: Keys.gettingStartedOverrides) as? [String: Bool]) ?? [:]
         self.tips = GuideTipEngine(defaults: defaults, nowProvider: nowProvider)
     }
 
@@ -107,6 +115,33 @@ final class GuideStore {
             defaults.set(true, forKey: Keys.triedWhatIf)
         }
         tips.recordAction(.openedWhatIf)
+    }
+
+    static let gettingStartedStepIDs = ["tour", "accounts", "expense", "planned", "whatif"]
+
+    /// Applica le scelte manuali (spunta/de-spunta) al calcolo automatico dei Primi passi.
+    func applyOverrides(_ p: GuideGettingStartedProgress) -> GuideGettingStartedProgress {
+        let o = gettingStartedOverrides
+        return GuideGettingStartedProgress(
+            didCompleteBasicsTour: o["tour"] ?? p.didCompleteBasicsTour,
+            hasAccount: o["accounts"] ?? p.hasAccount,
+            hasExpense: o["expense"] ?? p.hasExpense,
+            hasPlannedOrFixed: o["planned"] ?? p.hasPlannedOrFixed,
+            hasTriedWhatIf: o["whatif"] ?? p.hasTriedWhatIf
+        )
+    }
+
+    func setGettingStartedStep(_ id: String, done: Bool) {
+        gettingStartedOverrides[id] = done
+        defaults.set(gettingStartedOverrides, forKey: Keys.gettingStartedOverrides)
+    }
+
+    /// «Riavvia Primi passi»: tutte le voci da fare, la scheda torna in Home. Nessun dato dell'utente viene toccato.
+    func restartGettingStarted() {
+        for id in Self.gettingStartedStepIDs { gettingStartedOverrides[id] = false }
+        defaults.set(gettingStartedOverrides, forKey: Keys.gettingStartedOverrides)
+        showGettingStartedCompletedBanner = false
+        reopenGettingStarted()
     }
 
     func dismissGettingStarted() {
@@ -272,7 +307,17 @@ final class GuideStore {
 
     // MARK: - Maps
 
+    /// Controllo della demo registrato da ContentView: le Mappe si aprono sempre sui dati demo (S-91r),
+    /// così ogni elemento numerato esiste a prescindere dai dati dell'utente.
+    var demoIsOn: (() -> Bool)? = nil
+    var setDemo: ((Bool) -> Void)? = nil
+    private var didEnableDemoForMap = false
+
     func openMap(_ mapID: GuideMapID) {
+        if mapID.host != .settingsSheet, activeMap == nil, demoIsOn?() == false {
+            didEnableDemoForMap = true
+            setDemo?(true)
+        }
         pickerTask?.cancel()
         summaryTask?.cancel()
         isShowingChapterPicker = false
@@ -296,6 +341,10 @@ final class GuideStore {
         activeMap = nil
         highlightedMapPin = nil
         clearNavigationRequests()
+        if didEnableDemoForMap {
+            didEnableDemoForMap = false
+            setDemo?(false)
+        }
     }
 
     private func applyMapNavigation(_ def: GuideMapDefinition) {

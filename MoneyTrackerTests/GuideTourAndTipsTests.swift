@@ -328,4 +328,63 @@ struct GuideTourAndTipsTests {
             }
         }
     }
+
+    // MARK: - S-91r: Primi passi con scelte manuali, Rivedi suggerimenti
+
+    @Test("Primi passi: la scelta manuale prevale, si può de-spuntare e il riavvio azzera tutto")
+    @MainActor
+    func gettingStartedManualOverridesAndRestart() {
+        let (defaults, suite) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = GuideStore(defaults: defaults)
+        let auto = GuideGettingStartedProgress(
+            didCompleteBasicsTour: true, hasAccount: true, hasExpense: true, hasPlannedOrFixed: true, hasTriedWhatIf: true
+        )
+        #expect(store.applyOverrides(auto).isAllDone)
+
+        store.setGettingStartedStep("expense", done: false)
+        let unchecked = store.applyOverrides(auto)
+        #expect(!unchecked.hasExpense)
+        #expect(unchecked.completedCount == 4)
+
+        // persiste tra i lanci
+        let again = GuideStore(defaults: defaults)
+        #expect(!again.applyOverrides(auto).hasExpense)
+
+        store.dismissGettingStarted()
+        store.restartGettingStarted()
+        let reset = store.applyOverrides(auto)
+        #expect(reset.completedCount == 0)
+        #expect(!store.isGettingStartedDismissed)
+
+        // l'utente può rispuntare a mano
+        store.setGettingStartedStep("tour", done: true)
+        #expect(store.applyOverrides(auto).didCompleteBasicsTour)
+    }
+
+    @Test("Rivedi i suggerimenti: li riarma tutti ma ne compare uno alla volta")
+    @MainActor
+    func resetTipsShowsOneAtATime() {
+        let (defaults, suite) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let engine = GuideTipEngine(defaults: defaults, nowProvider: { now })
+        let ctx = GuideTipContext()
+
+        engine.dismiss(.t01Sentiero)
+        #expect(!engine.canShow(.t01Sentiero, conditionMet: true, context: ctx))
+        engine.resetAllTips()
+        #expect(engine.shownCount(for: .t01Sentiero) == 0)
+        #expect(engine.canShow(.t01Sentiero, conditionMet: true, context: ctx))
+
+        #expect(engine.markDisplayedIfEligible(.t01Sentiero, conditionMet: true, context: ctx))
+        // tutti gli altri bloccati finché il primo è attivo e per un'ora dopo
+        for id in GuideTipID.allCases where id != .t01Sentiero {
+            #expect(!engine.canShow(id, conditionMet: true, context: ctx))
+        }
+        engine.releaseActiveSlot(ifShowing: .t01Sentiero)
+        for id in GuideTipID.allCases where id != .t01Sentiero {
+            #expect(!engine.canShow(id, conditionMet: true, context: ctx))
+        }
+    }
 }

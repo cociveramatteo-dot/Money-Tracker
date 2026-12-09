@@ -121,34 +121,43 @@ struct GuideInlineTipSlot: View {
     }
 
     var body: some View {
-        let eligible = guide.tips.canShow(id, conditionMet: condition, context: context)
-        if eligible {
-            let def = GuideCatalog.tip(for: id)
-            GuideTipCard(
-                tip: def,
-                onDismiss: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        guide.tips.dismiss(id)
-                    }
-                },
-                onCTA: onCTA.map { action in
-                    {
-                        if let invalidating = def.invalidatingAction {
-                            guide.tips.recordAction(invalidating)
-                        } else {
+        // Un solo suggerimento alla volta (S-91r): una scheda compare solo se è quella ATTIVA; la prenotazione
+        // dello slot avviene in `reserveSlot()`, così più slot sulla stessa schermata non appaiono insieme.
+        let isActive = (context.forcedTipID != nil || guide.tips.activeTipID == id)
+            && guide.tips.canShow(id, conditionMet: condition, context: context)
+        VStack(spacing: 0) {
+            if isActive {
+                let def = GuideCatalog.tip(for: id)
+                GuideTipCard(
+                    tip: def,
+                    onDismiss: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
                             guide.tips.dismiss(id)
                         }
-                        action()
+                    },
+                    onCTA: onCTA.map { action in
+                        {
+                            if let invalidating = def.invalidatingAction {
+                                guide.tips.recordAction(invalidating)
+                            } else {
+                                guide.tips.dismiss(id)
+                            }
+                            action()
+                        }
                     }
-                }
-            )
-            .transition(.opacity.combined(with: .scale(scale: 0.98)))
-            .onAppear {
-                guide.tips.markDisplayedIfEligible(id, conditionMet: condition, context: context)
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
-            .onDisappear {
-                guide.tips.releaseActiveSlot(ifShowing: id)
-            }
+            Color.clear.frame(height: 0)
         }
+        .onAppear { reserveSlot() }
+        .onChange(of: condition) { _, _ in reserveSlot() }
+        .onChange(of: guide.tips.revision) { _, _ in reserveSlot() }
+        .onDisappear { guide.tips.releaseActiveSlot(ifShowing: id) }
+    }
+
+    private func reserveSlot() {
+        guard guide.tips.activeTipID == nil else { return }
+        guide.tips.markDisplayedIfEligible(id, conditionMet: condition, context: context)
     }
 }

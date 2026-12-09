@@ -1520,6 +1520,7 @@
 "guide_gestures_splits_title" = "Gastos divididos";
 "guide_gs_all_done" = "¡Listo, ya lo dominas!";
 "guide_gs_close_a11y" = "Cerrar Primeros pasos";
+"guide_gs_restart_a11y" = "Reiniciar Primeros pasos";
 "guide_gs_header_format" = "Primeros pasos · %lld de %lld";
 "guide_gs_show_in_home" = "Mostrar de nuevo en Inicio";
 "guide_gs_step1" = "Haz el recorrido guiado";
