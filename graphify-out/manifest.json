@@ -105,8 +105,8 @@
     "semantic_hash": "55b58464e072a50d044333f74a8f3bfd"
   },
   "MoneyTracker/MoneyTrackerApp.swift": {
-    "mtime": 1796778068.268393,
-    "ast_hash": "72ec267d45b56a79b2fd3db8f73b40c7",
+    "mtime": 1796783104.3659136,
+    "ast_hash": "7ca1959f902a390df9720c3b38d52909",
     "semantic_hash": ""
   },
   "MoneyTracker/Persistence/Logging.swift": {
@@ -185,13 +185,13 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AccountsView.swift": {
-    "mtime": 1796774451.6080353,
-    "ast_hash": "e2de37fcfea9a298c717c74b78e000fa",
+    "mtime": 1796781173.9652526,
+    "ast_hash": "9d8389b0cae5dd8a2b6d926d681b767e",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AddTransactionView.swift": {
-    "mtime": 1796774497.7717097,
-    "ast_hash": "ca7e574c555674a25c5d6a9953ce87fb",
+    "mtime": 1796783050.1451745,
+    "ast_hash": "63a8b9349e8d55ae505a270d1e6babac",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AddTransferView.swift": {
@@ -215,13 +215,13 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/ContentView.swift": {
-    "mtime": 1796200813.7168145,
-    "ast_hash": "be27516a34122a4f365682f9e71e3aa2",
+    "mtime": 1796783050.1016228,
+    "ast_hash": "94173ecc098fd2dc9757be275ba4d3fb",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/DashboardView.swift": {
-    "mtime": 1796463318.3719838,
-    "ast_hash": "7aaeb31fcf0f8b586abef0e5fdf3accb",
+    "mtime": 1796780978.3599277,
+    "ast_hash": "fe959ff6796b1f4f318953bb15ca38bb",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/GoalsView.swift": {
@@ -230,18 +230,18 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/PianificaView.swift": {
-    "mtime": 1796279567.0535858,
-    "ast_hash": "669eb098e1d7d50a7c5ece1f20769a50",
+    "mtime": 1796781061.0633843,
+    "ast_hash": "13a2487400f399ac4a39a6a05cd165bc",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/SettingsView.swift": {
-    "mtime": 1796778068.2601762,
-    "ast_hash": "6d6aedf9971ca12c2fa7fd4b8f08a6ce",
+    "mtime": 1796781173.98252,
+    "ast_hash": "6491f68b24b652d3fdf3ff87be83fa34",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/StatisticsView.swift": {
-    "mtime": 1796279567.0576344,
-    "ast_hash": "0c2b76f7959d5089574fb153aedceb6f",
+    "mtime": 1796781061.0743525,
+    "ast_hash": "e9d9d242add99e3f6b3b5a363dda8cad",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Theme.swift": {
@@ -250,13 +250,13 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/TransactionsView.swift": {
-    "mtime": 1796644874.885433,
-    "ast_hash": "816df0e300ccb6da8f23086e823de06c",
+    "mtime": 1796781534.5780795,
+    "ast_hash": "7d71b146aa2a2bb17701ab7634ea4485",
     "semantic_hash": ""
   },
   "docs/MoneyTracker.md": {
-    "mtime": 1796780136.7075224,
-    "ast_hash": "4d81910de0094963997c9d4d65b3a473",
+    "mtime": 1796785883.6243854,
+    "ast_hash": "9ff179f112c06810f882ee68680a56bc",
     "semantic_hash": ""
   },
   "docs/MoneyTracker.pdf": {
@@ -470,8 +470,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Components/HomeHeroCard.swift": {
-    "mtime": 1796463318.3716464,
-    "ast_hash": "b81fe5bb7bf6d464279063fd3edf540d",
+    "mtime": 1796780935.4493008,
+    "ast_hash": "e0e802ed2069524ee8e42ee424c79e21",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Components/MovementRow.swift": {
@@ -530,8 +530,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
-    "mtime": 1796780136.7219117,
-    "ast_hash": "a08b576fb69678e61b9f38c6661cd6b9",
+    "mtime": 1796784921.133654,
+    "ast_hash": "79842d562389dd6db3dcb2302562c566",
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
@@ -540,8 +540,8 @@
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
-    "mtime": 1796463318.3242705,
-    "ast_hash": "cbea45157920fb4df2e01c343e663831",
+    "mtime": 1796784921.163332,
+    "ast_hash": "548291ea3af8eb5f3df7b1513b4060bd",
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
@@ -555,8 +555,8 @@
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1796780136.7402775,
-    "ast_hash": "5afbe98679fdd5ba4e319cbfde9c1be2",
+    "mtime": 1796785883.6533546,
+    "ast_hash": "e185e3871d14556ced9b5bf23e959c54",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -2560,8 +2560,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/HabitsView.swift": {
-    "mtime": 1796077630.4551253,
-    "ast_hash": "11364461a16a1abce6fdeb667dd7632d",
+    "mtime": 1796781061.0918787,
+    "ast_hash": "77859eca203ce3f4464cdf9eab89a358",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/MovementListLayout.swift": {
@@ -2585,8 +2585,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/WhatIf/WhatIfView.swift": {
-    "mtime": 1796077630.4628854,
-    "ast_hash": "4b9238501fab2cc22e43a36ad4773e4d",
+    "mtime": 1796783050.128294,
+    "ast_hash": "5c0da6ea57be9954fbb1bf04d73537f2",
     "semantic_hash": ""
   },
   "MoneyTrackerTests/AccountUsageOrderTests.swift": {
@@ -2875,8 +2875,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/SplitEditor.swift": {
-    "mtime": 1796077630.458617,
-    "ast_hash": "81049e4c271ff6f5672ad2e6564bc1e4",
+    "mtime": 1796783050.152994,
+    "ast_hash": "131c70efe70ccba3d9ba3c2c0d33f763",
     "semantic_hash": ""
   },
   "MoneyTrackerUITests/SplitFormUITests.swift": {
@@ -3335,8 +3335,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Splits/HomeOpenCreditsCard.swift": {
-    "mtime": 1796077630.4595492,
-    "ast_hash": "bd7c2657e73e157a0276a68762d18bca",
+    "mtime": 1796780978.3772204,
+    "ast_hash": "28f6cfe8983fd28259a835cf4a59fc45",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Splits/MarkForReimbursementSheet.swift": {
@@ -3345,8 +3345,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Splits/SplitCreditsFilterView.swift": {
-    "mtime": 1796279567.0559034,
-    "ast_hash": "d2f46c7f4562f1c5ae8cb1d0081fbcc9",
+    "mtime": 1796781191.8723474,
+    "ast_hash": "5694bce9db45d8f0c14cff521c0819bf",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Splits/SplitDeletion.swift": {
@@ -3355,8 +3355,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Splits/SplitDetailView.swift": {
-    "mtime": 1796279567.0569386,
-    "ast_hash": "760124a1da2da541f7fe5ddbfecab311",
+    "mtime": 1796781126.247579,
+    "ast_hash": "0e6d521ec08b917b23df6ada4967aad8",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Splits/SplitPeopleView.swift": {
@@ -4180,8 +4180,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Store/Views/StorePaywallSheet.swift": {
-    "mtime": 1796279567.0475583,
-    "ast_hash": "b33c343114afc4cbf3fd6c8622572da8",
+    "mtime": 1796780935.4577925,
+    "ast_hash": "fcee7573e20312cd7ed18b9dcbeddf0d",
     "semantic_hash": ""
   },
   "MoneyTracker/Store/Views/StoreSettingsSection.swift": {
@@ -4730,8 +4730,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AutomationSettingsSection.swift": {
-    "mtime": 1796774368.0593984,
-    "ast_hash": "8a7f2b0c7921112580cda920b7b9382d",
+    "mtime": 1796781173.9953644,
+    "ast_hash": "874ec37dbab6a962c44b279a99792ff8",
     "semantic_hash": ""
   },
   "MoneyTrackerUITests/AutomationSettingsUITests.swift": {
@@ -5375,8 +5375,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Views/BankSettingsViews.swift": {
-    "mtime": 1796774407.7227738,
-    "ast_hash": "561e4aff39765ff5a0c26f6043aaecdb",
+    "mtime": 1796781174.0124886,
+    "ast_hash": "4e4a5342e3a518e33ccd6d65e04cfe34",
     "semantic_hash": ""
   },
   "MoneyTracker/BankNotifications/Views/BankTransferPairEditorSheet.swift": {
@@ -6277,6 +6277,66 @@
   "MoneyTrackerUITests/CacheCleanupUITests.swift": {
     "mtime": 1796778265.1842706,
     "ast_hash": "7e1a700614f8698b7860b48685cd1c0d",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/GuideAnchor.swift": {
+    "mtime": 1796782374.173142,
+    "ast_hash": "f470366d9af347670a5e1e6a5feb8a55",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/GuideCatalog.swift": {
+    "mtime": 1796780690.4950397,
+    "ast_hash": "d9b9ac3f7c478bb0d762ded0c89ba39a",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/GuideEmptyStateView.swift": {
+    "mtime": 1796780758.3374515,
+    "ast_hash": "d8ad839cb457f03e5096abc591e92096",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/GuideGettingStartedCard.swift": {
+    "mtime": 1796780758.3525047,
+    "ast_hash": "59c02c9820d4965776ea854246056ecd",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/GuideHubView.swift": {
+    "mtime": 1796783691.881705,
+    "ast_hash": "b8984e72de963406c10d0cfa756a561c",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/GuideStore.swift": {
+    "mtime": 1796782132.6464522,
+    "ast_hash": "7a7ea16baf39f443d04a9d407e557db3",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/GuideTipCard.swift": {
+    "mtime": 1796780758.3467674,
+    "ast_hash": "8582bd0a931deb47aec10c8c6af61f57",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/GuideTipEngine.swift": {
+    "mtime": 1796780690.5020823,
+    "ast_hash": "79921345fa499fa5ae99e43ba36ce464",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/SpotlightOverlay.swift": {
+    "mtime": 1796783075.8405244,
+    "ast_hash": "e85ca56a7d1ae0e54188775d46cfbd5c",
+    "semantic_hash": ""
+  },
+  "MoneyTracker/Guide/WelcomeView.swift": {
+    "mtime": 1796780758.3275793,
+    "ast_hash": "7f474f748a2a6afe6fc4469720f75899",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerTests/GuideTourAndTipsTests.swift": {
+    "mtime": 1796781600.4286704,
+    "ast_hash": "9e9a8a6b8321caae615c4bfc59cc2f78",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerUITests/GuideS91UITests.swift": {
+    "mtime": 1796784034.715632,
+    "ast_hash": "532c618acec1e699468d8435e6854936",
     "semantic_hash": ""
   }
 }

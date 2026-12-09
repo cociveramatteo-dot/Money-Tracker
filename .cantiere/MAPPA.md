@@ -33,6 +33,7 @@
 ## Dettaglio
 <!-- il magazziniere elenca qui sottocartelle e file chiave del banco di lavoro, una riga ciascuno -->
 - `.cantiere/progetto-s83-notifiche-banca.md` — filtro bancario, ciclo delle bozze, giroconti e Conti collegati (§23), memoria personale S-83n (§22)
+- `MoneyTracker/Guide/` — Tour e Guida iOS S-91i (`GuideAnchor`, `GuideCatalog`, `GuideTipEngine`, `GuideStore`, `WelcomeView`, `SpotlightOverlay`, `GuideHubView`, `GuideEmptyStateView`, `GuideTipCard`, `GuideGettingStartedCard`), con unit test in `MoneyTrackerTests/GuideTourAndTipsTests.swift` e UI test + audit in `MoneyTrackerUITests/GuideS91UITests.swift`
 - `02_RISORSE/lavorate/collaudo-2026-12-05-s83-s80/` — evidenze del checkpoint, catture simulatori, installazione COCI e copia del grafo precedente (Drive)
 - `SOCIAL/direttive-social.md` — riferimento operativo obbligatorio per ogni sessione social (git)
 - `SOCIAL/Bucktrail_Manuale_Strategico_v2.pdf` — manuale strategico, fonte per contenuti e metriche (git)
