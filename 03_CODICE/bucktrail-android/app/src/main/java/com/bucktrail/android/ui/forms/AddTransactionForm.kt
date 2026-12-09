@@ -87,6 +87,14 @@ import com.bucktrail.android.ui.components.UnderlineSegment
 import com.bucktrail.android.ui.splits.SplitEditor
 import com.bucktrail.android.ui.splits.localizedEditableAmount
 import com.bucktrail.android.ui.splits.splitValidationErrorRes
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideHostOverlay
+import com.bucktrail.android.ui.guide.GuideInlineTipSlot
+import com.bucktrail.android.ui.guide.GuideTipId
+import com.bucktrail.android.ui.guide.GuideTourHost
+import com.bucktrail.android.ui.guide.LocalGuideController
+import com.bucktrail.android.ui.guide.LocalGuideHost
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -131,6 +139,9 @@ fun AddTransactionForm(
     onUnlinkReimbursement: suspend (TransactionEntity) -> Unit,
     onSave: suspend (TransactionEntity, String, SplitSaveAction) -> Boolean,
     onClose: () -> Unit,
+    initialSplitSelected: Boolean = false,
+    isDemoMode: Boolean = false,
+    onSetDemoMode: (Boolean) -> Unit = {},
 ) {
     val c = Bt.colors
     val context = LocalContext.current
@@ -205,10 +216,10 @@ fun AddTransactionForm(
     var failed by remember { mutableStateOf(false) }
     var frequency by rememberSaveable(existing?.id) { mutableStateOf(existing?.recurringFrequency.orEmpty()) }
     var frequencyMenu by remember { mutableStateOf(false) }
-    var formKind by rememberSaveable(existing?.id) {
+    var formKind by rememberSaveable(existing?.id, initialSplitSelected) {
         mutableStateOf(
             when {
-                existingSplitEntity != null -> TransactionFormKind.SPLIT
+                existingSplitEntity != null || (existing == null && initialSplitSelected) -> TransactionFormKind.SPLIT
                 existing != null && (existing.templateId.isNotEmpty() || existing.recurringFrequency.isNotEmpty()) -> TransactionFormKind.RECURRING
                 else -> TransactionFormKind.NORMAL
             },
@@ -409,8 +420,21 @@ fun AddTransactionForm(
         }
     }
 
+    val scrollState = rememberScrollState()
+    val guideController = LocalGuideController.current
+    com.bucktrail.android.ui.guide.GuideAutoScrollEffect(
+        scrollState = scrollState,
+        host = GuideTourHost.ADD_TRANSACTION,
+        topAnchors = setOf(
+            GuideAnchorId.ADD_TX_AMOUNT_FIELD,
+            GuideAnchorId.ADD_TX_NAME_AND_AMOUNT_AREA,
+        ),
+    )
+
     Dialog(onDismissRequest = { if (!saving) onClose() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DialogStatusBarEffect()
+        CompositionLocalProvider(LocalGuideHost provides GuideTourHost.ADD_TRANSACTION) {
+        Box(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -483,7 +507,7 @@ fun AddTransactionForm(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(horizontal = 20.dp, vertical = 16.dp)
                     .testTag("transaction_form_scroll"),
                 verticalArrangement = Arrangement.spacedBy(28.dp),
@@ -551,8 +575,16 @@ fun AddTransactionForm(
                         }
                     }
 
+                    // Importo + Descrizione (ancora combinata per tappa 1.3)
+                    Column(
+                        modifier = Modifier.guideAnchor(GuideAnchorId.ADD_TX_NAME_AND_AMOUNT_AREA, cornerRadiusDp = 20f, paddingDp = 10f),
+                        verticalArrangement = Arrangement.spacedBy(28.dp),
+                    ) {
                     // Importo
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.guideAnchor(GuideAnchorId.ADD_TX_AMOUNT_FIELD, cornerRadiusDp = 16f, paddingDp = 6f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         SectionLabel(stringResource(R.string.importo))
                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text((if (income) "+" else "\u2212") + Fmt.currencySymbol(currency), style = Typo.formAmountSymbol, color = c.smoke, modifier = Modifier.heightIn(min = 56.dp))
@@ -594,9 +626,13 @@ fun AddTransactionForm(
                         }
                         FieldLine()
                     }
+                    }
 
                     // Categoria
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.guideAnchor(GuideAnchorId.ADD_TX_CATEGORY_ROW, cornerRadiusDp = 14f, paddingDp = 6f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         SectionLabel(stringResource(R.string.categoria))
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("btn_categoryPicker").clickable(role = Role.Button) { categoryPicker = true },
@@ -617,6 +653,12 @@ fun AddTransactionForm(
                             )
                         }
                         FieldLine()
+                        // Tip T05: categoria ricordata
+                        GuideInlineTipSlot(
+                            id = GuideTipId.T05_CATEGORY,
+                            condition = chosenCategory == null && suggested != null,
+                            isDemoMode = isDemoMode,
+                        )
                     }
 
                     // Conto
@@ -651,7 +693,11 @@ fun AddTransactionForm(
                     // Opzioni + Selettore Tipo + SplitEditor
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionLabel(stringResource(R.string.opzioni))
-                        OptionRow(stringResource(if (income) R.string.entrata_fissa else R.string.spesa_fissa), stringResource(R.string.appare_in_fissi_del_mese_nella_home), Modifier.testTag("toggle_isFixed")) {
+                        OptionRow(
+                            stringResource(if (income) R.string.entrata_fissa else R.string.spesa_fissa),
+                            stringResource(R.string.appare_in_fissi_del_mese_nella_home),
+                            Modifier.guideAnchor(GuideAnchorId.ADD_TX_FIXED_TOGGLE, cornerRadiusDp = 12f, paddingDp = 4f).testTag("toggle_isFixed"),
+                        ) {
                             FormSwitch(fixed, { fixed = it; done = if (it) false else date <= today }, stringResource(if (income) R.string.entrata_fissa else R.string.spesa_fissa))
                         }
                         if (shouldShowDoneToggle(fixed, date, today, wasPlannedOnOpen)) OptionRow(stringResource(R.string.gia_effettuato), stringResource(R.string.togli_la_spunta_se_e_pianificata_ma_non), Modifier.testTag("toggle_isDone")) {
@@ -680,10 +726,16 @@ fun AddTransactionForm(
                                             TransactionFormKind.RECURRING -> R.string.split_type_recurring
                                             TransactionFormKind.SPLIT -> R.string.split_type_split
                                         }
+                                        val kindAnchor = when (kind) {
+                                            TransactionFormKind.NORMAL -> GuideAnchorId.ADD_TX_TYPE_NORMAL
+                                            TransactionFormKind.RECURRING -> GuideAnchorId.ADD_TX_TYPE_RECURRING
+                                            TransactionFormKind.SPLIT -> GuideAnchorId.ADD_TX_TYPE_SPLIT
+                                        }
                                         Box(
                                             Modifier
                                                 .weight(1f)
                                                 .heightIn(min = 44.dp)
+                                                .guideAnchor(kindAnchor, cornerRadiusDp = 22f, paddingDp = 4f)
                                                 .clip(CircleShape)
                                                 .background(if (selected) c.surface else Color.Transparent)
                                                 .then(if (selected) Modifier.border(1.dp, c.fog, CircleShape) else Modifier)
@@ -725,6 +777,13 @@ fun AddTransactionForm(
                                     hasExistingSplit = existingSplitEntity != null,
                                     onRemoveDivision = ::requestSplitRemoval,
                                 )
+                            } else if (!income && existing == null) {
+                                // Tip T07: «Hai pagato per altri?» dopo 5 spese salvate
+                                GuideInlineTipSlot(
+                                    id = GuideTipId.T07_SPLIT,
+                                    condition = (guideController?.tips?.manualMovementsCount ?: 0) >= 5,
+                                    isDemoMode = isDemoMode,
+                                )
                             }
                         }
 
@@ -748,16 +807,31 @@ fun AddTransactionForm(
 
                         ThinDivider(color = c.fog)
 
-                        OptionRow(stringResource(R.string.data), titleColor = c.smoke, modifier = Modifier.clickable(role = Role.Button) {
-                            DatePickerDialog(context, { _, y, m, d ->
-                                val picked = LocalDate.of(y, m + 1, d)
-                                dateEpochDay = picked.toEpochDay(); if (!fixed) done = picked <= today
-                            }, date.year, date.monthValue - 1, date.dayOfMonth).show()
-                        }) { DatePill(date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))) }
+                        OptionRow(
+                            stringResource(R.string.data),
+                            titleColor = c.smoke,
+                            modifier = Modifier
+                                .guideAnchor(GuideAnchorId.ADD_TX_DATE_ROW, cornerRadiusDp = 12f, paddingDp = 4f)
+                                .clickable(role = Role.Button) {
+                                    DatePickerDialog(context, { _, y, m, d ->
+                                        val picked = LocalDate.of(y, m + 1, d)
+                                        dateEpochDay = picked.toEpochDay(); if (!fixed) done = picked <= today
+                                    }, date.year, date.monthValue - 1, date.dayOfMonth).show()
+                                },
+                        ) { DatePill(date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))) }
+                        // Tip T06: prima data futura
+                        GuideInlineTipSlot(
+                            id = GuideTipId.T06_FUTURE_DATE,
+                            condition = date.isAfter(today),
+                            isDemoMode = isDemoMode,
+                        )
                     }
 
                     // Note
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.guideAnchor(GuideAnchorId.ADD_TX_NOTES_FIELD, cornerRadiusDp = 14f, paddingDp = 4f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         SectionLabel(stringResource(R.string.note))
                         Box {
                             if (notes.isEmpty()) Text(stringResource(R.string.aggiungi_una_nota), style = Typo.formNote, color = c.smoke.copy(alpha = 0.45f))
@@ -774,7 +848,7 @@ fun AddTransactionForm(
                         PrimaryButton(
                             stringResource(if (existing == null) R.string.split_save_transaction else R.string.split_update_transaction),
                             enabled = canSave,
-                            modifier = Modifier.testTag("btn_saveTransaction"),
+                            modifier = Modifier.guideAnchor(GuideAnchorId.ADD_TX_SAVE_BUTTON, cornerRadiusDp = 14f, paddingDp = 6f).testTag("btn_saveTransaction"),
                             onClick = { performSave() },
                         )
                         val blockedError = splitEvaluation.validationError
@@ -790,6 +864,13 @@ fun AddTransactionForm(
                     }
                 }
             }
+        }
+        GuideHostOverlay(
+            host = GuideTourHost.ADD_TRANSACTION,
+            isDemoMode = isDemoMode,
+            onSetDemoMode = onSetDemoMode,
+        )
+        }
         }
 
         if (categoryPicker) CategoryPickerSheet(

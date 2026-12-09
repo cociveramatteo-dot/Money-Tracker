@@ -62,6 +62,13 @@ import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.SheetPage
 import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.forms.FormSwitch
+import androidx.compose.runtime.CompositionLocalProvider
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideHostOverlay
+import com.bucktrail.android.ui.guide.GuideTourHost
+import com.bucktrail.android.ui.guide.LocalGuideController
+import com.bucktrail.android.ui.guide.LocalGuideHost
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -76,6 +83,8 @@ fun WhatIfSheet(
     currency: String,
     hidden: Boolean,
     onClose: () -> Unit,
+    isDemoMode: Boolean = false,
+    onSetDemoMode: (Boolean) -> Unit = {},
 ) {
     val c = Bt.colors
     val accessibilityLayout = LocalDensity.current.fontScale >= 1.5f
@@ -83,6 +92,15 @@ fun WhatIfSheet(
     var accountMenuOpen by remember { mutableStateOf(false) }
     val items = remember { mutableStateListOf<WhatIfHypothesis>() }
     var pendingFocusId by remember { mutableStateOf<String?>(null) }
+    val guideController = LocalGuideController.current
+    val demoExpenseName = stringResource(R.string.guide_demo_whatif_expense)
+    val demoIncomeName = stringResource(R.string.guide_demo_whatif_income)
+    LaunchedEffect(guideController?.currentStep?.id) {
+        if (guideController?.currentStep?.id == "2.2" && items.isEmpty()) {
+            items.add(WhatIfHypothesis(id = UUID.randomUUID().toString(), name = demoExpenseName, amountText = "150", isIncome = false))
+            items.add(WhatIfHypothesis(id = UUID.randomUUID().toString(), name = demoIncomeName, amountText = "80", isIncome = true))
+        }
+    }
 
     val activeBaseline = baselines.firstOrNull { it.id == selectedId }
         ?: baselines.firstOrNull()
@@ -97,11 +115,19 @@ fun WhatIfSheet(
         else -> Fmt.currency(v, currency)
     }
 
+    CompositionLocalProvider(LocalGuideHost provides GuideTourHost.WHAT_IF) {
     SheetPage(
         title = stringResource(R.string.e_se),
         onDismiss = onClose,
         trailing = { BarAction(stringResource(R.string.fine), onClose, Modifier.testTag("whatIf.done")) },
         scroll = false,
+        overlay = {
+            GuideHostOverlay(
+                host = GuideTourHost.WHAT_IF,
+                isDemoMode = isDemoMode,
+                onSetDemoMode = onSetDemoMode,
+            )
+        },
     ) {
         Column(Modifier.weight(1f)) {
             Column(
@@ -242,6 +268,7 @@ fun WhatIfSheet(
                 }
             }
         }
+    }
     }
 }
 
@@ -395,7 +422,7 @@ private fun WhatIfResultsCard(
         res.delta.signum() < 0 -> c.danger
         else -> c.smoke
     }
-    Card {
+    Card(Modifier.guideAnchor(GuideAnchorId.WHAT_IF_RESULTS_CARD, cornerRadiusDp = 20f, paddingDp = 6f)) {
         Column(verticalArrangement = Arrangement.spacedBy(Dim.m.dp)) {
             ResultBlock(
                 title = stringResource(R.string.saldo_di_oggi),

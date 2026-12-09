@@ -60,6 +60,16 @@ import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.components.PrimaryButton
 import com.bucktrail.android.ui.components.SectionLabel
 import com.bucktrail.android.ui.components.SfIcons
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideHostOverlay
+import com.bucktrail.android.ui.guide.GuideInlineTipSlot
+import com.bucktrail.android.ui.guide.GuideTipId
+import com.bucktrail.android.ui.guide.GuideTourHost
+import com.bucktrail.android.ui.guide.LocalGuideController
+import com.bucktrail.android.ui.guide.LocalGuideHost
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Typo
 import kotlinx.coroutines.launch
@@ -96,6 +106,8 @@ fun AddAccountForm(
     onManageBankConnection: (() -> Unit)? = null,
     legacyBankLink: Boolean = false,
     allAccounts: List<AccountEntity> = emptyList(),
+    isDemoMode: Boolean = false,
+    onSetDemoMode: (Boolean) -> Unit = {},
 ) {
     val c = Bt.colors
     val scope = rememberCoroutineScope()
@@ -168,7 +180,27 @@ fun AddAccountForm(
         (!BankFeatureFlags.genericNotificationsEnabled ||
             ((!hasBankControls || !bankSnapshot.enabled || bankEdit?.enabled != true || bankEdit.hasBank) && !draftLinksBlockSave))
 
-    FullScreenForm(onDismiss = { if (!saving) onClose() }, cancelTag = "btn_cancelAddAccount") {
+    val scrollState = rememberScrollState()
+    val guideController = LocalGuideController.current
+    androidx.compose.runtime.LaunchedEffect(guideController?.requestedScrollNonce) {
+        if (guideController?.requestedScrollAnchor == GuideAnchorId.EDIT_ACCOUNT_BALANCE_AREA) {
+            scrollState.animateScrollTo((scrollState.maxValue * 0.45f).toInt())
+        }
+    }
+
+    CompositionLocalProvider(LocalGuideHost provides GuideTourHost.EDIT_ACCOUNT) {
+    FullScreenForm(
+        onDismiss = { if (!saving) onClose() },
+        cancelTag = "btn_cancelAddAccount",
+        scrollState = scrollState,
+        overlay = {
+            GuideHostOverlay(
+                host = GuideTourHost.EDIT_ACCOUNT,
+                isDemoMode = isDemoMode,
+                onSetDemoMode = onSetDemoMode,
+            )
+        },
+    ) {
         Text(stringResource(if (existing == null) R.string.nuovo_conto else R.string.modifica_conto), style = Typo.sheetTitle, color = c.ink)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionLabel(stringResource(R.string.tipo))
@@ -189,7 +221,10 @@ fun AddAccountForm(
             }
             FieldLine()
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.guideAnchor(GuideAnchorId.EDIT_ACCOUNT_BALANCE_AREA, cornerRadiusDp = 16f, paddingDp = 10f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             SectionLabel(stringResource(R.string.saldo_attuale))
             Text(stringResource(R.string.inserisci_il_saldo_che_hai_adesso_su_que), style = Typo.formOptionSub, color = c.smoke)
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -202,6 +237,13 @@ fun AddAccountForm(
                 }
             }
             FieldLine()
+        }
+        if (existing != null) {
+            GuideInlineTipSlot(
+                id = GuideTipId.T08_RECONCILE,
+                condition = true,
+                isDemoMode = isDemoMode,
+            )
         }
         Column {
             SectionLabel(stringResource(R.string.opzioni))
@@ -331,6 +373,7 @@ fun AddAccountForm(
                 }
             })
         }
+    }
     }
     if (draftCatalog) {
         val preview = AccountEntity(

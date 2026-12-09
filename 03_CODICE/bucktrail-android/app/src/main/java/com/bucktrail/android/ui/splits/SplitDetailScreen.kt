@@ -75,6 +75,14 @@ import com.bucktrail.android.ui.components.SwipeableRow
 import com.bucktrail.android.ui.components.dashedBorder
 import com.bucktrail.android.ui.screens.accountName
 import com.bucktrail.android.ui.screens.localDate
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideHostOverlay
+import com.bucktrail.android.ui.guide.GuideTourHost
+import com.bucktrail.android.ui.guide.LocalGuideController
+import com.bucktrail.android.ui.guide.LocalGuideHost
+import com.bucktrail.android.ui.guide.conditionalGuideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -113,6 +121,7 @@ fun SplitDetailScreen(
     zone: ZoneId,
     actions: SplitDetailActions,
     onClose: () -> Unit,
+    onSetDemoMode: (Boolean) -> Unit = {},
 ) {
     val c = Bt.colors
     val context = LocalContext.current
@@ -162,9 +171,25 @@ fun SplitDetailScreen(
     val hasDuplicate = expenseUuid?.let { splitIndex.hasDuplicateSplits(it) } == true
     val primarySplitId = expenseUuid?.let { splitIndex.primarySplitIdByExpenseId[it] }
 
+    val scrollState = rememberScrollState()
+    val guideController = LocalGuideController.current
+    com.bucktrail.android.ui.guide.GuideAutoScrollEffect(
+        scrollState = scrollState,
+        host = GuideTourHost.SPLIT_DETAIL,
+    )
+
+    CompositionLocalProvider(LocalGuideHost provides GuideTourHost.SPLIT_DETAIL) {
     SheetPage(
         title = stringResource(R.string.split_detail_title),
         onDismiss = onClose,
+        scrollState = scrollState,
+        overlay = {
+            GuideHostOverlay(
+                host = GuideTourHost.SPLIT_DETAIL,
+                isDemoMode = ledger.demo,
+                onSetDemoMode = onSetDemoMode,
+            )
+        },
         leading = {
             BarAction(
                 stringResource(R.string.chiudi),
@@ -272,6 +297,7 @@ fun SplitDetailScreen(
                 Column(
                     Modifier.fillMaxWidth().clip(cardShape).background(c.surface).border(1.dp, c.fog.copy(alpha = 0.6f), cardShape),
                 ) {
+                    val firstUnsettledId = result.participants.firstOrNull { !it.isSettled }?.id
                     result.participants.forEachIndexed { idx, participant ->
                         if (idx > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(c.divider))
                         ParticipantDetailRow(
@@ -280,6 +306,7 @@ fun SplitDetailScreen(
                             res = res,
                             money = ::moneyText,
                             largeFont = largeFont,
+                            anchorActionsRow = participant.id == firstUnsettledId,
                             onRecordPayment = { actions.onRecordPayment(split, expense, result, participant.id) },
                             onShareReminder = { displayName ->
                                 val msg = SplitShareText.message(
@@ -377,6 +404,7 @@ fun SplitDetailScreen(
                 )
             }
         }
+    }
     }
 
     paymentToDelete?.let { payment ->
@@ -581,6 +609,7 @@ private fun ParticipantDetailRow(
     res: android.content.res.Resources,
     money: (BigDecimal) -> String,
     largeFont: Boolean,
+    anchorActionsRow: Boolean = false,
     onRecordPayment: () -> Unit,
     onShareReminder: (displayName: String) -> Unit,
     onMarkSettled: () -> Unit,
@@ -647,6 +676,7 @@ private fun ParticipantDetailRow(
         if (!result.isReadOnlyFuture && result.status != SplitStatus.ARCHIVED) {
             if (!participant.isSettled) {
                 FlowRow(
+                    modifier = Modifier.conditionalGuideAnchor(anchorActionsRow, GuideAnchorId.SPLIT_DETAIL_REGISTER_PAYMENT_ROW, cornerRadiusDp = 12f, paddingDp = 6f),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {

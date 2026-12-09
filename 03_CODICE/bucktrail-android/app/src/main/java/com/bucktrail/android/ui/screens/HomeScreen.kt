@@ -63,6 +63,14 @@ import com.bucktrail.android.ui.components.dashedBorder
 import com.bucktrail.android.ui.sortedForDisplay
 import com.bucktrail.android.ui.splits.HomeOpenCreditItem
 import com.bucktrail.android.ui.splits.HomeOpenCreditsCard
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideEmptyStateView
+import com.bucktrail.android.ui.guide.GuideGettingStartedCard
+import com.bucktrail.android.ui.guide.GuideGettingStartedProgress
+import com.bucktrail.android.ui.guide.GuideInlineTipSlot
+import com.bucktrail.android.ui.guide.GuideTipId
+import com.bucktrail.android.ui.guide.LocalGuideController
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -119,6 +127,14 @@ fun HomeScreen(
     onOpenReimbursements: () -> Unit = {},
     onOpenSplitPeople: () -> Unit = {},
     onMarkForReimbursement: (TransactionEntity) -> Unit = {},
+    onAddFirstExpense: () -> Unit = {},
+    onStartDemoTour: () -> Unit = {},
+    onOpenQuickAddGuide: () -> Unit = {},
+    onOpenWalletGuide: () -> Unit = {},
+    onAddAccountFromGettingStarted: () -> Unit = {},
+    onAddPlannedFromGettingStarted: () -> Unit = {},
+    isPaywallOpen: Boolean = false,
+    isModalSheetOpen: Boolean = false,
     topBanner: (@Composable () -> Unit)? = null,
 ) {
     val c = Bt.colors
@@ -231,10 +247,38 @@ fun HomeScreen(
     var collapsed by rememberSaveable { mutableStateOf(false) }
     val accountOrderDescription = stringResource(R.string.conti_in_home)
     val hiddenText = Fmt.HIDDEN_HOME
+    val scrollState = rememberScrollState()
+    val guideController = LocalGuideController.current
+
+    com.bucktrail.android.ui.guide.GuideAutoScrollEffect(
+        scrollState = scrollState,
+        host = com.bucktrail.android.ui.guide.GuideTourHost.ROOT,
+        topAnchors = setOf(
+            GuideAnchorId.HOME_HERO_CARD,
+            GuideAnchorId.HOME_WHAT_IF_BUTTON,
+            GuideAnchorId.HOME_EYE_BUTTON,
+            GuideAnchorId.HOME_SETTINGS_BUTTON,
+        ),
+    )
+
+    val gettingStartedProgress = remember(
+        guideController?.completedChapters,
+        guideController?.hasTriedWhatIf,
+        ledger.accounts,
+        ledger.transactions,
+    ) {
+        GuideGettingStartedProgress(
+            didCompleteBasicsTour = guideController?.completedChapters?.contains(com.bucktrail.android.ui.guide.GuideChapterId.BASICS) == true,
+            hasAccount = ledger.accounts.any { !it.isArchived },
+            hasExpense = ledger.transactions.any { it.type == com.bucktrail.android.domain.Amounts.TYPE_EXPENSE && !it.isTransfer },
+            hasPlannedOrFixed = ledger.transactions.any { !it.isDone || it.isFixed || it.recurringFrequency.isNotEmpty() || it.templateId.isNotEmpty() },
+            hasTriedWhatIf = guideController?.hasTriedWhatIf == true,
+        )
+    }
 
     Column(
         Modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
@@ -251,30 +295,67 @@ fun HomeScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RoundIconButton(
                     SfIcons.forName("plus.forwardslash.minus"),
-                    stringResource(R.string.simulazione), onOpenWhatIf, Modifier.testTag("home.whatIfButton"),
+                    stringResource(R.string.simulazione), onOpenWhatIf,
+                    Modifier.guideAnchor(GuideAnchorId.HOME_WHAT_IF_BUTTON, cornerRadiusDp = 16f, paddingDp = 5f).testTag("home.whatIfButton"),
                 )
                 RoundIconButton(
                     SfIcons.forName(if (hidden) "eye.slash" else "eye"),
                     stringResource(if (hidden) R.string.mostra_importi else R.string.oscura_importi), onToggleHide,
+                    Modifier.guideAnchor(GuideAnchorId.HOME_EYE_BUTTON, cornerRadiusDp = 16f, paddingDp = 5f),
                 )
-                RoundIconButton(SfIcons.forName("gearshape"), stringResource(R.string.impostazioni), onOpenSettings, Modifier.testTag("btn_openSettings"))
+                RoundIconButton(
+                    SfIcons.forName("gearshape"), stringResource(R.string.impostazioni), onOpenSettings,
+                    Modifier.guideAnchor(GuideAnchorId.HOME_SETTINGS_BUTTON, cornerRadiusDp = 16f, paddingDp = 5f).testTag("btn_openSettings"),
+                )
             }
         }
 
         topBanner?.invoke()
 
+        // Scheda «Primi passi» (S-91a, tavola Guida.png pannello 4)
+        if (guideController != null && guideController.shouldShowGettingStartedCard(gettingStartedProgress, ledger.demo)) {
+            GuideGettingStartedCard(
+                progress = gettingStartedProgress,
+                onDismiss = { guideController.dismissGettingStarted() },
+                onStartTour = onStartDemoTour,
+                onAddAccount = onAddAccountFromGettingStarted,
+                onAddExpense = onAddFirstExpense,
+                onAddPlanned = onAddPlannedFromGettingStarted,
+                onOpenWhatIf = onOpenWhatIf,
+                modifier = Modifier.padding(horizontal = Dim.cardMargin.dp),
+            )
+        }
+
+        // Tip T02 (vicino a ±): 3ª apertura con ≥5 movimenti
+        GuideInlineTipSlot(
+            id = GuideTipId.T02_WHAT_IF,
+            condition = (guideController?.tips?.homeOpenCount ?: 0) >= 3 && ledger.transactions.size >= 5,
+            isDemoMode = ledger.demo,
+            isPaywallOpen = isPaywallOpen,
+            isModalSheetOpen = isModalSheetOpen,
+            modifier = Modifier.padding(horizontal = Dim.cardMargin.dp),
+        )
+
         // Hero
-        HeroCard(Modifier.padding(horizontal = Dim.cardMargin.dp), radius = 26.dp, padding = 20.dp) {
+        HeroCard(
+            Modifier
+                .padding(horizontal = Dim.cardMargin.dp)
+                .guideAnchor(GuideAnchorId.HOME_HERO_CARD, cornerRadiusDp = 26f, paddingDp = 6f),
+            radius = 26.dp,
+            padding = 20.dp,
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.saldo_attuale), style = Typo.secondary, color = c.heroSecondary)
                 FitText(money(total, currency, hidden, hiddenText), Typo.heroAmount, c.heroText, Modifier.testTag("home_actualBalance"))
                 Spacer(Modifier.height(10.dp))
-                TrailView(
-                    trail,
-                    firstLabel = "1 ${Fmt.shortMonth(month, locale).lowercase(locale)}",
-                    todayLabel = stringResource(R.string.oggi),
-                    lastLabel = "${trail.daysInMonth} ${Fmt.shortMonth(month, locale).lowercase(locale)}",
-                )
+                Box(Modifier.guideAnchor(GuideAnchorId.HOME_TRAIL_CHART, cornerRadiusDp = 12f, paddingDp = 4f)) {
+                    TrailView(
+                        trail,
+                        firstLabel = "1 ${Fmt.shortMonth(month, locale).lowercase(locale)}",
+                        todayLabel = stringResource(R.string.oggi),
+                        lastLabel = "${trail.daysInMonth} ${Fmt.shortMonth(month, locale).lowercase(locale)}",
+                    )
+                }
                 val footer = HomeHeroFooterState.make(
                     plannedDelta = trail.plannedDelta,
                     expectedWithCredits = projection.expectedWithCredits,
@@ -306,6 +387,7 @@ fun HomeScreen(
                             val amount = money(creditsValue, currency, hidden, hiddenText)
                             Row(
                                 modifier
+                                    .guideAnchor(GuideAnchorId.HOME_HERO_CREDITS_BADGE, cornerRadiusDp = 16f, paddingDp = 4f)
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(c.heroPlanned.copy(alpha = 0.12f))
                                     .dashedBorder(c.heroPlanned.copy(alpha = 0.65f), 16.dp, 4.dp, 3.dp)
@@ -352,12 +434,22 @@ fun HomeScreen(
             }
         }
 
+        // Tip T01 (Sentiero): dopo il primo movimento
+        GuideInlineTipSlot(
+            id = GuideTipId.T01_SENTIERO,
+            condition = ledger.transactions.isNotEmpty(),
+            isDemoMode = ledger.demo,
+            isPaywallOpen = isPaywallOpen,
+            isModalSheetOpen = isModalSheetOpen,
+            modifier = Modifier.padding(horizontal = Dim.cardMargin.dp),
+        )
+
         // Conti
         if (topAccounts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Dim.screenMargin.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.conti), style = Typo.sectionTitle, color = c.ink)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onOpenAccountOrder).testTag("btn_homeAccountOrder").semantics { contentDescription = accountOrderDescription }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).guideAnchor(GuideAnchorId.HOME_ACCOUNT_ORDER_BUTTON, cornerRadiusDp = 12f, paddingDp = 4f).clickable(role = Role.Button, onClick = onOpenAccountOrder).testTag("btn_homeAccountOrder").semantics { contentDescription = accountOrderDescription }, contentAlignment = Alignment.Center) {
                         Icon(SfIcons.forName("slider.horizontal.3"), null, tint = c.smoke, modifier = Modifier.size(20.dp))
                     }
                     Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onManageAccounts), contentAlignment = Alignment.Center) {
@@ -387,7 +479,10 @@ fun HomeScreen(
         }
 
         // Fissi del mese
-        if (data.prefs.showFixedExpensesTotal || data.prefs.showFixedIncomeTotal) Column(Modifier.padding(horizontal = Dim.screenMargin.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (data.prefs.showFixedExpensesTotal || data.prefs.showFixedIncomeTotal) Column(
+            Modifier.padding(horizontal = Dim.screenMargin.dp).guideAnchor(GuideAnchorId.HOME_FIXED_SECTION, cornerRadiusDp = 16f, paddingDp = 6f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(stringResource(R.string.fissi_del_mese), style = Typo.sectionTitle, color = c.ink)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (data.prefs.showFixedExpensesTotal) FixedTotalTile(stringResource(R.string.spese_fisse), money(fixed.first, currency, hidden), c.negative.takeUnless { hidden } ?: c.ink, Modifier.weight(1f))
@@ -395,9 +490,32 @@ fun HomeScreen(
             }
         }
 
+        // Tip T11 (Registrare veloce: widget/tile Android): dopo 10 movimenti a mano
+        GuideInlineTipSlot(
+            id = GuideTipId.T11_QUICK_ADD,
+            condition = (guideController?.tips?.manualMovementsCount ?: 0) >= 10,
+            isDemoMode = ledger.demo,
+            isPaywallOpen = isPaywallOpen,
+            isModalSheetOpen = isModalSheetOpen,
+            modifier = Modifier.padding(horizontal = Dim.cardMargin.dp),
+            onCta = onOpenQuickAddGuide,
+        )
+
         // Da confermare (S-73f)
         if (overdue.isNotEmpty()) {
-            Box(Modifier.padding(horizontal = Dim.cardMargin.dp)) {
+            GuideInlineTipSlot(
+                id = GuideTipId.T03_OVERDUE,
+                condition = true,
+                isDemoMode = ledger.demo,
+                isPaywallOpen = isPaywallOpen,
+                isModalSheetOpen = isModalSheetOpen,
+                modifier = Modifier.padding(horizontal = Dim.cardMargin.dp),
+            )
+            Box(
+                Modifier
+                    .padding(horizontal = Dim.cardMargin.dp)
+                    .guideAnchor(GuideAnchorId.HOME_OVERDUE_SECTION, cornerRadiusDp = 20f, paddingDp = 6f),
+            ) {
                 com.bucktrail.android.ui.OverduePlannedSection(
                     items = overdue,
                     currency = currency,
@@ -433,19 +551,28 @@ fun HomeScreen(
                 }
             }
             if (largeFont) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp).guideAnchor(GuideAnchorId.HOME_RECENT_HEADER, cornerRadiusDp = 12f, paddingDp = 4f)) {
                     Text(title, style = Typo.sectionTitle, color = c.ink)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { actions() }
                 }
             } else {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).guideAnchor(GuideAnchorId.HOME_RECENT_HEADER, cornerRadiusDp = 12f, paddingDp = 4f), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, style = Typo.sectionTitle, color = c.ink)
                     Spacer(Modifier.weight(1f))
                     actions()
                 }
             }
             if (!collapsed) {
-                if (latest.isEmpty()) EmptyState(SfIcons.forName("tray"), stringResource(R.string.nessun_movimento), stringResource(R.string.premi_per_aggiungere_la_tua_prima_spesa))
+                if (latest.isEmpty()) GuideEmptyStateView(
+                    title = stringResource(R.string.guide_empty_home_title),
+                    bodyText = stringResource(R.string.guide_empty_home_body),
+                    primaryTitle = stringResource(R.string.guide_empty_add_cta),
+                    onPrimaryClick = onAddFirstExpense,
+                    secondaryTitle = stringResource(R.string.store_try_demo_cta),
+                    onSecondaryClick = onStartDemoTour,
+                    primaryTag = "guide_empty_home_add",
+                    secondaryTag = "guide_empty_home_demo",
+                )
                 else Column(Modifier.clip(RoundedCornerShape(20.dp)).background(c.surface)) {
                     latest.forEachIndexed { i, t ->
                         androidx.compose.runtime.key(t.id) {
@@ -472,6 +599,17 @@ fun HomeScreen(
             }
         }
 
+        // Tip T12 (Wallet, S-93a): dopo 15 movimenti a mano
+        GuideInlineTipSlot(
+            id = GuideTipId.T12_WALLET,
+            condition = (guideController?.tips?.manualMovementsCount ?: 0) >= 15,
+            isDemoMode = ledger.demo,
+            isPaywallOpen = isPaywallOpen,
+            isModalSheetOpen = isModalSheetOpen,
+            modifier = Modifier.padding(horizontal = Dim.cardMargin.dp),
+            onCta = onOpenWalletGuide,
+        )
+
         // Da recuperare (S-80 §6.3, mockup 05–06)
         if (openCreditItems.isNotEmpty()) {
             HomeOpenCreditsCard(
@@ -486,6 +624,7 @@ fun HomeScreen(
                 onSelectSplit = onOpenSplit,
                 onSeeAll = onOpenReimbursements,
                 onShowPeople = onOpenSplitPeople,
+                modifier = Modifier.guideAnchor(GuideAnchorId.HOME_OPEN_CREDITS_CARD, cornerRadiusDp = 20f, paddingDp = 6f),
             )
         }
 

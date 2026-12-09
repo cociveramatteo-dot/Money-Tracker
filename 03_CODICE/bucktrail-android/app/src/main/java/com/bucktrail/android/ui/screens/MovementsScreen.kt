@@ -81,6 +81,12 @@ import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.PlainIconButton
 import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.components.TypeChip
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideEmptyStateView
+import com.bucktrail.android.ui.guide.GuideInlineTipSlot
+import com.bucktrail.android.ui.guide.GuideTipId
+import com.bucktrail.android.ui.guide.conditionalGuideAnchor
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -119,6 +125,9 @@ fun MovementsScreen(
     onSearchActiveChange: (Boolean) -> Unit = {},
     requestedSection: MovementSection? = null,
     onConsumeRequestedSection: () -> Unit = {},
+    onAddMovement: () -> Unit = {},
+    isPaywallOpen: Boolean = false,
+    isModalSheetOpen: Boolean = false,
 ) {
     val c = Bt.colors
     val res = LocalContext.current.resources
@@ -250,12 +259,12 @@ fun MovementsScreen(
 
     Column(Modifier.fillMaxSize()) {
         PageHeader(stringResource(R.string.movimenti)) {
-            RoundIconButton(SfIcons.forName("line.3.horizontal.decrease"), stringResource(R.string.filtri), { showFilters = true }, Modifier.testTag("btn_advancedFilter"), badge = advancedCount)
+            RoundIconButton(SfIcons.forName("line.3.horizontal.decrease"), stringResource(R.string.filtri), { showFilters = true }, Modifier.guideAnchor(GuideAnchorId.MOVEMENTS_ADVANCED_FILTER, cornerRadiusDp = 16f, paddingDp = 5f).testTag("btn_advancedFilter"), badge = advancedCount)
             PlainIconButton("gearshape", stringResource(R.string.impostazioni), actions.onSettings, Modifier.testTag("btn_openSettings"))
         }
         // Ricerca
         Row(
-            Modifier.padding(horizontal = Dim.cardMargin.dp).fillMaxWidth().heightIn(min = 46.dp).clip(RoundedCornerShape(16.dp)).background(c.surface)
+            Modifier.padding(horizontal = Dim.cardMargin.dp).fillMaxWidth().heightIn(min = 46.dp).guideAnchor(GuideAnchorId.MOVEMENTS_SEARCH_FIELD, cornerRadiusDp = 16f, paddingDp = 4f).clip(RoundedCornerShape(16.dp)).background(c.surface)
                 .border(1.dp, c.fog, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -296,7 +305,7 @@ fun MovementsScreen(
                 )
             }
         }
-        Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = Dim.cardMargin.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(top = 12.dp).guideAnchor(GuideAnchorId.MOVEMENTS_TYPE_CHIPS, cornerRadiusDp = 14f, paddingDp = 4f).horizontalScroll(rememberScrollState()).padding(horizontal = Dim.cardMargin.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             visibleSections.forEach { s ->
                 val label = when (s) {
                     MovementSection.All -> stringResource(R.string.tutti)
@@ -343,7 +352,7 @@ fun MovementsScreen(
             )
         } else {
         // Chip secondari
-        Row(Modifier.padding(vertical = 10.dp).horizontalScroll(rememberScrollState()).padding(horizontal = Dim.cardMargin.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(vertical = 10.dp).guideAnchor(GuideAnchorId.MOVEMENTS_SECONDARY_CHIPS, cornerRadiusDp = 14f, paddingDp = 4f).horizontalScroll(rememberScrollState()).padding(horizontal = Dim.cardMargin.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box {
                 SecondaryChip(Fmt.monthYear(month, locale), { monthMenu = true }, Modifier.testTag("btn_monthPicker"), trailing = SfIcons.forName("arrowtriangle.down.fill"))
                 DropdownMenu(monthMenu, { monthMenu = false }) {
@@ -394,31 +403,55 @@ fun MovementsScreen(
                 SecondaryChip(label, { actions.onSetFilters("", "", false) }, Modifier.testTag("btn_activeFilterBadge"), active = true, trailing = SfIcons.forName("xmark"))
             }
         }
+        val firstMovAnchorId = remember(layout.planned, layout.days) {
+            (layout.planned.firstOrNull() ?: layout.days.firstOrNull()?.items?.firstOrNull())?.let { item ->
+                when (item) {
+                    is MovementItem.Real -> item.tx.id
+                    is MovementItem.Virtual -> item.occurrence.id.toString()
+                }
+            }
+        }
         val rowContent: @Composable (MovementItem) -> Unit = { item ->
-            when (item) {
-                is MovementItem.Real -> TransactionRow(
-                    item.tx, ledger.accounts, currency, hidden, today, zone, res, compact = true,
-                    recurring = item.tx.templateId.lowercase() in ruleIds, onEdit = rowTap, onDelete = seriesDelete,
-                    onToggleDone = actions.onToggleDone, onRecurrence = actions.onRecurrence,
-                    deleteOpensEditor = item.tx.templateId.lowercase() in ruleIds,
-                    tagOverride = if (isRecurringSection) "editRecurrence_${item.tx.name}" else null,
-                    splitIndex = splitIndex,
-                    transfer = transferIndex.presentationFor(item.tx),
-                    transferAccounts = transferAccounts,
-                    rowLookup = rowLookup,
-                    onOpenSplit = if (isRecurringSection) null else actions.onOpenSplit,
-                    onMarkForReimbursement = actions.onMarkForReimbursement,
-                )
-                is MovementItem.Virtual -> VirtualMovementRow(
-                    item.occurrence, currency, hidden, today, zone, res,
-                    tagOverride = if (isRecurringSection) "editRecurrence_${item.occurrence.name}" else null,
-                ) { actions.onSelectRule(RecurringOps.Selection(item.rule, item.occurrence)) }
+            val itemKey = when (item) {
+                is MovementItem.Real -> item.tx.id
+                is MovementItem.Virtual -> item.occurrence.id.toString()
+            }
+            Box(Modifier.conditionalGuideAnchor(itemKey == firstMovAnchorId, GuideAnchorId.MOVEMENTS_FIRST_ROW, cornerRadiusDp = 18f, paddingDp = 4f)) {
+                when (item) {
+                    is MovementItem.Real -> TransactionRow(
+                        item.tx, ledger.accounts, currency, hidden, today, zone, res, compact = true,
+                        recurring = item.tx.templateId.lowercase() in ruleIds, onEdit = rowTap, onDelete = seriesDelete,
+                        onToggleDone = actions.onToggleDone, onRecurrence = actions.onRecurrence,
+                        deleteOpensEditor = item.tx.templateId.lowercase() in ruleIds,
+                        tagOverride = if (isRecurringSection) "editRecurrence_${item.tx.name}" else null,
+                        splitIndex = splitIndex,
+                        transfer = transferIndex.presentationFor(item.tx),
+                        transferAccounts = transferAccounts,
+                        rowLookup = rowLookup,
+                        onOpenSplit = if (isRecurringSection) null else actions.onOpenSplit,
+                        onMarkForReimbursement = actions.onMarkForReimbursement,
+                    )
+                    is MovementItem.Virtual -> VirtualMovementRow(
+                        item.occurrence, currency, hidden, today, zone, res,
+                        tagOverride = if (isRecurringSection) "editRecurrence_${item.occurrence.name}" else null,
+                    ) { actions.onSelectRule(RecurringOps.Selection(item.rule, item.occurrence)) }
+                }
             }
         }
         LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(start = Dim.cardMargin.dp, end = Dim.cardMargin.dp, bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp),
         ) {
+            item("tip_t04") {
+                GuideInlineTipSlot(
+                    id = GuideTipId.T04_MOVEMENTS,
+                    condition = filtered.size >= 3,
+                    isDemoMode = ledger.demo,
+                    isPaywallOpen = isPaywallOpen,
+                    isModalSheetOpen = isModalSheetOpen,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            }
             if (overdue.isNotEmpty()) item("overdue") {
                 com.bucktrail.android.ui.OverduePlannedSection(
                     items = overdue,
@@ -460,7 +493,13 @@ fun MovementsScreen(
             if (overdue.isEmpty() && layout.planned.isEmpty() && layout.days.isEmpty()) item("empty") {
                 if (query.isNotBlank()) EmptyState(SfIcons.forName("magnifyingglass"), stringResource(R.string.nessun_risultato), stringResource(R.string.nessun_movimento_corrisponde_alla_ricerc))
                 else if (isRecurringSection) EmptyState(SfIcons.forName("tray"), stringResource(R.string.nessun_movimento), stringResource(R.string.nessuna_serie_programmata_mese))
-                else EmptyState(SfIcons.forName("tray"), stringResource(R.string.nessun_movimento), stringResource(R.string.i_movimenti_di_questo_periodo_apparirann))
+                else GuideEmptyStateView(
+                    title = stringResource(R.string.guide_empty_mov_title),
+                    bodyText = stringResource(R.string.guide_empty_mov_body),
+                    primaryTitle = stringResource(R.string.guide_empty_add_cta),
+                    onPrimaryClick = onAddMovement,
+                    primaryTag = "guide_empty_mov_add",
+                )
             }
             if (layout.planned.isNotEmpty() || layout.days.isNotEmpty()) item("sectionTotals") {
                 Box(Modifier.padding(top = 12.dp)) {

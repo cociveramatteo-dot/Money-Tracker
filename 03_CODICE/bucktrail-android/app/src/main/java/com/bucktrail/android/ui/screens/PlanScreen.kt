@@ -78,6 +78,10 @@ import com.bucktrail.android.ui.components.PlainIconButton
 import com.bucktrail.android.ui.components.SortMenuChip
 import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.components.budgetColor
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideEmptyStateView
+import com.bucktrail.android.ui.guide.conditionalGuideAnchor
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -120,22 +124,24 @@ fun PlanScreen(
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.pianifica)) {
             if (segment == 0) {
-                SortMenuChip(
-                    spec = budgetSort,
-                    options = BudgetSortKey.entries,
-                    labelFor = { k ->
-                        stringResource(when (k) {
-                            BudgetSortKey.USAGE -> R.string.utilizzo
-                            BudgetSortKey.LIMIT -> R.string.limite
-                            BudgetSortKey.NAME -> R.string.nome
-                        })
-                    },
-                    defaultAscFor = { it.defaultAscending },
-                    onChange = { budgetSort = it },
-                    tag = "btn_budgetSort",
-                    iconOnly = true,
-                )
-                PlainIconButton("clock.arrow.circlepath", stringResource(R.string.storico_budget), onHistory, Modifier.testTag("btn_budgetHistory"))
+                Box(Modifier.guideAnchor(GuideAnchorId.PLANNING_SORT_BUTTON, cornerRadiusDp = 14f, paddingDp = 4f)) {
+                    SortMenuChip(
+                        spec = budgetSort,
+                        options = BudgetSortKey.entries,
+                        labelFor = { k ->
+                            stringResource(when (k) {
+                                BudgetSortKey.USAGE -> R.string.utilizzo
+                                BudgetSortKey.LIMIT -> R.string.limite
+                                BudgetSortKey.NAME -> R.string.nome
+                            })
+                        },
+                        defaultAscFor = { it.defaultAscending },
+                        onChange = { budgetSort = it },
+                        tag = "btn_budgetSort",
+                        iconOnly = true,
+                    )
+                }
+                PlainIconButton("clock.arrow.circlepath", stringResource(R.string.storico_budget), onHistory, Modifier.guideAnchor(GuideAnchorId.PLANNING_HISTORY_BUTTON, cornerRadiusDp = 14f, paddingDp = 4f).testTag("btn_budgetHistory"))
             } else {
                 SortMenuChip(
                     spec = goalSort,
@@ -158,7 +164,8 @@ fun PlanScreen(
         }
         SegmentedPill(
             listOf(stringResource(R.string.budget), stringResource(R.string.obiettivi)), segment, onSegment,
-            Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), tags = listOf("planning_budget", "planning_goals"),
+            Modifier.padding(horizontal = 16.dp).padding(top = 8.dp).guideAnchor(GuideAnchorId.PLANNING_SEGMENT_PICKER, cornerRadiusDp = 16f, paddingDp = 4f),
+            tags = listOf("planning_budget", "planning_goals"),
         )
         if (segment == 0) BudgetContent(data, month, today, zone, currency, locale, onMonthOffset, monthOffset, actions, budgetSort)
         else GoalsContent(ledger.goals, currency, today, actions, goalSort)
@@ -196,24 +203,31 @@ private fun BudgetContent(
         daysRemaining = pluralStringResource(R.plurals.plurale_mancano_lld_giorni, days, days),
         showAccountSide = showAccountSide,
         onToggle = { showAccountSide = !showAccountSide },
-        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp),
+        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp).guideAnchor(GuideAnchorId.PLANNING_HERO_CARD, cornerRadiusDp = 24f, paddingDp = 6f),
     )
     val visibleBudgets = remember(budgets, showAccountSide) {
         budgets.filter { Budgeting.isAccountBudget(it.category) == showAccountSide }
     }
-    if (visibleBudgets.isEmpty()) EmptyState(
-        SfIcons.forName("chart.bar"),
-        stringResource(if (showAccountSide) R.string.budget_hero_no_account_budgets else R.string.budget_hero_no_category_budgets),
-        stringResource(R.string.imposta_un_limite_mensile_per_categoria),
-        stringResource(R.string.aggiungi_budget_c8fecf), actions.onAddBudget,
-        Modifier.padding(top = 24.dp).testTag("budget_list_empty"),
+    if (visibleBudgets.isEmpty()) GuideEmptyStateView(
+        title = stringResource(R.string.guide_empty_budget_title),
+        bodyText = stringResource(R.string.guide_empty_budget_body),
+        primaryTitle = stringResource(R.string.guide_empty_budget_cta),
+        onPrimaryClick = actions.onAddBudget,
+        modifier = Modifier.padding(top = 20.dp).testTag("budget_list_empty"),
+        primaryTag = "guide_empty_budget_add",
     ) else {
         val res = LocalContext.current.resources
         val sortedBudgets = remember(visibleBudgets, spentMap, ledger.accounts, budgetSort, res) {
             ListSorting.sortBudgets(visibleBudgets, spentMap, ledger.accounts, budgetSort) { categoryLabel(it, res) }
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            sortedBudgets.forEach { b -> androidx.compose.runtime.key(b.id) { BudgetCard(b, spentMap[b.id] ?: BigDecimal.ZERO, ledger.accounts, currency, actions.onDeleteBudget) } }
+            sortedBudgets.forEachIndexed { idx, b ->
+                androidx.compose.runtime.key(b.id) {
+                    Box(Modifier.conditionalGuideAnchor(idx == 0, GuideAnchorId.PLANNING_FIRST_BUDGET_CARD, cornerRadiusDp = 18f, paddingDp = 6f)) {
+                        BudgetCard(b, spentMap[b.id] ?: BigDecimal.ZERO, ledger.accounts, currency, actions.onDeleteBudget)
+                    }
+                }
+            }
         }
     }
 }
@@ -288,9 +302,13 @@ private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: Local
             }
         }
     }
-    if (goals.isEmpty()) EmptyState(
-        SfIcons.forName("target"), stringResource(R.string.nessun_obiettivo), stringResource(R.string.imposta_un_obiettivo_di_risparmio_e_tien),
-        stringResource(R.string.aggiungi_obiettivo_f27d65), actions.onAddGoal, Modifier.padding(top = 24.dp),
+    if (goals.isEmpty()) GuideEmptyStateView(
+        title = stringResource(R.string.guide_empty_goals_title),
+        bodyText = stringResource(R.string.guide_empty_goals_body),
+        primaryTitle = stringResource(R.string.guide_empty_goals_cta),
+        onPrimaryClick = actions.onAddGoal,
+        modifier = Modifier.padding(top = 20.dp),
+        primaryTag = "guide_empty_goals_add",
     ) else {
         val sortedGoals = remember(goals, goalSort) {
             ListSorting.sortGoals(goals, goalSort)

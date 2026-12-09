@@ -38,14 +38,23 @@ import com.bucktrail.android.ui.theme.Typo
 
 /** Contenitore a pagina intera (sfondo `paper`) per i form: sheet iOS «a pagina intera». */
 @Composable
-fun FullScreenForm(onDismiss: () -> Unit, cancelTag: String = "btn_cancel", content: @Composable () -> Unit) {
+fun FullScreenForm(
+    onDismiss: () -> Unit,
+    cancelTag: String = "btn_cancel",
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    overlay: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         com.bucktrail.android.ui.components.DialogStatusBarEffect()
-        Box(Modifier.fillMaxSize().background(Bt.colors.paper).systemBarsPadding().imePadding().wrapContentWidth(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxSize()) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(36.dp)) {
-                CancelPill(onDismiss, Modifier.testTag(cancelTag))
-                androidx.compose.runtime.CompositionLocalProvider(LocalOptionDivider provides true) { content() }
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().background(Bt.colors.paper).systemBarsPadding().imePadding().wrapContentWidth(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxSize()) {
+                Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(36.dp)) {
+                    CancelPill(onDismiss, Modifier.testTag(cancelTag))
+                    androidx.compose.runtime.CompositionLocalProvider(LocalOptionDivider provides true) { content() }
+                }
             }
+            overlay?.invoke(this)
         }
     }
 }

@@ -59,6 +59,13 @@ import com.bucktrail.android.ui.components.MonthBar
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.domain.CategoryTint
 import com.bucktrail.android.ui.theme.colors
+import com.bucktrail.android.domain.SplitConsumers
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideInlineTipSlot
+import com.bucktrail.android.ui.guide.GuideTipAction
+import com.bucktrail.android.ui.guide.GuideTipId
+import com.bucktrail.android.ui.guide.LocalGuideController
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -78,6 +85,9 @@ class StatisticsActions(
 @Composable
 fun StatisticsScreen(
     data: AppData, today: LocalDate, zone: ZoneId, monthOffset: Int, onMonthOffset: (Int) -> Unit, generatingPdf: Boolean, actions: StatisticsActions,
+    onWatchDemoFromHabits: () -> Unit = {},
+    isPaywallOpen: Boolean = false,
+    isModalSheetOpen: Boolean = false,
 ) {
     val c = Bt.colors
     val currency = data.prefs.currencyCode
@@ -85,12 +95,22 @@ fun StatisticsScreen(
     val month = YearMonth.from(today).plusMonths(monthOffset.toLong())
     var range by rememberSaveable { mutableIntStateOf(6) }
     var showHabits by rememberSaveable { mutableStateOf(false) }
+    val guideController = LocalGuideController.current
+    androidx.compose.runtime.LaunchedEffect(guideController?.requestedOpenHabits) {
+        if (guideController?.requestedOpenHabits == true) {
+            showHabits = true
+            guideController.requestedOpenHabits = false
+        }
+    }
     if (showHabits) {
-        HabitsPage(data, today, zone, actions.onEditTransaction, actions.onDeleteTransaction) { showHabits = false }
+        HabitsPage(data, today, zone, actions.onEditTransaction, actions.onDeleteTransaction, onWatchDemo = onWatchDemoFromHabits) { showHabits = false }
         return
     }
     val transactions = data.ledger.transactionData
     val splitIndex = data.splitIndex
+    val hasHabits = remember(transactions, zone, splitIndex) {
+        SplitConsumers.habits(transactions, zone, splitIndex).isNotEmpty()
+    }
     val byMonth = remember(transactions, zone, splitIndex) { Statistics.byMonth(transactions, zone, splitIndex) }
     val totals = Statistics.totalsOf(month, byMonth)
     val categories = remember(transactions, month, zone, splitIndex) { Statistics.categories(transactions, month, zone, splitIndex) }
@@ -102,7 +122,7 @@ fun StatisticsScreen(
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp)) {
         PageHeader(stringResource(R.string.statistiche)) {
             Row(
-                Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(c.surface).border(1.dp, c.fog, RoundedCornerShape(12.dp))
+                Modifier.heightIn(min = 44.dp).guideAnchor(GuideAnchorId.STATISTICS_PDF_BUTTON, cornerRadiusDp = 12f, paddingDp = 5f).clip(RoundedCornerShape(12.dp)).background(c.surface).border(1.dp, c.fog, RoundedCornerShape(12.dp))
                     .clickable(enabled = !generatingPdf, role = Role.Button, onClick = actions.onPdf).padding(horizontal = 14.dp).testTag("statistics_pdf"),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -117,7 +137,8 @@ fun StatisticsScreen(
         }
         MonthBar(
             Fmt.monthYear(month, locale), { onMonthOffset(monthOffset - 1) }, { onMonthOffset(monthOffset + 1) },
-            stringResource(R.string.mese_precedente), stringResource(R.string.mese_successivo), Modifier.padding(horizontal = 20.dp),
+            stringResource(R.string.mese_precedente), stringResource(R.string.mese_successivo),
+            Modifier.padding(horizontal = 20.dp).guideAnchor(GuideAnchorId.STATISTICS_MONTH_BAR, cornerRadiusDp = 14f, paddingDp = 4f),
         )
         // Tre tile: Uscite, Entrate, Netto (hero)
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,7 +153,7 @@ fun StatisticsScreen(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.andamento), style = Typo.rowName, color = c.ink, modifier = Modifier.weight(1f))
-                Row(Modifier.clip(RoundedCornerShape(10.dp)).background(c.divider).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.guideAnchor(GuideAnchorId.STATISTICS_RANGE_TOGGLE, cornerRadiusDp = 10f, paddingDp = 4f).clip(RoundedCornerShape(10.dp)).background(c.divider).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     listOf(6, 12).forEach { n ->
                         val on = range == n
                         Box(
@@ -188,16 +209,29 @@ fun StatisticsScreen(
                 }
             }
         }
+        // Tip T10 (Abitudini trovate): freccia in giù sulla riga Abitudini
+        GuideInlineTipSlot(
+            id = GuideTipId.T10_HABITS,
+            condition = hasHabits,
+            isDemoMode = data.ledger.demo,
+            isPaywallOpen = isPaywallOpen,
+            isModalSheetOpen = isModalSheetOpen,
+            modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp),
+        )
         Row(
-            Modifier.padding(horizontal = 16.dp).padding(top = 12.dp).fillMaxWidth().heightIn(min = 44.dp)
+            Modifier.padding(horizontal = 16.dp).padding(top = 10.dp).fillMaxWidth().heightIn(min = 44.dp)
                 .clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp, c.fog, RoundedCornerShape(18.dp))
-                .clickable(role = Role.Button) { showHabits = true }.padding(horizontal = 16.dp, vertical = 14.dp).testTag("btn_openHabits"),
+                .clickable(role = Role.Button) {
+                    guideController?.tips?.recordAction(GuideTipAction.OPENED_HABITS)
+                    showHabits = true
+                }.padding(horizontal = 16.dp, vertical = 14.dp).testTag("btn_openHabits"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(SfIcons.forName("arrow.triangle.2.circlepath"), null, tint = c.ink, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.abitudini), style = Typo.rowName, color = c.ink, modifier = Modifier.weight(1f))
             Icon(SfIcons.forName("chevron.right"), null, tint = c.smoke, modifier = Modifier.size(14.dp))
         }
+        Spacer(Modifier.height(24.dp).testTag("statistics_bottom_spacer"))
     }
 }
 

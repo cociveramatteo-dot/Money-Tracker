@@ -66,6 +66,8 @@ import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.components.dashedBorder
 import com.bucktrail.android.ui.forms.FormSwitch
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -194,6 +196,7 @@ fun SplitEditor(
         Box(
             Modifier
                 .fillMaxWidth()
+                .guideAnchor(GuideAnchorId.ADD_TX_SPLIT_SUMMARY_BOX, cornerRadiusDp = 16f, paddingDp = 6f)
                 .clip(summaryShape)
                 .background(bannerBg)
                 .border(1.dp, bannerBorder, summaryShape)

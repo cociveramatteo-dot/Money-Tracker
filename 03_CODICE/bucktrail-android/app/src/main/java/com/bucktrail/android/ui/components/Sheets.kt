@@ -94,6 +94,7 @@ fun SheetPage(
     title: String, onDismiss: () -> Unit, modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null,
     scroll: Boolean = true, largeTitle: Boolean = false, bottomFraction: Float? = null,
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     overlay: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -123,7 +124,7 @@ fun SheetPage(
                 Box(Modifier.widthIn(min = 72.dp), contentAlignment = Alignment.CenterEnd) { trailing?.invoke() }
             }
             Column(
-                modifier.fillMaxWidth().weight(1f).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                modifier.fillMaxWidth().weight(1f).then(if (scroll) Modifier.verticalScroll(scrollState) else Modifier),
                 content = content,
             )
         }

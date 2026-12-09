@@ -78,6 +78,9 @@ import com.bucktrail.android.ui.forms.FormSwitch
 import com.bucktrail.android.ui.forms.DatePill
 import com.bucktrail.android.ui.forms.OptionRow
 import com.bucktrail.android.ui.forms.TextChip
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideEmptyStateView
+import com.bucktrail.android.ui.guide.conditionalGuideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.domain.CategoryTint
 import com.bucktrail.android.ui.theme.colors
@@ -172,6 +175,7 @@ fun HabitsPage(
     zone: ZoneId,
     onEditTransaction: (com.bucktrail.android.data.TransactionEntity) -> Unit,
     onDeleteTransaction: (com.bucktrail.android.data.TransactionEntity) -> Unit,
+    onWatchDemo: () -> Unit = {},
     onBack: () -> Unit,
 ) {
     val c = Bt.colors
@@ -224,13 +228,27 @@ fun HabitsPage(
             }
         }
         if (detected.isEmpty()) {
-            EmptyState(SfIcons.forName("arrow.triangle.2.circlepath"), stringResource(R.string.nessuna_abitudine), stringResource(R.string.abitudini_vuoto))
+            GuideEmptyStateView(
+                title = stringResource(R.string.guide_empty_habits_title),
+                bodyText = stringResource(R.string.guide_empty_habits_body),
+                primaryTitle = stringResource(R.string.store_try_demo_cta),
+                onPrimaryClick = onWatchDemo,
+                modifier = Modifier.padding(top = 20.dp),
+                primaryTag = "guide_empty_habits_demo",
+            )
         } else if (series.isEmpty()) {
             EmptyState(SfIcons.forName("magnifyingglass"), stringResource(R.string.nessun_risultato), stringResource(R.string.nessun_movimento_corrisponde_alla_ricerc))
         } else Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            series.forEach { s ->
+            series.forEachIndexed { idx, s ->
                 androidx.compose.runtime.key(s.id) {
-                    RecurringSeriesCard(s, currency, zone, res, Modifier.clickable { selectedSeries = s.id }.testTag("habitCard_${s.name}"), hidden = data.prefs.hideBalance)
+                    RecurringSeriesCard(
+                        s, currency, zone, res,
+                        Modifier
+                            .conditionalGuideAnchor(idx == 0, GuideAnchorId.HABITS_FIRST_CARD, cornerRadiusDp = 18f, paddingDp = 6f)
+                            .clickable { selectedSeries = s.id }
+                            .testTag("habitCard_${s.name}"),
+                        hidden = data.prefs.hideBalance,
+                    )
                 }
             }
         }

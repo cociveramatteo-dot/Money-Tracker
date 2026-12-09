@@ -99,6 +99,14 @@ import com.bucktrail.android.ui.components.SheetPage
 import com.bucktrail.android.ui.components.ThinDivider
 import com.bucktrail.android.ui.forms.FormSwitch
 import com.bucktrail.android.ui.forms.OptionRow
+import androidx.compose.runtime.CompositionLocalProvider
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideHostOverlay
+import com.bucktrail.android.ui.guide.GuideMapId
+import com.bucktrail.android.ui.guide.GuideTourHost
+import com.bucktrail.android.ui.guide.LocalGuideController
+import com.bucktrail.android.ui.guide.LocalGuideHost
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Fonts
 import com.bucktrail.android.ui.theme.Typo
@@ -125,6 +133,7 @@ fun SettingsSheet(
     storeSection: (@Composable () -> Unit)? = null,
     bankSection: (@Composable () -> Unit)? = null,
     onOpenLearnedMemory: (() -> Unit)? = null,
+    onOpenGuide: () -> Unit = {},
 ) {
     val c = Bt.colors
     val context = LocalContext.current
@@ -161,9 +170,36 @@ fun SettingsSheet(
         }
     }
     DisposableEffect(Unit) { onDispose { ShareFiles.clear(context) } }
+    val scrollState = rememberScrollState()
+    val guideController = LocalGuideController.current
+    com.bucktrail.android.ui.guide.GuideAutoScrollEffect(
+        scrollState = scrollState,
+        host = GuideTourHost.SETTINGS,
+    )
 
+    CompositionLocalProvider(LocalGuideHost provides GuideTourHost.SETTINGS) {
     SheetPage(
         stringResource(R.string.impostazioni), actions.onClose,
+        scrollState = scrollState,
+        leading = {
+            if (guideController != null) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { guideController.openMap(GuideMapId.SETTINGS_PART_1) }
+                        .testTag("btn_settingsMap"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        SfIcons.forName("questionmark.circle"),
+                        contentDescription = stringResource(R.string.guide_hub_maps_title),
+                        tint = c.smoke,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        },
         trailing = { BarAction(stringResource(R.string.chiudi), actions.onClose, Modifier.testTag("btn_closeSettings")) },
         largeTitle = true,
         overlay = {
@@ -186,6 +222,11 @@ fun SettingsSheet(
                     Text(msg, style = Typo.secondary.copy(fontWeight = FontWeight.Medium), color = c.heroText)
                 }
             }
+            GuideHostOverlay(
+                host = GuideTourHost.SETTINGS,
+                isDemoMode = prefs.demoModeEnabled,
+                onSetDemoMode = actions.onSetDemo,
+            )
         },
     ) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -216,7 +257,7 @@ fun SettingsSheet(
             // Valuta
             SettingsSection {
                 SectionLabel(stringResource(R.string.valuta))
-                Box {
+                Box(Modifier.guideAnchor(GuideAnchorId.SETTINGS_CURRENCY_ROW, cornerRadiusDp = 12f, paddingDp = 4f)) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("picker_currency").clickable(role = Role.Button) { currencyMenu = true },
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -290,6 +331,7 @@ fun SettingsSheet(
                 OptionRow(
                     stringResource(R.string.blocco_app),
                     stringResource(if (lockAvailable) R.string.blocco_app_disponibile else R.string.blocco_app_non_disponibile),
+                    Modifier.guideAnchor(GuideAnchorId.SETTINGS_APP_LOCK_ROW, cornerRadiusDp = 12f, paddingDp = 4f),
                 ) {
                     FormSwitch(
                         prefs.appLockEnabled,
@@ -310,7 +352,7 @@ fun SettingsSheet(
                     ThinDivider(color = c.fog)
                 }
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = actions.onOpenAudit).testTag("btn_auditLog"),
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).guideAnchor(GuideAnchorId.SETTINGS_AUDIT_LOG_ROW, cornerRadiusDp = 12f, paddingDp = 4f).clickable(role = Role.Button, onClick = actions.onOpenAudit).testTag("btn_auditLog"),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(stringResource(R.string.cronologia_modifiche), style = Typo.formOption, color = c.ink)
@@ -401,17 +443,23 @@ fun SettingsSheet(
             }
             if (importFlow != null) {
                 ThinDivider(color = c.fog)
-                ImportDataSection(
-                    model = importFlow,
-                    refreshKey = Triple(prefs.demoModeEnabled, protection, data.ledger.generation),
-                )
+                Box(Modifier.guideAnchor(GuideAnchorId.SETTINGS_IMPORT_SECTION, cornerRadiusDp = 14f, paddingDp = 4f)) {
+                    ImportDataSection(
+                        model = importFlow,
+                        refreshKey = Triple(prefs.demoModeEnabled, protection, data.ledger.generation),
+                    )
+                }
             }
             ThinDivider(color = c.fog)
             // Modalità demo
             SettingsSection {
                 SectionLabel(stringResource(R.string.modalita_demo_68b79c))
                 Text(stringResource(R.string.mostra_l_app_con_dati_di_esempio_senza_e), style = Typo.formOption.copy(fontSize = 13.sp), color = c.smoke)
-                OptionRow(stringResource(R.string.attiva_modalita_demo), stringResource(R.string.i_tuoi_dati_reali_restano_intatti_e_priv)) {
+                OptionRow(
+                    stringResource(R.string.attiva_modalita_demo),
+                    stringResource(R.string.i_tuoi_dati_reali_restano_intatti_e_priv),
+                    Modifier.guideAnchor(GuideAnchorId.SETTINGS_DEMO_TOGGLE, cornerRadiusDp = 12f, paddingDp = 4f),
+                ) {
                     FormSwitch(prefs.demoModeEnabled, actions.onSetDemo, stringResource(R.string.attiva_modalita_demo), Modifier.testTag("toggle_demoMode"), tint = c.planned)
                 }
                 if (prefs.demoModeEnabled) Row(
@@ -423,8 +471,38 @@ fun SettingsSheet(
                 }
             }
             ThinDivider(color = c.fog)
+            // Guida (S-91a, tavola Guida.png pannello 1: sopra Pagamenti con il telefono)
+            SettingsSection {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 58.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(c.surface)
+                        .clickable(role = Role.Button, onClick = onOpenGuide)
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .testTag("settings_guide_row"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.accentSoft),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(SfIcons.forName("book"), null, tint = c.accent, modifier = Modifier.size(18.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.guide_title), style = Typo.rowName.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
+                        Text(stringResource(R.string.guide_settings_row_subtitle), style = Typo.caption, color = c.smoke)
+                    }
+                    Icon(SfIcons.forName("chevron.right"), null, tint = c.smoke, modifier = Modifier.size(15.dp))
+                }
+            }
+            ThinDivider(color = c.fog)
             if (bankSection != null) {
-                bankSection()
+                Box(Modifier.guideAnchor(GuideAnchorId.SETTINGS_WALLET_SECTION, cornerRadiusDp = 16f, paddingDp = 6f)) {
+                    bankSection()
+                }
                 ThinDivider(color = c.fog)
             }
             if (com.bucktrail.android.banknotif.BankFeatureFlags.memoryPanelEnabled && onOpenLearnedMemory != null) {
@@ -447,6 +525,7 @@ fun SettingsSheet(
                 ThinDivider(color = c.fog)
             }
             // Scorciatoie (equivalente Android di «Siri & Comandi rapidi», R-13)
+            Column(Modifier.guideAnchor(GuideAnchorId.SETTINGS_SHORTCUTS_SECTION, cornerRadiusDp = 14f, paddingDp = 6f)) {
             SettingsSection {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     SectionLabel(stringResource(R.string.scorciatoie_sezione))
@@ -454,11 +533,15 @@ fun SettingsSheet(
                 }
                 Text(stringResource(R.string.scorciatoie_testo), style = Typo.formOption.copy(fontSize = 13.sp), color = c.smoke)
                 val pinWidget = remember { com.bucktrail.android.shortcuts.ShortcutSetup.canPinWidget(context) }
-                if (pinWidget) ShortcutActivateRow(stringResource(R.string.scorciatoie_aggiungi_widget), "btn_pinWidget") {
-                    com.bucktrail.android.shortcuts.ShortcutSetup.pinWidget(context)
+                if (pinWidget) Box(Modifier.guideAnchor(GuideAnchorId.SETTINGS_WIDGET_ROW, cornerRadiusDp = 14f, paddingDp = 6f)) {
+                    ShortcutActivateRow(stringResource(R.string.scorciatoie_aggiungi_widget), "btn_pinWidget") {
+                        com.bucktrail.android.shortcuts.ShortcutSetup.pinWidget(context)
+                    }
                 }
-                if (Build.VERSION.SDK_INT >= 33) ShortcutActivateRow(stringResource(R.string.scorciatoie_aggiungi_tile), "btn_addTile") {
-                    com.bucktrail.android.shortcuts.ShortcutSetup.requestTile(context)
+                if (Build.VERSION.SDK_INT >= 33) Box(Modifier.guideAnchor(GuideAnchorId.SETTINGS_QUICK_TILE_ROW, cornerRadiusDp = 14f, paddingDp = 6f)) {
+                    ShortcutActivateRow(stringResource(R.string.scorciatoie_aggiungi_tile), "btn_addTile") {
+                        com.bucktrail.android.shortcuts.ShortcutSetup.requestTile(context)
+                    }
                 }
                 ShortcutActivateRow(
                     stringResource(
@@ -474,6 +557,7 @@ fun SettingsSheet(
                     Text(stringResource(R.string.scorciatoie_suggerimento), style = Typo.caption, color = c.smoke)
                 }
             }
+            }
             ThinDivider(color = c.fog)
             // Info
             SettingsSection {
@@ -483,23 +567,26 @@ fun SettingsSheet(
             }
             ThinDivider(color = c.fog)
             // Cache (S-93b, tra Info e Account, identico a iOS)
-            CacheSettingsSection(
-                refreshKey = cacheRefreshKey,
-                onCleaned = { freedBytes ->
-                    csv = null
-                    json = null
-                    cacheToastMessage = if (freedBytes > 0L) {
-                        context.getString(R.string.cache_cleaned_toast_format, CacheSizeFormatter.format(freedBytes))
-                    } else {
-                        context.getString(R.string.cache_cleaned_toast_simple)
-                    }
-                    cacheToastNonce++
-                },
-            )
+            Box(Modifier.guideAnchor(GuideAnchorId.SETTINGS_CACHE_SECTION, cornerRadiusDp = 14f, paddingDp = 6f)) {
+                CacheSettingsSection(
+                    refreshKey = cacheRefreshKey,
+                    onCleaned = { freedBytes ->
+                        csv = null
+                        json = null
+                        cacheToastMessage = if (freedBytes > 0L) {
+                            context.getString(R.string.cache_cleaned_toast_format, CacheSizeFormatter.format(freedBytes))
+                        } else {
+                            context.getString(R.string.cache_cleaned_toast_simple)
+                        }
+                        cacheToastNonce++
+                    },
+                )
+            }
             ThinDivider(color = c.fog)
             // Account (in fondo, come iOS)
             AccountSection(account)
         }
+    }
     }
 
     pendingCurrency?.let { code ->

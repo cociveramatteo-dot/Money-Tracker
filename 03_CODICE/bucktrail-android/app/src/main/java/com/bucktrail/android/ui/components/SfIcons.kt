@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
@@ -169,6 +170,21 @@ object SfIcons {
             "person.2.fill" to Icons.Filled.Group, "person.2" to Icons.Outlined.Group,
             "arrow.uturn.down" to Icons.Outlined.UTurnLeft, "arrow.counterclockwise" to Icons.Outlined.Replay,
             "calendar" to Icons.Outlined.CalendarToday,
+            // Tour e Guida (S-91a)
+            "book" to Icons.AutoMirrored.Filled.MenuBook,
+            "map" to Icons.Outlined.Map,
+            "hand.draw" to Icons.Outlined.TouchApp,
+            "hand.tap" to Icons.Outlined.TouchApp,
+            "hand.point.up.left.fill" to Icons.Filled.TouchApp,
+            "lock.shield" to Icons.Outlined.Shield,
+            "lightbulb" to Icons.Outlined.Lightbulb,
+            "questionmark.circle" to Icons.AutoMirrored.Outlined.HelpOutline,
+            "bolt" to Icons.Outlined.Bolt,
+            "wallet.bifold" to Icons.Outlined.AccountBalanceWallet,
+            "checkmark.circle" to Icons.Outlined.CheckCircle,
+            "arrow.down.circle" to Icons.Outlined.ArrowCircleDown,
+            "widgets" to Icons.Outlined.Widgets,
+            "dashboard" to Icons.Outlined.Dashboard,
         )
     }
 

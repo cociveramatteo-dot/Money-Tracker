@@ -86,6 +86,22 @@ import com.bucktrail.android.ui.splits.SplitDeletionDialogs
 import com.bucktrail.android.ui.splits.SplitDetailActions
 import com.bucktrail.android.ui.splits.SplitDetailScreen
 import com.bucktrail.android.ui.splits.SplitPeopleScreen
+import androidx.compose.runtime.CompositionLocalProvider
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideChapterId
+import com.bucktrail.android.ui.guide.GuideController
+import com.bucktrail.android.ui.guide.GuideFeatures
+import com.bucktrail.android.ui.guide.GuideGettingStartedProgress
+import com.bucktrail.android.ui.guide.GuideHostOverlay
+import com.bucktrail.android.ui.guide.GuideHubSheet
+import com.bucktrail.android.ui.guide.GuidePrefsStore
+import com.bucktrail.android.ui.guide.GuideTipAction
+import com.bucktrail.android.ui.guide.GuideTourGesture
+import com.bucktrail.android.ui.guide.GuideTourHost
+import com.bucktrail.android.ui.guide.LocalGuideController
+import com.bucktrail.android.ui.guide.LocalGuideHost
+import com.bucktrail.android.ui.guide.WelcomeDialog
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import kotlinx.coroutines.delay
@@ -145,6 +161,20 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     var generatingPdf by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val guideController = remember(context) { GuideController(GuidePrefsStore(context.applicationContext), scope) }
+    androidx.compose.runtime.DisposableEffect(guideController) {
+        if (GuideFeatures.isRunningInstrumentationTest) {
+            GuideFeatures.activeControllerForTest = guideController
+        }
+        onDispose {
+            if (GuideFeatures.activeControllerForTest === guideController) {
+                GuideFeatures.activeControllerForTest = null
+            }
+        }
+    }
+    var guideHubOpen by rememberSaveable { mutableStateOf(false) }
+    var addTxPreselectSplit by rememberSaveable { mutableStateOf(false) }
+    var homeOpenRecorded by remember { mutableStateOf(false) }
     var recurrence by remember { mutableStateOf<com.bucktrail.android.data.RecurringOps.Selection?>(null) }
     var searching by remember { mutableStateOf(false) }
     val labels = mapOf(
@@ -279,9 +309,145 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     val openSplit: (UUID) -> Unit = { selectedSplitId = it.toString() }
     val openMarkForReimbursement: (TransactionEntity) -> Unit = { t -> writeGate.guardWrite { markingTxId = t.id } }
     val requestPostpone: (TransactionEntity) -> Unit = { t -> writeGate.guardWrite { pendingPostpone = t } }
-    val toggleDone: (TransactionEntity) -> Unit = { vm.toggleDone(it) }
+    val toggleDone: (TransactionEntity) -> Unit = { t ->
+        if (!t.isDone) {
+            guideController.tips.recordAction(GuideTipAction.CONFIRMED_OVERDUE)
+            guideController.handleInteractiveGesture(GuideTourGesture.CONFIRM_OVERDUE)
+        }
+        vm.toggleDone(t)
+    }
     val openRecurrence: (TransactionEntity) -> Unit = { t ->
         com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)?.let(selectRecurrence) ?: requestDelete(t)
+    }
+    val presentedPaywall by vm.fullAccessGate.presentedPaywall.collectAsStateWithLifecycle()
+    val justUnlocked by vm.entitlements.justUnlockedReason.collectAsStateWithLifecycle()
+    val accessState by vm.entitlements.access.collectAsStateWithLifecycle()
+    LaunchedEffect(presentedPaywall) {
+        if (presentedPaywall != null) guideController.paywallShownInSession = true
+    }
+    LaunchedEffect(guideController.loaded, data.loaded, ledger.demo) {
+        if (guideController.loaded && data.loaded && !ledger.demo && !homeOpenRecorded) {
+            homeOpenRecorded = true
+            guideController.tips.recordHomeOpen()
+        }
+    }
+    // Override deterministici per i test UI di S-91a
+    LaunchedEffect(guideController.loaded, data.loaded) {
+        if (!guideController.loaded || !data.loaded) return@LaunchedEffect
+        if (GuideFeatures.forcedOpenGuidaInTest) {
+            GuideFeatures.forcedOpenGuidaInTest = false
+            guideHubOpen = true
+        }
+        GuideFeatures.forcedTourChapterInTest?.let { ch ->
+            GuideFeatures.forcedTourChapterInTest = null
+            guideController.startChapter(ch, ledger.demo, vm::setDemoMode)
+        }
+        GuideFeatures.forcedMapIdInTest?.let { mapId ->
+            GuideFeatures.forcedMapIdInTest = null
+            guideController.openMap(mapId)
+        }
+    }
+    // Orchestrazione comandi di navigazione dal Giro guidato e dalle Mappe
+    LaunchedEffect(guideController.requestedTab) {
+        guideController.requestedTab?.let { target ->
+            tab = target
+            searching = false
+            guideController.requestedTab = null
+        }
+    }
+    LaunchedEffect(guideController.requestedPlanningSegment) {
+        guideController.requestedPlanningSegment?.let { seg ->
+            planSegment = seg
+            guideController.requestedPlanningSegment = null
+        }
+    }
+    LaunchedEffect(guideController.requestedDismissSheetsToken) {
+        if (guideController.requestedDismissSheetsToken > 0) {
+            editor = null
+            addTxPreselectSplit = false
+            whatIfOpen = false
+            settingsOpen = false
+            guideHubOpen = false
+            homeOrderOpen = false
+            categoriesOpen = false
+            selectedSplitId = null
+            splitPeopleOpen = false
+            historyOpen = false
+            auditOpen = false
+            bankInboxOpen = false
+            bankSetupOpen = false
+            bankLinkedAccountsOpen = false
+            bankMemoryOpen = false
+        }
+    }
+    LaunchedEffect(guideController.requestedOpenAddTransaction) {
+        if (guideController.requestedOpenAddTransaction) {
+            addTxPreselectSplit = guideController.requestedAddTxPreselectSplit
+            editor = "tx:new"
+            guideController.requestedOpenAddTransaction = false
+        }
+    }
+    LaunchedEffect(guideController.requestedOpenWhatIf) {
+        if (guideController.requestedOpenWhatIf) {
+            whatIfOpen = true
+            guideController.requestedOpenWhatIf = false
+        }
+    }
+    LaunchedEffect(guideController.requestedEditFirstAccount, ledger.accounts.size) {
+        if (guideController.requestedEditFirstAccount) {
+            val firstAcc = ledger.accounts.firstOrNull { !it.isArchived }
+            if (firstAcc != null) {
+                editor = "account:${firstAcc.id}"
+                guideController.requestedEditFirstAccount = false
+            }
+        }
+    }
+    LaunchedEffect(guideController.requestedOpenFirstSplitDetail, ledger.splits.size) {
+        if (guideController.requestedOpenFirstSplitDetail) {
+            val firstSplit = data.splitIndex.resultsBySplitId.values
+                .firstOrNull { it.isValid && it.status == com.bucktrail.android.domain.SplitStatus.OPEN }
+                ?.splitId
+                ?: ledger.splits.firstOrNull()?.id?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+            if (firstSplit != null) {
+                selectedSplitId = firstSplit.toString()
+                guideController.requestedOpenFirstSplitDetail = false
+            }
+        }
+    }
+    LaunchedEffect(guideController.requestedOpenSettings) {
+        if (guideController.requestedOpenSettings) {
+            settingsOpen = true
+            guideController.requestedOpenSettings = false
+        }
+    }
+    LaunchedEffect(guideController.requestedOpenGuida) {
+        if (guideController.requestedOpenGuida) {
+            guideHubOpen = true
+            guideController.requestedOpenGuida = false
+        }
+    }
+    LaunchedEffect(guideController.tourPreparationNonce, ledger.demo) {
+        if (guideController.tourPreparationNonce > 0 && ledger.demo) {
+            vm.ensureDemoOverdueExpenseIfNeeded(today, zone)
+        }
+    }
+    val isModalSheetOpen = editor != null || settingsOpen || guideHubOpen || whatIfOpen || homeOrderOpen ||
+        categoriesOpen || selectedSplitId != null || splitPeopleOpen || historyOpen || auditOpen || authOpen ||
+        recurrence != null || bankInboxOpen || bankSetupOpen || bankLinkedAccountsOpen || bankMemoryOpen
+    val isPaywallOpen = presentedPaywall != null
+    val gettingStartedProgress = remember(
+        guideController.completedChapters,
+        guideController.hasTriedWhatIf,
+        ledger.accounts,
+        ledger.transactions,
+    ) {
+        GuideGettingStartedProgress(
+            didCompleteBasicsTour = GuideChapterId.BASICS in guideController.completedChapters,
+            hasAccount = ledger.accounts.any { !it.isArchived },
+            hasExpense = ledger.transactions.any { it.type == com.bucktrail.android.domain.Amounts.TYPE_EXPENSE && !it.isTransfer },
+            hasPlannedOrFixed = ledger.transactions.any { !it.isDone || it.isFixed || it.recurringFrequency.isNotEmpty() || it.templateId.isNotEmpty() },
+            hasTriedWhatIf = guideController.hasTriedWhatIf,
+        )
     }
     // copie mancanti delle serie: all'avvio, a ogni cambio giorno e quando cambiano le regole
     LaunchedEffect(data.loaded, today, ledger.rules.size) { vm.materializeDue() }
@@ -298,22 +464,51 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         data.prefs.notificationsEnabled, data.prefs.splitsReminderDays, data.prefs.hideBalance, data.prefs.currencyCode, ledger.demo,
     ) { vm.refreshSplitReminders() }
 
+    CompositionLocalProvider(
+        LocalGuideController provides guideController,
+        LocalGuideHost provides GuideTourHost.ROOT,
+    ) {
+    Box(Modifier.fillMaxSize().background(c.paper)) {
     Column(Modifier.fillMaxSize().background(c.paper).wrapContentWidth(androidx.compose.ui.Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxSize().then(if (ledger.demo) Modifier.statusBarsPadding() else Modifier)) {
     if (ledger.demo) DemoBanner()
     Box(Modifier.fillMaxWidth().weight(1f)) {
         Refreshable(enabled = session != null && !ledger.demo, refreshing = refreshing, onRefresh = { scope.launch { refreshing = true; vm.refresh(); refreshing = false } }) {
         when (tab) {
-            Tab.Home -> HomeScreen(data, today, zone, { vm.setHideBalance(!data.prefs.hideBalance) }, edit, requestDelete,
+            Tab.Home -> HomeScreen(data, today, zone,
+                onToggleHide = {
+                    guideController.handleInteractiveGesture(GuideTourGesture.TAP_EYE)
+                    vm.setHideBalance(!data.prefs.hideBalance)
+                },
+                onEdit = edit, onDelete = requestDelete,
                 onSeeAllMovements = { tab = Tab.Movements }, onManageAccounts = { tab = Tab.Accounts },
                 onOpenSettings = { settingsOpen = true }, onOpenAccountOrder = { homeOrderOpen = true },
-                onOpenWhatIf = { whatIfOpen = true },
+                onOpenWhatIf = {
+                    guideController.markTriedWhatIf()
+                    guideController.handleInteractiveGesture(GuideTourGesture.TAP_WHAT_IF)
+                    whatIfOpen = true
+                },
                 onToggleDone = toggleDone,
                 onPostpone = requestPostpone,
-                onToggleOpenCreditsExpanded = vm::setHomeOpenCreditsExpanded,
+                onToggleOpenCreditsExpanded = { expanded ->
+                    if (expanded) guideController.handleInteractiveGesture(GuideTourGesture.TAP_OPEN_CREDITS)
+                    vm.setHomeOpenCreditsExpanded(expanded)
+                },
                 onOpenSplit = openSplit,
                 onOpenReimbursements = { requestedMovementsSection = MovementSection.ToReimburse; tab = Tab.Movements },
                 onOpenSplitPeople = { splitPeopleOpen = true },
                 onMarkForReimbursement = openMarkForReimbursement,
+                onAddFirstExpense = {
+                    writeGate.guardWrite {
+                        if (ledger.accounts.none { !it.isArchived }) editor = "account:new" else editor = "tx:new"
+                    }
+                },
+                onStartDemoTour = { guideController.openTourChapterPicker(ledger.demo, vm::setDemoMode) },
+                onOpenQuickAddGuide = { guideHubOpen = true },
+                onOpenWalletGuide = { bankSetupOpen = true },
+                onAddAccountFromGettingStarted = { openEditor("account:new") },
+                onAddPlannedFromGettingStarted = { openEditor("tx:new") },
+                isPaywallOpen = isPaywallOpen,
+                isModalSheetOpen = isModalSheetOpen,
                 topBanner = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         com.bucktrail.android.store.ui.StoreHomeBanner(
@@ -331,8 +526,15 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             Tab.Movements -> MovementsScreen(
                 data, today, zone,
                 MovementActions(
-                    onEdit = edit,
-                    onDelete = requestDelete,
+                    onEdit = { t ->
+                        guideController.tips.recordAction(GuideTipAction.INTERACTED_MOVEMENT_ROW)
+                        edit(t)
+                    },
+                    onDelete = { t ->
+                        guideController.tips.recordAction(GuideTipAction.INTERACTED_MOVEMENT_ROW)
+                        guideController.handleInteractiveGesture(GuideTourGesture.SWIPE_MOVEMENT_LEFT)
+                        requestDelete(t)
+                    },
                     onToggleDone = toggleDone,
                     onSetFilters = vm::setTxFilters,
                     onSettings = { settingsOpen = true },
@@ -346,6 +548,13 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 onSearchActiveChange = { searching = it },
                 requestedSection = requestedMovementsSection,
                 onConsumeRequestedSection = { requestedMovementsSection = null },
+                onAddMovement = {
+                    writeGate.guardWrite {
+                        if (ledger.accounts.none { !it.isArchived }) editor = "account:new" else editor = "tx:new"
+                    }
+                },
+                isPaywallOpen = isPaywallOpen,
+                isModalSheetOpen = isModalSheetOpen,
             )
             Tab.Statistics -> StatisticsScreen(
                 data, today, zone, statsMonth, { statsMonth = it }, generatingPdf,
@@ -362,6 +571,9 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     onEditTransaction = edit,
                     onDeleteTransaction = requestDelete,
                 ),
+                onWatchDemoFromHabits = { guideController.openTourChapterPicker(ledger.demo, vm::setDemoMode) },
+                isPaywallOpen = isPaywallOpen,
+                isModalSheetOpen = isModalSheetOpen,
             )
             Tab.Plan -> PlanScreen(
                 data, today, zone, planSegment, { planSegment = it }, planMonth, { planMonth = it },
@@ -389,15 +601,36 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             )
             Tab.Accounts -> AccountsScreen(
                 data, AccountActions(
-                    onAdd = { openEditor("account:new") }, onEdit = { openEditor("account:${it.id}") }, onDelete = { vm.deleteAccount(it) },
-                    onArchive = { a, v -> vm.setAccountArchived(a, v) }, onExclude = { a, v -> vm.setAccountExcluded(a, v) },
+                    onAdd = { openEditor("account:new") },
+                    onEdit = { a ->
+                        guideController.tips.recordAction(GuideTipAction.INTERACTED_ACCOUNT_ROW)
+                        openEditor("account:${a.id}")
+                    },
+                    onDelete = { a ->
+                        guideController.tips.recordAction(GuideTipAction.INTERACTED_ACCOUNT_ROW)
+                        guideController.handleInteractiveGesture(GuideTourGesture.SWIPE_ACCOUNT_LEFT)
+                        vm.deleteAccount(a)
+                    },
+                    onArchive = { a, v ->
+                        guideController.tips.recordAction(GuideTipAction.INTERACTED_ACCOUNT_ROW)
+                        vm.setAccountArchived(a, v)
+                    },
+                    onExclude = { a, v ->
+                        guideController.tips.recordAction(GuideTipAction.INTERACTED_ACCOUNT_ROW)
+                        vm.setAccountExcluded(a, v)
+                    },
                     onSettings = { settingsOpen = true },
                     onSaveOrderJson = vm::setAccountsTabOrderJson,
-                    allowDelete = { writeGate.allowWriteOrPrompt() },
+                    allowDelete = {
+                        guideController.handleInteractiveGesture(GuideTourGesture.SWIPE_ACCOUNT_LEFT)
+                        writeGate.allowWriteOrPrompt()
+                    },
                 ),
                 today = today,
                 zone = zone,
                 bankSnapshot = bankSnapshot,
+                isPaywallOpen = isPaywallOpen,
+                isModalSheetOpen = isModalSheetOpen,
             )
         }
         }
@@ -410,7 +643,13 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = Dim.cardMargin.dp, end = 96.dp, bottom = (Dim.fabBottom + 66).dp),
             )
         }
-        Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = Dim.fabEnd.dp, bottom = Dim.fabBottom.dp)) {
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = Dim.fabEnd.dp, bottom = Dim.fabBottom.dp)
+                .guideAnchor(GuideAnchorId.FAB_BUTTON, cornerRadiusDp = 20f, paddingDp = 6f),
+        ) {
             FabButton(fabDescription, fabVisible, onClick = {
                 writeGate.guardWrite {
                     when (tab) {
@@ -429,6 +668,13 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             }
         }
     }
+    }
+    // Overlay edge-to-edge (copre status bar, DemoBanner, tab bar e navigation bar)
+    GuideHostOverlay(
+        host = GuideTourHost.ROOT,
+        isDemoMode = ledger.demo,
+        onSetDemoMode = vm::setDemoMode,
+    )
     }
 
     if (splitPeopleOpen) {
@@ -464,6 +710,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     onDeleteDuplicates = vm::deleteDuplicateSplits,
                 ),
                 onClose = { selectedSplitId = null },
+                onSetDemoMode = vm::setDemoMode,
             )
         }
     }
@@ -510,18 +757,27 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         }
     }
 
-    val noopClose = { editor = null }
+    val noopClose = { editor = null; addTxPreselectSplit = false }
     when (val e = editor) {
         null -> Unit
         "account:new" -> AddAccountForm(null, java.math.BigDecimal.ZERO, false, null, ledger.categories, data.prefs.currencyCode,
             onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, it.addToHome, it.bankConnection, it.allowBankReading, it.bankLinks, it.walletEnabled, it.walletCustomLast4, it.walletDigits, it.walletMoveConflicts) }, onClose = noopClose,
-            bankStore = vm.bankInboxStore, onOpenBankSetup = { bankSetupOpen = true }, allAccounts = ledger.accounts)
+            bankStore = vm.bankInboxStore, onOpenBankSetup = { bankSetupOpen = true }, allAccounts = ledger.accounts,
+            isDemoMode = ledger.demo, onSetDemoMode = vm::setDemoMode)
         "budget:new" -> AddBudgetForm(
             java.time.YearMonth.from(today).plusMonths(planMonth.toLong()), ledger.categories, ledger.accounts, data.prefs.currencyCode,
             onSave = { vm.saveBudget(it) }, onClose = noopClose,
         )
         "goal:new" -> AddGoalForm(null, data.prefs.currencyCode, today, zone, onSave = { vm.saveGoal(it) }, onClose = noopClose)
-        "tx:new" -> TransactionEditor(null, data, vm, today, zone, { categoriesOpen = true }, noopClose)
+        "tx:new" -> TransactionEditor(null, data, vm, today, zone, { categoriesOpen = true }, noopClose,
+            initialSplitSelected = addTxPreselectSplit,
+            onManualSaved = { isSplit ->
+                if (!ledger.demo) {
+                    guideController.tips.recordManualMovementSaved()
+                    if (isSplit) guideController.tips.recordAction(GuideTipAction.SAVED_SPLIT_EXPENSE)
+                }
+            },
+        )
         "transfer:new" -> AddTransferForm(null, null, ledger.accounts, data.prefs.currencyCode, today, zone, onSave = { vm.saveTransactions(it) }, onClose = noopClose)
         else -> when {
             e.startsWith("goal:") -> {
@@ -536,7 +792,10 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                     AddAccountForm(
                         account, Balance.current(account.toData(), txs), ledger.transactions.any { it.accountId == account.id },
                         data.prefs.balanceThresholds[account.id], ledger.categories, data.prefs.currencyCode,
-                        onSave = { vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankConnection, it.allowBankReading, it.bankLinks, it.walletEnabled, it.walletCustomLast4, it.walletDigits, it.walletMoveConflicts) }, onClose = noopClose,
+                        onSave = {
+                            if (it.adjustment != null) guideController.tips.recordAction(GuideTipAction.ADJUSTED_ACCOUNT_BALANCE)
+                            vm.saveAccount(it.account, it.adjustment, it.threshold, false, it.bankConnection, it.allowBankReading, it.bankLinks, it.walletEnabled, it.walletCustomLast4, it.walletDigits, it.walletMoveConflicts)
+                        }, onClose = noopClose,
                         onOpenBankSetup = { bankSetupOpen = true },
                         bankStore = vm.bankInboxStore,
                         legacyBankLink = account.id in data.prefs.accountBankNotifIds,
@@ -546,6 +805,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                             bankLinkedAccountsOpen = true
                         },
                         allAccounts = ledger.accounts,
+                        isDemoMode = ledger.demo,
+                        onSetDemoMode = vm::setDemoMode,
                     )
                 }
             }
@@ -600,6 +861,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         onOpenLearnedMemory = if (com.bucktrail.android.banknotif.BankFeatureFlags.memoryPanelEnabled) {
             { learnedMemoryOpen = true }
         } else null,
+        onOpenGuide = { guideHubOpen = true },
         bankSection = {
             com.bucktrail.android.banknotif.ui.BankSettingsSection(
                 store = vm.bankInboxStore,
@@ -708,6 +970,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             currency = data.prefs.currencyCode,
             hidden = data.prefs.hideBalance,
             onClose = { whatIfOpen = false },
+            isDemoMode = ledger.demo,
+            onSetDemoMode = vm::setDemoMode,
         )
     }
     if (categoriesOpen) CategoryManagementSheet(
@@ -737,9 +1001,6 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     )
 
     // S-92g: Paywall P1-P5 & Thank You dialog
-    val presentedPaywall by vm.fullAccessGate.presentedPaywall.collectAsStateWithLifecycle()
-    val justUnlocked by vm.entitlements.justUnlockedReason.collectAsStateWithLifecycle()
-    val accessState by vm.entitlements.access.collectAsStateWithLifecycle()
     LaunchedEffect(accessState) {
         if (accessState == com.bucktrail.android.store.AccessState.Expired && !vm.entitlements.hasShownExpiredModal()) {
             vm.entitlements.markExpiredModalShown()
@@ -868,11 +1129,31 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             onClose = { reschedulingTx = null },
         )
     }
+
+    // Centro Guida (S-91a)
+    if (guideHubOpen) {
+        GuideHubSheet(
+            progress = gettingStartedProgress,
+            isDemoMode = ledger.demo,
+            onSetDemoMode = vm::setDemoMode,
+            onOpenWalletSetup = { settingsOpen = false; bankSetupOpen = true },
+            onCloseSettingsAndGuide = { guideHubOpen = false; settingsOpen = false },
+            onClose = { guideHubOpen = false },
+        )
+    }
+
+    // Benvenuto iniziale (una volta per installazione, S-91a)
+    if (guideController.shouldShowInitialWelcome || guideController.isPresentingWelcome) {
+        WelcomeDialog(onFinish = { guideController.markWelcomeSeen() })
+    }
+    }
 }
 
 @Composable
 private fun TransactionEditor(
     existing: TransactionEntity?, data: AppData, vm: AppViewModel, today: LocalDate, zone: ZoneId, onManageCategories: () -> Unit, onClose: () -> Unit,
+    initialSplitSelected: Boolean = false,
+    onManualSaved: (Boolean) -> Unit = {},
 ) {
     val ledger = data.ledger
     AddTransactionForm(
@@ -892,8 +1173,15 @@ private fun TransactionEditor(
         memoryScope = vm.bankInboxStore.memoryIdentity()?.scope,
         onManageCategories = onManageCategories,
         onUnlinkReimbursement = vm::unlinkReimbursement,
-        onSave = { t, frequency, splitAction -> vm.saveTransactionWithSplit(t, frequency, splitAction, isNew = existing == null) },
+        onSave = { t, frequency, splitAction ->
+            val ok = vm.saveTransactionWithSplit(t, frequency, splitAction, isNew = existing == null)
+            if (ok && existing == null) onManualSaved(splitAction is com.bucktrail.android.ui.forms.SplitSaveAction.Upsert)
+            ok
+        },
         onClose = onClose,
+        initialSplitSelected = initialSplitSelected,
+        isDemoMode = ledger.demo,
+        onSetDemoMode = vm::setDemoMode,
     )
 }
 

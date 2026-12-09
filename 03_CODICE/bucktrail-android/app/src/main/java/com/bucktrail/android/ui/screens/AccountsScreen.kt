@@ -48,6 +48,12 @@ import com.bucktrail.android.ui.components.HeroCard
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.PlainIconButton
 import com.bucktrail.android.ui.components.ThinDivider
+import com.bucktrail.android.ui.guide.GuideAnchorId
+import com.bucktrail.android.ui.guide.GuideEmptyStateView
+import com.bucktrail.android.ui.guide.GuideInlineTipSlot
+import com.bucktrail.android.ui.guide.GuideTipId
+import com.bucktrail.android.ui.guide.conditionalGuideAnchor
+import com.bucktrail.android.ui.guide.guideAnchor
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
@@ -98,6 +104,8 @@ fun AccountsScreen(
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
     bankSnapshot: BankInboxSnapshot = BankInboxSnapshot(),
+    isPaywallOpen: Boolean = false,
+    isModalSheetOpen: Boolean = false,
 ) {
     val c = Bt.colors
     val ledger = data.ledger
@@ -150,13 +158,13 @@ fun AccountsScreen(
                     "arrow.up.arrow.down",
                     stringResource(R.string.account_order_title),
                     { showOrderSheet = true },
-                    Modifier.testTag("btn_accountsOrder"),
+                    Modifier.guideAnchor(GuideAnchorId.ACCOUNTS_ORDER_BUTTON, cornerRadiusDp = 14f, paddingDp = 4f).testTag("btn_accountsOrder"),
                 )
             }
             PlainIconButton("gearshape", stringResource(R.string.impostazioni), actions.onSettings, Modifier.testTag("btn_openSettings"))
         }
         Column(Modifier.padding(horizontal = Dim.cardMargin.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            HeroCard(Modifier.fillMaxWidth(), padding = 0.dp) {
+            HeroCard(Modifier.fillMaxWidth().guideAnchor(GuideAnchorId.ACCOUNTS_HERO_CARD, cornerRadiusDp = 24f, paddingDp = 6f), padding = 0.dp) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.patrimonio_totale), style = Typo.secondary, color = c.heroSecondary)
                     FitText(money(calc.total, currency, hidden), Typo.heroAmountSm, c.heroText, Modifier.testTag("accounts_total"))
@@ -183,9 +191,23 @@ fun AccountsScreen(
                     }
                 }
             }
+            if (active.size >= 2) {
+                GuideInlineTipSlot(
+                    id = GuideTipId.T09_ACCOUNTS,
+                    condition = true,
+                    isDemoMode = ledger.demo,
+                    isPaywallOpen = isPaywallOpen,
+                    isModalSheetOpen = isModalSheetOpen,
+                )
+            }
             if (active.isEmpty() && archived.isEmpty()) {
-                EmptyState(SfIcons.forName("creditcard"), stringResource(R.string.nessun_conto), stringResource(R.string.aggiungi_un_conto_per_iniziare_a_traccia),
-                    stringResource(R.string.aggiungi_conto_73e3ed), actions.onAdd)
+                GuideEmptyStateView(
+                    title = stringResource(R.string.guide_empty_accounts_title),
+                    bodyText = stringResource(R.string.guide_empty_accounts_body),
+                    primaryTitle = stringResource(R.string.guide_empty_accounts_cta),
+                    onPrimaryClick = actions.onAdd,
+                    primaryTag = "guide_empty_acc_add",
+                )
             } else {
                 if (orderState.mode == com.bucktrail.android.domain.AccountsDisplayMode.FLAT) {
                     val flatOrdered = com.bucktrail.android.domain.AccountOrdering.orderList(
@@ -202,7 +224,9 @@ fun AccountsScreen(
                             flatOrdered.forEachIndexed { i, acc ->
                                 key(acc.id) {
                                     if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
-                                    AccountRow(acc, ctx, archivedRow = false)
+                                    Box(Modifier.conditionalGuideAnchor(i == 0, GuideAnchorId.ACCOUNTS_FIRST_ROW, cornerRadiusDp = 18f, paddingDp = 4f)) {
+                                        AccountRow(acc, ctx, archivedRow = false)
+                                    }
                                 }
                             }
                         }
@@ -217,12 +241,13 @@ fun AccountsScreen(
                         balance = { calc.current[it.id] ?: BigDecimal.ZERO },
                         isExcluded = { it.isExcludedFromTotal },
                     )
-                    groups.forEach { (group, groupAccounts) ->
+                    groups.forEachIndexed { groupIdx, (group, groupAccounts) ->
                         AccountGroup(
                             title = com.bucktrail.android.ui.components.accountGroupLabel(group),
                             accounts = groupAccounts,
                             ctx = ctx,
                             preOrdered = true,
+                            anchorFirstRow = groupIdx == 0,
                         )
                     }
                 }
@@ -329,7 +354,7 @@ private fun ArchivedToggle(count: Int, expanded: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AccountGroup(title: String, accounts: List<AccountEntity>, ctx: AccountRowContext, preOrdered: Boolean = false) {
+private fun AccountGroup(title: String, accounts: List<AccountEntity>, ctx: AccountRowContext, preOrdered: Boolean = false, anchorFirstRow: Boolean = false) {
     if (accounts.isEmpty()) return
     val c = Bt.colors
     val ordered = if (preOrdered) accounts else AccountEditing.includedFirst(accounts) { it.isExcludedFromTotal }
@@ -343,7 +368,9 @@ private fun AccountGroup(title: String, accounts: List<AccountEntity>, ctx: Acco
             ordered.forEachIndexed { i, acc ->
                 key(acc.id) {
                     if (i > 0) ThinDivider(Modifier.padding(start = 14.dp), c.divider)
-                    AccountRow(acc, ctx, archivedRow = false)
+                    Box(Modifier.conditionalGuideAnchor(anchorFirstRow && i == 0, GuideAnchorId.ACCOUNTS_FIRST_ROW, cornerRadiusDp = 18f, paddingDp = 4f)) {
+                        AccountRow(acc, ctx, archivedRow = false)
+                    }
                 }
             }
         }

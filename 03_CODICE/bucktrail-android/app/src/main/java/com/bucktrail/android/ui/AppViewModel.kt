@@ -1503,6 +1503,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         entitlements.refresh(isDemo = enabled, userId = session.value?.userId)
     }
 
+    /**
+     * Assicura che il database DEMO abbia almeno una spesa pianificata scaduta per la tappa 1.2 («Da confermare»).
+     * Non tocca MAI il database reale dell'utente (`ledger.demo` deve essere true).
+     */
+    fun ensureDemoOverdueExpenseIfNeeded(today: java.time.LocalDate, zone: ZoneId) = viewModelScope.launch {
+        runCatching {
+            val snap = repository.snapshot()
+            if (!snap.demo) return@launch
+            val archivedIds = snap.accounts.filter { it.isArchived }.map { it.id }.toSet()
+            val delay = OverdueConfirmDelay.fromRaw(data.value.prefs.overdueConfirmDelay)
+            val existing = OverduePlannedMovements.list(snap.transactions, today, zone, archivedIds, delay)
+            if (existing.isNotEmpty()) return@launch
+            val account = snap.accounts.firstOrNull { !it.isArchived } ?: return@launch
+            val pastDate = if (delay == OverdueConfirmDelay.END_OF_MONTH || delay == OverdueConfirmDelay.NEXT_MONTH) {
+                today.withDayOfMonth(1).minusDays(5)
+            } else {
+                today.minusDays(8)
+            }
+            val sampleName = res.getString(R.string.guide_demo_overdue_name)
+            val tx = TransactionEntity(
+                id = UUID.randomUUID().toString(),
+                accountId = account.id,
+                name = sampleName,
+                amountCents = 3490L,
+                type = Amounts.TYPE_EXPENSE,
+                category = "Abbonamenti",
+                categoryIcon = Categories.iconFor("Abbonamenti"),
+                date = pastDate.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
+                isDone = false,
+                isFixed = true,
+                createdAt = System.currentTimeMillis(),
+            )
+            repository.dao.upsertTransactions(listOf(tx))
+        }
+    }
+
     // Esportazioni e import dati: file temporanei in cache, condivisi col foglio di sistema
     private val res get() = application.resources
 
