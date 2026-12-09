@@ -438,13 +438,18 @@ class GuideController(
         requestedOpenGuida = false
         requestedScrollAnchor = null
         val def = GuideCatalog.map(mapId)
-        activeMap = mapId
-        applyMapNavigation(def)
         if (swappedDemo) {
+            // Lo scambio dei dati riporta la Home: prima lo scambio, poi navigo, solo allora mostro la mappa (niente scatti).
             scope.launch {
-                delay(700)
-                if (activeMap == mapId) applyMapNavigation(def)
+                delay(450)
+                if (activeMap != null || isTourActive) return@launch
+                applyMapNavigation(def)
+                delay(180)
+                if (activeMap == null) activeMap = mapId
             }
+        } else {
+            activeMap = mapId
+            applyMapNavigation(def)
         }
     }
 

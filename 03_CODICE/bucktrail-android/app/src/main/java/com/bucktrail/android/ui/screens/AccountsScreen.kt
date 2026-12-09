@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -165,7 +166,11 @@ fun AccountsScreen(
             PlainIconButton("gearshape", stringResource(R.string.impostazioni), actions.onSettings, Modifier.testTag("btn_openSettings"))
         }
         Column(Modifier.padding(horizontal = Dim.cardMargin.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            HeroCard(Modifier.fillMaxWidth().guideAnchor(GuideAnchorId.ACCOUNTS_HERO_CARD, cornerRadiusDp = 24f, paddingDp = 6f), padding = 0.dp) {
+            HeroCard(Modifier.fillMaxWidth().layout { m, cs ->
+                // Spazio sotto la card = 10dp, come tra la card Budget e i budget (18 di colonna − 8).
+                val p = m.measure(cs)
+                layout(p.width, (p.height - 8.dp.roundToPx()).coerceAtLeast(0)) { p.place(0, 0) }
+            }.guideAnchor(GuideAnchorId.ACCOUNTS_HERO_CARD, cornerRadiusDp = 24f, paddingDp = 6f), padding = 0.dp) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.patrimonio_totale), style = Typo.secondary, color = c.heroSecondary)
                     FitText(money(calc.total, currency, hidden), Typo.heroAmountSm, c.heroText, Modifier.testTag("accounts_total"))

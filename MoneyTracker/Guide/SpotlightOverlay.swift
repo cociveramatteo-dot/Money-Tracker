@@ -13,6 +13,7 @@ extension View {
 private struct GuideHostModifier: ViewModifier {
     let host: GuideTourHost
     @AppStorage("demoModeEnabled") private var demoModeEnabled = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var guide: GuideStore { .shared }
 
@@ -116,8 +117,11 @@ private struct GuideHostModifier: ViewModifier {
                         }
                         .frame(width: proxy.size.width, height: proxy.size.height)
                     }
+                    .transition(.opacity)
                 }
             }
+            // Mappe, tour, scelta capitolo e riepilogo compaiono e spariscono con una dissolvenza.
+            .animation(reduceMotion ? .none : .smooth(duration: 0.3), value: hasActiveOverlay)
     }
 }
 

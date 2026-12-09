@@ -243,7 +243,7 @@ struct AccountsView: View {
                             balance: { $0.currentBalance },
                             isExcluded: { $0.isExcludedFromTotal }
                         )
-                        Color.clear.frame(height: 14)
+                        Color.clear.frame(height: 10)
                             .listRowBackground(DS.paper).listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets())
                         ForEach(Array(flatOrdered.enumerated()), id: \.element.id) { index, acc in
@@ -270,7 +270,7 @@ struct AccountsView: View {
                             }
                             .font(DS.Typo.secondary).fontWeight(.semibold).foregroundStyle(DS.smoke)
                             .listRowBackground(DS.paper).listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 18, leading: 20, bottom: 8, trailing: 20))
+                            .listRowInsets(EdgeInsets(top: item.group.id == firstGroupID ? 10 : 18, leading: 20, bottom: 8, trailing: 20))
                             .accessibilityIdentifier("accountGroupHeader_\(item.group.rawValue)")
                             ForEach(Array(item.accounts.enumerated()), id: \.element.id) { index, acc in
                                 activeAccountListRow(acc, index: index, count: item.accounts.count, expectedByID: expectedByID, isTourAnchor: item.group.id == firstGroupID && index == 0)

@@ -370,15 +370,20 @@ final class GuideStore {
         highlightedMapPin = nil
 
         let def = GuideCatalog.map(for: mapID)
-        activeMap = mapID
-        applyMapNavigation(def)
         if swappedDemo {
-            // Il cambio di contenitore dati riporta la Home: rinavigo dopo lo scambio.
+            // Il cambio di contenitore dati riporta la Home: prima lo scambio (con dissolvenza),
+            // poi navigo e solo allora mostro la mappa, così non si vede nessuno scatto.
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(700))
-                guard self.activeMap == mapID else { return }
+                try? await Task.sleep(for: .milliseconds(450))
+                guard self.activeMap == nil, !self.isTourActive else { return }
                 self.applyMapNavigation(def)
+                try? await Task.sleep(for: .milliseconds(180))
+                guard self.activeMap == nil else { return }
+                self.activeMap = mapID
             }
+        } else {
+            activeMap = mapID
+            applyMapNavigation(def)
         }
     }
 

@@ -627,7 +627,8 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 ### v3.45 (9 dicembre 2026) — S-91r3: tendina «Primi passi» a pillola, più fluidità (iOS + Android)
 - **Primi passi chiusa:** pillola a sinistra del «+», stessa altezza (58) e stessi angoli, margine dal bordo e distanza dal «+» uguali (22). Mostra titolo, avanzamento, freccia e X.
 - **Primi passi aperta:** stessa dimensione di prima, sopra la tab bar, copre il «+» in tutte le schermate.
-- **Fluidità:** spostamento del buco e della bolla tra le tappe del tour più morbido; passaggio demo ↔ dati veri con dissolvenza; apertura/chiusura della tendina con molla.
+- **Conti:** spazio sotto la card Patrimonio uguale a quello tra la card Budget e i budget (10).
+- **Fluidità:** «?» ora aspetta lo scambio demo, naviga e poi mostra la mappa; mappe e tour compaiono in dissolvenza; spostamento del buco e della bolla tra le tappe del tour più morbido; passaggio demo ↔ dati veri con dissolvenza; apertura/chiusura della tendina con molla.
 
 ### v3.44 (9 dicembre 2026) — S-91r2: seconda tornata di correzioni al tour (iOS + Android)
 
