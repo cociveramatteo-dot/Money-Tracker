@@ -341,7 +341,7 @@ struct QAProfile: CustomTestStringConvertible, Sendable {
 @Suite("QA · simulazione nel tempo con invarianti", .serialized)
 @MainActor
 struct TimeSimulationTests {
-    static let profiles: [QAProfile] = [
+    nonisolated static let profiles: [QAProfile] = [
         .init(name: "nuovo-1-giorno", days: 1, accounts: 1, actionsPerOpenDay: 3, seed: 1, checkEvery: 1),
         .init(name: "nuovo-1-settimana", days: 7, accounts: 2, actionsPerOpenDay: 4, seed: 2, checkEvery: 1),
         .init(name: "regolare-1-mese", days: 31, accounts: 3, actionsPerOpenDay: 8, seed: 3, checkEvery: 1),
