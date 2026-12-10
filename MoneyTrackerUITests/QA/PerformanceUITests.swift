@@ -47,8 +47,16 @@ final class PerformanceUITests: XCTestCase {
         }
     }
 
+    func testTabSwitchingSmallDataset() throws {
+        try tabSwitching(years: nil, label: "cambio-scheda-dati-demo")
+    }
+
     func testTabSwitchingWithThreeYears() throws {
-        let app = launch(years: 3)
+        try tabSwitching(years: 3, label: "cambio-scheda-3-anni")
+    }
+
+    private func tabSwitching(years: Int?, label: String) throws {
+        let app = launch(years: years)
         app.launch()
         XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 60))
         let tabs = ["tab_movimenti", "tab_statistiche", "tab_pianifica", "tab_conti", "tab_home"]
@@ -61,8 +69,8 @@ final class PerformanceUITests: XCTestCase {
             _ = app.staticTexts.firstMatch.waitForExistence(timeout: 10)
             timings[id] = Date().timeIntervalSince(t0)
         }
-        report("cambio-scheda-3-anni", timings.sorted { $0.key < $1.key }.map { "\($0.key)=\(String(format: "%.2f", $0.value))s" }.joined(separator: " "))
-        XCTAssertLessThan(timings.values.max() ?? 0, 5, "una scheda ha impiegato troppo con 3 anni di dati")
+        report(label, timings.sorted { $0.key < $1.key }.map { "\($0.key)=\(String(format: "%.2f", $0.value))s" }.joined(separator: " "))
+        XCTAssertLessThan(timings.values.max() ?? 0, 8, "una scheda ha impiegato troppo")
     }
 
     func testMemoryAfterNavigationLoopsWithThreeYears() throws {

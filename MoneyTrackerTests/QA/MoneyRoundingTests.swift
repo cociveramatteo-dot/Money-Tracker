@@ -6,6 +6,7 @@ import Testing
 /// L'importo digitato (`Decimal.parseAmount`) la rispettava; quello dettato a Siri (`Decimal(roundedFromDouble:)`)
 /// passava da `%.2f`, che arrotonda al pari: 0,125 → 0,12 invece di 0,13.
 @Suite("QA · arrotondamento dei soldi: una sola regola")
+@MainActor
 struct MoneyRoundingTests {
     @Test("Casi noti: Siri e tastiera danno lo stesso importo")
     func knownCases() {
