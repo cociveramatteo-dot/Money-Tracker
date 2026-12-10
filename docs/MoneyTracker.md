@@ -624,6 +624,14 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.46 (10 dicembre 2026) — Stress test totale 360° iOS + Android
+- **Tolto il «?» da Movimenti** (iOS e Android); la mappa di Movimenti resta nel Centro Guida.
+- **Import, «Annulla» di un Sostituisci enorme:** con ~50.000 movimenti il backup automatico supera il tetto di 50.000 righe e l'Annulla falliva con «backup mancante». Ora il backup automatico, scritto dall'app stessa, non ha tetto righe (iOS `ImportReader`, Android `ImportReader`/`ImportApplier`).
+- **Conti a testo accessibile (iOS):** il nome del conto non si spezza più a metà parola; icona, nome e importi si impilano.
+- **Ordine dei conti stabile (iOS):** l'elenco dei conti ora ha un ordine deterministico (creazione, poi nome) in Conti e Home; prima dipendeva dall'ordine non garantito di SwiftData.
+- **PDF Android:** scritto su file temporaneo e sostituito in un solo passaggio (mai un PDF a metà).
+- **Test:** S-93f risolto (suite BankTransferDraftTests seriale); nuovi test «avanti nel tempo» (ricorrenze 4 anni, pause, 29 febbraio, ora legale; iOS e Android), volume 3 anni / 8 conti, giro visivo chiaro/scuro/tedesco+testo grande. Esito: iOS unitari 735 · UI 160 · Android JVM 725 · strumentati 72 · release R8 e lint ok · monkey 35.000 eventi senza crash.
+
 ### v3.45 (9 dicembre 2026) — S-91r3: tendina «Primi passi» a pillola, più fluidità (iOS + Android)
 - **Primi passi chiusa:** pillola a sinistra del «+», stessa altezza (58) e stessi angoli, margine dal bordo e distanza dal «+» uguali (22). Mostra titolo, avanzamento, freccia e X.
 - **Primi passi aperta:** stessa dimensione di prima, sopra la tab bar, copre il «+» in tutte le schermate.

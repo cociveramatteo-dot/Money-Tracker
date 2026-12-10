@@ -9,8 +9,8 @@ Leggi questo file: fase corrente, righe «Fatto», «Da fare». Continua dalla p
 ## Fasi
 - [x] F0 chiusura aperti: «?» Movimenti (fatto), S-93f (fatto), StoreKit test blocco 600 s, S-91v, chiusura voci [~]
 - [x] F1 iOS (3 h): 1a unitari+UI suite complete · 1b giro per schermata (Home, Movimenti, Conti, Statistiche, Pianifica, Impostazioni, form, split, import, banca, guida) light/dark/XL/de · 1c dati invecchiati 6–36 mesi (generatore) + avanzamento tempo (ricorrenze, fine mese/anno, bisestile) · 1d migrazioni e backup/ripristino/export · 1e robustezza (vuoto, enormi, testi lunghi, offline)
-- [ ] F2 Android (3 h): stesse aree con emulatore Bucktrail_API_36, JVM + strumentati, dati vecchi, rotazione, kill, lingue
-- [ ] F3 chiusura: docs, DIARIO/CONSEGNA/PIANO, commit, cartellino
+- [x] F2 Android (3 h): stesse aree con emulatore Bucktrail_API_36, JVM + strumentati, dati vecchi, rotazione, kill, lingue
+- [x] F3 chiusura: docs, DIARIO/CONSEGNA/PIANO, commit, cartellino
 
 ## Log
 | Ora | Area | Esito | Bug trovati/corretti |
@@ -25,3 +25,4 @@ Leggi questo file: fase corrente, righe «Fatto», «Da fare». Continua dalla p
 | 04:20 | F2a Android unitari | 🔴→🟢 | JVM completi verdi. **Stesso BUG dell'import trovato su Android** (`ImportApplier` Annulla Sostituisci con backup >50.000 righe → copia mancante): corretto con `enforceRowLimits=false` per il backup automatico + test di regressione `automaticBackupAboveRowLimitIsReadableForUndo` |
 | 04:35 | F2b Android strumentati | 🔴→🟢 | Suite connessa 68 test: 6 KO. Cause: (1) **PDF scritto in place** (letto/condiviso a metà → «Unable to load the document»): ora file temporaneo + sostituzione atomica (`Exports.kt`); (2) 2 test banca + 1 impostazioni testavano la funzione archiviata (flag S-93a spento) → `assumeTrue(flag)`; (3) test giroconto cercava il nome salvato in italiano mentre la ricerca usa il titolo localizzato (comportamento app corretto) → test reso indipendente dalla lingua; (4) creazione conto instabile, passa da sola. 4 classi rilanciate: verdi |
 | 04:25 | F2c Android | 🟢 | Nuovo `RecurringTimeTravelStressTest` (4 test JVM, 4 anni) e `StressTourUiTest` (giro visivo scuro + testo 1,5×: Home, Movimenti senza «?», Statistiche, Pianifica, Conti, menu +, Impostazioni: nessun taglio). Suite finale: JVM 725 (3 saltati) 0 KO · strumentati 72/72 verdi. Limite: tedesco su emulatore non applicabile (lingua per-app non supportata; parità 7 lingue verificata dai test sulle stringhe) |
+| fine | F2d/F3 | 🟢 | Monkey Android 35.000 eventi (3 seed): 0 crash; 2 «ANR» = «nessuna finestra con focus» (avvio/schermata di sistema), thread principale libero → non è un difetto dell'app. Release R8 + lint ok. Docs v3.46, DIARIO, CONSEGNA, PIANO, STATO aggiornati |
