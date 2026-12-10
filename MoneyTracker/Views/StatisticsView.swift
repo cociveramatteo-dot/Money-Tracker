@@ -385,7 +385,7 @@ struct StatisticsView: View {
 
     @ViewBuilder
     private func categoryRowHeader(_ cat: CategoryStat, monthSpent: Decimal) -> some View {
-        let percentText = monthSpent > 0 ? String(format: "%.0f%%", (cat.amount / monthSpent).asDouble * 100) : "0%"
+        let percentText = monthSpent > 0 ? PercentFormatting.whole((cat.amount / monthSpent).asDouble) : "0%"
         let stacked = VStack(alignment: .leading, spacing: 2) {
             DS.categoryText(cat.name)
                 .font(DS.Typo.secondary)

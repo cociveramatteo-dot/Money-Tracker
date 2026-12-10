@@ -81,8 +81,13 @@ extension Decimal {
     /// passando da una stringa formattata a 2 decimali (arrotondamento corretto
     /// garantito da `%.2f`) il risultato è invece l'esatto valore in centesimi.
     init(roundedFromDouble value: Double) {
-        self = Decimal(string: String(format: "%.2f", value), locale: Locale(identifier: "en_US_POSIX"))
-            ?? Decimal(value)
+        // Stessa regola di `parseAmount` (da 5 in su): si parte dalla rappresentazione più corta del Double
+        // (2.675 → "2.675", non 2.67499999…) e si arrotonda con `.plain`. `%.2f` arrotondava al pari (0,125 → 0,12).
+        let posix = Locale(identifier: "en_US_POSIX")
+        var exact = Decimal(string: "\(value)", locale: posix) ?? Decimal(string: String(format: "%.6f", value), locale: posix) ?? 0
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &exact, 2, .plain)
+        self = rounded
     }
 
     /// Conversione esplicita a Double, isolata ai punti che la richiedono davvero
@@ -147,5 +152,15 @@ extension Date {
     }
     nonisolated func isSameYear(as other: Date) -> Bool {
         Calendar.current.isDate(self, equalTo: other, toGranularity: .year)
+    }
+}
+
+/// Percentuali intere con la stessa regola dei soldi: da 5 in su (`%.0f` arrotonda al pari: 12,5 → 12).
+enum PercentFormatting {
+    /// `fraction` è una frazione (0,125 = 12,5%).
+    static func whole(_ fraction: Double) -> String {
+        guard fraction.isFinite else { return "0%" }
+        let value = (fraction * 100).rounded(.toNearestOrAwayFromZero)
+        return "\(Int(value))%"
     }
 }

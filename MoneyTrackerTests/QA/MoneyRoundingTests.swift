@@ -43,3 +43,28 @@ struct MoneyRoundingTests {
         }
     }
 }
+
+/// La stessa regola vale anche per ciò che si vede: medie e percentuali non si arrotondano «al pari».
+@Suite("QA · arrotondamento in visualizzazione")
+@MainActor
+struct DisplayRoundingTests {
+    @Test("Importi: 12,345 € si mostra 12,35 € (da 5 in su), anche negativo")
+    func currencyDisplay() {
+        let positive = Decimal(string: "12.345")!.currencyFormatted
+        let negative = Decimal(string: "-12.345")!.currencyFormatted
+        #expect(positive.contains("12,35") || positive.contains("12.35"), "\(positive)")
+        #expect(negative.contains("12,35") || negative.contains("12.35"), "\(negative)")
+        let even = Decimal(string: "0.125")!.currencyFormatted
+        #expect(even.contains("0,13") || even.contains("0.13"), "\(even)")
+    }
+
+    @Test("Percentuali intere: 12,5% → 13%, 0,5% → 1%, 37,5% → 38%")
+    func wholePercent() {
+        #expect(PercentFormatting.whole(0.125) == "13%")
+        #expect(PercentFormatting.whole(0.005) == "1%")
+        #expect(PercentFormatting.whole(0.375) == "38%")
+        #expect(PercentFormatting.whole(0) == "0%")
+        #expect(PercentFormatting.whole(1.5) == "150%")
+        #expect(PercentFormatting.whole(-0.125) == "-13%")
+    }
+}

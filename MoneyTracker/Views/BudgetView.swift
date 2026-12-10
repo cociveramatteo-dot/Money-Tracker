@@ -386,7 +386,7 @@ struct BudgetHistorySheet: View {
                                             Text(s.currencyFormatted + " / " + budget.monthlyLimit.currencyFormatted)
                                                 .scaledFont(size: 12)
                                                 .foregroundStyle(DS.smoke)
-                                            Text(String(format: "%.0f%%", pct * 100))
+                                            Text(PercentFormatting.whole(pct))
                                                 .scaledFont(size: 12, weight: .semibold)
                                                 .foregroundStyle(over ? DS.negative : DS.smoke)
                                                 .frame(width: 36, alignment: .trailing)

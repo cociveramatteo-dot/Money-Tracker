@@ -25,6 +25,7 @@ object Fmt {
     fun currency(amount: BigDecimal, code: String = "EUR", locale: Locale = Locale.getDefault()): String =
         NumberFormat.getCurrencyInstance(locale).apply {
             currency = runCatching { Currency.getInstance(code) }.getOrDefault(Currency.getInstance("EUR"))
+            roundingMode = RoundingMode.HALF_UP   // una sola regola per i soldi: da 5 in su (il default è «al pari»)
             if (locale.language in minTwoGrouping && amount.abs().setScale(0, java.math.RoundingMode.DOWN).toPlainString().length == 4) isGroupingUsed = false
         }.format(amount)
 
@@ -34,7 +35,7 @@ object Fmt {
     fun wholePercent(value: Double, locale: Locale = Locale.getDefault()): String =
         NumberFormat.getPercentInstance(locale).apply {
             maximumFractionDigits = 0
-            roundingMode = RoundingMode.HALF_EVEN
+            roundingMode = RoundingMode.HALF_UP
         }.format(BigDecimal.valueOf(if (value.isFinite()) value else 0.0))
 
     /** `MMMM yyyy` con iniziale maiuscola («Novembre 2026»). */

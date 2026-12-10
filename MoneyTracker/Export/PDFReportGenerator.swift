@@ -221,8 +221,8 @@ struct PDFReportGenerator {
         if prevSpent > 0 {
             let delta = uscite - prevSpent
             let sign  = delta >= 0 ? "+" : "−"
-            let pct   = abs((delta / prevSpent).asDouble * 100)
-            let label = "\(sign)\(String(format: "%.0f", pct))% \(String(localized: "rispetto al mese precedente"))"
+            let pct   = abs((delta / prevSpent).asDouble)
+            let label = "\(sign)\(PercentFormatting.whole(pct)) \(String(localized: "rispetto al mese precedente"))"
             drawText(label, at: CGPoint(x: margin, y: curY),
                      font: .systemFont(ofSize: 11), color: smokeColor)
             curY += 16
@@ -272,7 +272,7 @@ struct PDFReportGenerator {
             drawText(cat.key, at: CGPoint(x: margin, y: curY),
                      font: .systemFont(ofSize: 13), color: inkColor)
 
-            let pctStr = String(format: "%.0f%%", pct * 100)
+            let pctStr = PercentFormatting.whole(pct)
             let amtStr = currFmt.fmt(cat.value) + "  \(pctStr)"
             let amtAttr = NSAttributedString(string: amtStr, attributes: [
                 .font: UIFont.systemFont(ofSize: 11, weight: .medium),

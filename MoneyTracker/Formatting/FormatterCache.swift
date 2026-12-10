@@ -46,6 +46,7 @@ enum FormatterCache {
         f.numberStyle  = .currency
         f.currencyCode = code
         f.locale       = Locale.current
+        f.roundingMode = .halfUp   // una sola regola per i soldi: da 5 in su (il default di NumberFormatter è «al pari»)
         _currencyFormatter     = f
         _currencyFormatterCode = code
         return f

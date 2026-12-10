@@ -167,7 +167,7 @@ fun rollingMoney(value: java.math.BigDecimal, format: (java.math.BigDecimal) -> 
     androidx.compose.runtime.LaunchedEffect(target) {
         if (anim.value != target) anim.animateTo(target, androidx.compose.animation.core.tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     }
-    return if (anim.isRunning) format(java.math.BigDecimal(anim.value.toDouble()).setScale(2, java.math.RoundingMode.HALF_EVEN)) else format(value)
+    return if (anim.isRunning) format(java.math.BigDecimal(anim.value.toDouble()).setScale(2, java.math.RoundingMode.HALF_UP)) else format(value)
 }
 
 
