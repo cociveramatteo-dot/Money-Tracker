@@ -207,6 +207,7 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                         .id(GuideAnchorID.homeHeroCard)
+                        .cascadeIn(0)
                     StoreHomeBannerView()
                     BankHomeBannerView()
                     GuideInlineTipSlot(
@@ -217,6 +218,7 @@ struct DashboardView: View {
                     .padding(.bottom, DS.Space.m)
 
                     saldoHeroSection(appliedCredits: forecast.appliedCredits, openCreditsTotal: openCreditsTotal)
+                        .cascadeIn(1)
 
                     GuideInlineTipSlot(
                         id: .t01Sentiero,
@@ -226,6 +228,7 @@ struct DashboardView: View {
                     .padding(.top, DS.Space.m)
 
                     contiSection(plannedByAccount: projection.plannedByAccount)
+                        .cascadeIn(2)
 
                     GuideInlineTipSlot(
                         id: .t11QuickAdd,
@@ -240,9 +243,12 @@ struct DashboardView: View {
 
                     fisseDelMeseSection(splitIndex: splitIndex)
                         .id(GuideAnchorID.homeFixedSection)
+                        .cascadeIn(3)
                     daConfermareSection(overduePlanned)
                         .id(GuideAnchorID.homeOverdueSection)
+                        .cascadeIn(4)
                     ultimiMovimentiSection(splitIndex: splitIndex)
+                        .cascadeIn(5)
 
                     GuideInlineTipSlot(
                         id: .t12Wallet,
@@ -532,6 +538,7 @@ struct DashboardView: View {
                 creditsAmount: footer.openCreditsTotal.map { Text(hideBalance ? money($0) : "+" + money($0)) },
                 onOpenCredits: openReimbursements
             )
+            .rollingNumber("\(totalCurrent)|\(footer.expectedBalance.map { "\($0)" } ?? "")")
             .guideAnchor(.homeHeroCard, cornerRadius: 26, padding: 5)
             .padding(.horizontal, 16)
         }
@@ -570,7 +577,7 @@ struct DashboardView: View {
                 RoundedRectangle(cornerRadius: 3).fill(accountTint(acc)).frame(width: 10, height: 10)
                 Text(acc.name).font(DS.Typo.secondary).foregroundStyle(DS.smoke).lineLimit(1)
             }
-            Text(money(acc.currentBalance)).font(DS.Typo.rowAmount).foregroundStyle(DS.ink)
+            Text(money(acc.currentBalance)).font(DS.Typo.rowAmount).foregroundStyle(DS.ink).rollingNumber(acc.currentBalance)
                 .lineLimit(1).minimumScaleFactor(0.7)
             if abs(plannedDelta) > 0.001 {
                 Text("→ \(money(acc.currentBalance + plannedDelta))").font(DS.Typo.caption).foregroundStyle(DS.plannedText)

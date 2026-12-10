@@ -180,6 +180,7 @@ struct AccountsView: View {
                     Text(hideBalance ? "• • •" : totalCurrent.currencyFormatted)
                         .font(DS.Typo.heroAmountSm).tracking(DS.Typo.heroAmountSmTracking)
                         .foregroundStyle(DS.heroText).lineLimit(1).minimumScaleFactor(0.6)
+                        .rollingNumber(totalCurrent)
                         .accessibilityIdentifier("accounts_total")
                         .accessibilityLabel(hideBalance ? String(localized: "Saldo nascosto") : totalCurrent.currencyFormatted)
                     Rectangle().fill(DS.heroDivider).frame(height: 1).padding(.top, 10)
@@ -189,6 +190,7 @@ struct AccountsView: View {
                         Text(hideBalance ? "• • •" : totalFuture.currencyFormatted)
                             .font(DS.Typo.rowAmount).foregroundStyle(DS.heroPlanned)
                             .lineLimit(1).minimumScaleFactor(0.7)
+                            .rollingNumber(totalFuture)
                             .accessibilityIdentifier("accounts_expectedTotal")
                     }.padding(.top, 8)
                     if appliedCredits > 0 {
@@ -478,6 +480,7 @@ struct AccountRow: View {
                     .accessibilityLabel(hidden ? String(localized: "Saldo nascosto") : account.currentBalance.currencyFormatted)
                     .foregroundStyle(account.isExcludedFromTotal || account.isArchived ? DS.smoke : DS.ink)
                     .lineLimit(1).minimumScaleFactor(0.7)
+                    .rollingNumber(account.currentBalance)
                 let expected = expectedBalance ?? account.currentBalance
                 if !hidden, abs(expected - account.currentBalance) > 0.001 {
                     Text("→ " + expected.currencyFormatted)

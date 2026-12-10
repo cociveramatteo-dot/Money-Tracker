@@ -12,6 +12,9 @@ struct StatisticsView: View {
     @AppStorage("hideBalance") private var hideBalance: Bool = false
     @State private var selectedMonth = Date()
     @State private var trendMonths: Int = 6   // toggle 6 / 12
+    /// 0→1: le barre del grafico si disegnano dal basso quando entri nella scheda o cambi 6/12 mesi.
+    @State private var chartProgress: Double = 1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var splitIndexCache = SplitIndexCache()
 
     // MonthStat resta in Double: alimenta Swift Charts (BarMark/LineMark), che richiede
@@ -115,6 +118,12 @@ struct StatisticsView: View {
 
     // MARK: - Body
 
+    private func playChartIntro() {
+        guard !reduceMotion, !MoneyTrackerApp.isUITesting else { chartProgress = 1; return }
+        chartProgress = 0
+        withAnimation(.easeOut(duration: 0.7).delay(0.05)) { chartProgress = 1 }
+    }
+
     var body: some View {
         // PERF-03 / caso 52: SplitIndex in cache a impronta e singola scansione del mese.
         let splitIndex = splitIndexCache.index(
@@ -214,15 +223,17 @@ struct StatisticsView: View {
                     } else {
                         Chart {
                             ForEach(trend) { stat in
-                                BarMark(x: .value("Mese", stat.label), y: .value("Importo", stat.expenses), width: .ratio(0.65))
+                                BarMark(x: .value("Mese", stat.label), y: .value("Importo", stat.expenses * chartProgress), width: .ratio(0.65))
                                     .foregroundStyle(DS.ink)
                                     .position(by: .value("Tipo", "Uscite")).cornerRadius(4)
-                                BarMark(x: .value("Mese", stat.label), y: .value("Importo", stat.income), width: .ratio(0.65))
+                                BarMark(x: .value("Mese", stat.label), y: .value("Importo", stat.income * chartProgress), width: .ratio(0.65))
                                     .foregroundStyle(DS.heroAccent)
                                     .position(by: .value("Tipo", "Entrate")).cornerRadius(4)
                             }
                         }
                         .frame(height: 130)
+                        // Dominio fisso: le barre crescono dal basso senza che la scala cambi mentre si disegnano.
+                        .chartYScale(domain: 0...max(trend.flatMap { [$0.expenses, $0.income] }.max() ?? 1, 1))
                         .chartYAxis(.hidden)
                         .chartXAxis {
                             AxisMarks { value in
@@ -325,7 +336,11 @@ struct StatisticsView: View {
         .onChange(of: pdfURL) { _, url in if url != nil { showShareSheet = true } }
         .onChange(of: selectedMonth) { _, _ in pdfURL = nil }
         // PERF-02: rebuild the byMonth dictionary only when the transaction list changes
-        .onAppear { rebuildByMonth() }
+        .onAppear {
+            rebuildByMonth()
+            playChartIntro()
+        }
+        .onChange(of: trendMonths) { _, _ in playChartIntro() }
         .onChange(of: transactions) { _, _ in rebuildByMonth() }
         .navigationDestination(isPresented: $showHabits) { HabitsView() }
         } // NavigationStack
@@ -334,7 +349,7 @@ struct StatisticsView: View {
     private func summaryTile(_ title: LocalizedStringKey, amount: Decimal, color: Color, hero: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(DS.Typo.caption).foregroundStyle(hero ? DS.heroSecondary : DS.smoke)
-            Text(money(amount)).font(DS.Typo.rowAmount).foregroundStyle(color)
+            Text(money(amount)).font(DS.Typo.rowAmount).foregroundStyle(color).rollingNumber(amount)
                 .lineLimit(1).minimumScaleFactor(0.65).monospacedDigit()
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)

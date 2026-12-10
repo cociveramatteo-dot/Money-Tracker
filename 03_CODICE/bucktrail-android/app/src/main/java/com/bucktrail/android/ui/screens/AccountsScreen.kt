@@ -169,7 +169,7 @@ fun AccountsScreen(
             HeroCard(Modifier.fillMaxWidth().guideAnchor(GuideAnchorId.ACCOUNTS_HERO_CARD, cornerRadiusDp = 24f, paddingDp = 6f), padding = 0.dp) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.patrimonio_totale), style = Typo.secondary, color = c.heroSecondary)
-                    FitText(money(calc.total, currency, hidden), Typo.heroAmountSm, c.heroText, Modifier.testTag("accounts_total"))
+                    FitText(com.bucktrail.android.ui.components.rollingMoney(calc.total) { money(it, currency, hidden) }, Typo.heroAmountSm, c.heroText, Modifier.testTag("accounts_total"))
                     Spacer(Modifier.height(6.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(c.heroDivider))
                     Spacer(Modifier.height(4.dp))

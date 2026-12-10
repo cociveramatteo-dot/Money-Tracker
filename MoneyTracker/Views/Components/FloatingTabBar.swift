@@ -13,17 +13,30 @@ struct FloatingTabBar: View {
     let items: [Item]
     @Binding var selection: Int
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var pillNamespace
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(items) { item in
                 let active = selection == item.id
-                Button { selection = item.id } label: {
+                Button {
+                    guard selection != item.id else { return }
+                    haptic(.soft)
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.72)) { selection = item.id }
+                } label: {
                     VStack(spacing: 2) {
                         Image(systemName: item.symbol)
                             .scaledFont(size: 17, weight: active ? .semibold : .regular)
+                            .symbolEffect(.bounce, options: .nonRepeating, value: active ? 1 : 0)
                             .frame(width: 44, height: 28)
-                            .background(active ? DS.accentSoft : .clear, in: Capsule())
+                            .background {
+                                // La pillola scivola da una voce all'altra (stessa geometria condivisa).
+                                if active {
+                                    Capsule().fill(DS.accentSoft)
+                                        .matchedGeometryEffect(id: "tabPill", in: pillNamespace)
+                                }
+                            }
                         Text(item.title)
                             .font(active ? DS.Typo.tabLabelActive : DS.Typo.tabLabel)
                             .lineLimit(1)

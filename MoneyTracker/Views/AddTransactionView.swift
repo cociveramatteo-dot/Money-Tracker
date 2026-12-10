@@ -1066,6 +1066,8 @@ struct AddTransactionView: View {
             )
         }
 
+        haptic(.success)
+        NotificationCenter.default.post(name: .movementSaved, object: nil)
         dismiss()
     }
 

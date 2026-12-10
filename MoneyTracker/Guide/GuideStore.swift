@@ -62,6 +62,8 @@ final class GuideStore {
 
     // MARK: Global context for Tips gate
     var openSheetCount: Int = 0
+    /// Quante schermate Impostazioni sono presentate adesso (0 = nessuna).
+    var settingsPresentedCount: Int = 0
     var paywallShownInSession: Bool = false
 
     // MARK: Tips Engine
@@ -428,7 +430,8 @@ final class GuideStore {
             }
             return
         case .settingsSheet:
-            requestedOpenSettings = true
+            // Impostazioni già aperta (dall'ingranaggio): la mappa si mostra lì, senza chiuderla e riaprirla.
+            if settingsPresentedCount == 0 { requestedOpenSettings = true }
             requestedSettingsSubroute = nil
         default:
             break
