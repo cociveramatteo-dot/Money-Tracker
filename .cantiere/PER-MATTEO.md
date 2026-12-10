@@ -10,7 +10,7 @@ Reset password: mail arrivata, pagina aperta, nuova password scelta, «Fatto» (
 ⚠️ **La password dell'account `cociveramatteo@gmail.com` ora è `Prova-2026`** (impostata nella prova): cambiala quando usi quell'account (Impostazioni → Cambia password).
 Restano:
 1. 📍 **Posta in uscita con Brevo** (prima del lancio): Supabase → Authentication → SMTP Settings → Custom SMTP, mittente `ciao@bucktrailapp.com`. Oggi le mail partono dal mittente standard di Supabase (poche all'ora, rischio spam). ▶️ Chiedimi «prepara SMTP» e ti guido. ↩️ fatto.
-2. 📍 **Prova della conferma registrazione** (non ancora fatta dal vivo): serve creare un account nuovo (es. con l'indirizzo `cociveramatteo+prova1@gmail.com`, arriva nella tua posta). ▶️ Dimmi «provo la registrazione».
+2. ✅ 2026-12-10 provata da Matteo su Android (reset e registrazione funzionano) — ~~Prova della conferma registrazione~~: serve creare un account nuovo (es. con l'indirizzo `cociveramatteo+prova1@gmail.com`, arriva nella tua posta). ▶️ Dimmi «provo la registrazione».
 3. **Apple «Nascondi la mia email»**: registrare `bucktrailapp.com` nel portale Apple Developer («Sign in with Apple for Email Communication») quando accendi il login. Schema Google in Info.plist ancora `DA-COMPLETARE`.
 4. ✅ 2026-12-10: COCI con «Cambia password» e nuova registrazione installata su iPhone di matthew e su 2 Android. Android: per aggiornare usa `.cantiere/strumenti/installa-coci-android.sh` (chiedi «reinstalla COCI Android»). L'iPhone di Matteo non serve (deciso da Matteo il 2026-12-10).
 
