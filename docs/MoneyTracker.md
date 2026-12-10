@@ -630,6 +630,7 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 - **Cifre che scorrono** nei saldi (Home, Conti, Statistiche) quando il valore cambia; **tick verde** con vibrazione dopo ogni movimento salvato; **Home a cascata** alla prima apertura dopo l'avvio; **grafico di Statistiche** che si disegna dal basso (entrando e cambiando 6/12 mesi).
 - Con «Riduci movimento» (iOS) o animazioni di sistema spente (Android) tutto compare subito.
 - **Mappa «?» di Impostazioni:** si apre dentro le Impostazioni già aperte (prima le chiudeva e le riapriva).
+- Sfondo scuro del «+»: ottenuto scurendo lo sfondo dell'intera app, senza misurare lo schermo (una prima versione con misura continua rallentava l'app e bloccava i test UI: tolta).
 - Non fatti (valutati troppo invasivi): tab bar che si riduce allo scroll, swipe colorato custom sulle righe, zoom del foglio «Nuovo movimento» dal «+».
 - Provato prima in una copia separata («2.0 COPIA», ramo `copia-2-0`), poi portato in COCI con l'ok di Matteo. Test: Guida iOS e UI principali ok, Android 72 test ok, release R8 ok.
 
