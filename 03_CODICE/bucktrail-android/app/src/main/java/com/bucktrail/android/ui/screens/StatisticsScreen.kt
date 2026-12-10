@@ -301,6 +301,12 @@ private fun TrendChart(trend: List<Statistics.MonthStat>, short: Boolean, summar
     val c = Bt.colors
     val locale = java.util.Locale.getDefault()
     val max = trend.maxOf { maxOf(it.expenses, it.income) }.toDouble().coerceAtLeast(1.0) * 1.08
+    // Le barre si disegnano dal basso quando entri nella scheda o cambi 6/12 mesi (scala fissa: non cambia mentre crescono).
+    val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(trend.size) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, androidx.compose.animation.core.tween(700, 50, androidx.compose.animation.core.FastOutSlowInEasing))
+    }
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = false) { }.clearAndSetSemantics { contentDescription = summary }) {
         Canvas(Modifier.fillMaxWidth().height(108.dp)) {
             val slot = size.width / trend.size
@@ -309,7 +315,7 @@ private fun TrendChart(trend: List<Statistics.MonthStat>, short: Boolean, summar
             trend.forEachIndexed { i, s ->
                 val left = i * slot + (slot - barW * 2) / 2
                 listOf(s.expenses to c.ink, s.income to c.heroAccent).forEachIndexed { k, (v, color) ->
-                    val h = (v.toDouble() / max * size.height).toFloat()
+                    val h = (v.toDouble() / max * size.height).toFloat() * progress.value
                     if (h > 0f) drawRoundRect(color, Offset(left + k * barW, size.height - h), Size(barW, h), radius)
                 }
             }

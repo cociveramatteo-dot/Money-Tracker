@@ -4,6 +4,8 @@ import SwiftData
 struct ContentView: View {
     @State private var selectedTab          = 0
     @State private var showAdd              = false
+    @State private var fabOpen              = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showTransfer         = false
     @State private var showAddBudget        = false
     @State private var showAddGoal          = false
@@ -97,7 +99,28 @@ struct ContentView: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
             }
 
+            SavedCheckOverlay()
             let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented
+            if fabOpen {
+                // Sfondo che sfuma: toccandolo il menu del «+» si richiude.
+                Color.black.opacity(0.28)
+                    .ignoresSafeArea()
+                    .onTapGesture { closeFabMenu() }
+                    .transition(.opacity)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text("Chiudi"))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("fabMenuDismiss")
+            }
+            if selectedTab <= 1 {
+                // Le due voci escono a cascata sopra il «+» (che ruota in «×»); sono un elemento a parte,
+                // fuori dal bottone, così un tocco su una voce non arriva anche al «+».
+                fabOptions
+                    .padding(.trailing, 22)
+                    .padding(.bottom, 100 + 58 + 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .opacity(fabHidden ? 0 : 1)
+            }
             fabButton
                 .guideAnchor(.fabButton, cornerRadius: 20, padding: 6)
                 .padding(.trailing, 22)
@@ -166,6 +189,7 @@ struct ContentView: View {
                 GuideStore.shared.closeMap()
             }
         }
+        .onChange(of: selectedTab) { _, _ in fabOpen = false }
         .onChange(of: GuideStore.shared.requestedTab) { _, newTab in
             guard let newTab else { return }
             selectedTab = newTab
@@ -265,25 +289,17 @@ struct ContentView: View {
     @ViewBuilder
     private var fabButton: some View {
         if selectedTab <= 1 {
-            Menu {
-                Button { FullAccessGate.run { showAdd = true } } label: {
-                    Label("Spesa / Entrata", systemImage: "plus.circle")
-                }
-                .accessibilityIdentifier("fabMenu_addTransaction")
-                Button { FullAccessGate.run { showTransfer = true } } label: {
-                    Label("Trasferimento tra conti", systemImage: "arrow.left.arrow.right")
-                }
-                .accessibilityIdentifier("fabMenu_addTransfer")
+            Button {
+                haptic(.medium)
+                withAnimation(fabSpring) { fabOpen.toggle() }
             } label: {
                 fabCircle
+                    .rotationEffect(.degrees(fabOpen ? 45 : 0))
             }
             .buttonStyle(.plain)
             .fabShadow()
             .accessibilityIdentifier("fabButton")
             .accessibilityLabel(fabLabel)
-            .simultaneousGesture(TapGesture().onEnded {
-                haptic(.medium)
-            })
         } else if selectedTab != 2 {
             Button {
                 haptic(.medium)
@@ -304,6 +320,51 @@ struct ContentView: View {
             .accessibilityIdentifier("fabButton")
             .accessibilityLabel(fabLabel)
         }
+    }
+
+    private var fabSpring: Animation? {
+        reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.74)
+    }
+
+    private func closeFabMenu() {
+        withAnimation(fabSpring) { fabOpen = false }
+    }
+
+    private var fabOptions: some View {
+        VStack(alignment: .trailing, spacing: 10) {
+            fabOption(index: 1, title: "Spesa / Entrata", symbol: "plus.circle", identifier: "fabMenu_addTransaction") {
+                FullAccessGate.run { showAdd = true }
+            }
+            fabOption(index: 0, title: "Trasferimento tra conti", symbol: "arrow.left.arrow.right", identifier: "fabMenu_addTransfer") {
+                FullAccessGate.run { showTransfer = true }
+            }
+        }
+        .fixedSize()
+        .allowsHitTesting(fabOpen)
+    }
+
+    private func fabOption(index: Int, title: LocalizedStringKey, symbol: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button {
+            haptic(.soft)
+            closeFabMenu()
+            action()
+        } label: {
+            Label(title, systemImage: symbol)
+                .font(DS.Typo.secondary.weight(.semibold))
+                .foregroundStyle(DS.ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 50)
+                .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(DS.fog, lineWidth: 1))
+                .shadow(color: Color.black.opacity(0.18), radius: 12, y: 4)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+        .accessibilityHidden(!fabOpen)
+        .opacity(fabOpen ? 1 : 0)
+        .offset(y: fabOpen ? 0 : 24)
+        .scaleEffect(fabOpen ? 1 : 0.85, anchor: .bottomTrailing)
+        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.74).delay(fabOpen ? Double(index) * 0.05 : 0), value: fabOpen)
     }
 
     /// Forma unica del FAB: serve anche come anteprima del menu, così il tocco

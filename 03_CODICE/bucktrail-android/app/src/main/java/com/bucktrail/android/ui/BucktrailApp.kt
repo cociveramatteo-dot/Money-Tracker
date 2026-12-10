@@ -100,6 +100,8 @@ import com.bucktrail.android.ui.guide.GuidePrefsStore
 import com.bucktrail.android.ui.guide.GuideTipAction
 import com.bucktrail.android.ui.guide.GuideTourGesture
 import com.bucktrail.android.ui.guide.GuideTourHost
+import com.bucktrail.android.ui.components.FabMenu
+import com.bucktrail.android.ui.components.SavedCheckOverlay
 import com.bucktrail.android.ui.guide.LocalGuideController
 import com.bucktrail.android.ui.guide.LocalGuideHost
 import com.bucktrail.android.ui.guide.WelcomeDialog
@@ -704,6 +706,16 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = Dim.cardMargin.dp, end = 96.dp, bottom = (Dim.fabBottom + 66).dp),
             )
         }
+        androidx.compose.runtime.LaunchedEffect(tab) { fabMenu = false }
+        SavedCheckOverlay()
+        FabMenu(
+            open = fabMenu && fabVisible,
+            onDismiss = { fabMenu = false },
+            items = listOf(
+                Triple(stringResource(R.string.spesa_entrata), com.bucktrail.android.ui.components.SfIcons.forName("plus.circle")) { fabMenu = false; openEditor("tx:new") },
+                Triple(stringResource(R.string.trasferimento_tra_conti), com.bucktrail.android.ui.components.SfIcons.forName("arrow.left.arrow.right")) { fabMenu = false; openEditor("transfer:new") },
+            ),
+        )
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
@@ -711,22 +723,16 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 .padding(end = Dim.fabEnd.dp, bottom = Dim.fabBottom.dp)
                 .guideAnchor(GuideAnchorId.FAB_BUTTON, cornerRadiusDp = 20f, paddingDp = 6f),
         ) {
-            FabButton(fabDescription, fabVisible, onClick = {
+            FabButton(fabDescription, fabVisible, open = fabMenu, onClick = {
                 writeGate.guardWrite {
                     when (tab) {
-                        Tab.Home, Tab.Movements -> if (ledger.accounts.none { !it.isArchived }) editor = "account:new" else fabMenu = true
+                        Tab.Home, Tab.Movements -> if (ledger.accounts.none { !it.isArchived }) editor = "account:new" else fabMenu = !fabMenu
                         Tab.Accounts -> editor = "account:new"
                         Tab.Plan -> editor = if (planSegment == 0) "budget:new" else "goal:new"
                         else -> Unit
                     }
                 }
             })
-            DropdownMenu(fabMenu, { fabMenu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.spesa_entrata)) }, onClick = { fabMenu = false; openEditor("tx:new") },
-                    leadingIcon = { Icon(com.bucktrail.android.ui.components.SfIcons.forName("plus.circle"), null) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.trasferimento_tra_conti)) }, onClick = { fabMenu = false; openEditor("transfer:new") },
-                    leadingIcon = { Icon(com.bucktrail.android.ui.components.SfIcons.forName("arrow.left.arrow.right"), null) })
-            }
         }
     }
     }
@@ -1236,6 +1242,7 @@ private fun TransactionEditor(
         onUnlinkReimbursement = vm::unlinkReimbursement,
         onSave = { t, frequency, splitAction ->
             val ok = vm.saveTransactionWithSplit(t, frequency, splitAction, isNew = existing == null)
+            if (ok) com.bucktrail.android.ui.components.SavedPulse.count++
             if (ok && existing == null) onManualSaved(splitAction is com.bucktrail.android.ui.forms.SplitSaveAction.Upsert)
             ok
         },

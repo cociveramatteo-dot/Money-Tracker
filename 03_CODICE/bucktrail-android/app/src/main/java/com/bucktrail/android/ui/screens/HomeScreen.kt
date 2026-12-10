@@ -1,5 +1,6 @@
 package com.bucktrail.android.ui.screens
 
+import com.bucktrail.android.ui.components.cascadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -286,7 +287,7 @@ fun HomeScreen(
     ) {
         // Intestazione: data + wordmark, what-if, occhio, impostazioni
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Dim.screenMargin.dp).padding(top = 8.dp),
+            Modifier.cascadeIn(0).fillMaxWidth().statusBarsPadding().padding(horizontal = Dim.screenMargin.dp).padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -328,6 +329,7 @@ fun HomeScreen(
         // Hero
         HeroCard(
             Modifier
+                .cascadeIn(1)
                 .padding(horizontal = Dim.cardMargin.dp)
                 .guideAnchor(GuideAnchorId.HOME_HERO_CARD, cornerRadiusDp = 26f, paddingDp = 6f),
             radius = 26.dp,
@@ -335,7 +337,7 @@ fun HomeScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.saldo_attuale), style = Typo.secondary, color = c.heroSecondary)
-                FitText(money(total, currency, hidden, hiddenText), Typo.heroAmount, c.heroText, Modifier.testTag("home_actualBalance"))
+                FitText(com.bucktrail.android.ui.components.rollingMoney(total) { money(it, currency, hidden, hiddenText) }, Typo.heroAmount, c.heroText, Modifier.testTag("home_actualBalance"))
                 Spacer(Modifier.height(10.dp))
                 Box(Modifier.guideAnchor(GuideAnchorId.HOME_TRAIL_CHART, cornerRadiusDp = 12f, paddingDp = 4f)) {
                     TrailView(
@@ -434,7 +436,7 @@ fun HomeScreen(
         )
 
         // Conti
-        if (topAccounts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (topAccounts.isNotEmpty()) Column(Modifier.cascadeIn(2), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Dim.screenMargin.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.conti), style = Typo.sectionTitle, color = c.ink)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -469,7 +471,7 @@ fun HomeScreen(
 
         // Fissi del mese
         if (data.prefs.showFixedExpensesTotal || data.prefs.showFixedIncomeTotal) Column(
-            Modifier.padding(horizontal = Dim.screenMargin.dp).guideAnchor(GuideAnchorId.HOME_FIXED_SECTION, cornerRadiusDp = 16f, paddingDp = 6f),
+            Modifier.cascadeIn(3).padding(horizontal = Dim.screenMargin.dp).guideAnchor(GuideAnchorId.HOME_FIXED_SECTION, cornerRadiusDp = 16f, paddingDp = 6f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(stringResource(R.string.fissi_del_mese), style = Typo.sectionTitle, color = c.ink)
@@ -524,7 +526,7 @@ fun HomeScreen(
         }
 
         // Ultimi movimenti
-        Column(Modifier.padding(horizontal = Dim.cardMargin.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.cascadeIn(5).padding(horizontal = Dim.cardMargin.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val title = stringResource(R.string.ultimi_movimenti)
             val actions: @Composable () -> Unit = {
                 Box(

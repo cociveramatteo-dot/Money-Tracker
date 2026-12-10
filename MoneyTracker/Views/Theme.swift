@@ -282,6 +282,21 @@ enum HapticStyle {
 @MainActor private var _hapticRigid   = UIImpactFeedbackGenerator(style: .rigid)
 @MainActor private var _hapticNotif   = UINotificationFeedbackGenerator()
 
+/// Cifre che scorrono (come un contachilometri) quando il valore cambia; con «Riduci movimento» cambiano di colpo.
+private struct RollingNumber<V: Equatable>: ViewModifier {
+    let value: V
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content
+            .contentTransition(reduceMotion ? .identity : .numericText())
+            .animation(reduceMotion ? nil : .snappy(duration: 0.45), value: value)
+    }
+}
+
+extension View {
+    func rollingNumber<V: Equatable>(_ value: V) -> some View { modifier(RollingNumber(value: value)) }
+}
+
 @MainActor
 func haptic(_ style: HapticStyle = .light) {
     switch style {
