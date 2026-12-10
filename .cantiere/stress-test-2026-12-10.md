@@ -16,3 +16,5 @@ Leggi questo file: fase corrente, righe «Fatto», «Da fare». Continua dalla p
 | Ora | Area | Esito | Bug trovati/corretti |
 |---|---|---|---|
 | 01:40 | F0 | 🟢 | «?» tolto da Movimenti (iOS+Android, test UI aggiornati, passa). S-93f: BankTransferDraftTests ora `.serialized`, 3×16/16 verdi. StoreKitIntegrationTests/storeKitSessionEndToEnd: blocco 600 s anche da solo = limite ambiente (SKTestSession non legge la cartella su Desktop, vedi commissione 02/12), NON bug del codice: si lancia con `-skip-testing:MoneyTrackerTests/StoreKitIntegrationTests/storeKitSessionEndToEnd` |
+| 03:35 | F1a iOS | 🟢 | Unitari 735/735. UI completa 160 test: 153 ok, 5 saltati, 2 KO (SplitFlow testDoubleTapOnSavePayment…, TransactionFlow testAddEditDeleteTransaction) = instabilità a fine run di 2 h (simulatore stanco): da soli passano entrambi |
+| 03:35 | F1c iOS tempo | 🟢 | Nuovo `RecurringTimeTravelStressTests` (4 test): 48 mesi di apertura mensile, mensile al 31, annuale 29/2, settimanale su ora legale/capodanno, pausa 10 mesi = uso continuo, pausa >36 mesi limitata. Nessun bug dell'app (2 errori erano del test) |
