@@ -496,4 +496,29 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
         let p = NSPredicate(format: "exists == false")
         return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: p, object: el)], timeout: timeout) == .completed
     }
+
+    /// 2026-12-10 (COPIA): «?» dentro Impostazioni apre la mappa lì, senza chiudere/riaprire le Impostazioni;
+    /// il «+» aperto scurisce tutto lo schermo (nessuna fascia chiara sopra/sotto).
+    func testSettingsHelpOpensMapInPlaceAndFabDimsFullScreen() throws {
+        launchApp(extraArgs: ["-S91ResetTour"], language: "it", locale: "it_IT", size: "UICTContentSizeCategoryL")
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 8))
+        app.buttons["fabButton"].tap()
+        XCTAssertTrue(app.buttons["fabMenu_addTransaction"].waitForExistence(timeout: 3))
+        saveShot("98-fab-aperto-pieno-schermo")
+        // Tocco su un punto qualunque dello sfondo scuro (in alto a sinistra): il menu si richiude.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.2)).tap()
+        Thread.sleep(forTimeInterval: 1.0)
+        saveShot("98-fab-dopo-tocco-sfondo")
+        XCTAssertTrue(waitForDisappearance(app.buttons["fabMenu_addTransaction"], timeout: 4))
+
+        app.buttons["tab_movimenti"].tap()
+        XCTAssertTrue(element("btn_openSettings").waitForExistence(timeout: 5))
+        element("btn_openSettings").tap()
+        XCTAssertTrue(element("btn_settingsMapHelp").waitForExistence(timeout: 6))
+        let settingsMarker = element("btn_settingsMapHelp")
+        settingsMarker.tap()
+        // La mappa compare subito, nella stessa schermata (nessun «chiudi e riapri»).
+        XCTAssertTrue(element("guide_map_overlay_settingsPart1").waitForExistence(timeout: 3))
+        saveShot("98-impostazioni-mappa")
+    }
 }

@@ -190,6 +190,7 @@ struct ContentView: View {
             }
         }
         .onChange(of: selectedTab) { _, _ in fabOpen = false }
+        .onChange(of: fabOpen) { _, isOpen in FabMenuState.shared.isOpen = isOpen }
         .onChange(of: GuideStore.shared.requestedTab) { _, newTab in
             guard let newTab else { return }
             selectedTab = newTab
@@ -294,10 +295,11 @@ struct ContentView: View {
                 withAnimation(fabSpring) { fabOpen.toggle() }
             } label: {
                 fabCircle
-                    .rotationEffect(.degrees(fabOpen ? 45 : 0))
             }
             .buttonStyle(.plain)
             .fabShadow()
+            // Gira tutto il quadrato (sfondo e ombra compresi) di 45°: il «+» diventa «×» e poi torna a posto.
+            .rotationEffect(.degrees(fabOpen ? 45 : 0))
             .accessibilityIdentifier("fabButton")
             .accessibilityLabel(fabLabel)
         } else if selectedTab != 2 {
@@ -330,7 +332,14 @@ struct ContentView: View {
         withAnimation(fabSpring) { fabOpen = false }
     }
 
+    @ViewBuilder
     private var fabOptions: some View {
+        if fabOpen {
+            fabOptionsStack
+        }
+    }
+
+    private var fabOptionsStack: some View {
         VStack(alignment: .trailing, spacing: 10) {
             fabOption(index: 1, title: "Spesa / Entrata", symbol: "plus.circle", identifier: "fabMenu_addTransaction") {
                 FullAccessGate.run { showAdd = true }
@@ -340,7 +349,6 @@ struct ContentView: View {
             }
         }
         .fixedSize()
-        .allowsHitTesting(fabOpen)
     }
 
     private func fabOption(index: Int, title: LocalizedStringKey, symbol: String, identifier: String, action: @escaping () -> Void) -> some View {
@@ -360,11 +368,14 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
-        .accessibilityHidden(!fabOpen)
-        .opacity(fabOpen ? 1 : 0)
-        .offset(y: fabOpen ? 0 : 24)
-        .scaleEffect(fabOpen ? 1 : 0.85, anchor: .bottomTrailing)
-        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.74).delay(fabOpen ? Double(index) * 0.05 : 0), value: fabOpen)
+        // Entrata a cascata (la voce più vicina al «+» per prima); uscita rapida con dissolvenza.
+        .transition(reduceMotion ? .opacity : .asymmetric(
+            insertion: AnyTransition.opacity
+                .combined(with: .offset(y: 24))
+                .combined(with: .scale(scale: 0.85, anchor: .bottomTrailing))
+                .animation(.spring(response: 0.38, dampingFraction: 0.74).delay(Double(index) * 0.05)),
+            removal: .opacity.animation(.easeOut(duration: 0.15))
+        ))
     }
 
     /// Forma unica del FAB: serve anche come anteprima del menu, così il tocco

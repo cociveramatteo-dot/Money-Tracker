@@ -706,9 +706,13 @@ struct SettingsView: View {
             }
         }
         .guideHost(.settingsSheet)
+        .onAppear { GuideStore.shared.settingsPresentedCount += 1 }
         .onDisappear {
+            GuideStore.shared.settingsPresentedCount = max(0, GuideStore.shared.settingsPresentedCount - 1)
             // Chiusa la schermata Impostazioni, la mappa «?» di Impostazioni si toglie (come «Chiudi»).
-            if GuideStore.shared.activeMap?.host == .settingsSheet { GuideStore.shared.closeMap() }
+            if GuideStore.shared.activeMap?.host == .settingsSheet, GuideStore.shared.settingsPresentedCount == 0 {
+                GuideStore.shared.closeMap()
+            }
         }
     }
 

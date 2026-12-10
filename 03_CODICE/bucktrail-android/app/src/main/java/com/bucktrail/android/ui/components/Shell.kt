@@ -107,14 +107,16 @@ fun FabButton(description: String, visible: Boolean, onClick: () -> Unit, modifi
         enter = fadeIn(spring()) + scaleIn(spring(dampingRatio = 0.7f), initialScale = 0.7f),
         exit = fadeOut() + scaleOut(targetScale = 0.7f),
     ) {
+        // Gira tutto il quadrato (ombra compresa) di 45°: il «+» diventa «×» e poi torna a posto.
+        val turn by animateFloatAsState(if (open) 45f else 0f, spring(dampingRatio = 0.74f, stiffness = 300f), label = "fab_turn")
         Box(
-            Modifier.size(Dim.fabSize.dp).tintedShadow(12.dp, shape, c.accent.copy(alpha = 0.35f)).clip(shape).background(c.accent)
+            Modifier.size(Dim.fabSize.dp).graphicsLayer { rotationZ = turn }
+                .tintedShadow(12.dp, shape, c.accent.copy(alpha = 0.35f)).clip(shape).background(c.accent)
                 .testTag("fabButton").semantics { contentDescription = description }
                 .clickable(role = Role.Button) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() },
             contentAlignment = Alignment.Center,
         ) {
-            val turn by animateFloatAsState(if (open) 45f else 0f, spring(dampingRatio = 0.74f, stiffness = 300f), label = "fab_turn")
-            Icon(SfIcons.forName("plus"), null, tint = c.onAccent, modifier = Modifier.size(26.dp).graphicsLayer { rotationZ = turn })
+            Icon(SfIcons.forName("plus"), null, tint = c.onAccent, modifier = Modifier.size(26.dp))
         }
     }
 }
