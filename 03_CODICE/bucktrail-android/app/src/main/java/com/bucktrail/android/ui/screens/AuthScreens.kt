@@ -59,6 +59,7 @@ import com.bucktrail.android.sync.SignUpResult
 import com.bucktrail.android.ui.RecoveryKeyInputFormatter
 import com.bucktrail.android.ui.components.BtAlert
 import com.bucktrail.android.ui.components.DialogStatusBarEffect
+import com.bucktrail.android.auth.PasswordPolicy
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Fonts
@@ -206,7 +207,8 @@ private fun SignUpPage(actions: AuthActions, onBackToLogin: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<AuthMessage?>(null) }
     var created by rememberSaveable { mutableStateOf(false) }
-    val canSubmit = email.isNotEmpty() && password.length >= 6 && password == confirm
+    val criteria = PasswordPolicy.evaluate(password)
+    val canSubmit = email.isNotEmpty() && PasswordPolicy.isValid(password) && password == confirm
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -215,10 +217,15 @@ private fun SignUpPage(actions: AuthActions, onBackToLogin: () -> Unit) {
         }
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AuthField(stringResource(R.string.auth_email), stringResource(R.string.auth_email_segnaposto), email, { email = it }, KeyboardType.Email, tag = "field_signUpEmail")
-            AuthField(stringResource(R.string.auth_password), stringResource(R.string.auth_minimo_6), password, { password = it }, KeyboardType.Password, secure = true, tag = "field_signUpPassword")
+            AuthField(stringResource(R.string.auth_password), "••••••••", password, { password = it }, KeyboardType.Password, secure = true, tag = "field_signUpPassword")
+            // Stessi criteri in tempo reale di «Cambia password»
+            Column(Modifier.testTag("signUp_criteria").padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val labels = listOf(R.string.pwd_crit_length, R.string.pwd_crit_lower, R.string.pwd_crit_upper, R.string.pwd_crit_digit, R.string.pwd_crit_special)
+                labels.forEachIndexed { i, res -> CriterionRow(stringResource(res), criteria[i], i, "signUp_crit_") }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AuthField(stringResource(R.string.auth_conferma_password), stringResource(R.string.auth_ripeti_password), confirm, { confirm = it }, KeyboardType.Password, secure = true, tag = "field_signUpConfirm")
-                if (confirm.isNotEmpty() && confirm != password) Text(stringResource(R.string.auth_password_diverse), style = Typo.formOptionSub, color = c.danger, modifier = Modifier.padding(top = 2.dp))
+                if (confirm.isNotEmpty() && confirm != password) Text(stringResource(R.string.pwd_mismatch), style = Typo.formOption.copy(fontSize = 13.sp), color = c.danger, modifier = Modifier.padding(top = 2.dp).testTag("signUp_mismatch"))
             }
         }
         error?.let { AuthErrorText(it.text()) }

@@ -6,6 +6,7 @@ struct SignUpView: View {
 
     @ObservedObject private var auth = SupabaseManager.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var email           = ""
     @State private var password        = ""
@@ -59,11 +60,20 @@ struct SignUpView: View {
                     .scaledFont(size: 12, weight: .medium)
                     .foregroundStyle(DS.smoke)
                 RevealableSecureField(
-                    placeholder: "Minimo 6 caratteri",
+                    placeholder: "••••••••",
                     text: $password,
                     style: .auth,
                     accessibilityIdentifier: "field_signUpPassword"
                 )
+                // Stessi criteri in tempo reale di «Cambia password» (PasswordPolicy)
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(PasswordPolicy.criteriaKeys.enumerated()), id: \.offset) { i, key in
+                        criterionRow(key: key, ok: criteria[i])
+                    }
+                }
+                .padding(.top, DS.Space.xs)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("signUp_criteria")
             }
 
             VStack(alignment: .leading, spacing: DS.Space.xs) {
@@ -78,10 +88,11 @@ struct SignUpView: View {
                 )
                 // Mismatch hint — compare in real time
                 if !confirmPassword.isEmpty && confirmPassword != password {
-                    Text("Le password non coincidono")
-                        .scaledFont(size: 11)
-                        .foregroundStyle(.red)
+                    Text("pwd_mismatch")
+                        .scaledFont(size: 13)
+                        .foregroundStyle(DS.danger)
                         .padding(.top, 2)
+                        .accessibilityIdentifier("signUp_mismatch")
                 }
             }
         }
@@ -144,8 +155,23 @@ struct SignUpView: View {
 
     // MARK: - Logic
 
+    private var criteria: [Bool] { PasswordPolicy.evaluate(password) }
+
     private var canSubmit: Bool {
-        !email.isEmpty && password.count >= 6 && password == confirmPassword
+        !email.isEmpty && PasswordPolicy.isValid(password) && password == confirmPassword
+    }
+
+    private func criterionRow(key: String, ok: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .scaledFont(size: 14)
+            Text(LocalizedStringKey(key)).scaledFont(size: 13)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(ok ? DS.accent : DS.danger)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: ok)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(ok ? "✓" : "✕")
     }
 
     private func signUp() async {

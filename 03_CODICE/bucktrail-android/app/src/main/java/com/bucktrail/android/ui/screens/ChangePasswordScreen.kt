@@ -182,10 +182,10 @@ fun ChangePasswordDialog(
 }
 
 @Composable
-private fun CriterionRow(text: String, ok: Boolean, index: Int) {
+internal fun CriterionRow(text: String, ok: Boolean, index: Int, tagPrefix: String = "changePwd_crit_") {
     val c = Bt.colors
     val color by animateColorAsState(if (ok) c.accent else c.danger, tween(200), label = "crit$index")
-    Row(Modifier.testTag("changePwd_crit_$index"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.testTag("$tagPrefix$index"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(SfIcons.forName(if (ok) "checkmark.circle.fill" else "xmark.circle.fill"), null, tint = color, modifier = Modifier.size(16.dp))
         Text(text, style = Typo.formOption.copy(fontSize = 13.sp), color = color)
     }
