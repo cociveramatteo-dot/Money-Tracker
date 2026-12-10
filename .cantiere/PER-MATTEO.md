@@ -7,7 +7,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ### MAIL DI CONFERMA E RESET PASSWORD — ✅ provata dal vivo il 2026-12-10 20:59
 Reset password: mail arrivata, pagina aperta, nuova password scelta, «Fatto» (Matteo). Pagine caricate su Cloudflare, Site URL e due modelli salvati su Supabase.
-⚠️ **La password dell'account `cociveramatteo@gmail.com` ora è `Prova-2026`** (impostata nella prova): cambiala quando usi quell'account (Impostazioni → Cambia password).
+✅ Password di `cociveramatteo@gmail.com` già cambiata da Matteo (2026-12-10).
 Restano:
 1. 📍 **Posta in uscita con Brevo** (prima del lancio): Supabase → Authentication → SMTP Settings → Custom SMTP, mittente `ciao@bucktrailapp.com`. Oggi le mail partono dal mittente standard di Supabase (poche all'ora, rischio spam). ▶️ Chiedimi «prepara SMTP» e ti guido. ↩️ fatto.
 2. ✅ 2026-12-10 provata da Matteo su Android (reset e registrazione funzionano) — ~~Prova della conferma registrazione~~: serve creare un account nuovo (es. con l'indirizzo `cociveramatteo+prova1@gmail.com`, arriva nella tua posta). ▶️ Dimmi «provo la registrazione».
