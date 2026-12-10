@@ -8,5 +8,5 @@
 **Aperto / da decidere:**
 1. Matteo: guardare i mockup; poi fare i 4 passaggi in `PER-MATTEO.md` (Site URL, incolla le 2 mail, «pubblica le pagine», SMTP Brevo). Apple «Nascondi email» richiede la registrazione del dominio mail su Apple.
 2. La registrazione resta a ≥6 caratteri: allinearla alle 5 regole? (decisione di Matteo)
-3. Non provato con server Supabase vero (serve Site URL + template + pagine online): primo giro dal vivo dopo la pubblicazione.
+3. 2026-12-10: reset password PROVATO DAL VIVO con successo (pagine online, template e Site URL su Supabase). Non ancora provata dal vivo la conferma di registrazione. CSP del sito corretta per le due pagine. La password dell'account di prova `cociveramatteo@gmail.com` è ora `Prova-2026`.
 4. Stato installazioni invariato: COCI di prima su «iPhone di matthew» (la nuova funzione NON è ancora installata); «Bucktrail COPIA» ancora sul telefono.

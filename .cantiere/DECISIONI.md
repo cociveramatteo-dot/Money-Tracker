@@ -568,3 +568,7 @@ Per la 1.0 si archivia (spento da flag, codice conservato) il discorso notifiche
 - **Scelte mie (non chieste):** minimo 8 caratteri come quinta regola; lo spazio non conta come carattere speciale; stessa regola su web/iOS/Android; il token sparisce dalla barra degli indirizzi; `referrer: no-referrer`, nessun tracciamento sulle pagine; account solo-Apple/Google: «Imposta una password» via email; la registrazione NON è stata resa più severa (resta ≥6): da decidere.
 - **Zona intoccabile `Auth/`:** Matteo ha autorizzato esplicitamente («aggiungi cambio password in impostazioni», 2026-12-10). Aggiunti solo file nuovi + `changePassword` in SupabaseManager.
 - **Scartato:** deep link/Universal Link per il reset (S-60m): più lavoro e dipendenze (dominio Apple, assetlinks), senza vantaggi per l'utente.
+
+## 2026-12-10 — Lezione: la regola di sicurezza del sito (CSP) blocca le pagine che chiamano servizi esterni
+- La prova dal vivo del reset ha mostrato «Si è verificato un problema»: `_worker.js` impone `connect-src 'self' …cloudflareinsights` e bloccava la chiamata a Supabase. Corretto solo per `/reset-password` e `/account-confermato`. Le prove in Chrome con server simulato non vedono la CSP: **per le pagine del sito, provare sempre con le intestazioni vere** (script locale in `.cantiere/tmp`, o la pagina online con un link finto).
+- Il sito si pubblica a mano (Cloudflare, cartella `SOCIAL/landing`): wrangler non è usato.
