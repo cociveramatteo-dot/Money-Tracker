@@ -39,7 +39,7 @@
   function contact() { return '<p class="help">' + T.problems + '<a href="mailto:' + CONTACT + '">' + CONTACT + '</a></p>'; }
   function show(html) { var s = $("state"); s.className = "state"; s.innerHTML = html; }
   function success(text) {
-    show(BADGE_OK + "<h1>" + T.doneTitle + "</h1><p>" + text + "</p><p style='margin-top:6px'>" + T.back + "</p>" +
+    show(BADGE_OK + "<h1>" + T.doneTitle + "</h1><p>" + text + "</p><p class=\"sub\">" + T.back + "</p>" +
       '<a class="btn green" href="bucktrail://home">' + T.open + "</a>");
   }
   function failure(text, retry) {

@@ -55,3 +55,4 @@ label{display:block;font:600 .8rem var(--body);color:var(--muted);margin:14px 0 
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 @keyframes rot{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important}.badge .ring,.badge .glyph{stroke-dashoffset:0}}
+.sub{margin-top:6px}

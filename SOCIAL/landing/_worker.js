@@ -93,9 +93,16 @@ const SECURITY = {
   "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
   "cross-origin-opener-policy": "same-origin",
 };
-const secure = (res) => {
+// Le due pagine di conferma account / reset password parlano con Supabase (verifica del link e nuova password):
+// solo per loro la regola di sicurezza aggiunge quell'indirizzo a «connect-src».
+const SUPABASE_ORIGIN = "https://zblpzufsikxhuzdtcucg.supabase.co";
+const AUTH_PAGES = new Set(["/reset-password", "/reset-password.html", "/account-confermato", "/account-confermato.html"]);
+const secure = (res, pathname = "") => {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
+  if (AUTH_PAGES.has(pathname)) {
+    out.headers.set("content-security-policy", SECURITY["content-security-policy"].replace("connect-src 'self'", `connect-src 'self' ${SUPABASE_ORIGIN}`));
+  }
   return out;
 };
 
@@ -114,7 +121,7 @@ export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === "/api/subscribe") return secure(await subscribe(request, env, ctx));
-    const res = secure(await env.ASSETS.fetch(request));
+    const res = secure(await env.ASSETS.fetch(request), pathname);
     if (res.ok) res.headers.set("cache-control", cacheHeader(pathname));
     return res;
   },

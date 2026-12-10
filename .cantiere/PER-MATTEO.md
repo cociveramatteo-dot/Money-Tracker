@@ -5,6 +5,9 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### ⚠️ RICARICA IL SITO SU CLOUDFLARE (2026-12-10 21:00)
+La prova vera ha trovato che la regola di sicurezza del sito bloccava la pagina di reset (non poteva parlare con Supabase). Corretta in `SOCIAL/landing/_worker.js` (solo per le due pagine nuove), più un ritocco a `auth.js`/`auth.css`. 📍 Cloudflare → Workers & Pages → `bucktrailapp` → Create deployment. ▶️ Ricarica la cartella `SOCIAL/landing`. ↩️ dimmi «ricaricato»: rimando la mail di prova.
+
 ### MAIL DI CONFERMA E RESET PASSWORD (preparate il 2026-12-10) — servono 4 passaggi tuoi, nell'ordine
 
 Sono pronti: due pagine sul sito (`account-confermato`, `reset-password`), i testi delle due mail (IT+EN), la schermata «Cambia password» in app (iPhone e Android). **Niente è ancora online né nella dashboard**: prima guarda i mockup, poi:
