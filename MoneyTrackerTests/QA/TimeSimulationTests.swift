@@ -345,9 +345,9 @@ struct TimeSimulationTests {
         .init(name: "nuovo-1-giorno", days: 1, accounts: 1, actionsPerOpenDay: 3, seed: 1, checkEvery: 1),
         .init(name: "nuovo-1-settimana", days: 7, accounts: 2, actionsPerOpenDay: 4, seed: 2, checkEvery: 1),
         .init(name: "regolare-1-mese", days: 31, accounts: 3, actionsPerOpenDay: 8, seed: 3, checkEvery: 1),
-        .init(name: "regolare-6-mesi", days: 183, accounts: 4, actionsPerOpenDay: 8, seed: 4, checkEvery: 9),
-        .init(name: "fedele-1-anno", days: 366, accounts: 4, actionsPerOpenDay: 10, seed: 5, checkEvery: 30),
-        .init(name: "fedele-3-anni", days: 1096, accounts: 5, actionsPerOpenDay: 10, seed: 6, checkEvery: 61),
+        .init(name: "regolare-6-mesi", days: 183, accounts: 4, actionsPerOpenDay: 36, seed: 4, checkEvery: 9),
+        .init(name: "fedele-1-anno", days: 366, accounts: 4, actionsPerOpenDay: 30, seed: 5, checkEvery: 30),
+        .init(name: "fedele-3-anni", days: 1096, accounts: 5, actionsPerOpenDay: 34, seed: 6, checkEvery: 61),
     ]
 
     @Test("Invarianti su tutti i giorni simulati", arguments: profiles)
@@ -357,7 +357,45 @@ struct TimeSimulationTests {
 
     @Test("Power user: 5 anni, ~50.000 movimenti")
     func stressFiveYears() throws {
-        try Self.run(.init(name: "stress-5-anni", days: 1826, accounts: 6, actionsPerOpenDay: 30, seed: 7, checkEvery: 180))
+        try Self.run(.init(name: "stress-5-anni", days: 1826, accounts: 6, actionsPerOpenDay: 115, seed: 7, checkEvery: 180))
+    }
+
+    /// Il collaudo del collaudo: se qualcuno altera un importo nel database senza passare dal libro mastro,
+    /// gli invarianti DEVONO accorgersene. Altrimenti i profili sopra non dimostrerebbero niente.
+    @Test("Il simulatore vede un importo alterato, un duplicato e un movimento sparito")
+    func harnessDetectsInjectedFaults() throws {
+        let simulator = try QASimulator(seed: 99, accountCount: 2)
+        let start = simulator.calendar.date(from: DateComponents(year: 2024, month: 1, day: 10, hour: 12))!
+        simulator.createRules(simStart: start, accountId: simulator.accounts[0].id)
+        for day in 0..<20 {
+            let now = simulator.date(start: start, day: day)
+            try simulator.openApp(on: now)
+            for _ in 0..<5 { simulator.addExpense(on: now) }
+        }
+        let now = simulator.date(start: start, day: 19)
+        try simulator.context.save()
+        try simulator.checkInvariants(now: now, label: "pulito")   // senza guasti passa
+
+        let all = try simulator.context.fetch(FetchDescriptor<Transaction>())
+        let victim = try #require(all.first { $0.isDone && !$0.isTransfer && $0.templateId.isEmpty })
+        victim.amount += Decimal(string: "0.01")!   // un solo centesimo, di nascosto
+        withKnownIssue("un centesimo alterato deve essere visto") {
+            try simulator.checkInvariants(now: now, label: "centesimo")
+        }
+        victim.amount -= Decimal(string: "0.01")!
+
+        let duplicate = Transaction(name: "Doppione", amount: 5, type: .uscita, date: now, isDone: true, account: simulator.accounts[0])
+        simulator.context.insert(duplicate)
+        withKnownIssue("un movimento in più deve essere visto") {
+            try simulator.checkInvariants(now: now, label: "doppione")
+        }
+        simulator.context.delete(duplicate)
+
+        let template = try #require(all.first { !$0.templateId.isEmpty })
+        simulator.context.delete(template)
+        withKnownIssue("un'occorrenza di ricorrenza sparita deve essere vista") {
+            try simulator.checkInvariants(now: now, label: "occorrenza sparita")
+        }
     }
 
     static func run(_ profile: QAProfile) throws {
