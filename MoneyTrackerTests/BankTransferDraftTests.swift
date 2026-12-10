@@ -3,6 +3,8 @@ import SwiftData
 import Testing
 @testable import MoneyTracker
 
+// .serialized: i test condividono SyncService.shared.dirtyTransactionIds (stato globale); in parallelo si sovrascrivono (S-93f)
+@Suite(.serialized)
 @MainActor
 struct BankTransferDraftTests {
     @Test("Due notifiche dello stesso giroconto lasciano una sola coppia di scritture")

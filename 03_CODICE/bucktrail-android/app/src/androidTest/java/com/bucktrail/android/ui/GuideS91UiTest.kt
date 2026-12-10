@@ -3,6 +3,7 @@ package com.bucktrail.android.ui
 import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -409,20 +410,15 @@ class GuideS91UiTest {
         }
         waitController()
         rule.onNodeWithTag("tab_movimenti").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("btn_movementsMapHelp").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("btn_advancedFilter").fetchSemanticsNodes().isNotEmpty() }
         sdShot("help-movimenti")
         if (rule.onAllNodesWithTag("guide_primiPassi_toggle").fetchSemanticsNodes().isNotEmpty()) {
             rule.onNodeWithTag("guide_primiPassi_toggle").performClick(); Thread.sleep(900)
             sdShot("primi-aperta")
             rule.onNodeWithTag("guide_primiPassi_toggle").performClick(); Thread.sleep(900)
         }
-        rule.onNodeWithTag("btn_movementsMapHelp").assertIsDisplayed().performClick()
-        rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_map_overlay_movements").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithTag("guide_map_overlay_movements").assertIsDisplayed()
-        Thread.sleep(2500)
-        sdShot("help-movimenti-mappa")
-        rule.onNodeWithTag("guide_map_close").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("guide_map_overlay_movements").fetchSemanticsNodes().isEmpty() }
+        // Movimenti: nessun «?» (tolto su richiesta di Matteo, 2026-12-10)
+        rule.onAllNodesWithTag("btn_movementsMapHelp").assertCountEquals(0)
 
         rule.onNodeWithTag("tab_conti").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("btn_accountsMapHelp").fetchSemanticsNodes().isNotEmpty() }

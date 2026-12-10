@@ -1,0 +1,18 @@
+# STRESS TEST TOTALE 360° — 2026-12-10 (mandato di Matteo, lavoro autonomo)
+
+Mandato: 3 h iOS, poi 3 h Android (mai insieme). Uso regolare da utente meticoloso, ogni funzione, visivo + logico; anche «nel tempo» (6+ mesi di dati vecchi, ricorrenze, cambi mese/anno, migrazioni). Problemi: risolti da me, decisioni mie. «Perfetta, a prova di bomba».
+Regole: solo ramo `redesign-sentiero`; zone intoccabili (AGENTS.md) salvo bug chiaro e piccolo; simulatore «iPhone 18 Pro B» (mai quello di Matteo); mai Supabase reale; mai installare sul telefono di Matteo.
+
+## Come riprendere (se la sessione si interrompe)
+Leggi questo file: fase corrente, righe «Fatto», «Da fare». Continua dalla prima casella non spuntata. Aggiorna qui a ogni blocco e committa.
+
+## Fasi
+- [ ] F0 chiusura aperti: «?» Movimenti (fatto), S-93f (fatto), StoreKit test blocco 600 s, S-91v, chiusura voci [~]
+- [ ] F1 iOS (3 h): 1a unitari+UI suite complete · 1b giro per schermata (Home, Movimenti, Conti, Statistiche, Pianifica, Impostazioni, form, split, import, banca, guida) light/dark/XL/de · 1c dati invecchiati 6–36 mesi (generatore) + avanzamento tempo (ricorrenze, fine mese/anno, bisestile) · 1d migrazioni e backup/ripristino/export · 1e robustezza (vuoto, enormi, testi lunghi, offline)
+- [ ] F2 Android (3 h): stesse aree con emulatore Bucktrail_API_36, JVM + strumentati, dati vecchi, rotazione, kill, lingue
+- [ ] F3 chiusura: docs, DIARIO/CONSEGNA/PIANO, commit, cartellino
+
+## Log
+| Ora | Area | Esito | Bug trovati/corretti |
+|---|---|---|---|
+| 01:40 | F0 | 🟢 | «?» tolto da Movimenti (iOS+Android, test UI aggiornati, passa). S-93f: BankTransferDraftTests ora `.serialized`, 3×16/16 verdi. StoreKitIntegrationTests/storeKitSessionEndToEnd: blocco 600 s anche da solo = limite ambiente (SKTestSession non legge la cartella su Desktop, vedi commissione 02/12), NON bug del codice: si lancia con `-skip-testing:MoneyTrackerTests/StoreKitIntegrationTests/storeKitSessionEndToEnd` |
