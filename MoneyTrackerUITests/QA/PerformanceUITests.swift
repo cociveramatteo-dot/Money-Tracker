@@ -10,7 +10,13 @@ final class PerformanceUITests: XCTestCase {
         return app
     }
 
-    private func report(_ name: String, _ value: String) { print("QA-PERF \(name) \(value)") }
+    private func report(_ name: String, _ value: String) {
+        print("QA-PERF \(name) \(value)")
+        let attachment = XCTAttachment(string: "QA-PERF \(name) \(value)")
+        attachment.name = "QA-PERF-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
 
     override func setUpWithError() throws { continueAfterFailure = false }
 
