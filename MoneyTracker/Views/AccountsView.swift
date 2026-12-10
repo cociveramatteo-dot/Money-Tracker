@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct AccountsView: View {
-    @Query private var accounts: [Account]
+    @Query(sort: [SortDescriptor(\Account.createdAt), SortDescriptor(\Account.name)]) private var accounts: [Account]
     @Query private var transactions: [Transaction]
     @Query private var splits: [Split]
     @Query private var splitPayments: [SplitPayment]
@@ -414,6 +414,7 @@ struct AccountRow: View {
     var expectedBalance: Decimal? = nil
     var hidden: Bool = false
     @AppStorage private var thresholdString: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(account: Account, expectedBalance: Decimal? = nil, hidden: Bool = false) {
         self.account = account
@@ -443,7 +444,10 @@ struct AccountRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        // Testi accessibili: icona, nome e importi si impilano (altrimenti «Girokonto» si spezza a metà parola).
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             Image(systemName: icon).font(DS.Typo.rowName).foregroundStyle(account.isArchived ? DS.smoke : tint.foreground)
                 .frame(width: 40, height: 40)
                 .background(tint.background, in: RoundedRectangle(cornerRadius: 13))
@@ -467,8 +471,8 @@ struct AccountRow: View {
                     if status != .off { BankConnectionStatusLabel(status: status) }
                 }
             }
-            Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 2) {
+            if !stacked { Spacer(minLength: 4) }
+            VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
                 Text(hidden ? "• • •" : account.currentBalance.currencyFormatted)
                     .font(DS.Typo.rowAmount)
                     .accessibilityLabel(hidden ? String(localized: "Saldo nascosto") : account.currentBalance.currencyFormatted)
