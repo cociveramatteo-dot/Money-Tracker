@@ -21,6 +21,7 @@ import com.bucktrail.android.store.FullAccessReason
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +70,8 @@ class RefinementMenusUiTest {
 
     @Test
     fun settingsShowsBankBetweenDemoAndShortcutsAndCurrentVersion() {
+        // Voce «Notifiche banca» archiviata per la 1.0 (S-93a): il test torna attivo con il flag.
+        assumeTrue(com.bucktrail.android.banknotif.BankFeatureFlags.genericNotificationsEnabled)
         runBlocking {
             app.prefs.setNotifications(false)
             app.setDemoMode(true)

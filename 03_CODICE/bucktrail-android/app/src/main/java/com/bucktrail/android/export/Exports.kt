@@ -73,7 +73,13 @@ object PdfRenderer {
                 }
                 doc.finishPage(page)
             }
-            target.outputStream().use { doc.writeTo(it) }
+            // Scrittura su file temporaneo + sostituzione: chi legge o condivide il PDF non lo trova mai a metà.
+            val temp = File(target.parentFile, target.name + ".tmp")
+            try {
+                temp.outputStream().use { doc.writeTo(it) }
+                java.nio.file.Files.move(temp.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            } finally { temp.delete() }
         } finally { doc.close() }
     }
 }

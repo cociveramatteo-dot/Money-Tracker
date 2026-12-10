@@ -20,6 +20,8 @@ import com.bucktrail.android.domain.Amounts
 import com.bucktrail.android.ui.theme.BucktrailTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +31,9 @@ import java.util.concurrent.atomic.AtomicLong
 
 @RunWith(AndroidJUnit4::class)
 class RecordedBankTransferUiTest {
+    // Notifiche bancarie generiche archiviate per la 1.0 (S-93a): i test tornano attivi con il flag.
+    @Before fun onlyWithGenericNotifications() = assumeTrue(BankFeatureFlags.genericNotificationsEnabled)
+
     @get:Rule val rule = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()

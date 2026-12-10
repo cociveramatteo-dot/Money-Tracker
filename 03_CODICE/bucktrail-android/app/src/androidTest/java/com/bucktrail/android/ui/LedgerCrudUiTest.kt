@@ -125,7 +125,8 @@ class LedgerCrudUiTest {
         assertTrue(stored.all { it.amountCents == 3333L && !it.isDone && it.transferGroupId == outgoing.transferGroupId })
         assertEquals(accounts.map { it.id }.toSet(), stored.map { it.accountId }.toSet())
 
-        search(outgoing.name)
+        // La ricerca usa il titolo mostrato (localizzato), non il nome salvato: indipendente dalla lingua dell'emulatore.
+        search(rule.activity.getString(R.string.trasferimento))
         val row = rule.onNodeWithTag("txRow_${outgoing.id}")
         row.assertIsDisplayed().performTouchInput {
             swipe(Offset(width * 0.1f, centerY), Offset(width * 0.9f, centerY), 360)
