@@ -121,3 +121,5 @@ Ramo `sito-s84` commit 784c300, `SOCIAL/landing/index.html` + `en.html`. Testi c
 ## S-83u0 · Mockup «Cosa ha imparato», provenienza, trasferimenti, Wallet — 2026-12-06 19:53
 File locali `.cantiere/tmp/s83/mockup-memoria/` (22 PNG chiaro/scuro + LEGGIMI.md; originali anche nel ramo `s83u0` commit d346f84).
 | Stato | ✅ approvati dal capocantiere per delega di Matteo (2026-12-06 19:53, «massima approvazione su tutto»): letti 01, 06, 10 e confrontati col Sentiero; rivedibili da Matteo in qualsiasi momento |
+
+- 2026-12-10 · Matteo approva i mockup di pagine web conferma/reset, schermata «Cambia password» iOS+Android e testi delle due mail (`.cantiere/mockup-password/`). Pubblicazione sul sito: manuale da Cloudflare (vedi PER-MATTEO).

@@ -10,7 +10,7 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 Sono pronti: due pagine sul sito (`account-confermato`, `reset-password`), i testi delle due mail (IT+EN), la schermata «Cambia password» in app (iPhone e Android). **Niente è ancora online né nella dashboard**: prima guarda i mockup, poi:
 1. 📍 Dashboard Supabase → Authentication → URL Configuration. ▶️ **Site URL** = `https://bucktrailapp.com` (oggi è l'indirizzo di prova: è questo che dà la pagina bianca). ↩️ fatto.
 2. 📍 Supabase → Authentication → Emails → Templates. ▶️ Per «Confirm signup» e «Reset Password» incolla oggetto e corpo dai file in `.cantiere/mail/` (istruzioni in `LEGGIMI.md`). ↩️ fatto.
-3. 📍 Chiedimi «pubblica le pagine» quando hai approvato i mockup: le metto sul sito (Cloudflare Pages) e provo i link veri. ↩️ ok.
+3. ✅ Mockup approvati da Matteo il 2026-12-10. 📍 Dashboard Cloudflare → Workers & Pages → progetto `bucktrailapp` → «Create deployment» (o «Upload assets»). ▶️ Trascina la cartella `SOCIAL/landing` (Finder: Desktop/APP/MoneyTracker/SOCIAL/landing). Poi apri `https://bucktrailapp.com/reset-password` e `https://bucktrailapp.com/account-confermato`: devono mostrare «Si è verificato un problema» (senza codice nel link è giusto così). ↩️ dimmi «caricate» e io provo i link veri con una mail di prova.
 4. 📍 **Posta in uscita (importante prima del lancio):** Supabase → Authentication → SMTP Settings → «Custom SMTP» con Brevo (hai già l'account), mittente `ciao@bucktrailapp.com`. Senza, Supabase manda poche mail all'ora da un indirizzo suo (finiscono in spam o si bloccano). ▶️ Se vuoi te lo preparo passo-passo. ↩️ fatto.
 
 **Apple e Google:**
