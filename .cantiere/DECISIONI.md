@@ -557,3 +557,7 @@ Per la 1.0 si archivia (spento da flag, codice conservato) il discorso notifiche
 - **Perché:** Matteo (2026-12-10): se funziona si porta in COCI, altrimenti si butta.
 - **Come si porta in COCI:** cherry-pick dei commit scelti da `copia-2-0` su `redesign-sentiero`, solo con l'ok di Matteo.
 - **Alternativa scartata:** lavorare sullo stesso ramo con un flag (rischio di sporcare COCI).
+
+## 2026-12-10 — «2.0 COPIA» approvata e portata in COCI
+- **Cosa:** Matteo ha approvato le animazioni provate nella copia: merge di `copia-2-0` in `redesign-sentiero`; copia (cartella `../MoneyTracker-copia`, ramo `copia-2-0`, script di installazione) eliminata dal Mac.
+- **Installazione sul telefono:** richiesta e poi fermata da Matteo (doveva uscire): COCI nuova NON è ancora installata; sul telefono resta anche l'app di prova «Bucktrail COPIA» (da togliere).

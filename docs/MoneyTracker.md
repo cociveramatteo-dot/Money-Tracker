@@ -624,6 +624,15 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.48 (10 dicembre 2026) — Animazioni e abbellimento grafico (iOS + Android)
+- **Tab bar viva:** l'icona attiva rimbalza con una pillola che compare a molla, vibrazione leggera al tocco.
+- **«+» che si apre:** ruota di 45° (tutto il quadrato, ombra compresa) e diventa «×»; le due voci escono a cascata su uno sfondo scuro che copre tutto lo schermo; toccando fuori si richiude.
+- **Cifre che scorrono** nei saldi (Home, Conti, Statistiche) quando il valore cambia; **tick verde** con vibrazione dopo ogni movimento salvato; **Home a cascata** alla prima apertura dopo l'avvio; **grafico di Statistiche** che si disegna dal basso (entrando e cambiando 6/12 mesi).
+- Con «Riduci movimento» (iOS) o animazioni di sistema spente (Android) tutto compare subito.
+- **Mappa «?» di Impostazioni:** si apre dentro le Impostazioni già aperte (prima le chiudeva e le riapriva).
+- Non fatti (valutati troppo invasivi): tab bar che si riduce allo scroll, swipe colorato custom sulle righe, zoom del foglio «Nuovo movimento» dal «+».
+- Provato prima in una copia separata («2.0 COPIA», ramo `copia-2-0`), poi portato in COCI con l'ok di Matteo. Test: Guida iOS e UI principali ok, Android 72 test ok, release R8 ok.
+
 ### v3.47 (10 dicembre 2026) — Tendina del «?» come «Primi passi» (iOS + Android)
 - **Stessa logica e misure di «Primi passi»:** la mappa del «?» aperta sta sopra la tab bar a 12 pt dai bordi; chiusa diventa una pillola alta 58 a sinistra del «+» (in Statistiche, senza «+», da bordo a bordo). In Impostazioni sempre da bordo a bordo. Angoli a 20, stessa ombra.
 - **Chiusura automatica:** se cambi scheda con una mappa aperta, o chiudi Impostazioni con la sua mappa aperta, la mappa si chiude come premendo «Chiudi» (demo compresa).

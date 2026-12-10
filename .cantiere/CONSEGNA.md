@@ -1,5 +1,7 @@
-# CONSEGNA — 2026-12-10 13:08 (capocantiere Claude)
-«2.0 COPIA»: lavoro grafico animato fatto SOLO nel ramo `copia-2-0` (cartella `../MoneyTracker-copia`); COCI (`redesign-sentiero`) non toccata. Sul telefono c'è «Bucktrail COPIA» accanto a «Bucktrail» (COCI): dati separati, parte vuota; rinnovo firma con `../MoneyTracker-copia/.cantiere/strumenti/installa-copia.sh`.
-Fatto: tab bar viva, «+» che ruota in «×» con voci a cascata, cifre che scorrono, tick al salvataggio, Home a cascata, grafico che si disegna (iOS+Android); correzioni di Matteo: «+» ruota tutto il quadrato, sfondo scuro a tutto schermo, «?» in Impostazioni apre la mappa nella stessa schermata.
-Da fare da Matteo: provare la COPIA e dire cosa portare in COCI (cherry-pick dei commit scelti, solo con il suo ok).
-Aperti: Android non installato su telefono; non fatti: tab bar che si riduce allo scroll, swipe colorato custom, zoom del foglio «Nuovo movimento»; interferenza tra classi di test Android (GuideS91 + LedgerCrud insieme) già presente anche su COCI.
+# CONSEGNA — 2026-12-10 18:12 (capocantiere Claude)
+2.0 COCI = `redesign-sentiero` con le animazioni della COPIA (v3.48): tab bar viva, «+» che ruota di 45° con voci a cascata e sfondo scuro a tutto schermo, cifre che scorrono, tick al salvataggio, Home a cascata, grafico che si disegna (iOS+Android), «?» di Impostazioni che apre la mappa senza chiudere/riaprire. Copia (cartella + ramo) cancellata dal Mac.
+Installata sul telefono «iPhone di matthew» (2026-12-10 18:12) sopra la COCI precedente: dati intatti. Android: solo compilazione release ok, nessuna installazione.
+Test: Android 72 ok (da copia); iOS guida/«+»/navigazione ok in copia. Su COCI il test NavigationStressUITests/testAddMultipleTransactionsThenDeleteAll ha dato esiti diversi (errore sul form, poi blocchi del simulatore): da riprovare con simulatore sano.
+Da fare da Matteo: sul telefono togliere l'app di prova «Bucktrail COPIA» (tieni premuto → Rimuovi app); provare «+», Impostazioni → «?», salvataggio di un movimento.
+Altro iPhone collegato «iPhone di Matteo» (vecchia app 1.0, id com.matteo.moneytracker.MoneyTracker): non toccato.
+Aperti: StoreKit test su Desktop; tedesco Android; Commissione Suprema non rieseguita; non fatti: tab bar che si riduce allo scroll, swipe colorato custom, zoom del foglio dal «+».
