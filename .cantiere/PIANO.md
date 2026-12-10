@@ -14,6 +14,7 @@ il task e i file indicati.
 > **Mai toccare:** Models/Persistence, Domain/ (salvo step 4), Sync/, Auth/, Intents/, Export/, Formatting/, classificatore categorie, notifiche, ricorrenze, test esistenti (salvo identificatori UI). Vedi AGENTS.md.
 
 >
+> **Checkpoint 2026-12-10 21:07** (segretario): nessun task nuovo. Chiusi in DIARIO: S-93f (10/12 04:40). Sul lavoro di oggi (password, mail, animazioni): vedi CHECKPOINT e CONSEGNA. Aperti per Matteo: prova registrazione, Brevo, Apple, firma COCI entro 14–16/12.
 > **Checkpoint 2026-11-27 20:37** (tag `checkpoint-2026-11-27-2037`): S-50, S-50g2, S-50z, S-52, S-53, S-54, S-55, S-56 chiusi. Prossimo: S-70a, S-70a2, S-70b, S-70e, S-70f → Antigravity. S-70g chiudibile (Matteo: errore sparito dopo Clean Build Folder), in attesa di conferma. S-71 solo dopo ok di Matteo.
 ### S-0 [x] Rimozione del tour
 - **A chi:** Claude Code

@@ -864,7 +864,7 @@ iPhone (iOS 27) con TestFlight/sviluppo e un Android (tuo o di un familiare):
 ## Addendum: ricerca precedente
 
 > Aggiunto il 2026-12-01. Il progetto era basato solo su `.cantiere/ricerca-s83-banche.md`; la ricerca del 2026-11-30
-> (`01_PROGETTO/research_notes/Notifiche banche italiane/notifiche_banche.md`) è ora riassunta lì nella sezione «Integrazione con la ricerca precedente».
+> (`01_PROGETTO/research_notes/notifiche-banche-italiane/notifiche_banche.md`) è ora riassunta lì nella sezione «Integrazione con la ricerca precedente».
 > Il resto del progetto non cambia: qui solo i punti che si rafforzano o vanno corretti.
 
 - **F1 va corretto in parte.** I testi reali non sono solo 2 UniCredit + 1 SMS Fineco: il dataset `zenmoney/sms-formats` ha testi veri di

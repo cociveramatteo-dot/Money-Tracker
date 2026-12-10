@@ -56,8 +56,12 @@
 - `02_RISORSE/lavorate/screenshot-app-iphone/` — doppione di `screenshot-app/`: eliminato il 2026-11-30 (ok di Matteo, 13 file identici verificati con cmp).
 - `04_CONSEGNE/bucktrail-presentazione-innovits-v2.pdf` e `04_CONSEGNE/bucktrail-presentazione-junto.pdf` — due PDF di presentazione già consegnati (confermato da Matteo), spostati dal 99_DA_SMISTARE al magazzino su Drive il 2026-12-02 (non versionati in git).
 
-- `01_PROGETTO/research_notes/Collegamento banche senza canone/` — ricerca approvata su collegamento banche senza canone: aggregatori, alternative no PSD2, chiave utente, regole e licenze (git). Rapporto in `01_PROGETTO/reports/Collegamento banche senza canone.md` (git)
-- `01_PROGETTO/research_notes/Notifiche banche italiane/notifiche_banche.md` — ricerca sulle notifiche delle banche italiane, base per le spese automatiche S-83 (git)
+- `01_PROGETTO/research_notes/collegamento-banche-senza-canone/` — ricerca approvata su collegamento banche senza canone: aggregatori, alternative no PSD2, chiave utente, regole e licenze (git). Rapporto in `01_PROGETTO/reports/collegamento-banche-senza-canone.md` (git)
+- `01_PROGETTO/research_notes/notifiche-banche-italiane/notifiche_banche.md` — ricerca sulle notifiche delle banche italiane, base per le spese automatiche S-83 (git)
+- `.cantiere/mail/` — testi delle mail Supabase (conferma account, reset password) e `LEGGIMI.md` (git)
+- `.cantiere/mockup-password/` — mockup approvati del cambio password: pagine web IT/EN, iPhone, Android, mail (PNG, git)
+- `SOCIAL/landing/auth.js`, `auth.css`, `account-confermato.html`, `reset-password.html` — pagine web di conferma e reset password, restano nella landing (git)
+- `MoneyTrackerTests/PasswordPolicyTests.swift` — test della politica password (git)
 - `02_RISORSE/lavorate/screenshot-collaudi/2026-11-30/` — screenshot dei task S-80n, S-80p, S-80p1 (chiusi e uniti, ~15 MB, fuori da git, magazzino): `s80n/`, `s80p/`, `s80p1/`. Spostati da `.cantiere/tmp/` il 2026-11-30
 
 ## Social · backup novembre 2026

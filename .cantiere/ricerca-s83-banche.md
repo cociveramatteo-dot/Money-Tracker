@@ -287,7 +287,7 @@ Il rischio maggiore non è un importo letto male. È **credere completo un fluss
 
 ## Integrazione con la ricerca precedente (2026-11-30)
 
-> Confronto con `01_PROGETTO/research_notes/Notifiche banche italiane/notifiche_banche.md` (ricerca web del 2026-11-30, «la precedente»). Qui c'è **solo** ciò che la precedente aggiunge o contraddice. Testi copiati alla lettera; tra parentesi l'etichetta di affidabilità **originale** della precedente (che non usa la scala A–D). Dove le due ricerche non concordano sono riportate entrambe le versioni, senza decidere.
+> Confronto con `01_PROGETTO/research_notes/notifiche-banche-italiane/notifiche_banche.md` (ricerca web del 2026-11-30, «la precedente»). Qui c'è **solo** ciò che la precedente aggiunge o contraddice. Testi copiati alla lettera; tra parentesi l'etichetta di affidabilità **originale** della precedente (che non usa la scala A–D). Dove le due ricerche non concordano sono riportate entrambe le versioni, senza decidere.
 
 ### Testi reali in più (assenti in questa ricerca)
 

@@ -1,49 +1,69 @@
 # CHECKPOINT — MoneyTracker (Bucktrail)
-**Data:** 2026-12-10 00:51 · **Tag:** `checkpoint-2026-12-10-0051` · **Fatto da:** capocantiere (Claude Code · Sonnet) · checkpoint completo (fasi eseguite senza subagenti)
+**Data:** 2026-12-10 21:07 · **Tag:** nessuno (nessun commit in questo verbale) · **Fatto da:** segretario (Claude Code · Haiku 5.5)
 
 ## Siamo qui
-- `redesign-sentiero`: Guida e tour completi (S-91, S-91r/s/r2/r3) su iOS e Android, parità di logica. Matteo ha provato la build sul telefono: «va bene tutto».
-- Sul telefono c'è la 2.0 COCI dal commit `1d4393f` (installata il 10/12). La firma gratuita scade intorno al 16/12: reinstallare prima con `installa-coci.sh`.
-- Nessuna cartella clonata aperta, nessuna impresa al lavoro. Lancio, social e landing in pausa.
+- 2.0 COCI = `redesign-sentiero` v3.48 (animazioni, «+» a 45°, copia 2.0 unita) e v3.49 (Cambia password iOS+Android, pagine web, mail IT+EN, stringhe `pwd_*` in 7 lingue).
+- Reset password provato dal vivo (mail → pagina → «Fatto»). Conferma registrazione NON ancora provata. Android su telefono vero non provato.
+- Matteo sta provando su iPhone e Android. Domani: prova registrazione, SMTP Brevo, firma COCI prima del 14–16/12.
 
-## Fatto dall'ultimo checkpoint (07/12 17:33)
-57 commit. Ultimi giorni:
+## Fatto dall'ultimo checkpoint (10/12 00:51)
+33 commit. Oggi:
 | Quando | Chi | Cosa |
 |---|---|---|
-| 09/12 | capocantiere | S-91r2: Indietro nel tour, occhio senza avanzamento, scorrimento bloccato, Primi passi a tendina, via Mappe/«Rivedi suggerimenti», «?» ovunque, demo fresca |
-| 10/12 | capocantiere | S-91r3: pillola Primi passi accanto al «+» (lunga in Statistiche), aperta sopra la tab bar; spazi in Conti; «?» e tour più fluidi; docs v3.45 |
-| 07–09/12 | agy + capocantiere | S-93z collaudo (cache, tour), S-91 Guida iOS+Android |
+| 10/12 13:08–13:40 | capocantiere | 2.0 COPIA animazioni (iOS+Android), poi unita in COCI e copia cancellata; docs v3.48 |
+| 10/12 19:01 | capocantiere | «+» con velo scuro (misura nella radice bloccava NavigationStressUITests); COCI installata su «iPhone di matthew» e «iPhone di Matteo» |
+| 10/12 20:09 | capocantiere | Mail conferma/reset, cambio password iOS+Android, pagine web, 7 lingue, mockup; docs v3.49 |
+| 10/12 20:59 | capocantiere | Prova dal vivo del reset; CSP del sito corretta per le 2 pagine auth |
 
 ## Stato di salute
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟢 | iOS UI Guida 10/10, unit 735; Android Guida 4/4. Avvisi collaudo: solo file .gradle ignorati e console.log in supabase |
-| Guardiano notturno | ⚪ | non applicabile (app nativa) |
-| Pagella (misurata) | 🟡 | 97/100; lingue 61 (misura del sito, non dell'app); mancano giudici |
-| Lingue allineate | 🟢 | 7 lingue iOS e Android per le stringhe nuove |
-| Sicurezza | 🟢 | nessuna modifica a Auth/Sync/Models |
-| Ordine e spazio | 🟢 | magazzino collegato; nessun file pesante in git |
-| Grafo aggiornato | 🟢 | graphify update eseguito |
+| Build / test / lint | 🟡 | Verdi: iOS PasswordPolicy (5), UI cambio password (3), E2E protezione, guida «?», NavigationStress (213 s). Android: unit password e AuthManager, ChangePasswordUiTest (3), CacheCleanup, release R8. Suite UI completa iOS e Android NON rieseguita dopo il merge. Test lanciati dal capocantiere; il collaudatore ha letto solo il diff |
+| Collaudo / Commissione | 🟢 | Commissione Suprema sul lavoro di oggi: 6 giudici a 10/10, 0 bug aperti. Collaudo.sh: 0 errori, 5 avvisi vecchi (cache Gradle, console.log in supabase/functions, CLAUDE.md:27) |
+| Guardiano notturno | ⚪ | rapporto del 06/12, vecchio |
+| Pagella (misurata) | 🟡 | 96/100 (era 97). Non consegnabile: mancano i voti dei giudici. Lingue 61 dopo aver escluso le 2 pagine auth bilingui; restano 3 errori vecchi (id di sezione IT/EN in index, privacy, termini) |
+| Lingue allineate | 🟡 | App: `pwd_*` in 7 lingue. Sito: `auth.js` solo IT/EN (le altre lingue vedono l'inglese) |
+| Sicurezza | 🟢 | CSP del sito corretta solo per le 2 pagine auth. Token tolto dall'indirizzo. Nessuna modifica a Auth/Sync/Models lato app |
+| Ordine e spazio | 🟡 | ~410 MB liberati. Disco: 11 GB liberi su 228, sotto soglia 35 GB (💽) |
+| Grafo aggiornato | 🟢 | 16651 nodi, 42003 archi, 892 comunità |
 
 ## Bug
-- Risolti: tutti i punti di Matteo su tour, Primi passi, «?», demo, spazi Conti.
-- Aperti: S-93f (BankTransferDraftTests oscilla, stato condiviso SyncService).
+- Risolti: misura continua nella radice che bloccava NavigationStressUITests (ora velo sullo sfondo); CSP che bloccava la pagina di reset.
+- Aperti: nessun bug nuovo. Decisioni di Matteo: registrazione ancora ≥6 caratteri (allineare alle 5 regole?); `auth.js` solo IT/EN.
+- S-93f: chiuso il 10/12 04:40 (DIARIO e PIANO). Il checkpoint 00:51 lo dava ancora aperto: superato.
 
 ## Cantiere
-- Spostati/eliminati: niente. Da confermare (Matteo): niente.
+- Spostati/rinominati: `01_PROGETTO/reports` e `research_notes` in minuscolo-con-trattini (riferimenti aggiornati); catalogo 77 file.
+- Eliminati: screenshot intermedi in `.cantiere/tmp` (~410 MB). Copia «2.0 COPIA» cancellata dal Mac.
+- Da confermare (Matteo): `.cantiere/tmp/ui-full-1.xcresult` 427 MB, `s94` 178 MB, `s96` 10 MB (→ magazzino); `graphify-out/2026-12-07`, `-09`, `-10` (doppioni ~22 MB l'una); `03_CODICE/bucktrail-android/.gradle` e `.kotlin` 37 MB; `app/build/outputs` (mapping.txt 94 MB).
+- Da decidere: `.agent/` (symlink in radice, non ammesso); `00_CLIENTE` vuota (verificare su Drive); `magazzino.py` con falsi positivi.
 
 ## Struttura (dal grafo)
-Guide iOS in `MoneyTracker/Guide/` (store, catalogo, overlay, pannello Primi passi), Android in `ui/guide/`. Demo su contenitore dati separato, azzerato a ogni tour e «?».
+- iOS: `Auth/ChangePasswordView.swift`, `PasswordPolicy.swift`, `LivePasswordChanger.swift`, `SupabaseManager.changePassword`.
+- Android: `ui/screens/ChangePasswordScreen.kt`, `AuthManager.changePassword`, `SupabaseApi.updatePassword`.
+- Sito: `SOCIAL/landing` (`account-confermato.html`, `reset-password.html`, `auth.js`, `auth.css`). Mail in `.cantiere/mail/`.
 
 ## Domani si riparte così
-1. Sessione nuova nella cartella → `riprendiamo`
-2. Reinstallare COCI prima del 16/12 (firma 7 giorni), con backup.
-3. Poi: S-93f (test oscillante) → operaio/impresa; Commissione Suprema completa non ancora eseguita sul tour; eventuale mappa «?» per il foglio Trasferimenti.
+1. Sessione nuova nella cartella → `riprendiamo` (leggi prima `.cantiere/PER-MATTEO.md`).
+2. Matteo: prova la conferma registrazione con `cociveramatteo+prova1@gmail.com` (istruzioni in PER-MATTEO).
+3. Matteo: posta in uscita Brevo. In chat scrivi «prepara SMTP» e segui i passi.
+4. Matteo: prima del 14–16/12 scrivi «reinstalla COCI» (firma gratuita di 7 giorni). Fai prima il backup dei dati.
+5. Nessun task di agente pronto: le decisioni di Matteo vengono prima.
 
 ## Cose che deve fare Matteo
-- [ ] Chiudere S-91/r/s/r2/r3 in PIANO (da [~] a [x]) se tutto ok.
-- [ ] Prima del 16/12: dire «installa COCI» per rinnovare la firma.
+- [ ] Prova conferma registrazione dal vivo (account `cociveramatteo+prova1@gmail.com`).
+- [ ] Brevo: posta in uscita SMTP, mittente `ciao@bucktrailapp.com`.
+- [ ] Apple «Nascondi la mia email»: registrare `bucktrailapp.com` quando si accende il login. Schema Google in Info.plist ancora `DA-COMPLETARE`.
+- [ ] Reinstallare COCI prima del 14–16/12 («reinstalla COCI»).
+- [ ] Eliminare «Bucktrail COPIA» dal telefono «matthew» a mano.
+- [ ] Cambiare la password di `cociveramatteo@gmail.com` (ora «Prova-2026», impostata nella prova).
+- [ ] Decidere: registrazione ≥6 caratteri; cartelle e file da confermare (sezione Cantiere); `.agent/`.
+- [ ] Chiudere S-91/r/s/r2/r3 in PIANO da [~] a [x] (Matteo ha detto «va bene tutto» il 10/12).
+- [ ] Decidere se rifare la suite UI completa iOS e Android (test eseguiti solo dal capocantiere).
+- [ ] Android: l'APK debug è `~/Desktop/Bucktrail-Android-2026-12-10.apk` (firma di debug). Da mandare; non verificato se è installato.
 
 ## Suggerimenti · Rischi
-- Il «?» in Nuovo movimento con dati veri passa alla demo e perde il testo scritto.
-- Il Mac ha 8 GB: un lavoro alla volta.
+- Finché Brevo non è attivo, le mail partono dal mittente standard di Supabase (poche all'ora, rischio spam).
+- Non verificato: se i mockup password sono stati approvati da Matteo.
+- Il «?» in Nuovo movimento con dati veri passa alla demo e perde il testo scritto (rischio dal checkpoint precedente, non ricontrollato).
+- Mac con 8 GB: un lavoro alla volta.

@@ -137,6 +137,9 @@ def chiave_hreflang(radice: Path, pag: Pagina) -> str | None:
     return "/".join(f.relative_to(radice).parts) if f else None
 
 
+# Pagine di servizio con IT/EN nello stesso file (lingua del browser): non hanno una «versione en» separata.
+BILINGUI_NELLA_PAGINA = {"account-confermato.html", "reset-password.html"}
+
 def main() -> int:
     argomenti = [a for a in sys.argv[1:] if not a.startswith("--")]
     radice = Path(argomenti[0] if argomenti else ".").resolve()
@@ -182,6 +185,8 @@ def main() -> int:
             avvisi.append(f"`{base}`: esiste solo in {', '.join(gruppo)} (manca in {principale})")
             continue
         ref = gruppo[principale]
+        if base in BILINGUI_NELLA_PAGINA:
+            continue  # un solo file, lingua scelta dal browser (pagine di servizio, non indicizzate)
         for lingua in lingue:
             if lingua == principale:
                 continue
