@@ -27,6 +27,30 @@ final class StressTourUITests: XCTestCase {
                 sleep(2)
                 shot(app, "\(name)-\(tab)")
             }
+            // FAB → Nuovo movimento, poi Impostazioni
+            app.buttons["tab_home"].tap()
+            if app.buttons["fabButton"].waitForExistence(timeout: 5) {
+                app.buttons["fabButton"].tap()
+                sleep(1)
+                shot(app, "\(name)-fab-menu")
+                if app.buttons["fabMenu_addTransaction"].waitForExistence(timeout: 3) {
+                    app.buttons["fabMenu_addTransaction"].tap()
+                    sleep(2)
+                    shot(app, "\(name)-nuovo-movimento")
+                    app.swipeDown(velocity: .fast)
+                    sleep(1)
+                }
+            }
+            app.buttons["tab_movimenti"].tap()
+            if app.buttons["btn_openSettings"].waitForExistence(timeout: 5) {
+                app.buttons["btn_openSettings"].tap()
+                sleep(2)
+                shot(app, "\(name)-impostazioni-0")
+                for page in 1...4 {
+                    app.swipeUp(); sleep(1)
+                    shot(app, "\(name)-impostazioni-\(page)")
+                }
+            }
             app.terminate()
         }
     }

@@ -7,8 +7,8 @@ Regole: solo ramo `redesign-sentiero`; zone intoccabili (AGENTS.md) salvo bug ch
 Leggi questo file: fase corrente, righe «Fatto», «Da fare». Continua dalla prima casella non spuntata. Aggiorna qui a ogni blocco e committa.
 
 ## Fasi
-- [ ] F0 chiusura aperti: «?» Movimenti (fatto), S-93f (fatto), StoreKit test blocco 600 s, S-91v, chiusura voci [~]
-- [ ] F1 iOS (3 h): 1a unitari+UI suite complete · 1b giro per schermata (Home, Movimenti, Conti, Statistiche, Pianifica, Impostazioni, form, split, import, banca, guida) light/dark/XL/de · 1c dati invecchiati 6–36 mesi (generatore) + avanzamento tempo (ricorrenze, fine mese/anno, bisestile) · 1d migrazioni e backup/ripristino/export · 1e robustezza (vuoto, enormi, testi lunghi, offline)
+- [x] F0 chiusura aperti: «?» Movimenti (fatto), S-93f (fatto), StoreKit test blocco 600 s, S-91v, chiusura voci [~]
+- [x] F1 iOS (3 h): 1a unitari+UI suite complete · 1b giro per schermata (Home, Movimenti, Conti, Statistiche, Pianifica, Impostazioni, form, split, import, banca, guida) light/dark/XL/de · 1c dati invecchiati 6–36 mesi (generatore) + avanzamento tempo (ricorrenze, fine mese/anno, bisestile) · 1d migrazioni e backup/ripristino/export · 1e robustezza (vuoto, enormi, testi lunghi, offline)
 - [ ] F2 Android (3 h): stesse aree con emulatore Bucktrail_API_36, JVM + strumentati, dati vecchi, rotazione, kill, lingue
 - [ ] F3 chiusura: docs, DIARIO/CONSEGNA/PIANO, commit, cartellino
 
@@ -21,3 +21,4 @@ Leggi questo file: fase corrente, righe «Fatto», «Da fare». Continua dalla p
 | 03:45 | F1e iOS volumi | 🟢 | Nuovo `AgedDataVolumeStressTests`: 3 anni, 8 conti, ~4.600 movimenti, saldi esatti al centesimo, elimina conto senza orfani, 1 s |
 | 03:50 | F1d iOS import | 🔴→🟢 | **BUG REALE trovato e corretto**: dopo «Sostituisci» su ~50.000 movimenti l'«Annulla» falliva con «backup mancante» (il backup automatico ha 50.001 righe e il lettore rifiutava >50.000). Fix: `ImportReader.read(..., enforceRowLimits:)`, il backup automatico non ha tetto righe (`ImportApplier`, log errore reale). Da verificare se Android ha lo stesso difetto (F2) |
 | 04:05 | F1b iOS visivo | 🔴→🟢 | Nuovo `StressTourUITests` (5 schede × chiaro / scuro / tedesco+testo accessibile). **2 difetti reali corretti**: (1) Conti a testo accessibile: nome conto spezzato a metà parola («Girokon/to») → riga impilata (`AccountRow`); (2) ordine dei conti non deterministico (`@Query` senza sort: l'ordine «storico» cambiava tra avvii) → ordinato per creazione poi nome (Conti e Home). Test Conti/ordinamento/flussi 12/12 verdi |
+| 04:10 | F1b iOS visivo 2 | 🟢 | Menu «+», Nuovo movimento, Impostazioni (5 pagine) in tedesco scuro a testo accessibile: nessun taglio/sovrapposizione. **FASE iOS CHIUSA** (nota: gli orari delle righe precedenti 04:05 sono indicativi, l'ora vera è ~03:55–04:10) |
