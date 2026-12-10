@@ -96,6 +96,15 @@ nonisolated enum ImportReader {
         }.value
     }
 
+    /// Solo per il CSV (mai per il JSON, che per specifica è UTF-8): se il file non è UTF-8 e non è binario
+    /// (nessun byte NUL), lo legge come Windows-1252. Un byte non definito in quella codifica lo rifiuta.
+    private static func legacyCSVText(_ data: Data) -> String? {
+        guard !data.contains(0x00) else { return nil }
+        guard let first = data.first(where: { $0 != 0x20 && $0 != 0x09 && $0 != 0x0A && $0 != 0x0D }),
+              first != UInt8(ascii: "{"), first != UInt8(ascii: "[") else { return nil }
+        return String(data: data, encoding: .windowsCP1252)
+    }
+
     /// Lettore puro sincrono: riconosce formato (v2, v1, CSV 7 lingue), valida riga per riga.
     /// `maxBytes` ed `enforceRowLimits`: limiti dei file scelti dall'utente; l'Annulla li toglie per il backup automatico,
     /// scritto dall'app stessa (un Sostituisci su 50.000 movimenti produce 50.001 righe: senza questo l'Annulla falliva).
@@ -120,7 +129,13 @@ nonisolated enum ImportReader {
             cleanData = data
         }
 
-        guard let text = String(data: cleanData, encoding: .utf8) else {
+        let text: String
+        if let utf8 = String(data: cleanData, encoding: .utf8) {
+            text = utf8
+        } else if let legacy = legacyCSVText(cleanData) {
+            // QA-002: il CSV salvato da Excel su Windows è in Windows-1252.
+            text = legacy
+        } else {
             throw ImportReadError.unreadableEncoding
         }
 
