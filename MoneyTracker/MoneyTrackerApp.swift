@@ -441,7 +441,6 @@ private struct RootView: View {
     @ObservedObject private var auth = SupabaseManager.shared
     @ObservedObject private var syncService = SyncService.shared
     @State private var showAppleRelayHintAlert = false
-    @State private var contentFrame: CGRect = .zero
     @AppStorage("notificationsEnabled") private var notificationsEnabled = false
 
     private func refreshMonthlyStartNotification() {
@@ -790,10 +789,10 @@ private struct RootView: View {
                 ContentView()
                     .frame(maxHeight: .infinity)
                     .clipped()
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { contentFrame = $0 }
             }
-                .background(DS.paper)
-                .overlay { FabMenuDimEdges(contentFrame: contentFrame) }
+                // Sfondo dell'app + velo scuro quando il menu del «+» è aperto: copre le fasce fuori da ContentView
+                // (barra di stato/banner in alto, bordo sotto la tab bar) senza misurare nulla.
+                .background { ZStack { DS.paper; FabMenuBackgroundDim() }.ignoresSafeArea() }
                 .modelContainer(activeContainer)
                 .environment(\.accountModelContext, realContainer.mainContext)
                 // .id() forza la ricreazione completa dell'albero di viste al cambio
