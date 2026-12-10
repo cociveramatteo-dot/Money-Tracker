@@ -1655,4 +1655,33 @@
     <string name="guide_back">Indietro</string>
     <string name="guide_gs_collapse_a11y">Riduci Primi passi</string>
     <string name="guide_gs_expand_a11y">Espandi Primi passi</string>
+    <!-- Cambio password (2026-12-10) -->
+    <string name="pwd_title" formatted="false">Cambia password</string>
+    <string name="pwd_set_title" formatted="false">Imposta una password</string>
+    <string name="pwd_row_subtitle" formatted="false">Aggiorna la password di accesso</string>
+    <string name="pwd_current" formatted="false">Password attuale</string>
+    <string name="pwd_forgot" formatted="false">Password dimenticata?</string>
+    <string name="pwd_new" formatted="false">Nuova password</string>
+    <string name="pwd_repeat" formatted="false">Ripeti la nuova password</string>
+    <string name="pwd_confirm" formatted="false">Conferma</string>
+    <string name="pwd_crit_length" formatted="false">Almeno 8 caratteri</string>
+    <string name="pwd_crit_lower" formatted="false">Una lettera minuscola</string>
+    <string name="pwd_crit_upper" formatted="false">Una lettera maiuscola</string>
+    <string name="pwd_crit_digit" formatted="false">Un numero</string>
+    <string name="pwd_crit_special" formatted="false">Un carattere speciale</string>
+    <string name="pwd_mismatch" formatted="false">Le due password non coincidono.</string>
+    <string name="pwd_wrong_current" formatted="false">La password attuale non è corretta.</string>
+    <string name="pwd_same_as_old" formatted="false">La nuova password deve essere diversa da quella attuale.</string>
+    <string name="pwd_done_title" formatted="false">Fatto</string>
+    <string name="pwd_done_body" formatted="false">La tua password è stata cambiata.</string>
+    <string name="pwd_close" formatted="false">Chiudi</string>
+    <string name="pwd_error_generic" formatted="false">Non siamo riusciti a cambiare la password. Riprova.</string>
+    <string name="pwd_error_network" formatted="false">Nessuna connessione. Controlla la rete e riprova.</string>
+    <string name="pwd_forgot_title" formatted="false">Reimposta password</string>
+    <string name="pwd_forgot_msg" formatted="false">Controlla l’email del tuo account: se è registrata, ti mandiamo un link per scegliere una nuova password.</string>
+    <string name="pwd_forgot_sent" formatted="false">Se l’indirizzo è registrato, riceverai un’email con il link. Controlla anche la posta indesiderata.</string>
+    <string name="pwd_forgot_send" formatted="false">Invia link</string>
+    <string name="pwd_cancel" formatted="false">Annulla</string>
+    <string name="pwd_social_info" formatted="false">Accedi con Apple o Google e non hai ancora una password Bucktrail. Impostane una per poter entrare anche con email.</string>
+    <string name="pwd_social_send" formatted="false">Invia il link per impostarla</string>
 </resources>

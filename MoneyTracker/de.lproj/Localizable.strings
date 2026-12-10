@@ -1760,3 +1760,33 @@
 "guide_back" = "Zurück";
 "guide_gs_collapse_a11y" = "Erste Schritte einklappen";
 "guide_gs_expand_a11y" = "Erste Schritte ausklappen";
+
+/* Cambio password (2026-12-10) */
+"pwd_title" = "Passwort ändern";
+"pwd_set_title" = "Passwort festlegen";
+"pwd_row_subtitle" = "Anmeldepasswort aktualisieren";
+"pwd_current" = "Aktuelles Passwort";
+"pwd_forgot" = "Passwort vergessen?";
+"pwd_new" = "Neues Passwort";
+"pwd_repeat" = "Neues Passwort wiederholen";
+"pwd_confirm" = "Bestätigen";
+"pwd_crit_length" = "Mindestens 8 Zeichen";
+"pwd_crit_lower" = "Ein Kleinbuchstabe";
+"pwd_crit_upper" = "Ein Großbuchstabe";
+"pwd_crit_digit" = "Eine Ziffer";
+"pwd_crit_special" = "Ein Sonderzeichen";
+"pwd_mismatch" = "Die beiden Passwörter stimmen nicht überein.";
+"pwd_wrong_current" = "Das aktuelle Passwort ist nicht korrekt.";
+"pwd_same_as_old" = "Das neue Passwort muss sich vom aktuellen unterscheiden.";
+"pwd_done_title" = "Fertig";
+"pwd_done_body" = "Dein Passwort wurde geändert.";
+"pwd_close" = "Schließen";
+"pwd_error_generic" = "Das Passwort konnte nicht geändert werden. Versuche es erneut.";
+"pwd_error_network" = "Keine Verbindung. Prüfe dein Netzwerk und versuche es erneut.";
+"pwd_forgot_title" = "Passwort zurücksetzen";
+"pwd_forgot_msg" = "Prüfe die E-Mail deines Kontos: Ist sie registriert, senden wir dir einen Link für ein neues Passwort.";
+"pwd_forgot_sent" = "Wenn die Adresse registriert ist, erhältst du eine E-Mail mit dem Link. Prüfe auch den Spam-Ordner.";
+"pwd_forgot_send" = "Link senden";
+"pwd_cancel" = "Abbrechen";
+"pwd_social_info" = "Du meldest dich mit Apple oder Google an und hast noch kein Bucktrail-Passwort. Lege eines fest, um dich auch per E-Mail anzumelden.";
+"pwd_social_send" = "Link zum Festlegen senden";

@@ -1643,4 +1643,33 @@
     <string name="guide_back">Back</string>
     <string name="guide_gs_collapse_a11y">Collapse Getting started</string>
     <string name="guide_gs_expand_a11y">Expand Getting started</string>
+    <!-- Cambio password (2026-12-10) -->
+    <string name="pwd_title" formatted="false">Change password</string>
+    <string name="pwd_set_title" formatted="false">Set a password</string>
+    <string name="pwd_row_subtitle" formatted="false">Update your sign-in password</string>
+    <string name="pwd_current" formatted="false">Current password</string>
+    <string name="pwd_forgot" formatted="false">Forgot password?</string>
+    <string name="pwd_new" formatted="false">New password</string>
+    <string name="pwd_repeat" formatted="false">Repeat new password</string>
+    <string name="pwd_confirm" formatted="false">Confirm</string>
+    <string name="pwd_crit_length" formatted="false">At least 8 characters</string>
+    <string name="pwd_crit_lower" formatted="false">A lowercase letter</string>
+    <string name="pwd_crit_upper" formatted="false">An uppercase letter</string>
+    <string name="pwd_crit_digit" formatted="false">A number</string>
+    <string name="pwd_crit_special" formatted="false">A special character</string>
+    <string name="pwd_mismatch" formatted="false">The two passwords don’t match.</string>
+    <string name="pwd_wrong_current" formatted="false">The current password is incorrect.</string>
+    <string name="pwd_same_as_old" formatted="false">The new password must be different from the current one.</string>
+    <string name="pwd_done_title" formatted="false">Done</string>
+    <string name="pwd_done_body" formatted="false">Your password has been changed.</string>
+    <string name="pwd_close" formatted="false">Close</string>
+    <string name="pwd_error_generic" formatted="false">We couldn’t change the password. Try again.</string>
+    <string name="pwd_error_network" formatted="false">No connection. Check your network and try again.</string>
+    <string name="pwd_forgot_title" formatted="false">Reset password</string>
+    <string name="pwd_forgot_msg" formatted="false">Check your account email: if it’s registered, we’ll send you a link to choose a new password.</string>
+    <string name="pwd_forgot_sent" formatted="false">If the address is registered, you’ll receive an email with the link. Check your spam folder too.</string>
+    <string name="pwd_forgot_send" formatted="false">Send link</string>
+    <string name="pwd_cancel" formatted="false">Cancel</string>
+    <string name="pwd_social_info" formatted="false">You sign in with Apple or Google and don’t have a Bucktrail password yet. Set one to also sign in with email.</string>
+    <string name="pwd_social_send" formatted="false">Send the link to set it</string>
 </resources>

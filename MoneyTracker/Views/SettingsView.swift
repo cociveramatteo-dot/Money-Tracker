@@ -762,6 +762,27 @@ struct SettingsView: View {
     // MARK: - Account / Profilo
 
     @State private var showLogoutConfirm = false
+    @State private var showChangePassword = false
+
+    private var changePasswordFixtureActive: Bool {
+        #if DEBUG
+        ChangePasswordFixture.isActive
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder private var changePasswordSheet: some View {
+        #if DEBUG
+        if ChangePasswordFixture.isActive {
+            ChangePasswordView(service: ChangePasswordFixture.Fake(), fixtureEmail: ChangePasswordFixture.email)
+        } else {
+            ChangePasswordView()
+        }
+        #else
+        ChangePasswordView()
+        #endif
+    }
     // Diritto all'oblio (GDPR art. 17): due passaggi separati — un primo avviso, poi
     // una conferma testuale ("ELIMINA") — perché è irreversibile e cancella anche
     // l'account Supabase stesso, non solo i dati locali.
@@ -847,6 +868,29 @@ struct SettingsView: View {
                     }
                 }
 
+                ThinDivider()
+            }
+
+            // Cambia password (o «Imposta una password» per gli account entrati solo con Apple/Google)
+            if auth.isLoggedIn || changePasswordFixtureActive {
+                let hasPassword = changePasswordFixtureActive || auth.userIdentityProviders.isEmpty || auth.userIdentityProviders.contains("email")
+                Button { showChangePassword = true } label: {
+                    HStack(spacing: DS.Space.m) {
+                        Image(systemName: "key.fill").scaledFont(size: 15).foregroundStyle(DS.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(hasPassword ? "pwd_title" : "pwd_set_title")
+                                .scaledFont(size: 15, weight: .medium).foregroundStyle(DS.ink)
+                            if hasPassword {
+                                Text("pwd_row_subtitle").scaledFont(size: 12).foregroundStyle(DS.smoke)
+                            }
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").scaledFont(size: 12, weight: .semibold).foregroundStyle(DS.smoke)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("btn_changePassword")
+                .sheet(isPresented: $showChangePassword) { changePasswordSheet }
                 ThinDivider()
             }
 

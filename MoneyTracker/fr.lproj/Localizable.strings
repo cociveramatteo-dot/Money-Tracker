@@ -1762,3 +1762,33 @@
 "guide_back" = "Retour";
 "guide_gs_collapse_a11y" = "Réduire Premiers pas";
 "guide_gs_expand_a11y" = "Développer Premiers pas";
+
+/* Cambio password (2026-12-10) */
+"pwd_title" = "Changer le mot de passe";
+"pwd_set_title" = "Définir un mot de passe";
+"pwd_row_subtitle" = "Mettez à jour votre mot de passe";
+"pwd_current" = "Mot de passe actuel";
+"pwd_forgot" = "Mot de passe oublié ?";
+"pwd_new" = "Nouveau mot de passe";
+"pwd_repeat" = "Répétez le nouveau mot de passe";
+"pwd_confirm" = "Confirmer";
+"pwd_crit_length" = "Au moins 8 caractères";
+"pwd_crit_lower" = "Une lettre minuscule";
+"pwd_crit_upper" = "Une lettre majuscule";
+"pwd_crit_digit" = "Un chiffre";
+"pwd_crit_special" = "Un caractère spécial";
+"pwd_mismatch" = "Les deux mots de passe ne correspondent pas.";
+"pwd_wrong_current" = "Le mot de passe actuel est incorrect.";
+"pwd_same_as_old" = "Le nouveau mot de passe doit être différent de l’actuel.";
+"pwd_done_title" = "C’est fait";
+"pwd_done_body" = "Votre mot de passe a été modifié.";
+"pwd_close" = "Fermer";
+"pwd_error_generic" = "Impossible de changer le mot de passe. Réessayez.";
+"pwd_error_network" = "Pas de connexion. Vérifiez le réseau et réessayez.";
+"pwd_forgot_title" = "Réinitialiser le mot de passe";
+"pwd_forgot_msg" = "Vérifiez l’e-mail de votre compte : s’il est enregistré, nous vous envoyons un lien pour choisir un nouveau mot de passe.";
+"pwd_forgot_sent" = "Si l’adresse est enregistrée, vous recevrez un e-mail avec le lien. Vérifiez aussi vos courriers indésirables.";
+"pwd_forgot_send" = "Envoyer le lien";
+"pwd_cancel" = "Annuler";
+"pwd_social_info" = "Vous vous connectez avec Apple ou Google et n’avez pas encore de mot de passe Bucktrail. Définissez-en un pour vous connecter aussi par e-mail.";
+"pwd_social_send" = "Envoyer le lien pour la définir";

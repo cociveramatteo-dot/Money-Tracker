@@ -1625,4 +1625,33 @@
     <string name="guide_back">戻る</string>
     <string name="guide_gs_collapse_a11y">はじめにを閉じる</string>
     <string name="guide_gs_expand_a11y">はじめにを開く</string>
+    <!-- Cambio password (2026-12-10) -->
+    <string name="pwd_title" formatted="false">パスワードを変更</string>
+    <string name="pwd_set_title" formatted="false">パスワードを設定</string>
+    <string name="pwd_row_subtitle" formatted="false">ログイン用パスワードを更新</string>
+    <string name="pwd_current" formatted="false">現在のパスワード</string>
+    <string name="pwd_forgot" formatted="false">パスワードをお忘れですか？</string>
+    <string name="pwd_new" formatted="false">新しいパスワード</string>
+    <string name="pwd_repeat" formatted="false">新しいパスワードを再入力</string>
+    <string name="pwd_confirm" formatted="false">確定</string>
+    <string name="pwd_crit_length" formatted="false">8文字以上</string>
+    <string name="pwd_crit_lower" formatted="false">小文字を1つ</string>
+    <string name="pwd_crit_upper" formatted="false">大文字を1つ</string>
+    <string name="pwd_crit_digit" formatted="false">数字を1つ</string>
+    <string name="pwd_crit_special" formatted="false">記号を1つ</string>
+    <string name="pwd_mismatch" formatted="false">2つのパスワードが一致しません。</string>
+    <string name="pwd_wrong_current" formatted="false">現在のパスワードが正しくありません。</string>
+    <string name="pwd_same_as_old" formatted="false">新しいパスワードは現在のものと異なる必要があります。</string>
+    <string name="pwd_done_title" formatted="false">完了</string>
+    <string name="pwd_done_body" formatted="false">パスワードを変更しました。</string>
+    <string name="pwd_close" formatted="false">閉じる</string>
+    <string name="pwd_error_generic" formatted="false">パスワードを変更できませんでした。もう一度お試しください。</string>
+    <string name="pwd_error_network" formatted="false">接続できません。ネットワークを確認してもう一度お試しください。</string>
+    <string name="pwd_forgot_title" formatted="false">パスワードを再設定</string>
+    <string name="pwd_forgot_msg" formatted="false">アカウントのメールアドレスを確認してください。登録されている場合、新しいパスワードを設定するリンクを送信します。</string>
+    <string name="pwd_forgot_sent" formatted="false">登録済みのアドレスの場合、リンク付きのメールが届きます。迷惑メールも確認してください。</string>
+    <string name="pwd_forgot_send" formatted="false">リンクを送信</string>
+    <string name="pwd_cancel" formatted="false">キャンセル</string>
+    <string name="pwd_social_info" formatted="false">AppleまたはGoogleでログインしており、Bucktrailのパスワードはまだありません。メールでもログインできるよう設定できます。</string>
+    <string name="pwd_social_send" formatted="false">設定用リンクを送信</string>
 </resources>

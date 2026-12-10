@@ -1625,4 +1625,33 @@
     <string name="guide_back">返回</string>
     <string name="guide_gs_collapse_a11y">收起新手指引</string>
     <string name="guide_gs_expand_a11y">展开新手指引</string>
+    <!-- Cambio password (2026-12-10) -->
+    <string name="pwd_title" formatted="false">更改密码</string>
+    <string name="pwd_set_title" formatted="false">设置密码</string>
+    <string name="pwd_row_subtitle" formatted="false">更新登录密码</string>
+    <string name="pwd_current" formatted="false">当前密码</string>
+    <string name="pwd_forgot" formatted="false">忘记密码？</string>
+    <string name="pwd_new" formatted="false">新密码</string>
+    <string name="pwd_repeat" formatted="false">再次输入新密码</string>
+    <string name="pwd_confirm" formatted="false">确认</string>
+    <string name="pwd_crit_length" formatted="false">至少 8 个字符</string>
+    <string name="pwd_crit_lower" formatted="false">一个小写字母</string>
+    <string name="pwd_crit_upper" formatted="false">一个大写字母</string>
+    <string name="pwd_crit_digit" formatted="false">一个数字</string>
+    <string name="pwd_crit_special" formatted="false">一个特殊字符</string>
+    <string name="pwd_mismatch" formatted="false">两次输入的密码不一致。</string>
+    <string name="pwd_wrong_current" formatted="false">当前密码不正确。</string>
+    <string name="pwd_same_as_old" formatted="false">新密码必须与当前密码不同。</string>
+    <string name="pwd_done_title" formatted="false">完成</string>
+    <string name="pwd_done_body" formatted="false">你的密码已更改。</string>
+    <string name="pwd_close" formatted="false">关闭</string>
+    <string name="pwd_error_generic" formatted="false">无法更改密码，请重试。</string>
+    <string name="pwd_error_network" formatted="false">没有网络连接，请检查网络后重试。</string>
+    <string name="pwd_forgot_title" formatted="false">重置密码</string>
+    <string name="pwd_forgot_msg" formatted="false">请确认账户邮箱：若已注册，我们会发送设置新密码的链接。</string>
+    <string name="pwd_forgot_sent" formatted="false">若该地址已注册，你将收到带链接的邮件。请同时检查垃圾邮件。</string>
+    <string name="pwd_forgot_send" formatted="false">发送链接</string>
+    <string name="pwd_cancel" formatted="false">取消</string>
+    <string name="pwd_social_info" formatted="false">你使用 Apple 或 Google 登录，尚未设置 Bucktrail 密码。设置后也可用邮箱登录。</string>
+    <string name="pwd_social_send" formatted="false">发送设置链接</string>
 </resources>

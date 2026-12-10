@@ -1761,3 +1761,33 @@
 "guide_back" = "Back";
 "guide_gs_collapse_a11y" = "Collapse Getting started";
 "guide_gs_expand_a11y" = "Expand Getting started";
+
+/* Cambio password (2026-12-10) */
+"pwd_title" = "Change password";
+"pwd_set_title" = "Set a password";
+"pwd_row_subtitle" = "Update your sign-in password";
+"pwd_current" = "Current password";
+"pwd_forgot" = "Forgot password?";
+"pwd_new" = "New password";
+"pwd_repeat" = "Repeat new password";
+"pwd_confirm" = "Confirm";
+"pwd_crit_length" = "At least 8 characters";
+"pwd_crit_lower" = "A lowercase letter";
+"pwd_crit_upper" = "An uppercase letter";
+"pwd_crit_digit" = "A number";
+"pwd_crit_special" = "A special character";
+"pwd_mismatch" = "The two passwords don’t match.";
+"pwd_wrong_current" = "The current password is incorrect.";
+"pwd_same_as_old" = "The new password must be different from the current one.";
+"pwd_done_title" = "Done";
+"pwd_done_body" = "Your password has been changed.";
+"pwd_close" = "Close";
+"pwd_error_generic" = "We couldn’t change the password. Try again.";
+"pwd_error_network" = "No connection. Check your network and try again.";
+"pwd_forgot_title" = "Reset password";
+"pwd_forgot_msg" = "Check your account email: if it’s registered, we’ll send you a link to choose a new password.";
+"pwd_forgot_sent" = "If the address is registered, you’ll receive an email with the link. Check your spam folder too.";
+"pwd_forgot_send" = "Send link";
+"pwd_cancel" = "Cancel";
+"pwd_social_info" = "You sign in with Apple or Google and don’t have a Bucktrail password yet. Set one to also sign in with email.";
+"pwd_social_send" = "Send the link to set it";

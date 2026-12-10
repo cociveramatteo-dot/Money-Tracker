@@ -157,6 +157,13 @@ final class SupabaseManager: ObservableObject {
         try await client.auth.resetPasswordForEmail(email)
     }
 
+    /// Cambio password dall'interno dell'account: prima controlla la password attuale (chiamata a parte, che NON
+    /// tocca la sessione in corso), poi imposta la nuova.
+    func changePassword(current: String, new: String) async throws {
+        guard let email = userEmail else { throw PasswordChangeError.generic }
+        try await LivePasswordChanger(client: client).change(email: email, current: current, new: new)
+    }
+
     /// Diritto all'oblio (GDPR art. 17): elimina definitivamente l'account Supabase
     /// dell'utente loggato e tutti i suoi dati (conti, movimenti, budget, obiettivi).
     /// Esegue una funzione lato database che opera solo sull'utente della sessione

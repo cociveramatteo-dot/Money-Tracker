@@ -1654,4 +1654,33 @@
     <string name="guide_back">Retour</string>
     <string name="guide_gs_collapse_a11y">Réduire Premiers pas</string>
     <string name="guide_gs_expand_a11y">Développer Premiers pas</string>
+    <!-- Cambio password (2026-12-10) -->
+    <string name="pwd_title" formatted="false">Changer le mot de passe</string>
+    <string name="pwd_set_title" formatted="false">Définir un mot de passe</string>
+    <string name="pwd_row_subtitle" formatted="false">Mettez à jour votre mot de passe</string>
+    <string name="pwd_current" formatted="false">Mot de passe actuel</string>
+    <string name="pwd_forgot" formatted="false">Mot de passe oublié ?</string>
+    <string name="pwd_new" formatted="false">Nouveau mot de passe</string>
+    <string name="pwd_repeat" formatted="false">Répétez le nouveau mot de passe</string>
+    <string name="pwd_confirm" formatted="false">Confirmer</string>
+    <string name="pwd_crit_length" formatted="false">Au moins 8 caractères</string>
+    <string name="pwd_crit_lower" formatted="false">Une lettre minuscule</string>
+    <string name="pwd_crit_upper" formatted="false">Une lettre majuscule</string>
+    <string name="pwd_crit_digit" formatted="false">Un chiffre</string>
+    <string name="pwd_crit_special" formatted="false">Un caractère spécial</string>
+    <string name="pwd_mismatch" formatted="false">Les deux mots de passe ne correspondent pas.</string>
+    <string name="pwd_wrong_current" formatted="false">Le mot de passe actuel est incorrect.</string>
+    <string name="pwd_same_as_old" formatted="false">Le nouveau mot de passe doit être différent de l’actuel.</string>
+    <string name="pwd_done_title" formatted="false">C’est fait</string>
+    <string name="pwd_done_body" formatted="false">Votre mot de passe a été modifié.</string>
+    <string name="pwd_close" formatted="false">Fermer</string>
+    <string name="pwd_error_generic" formatted="false">Impossible de changer le mot de passe. Réessayez.</string>
+    <string name="pwd_error_network" formatted="false">Pas de connexion. Vérifiez le réseau et réessayez.</string>
+    <string name="pwd_forgot_title" formatted="false">Réinitialiser le mot de passe</string>
+    <string name="pwd_forgot_msg" formatted="false">Vérifiez l’e-mail de votre compte : s’il est enregistré, nous vous envoyons un lien pour choisir un nouveau mot de passe.</string>
+    <string name="pwd_forgot_sent" formatted="false">Si l’adresse est enregistrée, vous recevrez un e-mail avec le lien. Vérifiez aussi vos courriers indésirables.</string>
+    <string name="pwd_forgot_send" formatted="false">Envoyer le lien</string>
+    <string name="pwd_cancel" formatted="false">Annuler</string>
+    <string name="pwd_social_info" formatted="false">Vous vous connectez avec Apple ou Google et n’avez pas encore de mot de passe Bucktrail. Définissez-en un pour vous connecter aussi par e-mail.</string>
+    <string name="pwd_social_send" formatted="false">Envoyer le lien pour la définir</string>
 </resources>

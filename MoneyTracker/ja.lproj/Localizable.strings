@@ -1760,3 +1760,33 @@
 "guide_back" = "戻る";
 "guide_gs_collapse_a11y" = "はじめにを閉じる";
 "guide_gs_expand_a11y" = "はじめにを開く";
+
+/* Cambio password (2026-12-10) */
+"pwd_title" = "パスワードを変更";
+"pwd_set_title" = "パスワードを設定";
+"pwd_row_subtitle" = "ログイン用パスワードを更新";
+"pwd_current" = "現在のパスワード";
+"pwd_forgot" = "パスワードをお忘れですか？";
+"pwd_new" = "新しいパスワード";
+"pwd_repeat" = "新しいパスワードを再入力";
+"pwd_confirm" = "確定";
+"pwd_crit_length" = "8文字以上";
+"pwd_crit_lower" = "小文字を1つ";
+"pwd_crit_upper" = "大文字を1つ";
+"pwd_crit_digit" = "数字を1つ";
+"pwd_crit_special" = "記号を1つ";
+"pwd_mismatch" = "2つのパスワードが一致しません。";
+"pwd_wrong_current" = "現在のパスワードが正しくありません。";
+"pwd_same_as_old" = "新しいパスワードは現在のものと異なる必要があります。";
+"pwd_done_title" = "完了";
+"pwd_done_body" = "パスワードを変更しました。";
+"pwd_close" = "閉じる";
+"pwd_error_generic" = "パスワードを変更できませんでした。もう一度お試しください。";
+"pwd_error_network" = "接続できません。ネットワークを確認してもう一度お試しください。";
+"pwd_forgot_title" = "パスワードを再設定";
+"pwd_forgot_msg" = "アカウントのメールアドレスを確認してください。登録されている場合、新しいパスワードを設定するリンクを送信します。";
+"pwd_forgot_sent" = "登録済みのアドレスの場合、リンク付きのメールが届きます。迷惑メールも確認してください。";
+"pwd_forgot_send" = "リンクを送信";
+"pwd_cancel" = "キャンセル";
+"pwd_social_info" = "AppleまたはGoogleでログインしており、Bucktrailのパスワードはまだありません。メールでもログインできるよう設定できます。";
+"pwd_social_send" = "設定用リンクを送信";

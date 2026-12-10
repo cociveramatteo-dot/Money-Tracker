@@ -492,6 +492,91 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
         XCTAssertTrue(waitForDisappearance(element("guide_map_overlay_accounts"), timeout: 5))
     }
 
+    /// Cambio password in Impostazioni: criteri in tempo reale, «Conferma» grigio→nero, errori, esito. Mockup salvati.
+    func testChangePasswordFlow() throws {
+        launchApp(extraArgs: ["-S91ResetTour", "-UIChangePassword"], language: "it", locale: "it_IT", size: "UICTContentSizeCategoryL")
+        XCTAssertTrue(app.buttons["tab_movimenti"].waitForExistence(timeout: 8))
+        app.buttons["tab_movimenti"].tap()
+        XCTAssertTrue(element("btn_openSettings").waitForExistence(timeout: 5))
+        element("btn_openSettings").tap()
+        let row = app.buttons["btn_changePassword"]
+        for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        saveShot("pwd-01-riga-impostazioni")
+        row.tap()
+
+        let confirm = app.buttons["btn_changePwdConfirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertFalse(confirm.isEnabled, "con il form vuoto Conferma deve essere spento")
+        saveShot("pwd-02-vuoto")
+
+        func type(_ id: String, _ text: String) {
+            let f = app.secureTextFields[id].exists ? app.secureTextFields[id] : app.textFields[id]
+            f.tap(); f.typeText(text)
+        }
+        type("field_changePwdCurrent", "Sbagliata-1")
+        type("field_changePwdNew", "ciao12")
+        type("field_changePwdRepeat", "ciao")
+        XCTAssertFalse(confirm.isEnabled)
+        XCTAssertTrue(element("changePwd_mismatch").waitForExistence(timeout: 2))
+        saveShot("pwd-03-criteri-parziali")
+
+        // tutto giusto tranne la password attuale (errata): si preme ma non passa
+        for id in ["field_changePwdNew", "field_changePwdRepeat"] {
+            let f = app.secureTextFields[id].exists ? app.secureTextFields[id] : app.textFields[id]
+            f.tap(); f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
+        }
+        type("field_changePwdNew", "Ciao-1234")
+        type("field_changePwdRepeat", "Ciao-1234")
+        XCTAssertTrue(confirm.isEnabled, "criteri soddisfatti e password uguali: Conferma attivo")
+        saveShot("pwd-04-pronto")
+        confirm.tap()
+        XCTAssertTrue(element("changePwd_error").waitForExistence(timeout: 5), "la password attuale errata deve dare errore")
+        saveShot("pwd-05-attuale-errata")
+
+    }
+
+    /// Password attuale giusta: schermata «Fatto» con la spunta, poi si chiude.
+    func testChangePasswordSuccess() throws {
+        launchApp(extraArgs: ["-S91ResetTour", "-UIChangePassword"], language: "it", locale: "it_IT", size: "UICTContentSizeCategoryL")
+        app.buttons["tab_movimenti"].tap()
+        element("btn_openSettings").tap()
+        let row = app.buttons["btn_changePassword"]
+        for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp() }
+        row.tap()
+        let confirm = app.buttons["btn_changePwdConfirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        func type(_ id: String, _ text: String) {
+            let f = app.secureTextFields[id].exists ? app.secureTextFields[id] : app.textFields[id]
+            f.tap(); f.typeText(text)
+        }
+        type("field_changePwdCurrent", "Vecchia-1")
+        type("field_changePwdNew", "Ciao-1234")
+        type("field_changePwdRepeat", "Ciao-1234")
+        XCTAssertTrue(confirm.isEnabled)
+        confirm.tap()
+        XCTAssertTrue(element("changePwd_done").waitForExistence(timeout: 6), "esito positivo: schermata «Fatto»")
+        saveShot("pwd-06-fatto")
+        app.buttons["btn_changePwdDone"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+    }
+
+    /// «Password dimenticata?» sotto il primo campo apre il foglio con l'email del conto.
+    func testChangePasswordForgotLink() throws {
+        launchApp(extraArgs: ["-S91ResetTour", "-UIChangePassword"], language: "it", locale: "it_IT", size: "UICTContentSizeCategoryL")
+        app.buttons["tab_movimenti"].tap()
+        element("btn_openSettings").tap()
+        let row = app.buttons["btn_changePassword"]
+        for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp() }
+        row.tap()
+        let forgot = app.buttons["btn_changePwdForgot"]
+        XCTAssertTrue(forgot.waitForExistence(timeout: 5))
+        forgot.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.firstMatch.textFields.firstMatch.value as? String == "matteo@esempio.it")
+        saveShot("pwd-07-password-dimenticata")
+    }
+
     private func waitForDisappearance(_ el: XCUIElement, timeout: TimeInterval) -> Bool {
         let p = NSPredicate(format: "exists == false")
         return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: p, object: el)], timeout: timeout) == .completed

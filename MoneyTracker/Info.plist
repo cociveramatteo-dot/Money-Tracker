@@ -14,6 +14,16 @@
 				<string>com.googleusercontent.apps.DA-COMPLETARE</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>com.bucktrail.app.open</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bucktrail</string>
+			</array>
+		</dict>
 	</array>
 	<key>UIAppFonts</key>
 	<array>

@@ -1763,3 +1763,33 @@
 "guide_back" = "返回";
 "guide_gs_collapse_a11y" = "收起新手指引";
 "guide_gs_expand_a11y" = "展开新手指引";
+
+/* Cambio password (2026-12-10) */
+"pwd_title" = "更改密码";
+"pwd_set_title" = "设置密码";
+"pwd_row_subtitle" = "更新登录密码";
+"pwd_current" = "当前密码";
+"pwd_forgot" = "忘记密码？";
+"pwd_new" = "新密码";
+"pwd_repeat" = "再次输入新密码";
+"pwd_confirm" = "确认";
+"pwd_crit_length" = "至少 8 个字符";
+"pwd_crit_lower" = "一个小写字母";
+"pwd_crit_upper" = "一个大写字母";
+"pwd_crit_digit" = "一个数字";
+"pwd_crit_special" = "一个特殊字符";
+"pwd_mismatch" = "两次输入的密码不一致。";
+"pwd_wrong_current" = "当前密码不正确。";
+"pwd_same_as_old" = "新密码必须与当前密码不同。";
+"pwd_done_title" = "完成";
+"pwd_done_body" = "你的密码已更改。";
+"pwd_close" = "关闭";
+"pwd_error_generic" = "无法更改密码，请重试。";
+"pwd_error_network" = "没有网络连接，请检查网络后重试。";
+"pwd_forgot_title" = "重置密码";
+"pwd_forgot_msg" = "请确认账户邮箱：若已注册，我们会发送设置新密码的链接。";
+"pwd_forgot_sent" = "若该地址已注册，你将收到带链接的邮件。请同时检查垃圾邮件。";
+"pwd_forgot_send" = "发送链接";
+"pwd_cancel" = "取消";
+"pwd_social_info" = "你使用 Apple 或 Google 登录，尚未设置 Bucktrail 密码。设置后也可用邮箱登录。";
+"pwd_social_send" = "发送设置链接";
