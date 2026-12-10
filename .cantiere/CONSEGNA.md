@@ -1,4 +1,5 @@
-# CONSEGNA — 2026-12-10 10:51 (capocantiere Claude)
-Tendina del «?» uguale a «Primi passi» (aperta sopra la tab bar a 12 pt; chiusa pillola da 58 a sinistra del «+», in Statistiche e Impostazioni da bordo a bordo) e chiusura automatica al cambio scheda / chiusura Impostazioni, iOS + Android. Test: Guida iOS 11/11, Guida Android 5/5, compilazione ok.
-Sul telefono c'è COCI della build di stanotte: per vedere la tendina nuova serve rilanciare `installa-coci.sh` (sopra l'app). Matteo sta pensando alle automazioni (es. card che gira in Budget-Obiettivi): da decidere insieme.
-Aperti: gli stessi della consegna precedente (StoreKit test su Desktop, tedesco Android, Commissione Suprema non rieseguita).
+# CONSEGNA — 2026-12-10 13:08 (capocantiere Claude)
+«2.0 COPIA»: lavoro grafico animato fatto SOLO nel ramo `copia-2-0` (cartella `../MoneyTracker-copia`); COCI (`redesign-sentiero`) non toccata. Sul telefono c'è «Bucktrail COPIA» accanto a «Bucktrail» (COCI): dati separati, parte vuota; rinnovo firma con `../MoneyTracker-copia/.cantiere/strumenti/installa-copia.sh`.
+Fatto: tab bar viva, «+» che ruota in «×» con voci a cascata, cifre che scorrono, tick al salvataggio, Home a cascata, grafico che si disegna (iOS+Android); correzioni di Matteo: «+» ruota tutto il quadrato, sfondo scuro a tutto schermo, «?» in Impostazioni apre la mappa nella stessa schermata.
+Da fare da Matteo: provare la COPIA e dire cosa portare in COCI (cherry-pick dei commit scelti, solo con il suo ok).
+Aperti: Android non installato su telefono; non fatti: tab bar che si riduce allo scroll, swipe colorato custom, zoom del foglio «Nuovo movimento»; interferenza tra classi di test Android (GuideS91 + LedgerCrud insieme) già presente anche su COCI.
