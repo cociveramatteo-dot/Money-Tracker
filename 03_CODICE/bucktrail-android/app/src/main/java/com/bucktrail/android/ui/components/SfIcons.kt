@@ -151,7 +151,7 @@ object SfIcons {
             "checkmark.shield" to Icons.Outlined.VerifiedUser,
             "line.3.horizontal.decrease" to Icons.Outlined.FilterList, "slider.horizontal.3" to Icons.Outlined.Tune,
             "plus" to Icons.Outlined.Add, "minus" to Icons.Outlined.Remove, "plus.forwardslash.minus" to Icons.Outlined.Calculate, "xmark" to Icons.Outlined.Close, "checkmark" to Icons.Outlined.Check,
-            "checkmark.circle.fill" to Icons.Filled.CheckCircle, "clock" to Icons.Outlined.Schedule,
+            "checkmark.circle.fill" to Icons.Filled.CheckCircle, "xmark.circle.fill" to Icons.Filled.Cancel, "key.fill" to Icons.Filled.Key, "clock" to Icons.Outlined.Schedule,
             "repeat" to Icons.Outlined.Repeat, "trash" to Icons.Outlined.Delete, "pencil" to Icons.Outlined.Edit,
             "archivebox" to Icons.Outlined.Archive, "arrow.uturn.left" to Icons.AutoMirrored.Outlined.Undo,
             "square.and.arrow.down" to Icons.Outlined.Download, "square.and.arrow.up" to Icons.Outlined.Share,

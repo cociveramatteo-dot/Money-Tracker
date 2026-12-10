@@ -74,6 +74,9 @@ interface SupabaseApi {
     suspend fun refresh(refreshToken: String): Session
     suspend fun signOut(accessToken: String)
     suspend fun recover(email: String)
+    /** Imposta la nuova password dell'utente della sessione (`PUT /auth/v1/user`). */
+    suspend fun updatePassword(accessToken: String, newPassword: String): Unit =
+        throw UnsupportedOperationException("updatePassword not implemented")
     /** Tutte le righe dell'utente (paginate), ordinate per id. `columns` es. `id`. */
     suspend fun selectAll(table: String, userId: String, token: String, columns: String = "*"): List<JsonObject>
     suspend fun upsert(table: String, rows: List<JsonObject>, token: String)
@@ -205,6 +208,10 @@ class HttpSupabaseApi(
 
     override suspend fun recover(email: String) {
         call("POST", "/auth/v1/recover", buildJsonObject { put("email", JsonPrimitive(email)) }.toString())
+    }
+
+    override suspend fun updatePassword(accessToken: String, newPassword: String) {
+        call("PUT", "/auth/v1/user", buildJsonObject { put("password", JsonPrimitive(newPassword)) }.toString(), token = accessToken)
     }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")

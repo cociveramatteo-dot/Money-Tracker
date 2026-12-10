@@ -914,6 +914,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             onSignOut = { vm.signOut().join() },
             onDelete = { vm.deleteAccount() },
             providers = session?.providers.orEmpty(),
+            onChangePassword = vm::changePassword,
+            onSendReset = vm::resetPassword,
         ),
         protection = protection, onProtection = { protectionOpen = true }, importFlow = vm.importFlow,
         storeSection = {

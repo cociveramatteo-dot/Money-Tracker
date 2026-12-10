@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.bucktrail.android.R
+import com.bucktrail.android.auth.PasswordChangeFailure
 import com.bucktrail.android.security.Authenticator
 import com.bucktrail.android.ui.components.BtAlert
 import com.bucktrail.android.ui.components.SectionLabel
@@ -51,6 +52,10 @@ class AccountSettings(
     /** Ritorna `(errore?, hadAppleIdentity)` — §8.3: su Android se aveva Apple mostra le istruzioni di revoca manuale. */
     val onDelete: suspend () -> Pair<String?, Boolean>,
     val providers: List<String> = emptyList(),
+    /** Cambio password: `null` = fatto, altrimenti il motivo. */
+    val onChangePassword: suspend (current: String, new: String) -> PasswordChangeFailure? = { _, _ -> PasswordChangeFailure.Generic },
+    /** Invia il link di reimpostazione (esito sempre uguale, esista o no l'indirizzo). */
+    val onSendReset: suspend (email: String) -> Unit = {},
 )
 
 @Composable
@@ -65,6 +70,7 @@ fun AccountSection(account: AccountSettings) {
     var deleting by remember { mutableStateOf(false) }
     var deleteError by remember { mutableStateOf<String?>(null) }
     var showAppleManualRevoke by remember { mutableStateOf(false) }
+    var showChangePassword by remember { mutableStateOf(false) }
     val keyword = stringResource(R.string.auth_parola_conferma)
     val appName = stringResource(R.string.app_name)
     val lockReason = stringResource(R.string.blocco_motivo)
@@ -114,6 +120,19 @@ fun AccountSection(account: AccountSettings) {
                 }
             }
             ThinDivider(color = c.fog)
+            val hasPassword = account.providers.isEmpty() || account.providers.any { it.equals("email", ignoreCase = true) }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { showChangePassword = true }.testTag("btn_changePassword"),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(SfIcons.forName("key.fill"), null, tint = c.accent, modifier = Modifier.size(16.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(if (hasPassword) R.string.pwd_title else R.string.pwd_set_title), style = Typo.formOption.copy(fontFamily = Fonts.formMedium), color = c.ink)
+                    if (hasPassword) Text(stringResource(R.string.pwd_row_subtitle), style = Typo.caption, color = c.smoke)
+                }
+                Icon(SfIcons.forName("chevron.right"), null, tint = c.smoke, modifier = Modifier.size(14.dp))
+            }
+            ThinDivider(color = c.fog)
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { confirmLogout = true }.testTag("btn_logout"),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -136,6 +155,11 @@ fun AccountSection(account: AccountSettings) {
         }
     }
 
+    if (showChangePassword && account.email != null) ChangePasswordDialog(
+        email = account.email,
+        hasPassword = account.providers.isEmpty() || account.providers.any { it.equals("email", ignoreCase = true) },
+        onChange = account.onChangePassword, onSendReset = account.onSendReset, onClose = { showChangePassword = false },
+    )
     if (confirmLogout) BtAlert(
         stringResource(R.string.auth_esci_titolo), stringResource(R.string.auth_esci_messaggio), stringResource(R.string.auth_esci_conferma),
         onConfirm = { confirmLogout = false; scope.launch { account.onSignOut() } }, onDismiss = { confirmLogout = false },

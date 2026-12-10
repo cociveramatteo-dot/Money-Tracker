@@ -26,6 +26,8 @@ class AuthManagerTest {
         override suspend fun refresh(refreshToken: String) = refreshResult(refreshToken).also { log += "refresh:$refreshToken" }
         override suspend fun signOut(accessToken: String) { log += "signOut"; if (signOutFails) throw ApiException(ErrorKind.Network, 0, "down") }
         override suspend fun recover(email: String) { log += "recover" }
+        var updatePasswordResult: () -> Unit = { }
+        override suspend fun updatePassword(accessToken: String, newPassword: String) { log += "updatePassword:$accessToken:$newPassword"; updatePasswordResult() }
         override suspend fun selectAll(table: String, userId: String, token: String, columns: String) = emptyList<kotlinx.serialization.json.JsonObject>()
         override suspend fun upsert(table: String, rows: List<kotlinx.serialization.json.JsonObject>, token: String) = Unit
         override suspend fun deleteIn(table: String, ids: List<String>, userId: String, token: String) = Unit
@@ -125,5 +127,38 @@ class AuthManagerTest {
         assertEquals(AuthMessage.RateLimit, login("Too many requests"))
         assertEquals(AuthMessage.Generic("boom"), login("boom"))
         assertEquals(AuthMessage.Offline, AuthErrors.login(ApiException(ErrorKind.Network, 0, "Unable to resolve host")))
+    }
+
+    @Test fun changePasswordChecksTheCurrentOneWithoutTouchingTheSessionThenUpdates() = runBlocking {
+        val store = MemorySessionStore(session()); val auth = AuthManager(api, store) { 1_000 }; auth.bootstrap()
+        api.signInResult = { session(access = "OTHER") }   // la verifica non deve sostituire la sessione in corso
+        auth.changePassword("Vecchia-1", "Nuova-1234")
+        assertEquals("AT", auth.session.value!!.accessToken)
+        assertEquals(listOf("signIn", "updatePassword:AT:Nuova-1234"), api.log)
+    }
+
+    @Test fun changePasswordWithAWrongCurrentOneNeverUpdates() = runBlocking {
+        val auth = AuthManager(api, MemorySessionStore(session())) { 1_000 }; auth.bootstrap()
+        val e = runCatching { auth.changePassword("sbagliata", "Nuova-1234") }.exceptionOrNull() as PasswordChangeException
+        assertEquals(com.bucktrail.android.auth.PasswordChangeFailure.WrongCurrent, e.failure)
+        assertTrue(api.log.none { it.startsWith("updatePassword") })
+    }
+
+    @Test fun changePasswordRejectsTheSamePasswordBeforeAnyCall() = runBlocking {
+        val auth = AuthManager(api, MemorySessionStore(session())) { 1_000 }; auth.bootstrap()
+        val e = runCatching { auth.changePassword("Stessa-1234", "Stessa-1234") }.exceptionOrNull() as PasswordChangeException
+        assertEquals(com.bucktrail.android.auth.PasswordChangeFailure.SameAsCurrent, e.failure)
+        assertTrue(api.log.isEmpty())
+    }
+
+    @Test fun changePasswordMapsNetworkAndServerSideSamePassword() = runBlocking {
+        val auth = AuthManager(api, MemorySessionStore(session())) { 1_000 }; auth.bootstrap()
+        api.signInResult = { throw ApiException(ErrorKind.Network, 0, "down") }
+        assertEquals(com.bucktrail.android.auth.PasswordChangeFailure.Network,
+            (runCatching { auth.changePassword("a", "Nuova-1234") }.exceptionOrNull() as PasswordChangeException).failure)
+        api.signInResult = { session() }
+        api.updatePasswordResult = { throw ApiException(ErrorKind.Client, 422, "New password should be different from the old password.") }
+        assertEquals(com.bucktrail.android.auth.PasswordChangeFailure.SameAsCurrent,
+            (runCatching { auth.changePassword("Vecchia-1", "Nuova-1234") }.exceptionOrNull() as PasswordChangeException).failure)
     }
 }

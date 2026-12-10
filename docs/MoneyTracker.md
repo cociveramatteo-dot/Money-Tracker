@@ -624,6 +624,12 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.49 (10 dicembre 2026) — Cambio password, pagine di conferma, testi delle mail (iOS + Android + sito)
+- **Impostazioni → Cambia password** (iPhone e Android): password attuale (con «Password dimenticata?» sotto, stesso flusso del login), nuova password due volte con occhio, cinque regole in tempo reale (✕ rossa → ✓ verde: 8 caratteri, minuscola, maiuscola, numero, carattere speciale), «Conferma» grigio che diventa nero solo quando tutto è a posto; errore se la password attuale è sbagliata o la nuova è uguale; esito «Fatto» con spunta che si disegna. Per chi è entrato solo con Apple/Google: «Imposta una password» via email.
+- **Pagine sul sito** (`account-confermato`, `reset-password`): conferma dell'account e scelta della nuova password con lo stesso modulo; «Fatto» con spunta verde e pulsante «Apri Bucktrail», oppure x rossa con «Riprova» e ciao@bucktrailapp.com; italiano e inglese.
+- **Mail** (conferma account e reset, italiano + inglese) in `.cantiere/mail/`. I link non finiscono più su una pagina bianca.
+- Nuove stringhe `pwd_*` in tutte e 7 le lingue; schema `bucktrail://` registrato anche su iPhone.
+
 ### v3.48 (10 dicembre 2026) — Animazioni e abbellimento grafico (iOS + Android)
 - **Tab bar viva:** l'icona attiva rimbalza con una pillola che compare a molla, vibrazione leggera al tocco.
 - **«+» che si apre:** ruota di 45° (tutto il quadrato, ombra compresa) e diventa «×»; le due voci escono a cascata su uno sfondo scuro che copre tutto lo schermo; toccando fuori si richiude.

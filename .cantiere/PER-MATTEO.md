@@ -5,6 +5,20 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### MAIL DI CONFERMA E RESET PASSWORD (preparate il 2026-12-10) — servono 4 passaggi tuoi, nell'ordine
+
+Sono pronti: due pagine sul sito (`account-confermato`, `reset-password`), i testi delle due mail (IT+EN), la schermata «Cambia password» in app (iPhone e Android). **Niente è ancora online né nella dashboard**: prima guarda i mockup, poi:
+1. 📍 Dashboard Supabase → Authentication → URL Configuration. ▶️ **Site URL** = `https://bucktrailapp.com` (oggi è l'indirizzo di prova: è questo che dà la pagina bianca). ↩️ fatto.
+2. 📍 Supabase → Authentication → Emails → Templates. ▶️ Per «Confirm signup» e «Reset Password» incolla oggetto e corpo dai file in `.cantiere/mail/` (istruzioni in `LEGGIMI.md`). ↩️ fatto.
+3. 📍 Chiedimi «pubblica le pagine» quando hai approvato i mockup: le metto sul sito (Cloudflare Pages) e provo i link veri. ↩️ ok.
+4. 📍 **Posta in uscita (importante prima del lancio):** Supabase → Authentication → SMTP Settings → «Custom SMTP» con Brevo (hai già l'account), mittente `ciao@bucktrailapp.com`. Senza, Supabase manda poche mail all'ora da un indirizzo suo (finiscono in spam o si bloccano). ▶️ Se vuoi te lo preparo passo-passo. ↩️ fatto.
+
+**Apple e Google:**
+- Chi entra con «Nascondi la mia email» di Apple: le mail di conferma/reset arrivano solo se il dominio `bucktrailapp.com` è registrato nel portale Apple Developer → Certificates, Identifiers & Profiles → More → «Sign in with Apple for Email Communication» (aggiungi `bucktrailapp.com` e l'indirizzo mittente; serve SPF/DKIM su Cloudflare). Senza, per quegli utenti la mail non arriva. Lo faremo insieme quando attivi il login.
+- In Info.plist iOS lo schema Google è ancora `DA-COMPLETARE`: va messo quando crei le chiavi Google.
+- Chi ha solo Apple/Google non ha una password: in Impostazioni vede «Imposta una password» (riceve il link e sceglie la password dalla stessa pagina web).
+
+
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. ✅ 2026-12-07 reinstallata da d67c821, dati verificati da Matteo: ora la firma scade intorno al 14/12 (rinnovare prima con «reinstalla COCI»). Regola generale: La firma gratuita scade al più tardi ogni 7 giorni: collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
 

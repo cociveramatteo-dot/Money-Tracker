@@ -1,5 +1,6 @@
 package com.bucktrail.android.sync
 
+import com.bucktrail.android.auth.PasswordChangeFailure
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +14,8 @@ interface SessionStore {
 }
 
 class NotSignedInException : Exception("not signed in")
+
+class PasswordChangeException(val failure: com.bucktrail.android.auth.PasswordChangeFailure) : Exception(failure.name)
 
 /** Esito della registrazione: sessione aperta, oppure account creato in attesa di conferma via email. */
 enum class SignUpResult { SignedIn, ConfirmationNeeded }
@@ -56,6 +59,31 @@ class AuthManager(
     }
 
     suspend fun resetPassword(email: String) = api.recover(email)
+
+    /**
+     * Cambio password dall'account: prima controlla la password attuale con un accesso «a vuoto» (la sessione in corso
+     * non viene toccata), poi imposta la nuova. Lancia [PasswordChangeException].
+     */
+    suspend fun changePassword(current: String, new: String) {
+        val email = _session.value?.email ?: throw PasswordChangeException(PasswordChangeFailure.Generic)
+        if (current == new) throw PasswordChangeException(PasswordChangeFailure.SameAsCurrent)
+        try { api.signIn(email, current) }
+        catch (e: ApiException) {
+            throw PasswordChangeException(
+                if (AuthErrors.login(e) == AuthMessage.InvalidCredentials) PasswordChangeFailure.WrongCurrent
+                else if (e.kind == ErrorKind.Network) PasswordChangeFailure.Network else PasswordChangeFailure.Generic,
+            )
+        }
+        try { authed { api.updatePassword(it, new) } }
+        catch (e: NotSignedInException) { throw PasswordChangeException(PasswordChangeFailure.Generic) }
+        catch (e: ApiException) {
+            val r = (e.message ?: "").lowercase()
+            throw PasswordChangeException(
+                if (r.contains("different from the old") || r.contains("same_password") || e.code == "same_password") PasswordChangeFailure.SameAsCurrent
+                else if (e.kind == ErrorKind.Network) PasswordChangeFailure.Network else PasswordChangeFailure.Generic,
+            )
+        }
+    }
 
     /** Esce: chiama il server se può, ma la sessione locale si chiude comunque. */
     suspend fun signOut(expectedUser: String? = null) {

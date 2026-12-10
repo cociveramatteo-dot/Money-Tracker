@@ -142,6 +142,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** L'esito non mostra mai errori (come iOS: `try?`). */
     suspend fun resetPassword(email: String) { runCatching { auth.resetPassword(email) } }
 
+    /** `null` = password cambiata; altrimenti il motivo da mostrare. */
+    suspend fun changePassword(current: String, new: String): com.bucktrail.android.auth.PasswordChangeFailure? =
+        try { auth.changePassword(current, new); null }
+        catch (e: com.bucktrail.android.sync.PasswordChangeException) { e.failure }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { com.bucktrail.android.auth.PasswordChangeFailure.Generic }
+
     fun signOut() = viewModelScope.launch {
         // Un errore durante la pulizia locale non deve far crashare l'app al logout.
         try { sync.signOutAndClear() }

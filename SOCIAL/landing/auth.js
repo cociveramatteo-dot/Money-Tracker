@@ -40,7 +40,7 @@
   function show(html) { var s = $("state"); s.className = "state"; s.innerHTML = html; }
   function success(text) {
     show(BADGE_OK + "<h1>" + T.doneTitle + "</h1><p>" + text + "</p><p style='margin-top:6px'>" + T.back + "</p>" +
-      '<a class="btn green" href="bucktrail://open">' + T.open + "</a>");
+      '<a class="btn green" href="bucktrail://home">' + T.open + "</a>");
   }
   function failure(text, retry) {
     show(BADGE_ERR + "<h1>" + T.errTitle + "</h1><p>" + text + "</p>" +
