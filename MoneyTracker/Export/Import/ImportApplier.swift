@@ -1806,6 +1806,7 @@ final class ImportApplier {
                     )
                 }.value
             } catch {
+                Logger.persistence.error("ImportApplier: piano di ripristino non costruibile: \(String(describing: error), privacy: .public)")
                 throw ImportApplyError.backupMissing
             }
 
@@ -1956,8 +1957,9 @@ final class ImportApplier {
         try await Task.detached(priority: .userInitiated) {
             let data = try storage.readBackupData(named: fileName)
             do {
-                return try ImportReader.read(data: data, maxBytes: .max)
+                return try ImportReader.read(data: data, maxBytes: .max, enforceRowLimits: false)
             } catch {
+                Logger.persistence.error("ImportApplier: backup automatico non leggibile: \(String(describing: error), privacy: .public)")
                 throw ImportApplyError.backupMissing
             }
         }.value

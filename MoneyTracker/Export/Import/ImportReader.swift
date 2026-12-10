@@ -97,11 +97,13 @@ nonisolated enum ImportReader {
     }
 
     /// Lettore puro sincrono: riconosce formato (v2, v1, CSV 7 lingue), valida riga per riga.
-    /// `maxBytes`: limite dei file scelti dall'utente; l'Annulla lo alza per il backup automatico (S-71s).
+    /// `maxBytes` ed `enforceRowLimits`: limiti dei file scelti dall'utente; l'Annulla li toglie per il backup automatico,
+    /// scritto dall'app stessa (un Sostituisci su 50.000 movimenti produce 50.001 righe: senza questo l'Annulla falliva).
     static func read(
         data: Data,
         timeZone: TimeZone = .current,
-        maxBytes: Int = ImportLimits.maxFileBytes
+        maxBytes: Int = ImportLimits.maxFileBytes,
+        enforceRowLimits: Bool = true
     ) throws -> ImportFile {
         if data.count > maxBytes {
             throw ImportReadError.fileTooLarge(bytes: data.count, limit: maxBytes)
@@ -132,7 +134,7 @@ nonisolated enum ImportReader {
             guard let root = rootValue.objectValue else {
                 throw ImportReadError.unrecognizedFormat
             }
-            return try readJSON(root: root)
+            return try readJSON(root: root, enforceRowLimits: enforceRowLimits)
         } else {
             return try readCSV(text: text, timeZone: timeZone)
         }
@@ -140,7 +142,7 @@ nonisolated enum ImportReader {
 
     // MARK: - JSON v2 & v1
 
-    private static func readJSON(root: [String: ExactJSONValue]) throws -> ImportFile {
+    private static func readJSON(root: [String: ExactJSONValue], enforceRowLimits: Bool = true) throws -> ImportFile {
         let format: ImportFormat
         let formatVersion: Int?
 
@@ -188,12 +190,12 @@ nonisolated enum ImportReader {
 
         let totalRows = rawAccounts.count + rawCategories.count + rawTransactions.count
             + rawRules.count + rawBudgets.count + rawGoals.count
-        if totalRows > ImportLimits.maxTotalRows {
+        if enforceRowLimits, totalRows > ImportLimits.maxTotalRows {
             throw ImportReadError.tooManyRows(rows: totalRows, limit: ImportLimits.maxTotalRows)
         }
         // S-88c: le spese divise hanno un tetto loro, così non tolgono posto ai movimenti.
         let splitRows = rawSplits.count + rawSplitPayments.count
-        if splitRows > ImportLimits.maxSplitRows {
+        if enforceRowLimits, splitRows > ImportLimits.maxSplitRows {
             throw ImportReadError.tooManyRows(rows: splitRows, limit: ImportLimits.maxSplitRows)
         }
 
