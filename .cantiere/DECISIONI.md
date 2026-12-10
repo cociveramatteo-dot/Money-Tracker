@@ -551,3 +551,9 @@ Per la 1.0 si archivia (spento da flag, codice conservato) il discorso notifiche
 - **2026-12-09 · Demo sempre fresca (Matteo):** ogni capitolo del tour e ogni «?» partono da una demo completa e rigenerata; spegnendo la demo (anche a mano) torna allo stato iniziale. iOS: `demoResetHandler`; Android: `setDemoMode` rigenera e un Mutex impedisce due rigenerazioni sovrapposte.
 - **2026-12-09 · Primi passi in tendina dal basso (Matteo):** sostituisce la scheda in Home e la sezione in Impostazioni resta come lista con freccia di riavvio; la tendina sparisce da sola quando tutte le voci sono spuntate; la scelta manuale prevale sul calcolo automatico.
 - **2026-12-09 · Tappe «prova»: scorrimento verticale bloccato (Matteo):** `locksUnderlyingScroll` (iOS `scrollDisabled` sul TabView, Android `userScrollEnabled`/`verticalScroll(enabled)`), così dal riquadro bianco non si scorre più la schermata sotto.
+
+## 2026-12-10 — «2.0 COPIA»: ramo separato per l'abbellimento grafico animato
+- **Cosa:** le animazioni (tab bar viva, «+» che si espande, numeri che scorrono, salvataggio con premio, card di Home a cascata, swipe colorato, grafico che si disegna) si fanno SOLO in una copia: cartella `../MoneyTracker-copia`, ramo `copia-2-0` (partito da `redesign-sentiero` al commit 99f81a7). «2.0 COCI» (ramo `redesign-sentiero`) resta intoccata.
+- **Perché:** Matteo (2026-12-10): se funziona si porta in COCI, altrimenti si butta.
+- **Come si porta in COCI:** cherry-pick dei commit scelti da `copia-2-0` su `redesign-sentiero`, solo con l'ok di Matteo.
+- **Alternativa scartata:** lavorare sullo stesso ramo con un flag (rischio di sporcare COCI).
