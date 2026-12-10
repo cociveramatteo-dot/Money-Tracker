@@ -464,4 +464,36 @@ final class GuideS91UITests: MoneyTrackerUITestCase {
             app.terminate()
         }
     }
+
+    /// 2026-12-10: la mappa «?» si chiude da sola (come «Chiudi») se cambio scheda o chiudo Impostazioni.
+    func testMapClosesOnTabChangeAndSettingsClose() throws {
+        launchApp(extraArgs: ["-S91ResetTour"], language: "it", locale: "it_IT", size: "UICTContentSizeCategoryL")
+        XCTAssertTrue(app.buttons["tab_statistiche"].waitForExistence(timeout: 8))
+        app.buttons["tab_statistiche"].tap()
+        XCTAssertTrue(element("btn_statisticsMapHelp").waitForExistence(timeout: 5))
+        element("btn_statisticsMapHelp").tap()
+        XCTAssertTrue(element("guide_map_overlay_statistics").waitForExistence(timeout: 8))
+        saveShot("97-mappa-statistiche-aperta")
+        app.buttons["guide_map_toggle"].tap()
+        saveShot("97-mappa-statistiche-pillola")
+        app.buttons["guide_map_toggle"].tap()
+        app.buttons["tab_pianifica"].tap()
+        XCTAssertTrue(waitForDisappearance(element("guide_map_overlay_statistics"), timeout: 5))
+
+        app.buttons["tab_conti"].tap()
+        XCTAssertTrue(element("btn_accountsMapHelp").waitForExistence(timeout: 5))
+        element("btn_accountsMapHelp").tap()
+        XCTAssertTrue(element("guide_map_overlay_accounts").waitForExistence(timeout: 8))
+        saveShot("97-mappa-conti-aperta")
+        app.buttons["guide_map_toggle"].tap()
+        saveShot("97-mappa-conti-pillola")
+        app.buttons["guide_map_toggle"].tap()
+        app.buttons["tab_home"].tap()
+        XCTAssertTrue(waitForDisappearance(element("guide_map_overlay_accounts"), timeout: 5))
+    }
+
+    private func waitForDisappearance(_ el: XCUIElement, timeout: TimeInterval) -> Bool {
+        let p = NSPredicate(format: "exists == false")
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: p, object: el)], timeout: timeout) == .completed
+    }
 }

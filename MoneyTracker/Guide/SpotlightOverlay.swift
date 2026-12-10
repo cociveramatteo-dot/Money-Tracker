@@ -832,7 +832,13 @@ private struct GuideMapOverlayLayer: View {
 
     var body: some View {
         let size = proxy.size
-        let legendBottomPad: CGFloat = host == .root ? 92 : 12
+        // Stessa logica di «Primi passi»: aperta sopra la tab bar a bordo (12), chiusa in pillola alta 58
+        // a sinistra del «+» (senza «+» in Statistiche: da bordo a bordo). In Impostazioni sempre da bordo a bordo.
+        let isRoot = host == .root
+        let hasFab = isRoot && map.id.tab != 2
+        let legendBottomPad: CGFloat = isRoot ? (legendCollapsed ? 100 : FloatingTabBar.reservedHeight + 4) : 12
+        let legendLeading: CGFloat = (isRoot && legendCollapsed) ? 22 : 12
+        let legendTrailing: CGFloat = (isRoot && legendCollapsed) ? (hasFab ? 22 + 58 + 22 : 22) : 12
         let legendTopY = size.height - legendBottomPad - legendHeight
         ZStack(alignment: .bottom) {
             // Pallini numerati ancorati alle posizioni REALI delle view (solo sopra la legenda)
@@ -865,7 +871,7 @@ private struct GuideMapOverlayLayer: View {
             .frame(width: size.width, height: size.height)
 
             // Scheda legenda collassabile in basso
-            legendCard(maxHeight: size.height * (legendCollapsed ? 0.14 : 0.37))
+            legendCard(maxHeight: size.height * 0.37)
                 .onGeometryChange(for: CGFloat.self) { geo in
                     geo.size.height
                 } action: { newHeight in
@@ -873,8 +879,10 @@ private struct GuideMapOverlayLayer: View {
                         legendHeight = newHeight
                     }
                 }
-                .padding(.horizontal, 12)
+                .padding(.leading, legendLeading)
+                .padding(.trailing, legendTrailing)
                 .padding(.bottom, legendBottomPad)
+                .animation(.spring(response: 0.35, dampingFraction: 0.85), value: legendCollapsed)
         }
         .frame(width: size.width, height: size.height)
         .accessibilityElement(children: .contain)
@@ -944,10 +952,11 @@ private struct GuideMapOverlayLayer: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("guide_map_toggle")
 
                 Spacer(minLength: 4)
 
-                if let onSwitchSibling, let page = map.id.pageIndexInPair {
+                if !legendCollapsed, let onSwitchSibling, let page = map.id.pageIndexInPair {
                     Button {
                         haptic(.soft)
                         onSwitchSibling()
@@ -1034,8 +1043,9 @@ private struct GuideMapOverlayLayer: View {
                 .frame(maxHeight: max(120, maxHeight - 60))
             }
         }
-        .background(DS.surface, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(DS.fog, lineWidth: 1))
-        .shadow(color: Color.black.opacity(0.22), radius: 18, y: 6)
+        .frame(height: legendCollapsed ? 58 : nil)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(DS.fog, lineWidth: 1))
+        .shadow(color: Color.black.opacity(0.18), radius: 18, y: 4)
     }
 }

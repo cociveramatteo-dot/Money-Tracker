@@ -624,6 +624,11 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.47 (10 dicembre 2026) — Tendina del «?» come «Primi passi» (iOS + Android)
+- **Stessa logica e misure di «Primi passi»:** la mappa del «?» aperta sta sopra la tab bar a 12 pt dai bordi; chiusa diventa una pillola alta 58 a sinistra del «+» (in Statistiche, senza «+», da bordo a bordo). In Impostazioni sempre da bordo a bordo. Angoli a 20, stessa ombra.
+- **Chiusura automatica:** se cambi scheda con una mappa aperta, o chiudi Impostazioni con la sua mappa aperta, la mappa si chiude come premendo «Chiudi» (demo compresa).
+- Test: nuovo UI test iOS e Android; Guida iOS 11/11, Guida Android 5/5.
+
 ### v3.46 (10 dicembre 2026) — Stress test totale 360° iOS + Android
 - **Tolto il «?» da Movimenti** (iOS e Android); la mappa di Movimenti resta nel Centro Guida.
 - **Import, «Annulla» di un Sostituisci enorme:** con ~50.000 movimenti il backup automatico supera il tetto di 50.000 righe e l'Annulla falliva con «backup mancante». Ora il backup automatico, scritto dall'app stessa, non ha tetto righe (iOS `ImportReader`, Android `ImportReader`/`ImportApplier`).

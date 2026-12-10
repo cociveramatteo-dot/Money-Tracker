@@ -77,6 +77,8 @@ import com.bucktrail.android.R
 import com.bucktrail.android.ui.components.FitText
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.ThinDivider
+import androidx.compose.ui.unit.Dp
+import com.bucktrail.android.ui.components.Tab
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Typo
 import kotlinx.coroutines.delay
@@ -822,7 +824,15 @@ private fun GuideMapOverlayLayer(
     ) {
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
-        val bottomPadPx = navBottomPx + with(density) { (if (host == GuideTourHost.ROOT) 92.dp else 12.dp).toPx() }
+        // Stessa logica di «Primi passi»: aperta sopra la tab bar a 12 dp dai bordi; chiusa in pillola alta 58 a sinistra
+        // del «+» (in Statistiche, senza «+», da bordo a bordo). In Impostazioni sempre da bordo a bordo.
+        val isRoot = host == GuideTourHost.ROOT
+        val pill = isRoot && legendCollapsed
+        val hasFab = isRoot && map.id.tab != Tab.Statistics
+        val legendBottomDp = if (!isRoot) 12 else if (legendCollapsed) com.bucktrail.android.ui.theme.Dim.fabBottom else com.bucktrail.android.ui.theme.Dim.tabBarReserved + 4
+        val legendStartDp = if (pill) com.bucktrail.android.ui.theme.Dim.fabEnd else 12
+        val legendEndDp = if (pill) (if (hasFab) com.bucktrail.android.ui.theme.Dim.fabEnd * 2 + com.bucktrail.android.ui.theme.Dim.fabSize else com.bucktrail.android.ui.theme.Dim.fabEnd) else 12
+        val bottomPadPx = navBottomPx + with(density) { legendBottomDp.dp.toPx() }
         val legendTopY = hPx - bottomPadPx - legendHeightPx
         val pinMaxY = legendTopY - with(density) { 16.dp.toPx() }
         val pinMinY = statusTopPx + with(density) { 16.dp.toPx() }
@@ -879,16 +889,17 @@ private fun GuideMapOverlayLayer(
         }
 
         // Scheda legenda collassabile in basso
-        val legendShape = RoundedCornerShape(22.dp)
+        val legendShape = RoundedCornerShape(20.dp)
         val expandedFraction = if (maxHeight < 780.dp) 0.34f else 0.40f
-        val maxLegendH = maxHeight * if (legendCollapsed) 0.14f else expandedFraction
+        val maxLegendH = maxHeight * expandedFraction
         Column(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 12.dp)
+                .align(if (pill) Alignment.BottomStart else Alignment.BottomCenter)
+                .padding(start = legendStartDp.dp, end = legendEndDp.dp)
                 .padding(bottom = with(density) { bottomPadPx.toDp() })
-                .widthIn(max = 580.dp)
+                .widthIn(max = if (pill) Dp.Unspecified else 580.dp)
                 .fillMaxWidth()
+                .then(if (legendCollapsed) Modifier.height(58.dp) else Modifier)
                 .onSizeChanged { sz ->
                     if (kotlin.math.abs(sz.height - legendHeightPx) > 2) legendHeightPx = sz.height
                 }
@@ -908,6 +919,7 @@ private fun GuideMapOverlayLayer(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 40.dp)
+                        .testTag("guide_map_toggle")
                         .clickable(role = Role.Button) { legendCollapsed = !legendCollapsed },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),

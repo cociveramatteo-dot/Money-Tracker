@@ -461,4 +461,35 @@ class GuideS91UiTest {
         Thread.sleep(1500)
         sdShot("help-addtx-mappa")
     }
+
+    /** 2026-12-10: la mappa «?» si chiude da sola (come «Chiudi», demo compresa) se cambio scheda. */
+    @Test
+    fun mapClosesWhenTabChanges() {
+        val app = rule.activity.application as BucktrailApplication
+        runBlocking {
+            app.prefs.setNotifications(false)
+            app.setDemoMode(false)
+            app.entitlements.startLocalTrial()
+        }
+        waitController()
+        rule.onNodeWithTag("tab_statistiche").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("btn_statisticsMapHelp").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("btn_statisticsMapHelp").performClick()
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_map_overlay_statistics").fetchSemanticsNodes().isNotEmpty() }
+        sdShot("mappa-statistiche-aperta")
+        rule.onNodeWithTag("guide_map_toggle").performClick(); Thread.sleep(900)
+        sdShot("mappa-statistiche-pillola")
+        rule.onNodeWithTag("tab_pianifica").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("guide_map_overlay_statistics").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(8_000) { !app.repository.isDemo }
+
+        rule.onNodeWithTag("tab_conti").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("btn_accountsMapHelp").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("btn_accountsMapHelp").performClick()
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("guide_map_overlay_accounts").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("guide_map_toggle").performClick(); Thread.sleep(900)
+        sdShot("mappa-conti-pillola")
+        rule.onNodeWithTag("tab_home").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("guide_map_overlay_accounts").fetchSemanticsNodes().isEmpty() }
+    }
 }

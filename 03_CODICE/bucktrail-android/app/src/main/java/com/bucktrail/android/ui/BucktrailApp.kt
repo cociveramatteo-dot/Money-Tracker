@@ -445,6 +445,14 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         categoriesOpen || selectedSplitId != null || splitPeopleOpen || historyOpen || auditOpen || authOpen ||
         recurrence != null || bankInboxOpen || bankSetupOpen || bankLinkedAccountsOpen || bankMemoryOpen
     val isPaywallOpen = presentedPaywall != null
+    // La mappa «?» si chiude da sola (come «Chiudi», demo compresa) se cambio scheda o chiudo Impostazioni.
+    LaunchedEffect(tab) {
+        val m = guideController.activeMap
+        if (m != null && m.host == GuideTourHost.ROOT && m.tab != null && m.tab != tab) guideController.closeMap()
+    }
+    LaunchedEffect(settingsOpen) {
+        if (!settingsOpen && guideController.activeMap?.host == GuideTourHost.SETTINGS) guideController.closeMap()
+    }
     val gettingStartedProgress = remember(
         guideController.completedChapters,
         guideController.hasTriedWhatIf,

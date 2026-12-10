@@ -160,6 +160,12 @@ struct ContentView: View {
             SettingsView(initialSubroute: GuideStore.shared.requestedSettingsSubroute)
                 .onAppear { GuideStore.shared.openSheetCount += 1 }
         }
+        .onChange(of: selectedTab) { _, newTab in
+            // Cambio scheda con una mappa «?» aperta su un'altra scheda: si chiude come «Chiudi» (demo compresa).
+            if let map = GuideStore.shared.activeMap, map.host == .root, let mapTab = map.tab, mapTab != newTab {
+                GuideStore.shared.closeMap()
+            }
+        }
         .onChange(of: GuideStore.shared.requestedTab) { _, newTab in
             guard let newTab else { return }
             selectedTab = newTab

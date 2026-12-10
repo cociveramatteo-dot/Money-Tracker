@@ -706,6 +706,10 @@ struct SettingsView: View {
             }
         }
         .guideHost(.settingsSheet)
+        .onDisappear {
+            // Chiusa la schermata Impostazioni, la mappa «?» di Impostazioni si toglie (come «Chiudi»).
+            if GuideStore.shared.activeMap?.host == .settingsSheet { GuideStore.shared.closeMap() }
+        }
     }
 
     private func showCacheCleanedToast(freedBytes: Int64) {
