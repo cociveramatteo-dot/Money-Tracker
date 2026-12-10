@@ -13,6 +13,7 @@ MoneyTracker.xcodeproj ← progetto Xcode
 MoneyTrackerTests/     ← unit test XCTest
 MoneyTrackerUITests/   ← UI test
 graphify-out/          ← knowledge graph del progetto
+QA/                    ← missione qualità «app impeccabile» (baseline, bug, report, personas) — ammessa da Matteo il 2026-12-10
 SOCIAL/                ← piano di lancio social (manuale strategico, calendario, materiali)
 docs/
 ├── MoneyTracker.md    ← documento master (sorgente)
