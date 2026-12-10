@@ -176,6 +176,9 @@ struct MoneyTrackerApp: App {
                 // altrimenti transazioni/conti aggiunti dal test precedente si accumulerebbero.
                 if Self.isUITesting {
                     DemoDataSeeder.forceReset(context: demoCtx, includeSplits: true)
+                    #if DEBUG
+                    if let years = QABulkSeeder.requestedYears { QABulkSeeder.seed(context: demoCtx, years: years) }
+                    #endif
                 }
             }
             // Solo il contenitore demo vero (mai il fallback sul reale): il giro «Spese divise» può rigenerare la demo.
