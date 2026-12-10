@@ -4,6 +4,11 @@ import com.bucktrail.android.ui.components.cascadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +94,9 @@ internal data class HomeHeroFooterState(
     val openCreditsTotal: BigDecimal?,
 ) {
     val hasFooter: Boolean get() = expectedBalance != null || openCreditsTotal != null
+
+    /** Il sentiero compare solo se c'è qualcosa da prevedere: spesa fissa nel mese (anche già pagata), pianificato o credito da recuperare. */
+    fun showsTrail(hasFixedExpenses: Boolean): Boolean = hasFixedExpenses || hasFooter
 
     companion object {
         fun make(
@@ -335,24 +343,30 @@ fun HomeScreen(
             radius = 26.dp,
             padding = 20.dp,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column {
                 Text(stringResource(R.string.saldo_attuale), style = Typo.secondary, color = c.heroSecondary)
+                Spacer(Modifier.height(2.dp))
                 FitText(com.bucktrail.android.ui.components.rollingMoney(total) { money(it, currency, hidden, hiddenText) }, Typo.heroAmount, c.heroText, Modifier.testTag("home_actualBalance"))
-                Spacer(Modifier.height(10.dp))
-                Box(Modifier.guideAnchor(GuideAnchorId.HOME_TRAIL_CHART, cornerRadiusDp = 12f, paddingDp = 4f)) {
-                    TrailView(
-                        trail,
-                        firstLabel = "1 ${Fmt.shortMonth(month, locale).lowercase(locale)}",
-                        todayLabel = stringResource(R.string.oggi),
-                        lastLabel = "${trail.daysInMonth} ${Fmt.shortMonth(month, locale).lowercase(locale)}",
-                    )
-                }
                 val footer = HomeHeroFooterState.make(
                     plannedDelta = trail.plannedDelta,
                     expectedWithCredits = projection.expectedWithCredits,
                     appliedCredits = projection.appliedCredits,
                     openCreditsTotal = openCreditsTotal,
                 )
+                // Senza nulla da prevedere la card resta compatta (solo saldo); con il primo elemento il sentiero compare e la card si allarga.
+                AnimatedVisibility(visible = footer.showsTrail(projection.hasFixedExpenses), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                    Column {
+                        Spacer(Modifier.height(10.dp))
+                        Box(Modifier.guideAnchor(GuideAnchorId.HOME_TRAIL_CHART, cornerRadiusDp = 12f, paddingDp = 4f)) {
+                            TrailView(
+                                trail,
+                                firstLabel = "1 ${Fmt.shortMonth(month, locale).lowercase(locale)}",
+                                todayLabel = stringResource(R.string.oggi),
+                                lastLabel = "${trail.daysInMonth} ${Fmt.shortMonth(month, locale).lowercase(locale)}",
+                            )
+                        }
+                    }
+                }
                 if (footer.hasFooter) {
                     Spacer(Modifier.height(10.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(c.heroDivider))

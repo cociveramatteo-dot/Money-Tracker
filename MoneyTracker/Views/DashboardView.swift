@@ -50,6 +50,8 @@ struct DashboardView: View {
         let currentBalance: Decimal
         let day: Date
         let entries: [BalanceTrail.Entry]
+        /// C'è almeno una spesa fissa nel mese (anche già pagata): serve a decidere se mostrare il sentiero.
+        let hasFixedExpenses: Bool
     }
 
     // MARK: - Conti
@@ -155,11 +157,13 @@ struct DashboardView: View {
         let ids = Set(includedAccounts.map(\.persistentModelID))
         var entries: [BalanceTrail.Entry] = []
         var plannedByAccount: [PersistentIdentifier: Decimal] = [:]
+        var hasFixedExpenses = false
 
         for transaction in transactions {
             guard let accountID = transaction.account?.persistentModelID, ids.contains(accountID) else { continue }
             guard ProjectionRules.countsInProjection(transaction, projectionDay: projectionDay, calendar: calendar) else { continue }
 
+            if transaction.isFixed, calendar.isDate(transaction.date, equalTo: projectionDay, toGranularity: .month) { hasFixedExpenses = true }
             let amount = transaction.signedAmount
             entries.append(.init(date: transaction.date, signedAmount: amount, isDone: transaction.isDone))
             if !transaction.isDone {
@@ -167,7 +171,7 @@ struct DashboardView: View {
             }
         }
 
-        return (TrailInput(currentBalance: totalCurrent, day: projectionDay, entries: entries), plannedByAccount)
+        return (TrailInput(currentBalance: totalCurrent, day: projectionDay, entries: entries, hasFixedExpenses: hasFixedExpenses), plannedByAccount)
     }
 
     /// Regola definita in `ProjectionRules.countsInProjection` (mantenuta qui solo per compatibilità dei test esistenti).
@@ -217,7 +221,7 @@ struct DashboardView: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, DS.Space.m)
 
-                    saldoHeroSection(appliedCredits: forecast.appliedCredits, openCreditsTotal: openCreditsTotal)
+                    saldoHeroSection(appliedCredits: forecast.appliedCredits, openCreditsTotal: openCreditsTotal, hasFixedExpenses: projection.trailInput.hasFixedExpenses)
                         .cascadeIn(1)
 
                     GuideInlineTipSlot(
@@ -518,7 +522,7 @@ struct DashboardView: View {
     // MARK: - Hero (saldo attuale + TrailView + saldo atteso)
 
     @ViewBuilder
-    private func saldoHeroSection(appliedCredits: Decimal, openCreditsTotal: Decimal) -> some View {
+    private func saldoHeroSection(appliedCredits: Decimal, openCreditsTotal: Decimal, hasFixedExpenses: Bool) -> some View {
         if let trail {
             let cal = Calendar.current
             let start = cal.dateInterval(of: .month, for: projectionDay)?.start ?? projectionDay
@@ -532,6 +536,7 @@ struct DashboardView: View {
             HomeHeroCard(
                 amount: Text(money(totalCurrent)),
                 trail: trail,
+                showsTrail: footer.showsTrail(hasFixedExpenses: hasFixedExpenses),
                 monthStart: start,
                 monthEnd: end,
                 expectedAmount: footer.expectedBalance.map { Text(money($0)) },

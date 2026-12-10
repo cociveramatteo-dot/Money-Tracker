@@ -16,6 +16,8 @@ data class HomeProjection(
     val expectedWithCredits: BigDecimal = trail.expectedBalance,
     val appliedCredits: BigDecimal = BigDecimal.ZERO,
     val projectionDay: LocalDate = LocalDate.now(),
+    /** Almeno una spesa fissa con data nel mese (anche già pagata): serve a decidere se mostrare il sentiero. */
+    val hasFixedExpenses: Boolean = false,
 ) {
     data class ForecastAdjustment(val totalExpected: BigDecimal, val appliedCredits: BigDecimal)
 
@@ -59,7 +61,8 @@ data class HomeProjection(
                 .mapValues { (_, v) -> v.fold(BigDecimal.ZERO) { a, t -> a + t.signedAmount } }
             val accountIds = included.mapNotNull { runCatching { java.util.UUID.fromString(it.id) }.getOrNull() }.toSet()
             val adjustment = forecastWithCredits(trail.expectedBalance, splitIndex, accountIds, today, includeInForecast, zone)
-            return HomeProjection(total, trail, planned, adjustment.totalExpected, adjustment.appliedCredits, today)
+            val hasFixed = entries.any { it.isFixed && YearMonth.from(it.date.atZone(zone)) == month }
+            return HomeProjection(total, trail, planned, adjustment.totalExpected, adjustment.appliedCredits, today, hasFixed)
         }
     }
 }

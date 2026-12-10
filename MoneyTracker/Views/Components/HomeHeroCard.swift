@@ -10,6 +10,11 @@ struct HomeHeroFooterState: Equatable {
 
     var hasFooter: Bool { expectedBalance != nil || openCreditsTotal != nil }
 
+    /// Il sentiero ha senso solo se c'è qualcosa da prevedere: una spesa fissa nel mese (anche già pagata,
+    /// così la card non si richiude a fine mese), un pianificato o un credito da recuperare.
+    /// Senza niente di tutto ciò la card mostra solo il saldo.
+    func showsTrail(hasFixedExpenses: Bool) -> Bool { hasFixedExpenses || hasFooter }
+
     static func make(
         plannedDelta: Decimal,
         expectedBalance: Decimal,
@@ -28,9 +33,12 @@ struct HomeHeroFooterState: Equatable {
 /// Hero della Home: saldo attuale, TrailView, saldo atteso (+ eventuali crediti da recuperare). Riceve testi già formattati.
 struct HomeHeroCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let amount: Text
     let trail: BalanceTrail
+    /// `false` = card compatta: solo «Saldo attuale» e importo, con lo stesso margine sopra e sotto.
+    var showsTrail: Bool = true
     let monthStart: Date
     let monthEnd: Date
     /// Presenti solo se ci sono pianificati o crediti aperti inclusi nella previsione.
@@ -46,9 +54,12 @@ struct HomeHeroCard: View {
             amount.font(DS.Typo.heroAmount).tracking(DS.Typo.heroAmountTracking)
                 .foregroundStyle(DS.heroText).lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityIdentifier("home_actualBalance")
-            TrailView(trail: trail, monthStart: monthStart, monthEnd: monthEnd)
-                .padding(.top, DS.Space.m)
-                .guideAnchor(.homeTrailChart, cornerRadius: 12, padding: 4)
+            if showsTrail {
+                TrailView(trail: trail, monthStart: monthStart, monthEnd: monthEnd)
+                    .padding(.top, DS.Space.m)
+                    .guideAnchor(.homeTrailChart, cornerRadius: 12, padding: 4)
+                    .transition(.opacity)
+            }
             if expectedAmount != nil || creditsAmount != nil {
                 Rectangle().fill(DS.heroDivider).frame(height: 1)
                     .padding(.top, DS.Space.m).accessibilityHidden(true)
@@ -56,8 +67,9 @@ struct HomeHeroCard: View {
                     .padding(.top, DS.Space.s)
             }
         }
-        .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, DS.Space.l)
+        .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, showsTrail ? DS.Space.l : 20)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: showsTrail)
         .background(DS.hero, in: RoundedRectangle(cornerRadius: 26))
         .accessibilityElement(children: .contain)
     }

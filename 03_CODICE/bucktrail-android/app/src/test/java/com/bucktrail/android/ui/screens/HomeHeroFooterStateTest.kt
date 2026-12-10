@@ -181,4 +181,15 @@ class HomeHeroFooterStateTest {
             .fold(BigDecimal.ZERO) { acc, r -> acc.add(r.openCredit) }
         assertEquals(0, BigDecimal.ZERO.compareTo(settledTotal))
     }
+
+    @Test
+    fun sentieroCompareSoloSeCeQualcosaDaPrevedere() {
+        val vuoto = HomeHeroFooterState.make(BigDecimal.ZERO, BigDecimal("500"), BigDecimal.ZERO, BigDecimal.ZERO)
+        assertEquals(false, vuoto.showsTrail(hasFixedExpenses = false))
+        assertEquals(true, vuoto.showsTrail(hasFixedExpenses = true)) // spesa fissa anche già pagata
+        val pianificato = HomeHeroFooterState.make(BigDecimal("-40"), BigDecimal("460"), BigDecimal.ZERO, BigDecimal.ZERO)
+        assertEquals(true, pianificato.showsTrail(hasFixedExpenses = false))
+        val credito = HomeHeroFooterState.make(BigDecimal.ZERO, BigDecimal("500"), BigDecimal.ZERO, BigDecimal("20"))
+        assertEquals(true, credito.showsTrail(hasFixedExpenses = false)) // da recuperare, anche con previsione crediti spenta
+    }
 }
