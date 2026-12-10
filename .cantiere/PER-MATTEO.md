@@ -14,6 +14,9 @@ Restano:
 3. **Apple «Nascondi la mia email»**: registrare `bucktrailapp.com` nel portale Apple Developer («Sign in with Apple for Email Communication») quando accendi il login. Schema Google in Info.plist ancora `DA-COMPLETARE`.
 4. ✅ 2026-12-10: COCI con «Cambia password» e nuova registrazione installata su iPhone di matthew e su 2 Android. Android: per aggiornare usa `.cantiere/strumenti/installa-coci-android.sh` (chiedi «reinstalla COCI Android»). L'iPhone di Matteo non serve (deciso da Matteo il 2026-12-10).
 
+### ANDROID: aggiornare la card Sentiero compatta (2026-12-10)
+📍 Mac, con l'Android collegato (schermo sbloccato, debug USB). ▶️ In chat: «reinstalla COCI Android» (per ciascuno dei due Samsung). ↩️ Dimmi se la card senza spese fisse è bella; sull'iPhone di matthew è già installata.
+
 ### BUCKTRAIL PERSONALE (2026-12-03)
 1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. ✅ 2026-12-07 reinstallata da d67c821, dati verificati da Matteo: ora la firma scade intorno al 14/12 (rinnovare prima con «reinstalla COCI»). Regola generale: La firma gratuita scade al più tardi ogni 7 giorni: collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
 
