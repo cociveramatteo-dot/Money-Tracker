@@ -67,11 +67,20 @@ object ImportReader {
         data: ByteArray,
         zone: ZoneId = ZoneId.systemDefault(),
         maxBytes: Int = ImportLimits.MAX_FILE_BYTES,
-    ): ImportFile = withContext(Dispatchers.Default) { read(data, zone, maxBytes) }
+        enforceRowLimits: Boolean = true,
+    ): ImportFile = withContext(Dispatchers.Default) { read(data, zone, maxBytes, enforceRowLimits) }
 
     /** Lettore sincrono: riconosce il formato e valida riga per riga. */
-    /** [maxBytes]: limite dei file scelti dall'utente; l'Annulla lo alza per il backup automatico (S-71s). */
-    fun read(data: ByteArray, zone: ZoneId = ZoneId.systemDefault(), maxBytes: Int = ImportLimits.MAX_FILE_BYTES): ImportFile {
+    /**
+     * [maxBytes] ed [enforceRowLimits]: limiti dei file scelti dall'utente; l'Annulla li toglie per il backup automatico,
+     * scritto dall'app stessa (un Sostituisci su 50.000 movimenti produce 50.001 righe: senza questo l'Annulla falliva).
+     */
+    fun read(
+        data: ByteArray,
+        zone: ZoneId = ZoneId.systemDefault(),
+        maxBytes: Int = ImportLimits.MAX_FILE_BYTES,
+        enforceRowLimits: Boolean = true,
+    ): ImportFile {
         if (data.size > maxBytes) {
             throw ImportReadError.FileTooLarge(data.size, maxBytes)
         }
@@ -84,7 +93,7 @@ object ImportReader {
         val first = firstNonWhitespaceUtf8(clean) ?: throw ImportReadError.EmptyFile
         return if (first == '{' || first == '[') {
             val root = ExactJsonParser.parse(clean).objectValue ?: throw ImportReadError.UnrecognizedFormat
-            readJson(root)
+            readJson(root, enforceRowLimits)
         } else {
             val text = decodeUtf8(clean) ?: throw ImportReadError.UnreadableEncoding
             readCsv(text, zone)
@@ -135,7 +144,7 @@ object ImportReader {
 
     // region JSON v2 e v1
 
-    private fun readJson(root: Map<String, ExactJsonValue>): ImportFile {
+    private fun readJson(root: Map<String, ExactJsonValue>, enforceRowLimits: Boolean = true): ImportFile {
         val format: ImportFormat
         val formatVersion: Int?
         val versionValue = root["formatVersion"]
@@ -163,9 +172,9 @@ object ImportReader {
         // S-88c: le spese divise hanno un tetto loro, così non tolgono posto ai movimenti.
         val splitKeys = setOf("splits", "splitPayments")
         val totalRows = raw.filterKeys { it !in splitKeys }.values.sumOf { it.size }
-        if (totalRows > ImportLimits.MAX_TOTAL_ROWS) throw ImportReadError.TooManyRows(totalRows, ImportLimits.MAX_TOTAL_ROWS)
+        if (enforceRowLimits && totalRows > ImportLimits.MAX_TOTAL_ROWS) throw ImportReadError.TooManyRows(totalRows, ImportLimits.MAX_TOTAL_ROWS)
         val splitRows = raw.filterKeys { it in splitKeys }.values.sumOf { it.size }
-        if (splitRows > ImportLimits.MAX_SPLIT_ROWS) throw ImportReadError.TooManyRows(splitRows, ImportLimits.MAX_SPLIT_ROWS)
+        if (enforceRowLimits && splitRows > ImportLimits.MAX_SPLIT_ROWS) throw ImportReadError.TooManyRows(splitRows, ImportLimits.MAX_SPLIT_ROWS)
 
         val warnings = mutableListOf<ImportWarning>()
         if (format == ImportFormat.LEGACY_V1) warnings += ImportWarning.LegacyFormatIncomplete

@@ -723,7 +723,7 @@ class ImportApplier(
                             storage.readBackupData(journal.backupFileName)
                         }
                         val backupFile: ImportFile = try {
-                            ImportReader.readAsync(backupData, zone = zone, maxBytes = Int.MAX_VALUE)
+                            ImportReader.readAsync(backupData, zone = zone, maxBytes = Int.MAX_VALUE, enforceRowLimits = false)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {

@@ -245,6 +245,21 @@ class ImportReaderTest {
         }
     }
 
+    @Test fun automaticBackupAboveRowLimitIsReadableForUndo() {
+        // Un Sostituisci su 50.000 movimenti produce un backup di 50.001 righe: l'Annulla deve poterlo rileggere.
+        val count = ImportLimits.MAX_TOTAL_ROWS + 1
+        val rows = (1..count).joinToString(",") { i ->
+            """{"id":"99999999-0000-4000-8000-${"%012d".format(i)}","name":"R$i","amount":1,""" +
+                """"type":"Uscita","category":"Cibo","date":"2026-11-29T10:00:00Z"}"""
+        }
+        val json = """{"formatVersion":2,"transactions":[$rows]}"""
+        assertReadError(ImportReadError.TooManyRows(count, ImportLimits.MAX_TOTAL_ROWS)) {
+            ImportReader.read(json.toByteArray(), utc)
+        }
+        val file = ImportReader.read(json.toByteArray(), utc, Int.MAX_VALUE, enforceRowLimits = false)
+        assertEquals(count, file.transactions.size)
+    }
+
     @Test fun acceptsExactlyMaxTotalRows() {
         assertEquals(50_000, ImportLimits.MAX_TOTAL_ROWS)
         val rows = (1..ImportLimits.MAX_TOTAL_ROWS).joinToString(",") { i ->
