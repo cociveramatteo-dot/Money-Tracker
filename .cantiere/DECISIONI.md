@@ -572,3 +572,10 @@ Per la 1.0 si archivia (spento da flag, codice conservato) il discorso notifiche
 ## 2026-12-10 — Lezione: la regola di sicurezza del sito (CSP) blocca le pagine che chiamano servizi esterni
 - La prova dal vivo del reset ha mostrato «Si è verificato un problema»: `_worker.js` impone `connect-src 'self' …cloudflareinsights` e bloccava la chiamata a Supabase. Corretto solo per `/reset-password` e `/account-confermato`. Le prove in Chrome con server simulato non vedono la CSP: **per le pagine del sito, provare sempre con le intestazioni vere** (script locale in `.cantiere/tmp`, o la pagina online con un link finto).
 - Il sito si pubblica a mano (Cloudflare, cartella `SOCIAL/landing`): wrangler non è usato.
+
+## 2026-12-11 — Bucktrail gratis al lancio, poi abbonamento per tutti (decisione di Matteo)
+- **Cosa:** al lancio l'app è gratuita per tutti, con il collegamento a Wallet incluso. Non si dice mai «gratis per sempre». Quando Matteo deciderà, arriva un abbonamento per tutti, anche per chi l'ha scaricata gratis: ordine di grandezza 0,99–1,99 €/mese, con sconto se si paga l'anno intero. Con l'abbonamento si potrà permettere anche la banca diretta (PSD2) come livello più alto, per chi la vuole; chi non la vuole resta sul livello base.
+- **Perché:** far usare l'app, creare l'abitudine, misurare download, fascia di mercato e recensioni, e solo dopo posizionarsi e fissare il prezzo (seguendo il percorso suggerito da Startup Geeks, senza pagarli).
+- **Alternative scartate:** acquisto una tantum 4,99 € (vecchio piano S-92); lasciare gratis a vita chi scarica al lancio (mia proposta, non scelta da Matteo).
+- **Conseguenze aperte:** (1) «senza abbonamento» e «4,99 € una volta» non si possono più promettere: da togliere dalla landing, dai termini e dai post social prima di pubblicare; (2) quali dati si misurano (contatori degli store + recensioni; fascia d'età non disponibile dagli store); (3) la 1.0 esce con paywall e abbonamento spenti ma predisposti; (4) il modello banca a 2 livelli del 03/12 resta valido.
+- **Effetto sul codice ora:** nessuno: paywall, prova di 7 giorni (S-92) e login (S-89) restano spenti.

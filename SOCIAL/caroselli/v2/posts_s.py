@@ -216,7 +216,7 @@ NEW.append(dict(n=18, slug="panoramica-app-bucktrail", pal=6, tag="PANORAMICA", 
                "La checklist prima di scegliere dove tenere i tuoi soldi.",
                [
                  "Tutto in un posto|Conti, spese, ricorrenze, budget e obiettivi.",
-                 "Senza abbonamento|Nessun canone mensile per tenere in ordine i conti.",
+                 "Gratis al lancio|Al lancio si scarica e si usa senza pagare.",
                  "Simulazioni «E se…?»|Provi una scelta prima di farla, senza toccare i dati.",
                  "Spese divise|Sai chi deve cosa a chi, con promemoria in un tocco.",
                  "Dati tuoi e protetti|Blocco con Face ID ed export CSV e JSON quando vuoi.",

@@ -8,7 +8,7 @@ META = {
  5: dict(date="mer 25/11/2026", ig="12:00", tt="22:00",
    title="Quanto spendi per mangiare fuori? Il budget che riesci a rispettare davvero",
    hook="Quanto spendi per mangiare fuori?",
-   caption="Prima guarda la tua media (esempio: 175 € al mese), poi scegli un tetto che puoi davvero seguire (150 €). In Pianifica crei il budget per categoria e la barra ti avvisa all’80%, prima di sforare. Dati di esempio. Un’app sola, senza abbonamento: prezzo di lancio previsto 4,99 € una tantum.",
+   caption="Prima guarda la tua media (esempio: 175 € al mese), poi scegli un tetto che puoi davvero seguire (150 €). In Pianifica crei il budget per categoria e la barra ti avvisa all’80%, prima di sforare. Dati di esempio. Tutto in un’app sola. Gratis al lancio.",
    tags="#budgetmensile #spesefuoricasa #pianificazione"),
  6: dict(date="gio 26/11/2026", ig="09:00", tt="13:00",
    title="480 € tra 12 mesi: come prepararti a una spesa annuale senza panico",
@@ -66,7 +66,7 @@ META.update({
  #   "12 € × 3 volte a settimana × 52 settimane = 1.872 € l’anno. Quante volte a settimana esci per un aperitivo? Mandalo a chi non sa dove vanno i soldi. Esempio illustrativo.", True),
  18: M("1 app al posto di 5: Sentiero, spese divise, «E se…?», abitudini e molto altro",
    "1 app. Al posto di 5.",
-   "Excel, note, calcolatrice, app della banca e spese divise: tutto in un’app sola, senza abbonamento. Sentiero del mese, spese divise, «E se…?», abitudini, doppio tocco e collegamento bancario. Quale funzione useresti per prima? Salvalo e mandalo a chi usa 5 app per i soldi. Dati di esempio.", True),
+   "Excel, note, calcolatrice, app della banca e spese divise: tutto in un’app sola, gratis al lancio. Sentiero del mese, spese divise, «E se…?», abitudini, doppio tocco e collegamento bancario. Quale funzione useresti per prima? Salvalo e mandalo a chi usa 5 app per i soldi. Dati di esempio.", True),
  19: M("Tredicesima 1.400 €: dividila prima di spenderla e a gennaio sai dove sono finiti",
    "Tredicesima 1.400 €. Dove sono a gennaio?",
    "Prima di spenderla dividi la tredicesima: regali, spese annuali, un obiettivo. Tu cosa ci fai con la tredicesima? Mandalo a chi la riceve a dicembre. Esempio illustrativo."),
@@ -82,9 +82,9 @@ META.update({
  23: M("Dove sono finiti 200 € di questo mese? Ricostruiscilo in 3 passi con Movimenti",
    "Dove sono finiti 200 € di questo mese?",
    "Apri Movimenti, filtra per categoria, guarda le Statistiche: in 3 passi trovi dove sono andati i soldi. Tu ti sei mai chiesto dove sono finiti? Salvalo per fine mese. Dati di esempio."),
- 24: M("Excel, note, app della banca: 3 posti per i soldi? Tutto in un’app sola, senza abbonamento",
+ 24: M("Excel, note, app della banca: 3 posti per i soldi? Tutto in un’app sola, gratis al lancio",
    "Excel, note, app della banca: 3 posti per i soldi.",
-   "Conti, fissi, budget e un file da esportare quando serve, in un’app sola e senza abbonamento (prezzo di lancio previsto 4,99 € una tantum). Tu dove segni le tue spese? Mandalo a chi usa ancora Excel. Dati di esempio.", True),
+   "Conti, fissi, budget e un file da esportare quando serve, in un’app sola, gratis al lancio. Tu dove segni le tue spese? Mandalo a chi usa ancora Excel. Dati di esempio.", True),
 })
 for k, v in META.items():
     assert len(v["title"]) <= 90, (k, len(v["title"]))
