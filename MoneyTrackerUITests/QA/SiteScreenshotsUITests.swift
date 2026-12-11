@@ -4,23 +4,29 @@ import XCTest
 /// Non è un test di regressione: serve a rifare le immagini di `SOCIAL/landing/assets` dalla build di oggi.
 /// Prima: `xcrun simctl status_bar <sim> override --time 9:41 --cellularBars 4 --batteryLevel 100 --batteryState charged`.
 /// Il badge «MODALITÀ DEMO» si toglie dopo, in post-produzione (vedi SOCIAL/caroselli/v2/lib.py).
-final class SiteScreenshotsUITests: XCTestCase {
+class SiteScreenshotsUITests: XCTestCase {
+    /// Lingua delle catture: la sottoclasse inglese rifà le immagini di `en.html`.
+    class var language: String { "it" }
+    class var locale: String { "it_IT" }
+    class var prefix: String { "site__" }
+    class var amountText: String { "18,50" }
+    class var nameText: String { "Esselunga" }
     private var app: XCUIApplication!
 
     override func setUpWithError() throws {
         continueAfterFailure = true
         app = XCUIApplication()
-        app.launchArguments = ["--uitesting", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT",
+        app.launchArguments = ["--uitesting", "-AppleLanguages", "(\(Self.language))", "-AppleLocale", Self.locale,
                                "-AppleInterfaceStyle", "Light", "-S91ResetWelcome", "-S91ResetTips"]
         app.launch()
         XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 30))
-        for label in ["Salta", "Non ora", "Chiudi", "Più tardi"] where app.buttons[label].exists { app.buttons[label].tap() }
+        for label in ["Salta", "Non ora", "Chiudi", "Più tardi", "Skip", "Not now", "Close", "Later"] where app.buttons[label].exists { app.buttons[label].tap() }
     }
 
     private func shot(_ name: String) {
         sleep(1)
         let a = XCTAttachment(screenshot: app.screenshot())
-        a.name = "site__\(name)"; a.lifetime = .keepAlways; add(a)
+        a.name = "\(Self.prefix)\(name)"; a.lifetime = .keepAlways; add(a)
     }
 
     private func tab(_ id: String) {
@@ -47,9 +53,9 @@ final class SiteScreenshotsUITests: XCTestCase {
             if add.waitForExistence(timeout: 3) {
                 add.tap()
                 let amount = app.textFields["tf_amount"]
-                if amount.waitForExistence(timeout: 5) { amount.tap(); amount.typeText("18,50") }
+                if amount.waitForExistence(timeout: 5) { amount.tap(); amount.typeText(Self.amountText) }
                 let name = app.textFields["tf_name"]
-                if name.waitForExistence(timeout: 3) { name.tap(); name.typeText("Esselunga") }
+                if name.waitForExistence(timeout: 3) { name.tap(); name.typeText(Self.nameText) }
                 // Chiude la tastiera senza salvare (il tasto «Fine» salverebbe): trascinamento lento verso il basso sul modulo.
                 if app.keyboards.count > 0 {
                     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
@@ -57,7 +63,7 @@ final class SiteScreenshotsUITests: XCTestCase {
                     sleep(1)
                 }
                 shot("aggiungi")
-                if app.buttons["Annulla"].exists { app.buttons["Annulla"].tap() }
+                for c in ["Annulla", "Cancel"] where app.buttons[c].exists { app.buttons[c].tap() }
             }
         }
 
@@ -82,7 +88,7 @@ final class SiteScreenshotsUITests: XCTestCase {
 
         // Comandi iOS e Importa: dalle Impostazioni.
         tab("tab_home")
-        let gear = app.buttons["Impostazioni"].firstMatch
+        let gear = app.buttons.matching(NSPredicate(format: "label IN %@", ["Impostazioni", "Settings"])).firstMatch
         if gear.waitForExistence(timeout: 5) {
             gear.tap()
             let importRow = app.buttons["settings_importData"]
@@ -95,6 +101,15 @@ final class SiteScreenshotsUITests: XCTestCase {
     }
 }
 
+
+/// Stesse catture con l'app in inglese (per `en.html`): nomi `site-en__<schermata>`.
+final class SiteScreenshotsEnglishUITests: SiteScreenshotsUITests {
+    override class var language: String { "en" }
+    override class var locale: String { "en_US" }
+    override class var prefix: String { "site-en__" }
+    override class var amountText: String { "18.50" }
+    override class var nameText: String { "Groceries" }
+}
 
 /// QA iPad: il tema scuro scelto dal sistema (`simctl ui … appearance dark`) deve arrivare all'app, senza argomenti di avvio.
 final class IPadDarkAppearanceProbeUITests: XCTestCase {

@@ -53,3 +53,15 @@ for (const a of document.querySelectorAll('a[href^="#"]')) {
     if (id !== "main") target.setAttribute("tabindex", "-1"), target.focus({ preventScroll: true });
   });
 }
+
+
+// Menu a tendina (telefono e iPad verticale)
+const siteTop = document.querySelector(".top");
+const menuBtn = siteTop && siteTop.querySelector(".menu-btn");
+if (menuBtn) {
+  const setOpen = (on) => { siteTop.classList.toggle("is-open", on); menuBtn.setAttribute("aria-expanded", on); };
+  menuBtn.addEventListener("click", () => setOpen(!siteTop.classList.contains("is-open")));
+  siteTop.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && siteTop.classList.contains("is-open")) { setOpen(false); menuBtn.focus(); } });
+  document.addEventListener("click", (e) => { if (!siteTop.contains(e.target)) setOpen(false); });
+}
