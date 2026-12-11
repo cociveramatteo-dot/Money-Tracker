@@ -252,6 +252,14 @@ async function controllaPagina(contesto, pagina, disp, conScreenshot) {
     await p.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
     await p.screenshot({ path: path.join(OUT, "screenshot", "prima-schermata", `${nomeFile(pagina)}__${disp.nome}.png`),
                          fullPage: false, animations: "disabled" }).catch(() => {});
+    // menu a tendina (se la pagina ne ha uno visibile su questo dispositivo): schermata a menu aperto
+    const menu = p.locator(".menu-btn").first();
+    if (await menu.isVisible().catch(() => false)) {
+      await menu.click().catch(() => {});
+      await p.waitForTimeout(300);
+      await p.screenshot({ path: path.join(OUT, "screenshot", "prima-schermata", `${nomeFile(pagina)}__${disp.nome}__menu-aperto.png`),
+                           fullPage: false, animations: "disabled" }).catch(() => {});
+    }
   }
   await p.close();
 }
