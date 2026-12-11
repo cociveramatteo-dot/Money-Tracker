@@ -135,7 +135,9 @@ struct StatisticsView: View {
         let summary       = SplitConsumers.monthStatistics(transactions: transactions, month: selectedMonth, splitIndex: splitIndex)
         let monthIncome   = summary.income
         let monthSpent    = summary.expenses
-        let categoryData  = summary.categories.map { CategoryStat(name: $0.name, icon: $0.icon, amount: $0.amount) }
+        // «Rettifica saldo» non è una spesa: resta nei totali, ma non compare in «Per categoria» né nelle sue percentuali.
+        let categoryData  = Self.visibleCategories(summary.categories.map { CategoryStat(name: $0.name, icon: $0.icon, amount: $0.amount) })
+        let categoriesTotal = categoryData.reduce(Decimal.zero) { $0 + $1.amount }
         let byMonth       = cachedByMonth           // O(1) — dict already built in rebuildByMonth()
         let trend         = monthlyTrend(byMonth: byMonth, splitIndex: splitIndex)
         return NavigationStack {
@@ -267,7 +269,7 @@ struct StatisticsView: View {
                     }
                     ForEach(categoryData) { cat in
                         VStack(alignment: .leading, spacing: 5) {
-                            categoryRowHeader(cat, monthSpent: monthSpent)
+                            categoryRowHeader(cat, monthSpent: categoriesTotal)
                             GeometryReader { geo in
                                 Capsule().fill(DS.divider)
                                 Capsule().fill(CategoryTint.tint(for: cat.name).foreground)
@@ -386,6 +388,13 @@ struct StatisticsView: View {
                 .font(DS.Typo.caption)
                 .foregroundStyle(DS.smoke)
         }
+    }
+
+    static let adjustmentCategoryName = "Rettifica saldo"
+
+    /// Categorie mostrate in «Per categoria»: senza la rettifica del saldo.
+    static func visibleCategories(_ all: [CategoryStat]) -> [CategoryStat] {
+        all.filter { $0.name != adjustmentCategoryName }
     }
 
     @ViewBuilder

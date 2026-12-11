@@ -113,7 +113,8 @@ fun StatisticsScreen(
     }
     val byMonth = remember(transactions, zone, splitIndex) { Statistics.byMonth(transactions, zone, splitIndex) }
     val totals = Statistics.totalsOf(month, byMonth)
-    val categories = remember(transactions, month, zone, splitIndex) { Statistics.categories(transactions, month, zone, splitIndex) }
+    val categories = remember(transactions, month, zone, splitIndex) { Statistics.visibleCategories(Statistics.categories(transactions, month, zone, splitIndex)) }
+    val categoriesTotal = categories.fold(BigDecimal.ZERO) { acc, cat -> acc + cat.amount }
     val trend = remember(byMonth, month, range) { Statistics.trend(byMonth, month, range) }
     // «Oscura importi» vale anche per le statistiche, come Home e Movimenti (S-86).
     val hidden = data.prefs.hideBalance
@@ -198,7 +199,7 @@ fun StatisticsScreen(
                     Column(Modifier.padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         CategoryStatHeader(
                             name = categoryLabel(cat.name),
-                            percentText = "${Statistics.percentOfTotal(cat.amount, totals.expenses)}%",
+                            percentText = "${Statistics.percentOfTotal(cat.amount, categoriesTotal)}%",
                             amountText = money(cat.amount),
                         )
                         val tint = CategoryTint.tint(cat.name).colors(c.isDark).foreground

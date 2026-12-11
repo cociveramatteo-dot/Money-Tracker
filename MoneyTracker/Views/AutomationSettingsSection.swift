@@ -332,7 +332,7 @@ struct AutomationLink: View {
 }
 
 enum AutomationLinks {
-    static let movement = URL(string: "https://www.icloud.com/shortcuts/3188735af3a44fb38c26587f3ef5dfc4")!
+    static let movement = URL(string: "https://www.icloud.com/shortcuts/8b5cf7ec6eb54c9eacdd837f7f0b201c")!
     static let bank = URL(string: "https://www.icloud.com/shortcuts/14981392f9454301bbfbbd954852d401")!
     static let balance = URL(string: "https://www.icloud.com/shortcuts/87d76df26f7641d59ebb7a9b4fbf522b")!
     static let shortcuts = URL(string: "shortcuts://")!
