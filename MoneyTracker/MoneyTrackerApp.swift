@@ -48,8 +48,8 @@ struct MoneyTrackerApp: App {
 
     init() {
         if Self.isUITesting {
-            // Persisted advanced filters must not leak between UI test launches.
-            for key in ["txFilterMin", "txFilterMax", "txFilterUseDates", AccountsTabOrderState.storageKey, HomeAccountSortMode.appStorageKey] {
+            // Persisted advanced filters and «nascondi importi» (toggled by the monkey test) must not leak between UI test launches.
+            for key in ["hideBalance", "txFilterMin", "txFilterMax", "txFilterUseDates", AccountsTabOrderState.storageKey, HomeAccountSortMode.appStorageKey] {
                 UserDefaults.standard.removeObject(forKey: key)
             }
             UserDefaults.standard.set(true, forKey: "demoModeEnabled")

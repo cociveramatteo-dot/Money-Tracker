@@ -41,7 +41,7 @@ final class PersonaUITests: MoneyTrackerUITestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
         cancel.tap()
         // Se compare una conferma di scarto, la accetta.
-        for label in ["Scarta", "Elimina", "Scarta modifiche"] where app.buttons[label].waitForExistence(timeout: 1) { app.buttons[label].tap(); break }
+        for label in ["Scarta", "Elimina", "Scarta modifiche"] where app.buttons[label].waitForExistence(timeout: 0.5) { app.buttons[label].tap(); break }
         XCTAssertTrue(app.buttons["fabButton"].waitForExistence(timeout: 5))
         XCTAssertFalse(transactionRow(named: name).exists, "La spesa annullata è stata salvata")
     }

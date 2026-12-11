@@ -101,7 +101,10 @@ final class GuideStore {
             let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
             MainActor.assumeIsolated {
                 guard let end else { return }
-                let screenH = (UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.screen.bounds.height ?? 844)
+                guard let screenH = UIApplication.shared.foregroundSceneScreenBounds?.height else {
+                    self?.keyboardTopGlobal = nil
+                    return
+                }
                 self?.keyboardTopGlobal = end.minY < screenH - 1 ? end.minY : nil
             }
         }

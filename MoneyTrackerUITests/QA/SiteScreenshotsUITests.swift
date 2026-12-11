@@ -1,0 +1,96 @@
+import XCTest
+
+/// Catture per il sito (iPhone sticky e schede): una per schermata, chiaro, italiano, dati demo.
+/// Non è un test di regressione: serve a rifare le immagini di `SOCIAL/landing/assets` dalla build di oggi.
+/// Prima: `xcrun simctl status_bar <sim> override --time 9:41 --cellularBars 4 --batteryLevel 100 --batteryState charged`.
+/// Il badge «MODALITÀ DEMO» si toglie dopo, in post-produzione (vedi SOCIAL/caroselli/v2/lib.py).
+final class SiteScreenshotsUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT",
+                               "-AppleInterfaceStyle", "Light", "-S91ResetWelcome", "-S91ResetTips"]
+        app.launch()
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 30))
+        for label in ["Salta", "Non ora", "Chiudi", "Più tardi"] where app.buttons[label].exists { app.buttons[label].tap() }
+    }
+
+    private func shot(_ name: String) {
+        sleep(1)
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = "site__\(name)"; a.lifetime = .keepAlways; add(a)
+    }
+
+    private func tab(_ id: String) {
+        let b = app.buttons[id]
+        if b.waitForExistence(timeout: 5) { b.tap() }
+    }
+
+    private func scrollUntil(_ element: XCUIElement, max: Int = 14) {
+        for _ in 0..<max where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+    }
+
+    func testCaptureSiteScreens() throws {
+        tab("tab_home"); shot("home")
+        tab("tab_movimenti"); shot("movimenti")
+        tab("tab_statistiche"); shot("statistiche")
+        tab("tab_pianifica"); shot("pianifica")
+        tab("tab_conti"); shot("conti")
+
+        // Aggiungi: modulo compilato (categoria automatica).
+        tab("tab_home")
+        if app.buttons["fabButton"].waitForExistence(timeout: 5) {
+            app.buttons["fabButton"].tap()
+            let add = app.buttons["fabMenu_addTransaction"]
+            if add.waitForExistence(timeout: 3) {
+                add.tap()
+                let amount = app.textFields["tf_amount"]
+                if amount.waitForExistence(timeout: 5) { amount.tap(); amount.typeText("18,50") }
+                let name = app.textFields["tf_name"]
+                if name.waitForExistence(timeout: 3) { name.tap(); name.typeText("Esselunga") }
+                // Chiude la tastiera senza salvare (il tasto «Fine» salverebbe): trascinamento lento verso il basso sul modulo.
+                if app.keyboards.count > 0 {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
+                        .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80)))
+                    sleep(1)
+                }
+                shot("aggiungi")
+                if app.buttons["Annulla"].exists { app.buttons["Annulla"].tap() }
+            }
+        }
+
+        // Ricorrenze: pagina delle serie dai filtri di Movimenti.
+        tab("tab_movimenti")
+        let chips = app.scrollViews["tx_typeChips"]
+        if chips.waitForExistence(timeout: 5) {
+            chips.swipeRight()
+            let rec = app.buttons["txFilterBlock_Ricorrenti"]
+            for _ in 0..<5 where !(rec.exists && chips.frame.contains(rec.frame)) { chips.swipeLeft() }
+            if rec.exists { rec.tap(); shot("ricorrenze") }
+        }
+
+        // Spese divise: filtro «Da rimborsare» dalla card «Da recuperare» della Home.
+        tab("tab_home")
+        let toggle = app.buttons["home_openCreditsCard_toggle"]
+        scrollUntil(toggle)
+        if toggle.exists && (toggle.value as? String) != "Aperto" { toggle.tap() }
+        let seeAll = app.buttons["home_openCredits_seeAll"]
+        scrollUntil(seeAll)
+        if seeAll.exists && seeAll.isHittable { seeAll.tap(); shot("spese-divise") }
+
+        // Comandi iOS e Importa: dalle Impostazioni.
+        tab("tab_home")
+        let gear = app.buttons["Impostazioni"].firstMatch
+        if gear.waitForExistence(timeout: 5) {
+            gear.tap()
+            let importRow = app.buttons["settings_importData"]
+            scrollUntil(importRow)
+            shot("importa")
+            let siri = app.buttons["btn_automationSiri"]
+            scrollUntil(siri)
+            if siri.exists && siri.isHittable { siri.tap(); shot("comandi") }
+        }
+    }
+}
