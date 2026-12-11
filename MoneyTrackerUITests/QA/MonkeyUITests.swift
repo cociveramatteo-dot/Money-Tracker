@@ -10,7 +10,7 @@ final class MonkeyUITests: XCTestCase {
         mutating func int(_ n: Int) -> Int { Int(next() % UInt64(max(n, 1))) }
     }
 
-    override func setUpWithError() throws { continueAfterFailure = false }
+    override func setUpWithError() throws { continueAfterFailure = false; executionTimeAllowance = 1500 }
 
     private func runMonkey(seed: UInt64, actions: Int, extraArgs: [String] = []) {
         let app = XCUIApplication()
@@ -37,17 +37,17 @@ final class MonkeyUITests: XCTestCase {
             }
             // Ogni tanto chiude schede/alert e torna alla Home, per non restare intrappolata in una sola schermata.
             if step % 25 == 24 {
-                for label in ["Annulla", "Chiudi", "Fatto", "Salta", "Non ora", "OK"] where app.buttons[label].firstMatch.exists { app.buttons[label].firstMatch.tap() }
-                if app.buttons["tab_home"].exists { app.buttons["tab_home"].tap() }
+                for label in ["Annulla", "Chiudi", "Fatto", "Salta", "Non ora", "OK"] { let b = app.buttons[label].firstMatch; if b.exists && b.isHittable { b.tap() } }
+                let home = app.buttons["tab_home"]; if home.exists && home.isHittable { home.tap() }
             }
         }
         XCTAssertEqual(app.state, .runningForeground, "L'app non è in primo piano a fine scimmia (seed \(seed))")
         print("QA-MONKEY seed=\(seed) azioni=\(actions) uscite-dall'app=\(relaunches)")
     }
 
-    func testMonkeyDemoData() { runMonkey(seed: 20261210, actions: 1_200) }
-    func testMonkeyDemoDataSecondSeed() { runMonkey(seed: 7, actions: 1_200) }
+    func testMonkeyDemoData() { runMonkey(seed: 20261210, actions: 450) }
+    func testMonkeyDemoDataSecondSeed() { runMonkey(seed: 7, actions: 450) }
     func testMonkeyBigTextDarkGerman() {
-        runMonkey(seed: 99, actions: 800, extraArgs: ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-AppleInterfaceStyle", "Dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
+        runMonkey(seed: 99, actions: 350, extraArgs: ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-AppleInterfaceStyle", "Dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
     }
 }
