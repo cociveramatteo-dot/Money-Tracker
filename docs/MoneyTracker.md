@@ -624,6 +624,13 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.51 (11 dicembre 2026) — Gratis al lancio, sito allineato, Statistiche senza «Rettifica saldo» (iOS + Android + sito)
+- **Modello:** al lancio l'app è gratuita per tutti (Wallet incluso); in futuro, quando deciderà Matteo, abbonamento per tutti con la banca diretta come livello alto. Paywall, prova di 7 giorni e login restano spenti. Niente più promesse «senza abbonamento» o «4,99 € una volta» in sito e social (decisione in `.cantiere/DECISIONI.md`).
+- **Statistiche:** nel blocco «Per categoria» non compare più «Rettifica saldo» (non è una spesa); le percentuali sono sul totale delle categorie mostrate. Totali Uscite/Entrate/Netto invariati. Test su iOS e Android.
+- **Comandi rapidi:** il link del comando «Aggiungi movimento» punta al nuovo comando di Matteo (domande aggiornate per le entrate). L'intent non cambia.
+- **Sito (non pubblicato, da caricare a mano):** landing IT/EN, termini, privacy riscritti: «Gratis al lancio», funzioni di oggi (spese divise e rimborsi, pagamenti dal telefono, importa/esporta, Comandi, guida), sezione «Dopo il lancio» (banca diretta, valute, allegati, account e sincronizzazione, versione web, eventuali piani a pagamento). Screenshot nuovi dalla build di oggi.
+- **Qualità:** Release iOS senza warning; suite UI completa 183 su 184 (1 instabile, verde da solo); Android 735 unitari verdi; scimmia 3/3; matrice iPad completa; il «nascondi importi» non si trascina più tra i test.
+
 ### v3.50 (11 dicembre 2026) — Missione QA «app impeccabile» (iOS + Android)
 - **Privacy App Store (QA-001):** aggiunto `PrivacyInfo.xcprivacy` con i motivi richiesti per le API usate (preferenze, date dei file, spazio disco, uptime); test che ne controlla la presenza.
 - **Importazione CSV (QA-002):** un CSV salvato da Excel su Windows (Windows-1252) con lettere accentate ora si legge, invece di essere rifiutato come «file illeggibile».

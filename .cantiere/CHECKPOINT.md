@@ -1,10 +1,10 @@
 # CHECKPOINT — MoneyTracker (Bucktrail)
-**Data:** 2026-12-11 10:58 · **Tipo:** completo · **Fatto da:** capocantiere (Claude Code · Sonnet)
+**Data:** 2026-12-11 18:42 · **Tipo:** completo · **Fatto da:** capocantiere (Claude Code · Sonnet)
 
 ## Siamo qui
-- Missione QA «App impeccabile» **conclusa** (stato in `QA/STATO.md`, bug in `QA/BUGS.md`, QA-001…010). iPad 35/35, Fase 7 persone 3/3, scimmia 3/3, Release senza warning, docs v3.50 + PDF.
-- iOS: 757 test unitari, 1 instabile sotto carico (QA-010, Sync, passa da solo). Android: 735 unitari verdi.
-- Commissione Suprema: autovalutazione del capocantiere, 10/10 (diff di produzione 10 righe). Pagella: giudici non consultati → non consegnabile.
+- QA «App impeccabile» chiusa (QA-001…011): suite UI completa 183/184 (1 instabile, verde da solo), Android 735, iOS 757 (1 instabile Sync), scimmia 3/3, matrice iPad/iPhone, persone 3/3, Release iOS 0 warning.
+- Decisione 11/12: gratis al lancio, poi abbonamento per tutti. Sito (landing, termini, privacy) e testi social riallineati, screenshot nuovi; **sito non pubblicato**.
+- T-RS (Statistiche senza «Rettifica saldo», nuovo link comando) unito. Pagella: giudici non consultati.
 
 ## Fatto dall'ultimo checkpoint (10/12 00:51)
 33 commit. Oggi:
@@ -41,10 +41,11 @@
 - Sito: `SOCIAL/landing` (`account-confermato.html`, `reset-password.html`, `auth.js`, `auth.css`). Mail in `.cantiere/mail/`.
 
 ## Domani si riparte così
-1. `riprendiamo`. Il PIANO non ha task di QA aperti. Da decidere con Matteo: rifare la suite UI completa iOS/Android e la pagella con i giudici prima di consegnare.
-2. Prima di xcodebuild controllare lo spazio (`df -h /`, oggi ~11 GB liberi). Non lanciare due xcodebuild insieme.
+1. `riprendiamo`. Task aperti: pagella con i giudici; ripensare i social dal post 19 (Matteo vuole cambiare approccio); preparare la pubblicazione del sito.
+2. Prima di xcodebuild controllare lo spazio (`df -h /`, oggi ~12 GB liberi). Un solo xcodebuild alla volta.
 
 ## Cose che deve fare Matteo
+- [ ] Rileggere `termini.html` / `terms-en.html` (testo legale) e pubblicare il sito su Cloudflare (a mano) quando è pronto.
 - [ ] Prova conferma registrazione dal vivo (account `cociveramatteo+prova1@gmail.com`).
 - [ ] Brevo: posta in uscita SMTP, mittente `ciao@bucktrailapp.com`.
 - [ ] Apple «Nascondi la mia email»: registrare `bucktrailapp.com` quando si accende il login. Schema Google in Info.plist ancora `DA-COMPLETARE`.

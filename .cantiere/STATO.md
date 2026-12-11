@@ -1,7 +1,7 @@
 # STATO DEL CANTIERE
 
 In turno: nessuno
-Ultimo checkpoint: 2026-12-11 10:58 (completo, su redesign-sentiero)
+Ultimo checkpoint: 2026-12-11 18:40 (completo, su redesign-sentiero)
 Fase: 2.0 COCI con «Collega avviso» installata e verificata sull’iPhone di Matteo il 2026-12-04 22:16. Saldo a righe, comando Bilancio Sentiero e pulsante di importazione confermati da Matteo. Spese ed entrate via Siri e Tocco posteriore confermati su iPhone. Ricezione bancaria confermata. Specifica del filtro generico aggiornata, ricerca e progetto della memoria personale e del filtro nella §22. S-83 include la memoria di sistema S-83n come grafo logico interno per account. Inventario dei flussi e dei dati da apprendere nella §22.7. Prima correzione filtro e conferma implementata su iOS e Android. Piano di passaggio nella §23. Gestione di consegne, autorizzazioni e conferma ripetuta disponibile su iOS e Android (§23.5), 13 e 20 test mirati verdi. Valuta, identificativi multipli e oscuramento completati su iOS e Android (§23.6). Giroconti manuali unificati su iOS e Android (§23.7), con i pianificati esclusi dalla previsione. Giroconti dalla cassetta disponibili con revisione e riconciliazione su riferimenti qualificati (§23.8). Card Sentiero aggiornata con badge crediti su due righe. Restano altri casi del filtro, prova sui telefoni e poi memoria di sistema S-83n.
 Build installata 2026-12-05 11:55: 2.0 COCI da 3c1a332 (build 3), sopra l’app iPhone, con le correzioni della Commissione Suprema. Installazione confermata da CoreDevice. Matteo conferma di aver provato sull’iPhone i casi Conti collegati 1–3 e 11–14 (COCI da 3c1a332), senza segnalare problemi.
 2026-12-05 10:23 S-83 iOS: riga del conto verificato compattata nelle bozze normali e nei giroconti. Test UI e verifica delle due catture su simulatore riusciti. Correzione confermata da Matteo sulla COCI installata.
@@ -112,5 +112,4 @@ Ultimo checkpoint: 2026-12-11 10:58 (completo, su redesign-sentiero)
 **Mappa reparti (2026-12-07 17:35):** nessuna cartella clonata aperta. Tutto l'ondata 2 di S-83 unito in redesign-sentiero.
 
 ## Mappa dei reparti
-Nessun reparto aperto (chiusura1–4 unite in redesign-sentiero f1e62f0, cartelle e rami rimossi). Codex non c'è più; squadra: Matteo + Claude + Antigravity.
-2026-12-08 18:49 · S-91m catture tour completate da impresa (Antigravity): 123 PNG unici in `.cantiere/tmp/s91-catture/` + `INDICE.md` con percorsi e coordinate reali in px (su `iPhone 18 Pro B`, barra `09:41`, nessuna modifica al codice app).
+Nessun reparto aperto (T-RS riunito il 2026-12-11 18:35, cartella e ramo rimossi).

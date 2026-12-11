@@ -14,7 +14,8 @@ il task e i file indicati.
 > **Mai toccare:** Models/Persistence, Domain/ (salvo step 4), Sync/, Auth/, Intents/, Export/, Formatting/, classificatore categorie, notifiche, ricorrenze, test esistenti (salvo identificatori UI). Vedi AGENTS.md.
 
 >
-> **Checkpoint 2026-12-11 10:58** (capocantiere): missione QA conclusa (QA-001…010 in `QA/BUGS.md`), nessun task nuovo. Aperti: suite UI completa, pagella con giudici.
+> **T-RS [x] (2026-12-11)** — Statistiche senza «Rettifica saldo» (iOS+Android) e nuovo link comando «Aggiungi movimento»: eseguito dal capocantiere (Antigravity senza quota), collaudo diff OK, unito (`ed87008`). Segnaposto «Importo»/«Descrizione»: nessuna modifica (deciso da Matteo).
+> **Checkpoint 2026-12-11 18:40** (capocantiere): QA chiusa (QA-001…011): suite UI completa 183/184 (1 instabile), Android 735, Release 0 warning, Commissione con collaudatore indipendente. Nuovo: modello «gratis al lancio», sito allineato, T-RS. Aperti: pagella con giudici, pubblicazione del sito (a mano), termini da far rileggere.
 > **Checkpoint 2026-12-10 21:07** (segretario): nessun task nuovo. Chiusi in DIARIO: S-93f (10/12 04:40). Sul lavoro di oggi (password, mail, animazioni): vedi CHECKPOINT e CONSEGNA. Aperti per Matteo: prova registrazione, Brevo, Apple, firma COCI entro 14–16/12.
 > **Checkpoint 2026-11-27 20:37** (tag `checkpoint-2026-11-27-2037`): S-50, S-50g2, S-50z, S-52, S-53, S-54, S-55, S-56 chiusi. Prossimo: S-70a, S-70a2, S-70b, S-70e, S-70f → Antigravity. S-70g chiudibile (Matteo: errore sparito dopo Clean Build Folder), in attesa di conferma. S-71 solo dopo ok di Matteo.
 ### S-0 [x] Rimozione del tour
