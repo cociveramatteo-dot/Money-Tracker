@@ -442,6 +442,7 @@ actor BankInboxStore {
         try? mutableURL.setResourceValues(resourceValues)
     }
 
+    @discardableResult
     func persist() -> Bool {
         let dir = fileURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

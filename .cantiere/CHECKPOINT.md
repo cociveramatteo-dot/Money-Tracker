@@ -1,10 +1,10 @@
 # CHECKPOINT — MoneyTracker (Bucktrail)
-**Data:** 2026-12-11 10:10 · **Tipo:** veloce · **Fatto da:** capocantiere (Claude Code · Sonnet)
+**Data:** 2026-12-11 10:58 · **Tipo:** completo · **Fatto da:** capocantiere (Claude Code · Sonnet)
 
 ## Siamo qui
-- Missione QA «App impeccabile» (stato in `QA/STATO.md`): fasi 0, 2, 3, 5, 6 fatte. Scimmia 3/3 verde (1.250 azioni, 0 crash). Intestazioni a testo gigante corrette e verificate (HeaderLayoutUITests 2/2). Matrice screenshot: iPhone Pro, SE, Pro Max completi; iPad 21/35.
-- Android: 735 unitari verdi. iOS: 744 test, 743 verdi (1 KO ambientale StoreKit).
-- Matteo prova su iPhone e Android; resta da fare la lista «Cose che deve fare Matteo».
+- Missione QA «App impeccabile» **conclusa** (stato in `QA/STATO.md`, bug in `QA/BUGS.md`, QA-001…010). iPad 35/35, Fase 7 persone 3/3, scimmia 3/3, Release senza warning, docs v3.50 + PDF.
+- iOS: 757 test unitari, 1 instabile sotto carico (QA-010, Sync, passa da solo). Android: 735 unitari verdi.
+- Commissione Suprema: autovalutazione del capocantiere, 10/10 (diff di produzione 10 righe). Pagella: giudici non consultati → non consegnabile.
 
 ## Fatto dall'ultimo checkpoint (10/12 00:51)
 33 commit. Oggi:
@@ -41,10 +41,8 @@
 - Sito: `SOCIAL/landing` (`account-confermato.html`, `reset-password.html`, `auth.js`, `auth.css`). Mail in `.cantiere/mail/`.
 
 ## Domani si riparte così
-1. `riprendiamo`, poi leggi `QA/STATO.md`.
-2. QA: rifare iPad (35 immagini; simulatore QA-iPad), Fase 7 (persone), build Release senza warning, docs v3.50 + PDF, Commissione Suprema, checkpoint completo.
-3. Poi cancellare i simulatori QA-SE, QA-ProMax, QA-iPad (`xcrun simctl delete`).
-4. Prima di xcodebuild controllare lo spazio (`df -h /`). Non lanciare due xcodebuild insieme.
+1. `riprendiamo`. Il PIANO non ha task di QA aperti. Da decidere con Matteo: rifare la suite UI completa iOS/Android e la pagella con i giudici prima di consegnare.
+2. Prima di xcodebuild controllare lo spazio (`df -h /`, oggi ~11 GB liberi). Non lanciare due xcodebuild insieme.
 
 ## Cose che deve fare Matteo
 - [ ] Prova conferma registrazione dal vivo (account `cociveramatteo+prova1@gmail.com`).

@@ -151,9 +151,13 @@ struct MoneyTrackerApp: App {
 
         // "demo" come nome → SwiftData crea demo.store nella sua cartella standard.
         // url è una proprietà read-only calcolata da ModelConfiguration, non un parametro init.
+        #if DEBUG
         let demoConfig = emptyDemoForUITests
             ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             : ModelConfiguration("demo", schema: schema, isStoredInMemoryOnly: false)
+        #else
+        let demoConfig = ModelConfiguration("demo", schema: schema, isStoredInMemoryOnly: false)
+        #endif
 
         do {
             demoContainer = try ModelContainer(

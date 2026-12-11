@@ -62,3 +62,6 @@ __pycache__/
 # materiale grezzo social (pesante, resta fuori da git)
 SOCIAL/clip-social/
 QA/log/
+
+# QA: screenshot pesanti, restano solo sul Mac
+QA/shots/

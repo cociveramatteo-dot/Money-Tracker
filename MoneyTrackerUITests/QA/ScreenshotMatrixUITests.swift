@@ -21,8 +21,15 @@ final class ScreenshotMatrixUITests: XCTestCase {
         add(attachment)
     }
 
-    func testMatrix() throws {
-        for combo in Self.combos {
+    // Un test per combinazione: su iPad il rilancio dell'app nello stesso test falliva («Failed to terminate»).
+    func testMatrixChiaroXS() throws { try run(Self.combos[0]) }
+    func testMatrixChiaroBase() throws { try run(Self.combos[1]) }
+    func testMatrixScuroBase() throws { try run(Self.combos[2]) }
+    func testMatrixChiaroAX5() throws { try run(Self.combos[3]) }
+    func testMatrixScuroAX3() throws { try run(Self.combos[4]) }
+
+    private func run(_ combo: Combo) throws {
+        do {
             let app = XCUIApplication()
             app.launchArguments = ["--uitesting", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT",
                                    "-AppleInterfaceStyle", combo.style,

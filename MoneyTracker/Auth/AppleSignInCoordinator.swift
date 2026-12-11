@@ -106,12 +106,14 @@ extension AppleSignInCoordinator: ASAuthorizationControllerDelegate {
 }
 
 extension AppleSignInCoordinator: ASAuthorizationControllerPresentationContextProviding {
+    @available(iOS, deprecated: 26.0, message: "ultima risorsa senza scena: UIWindow(frame:)")
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let activeScene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
         if let keyWindow = activeScene?.windows.first(where: \.isKeyWindow) ?? activeScene?.windows.first {
             return keyWindow
         }
-        return ASPresentationAnchor()
+        if let activeScene { return UIWindow(windowScene: activeScene) }
+        return UIWindow(frame: .zero)   // ultima risorsa, nessuna scena attiva
     }
 }

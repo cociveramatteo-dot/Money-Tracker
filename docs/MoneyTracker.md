@@ -624,6 +624,14 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.50 (11 dicembre 2026) — Missione QA «app impeccabile» (iOS + Android)
+- **Privacy App Store (QA-001):** aggiunto `PrivacyInfo.xcprivacy` con i motivi richiesti per le API usate (preferenze, date dei file, spazio disco, uptime); test che ne controlla la presenza.
+- **Importazione CSV (QA-002):** un CSV salvato da Excel su Windows (Windows-1252) con lettere accentate ora si legge, invece di essere rifiutato come «file illeggibile».
+- **Arrotondamento unico (QA-004):** importi dettati a Siri e importi digitati usano la stessa regola (mezzo centesimo verso l'alto) su iOS e Android; prima 1.000 casi su 20.000 differivano di un centesimo, ora 0.
+- **Testo gigante (QA-007/008):** intestazioni di Statistiche, Pianifica e Conti corrette a Dynamic Type massimo («PDF» non va più a capo, icone dentro lo schermo); test `HeaderLayoutUITests`.
+- **Nuovi test, nessuna funzione cambiata:** simulazione nel tempo (7 profili, da 1 giorno a 5 anni, oltre 30.000 movimenti, 6 invarianti, guasti iniettati rilevati); misure di scala e velocità (Home 140 ms con 10.000 movimenti, 660 ms con 50.000); scimmia 3/3 (1.250 azioni, 0 crash); matrice di screenshot su iPhone Pro, SE, Pro Max e iPad (chiaro/scuro, testo piccolo/normale/gigante); tre «persone» (studente con tre spese di fila, utente di fretta che annulla, testo gigante in scuro).
+- **Esito:** iOS 744 test unitari (743 verdi, 1 KO ambientale StoreKit), Android 735 unitari verdi. Rischi residui e bug minori (QA-003/005/006) in `QA/BUGS.md`.
+
 ### v3.49 (10 dicembre 2026) — Cambio password, pagine di conferma, testi delle mail (iOS + Android + sito)
 - **Impostazioni → Cambia password** (iPhone e Android): password attuale (con «Password dimenticata?» sotto, stesso flusso del login), nuova password due volte con occhio, cinque regole in tempo reale (✕ rossa → ✓ verde: 8 caratteri, minuscola, maiuscola, numero, carattere speciale), «Conferma» grigio che diventa nero solo quando tutto è a posto; errore se la password attuale è sbagliata o la nuova è uguale; esito «Fatto» con spunta che si disegna. Per chi è entrato solo con Apple/Google: «Imposta una password» via email.
 - **Pagine sul sito** (`account-confermato`, `reset-password`): conferma dell'account e scelta della nuova password con lo stesso modulo; «Fatto» con spunta verde e pulsante «Apri Bucktrail», oppure x rossa con «Riprova» e ciao@bucktrailapp.com; italiano e inglese.

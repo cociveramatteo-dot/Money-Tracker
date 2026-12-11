@@ -6,7 +6,7 @@ items={}
 for t in m:
     for a in t.get('attachments',[]):
         n=a['suggestedHumanReadableName']
-        mm=re.match(r'(\d\d-[\w-]+)__([\w-]+?)_\d+_',n)
+        mm=re.match(r'(\d\d-[\w-]+)__([\w-]+?)_\d+_[0-9A-F]{8}-',n)
         if mm: items.setdefault(mm.group(2),{})[mm.group(1)]=f"{dev}/{a['exportedFileName']}"
 os.makedirs('sheets',exist_ok=True)
 for combo,scr in items.items():

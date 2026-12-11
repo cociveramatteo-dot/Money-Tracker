@@ -107,7 +107,7 @@ final class GuideAnchorRegistry {
         // Righe con gesto di scorrimento: il buco deve restare fermo mentre la riga si sposta (S-91r).
         if lockHorizontal {
             // Riquadro a tutta larghezza: la riga scorre dentro, il buco non si muove né si restringe.
-            let screenW = UIScreen.main.bounds.width
+            let screenW = (UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.screen.bounds.width ?? 390)
             globalRect.origin.x = 12
             globalRect.size.width = max(100, screenW - 24)
         }

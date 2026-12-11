@@ -1,15 +1,13 @@
-# CONSEGNA — 2026-12-10 22:08 (capocantiere, Claude Code · Sonnet)
+# CONSEGNA — 2026-12-11 10:58 (capocantiere, Claude Code · Sonnet)
 
-## Fatto oggi (10/12 sera)
-- Registrazione iOS+Android con le 5 regole password, ripeti password, pulsante attivo solo se tutto ok (9c2a82f). Login non toccato (password già esistenti).
-- Causa «nessuna connessione» su Android: build debug su server finto. Creato `.cantiere/strumenti/installa-coci-android.sh` (release R8, Supabase vero, «2.0 COCI», senza Apple/Google/paywall). Prova dal vivo di Matteo: reset e registrazione funzionano.
-- Card Sentiero compatta (56de2cc): sentiero visibile solo con spesa fissa del mese (anche pagata), pianificato o credito da recuperare; altrimenti solo «Saldo attuale» + importo, margini 20 sopra e sotto.
-
-## Dove sono installate
-- iPhone di matthew: COCI con la card compatta. iPhone di Matteo: non serve (deciso).
-- Android SM-A366B e SM-S948B: COCI con registrazione nuova, **ma SENZA la card compatta**. Matteo li ricollega più avanti → `.cantiere/strumenti/installa-coci-android.sh <seriale>`.
+## Fatto (11/12 mattina) — chiusura missione QA «app impeccabile»
+- iPad: matrice screenshot completa 35/35 (test diviso per combinazione, perché rilanciare l'app nello stesso test falliva su iPad). Nessuna rottura; l'iPad usa il layout da telefono allargato (QA-009, P3, non toccato).
+- Fase 7 persone: `MoneyTrackerUITests/QA/PersonaUITests.swift` (studentessa con 3 spese di fila, utente di fretta che annulla, nonna a testo gigante in scuro): 3/3 verdi.
+- Build Release simulatore: 0 warning (erano 4 tipi: `persist()` non usato, `UIScreen.main`, ancora Apple Sign In, ramo mai eseguito in Release). Nessun cambio di comportamento.
+- Suite unitaria iOS: 757 test, 1 sola segnalazione: `E2EDeadVaultCleanupRetryTests` (Sync, 413 s sotto carico); da solo passa in 0,4 s → QA-010 (P3, instabile, non toccato).
+- docs v3.50 + PDF rigenerato. Simulatori QA-SE/ProMax/iPad cancellati. `QA/shots/` in `.gitignore` (59 MB restano sul Mac).
+- Commissione Suprema (autovalutazione del capocantiere sul diff, non giudici separati): 10/10 per tutti; il diff di produzione è di 10 righe, nessuna funzione o calcolo cambiato.
 
 ## Aperto
-- Card compatta non verificata a vista (margini). Suite UI completa iOS/Android non rieseguita dopo oggi.
-- Brevo SMTP, Apple/Google (a lancio), firma iPhone matthew (7 giorni da 2026-12-10 22:08).
-- Nessun test automatico dedicato alla registrazione.
+- Suite UI completa iOS/Android non rieseguita (solo i test mirati). Pagella: giudici non consultati → non consegnabile.
+- Cose di Matteo: vedi `.cantiere/PER-MATTEO.md` e CHECKPOINT (firma COCI entro 14–16/12, COCI Android, Brevo, decisioni).
