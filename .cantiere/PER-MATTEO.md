@@ -5,10 +5,6 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
-### SITO: pubblicare su Cloudflare (2026-12-11)
-📍 Cloudflare, caricare la cartella `SOCIAL/landing` a mano (come per le pagine di reset). Termini completati e anteprima approvata da Matteo l'11/12. ▶️ Carica la cartella; poi apri bucktrailapp.com e controlla che non compaia più «4,99 €». ↩️ Dimmi «pubblicato».
-Il sito nuovo dice «Gratis al lancio» e ha account/sincronizzazione tra le funzioni «Al lancio».
-
 ### DECISIONE: accendere login e sincronizzazione (S-89/S-92)
 Il sito promette account Apple/Google e sincronizzazione al lancio, ma il codice di login è ancora spento. ▶️ Dimmi quando vuoi accenderlo e preparo il lavoro. ↩️ La data o «dopo i test».
 
@@ -22,21 +18,12 @@ Restano:
 3. **Apple «Nascondi la mia email»**: registrare `bucktrailapp.com` nel portale Apple Developer («Sign in with Apple for Email Communication») quando accendi il login. Schema Google in Info.plist ancora `DA-COMPLETARE`.
 4. ✅ 2026-12-10: COCI con «Cambia password» e nuova registrazione installata su iPhone di matthew e su 2 Android. Android: per aggiornare usa `.cantiere/strumenti/installa-coci-android.sh` (chiedi «reinstalla COCI Android»). L'iPhone di Matteo non serve (deciso da Matteo il 2026-12-10).
 
-### ANDROID: aggiornare la card Sentiero compatta (2026-12-10)
-📍 Mac, con l'Android collegato (schermo sbloccato, debug USB). ▶️ In chat: «reinstalla COCI Android» (per ciascuno dei due Samsung). ↩️ Dimmi se la card senza spese fisse è bella; sull'iPhone di matthew è già installata.
+### ANDROID: card Sentiero compatta — in pausa (Matteo, 2026-12-11: ora non gli importa)
 
 ### BUCKTRAIL PERSONALE (2026-12-03)
-1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. ✅ 2026-12-07 reinstallata da d67c821, dati verificati da Matteo: ora la firma scade intorno al 14/12 (rinnovare prima con «reinstalla COCI»). Regola generale: La firma gratuita scade al più tardi ogni 7 giorni: collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
+1. 📍 iPhone. ▶️ Usa Bucktrail «2.0 COCI» (in Impostazioni → Versione deve leggersi «2.0 COCI»). NON premere Run in Xcode. ✅ 2026-12-11 reinstallata dal checkpoint (scade entro ~18/12); prima 2026-12-07 da d67c821, dati verificati da Matteo: ora la firma scade intorno al 14/12 (rinnovare prima con «reinstalla COCI»). Regola generale: La firma gratuita scade al più tardi ogni 7 giorni: collega il telefono e chiedi in chat «reinstalla COCI» (senza cancellare l'app, così i dati restano), e poi di nuovo a ogni scadenza. ↩️ cosa non va.
 
-### S-83 · Prove delle novità del 7 dicembre (dopo «reinstalla COCI» del 9/12)
-
-📍 iPhone (e Samsung per le parti Android). ▶️ Provale in Modalità Demo, con avvisi di prova come per i Conti collegati:
-1. **Impostazioni → Automazioni → «Cosa ha imparato Bucktrail»:** apri l'elenco, elimina una voce e ripristinala, poi prova «Dimentica tutto» (chiede conferma).
-2. **Giroconti dalla cassetta:** due avvisi, uno in uscita da un tuo conto e uno in entrata su un altro, stesso importo: devono unirsi in un solo giroconto. Con più candidati compare «Quale di questi?».
-3. **Suggerimenti di categoria:** aggiungi a mano una spesa con una descrizione già usata (es. «Esselunga»): la categoria viene proposta, modificabile. Con Siri: «spesa da Esselunga» ora ti fa una domanda con la proposta.
-4. **Swipe nei Conti:** a sinistra «Elimina» con conferma, come nei Movimenti.
-5. **1° del mese:** la notifica «<Mese> è iniziato» con il numero delle spese in programma.
-↩️ Riporta cosa non va, con il numero della prova.
+### S-83 · Prove delle novità del 7 dicembre — ✅ 2026-12-11 confermate da Matteo (tutto funziona; le aveva già date)
 
 ### S-83 · Collaudo dei Conti collegati dopo l’aggiornamento COCI
 
