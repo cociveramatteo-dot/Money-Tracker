@@ -5,6 +5,11 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### SITO: rileggere i termini e pubblicare (2026-12-11)
+📍 Prima: file `SOCIAL/landing/termini.html` e `terms-en.html` (testo legale: sezione «Prezzi e acquisti», data «Ultimo aggiornamento», clausole `[DA COMPLETARE]`). Poi: Cloudflare, caricare la cartella `SOCIAL/landing` a mano (come per le pagine di reset). ▶️ Chiedimi «apri il sito in anteprima» e te lo mostro prima. ↩️ Dimmi cosa cambiare o «pubblicato».
+Il sito nuovo dice «Gratis al lancio», ha le funzioni di oggi e la sezione «Dopo il lancio»; online c'è ancora il vecchio testo con «4,99 €».
+
+
 ### MAIL DI CONFERMA E RESET PASSWORD — ✅ provata dal vivo il 2026-12-10 20:59
 Reset password: mail arrivata, pagina aperta, nuova password scelta, «Fatto» (Matteo). Pagine caricate su Cloudflare, Site URL e due modelli salvati su Supabase.
 ✅ Password di `cociveramatteo@gmail.com` già cambiata da Matteo (2026-12-10).
