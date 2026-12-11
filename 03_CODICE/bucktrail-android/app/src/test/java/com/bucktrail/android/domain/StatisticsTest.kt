@@ -59,4 +59,16 @@ class StatisticsTest {
     }
 
     @Test fun percentOfZeroTotalIsZero() = assertEquals(0, Statistics.percentOfTotal(BigDecimal.TEN, BigDecimal.ZERO))
+
+    @Test fun adjustmentCategoryIsHiddenFromPerCategoryBlock() {
+        val all = listOf(
+            Statistics.CategoryStat("Cibo", "x", BigDecimal("60")),
+            Statistics.CategoryStat("Rettifica saldo", "x", BigDecimal("500")),
+            Statistics.CategoryStat("Casa", "x", BigDecimal("40")),
+        )
+        val shown = Statistics.visibleCategories(all)
+        assertEquals(listOf("Cibo", "Casa"), shown.map { it.name })
+        assertEquals(BigDecimal("100"), shown.fold(BigDecimal.ZERO) { a, c -> a + c.amount })
+        assertTrue(Statistics.visibleCategories(listOf(all[1])).isEmpty())
+    }
 }
