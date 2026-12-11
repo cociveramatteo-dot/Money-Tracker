@@ -5,9 +5,12 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
-### SITO: rileggere i termini e pubblicare (2026-12-11)
-📍 Prima: file `SOCIAL/landing/termini.html` e `terms-en.html` (testo legale: sezione «Prezzi e acquisti», data «Ultimo aggiornamento», clausole `[DA COMPLETARE]`). Poi: Cloudflare, caricare la cartella `SOCIAL/landing` a mano (come per le pagine di reset). ▶️ Chiedimi «apri il sito in anteprima» e te lo mostro prima. ↩️ Dimmi cosa cambiare o «pubblicato».
-Il sito nuovo dice «Gratis al lancio», ha le funzioni di oggi e la sezione «Dopo il lancio»; online c'è ancora il vecchio testo con «4,99 €».
+### SITO: pubblicare su Cloudflare (2026-12-11)
+📍 Cloudflare, caricare la cartella `SOCIAL/landing` a mano (come per le pagine di reset). Termini completati e anteprima approvata da Matteo l'11/12. ▶️ Carica la cartella; poi apri bucktrailapp.com e controlla che non compaia più «4,99 €». ↩️ Dimmi «pubblicato».
+Il sito nuovo dice «Gratis al lancio» e ha account/sincronizzazione tra le funzioni «Al lancio».
+
+### DECISIONE: accendere login e sincronizzazione (S-89/S-92)
+Il sito promette account Apple/Google e sincronizzazione al lancio, ma il codice di login è ancora spento. ▶️ Dimmi quando vuoi accenderlo e preparo il lavoro. ↩️ La data o «dopo i test».
 
 
 ### MAIL DI CONFERMA E RESET PASSWORD — ✅ provata dal vivo il 2026-12-10 20:59

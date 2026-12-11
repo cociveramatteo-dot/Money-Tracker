@@ -630,6 +630,13 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.52 (11 dicembre 2026) — Sito pronto alla pubblicazione, termini completati, roadmap corretta
+- **Sito (landing IT/EN):** pagella 100/100 (guardiano verde, Lighthouse 100 su tutte le voci, giudice Claude 100/100/100). Menu a tendina fino a 66rem con cambio lingua, barra su una riga, screenshot dell'app in inglese nella home inglese, pagine legali ridisegnate con link lingua e pulsante «Avvisami al lancio» (nome unico dell'azione). Sezioni IT/EN allineate.
+- **Termini di utilizzo:** completati (legge applicabile, foro, modifiche), senza segnaposti; data 11 dicembre 2026.
+- **Funzioni al lancio:** account con accesso Apple e Google e sincronizzazione tra i telefoni passano da «Dopo il lancio» ad «Al lancio» (decisione di Matteo, 11/12). Il codice di login resta spento finché non decide l'accensione (S-89/S-92).
+- **Master:** la roadmap indica le spese divise come implementate.
+- **Guardiano:** gira anche sul Mac e salva gli screenshot a menu aperto.
+
 ### v3.51 (11 dicembre 2026) — Gratis al lancio, sito allineato, Statistiche senza «Rettifica saldo» (iOS + Android + sito)
 - **Modello:** al lancio l'app è gratuita per tutti (Wallet incluso); in futuro, quando deciderà Matteo, abbonamento per tutti con la banca diretta come livello alto. Paywall, prova di 7 giorni e login restano spenti. Niente più promesse «senza abbonamento» o «4,99 € una volta» in sito e social (decisione in `.cantiere/DECISIONI.md`).
 - **Statistiche:** nel blocco «Per categoria» non compare più «Rettifica saldo» (non è una spesa); le percentuali sono sul totale delle categorie mostrate. Totali Uscite/Entrate/Netto invariati. Test su iOS e Android.
