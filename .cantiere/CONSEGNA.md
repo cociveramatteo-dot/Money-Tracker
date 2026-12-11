@@ -13,3 +13,9 @@
 - Slide 9 del Post-18 esportato ha ancora «Senza abbonamento»: Matteo ha detto di lasciarla; i post dal 19 in poi si ripensano.
 - Docs master §8 dice ancora che le spese divise non sono implementate (le tratta come presenti il resto del documento): da correggere.
 - Cose di Matteo: vedi PER-MATTEO.
+
+## Aggiornamento 2026-12-11 19:59 — pagella sito 100/100
+- Pagella completa **100/100, consegnabile** (guardiano verde, Lighthouse 100×4; giudice Claude 100/100/100; **un solo giudice**, per scelta di Matteo). Residuo accettato: nome conto «Checking Acc…» troncato negli screenshot inglesi (comportamento vero dell'app).
+- Sito: menu a tendina (<66rem) con sezioni e lingua, barra su una riga, screenshot dell'app in inglese per `en.html` (`assets/*-en*.webp`, da `SiteScreenshotsEnglishUITests`), id sezioni IT/EN allineati, pagine legali ridisegnate, termini completati (11/12), nome unico «Avvisami al lancio».
+- Strumenti: `esegui.sh` del guardiano ora gira sul Mac (bash 3.2) e `giro.mjs` salva anche le schermate a menu aperto.
+- **Non pubblicato**: caricare `SOCIAL/landing` su Cloudflare a mano. Anteprima su richiesta di Matteo.
