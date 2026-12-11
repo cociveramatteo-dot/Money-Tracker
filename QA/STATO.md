@@ -3,7 +3,7 @@ Brief: prompt di Matteo del 10/12 sera (fasi 0–7). Autonomia totale; Matteo do
 Regole: ciclo test che fallisce → fix minimo → test verde; niente schema dati senza migrazione provata; niente install sui telefoni senza backup di Matteo; nessuna funzione tolta/nascosta. iOS prima; bug di calcolo verificati anche su Android.
 Strumenti non disponibili: swiftlint (non installato), Instruments da riga di comando (uso misure XCTest/ContinuousClock).
 
-## Fase corrente
+## Fase corrente (11/12 02:50: Fase 6 scimmia 3/3 verde, 1.250 azioni, 0 crash; intestazioni a testo gigante corrette e verdi; resta iPad 21/35, Fase 7, Release, doc, checkpoint)
 Fasi 0, 2, 5(parziale), 3(misure) fatte. In corso: FASE 4 (matrice screenshot 4 dispositivi: `QA/matrix.sh`, esito in QA/log/matrix-summary.log, immagini in QA/shots/<dispositivo>/) e suite unitaria Android (QA/log/android-unit-1.log). Poi FASE 6 (scimmia: MonkeyUITests, da lanciare), FASE 7 (persone), poi checkpoint con Commissione Suprema.
 
 ## Fatto (con commit)
