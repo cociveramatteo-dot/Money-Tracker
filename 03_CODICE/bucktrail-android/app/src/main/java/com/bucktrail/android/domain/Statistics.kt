@@ -90,12 +90,12 @@ object Statistics {
     fun yearTotals(byMonth: Map<YearMonth, Totals>, year: Int): Totals =
         byMonth.filterKeys { it.year == year }.values.fold(Totals(BigDecimal.ZERO, BigDecimal.ZERO)) { a, t -> Totals(a.expenses + t.expenses, a.income + t.income) }
 
-    /** `%.0f%%` della quota sul totale; 0 se il totale è 0. */
     const val ADJUSTMENT_CATEGORY = "Rettifica saldo"
 
     /** Categorie mostrate in «Per categoria»: senza «Rettifica saldo» (non è una spesa; resta nei totali). */
     fun visibleCategories(all: List<CategoryStat>): List<CategoryStat> = all.filter { it.name != ADJUSTMENT_CATEGORY }
 
+    /** `%.0f%%` della quota sul totale; 0 se il totale è 0. */
     fun percentOfTotal(amount: BigDecimal, total: BigDecimal): Int =
         if (total.signum() > 0) Math.round(amount.toDouble() / total.toDouble() * 100).toInt() else 0
 
