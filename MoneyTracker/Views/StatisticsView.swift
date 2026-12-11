@@ -142,19 +142,23 @@ struct StatisticsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
 
-                HStack {
+                let headerStack = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s))
+                    : AnyLayout(HStackLayout())
+                headerStack {
                     Text("Statistiche")
                         .font(DS.Typo.screenTitle)
                         .tracking(DS.Typo.screenTitleTracking)
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
-                    Spacer()
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+                    HStack(spacing: 0) {
                     GuideHelpButton(map: .statistics, identifier: "btn_statisticsMapHelp")
                     Button { haptic(.soft); generatePDF() } label: {
                         HStack(spacing: 6) {
                             if isGeneratingPDF { ProgressView() }
                             else { Image(systemName: "square.and.arrow.down") }
-                            Text("PDF")
+                            Text("PDF").lineLimit(1).fixedSize()
                         }
                         .font(DS.Typo.secondary).foregroundStyle(DS.ink)
                         .padding(.horizontal, 14).frame(minHeight: 44)
@@ -165,8 +169,9 @@ struct StatisticsView: View {
                     .accessibilityIdentifier("statistics_pdf")
                     .guideAnchor(.statisticsPdfButton, cornerRadius: 12, padding: 5)
                     Button { showSettings = true } label: {
-                        Image(systemName: "gearshape").frame(width: 44, height: 44)
+                        Image(systemName: "gearshape").dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44)
                     }.accessibilityLabel("Impostazioni")
+                    }
                 }
                 .foregroundStyle(DS.ink).padding(.horizontal, DS.Layout.margin)
 

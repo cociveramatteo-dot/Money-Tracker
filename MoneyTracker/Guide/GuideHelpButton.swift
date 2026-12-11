@@ -14,6 +14,7 @@ struct GuideHelpButton: View {
             Image(systemName: "questionmark.circle")
                 .scaledFont(size: 16, weight: .medium)
                 .foregroundStyle(DS.smoke)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

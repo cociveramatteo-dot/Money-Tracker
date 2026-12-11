@@ -170,7 +170,7 @@ struct PianificaView: View {
                 SortMenuButton(spec: $budgetSortSpec, accessibilityId: "btn_budgetSort", iconOnly: true)
                     .guideAnchor(.planningSortButton, cornerRadius: 12, padding: 4)
                 Button { showHistory = true } label: {
-                    Image(systemName: "clock.arrow.circlepath").frame(width: 44, height: 44).contentShape(Rectangle())
+                    Image(systemName: "clock.arrow.circlepath").dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Storico Budget")
@@ -180,7 +180,7 @@ struct PianificaView: View {
                 SortMenuButton(spec: $goalSortSpec, accessibilityId: "btn_goalSort", iconOnly: true)
             }
             Button { showSettings = true } label: {
-                Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle())
+                Image(systemName: "gearshape").dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Impostazioni")

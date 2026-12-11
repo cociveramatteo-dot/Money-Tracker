@@ -8,6 +8,7 @@ struct AccountsView: View {
     @Query private var splitPayments: [SplitPayment]
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var showAdd: Bool
     @AppStorage("hideBalance") private var hideBalance: Bool = false
     @AppStorage("currencyCode") private var currencyCode: String = "EUR"
@@ -154,13 +155,17 @@ struct AccountsView: View {
         let appliedCredits = forecast.appliedCredits
         NavigationStack {
             List {
-                HStack {
+                let headerStack = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s))
+                    : AnyLayout(HStackLayout())
+                headerStack {
                     Text("Conti").font(DS.Typo.screenTitle).tracking(DS.Typo.screenTitleTracking)
-                    Spacer()
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+                    HStack(spacing: 0) {
                     GuideHelpButton(map: .accounts, identifier: "btn_accountsMapHelp")
                     if !active.isEmpty || !archived.isEmpty {
                         Button { showOrderSheet = true } label: {
-                            Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44).contentShape(Rectangle())
+                            Image(systemName: "arrow.up.arrow.down").dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(NSLocalizedString("account_order_title", value: "Ordina conti", comment: "Order accounts")))
@@ -168,8 +173,9 @@ struct AccountsView: View {
                         .guideAnchor(.accountsOrderButton, cornerRadius: 12, padding: 4)
                     }
                     Button { showSettings = true } label: {
-                        Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle())
+                        Image(systemName: "gearshape").dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel("Impostazioni")
+                    }
                 }
                 .foregroundStyle(DS.ink)
                 .listRowBackground(DS.paper).listRowSeparator(.hidden)

@@ -365,17 +365,17 @@ struct AddTransactionView: View {
                     GhostButton(title: "Annulla") { dismiss() }
                         .accessibilityIdentifier("btn_cancelAddTransaction")
                 }
-                if dynamicTypeSize.isAccessibilitySize {
-                    ToolbarItem(placement: .principal) {
-                        Text(LocalizedStringKey(editing == nil ? "Nuovo movimento" : "Modifica movimento"))
-                            .font(.headline)
-                            .foregroundStyle(DS.ink)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.72)
-                            .allowsTightening(true)
-                            .multilineTextAlignment(.center)
-                            .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                    }
+                // QA-007: il titolo sta sempre nell'elemento centrale e si adatta (prima, a testo normale, il pulsante «?»
+                // gli toglieva spazio e si leggeva «Nuovo movime…»).
+                ToolbarItem(placement: .principal) {
+                    Text(LocalizedStringKey(editing == nil ? "Nuovo movimento" : "Modifica movimento"))
+                        .font(.headline)
+                        .foregroundStyle(DS.ink)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                        .minimumScaleFactor(0.6)
+                        .allowsTightening(true)
+                        .multilineTextAlignment(.center)
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 }
                 ToolbarItem(placement: .primaryAction) {
                     GuideHelpButton(map: .addTxTop, identifier: "btn_addTxMapHelp")

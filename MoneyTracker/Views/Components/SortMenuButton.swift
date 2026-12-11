@@ -259,6 +259,7 @@ struct SortMenuButton<Key: SortOptionKey>: View {
             if iconOnly {
                 Image(systemName: "arrow.up.arrow.down")
                     .foregroundStyle(DS.ink)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             } else {
