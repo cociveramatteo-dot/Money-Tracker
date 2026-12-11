@@ -94,3 +94,16 @@ final class SiteScreenshotsUITests: XCTestCase {
         }
     }
 }
+
+
+/// QA iPad: il tema scuro scelto dal sistema (`simctl ui … appearance dark`) deve arrivare all'app, senza argomenti di avvio.
+final class IPadDarkAppearanceProbeUITests: XCTestCase {
+    func testHomeFollowsSystemDark() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT", "-S91ResetWelcome", "-S91ResetTips"]
+        app.launch()
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 30))
+        sleep(1)
+        let a = XCTAttachment(screenshot: app.screenshot()); a.name = "probe__home-dark-system"; a.lifetime = .keepAlways; add(a)
+    }
+}
