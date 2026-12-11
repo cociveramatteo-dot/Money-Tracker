@@ -6,6 +6,9 @@ il task e i file indicati.
 
 ## In corso / prossimi
 
+- [ ] **T-SITO1 · Menu del sito su telefono e iPad** — su iPhone la barra mostra solo «Lista d'attesa» (nessun menu sezioni, cambio lingua poco visibile); su iPad la barra va a capo e il pulsante si spezza. Fare un menu hamburger con sezioni e IT/EN, barra iPad su una riga. File: `SOCIAL/landing/*.html`/css. A chi: Copilot o operaio (Antigravity senza quota). *(pagella 11/12: Uso 74, Grafica 78)*
+- [ ] **T-SITO2 · Screenshot EN e pagine legali** — nella home EN gli screenshot dell'app sono in italiano: rifarli con l'app in inglese (`SiteScreenshotsUITests` con `-AppleLanguages (en)`); liste delle pagine legali con testo scuro e poco spazio sotto i titoli; data di `privacy.html` (2 dicembre) da allineare ai termini. *(pagella: Testi 84, Lingue 61)*
+
 > **Ripresa dal checkpoint locale 2026-12-04 15:54:** 2.0 COCI sul telefono, pulsante Bilancio Sentiero verificato da Matteo. Le altre prove aperte sono in PER-MATTEO.
 
 > **Redesign «Sentiero»** — brief: `02_RISORSE/originali/bucktrail-redesign/BRIEF_CANTIERE.md` · specifica: `02_RISORSE/originali/bucktrail-redesign/DESIGN_HANDOFF.md` · mockup: `02_RISORSE/originali/bucktrail-redesign/reference/*.dc.html`.

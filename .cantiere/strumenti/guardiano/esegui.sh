@@ -60,7 +60,7 @@ python3 -c "import json;print('\n'.join(json.load(open('$OUT/risultati.json'))['
   for MODO in telefono desktop; do
     PRESET=(); [ "$MODO" = desktop ] && PRESET=(--preset=desktop)
     "$QUI/node_modules/.bin/lighthouse" "$BASE$P" --quiet --output=json --output-path="$OUT/lighthouse/${NOME}__${MODO}.json" \
-      --chrome-flags="--headless=new --no-sandbox" "${PRESET[@]}" >/dev/null 2>&1 || echo "⚠️ Lighthouse non riuscito su $P ($MODO)"
+      --chrome-flags="--headless=new --no-sandbox" ${PRESET[@]+"${PRESET[@]}"} >/dev/null 2>&1 || echo "⚠️ Lighthouse non riuscito su $P ($MODO)"
   done
 done
 
