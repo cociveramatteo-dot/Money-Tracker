@@ -51,7 +51,7 @@ fi
 # 3. giro completo
 ARG_PREC=()
 [ -d "$PREC/screenshot" ] && ARG_PREC=(--precedente "$PREC")
-node "$QUI/giro.mjs" --base "$BASE" --out "$OUT" --monkey "$MONKEY" --pagine "$EXTRA" "${ARG_PREC[@]}" ${PRODUZIONE:+--produzione "$PRODUZIONE"} || echo "⚠️ giro terminato con errori"
+node "$QUI/giro.mjs" --base "$BASE" --out "$OUT" --monkey "$MONKEY" --pagine "$EXTRA" ${ARG_PREC[@]+"${ARG_PREC[@]}"} ${PRODUZIONE:+--produzione "$PRODUZIONE"} || echo "⚠️ giro terminato con errori"
 
 # 4. Lighthouse su massimo 5 pagine, telefono e desktop
 mkdir -p "$OUT/lighthouse"

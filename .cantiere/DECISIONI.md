@@ -579,3 +579,8 @@ Per la 1.0 si archivia (spento da flag, codice conservato) il discorso notifiche
 - **Alternative scartate:** acquisto una tantum 4,99 € (vecchio piano S-92); lasciare gratis a vita chi scarica al lancio (mia proposta, non scelta da Matteo).
 - **Conseguenze aperte:** (1) «senza abbonamento» e «4,99 € una volta» non si possono più promettere: da togliere dalla landing, dai termini e dai post social prima di pubblicare; (2) quali dati si misurano (contatori degli store + recensioni; fascia d'età non disponibile dagli store); (3) la 1.0 esce con paywall e abbonamento spenti ma predisposti; (4) il modello banca a 2 livelli del 03/12 resta valido.
 - **Effetto sul codice ora:** nessuno: paywall, prova di 7 giorni (S-92) e login (S-89) restano spenti.
+
+## 2026-12-11 — Termini di utilizzo: clausola finale completata
+- **Cosa:** sostituito l'ultimo `[DA COMPLETARE]` di `termini.html` / `terms-en.html` con: limitazione di responsabilità nei limiti di legge (restano i diritti dei consumatori), backup/export a carico dell'utente e dati cifrati non recuperabili senza chiave, avviso nell'app per modifiche importanti, legge italiana, foro del consumatore per legge e altrimenti «foro del titolare». Data «Ultimo aggiornamento: 11 dicembre 2026»; tolta la dicitura «bozza da far verificare».
+- **Perché:** Matteo ha approvato le proposte e confermato la rimozione della dicitura (11/12). Non è un parere legale: se un giorno ci sono utenti paganti, farlo vedere a un professionista.
+- **Alternative scartate:** indicare una città per il foro (Matteo non l'ha fornita).

@@ -426,6 +426,12 @@ Fino al tag `tour-v1` l'app aveva un **onboarding tour a due livelli**: una pano
 - **Ripristino:** `git checkout tour-v1 -- MoneyTracker/OnboardingTour MoneyTrackerUITests/TourFlowUITests.swift`, poi ricablare overlay (`.overlayPreferenceValue(TourAnchorKey…)` in `MoneyTrackerApp`), ancoraggi `.tourAnchor` nelle viste e stringhe `tour.*`/`hint.*` sulla nuova grafica.
 - Le chiavi `UserDefaults` del tour rimaste sui dispositivi sono innocue.
 
+### Spese divise e crediti da recuperare (S-80, iOS e Android)
+- **Divisione:** nel form di un nuovo movimento il tipo «Diviso con altri» permette di scegliere le persone e le quote (parti uguali o diverse); la «tua quota» è quella che pesa sul budget e sulle statistiche. Si può anche segnare una spesa esistente «da rimborsare» e rimuovere o modificare la divisione.
+- **Crediti:** ciò che gli altri ti devono compare come «Da recuperare» nella card Sentiero della Home e in Conti; il saldo atteso a fine mese include i crediti aperti. Gli incassi si registrano su un conto a scelta e possono essere parziali.
+- **Filtro «Da rimborsare» (Movimenti):** segmenti Aperti, Saldati e Archiviati, totale del filtro e riepilogo «Per persona». Una spesa saldata può essere archiviata o riaperta; se si elimina un rimborso il credito si riapre.
+- Dati e traduzioni nelle 7 lingue; l'oscura importi vale anche qui. Non ci sono ancora promemoria né integrazione con i contatti dell'iPhone.
+
 ### Ricorrenze Automatiche (serie virtuali, D-008/D-009)
 
 - Ogni serie è una `RecurringRule` (sincronizzata, schema V3); le occorrenze hanno ID deterministico (UUIDv5 da regola + data originale), così più dispositivi non creano duplicati. `Transaction.templateId` punta alla regola. I template legacy (`recurringFrequency`) non generano più copie.
@@ -550,7 +556,7 @@ Sistema completo di orientamento in-app in stile Sentiero (`MoneyTracker/Guide/`
 | Ricorrenze automatiche | ✅ Implementato |
 | Apple Watch App (watchOS target + WatchConnectivity) | ☐ |
 | Face ID / Touch ID blocco app | ✅ Implementato (AppLockGate) |
-| Spese divise e crediti da recuperare (S-80) | 🗓️ Progettato (`.cantiere/progetto-split-rimborsi.md`), non ancora implementato: dopo Sentiero, ramo `feature-split` |
+| Spese divise e crediti da recuperare (S-80) | ✅ Implementato su iOS e Android (vedi «Spese divise e crediti da recuperare» in §6 e v3.32+); progetto in `.cantiere/progetto-split-rimborsi.md` |
 
 ### Livello 3 — Feature WOW (differenziazione totale)
 
@@ -563,7 +569,7 @@ Sistema completo di orientamento in-app in stile Sentiero (`MoneyTracker/Guide/`
 | **Punteggio Salute Finanziaria** | Score 0–100 settimanale su 5 dimensioni (budget, obiettivi, fondo emergenza, spese fisse, risparmio) |
 | **Sync cross-device (Supabase)** | iPhone + iPad, offline-first, TLS + AES-256, last-write-wins |
 | **Modalità Coppia/Famiglia** | Database condiviso via CloudKit o Supabase |
-| **Split spese** | Divisione conto con contatti iPhone + iMessage/WhatsApp automatico |
+| **Split spese** | La divisione con crediti e rimborsi è già nell'app (S-80); resta da fare l'integrazione con i contatti dell'iPhone e l'invio automatico via iMessage/WhatsApp |
 | **Calendario flusso di cassa** | Vista calendario con proiezione saldo giorno per giorno |
 | **Tracciatore Patrimonio Netto** | Attivi – Passivi (banca + investimenti + immobili – mutuo + debiti) |
 | **Feature fiscali italiane** | Bollette tracker, F24 tracker, Detrazioni fiscali 19%, 730 helper, TFR tracker |
