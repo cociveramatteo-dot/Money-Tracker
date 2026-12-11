@@ -1,10 +1,10 @@
 # CHECKPOINT — MoneyTracker (Bucktrail)
-**Data:** 2026-12-10 21:07 · **Tag:** nessuno (nessun commit in questo verbale) · **Fatto da:** segretario (Claude Code · Haiku 5.5)
+**Data:** 2026-12-11 10:10 · **Tipo:** veloce · **Fatto da:** capocantiere (Claude Code · Sonnet)
 
 ## Siamo qui
-- 2.0 COCI = `redesign-sentiero` v3.48 (animazioni, «+» a 45°, copia 2.0 unita) e v3.49 (Cambia password iOS+Android, pagine web, mail IT+EN, stringhe `pwd_*` in 7 lingue).
-- Reset password provato dal vivo (mail → pagina → «Fatto»). Conferma registrazione NON ancora provata. Android su telefono vero non provato.
-- Matteo sta provando su iPhone e Android. Domani: prova registrazione, SMTP Brevo, firma COCI prima del 14–16/12.
+- Missione QA «App impeccabile» (stato in `QA/STATO.md`): fasi 0, 2, 3, 5, 6 fatte. Scimmia 3/3 verde (1.250 azioni, 0 crash). Intestazioni a testo gigante corrette e verificate (HeaderLayoutUITests 2/2). Matrice screenshot: iPhone Pro, SE, Pro Max completi; iPad 21/35.
+- Android: 735 unitari verdi. iOS: 744 test, 743 verdi (1 KO ambientale StoreKit).
+- Matteo prova su iPhone e Android; resta da fare la lista «Cose che deve fare Matteo».
 
 ## Fatto dall'ultimo checkpoint (10/12 00:51)
 33 commit. Oggi:
@@ -18,14 +18,11 @@
 ## Stato di salute
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test / lint | 🟡 | Verdi: iOS PasswordPolicy (5), UI cambio password (3), E2E protezione, guida «?», NavigationStress (213 s). Android: unit password e AuthManager, ChangePasswordUiTest (3), CacheCleanup, release R8. Suite UI completa iOS e Android NON rieseguita dopo il merge. Test lanciati dal capocantiere; il collaudatore ha letto solo il diff |
-| Collaudo / Commissione | 🟢 | Commissione Suprema sul lavoro di oggi: 6 giudici a 10/10, 0 bug aperti. Collaudo.sh: 0 errori, 5 avvisi vecchi (cache Gradle, console.log in supabase/functions, CLAUDE.md:27) |
-| Guardiano notturno | ⚪ | rapporto del 06/12, vecchio |
-| Pagella (misurata) | 🟡 | 96/100 (era 97). Non consegnabile: mancano i voti dei giudici. Lingue 61 dopo aver escluso le 2 pagine auth bilingui; restano 3 errori vecchi (id di sezione IT/EN in index, privacy, termini) |
-| Lingue allineate | 🟡 | App: `pwd_*` in 7 lingue. Sito: `auth.js` solo IT/EN (le altre lingue vedono l'inglese) |
-| Sicurezza | 🟢 | CSP del sito corretta solo per le 2 pagine auth. Token tolto dall'indirizzo. Nessuna modifica a Auth/Sync/Models lato app |
-| Ordine e spazio | 🟡 | ~410 MB liberati. Disco: 11 GB liberi su 228, sotto soglia 35 GB (💽) |
-| Grafo aggiornato | 🟢 | 16651 nodi, 42003 archi, 892 comunità |
+| Build / test | 🟡 | Verdi: Header 2/2, scimmia 3/3, Android 735. Suite UI completa non rieseguita; Commissione Suprema non fatta su questi diff |
+| Pagella (misurata) | 🟡 | 97/100, non consegnabile (mancano i giudici); lingue 61 (id sezioni IT/EN) |
+| Guardiano | ⚪ | rapporto vecchio di 5 giorni |
+| Ordine e spazio | 🟡 | Disco 19 GB liberi (soglia 35 💽). Cancellate DerivedData e xcresult (con ok di Matteo). `QA/shots/` (100+ MB, mp4 iPad 49 MB) NON in git, da spostare nel magazzino |
+| Grafo | 🟢 | aggiornato |
 
 ## Bug
 - Risolti: misura continua nella radice che bloccava NavigationStressUITests (ora velo sullo sfondo); CSP che bloccava la pagina di reset.
@@ -44,11 +41,10 @@
 - Sito: `SOCIAL/landing` (`account-confermato.html`, `reset-password.html`, `auth.js`, `auth.css`). Mail in `.cantiere/mail/`.
 
 ## Domani si riparte così
-1. Sessione nuova nella cartella → `riprendiamo` (leggi prima `.cantiere/PER-MATTEO.md`).
-2. Matteo: prova la conferma registrazione con `cociveramatteo+prova1@gmail.com` (istruzioni in PER-MATTEO).
-3. Matteo: posta in uscita Brevo. In chat scrivi «prepara SMTP» e segui i passi.
-4. Matteo: prima del 14–16/12 scrivi «reinstalla COCI» (firma gratuita di 7 giorni). Fai prima il backup dei dati.
-5. Nessun task di agente pronto: le decisioni di Matteo vengono prima.
+1. `riprendiamo`, poi leggi `QA/STATO.md`.
+2. QA: rifare iPad (35 immagini; simulatore QA-iPad), Fase 7 (persone), build Release senza warning, docs v3.50 + PDF, Commissione Suprema, checkpoint completo.
+3. Poi cancellare i simulatori QA-SE, QA-ProMax, QA-iPad (`xcrun simctl delete`).
+4. Prima di xcodebuild controllare lo spazio (`df -h /`). Non lanciare due xcodebuild insieme.
 
 ## Cose che deve fare Matteo
 - [ ] Prova conferma registrazione dal vivo (account `cociveramatteo+prova1@gmail.com`).
