@@ -69,20 +69,7 @@ struct AuthWelcomeView: View {
 
     private var heroSection: some View {
         VStack(spacing: DS.Space.m) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(DS.accent)
-                    .frame(width: 68, height: 68)
-                Image(systemName: "chart.pie.fill")
-                    .scaledFont(size: 32, weight: .semibold)
-                    .foregroundStyle(DS.onAccent)
-            }
-            .accessibilityHidden(true)
-
-            Text("Bucktrail")
-                .font(DS.Typo.screenTitle)
-                .tracking(DS.Typo.screenTitleTracking)
-                .foregroundStyle(DS.ink)
+            BucktrailBrandMark()
 
             Text(Self.l("auth_welcome_subtitle", fallback: "I tuoi soldi, al sicuro e sempre in ordine."))
                 .font(DS.Typo.secondary)

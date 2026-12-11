@@ -1,4 +1,13 @@
-# CONSEGNA — 2026-12-11 18:42 (capocantiere, Claude Code · Sonnet)
+# CONSEGNA — 2026-12-11 22:00 (capocantiere, Claude Code · Sonnet)
+
+## T-SPLASH — animazione di apertura (da provare sul telefono)
+- **Cosa:** all'avvio da app chiusa, prima di tutto (anche prima di Face ID/biometria e login), logo senza sfondo che si costruisce in ~3,4 s (barre, linea, freccia, onda verde/ambra sulla terza barra, scritta «Bucktrail»); tocco = salta alla fine; non riparte dallo stand-by; «Riduci movimento» = fotogramma finale subito. Dopo l'animazione parte Face ID/biometria.
+- **Logo finale** al posto del cerchio a torta in: blocco, caricamento, benvenuto, accesso (iOS: `MoneyTrackerApp.swift`, `AppLockGate.swift`, `AuthWelcomeView.swift`, `LoginView.swift`; Android: `AppLockGate.kt`, `AuthScreens.kt`, `AuthWelcomeScreen.kt`).
+- **File nuovi:** `MoneyTracker/Views/Components/BucktrailBrandMark.swift`, `03_CODICE/bucktrail-android/.../ui/components/BucktrailBrandMark.kt`, colore `LaunchBackground` (Assets) + `UILaunchScreen` in `Info.plist`.
+- **Verifiche:** build iOS ok; fotogrammi sul simulatore iOS e sull'emulatore Android guardati (barre, linea, onda, scritta, dissolvenza); unit Android verdi; unit iOS: vedi DIARIO/risultato. Spenta nei test automatici (`--uitesting`, test unitari, strumentati Android).
+- **Non provato:** tocco per saltare, Face ID dopo l'animazione, prima apertura con blocco attivo (serve il telefono). Prototipo: https://claude.ai/artifact/R5gWUvSdr8damXtpPpp71B
+- **Master:** v3.53 nel changelog; PDF non rigenerato (al prossimo checkpoint).
+
 
 ## Fatto oggi (11/12)
 - **QA «app impeccabile» chiusa davvero:** matrice iPad 35/35; Fase 7 persone 3/3; scimmia 3/3; Release iOS 0 warning; suite UI completa 183/184 (il fallito, `testAddEditDeleteTransaction`, passa da solo: attesa troppo corta); unitari iOS 757 (1 instabile Sync, QA-010); Android 735 verdi. Contaminazione della scimmia risolta (reset di «nascondi importi» in modalità test). Tema scuro iPad verificato dal sistema (QA-011). Commissione: collaudatore indipendente 4×10 e 2×9, rilievi corretti (non ripassata dopo le correzioni).

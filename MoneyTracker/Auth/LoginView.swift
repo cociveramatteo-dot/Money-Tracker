@@ -64,13 +64,7 @@ struct LoginView: View {
 
     private var heroSection: some View {
         VStack(spacing: DS.Space.m) {
-            Image(systemName: "chart.pie.fill")
-                .scaledFont(size: 52, weight: .ultraLight)
-                .foregroundStyle(DS.ink)
-
-            Text("Bucktrail")
-                .scaledFont(size: 28, weight: .semibold)
-                .foregroundStyle(DS.ink)
+            BucktrailBrandMark()
 
             Text("Accedi per continuare")
                 .scaledFont(size: 15)

@@ -6,6 +6,8 @@ il task e i file indicati.
 
 ## In corso / prossimi
 
+- [~] **T-SPLASH · Animazione di apertura «Bucktrail» (iOS + Android)** — eseguito dal capocantiere su richiesta di Matteo (prototipo approvato 11/12, Claude Design). Apertura solo all'avvio da app chiusa, prima di Face ID/login, tocco = salta, logo finale al posto del cerchio a torta in blocco/caricamento/benvenuto/login. File: `MoneyTracker/Views/Components/BucktrailBrandMark.swift`, `ui/components/BucktrailBrandMark.kt`. Da fare: prova di Matteo sul telefono (COCI), collaudo se serve, uso di `LaunchBackground` come fondo della Launch Screen verificato solo in build.
+
 - [x] **T-SITO1 · Menu del sito su telefono e iPad** — su iPhone la barra mostra solo «Lista d'attesa» (nessun menu sezioni, cambio lingua poco visibile); su iPad la barra va a capo e il pulsante si spezza. Fare un menu hamburger con sezioni e IT/EN, barra iPad su una riga. File: `SOCIAL/landing/*.html`/css. A chi: Copilot o operaio (Antigravity senza quota). *(pagella 11/12: Uso 74, Grafica 78 → chiuso 2026-12-11 19:59: pagella 100/100, un solo giudice)*
 - [x] **T-SITO2 · Screenshot EN e pagine legali** — nella home EN gli screenshot dell'app sono in italiano: rifarli con l'app in inglese (`SiteScreenshotsUITests` con `-AppleLanguages (en)`); liste delle pagine legali con testo scuro e poco spazio sotto i titoli; data di `privacy.html` (2 dicembre) da allineare ai termini. *(pagella: Testi 84, Lingue 61 → chiuso 2026-12-11 19:59: 100/100)*
 

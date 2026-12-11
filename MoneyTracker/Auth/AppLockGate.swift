@@ -244,6 +244,9 @@ struct AppLockGate: ViewModifier {
     private func unlockWhenActive(in scene: UIWindowScene) {
         Task {
             guard coverWindow.isAttached(to: scene), scene.activationState == .foregroundActive else { return }
+            // All'avvio da app chiusa prima l'animazione di apertura, poi Face ID.
+            await OpeningGate.shared.waitUntilFinished()
+            guard coverWindow.isAttached(to: scene), scene.activationState == .foregroundActive else { return }
             await lockState.handleDidBecomeActive()
             syncCoverWindow()
         }
@@ -286,18 +289,13 @@ private struct AppLockSceneProbe: UIViewRepresentable {
 struct LockOverlay: View {
     let showUnlockButton: Bool
     let onUnlock: () -> Void
+    @ObservedObject private var openingGate = OpeningGate.shared
 
     var body: some View {
         ZStack {
             DS.paper.ignoresSafeArea()
             VStack(spacing: DS.Space.m) {
-                Image(systemName: "chart.pie.fill")
-                    .scaledFont(size: 52, weight: .ultraLight)
-                    .foregroundStyle(DS.ink)
-                    .accessibilityHidden(true)
-                Text("Bucktrail")
-                    .scaledFont(size: 22, weight: .semibold)
-                    .foregroundStyle(DS.ink)
+                BucktrailBrandMark()
                 if showUnlockButton {
                     Button(action: onUnlock) {
                         Text("Sblocca")
@@ -311,6 +309,9 @@ struct LockOverlay: View {
                     .padding(.top, DS.Space.m)
                     .accessibilityIdentifier("btn_unlock")
                 }
+            }
+            if !openingGate.isFinished {
+                BucktrailOpeningView().ignoresSafeArea()
             }
         }
         .accessibilityElement(children: .contain)

@@ -53,6 +53,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bucktrail.android.BucktrailApplication
 import com.bucktrail.android.R
 import com.bucktrail.android.ui.components.DialogStatusBarEffect
+import com.bucktrail.android.ui.components.BucktrailBrandMark
+import com.bucktrail.android.ui.components.BucktrailOpeningOverlay
+import com.bucktrail.android.ui.components.OpeningGate
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Typo
@@ -130,7 +133,8 @@ fun AppLockGate(content: @Composable () -> Unit) {
     LaunchedEffect(activity, protectionActive) {
         if (activity == null || !protectionActive) return@LaunchedEffect
         // Consume one request without restarting the coroutine that owns the prompt.
-        snapshotFlow { request.takeIf { isForeground && locked == true && it != consumedRequest } }
+        // All'avvio da app chiusa prima l'animazione di apertura, poi lo sblocco.
+        snapshotFlow { request.takeIf { isForeground && locked == true && it != consumedRequest && OpeningGate.finished } }
             .collect { next ->
                 if (next == null || next == consumedRequest) return@collect
                 consumedRequest = next
@@ -192,8 +196,7 @@ private fun LockOverlay(showUnlockButton: Boolean, onUnlock: () -> Unit) {
     val c = Bt.colors
     Box(Modifier.fillMaxSize().background(c.paper).testTag("app_lock_cover"), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(SfIcons.forName("chart.pie.fill"), null, tint = c.ink, modifier = Modifier.size(52.dp))
-            Text(stringResource(R.string.app_name), style = Typo.rowName.copy(fontSize = 22.sp, fontWeight = FontWeight.SemiBold), color = c.ink)
+            BucktrailBrandMark()
             if (showUnlockButton) {
                 Box(
                     Modifier
@@ -211,5 +214,6 @@ private fun LockOverlay(showUnlockButton: Boolean, onUnlock: () -> Unit) {
                 }
             }
         }
+        if (!OpeningGate.finished) BucktrailOpeningOverlay()
     }
 }

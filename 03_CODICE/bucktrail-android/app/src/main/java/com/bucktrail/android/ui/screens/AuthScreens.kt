@@ -58,6 +58,7 @@ import com.bucktrail.android.sync.AuthMessage
 import com.bucktrail.android.sync.SignUpResult
 import com.bucktrail.android.ui.RecoveryKeyInputFormatter
 import com.bucktrail.android.ui.components.BtAlert
+import com.bucktrail.android.ui.components.BucktrailBrandMark
 import com.bucktrail.android.ui.components.DialogStatusBarEffect
 import com.bucktrail.android.auth.PasswordPolicy
 import com.bucktrail.android.ui.components.SfIcons
@@ -150,8 +151,7 @@ private fun LoginPage(actions: AuthActions, onSignUp: () -> Unit) {
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(SfIcons.forName("chart.pie.fill"), null, tint = c.ink, modifier = Modifier.size(52.dp))
-            Text(stringResource(R.string.app_name), style = Typo.sheetTitle.copy(fontFamily = Fonts.formSemibold), color = c.ink)
+            BucktrailBrandMark()
             Text(stringResource(R.string.auth_accedi_per_continuare), style = Typo.formOption, color = c.smoke)
         }
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -11,14 +11,27 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.io.IOException
 import com.bucktrail.android.security.AppLockGate
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import com.bucktrail.android.ui.BucktrailApp
+import com.bucktrail.android.ui.components.BucktrailOpeningOverlay
+import com.bucktrail.android.ui.components.OpeningGate
 import com.bucktrail.android.ui.theme.BucktrailTheme
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { BucktrailTheme { AppLockGate { BucktrailApp() } } }
+        setContent {
+            BucktrailTheme {
+                // Apertura: sopra a tutto, anche prima del blocco biometrico e del login; solo all'avvio da app chiusa.
+                Box(Modifier.fillMaxSize()) {
+                    AppLockGate { BucktrailApp() }
+                    if (!OpeningGate.finished) BucktrailOpeningOverlay()
+                }
+            }
+        }
         val app = application as BucktrailApplication
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

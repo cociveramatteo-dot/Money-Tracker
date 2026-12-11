@@ -447,6 +447,7 @@ private struct RootView: View {
     // Osserva lo stato di autenticazione per mostrare login / app.
     @ObservedObject private var auth = SupabaseManager.shared
     @ObservedObject private var syncService = SyncService.shared
+    @ObservedObject private var openingGate = OpeningGate.shared
     @State private var showAppleRelayHintAlert = false
     @AppStorage("notificationsEnabled") private var notificationsEnabled = false
 
@@ -499,6 +500,14 @@ private struct RootView: View {
         )) {
             WelcomeView {
                 GuideStore.shared.markWelcomeSeen()
+            }
+        }
+        .overlay {
+            // Apertura: sopra a tutto, anche prima di Face ID e login; solo all'avvio da app chiusa.
+            if !openingGate.isFinished {
+                BucktrailOpeningView()
+                    .ignoresSafeArea()
+                    .zIndex(1)
             }
         }
         .recurrenceErrorAlert(recurrenceStatus)
@@ -760,14 +769,7 @@ private struct RootView: View {
     private var splashView: some View {
         ZStack {
             DS.paper.ignoresSafeArea()
-            VStack(spacing: DS.Space.m) {
-                Image(systemName: "chart.pie.fill")
-                    .scaledFont(size: 52, weight: .ultraLight)
-                    .foregroundStyle(DS.ink)
-                Text("Bucktrail")
-                    .scaledFont(size: 22, weight: .semibold)
-                    .foregroundStyle(DS.ink)
-            }
+            BucktrailBrandMark()
         }
     }
 

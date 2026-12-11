@@ -34,5 +34,10 @@
 		<string>Inter_18pt-Medium.ttf</string>
 		<string>Inter_18pt-SemiBold.ttf</string>
 	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

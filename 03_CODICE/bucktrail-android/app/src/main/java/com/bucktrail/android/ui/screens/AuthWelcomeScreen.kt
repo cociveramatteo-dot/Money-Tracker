@@ -58,6 +58,7 @@ import com.bucktrail.android.R
 import com.bucktrail.android.auth.LoginMethod
 import com.bucktrail.android.sync.AuthMessage
 import com.bucktrail.android.ui.components.BtAlert
+import com.bucktrail.android.ui.components.BucktrailBrandMark
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Fonts
@@ -123,25 +124,7 @@ fun AuthWelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(68.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(c.accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    SfIcons.forName("chart.pie.fill"),
-                    contentDescription = null,
-                    tint = c.onAccent,
-                    modifier = Modifier.size(32.dp),
-                )
-            }
-            Text(
-                text = stringResource(R.string.app_name),
-                style = Typo.screenTitle,
-                color = c.ink,
-            )
+            BucktrailBrandMark()
             Text(
                 text = stringResource(R.string.auth_welcome_subtitle),
                 style = Typo.secondary,

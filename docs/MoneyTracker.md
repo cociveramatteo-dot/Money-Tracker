@@ -630,6 +630,11 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.53 (11 dicembre 2026) — Animazione di apertura «Bucktrail» (iOS + Android)
+- **Apertura animata:** all'avvio da app chiusa, prima di qualsiasi altra schermata (anche prima di Face ID/biometria e del login), il logo senza sfondo si costruisce in circa 3,4 secondi: salgono le tre barre, si disegna la linea, la freccia fa un piccolo rimbalzo e dalla terza barra parte l'onda di verde e ambra; poi compare la scritta «Bucktrail» (Space Grotesk Bold). Un tocco la porta subito alla fine; poi si dissolve. Non riparte se l'app torna dallo stand-by. Con «Riduci movimento» attivo mostra subito il fotogramma finale.
+- **Logo finale al posto del cerchio a torta:** schermata di blocco (Face ID/biometria), caricamento, benvenuto e accesso, su iOS e Android. Dopo l'animazione parte la richiesta di sblocco.
+- **Tecnica:** disegno nativo (SwiftUI `Canvas` / Compose `Canvas`), un solo orologio condiviso tra l'apertura a tutto schermo e il velo del blocco; spenta nei test automatici. La Launch Screen di iOS usa lo stesso fondo del tema (chiaro/scuro).
+
 ### v3.52 (11 dicembre 2026) — Sito pronto alla pubblicazione, termini completati, roadmap corretta
 - **Sito (landing IT/EN):** pagella 100/100 (guardiano verde, Lighthouse 100 su tutte le voci, giudice Claude 100/100/100). Menu a tendina fino a 66rem con cambio lingua, barra su una riga, screenshot dell'app in inglese nella home inglese, pagine legali ridisegnate con link lingua e pulsante «Avvisami al lancio» (nome unico dell'azione). Sezioni IT/EN allineate.
 - **Termini di utilizzo:** completati (legge applicabile, foro, modifiche), senza segnaposti; data 11 dicembre 2026.
