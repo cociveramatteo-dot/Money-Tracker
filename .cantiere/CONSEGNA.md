@@ -1,3 +1,5 @@
+> 2026-12-12 10:14: COCI installata su iPhone di Marta (team UYADURRZ5F, com.bucktrail.app.marta, senza App Group). Da verificare l'avvio dopo l'autorizzazione del profilo.
+
 # CONSEGNA — 2026-12-11 22:00 (capocantiere, Claude Code · Sonnet)
 
 ## T-SPLASH — animazione di apertura (da provare sul telefono)

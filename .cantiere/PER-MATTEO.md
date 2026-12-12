@@ -5,6 +5,10 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### Bucktrail sull'iPhone di Marta (installata il 2026-12-12 10:14)
+1. 📍 iPhone di Marta. ▶️ Impostazioni → Generali → VPN e gestione dispositivi → profilo di Marta → Autorizza, poi apri Bucktrail. ↩️ «si apre» o il messaggio che compare.
+2. La firma dura 7 giorni. ▶️ Collega quel telefono e scrivi «reinstalla COCI a Marta» (l'account di Marta deve essere ancora in Xcode). Sopra l'app, senza cancellarla.
+
 ### DECISIONE: accendere login e sincronizzazione (S-89/S-92)
 Il sito promette account Apple/Google e sincronizzazione al lancio, ma il codice di login è ancora spento. ▶️ Dimmi quando vuoi accenderlo e preparo il lavoro. ↩️ La data o «dopo i test».
 
