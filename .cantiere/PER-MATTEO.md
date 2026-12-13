@@ -165,6 +165,7 @@ Restano:
 - 2026-11-14 09:29 · Ripresa Codex completata: eseguiti i sei UI rimasti, note di sospensione sostituite con esito e istruzioni di collaudo.
 
 ## S-24 — verifica del blocco sul caso reale
+- [ ] **URGENTE · Ricaricare il sito (ora online si vede senza grafica)** — 📍 dash.cloudflare.com → Workers & Pages → `bucktrailapp` → «Create deployment». ▶️ Trascina la cartella `Desktop/APP/MoneyTracker/SOCIAL/landing` → Deploy. ↩️ «caricato», oppure cosa vedi.
 - [x] 📍 Sull'iPhone o sul simulatore dove avveniva il blocco, con la versione contenente le modifiche S-24/S-25. ▶️ Aprire Movimenti, tenere premuto il movimento ricorrente che si bloccava, scegliere Elimina (oppure Ricorrenza), poi Tutte e confermare. Verificare che l'app risponda passando alla tab Home. L'eliminazione conserva le copie già effettuate. ✅ Matteo 2026-11-16 21:49: tutto OK
   ↩️ Riportare questo testo compilato, senza dati personali:
 ```text
