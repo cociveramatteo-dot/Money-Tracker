@@ -1339,11 +1339,11 @@
     <!-- S-91a: Tour e Guida -->
     <string name="guide_chapter_accounts_done_body">Du kannst jetzt Salden abgleichen, Konten verwalten, Beträge ausblenden und PDFs exportieren.</string>
     <string name="guide_chapter_accounts_done_title">Geschafft: Konten &amp; Daten</string>
-    <string name="guide_chapter_accounts_label">Kapitel 4 · Konten &amp; Daten</string>
+    <string name="guide_chapter_accounts_label">Kapitel 5 · Konten &amp; Daten</string>
     <string name="guide_chapter_accounts_title">Konten &amp; Daten</string>
     <string name="guide_chapter_automations_done_body">Jetzt kennst du die Kachel in den Schnelleinstellungen, das Saldo-Widget und Google Wallet für schnelles Erfassen.</string>
     <string name="guide_chapter_automations_done_title">Geschafft: Ohne App-Start</string>
-    <string name="guide_chapter_automations_label">Kapitel 5 · Ohne App-Start</string>
+    <string name="guide_chapter_automations_label">Kapitel 6 · Ohne App-Start</string>
     <string name="guide_chapter_automations_title">Erfassen ohne App-Start</string>
     <string name="guide_chapter_basics_done_body">Du kannst jetzt den Pfad lesen, bestätigen, erfassen und Zeilen verwalten.</string>
     <string name="guide_chapter_basics_done_title">Geschafft: Grundlagen</string>
@@ -1351,11 +1351,11 @@
     <string name="guide_chapter_basics_title">Die Grundlagen</string>
     <string name="guide_chapter_planning_done_body">Du kannst jetzt Ausgaben simulieren, Budgets setzen und Gewohnheiten finden.</string>
     <string name="guide_chapter_planning_done_title">Geschafft: Planen &amp; Prognose</string>
-    <string name="guide_chapter_planning_label">Kapitel 2 · Planen</string>
+    <string name="guide_chapter_planning_label">Kapitel 3 · Planen</string>
     <string name="guide_chapter_planning_title">Planen &amp; Prognose</string>
     <string name="guide_chapter_splits_done_body">Du kannst jetzt Ausgaben teilen, Guthaben prüfen und Zahlungen erfassen.</string>
     <string name="guide_chapter_splits_done_title">Geschafft: Geteilte Ausgaben</string>
-    <string name="guide_chapter_splits_label">Kapitel 3 · Geteilte Ausgaben</string>
+    <string name="guide_chapter_splits_label">Kapitel 4 · Geteilte Ausgaben</string>
     <string name="guide_chapter_splits_title">Geteilte Ausgaben</string>
     <string name="guide_chapter_steps_1min">%d Schritte · 1 Minute</string>
     <string name="guide_chapter_steps_count">%d Schritte</string>
@@ -1387,7 +1387,7 @@
     <string name="guide_finish">Fertig</string>
     <string name="guide_gestures_acc_body">Konto gedrückt halten zum Archivieren oder Ausschließen.</string>
     <string name="guide_gestures_acc_title">Konten</string>
-    <string name="guide_gestures_home_body">Tippe aufs Auge für Privatsphäre, ± für «Was wäre wenn…?».</string>
+    <string name="guide_gestures_home_body">Auge antippen blendet Beträge aus; Home gedrückt halten für „Was wäre wenn?“.</string>
     <string name="guide_gestures_home_title">Start</string>
     <string name="guide_gestures_mov_body">Nach links wischen zum Löschen, antippen zum Bearbeiten.</string>
     <string name="guide_gestures_mov_title">Buchungen &amp; Konten</string>
@@ -1435,8 +1435,6 @@
     <string name="guide_map_acc_subtitle">Vermögen und Gesten</string>
     <string name="guide_map_acc_title">Konten</string>
     <string name="guide_map_home1_note">Tippe eine Zeile an, um ihren Punkt hervorzuheben.</string>
-    <string name="guide_map_home1_p1_b">Ausgabe testen, ohne zu speichern</string>
-    <string name="guide_map_home1_p1_t">± «Was wäre wenn…?»</string>
     <string name="guide_map_home1_p2_b">Blendet alle Beträge aus</string>
     <string name="guide_map_home1_p2_t">Auge</string>
     <string name="guide_map_home1_p3_b">Einstellungen und Hilfe</string>
@@ -1502,8 +1500,6 @@
     <string name="guide_map_plan_p1_t">Budgets / Ziele</string>
     <string name="guide_map_plan_p2_b">Budgets sortieren</string>
     <string name="guide_map_plan_p2_t">Sortieren</string>
-    <string name="guide_map_plan_p3_b">Verlauf früherer Monate</string>
-    <string name="guide_map_plan_p3_t">Uhr</string>
     <string name="guide_map_plan_p4_b">Ausgaben im Vergleich zum Limit und Warnschwelle</string>
     <string name="guide_map_plan_p4_t">Übersicht</string>
     <string name="guide_map_plan_p5_b">Grün ok, Bernstein nahe Limit, Rot überschritten</string>
@@ -1565,11 +1561,11 @@
     <string name="guide_step_1_4_body">Nach links wischen zum Löschen, antippen zum Bearbeiten.</string>
     <string name="guide_step_1_4_gesture">Probiere: nach links wischen</string>
     <string name="guide_step_1_4_title">Gesten auf Zeilen</string>
-    <string name="guide_step_2_1_body">Kannst du dir eine Ausgabe leisten? Teste es hier – nichts wird gespeichert.</string>
+    <string name="guide_step_2_1_body">Kannst du dir etwas leisten? Halte Home gedrückt und tippe auf „Was wäre wenn?“ – nichts wird gespeichert.</string>
     <string name="guide_step_2_1_title">Ausgabe testen</string>
     <string name="guide_step_2_2_body">Sieh, wie sich dein Monatsendstand mit deinen Annahmen ändert – gesamt oder pro Konto.</string>
     <string name="guide_step_2_2_title">Dein künftiger Stand</string>
-    <string name="guide_step_2_3_body" formatted="false">Wir warnen dich bei 80 % und bei Überschreitung. Frühere Monate zeigt das Uhr-Symbol.</string>
+    <string name="guide_step_2_3_body" formatted="false">Wir warnen dich bei 80 % und bei Überschreitung. Frühere Monate findest du in den Planen-Kurzbefehlen.</string>
     <string name="guide_step_2_3_title">Limit pro Kategorie</string>
     <string name="guide_step_2_4_body">Wiederkehrende Ausgaben automatisch erkannt samt Gesamtsumme. Bei eigenen Daten ab 3 Monaten.</string>
     <string name="guide_step_2_4_title">Deine Gewohnheiten</string>
@@ -1599,7 +1595,7 @@
     <string name="guide_tip_close_a11y">Tipp schließen</string>
     <string name="guide_tip_t01_body">Grün: echter Stand. Bernstein: Stand mit Geplantem.</string>
     <string name="guide_tip_t01_title">Der Pfad</string>
-    <string name="guide_tip_t02_body">Tippe ± und sieh den künftigen Stand – ohne Speichern.</string>
+    <string name="guide_tip_t02_body">Halte „Startseite“ gedrückt, tippe auf „Was wäre wenn?“ und sieh den künftigen Saldo, ohne zu speichern.</string>
     <string name="guide_tip_t02_title">Größere Ausgabe geplant?</string>
     <string name="guide_tip_t03_body">Tippe ✓ oder wische nach links zum Bestätigen.</string>
     <string name="guide_tip_t03_title">Schon bezahlt?</string>
@@ -1672,4 +1668,31 @@
     <string name="pwd_cancel" formatted="false">Abbrechen</string>
     <string name="pwd_social_info" formatted="false">Du meldest dich mit Apple oder Google an und hast noch kein Bucktrail-Passwort. Lege eines fest, um dich auch per E-Mail anzumelden.</string>
     <string name="pwd_social_send" formatted="false">Link zum Festlegen senden</string>
+    <string name="shortcuts_a11y" formatted="false">Kurzbefehle</string>
+    <string name="shortcut_fixed_expenses" formatted="false">Fixe Ausgaben des Monats</string>
+    <string name="shortcut_fixed_income" formatted="false">Fixe Einnahmen des Monats</string>
+    <string name="shortcut_what_if" formatted="false">Was wäre wenn?</string>
+    <string name="shortcut_search" formatted="false">Suchen</string>
+    <string name="shortcut_new_budget" formatted="false">Budget erstellen</string>
+    <string name="shortcut_new_goal" formatted="false">Ziel erstellen</string>
+    <string name="chip_fixed_expenses" formatted="false">Feste Ausgaben</string>
+    <string name="chip_fixed_income" formatted="false">Feste Einnahmen</string>
+    <string name="guide_chapter_shortcuts_label" formatted="false">Kapitel 2 · Kurzbefehle</string>
+    <string name="guide_chapter_shortcuts_title" formatted="false">Leiste &amp; Kurzbefehle</string>
+    <string name="guide_chapter_shortcuts_done_title" formatted="false">Fertig: Leiste &amp; Kurzbefehle</string>
+    <string name="guide_chapter_shortcuts_done_body" formatted="false">Jetzt weißt du: Halte ein Symbol gedrückt, um die wichtigsten Aktionen zu sehen.</string>
+    <string name="guide_map_tabbar_t" formatted="false">Leiste</string>
+    <string name="guide_map_tabbar_b" formatted="false">Symbol gedrückt halten für Kurzbefehle</string>
+    <string name="guide_step_k_1_title" formatted="false">Die Leiste</string>
+    <string name="guide_step_k_1_body" formatted="false">Nur Symbole: Das ausgefüllte ist dein Standort. Halte ein Symbol eine Sekunde, um seine Kurzbefehle zu öffnen.</string>
+    <string name="guide_step_k_2_title" formatted="false">Home</string>
+    <string name="guide_step_k_2_body" formatted="false">„Was wäre wenn?“ zum Testen einer Ausgabe, dazu fixe Ausgaben und Einnahmen des Monats.</string>
+    <string name="guide_step_k_3_title" formatted="false">Buchungen</string>
+    <string name="guide_step_k_3_body" formatted="false">Suche eine Buchung oder springe zu offenen Bestätigungen und Erstattungen.</string>
+    <string name="guide_step_k_4_title" formatted="false">Dein Kalender</string>
+    <string name="guide_step_k_4_body" formatted="false">Ein grünes Kästchen für jeden Tag, an dem du die App geöffnet hast. Tippe auf den Zähler für Prozent.</string>
+    <string name="guide_step_k_5_title" formatted="false">Planen</string>
+    <string name="guide_step_k_5_body" formatted="false">Erstelle ein Budget oder Ziel und sieh dir den Budgetverlauf an.</string>
+    <string name="guide_step_k_6_title" formatted="false">Konten</string>
+    <string name="guide_step_k_6_body" formatted="false">Füge ein Konto hinzu oder buche zwischen Konten um.</string>
 </resources>

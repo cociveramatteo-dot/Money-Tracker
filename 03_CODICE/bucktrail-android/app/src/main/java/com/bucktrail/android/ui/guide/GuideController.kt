@@ -157,6 +157,12 @@ class GuideController(
     var requestedDismissSheetsToken by mutableIntStateOf(0)
     var requestedScrollAnchor by mutableStateOf<GuideAnchorId?>(null)
     var requestedScrollNonce by mutableIntStateOf(0)
+    /** Scorciatoie da tenere aperte per la tappa in corso. */
+    var guidePanel by mutableStateOf<Tab?>(null)
+        private set
+    /** Tappa la cui navigazione è stata richiesta tutta. */
+    var navigatedStepId by mutableStateOf<String?>(null)
+        private set
     var tourPreparationNonce by mutableIntStateOf(0)
 
     // Primi passi
@@ -415,20 +421,12 @@ class GuideController(
     var setDemo: ((Boolean) -> Unit)? = null
     /** Rigenera i dati demo (solo se la demo è accesa). */
     var demoReset: (() -> Unit)? = null
-    private var didEnableDemoForMap = false
 
-    fun openMap(mapId: GuideMapId) {
-        var swappedDemo = false
-        if (mapId.host != GuideTourHost.SETTINGS && activeMap == null) {
-            // S-91r: la mappa si apre sempre su una demo completa e fresca.
-            if (demoIsOn?.invoke() == false) {
-                didEnableDemoForMap = true
-                swappedDemo = true
-                setDemo?.invoke(true)
-            } else {
-                demoReset?.invoke()
-            }
-        }
+    /**
+     * Le mappe «?» si aprono sempre sui dati veri: i pallini compaiono solo per ciò che c'è davvero a schermo.
+     * [sheetPresented]: il foglio che ospita la mappa è già aperto (non va richiuso: perderebbe ciò che si sta scrivendo).
+     */
+    fun openMap(mapId: GuideMapId, sheetPresented: Boolean = false) {
         pickerJob?.cancel()
         summaryJob?.cancel()
         isShowingChapterPicker = false
@@ -438,39 +436,32 @@ class GuideController(
         requestedOpenGuida = false
         requestedScrollAnchor = null
         val def = GuideCatalog.map(mapId)
-        if (swappedDemo) {
-            // Lo scambio dei dati riporta la Home: prima lo scambio, poi navigo, solo allora mostro la mappa (niente scatti).
-            scope.launch {
-                delay(450)
-                if (activeMap != null || isTourActive) return@launch
-                applyMapNavigation(def)
-                delay(180)
-                if (activeMap == null) activeMap = mapId
-            }
-        } else {
-            activeMap = mapId
-            applyMapNavigation(def)
-        }
+        activeMap = mapId
+        if (sheetPresented && mapId.host == GuideTourHost.ADD_TRANSACTION) scrollMap(def) else applyMapNavigation(def)
     }
 
     fun switchMap(to: GuideMapId) {
+        val sameSheet = activeMap?.host == to.host && to.host == GuideTourHost.ADD_TRANSACTION
         highlightedMapPin = null
         requestedScrollAnchor = null
         val def = GuideCatalog.map(to)
         activeMap = to
-        applyMapNavigation(def)
+        if (sameSheet) scrollMap(def) else applyMapNavigation(def)
+    }
+
+    private fun scrollMap(def: GuideMapDefinition) {
+        def.scrollTarget?.let { target ->
+            scope.launch {
+                delay(320)
+                if (activeMap == def.id) requestScroll(target)
+            }
+        }
     }
 
     fun closeMap() {
         activeMap = null
         highlightedMapPin = null
         clearNavigationRequests()
-        if (didEnableDemoForMap) {
-            didEnableDemoForMap = false
-            setDemo?.invoke(false)   // spegnendo, la demo viene azzerata
-        } else {
-            demoReset?.invoke()
-        }
     }
 
     private fun applyMapNavigation(def: GuideMapDefinition) {
@@ -501,12 +492,7 @@ class GuideController(
             }
             else -> Unit
         }
-        def.scrollTarget?.let { target ->
-            scope.launch {
-                delay(320)
-                if (activeMap == def.id) requestScroll(target)
-            }
-        }
+        scrollMap(def)
     }
 
     // ---- Step navigation orchestration ----
@@ -520,6 +506,7 @@ class GuideController(
         requestedOpenFirstSplitDetail = false
         requestedOpenSettings = false
         requestedScrollAnchor = null
+        guidePanel = null
     }
 
     fun requestScroll(anchor: GuideAnchorId) {
@@ -533,6 +520,7 @@ class GuideController(
         step.tab?.let { requestedTab = it }
         step.planningSegment?.let { requestedPlanningSegment = it }
         val stepId = step.id
+        navigatedStepId = null
 
         when {
             step.host == GuideTourHost.ROOT -> {
@@ -544,8 +532,16 @@ class GuideController(
                     }
                 }
                 scope.launch {
-                    delay(360)
-                    if (currentStep?.id == stepId) requestScroll(step.anchor)
+                    if (step.opensPanel != null) {
+                        delay(300)
+                        if (currentStep?.id != stepId) return@launch
+                        guidePanel = step.opensPanel
+                    } else {
+                        delay(360)
+                        if (currentStep?.id != stepId) return@launch
+                        requestScroll(step.anchor)
+                    }
+                    navigatedStepId = stepId
                 }
             }
             step.opensAddTransaction -> {
@@ -563,7 +559,9 @@ class GuideController(
                 requestedDismissSheetsToken++
                 scope.launch {
                     delay(240)
-                    if (currentStep?.id == stepId) requestedOpenWhatIf = true
+                    if (currentStep?.id != stepId) return@launch
+                    requestedOpenWhatIf = true
+                    navigatedStepId = stepId
                 }
             }
             step.opensFirstSplitDetail -> {
@@ -573,7 +571,9 @@ class GuideController(
                     if (currentStep?.id != stepId) return@launch
                     requestedOpenFirstSplitDetail = true
                     delay(420)
-                    if (currentStep?.id == stepId) requestScroll(step.anchor)
+                    if (currentStep?.id != stepId) return@launch
+                    requestScroll(step.anchor)
+                    navigatedStepId = stepId
                 }
             }
             step.opensEditFirstAccount -> {
@@ -583,14 +583,18 @@ class GuideController(
                     if (currentStep?.id != stepId) return@launch
                     requestedEditFirstAccount = true
                     delay(420)
-                    if (currentStep?.id == stepId) requestScroll(step.anchor)
+                    if (currentStep?.id != stepId) return@launch
+                    requestScroll(step.anchor)
+                    navigatedStepId = stepId
                 }
             }
             step.opensSettings -> {
                 requestedOpenSettings = true
                 scope.launch {
                     delay(380)
-                    if (currentStep?.id == stepId) requestScroll(step.anchor)
+                    if (currentStep?.id != stepId) return@launch
+                    requestScroll(step.anchor)
+                    navigatedStepId = stepId
                 }
             }
         }

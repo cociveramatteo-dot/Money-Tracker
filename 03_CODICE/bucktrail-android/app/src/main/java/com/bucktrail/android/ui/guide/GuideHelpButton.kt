@@ -19,10 +19,11 @@ import com.bucktrail.android.ui.theme.Bt
 @Composable
 fun GuideHelpButton(map: GuideMapId, tag: String, modifier: Modifier = Modifier) {
     val controller = LocalGuideController.current ?: return
+    val host = LocalGuideHost.current
     Box(
         modifier = modifier
             .size(48.dp)
-            .clickable(role = Role.Button) { controller.openMap(map) }
+            .clickable(role = Role.Button) { controller.openMap(map, sheetPresented = host == map.host) }
             .testTag(tag),
         contentAlignment = Alignment.Center,
     ) {

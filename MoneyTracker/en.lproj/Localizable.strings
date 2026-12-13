@@ -1713,7 +1713,7 @@
 "guide_tip_close_a11y" = "Dismiss tip";
 "guide_tip_t01_body" = "Green: actual balance. Amber: where planned items lead.";
 "guide_tip_t01_title" = "The trail";
-"guide_tip_t02_body" = "Tap ± to preview your future balance without saving.";
+"guide_tip_t02_body" = "Press and hold Home, tap “What if?” and see your future balance, without saving.";
 "guide_tip_t02_title" = "Big expense ahead?";
 "guide_tip_t03_body" = "Tap ✓ or swipe left to confirm it.";
 "guide_tip_t03_title" = "Already paid?";

@@ -1714,7 +1714,7 @@
 "guide_tip_close_a11y" = "Fermer le conseil";
 "guide_tip_t01_body" = "Vert : solde réel. Ambre : projection avec planifiés.";
 "guide_tip_t01_title" = "Le sentier";
-"guide_tip_t02_body" = "Touchez ± pour simuler votre solde sans enregistrer.";
+"guide_tip_t02_body" = "Maintenez Accueil, touchez « Et si ? » et voyez le solde à venir, sans enregistrer.";
 "guide_tip_t02_title" = "Une grosse dépense en vue ?";
 "guide_tip_t03_body" = "Touchez ✓ ou glissez à gauche pour confirmer.";
 "guide_tip_t03_title" = "Déjà payée ?";

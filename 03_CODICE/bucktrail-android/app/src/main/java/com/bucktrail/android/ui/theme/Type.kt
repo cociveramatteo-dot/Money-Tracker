@@ -72,10 +72,10 @@ object Dim {
     const val xs = 4; const val s = 8; const val m = 12; const val l = 16; const val xl = 24; const val xxl = 36
     const val screenMargin = 20; const val cardMargin = 16
     const val rowVPad = 14; const val buttonHeight = 52; const val buttonRadius = 14; const val cardRadius = 16
-    const val tabBarHeight = 66; const val tabBarSideMargin = 14; const val tabBarBottom = 20
+    const val tabBarHeight = 66; const val tabBarSideMargin = 14; const val tabBarBottom = 20; const val tabBarGap = 10
     /** Spazio riservato sotto i contenuti: tab bar (66) + offset (20) + respiro (8) = 94. */
     const val tabBarReserved = 94
     const val listBottomPadding = 100
-    const val fabSize = 58; const val fabRadius = 20; const val fabEnd = 22; const val fabBottom = 100
+    const val fabSize = 66; const val fabRadius = 22; const val fabEnd = 14; const val fabBottom = 20
     const val touchTarget = 44
 }

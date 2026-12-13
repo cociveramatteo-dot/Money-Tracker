@@ -1712,7 +1712,7 @@
 "guide_tip_close_a11y" = "Cerrar sugerencia";
 "guide_tip_t01_body" = "Verde: saldo real. Ámbar: a dónde llegas con planificados.";
 "guide_tip_t01_title" = "El sendero";
-"guide_tip_t02_body" = "Toca ± y mira el saldo futuro sin guardar nada.";
+"guide_tip_t02_body" = "Mantén pulsado Inicio, toca «¿Y si?» y mira tu saldo futuro, sin guardar.";
 "guide_tip_t02_title" = "¿Un gasto grande a la vista?";
 "guide_tip_t03_body" = "Toca ✓ o desliza a la izquierda para confirmar.";
 "guide_tip_t03_title" = "¿Ya pagado?";

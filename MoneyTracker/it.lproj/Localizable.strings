@@ -1292,7 +1292,7 @@
 "guide_tip_close_a11y" = "Chiudi suggerimento";
 "guide_tip_t01_body" = "Verde: il saldo vero. Ambra: dove arrivi con i pianificati.";
 "guide_tip_t01_title" = "Il sentiero";
-"guide_tip_t02_body" = "Tocca ± e guarda il saldo futuro, senza salvare.";
+"guide_tip_t02_body" = "Tieni premuta la Home, tocca «E se?» e guarda il saldo futuro, senza salvare.";
 "guide_tip_t02_title" = "Una spesa grossa in vista?";
 "guide_tip_t03_body" = "Tocca ✓ o scorri a sinistra per confermarla.";
 "guide_tip_t03_title" = "Già pagata?";

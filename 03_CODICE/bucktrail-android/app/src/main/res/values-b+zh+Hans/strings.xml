@@ -1321,11 +1321,11 @@
     <!-- S-91a: Tour e Guida -->
     <string name="guide_chapter_accounts_done_body">你已掌握余额校准、账户管理、隐藏金额与 PDF 导出。</string>
     <string name="guide_chapter_accounts_done_title">已完成：账户与数据</string>
-    <string name="guide_chapter_accounts_label">第 4 章 · 账户与数据</string>
+    <string name="guide_chapter_accounts_label">第 5 章 · 账户与数据</string>
     <string name="guide_chapter_accounts_title">账户与数据</string>
     <string name="guide_chapter_automations_done_body">现在你可以使用快捷设置磁贴、余额小组件和 Google Wallet 瞬间记账。</string>
     <string name="guide_chapter_automations_done_title">已完成：免开应用记账</string>
-    <string name="guide_chapter_automations_label">第 5 章 · 免开应用记账</string>
+    <string name="guide_chapter_automations_label">第 6 章 · 免开应用记账</string>
     <string name="guide_chapter_automations_title">免开应用快捷记账</string>
     <string name="guide_chapter_basics_done_body">你已掌握趋势曲线、待确认、记账与条目操作。</string>
     <string name="guide_chapter_basics_done_title">已完成：基础入门</string>
@@ -1333,11 +1333,11 @@
     <string name="guide_chapter_basics_title">基础入门</string>
     <string name="guide_chapter_planning_done_body">你已掌握“如果…？”模拟、预算控制和消费习惯查看。</string>
     <string name="guide_chapter_planning_done_title">已完成：规划与预测</string>
-    <string name="guide_chapter_planning_label">第 2 章 · 规划与预测</string>
+    <string name="guide_chapter_planning_label">第 3 章 · 规划与预测</string>
     <string name="guide_chapter_planning_title">规划与预测</string>
     <string name="guide_chapter_splits_done_body">你已掌握分摊支出、查看待收回款项及记录收款。</string>
     <string name="guide_chapter_splits_done_title">已完成：分摊与报销</string>
-    <string name="guide_chapter_splits_label">第 3 章 · 分摊与报销</string>
+    <string name="guide_chapter_splits_label">第 4 章 · 分摊与报销</string>
     <string name="guide_chapter_splits_title">分摊与报销</string>
     <string name="guide_chapter_steps_1min">%d 步 · 约 1 分钟</string>
     <string name="guide_chapter_steps_count">%d 步</string>
@@ -1369,7 +1369,7 @@
     <string name="guide_finish">完成</string>
     <string name="guide_gestures_acc_body">长按账户可归档或从总资产中排除。</string>
     <string name="guide_gestures_acc_title">账户</string>
-    <string name="guide_gestures_home_body">点眼睛隐藏金额，点 ± 打开“如果…？”。</string>
+    <string name="guide_gestures_home_body">点眼睛隐藏金额；长按主页打开“假如？”。</string>
     <string name="guide_gestures_home_title">首页</string>
     <string name="guide_gestures_mov_body">向左轻扫删除，轻点即可编辑。</string>
     <string name="guide_gestures_mov_title">明细与账户</string>
@@ -1417,8 +1417,6 @@
     <string name="guide_map_acc_subtitle">总资产与手势</string>
     <string name="guide_map_acc_title">账户</string>
     <string name="guide_map_home1_note">轻点图例中的任意一行可高亮对应编号。</string>
-    <string name="guide_map_home1_p1_b">模拟支出不保存</string>
-    <string name="guide_map_home1_p1_t">±“如果…？”</string>
     <string name="guide_map_home1_p2_b">隐藏所有金额</string>
     <string name="guide_map_home1_p2_t">眼睛图标</string>
     <string name="guide_map_home1_p3_b">设置与指南</string>
@@ -1484,8 +1482,6 @@
     <string name="guide_map_plan_p1_t">预算 / 目标</string>
     <string name="guide_map_plan_p2_b">排序预算列表</string>
     <string name="guide_map_plan_p2_t">排序</string>
-    <string name="guide_map_plan_p3_b">查看往月预算记录</string>
-    <string name="guide_map_plan_p3_t">历史时钟</string>
     <string name="guide_map_plan_p4_b">显示已用比例与预警阈值</string>
     <string name="guide_map_plan_p4_t">总览卡片</string>
     <string name="guide_map_plan_p5_b">绿色正常、琥珀色预警、红色超支</string>
@@ -1547,11 +1543,11 @@
     <string name="guide_step_1_4_body">向左轻扫删除，轻点任意一行即可编辑。</string>
     <string name="guide_step_1_4_gesture">试试看：向左轻扫</string>
     <string name="guide_step_1_4_title">条目手势</string>
-    <string name="guide_step_2_1_body">不确定能否负担一笔支出？在这里试算，不会保存任何记录。</string>
+    <string name="guide_step_2_1_body">不确定能否负担？长按主页，点“假如？”，不会保存任何记录。</string>
     <string name="guide_step_2_1_title">模拟一笔支出</string>
     <string name="guide_step_2_2_body">实时查看假设对月末余额的影响，支持全部账户或单个账户。</string>
     <string name="guide_step_2_2_title">未来的余额</string>
-    <string name="guide_step_2_3_body" formatted="false">达到 80% 和超支时自动提醒；点击时钟图标查看历史月份。</string>
+    <string name="guide_step_2_3_body" formatted="false">达到 80% 和超支时提醒。历史月份在“规划”的快捷操作里。</string>
     <string name="guide_step_2_3_title">分类预算上限</string>
     <string name="guide_step_2_4_body">自动识别重复支出并统计累计金额。使用真实数据时需至少 3 个月记录。</string>
     <string name="guide_step_2_4_title">你的消费习惯</string>
@@ -1581,7 +1577,7 @@
     <string name="guide_tip_close_a11y">关闭提示</string>
     <string name="guide_tip_t01_body">绿色是实际余额，琥珀色是计入计划后的预计余额。</string>
     <string name="guide_tip_t01_title">资金路径</string>
-    <string name="guide_tip_t02_body">轻点 ± 试算未来余额，不会保存记录。</string>
+    <string name="guide_tip_t02_body">长按“首页”，轻点“假如？”，即可查看未来余额，无需保存。</string>
     <string name="guide_tip_t02_title">有大额支出计划？</string>
     <string name="guide_tip_t03_body">点 ✓ 或向左轻扫即可确认。</string>
     <string name="guide_tip_t03_title">已经付款？</string>
@@ -1654,4 +1650,31 @@
     <string name="pwd_cancel" formatted="false">取消</string>
     <string name="pwd_social_info" formatted="false">你使用 Apple 或 Google 登录，尚未设置 Bucktrail 密码。设置后也可用邮箱登录。</string>
     <string name="pwd_social_send" formatted="false">发送设置链接</string>
+    <string name="shortcuts_a11y" formatted="false">快捷操作</string>
+    <string name="shortcut_fixed_expenses" formatted="false">本月固定支出</string>
+    <string name="shortcut_fixed_income" formatted="false">本月固定收入</string>
+    <string name="shortcut_what_if" formatted="false">假如？</string>
+    <string name="shortcut_search" formatted="false">搜索</string>
+    <string name="shortcut_new_budget" formatted="false">创建预算</string>
+    <string name="shortcut_new_goal" formatted="false">创建目标</string>
+    <string name="chip_fixed_expenses" formatted="false">固定支出</string>
+    <string name="chip_fixed_income" formatted="false">固定收入</string>
+    <string name="guide_chapter_shortcuts_label" formatted="false">第 2 章 · 快捷操作</string>
+    <string name="guide_chapter_shortcuts_title" formatted="false">底栏与快捷操作</string>
+    <string name="guide_chapter_shortcuts_done_title" formatted="false">完成：底栏与快捷操作</string>
+    <string name="guide_chapter_shortcuts_done_body" formatted="false">长按图标即可看到每个页面最常用的操作。</string>
+    <string name="guide_map_tabbar_t" formatted="false">底栏</string>
+    <string name="guide_map_tabbar_b" formatted="false">长按图标打开快捷操作</string>
+    <string name="guide_step_k_1_title" formatted="false">底部栏</string>
+    <string name="guide_step_k_1_body" formatted="false">只有图标：实心的是当前页面。长按一秒打开它的快捷操作。</string>
+    <string name="guide_step_k_2_title" formatted="false">主页</string>
+    <string name="guide_step_k_2_body" formatted="false">“假如？”试算一笔支出，还可查看本月固定支出和收入。</string>
+    <string name="guide_step_k_3_title" formatted="false">交易</string>
+    <string name="guide_step_k_3_body" formatted="false">搜索交易，或直接查看待确认和待报销项目。</string>
+    <string name="guide_step_k_4_title" formatted="false">你的日历</string>
+    <string name="guide_step_k_4_body" formatted="false">每打开应用的一天都是一个绿色方块。点计数器查看百分比。</string>
+    <string name="guide_step_k_5_title" formatted="false">规划</string>
+    <string name="guide_step_k_5_body" formatted="false">创建预算或目标，并查看预算历史。</string>
+    <string name="guide_step_k_6_title" formatted="false">账户</string>
+    <string name="guide_step_k_6_body" formatted="false">添加账户或在账户间转账。</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.bucktrail.android.ui.screens
 
+import androidx.compose.ui.focus.focusRequester
 import com.bucktrail.android.ui.TransferPresentation
 import com.bucktrail.android.ui.components.FitText
 import androidx.compose.foundation.background
@@ -126,6 +127,8 @@ fun MovementsScreen(
     requestedSection: MovementSection? = null,
     onConsumeRequestedSection: () -> Unit = {},
     onAddMovement: () -> Unit = {},
+    requestedShortcut: com.bucktrail.android.ui.shortcuts.TabShortcut? = null,
+    onConsumeShortcut: () -> Unit = {},
     isPaywallOpen: Boolean = false,
     isModalSheetOpen: Boolean = false,
 ) {
@@ -142,6 +145,9 @@ fun MovementsScreen(
     var fromDay by rememberSaveable { mutableLongStateOf(today.minusMonths(1).toEpochDay()) }
     var toDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
+    // Scorciatoie «Spese/Entrate fisse del mese»: fra le fisse, solo quel verso.
+    var fixedDirection by rememberSaveable { mutableStateOf<String?>(null) }
+    val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var monthMenu by remember { mutableStateOf(false) }
     var categoryMenu by remember { mutableStateOf(false) }
     val locale = Locale.getDefault()
@@ -160,6 +166,31 @@ fun MovementsScreen(
         }
     }
 
+    androidx.compose.runtime.LaunchedEffect(requestedShortcut) {
+        val shortcut = requestedShortcut ?: return@LaunchedEffect
+        query = ""
+        onSearchActiveChange(false)
+        category = null
+        monthOffset = 0
+        fixedDirection = null
+        when (shortcut) {
+            com.bucktrail.android.ui.shortcuts.TabShortcut.FixedExpenses, com.bucktrail.android.ui.shortcuts.TabShortcut.FixedIncome -> {
+                section = MovementSection.Fixed
+                fixedDirection = if (shortcut == com.bucktrail.android.ui.shortcuts.TabShortcut.FixedExpenses) com.bucktrail.android.domain.Amounts.TYPE_EXPENSE else com.bucktrail.android.domain.Amounts.TYPE_INCOME
+                actions.onSetFilters("", "", false)
+            }
+            com.bucktrail.android.ui.shortcuts.TabShortcut.Search -> {
+                section = MovementSection.All
+                // La tastiera sale dopo che il pannello è sceso.
+                kotlinx.coroutines.delay(250)
+                searchFocus.requestFocus()
+            }
+            else -> section = MovementSection.All
+        }
+        onConsumeShortcut()
+    }
+    val directionFilter = fixedDirection.takeIf { section == MovementSection.Fixed }
+
     val rowLookup = remember(ledger.splits, ledger.splitPayments, ledger.transactions) {
         val txIds = ledger.transactions.mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }.toSet()
         SplitDeletion.RowLookup(
@@ -172,7 +203,7 @@ fun MovementsScreen(
     val transferIndex = remember(ledger.transactions, zone) { TransferPresentation.Index(ledger.transactions, zone) }
     val transferAccounts = remember(ledger.accounts) { ledger.accounts.associateBy { it.id } }
     val transferLabel = stringResource(R.string.trasferimento)
-    val filtered = remember(ledger.transactions, ruleIds, query, section, month, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, fromDay, toDay, zone, transferIndex, transferAccounts, transferLabel) {
+    val filtered = remember(ledger.transactions, ruleIds, query, section, month, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, fromDay, toDay, zone, transferIndex, transferAccounts, transferLabel, directionFilter) {
         val matching = MovementSectionFilter.filterTransactions(
             transactions = ledger.transactions,
             section = section,
@@ -192,10 +223,10 @@ fun MovementsScreen(
                 } ?: transaction.name
             },
         )
-        transferIndex.oneRowPerTransfer(matching)
+        transferIndex.oneRowPerTransfer(matching.filter { directionFilter == null || it.type == directionFilter })
     }
     val isFutureMonth = month.isAfter(YearMonth.from(today))
-    val virtual = remember(ledger.rules, ledger.transactions, month, today, zone, category, query, section, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, fromDay, toDay) {
+    val virtual = remember(ledger.rules, ledger.transactions, month, today, zone, category, query, section, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, fromDay, toDay, directionFilter) {
         if (!isFutureMonth || ledger.rules.isEmpty()) emptyList() else {
             val calc = RecurrenceCalculator(zone)
             val start = month.atDay(1).atTime(0, 0).atZone(zone).toInstant()
@@ -214,14 +245,14 @@ fun MovementsScreen(
                 from = LocalDate.ofEpochDay(fromDay),
                 to = LocalDate.ofEpochDay(toDay),
                 zone = zone,
-            )
+            ).filter { directionFilter == null || it.second.type == directionFilter }
         }
     }
     val layout = remember(filtered, virtual, isFutureMonth, zone) {
         MovementListLayout.make(filtered, virtual, isFutureMonth, zone)
     }
     val overdueDelay = com.bucktrail.android.ui.OverdueConfirmDelay.fromRaw(prefs.overdueConfirmDelay)
-    val overdue = remember(ledger.transactions, ledger.accounts, ruleIds, query, section, monthOffset, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, today, zone, overdueDelay) {
+    val overdue = remember(ledger.transactions, ledger.accounts, ruleIds, query, section, monthOffset, category, prefs.txFilterMin, prefs.txFilterMax, prefs.txFilterUseDates, today, zone, overdueDelay, directionFilter) {
         if (monthOffset != 0 || query.isNotBlank() || prefs.txFilterUseDates) emptyList()
         else {
             val archivedIds = ledger.accounts.filter { it.isArchived }.map { it.id }.toSet()
@@ -233,6 +264,7 @@ fun MovementsScreen(
             val minCents = com.bucktrail.android.domain.Amounts.parse(prefs.txFilterMin)?.let { com.bucktrail.android.domain.Amounts.toCents(it) }
             val maxCents = com.bucktrail.android.domain.Amounts.parse(prefs.txFilterMax)?.let { com.bucktrail.android.domain.Amounts.toCents(it) }
             base.filter { t ->
+                (directionFilter == null || t.type == directionFilter) &&
                 (category == null || t.category == category) &&
                     (minCents == null || t.amountCents >= minCents) &&
                     (maxCents == null || t.amountCents <= maxCents)
@@ -275,7 +307,7 @@ fun MovementsScreen(
                     query, { query = it; onSearchActiveChange(it.isNotEmpty()) }, singleLine = true,
                     textStyle = Typo.rowName.copy(color = c.ink, fontWeight = FontWeight.Normal), cursorBrush = SolidColor(c.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(),
-                    modifier = Modifier.fillMaxWidth().testTag("tf_searchTransactions"),
+                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag("tf_searchTransactions"),
                 )
             }
             if (query.isNotEmpty()) Box(Modifier.size(48.dp).androidxClick { query = ""; onSearchActiveChange(false) }, contentAlignment = Alignment.Center) {
@@ -319,11 +351,19 @@ fun MovementsScreen(
                 TypeChip(
                     label = label,
                     selected = section == s,
-                    onClick = { section = s },
+                    onClick = { section = s; fixedDirection = null },
                     modifier = Modifier.testTag("txFilterBlock_${s.tag}"),
                     leadingIcon = if (s == MovementSection.ToReimburse) SfIcons.forName("person.2.fill") else null,
                 )
             }
+        }
+        directionFilter?.let { direction ->
+            TypeChip(
+                label = stringResource(if (direction == com.bucktrail.android.domain.Amounts.TYPE_EXPENSE) R.string.chip_fixed_expenses else R.string.chip_fixed_income) + "  ✕",
+                selected = true,
+                onClick = { fixedDirection = null },
+                modifier = Modifier.padding(horizontal = Dim.cardMargin.dp).testTag("chip_fixedDirection"),
+            )
         }
         if (section == MovementSection.ToReimburse) {
             val expensesById = remember(splitIndex, ledger.transactions) {

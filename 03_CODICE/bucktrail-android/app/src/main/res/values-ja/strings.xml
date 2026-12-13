@@ -1321,11 +1321,11 @@
     <!-- S-91a: Tour e Guida -->
     <string name="guide_chapter_accounts_done_body">残高の調整、口座管理、金額の非表示、PDF書き出しができるようになりました。</string>
     <string name="guide_chapter_accounts_done_title">完了：口座とデータ</string>
-    <string name="guide_chapter_accounts_label">第4章・口座とデータ</string>
+    <string name="guide_chapter_accounts_label">第5章・口座とデータ</string>
     <string name="guide_chapter_accounts_title">口座とデータ</string>
     <string name="guide_chapter_automations_done_body">クイック設定タイル、残高ウィジェット、Google Walletですぐに記録できるようになりました。</string>
     <string name="guide_chapter_automations_done_title">完了：アプリを開かずに記録</string>
-    <string name="guide_chapter_automations_label">第5章・アプリを開かずに</string>
+    <string name="guide_chapter_automations_label">第6章・アプリを開かずに</string>
     <string name="guide_chapter_automations_title">アプリを開かずに記録</string>
     <string name="guide_chapter_basics_done_body">残高の推移、確認、記録、行の操作がマスターできました。</string>
     <string name="guide_chapter_basics_done_title">完了：基本操作</string>
@@ -1333,11 +1333,11 @@
     <string name="guide_chapter_basics_title">基本操作</string>
     <string name="guide_chapter_planning_done_body">「もしも…？」の試算、予算設定、習慣の確認ができるようになりました。</string>
     <string name="guide_chapter_planning_done_title">完了：計画と予測</string>
-    <string name="guide_chapter_planning_label">第2章・計画と予測</string>
+    <string name="guide_chapter_planning_label">第3章・計画と予測</string>
     <string name="guide_chapter_planning_title">計画と予測</string>
     <string name="guide_chapter_splits_done_body">割り勘の作成、未回収残高の確認、回収の記録ができるようになりました。</string>
     <string name="guide_chapter_splits_done_title">完了：割り勘・立替</string>
-    <string name="guide_chapter_splits_label">第3章・割り勘</string>
+    <string name="guide_chapter_splits_label">第4章・割り勘</string>
     <string name="guide_chapter_splits_title">割り勘・立替</string>
     <string name="guide_chapter_steps_1min">%d ステップ・約1分</string>
     <string name="guide_chapter_steps_count">%d ステップ</string>
@@ -1369,7 +1369,7 @@
     <string name="guide_finish">完了</string>
     <string name="guide_gestures_acc_body">口座を長押ししてアーカイブや合計からの除外ができます。</string>
     <string name="guide_gestures_acc_title">口座</string>
-    <string name="guide_gestures_home_body">目のアイコンで金額を非表示、±で「もしも…？」を開きます。</string>
+    <string name="guide_gestures_home_body">目のアイコンで金額を非表示。ホーム長押しで「もしも？」。</string>
     <string name="guide_gestures_home_title">ホーム</string>
     <string name="guide_gestures_mov_body">左スワイプで削除、タップで編集できます。</string>
     <string name="guide_gestures_mov_title">明細と口座</string>
@@ -1417,8 +1417,6 @@
     <string name="guide_map_acc_subtitle">総資産とジェスチャー</string>
     <string name="guide_map_acc_title">口座</string>
     <string name="guide_map_home1_note">凡例の行をタップすると対応するピンが強調されます。</string>
-    <string name="guide_map_home1_p1_b">保存せずに支出を試算</string>
-    <string name="guide_map_home1_p1_t">±「もしも…？」</string>
     <string name="guide_map_home1_p2_b">すべての金額を非表示</string>
     <string name="guide_map_home1_p2_t">目のアイコン</string>
     <string name="guide_map_home1_p3_b">設定とガイド</string>
@@ -1484,8 +1482,6 @@
     <string name="guide_map_plan_p1_t">予算 / 目標</string>
     <string name="guide_map_plan_p2_b">予算を並び替え</string>
     <string name="guide_map_plan_p2_t">並び替え</string>
-    <string name="guide_map_plan_p3_b">過去の月の履歴を表示</string>
-    <string name="guide_map_plan_p3_t">時計アイコン</string>
     <string name="guide_map_plan_p4_b">上限に対する支出割合と通知ライン</string>
     <string name="guide_map_plan_p4_t">サマリー</string>
     <string name="guide_map_plan_p5_b" formatted="false">緑＝余裕、オレンジ＝80%超、赤＝超過</string>
@@ -1547,11 +1543,11 @@
     <string name="guide_step_1_4_body">左スワイプで削除、タップで編集できます。</string>
     <string name="guide_step_1_4_gesture">試してみよう：左にスワイプ</string>
     <string name="guide_step_1_4_title">行のジェスチャー</string>
-    <string name="guide_step_2_1_body">買っても大丈夫か迷ったらここで試算。実際のデータは保存されません。</string>
+    <string name="guide_step_2_1_body">買っても大丈夫？ホームを長押しして「もしも？」をタップ。何も保存されません。</string>
     <string name="guide_step_2_1_title">支出を試算</string>
     <string name="guide_step_2_2_body">仮定を追加して月末残高の変化を確認できます。全口座でも1口座でも試せます。</string>
     <string name="guide_step_2_2_title">未来の残高</string>
-    <string name="guide_step_2_3_body" formatted="false">80%到達時と超過時に通知します。過去の推移は時計アイコンから確認できます。</string>
+    <string name="guide_step_2_3_body" formatted="false">80%到達時と超過時に通知します。過去の推移は「計画」のショートカットから。</string>
     <string name="guide_step_2_3_title">カテゴリ別の上限</string>
     <string name="guide_step_2_4_body">よく繰り返す支出を自動で検出し累計を表示します。実データでは3ヶ月以上必要です。</string>
     <string name="guide_step_2_4_title">あなたの習慣</string>
@@ -1581,7 +1577,7 @@
     <string name="guide_tip_close_a11y">ヒントを閉じる</string>
     <string name="guide_tip_t01_body">緑が実残高、オレンジが予定込みの見通しです。</string>
     <string name="guide_tip_t01_title">残高の軌跡</string>
-    <string name="guide_tip_t02_body">±をタップして保存せずに未来の残高を試算できます。</string>
+    <string name="guide_tip_t02_body">ホームを長押しして「もしも？」をタップ。保存せずに将来の残高を確認できます。</string>
     <string name="guide_tip_t02_title">大きな出費の予定は？</string>
     <string name="guide_tip_t03_body">✓をタップか左スワイプで確認できます。</string>
     <string name="guide_tip_t03_title">支払い済み？</string>
@@ -1654,4 +1650,31 @@
     <string name="pwd_cancel" formatted="false">キャンセル</string>
     <string name="pwd_social_info" formatted="false">AppleまたはGoogleでログインしており、Bucktrailのパスワードはまだありません。メールでもログインできるよう設定できます。</string>
     <string name="pwd_social_send" formatted="false">設定用リンクを送信</string>
+    <string name="shortcuts_a11y" formatted="false">ショートカット</string>
+    <string name="shortcut_fixed_expenses" formatted="false">今月の固定支出</string>
+    <string name="shortcut_fixed_income" formatted="false">今月の固定収入</string>
+    <string name="shortcut_what_if" formatted="false">もしも？</string>
+    <string name="shortcut_search" formatted="false">検索</string>
+    <string name="shortcut_new_budget" formatted="false">予算を作成</string>
+    <string name="shortcut_new_goal" formatted="false">目標を作成</string>
+    <string name="chip_fixed_expenses" formatted="false">固定支出</string>
+    <string name="chip_fixed_income" formatted="false">固定収入</string>
+    <string name="guide_chapter_shortcuts_label" formatted="false">第2章・ショートカット</string>
+    <string name="guide_chapter_shortcuts_title" formatted="false">バーとショートカット</string>
+    <string name="guide_chapter_shortcuts_done_title" formatted="false">完了：バーとショートカット</string>
+    <string name="guide_chapter_shortcuts_done_body" formatted="false">アイコンを長押しすると、各タブのよく使う操作が開きます。</string>
+    <string name="guide_map_tabbar_t" formatted="false">バー</string>
+    <string name="guide_map_tabbar_b" formatted="false">アイコンを長押しでショートカット</string>
+    <string name="guide_step_k_1_title" formatted="false">下のバー</string>
+    <string name="guide_step_k_1_body" formatted="false">アイコンのみ表示。塗りつぶしが現在地です。1秒長押しするとショートカットが開きます。</string>
+    <string name="guide_step_k_2_title" formatted="false">ホーム</string>
+    <string name="guide_step_k_2_body" formatted="false">「もしも？」で支出を試算。今月の固定支出と固定収入も。</string>
+    <string name="guide_step_k_3_title" formatted="false">取引</string>
+    <string name="guide_step_k_3_body" formatted="false">取引を検索、または確認待ち・返金待ちへ移動。</string>
+    <string name="guide_step_k_4_title" formatted="false">あなたのカレンダー</string>
+    <string name="guide_step_k_4_body" formatted="false">アプリを開いた日は緑のマスに。数字をタップすると割合を表示。</string>
+    <string name="guide_step_k_5_title" formatted="false">計画</string>
+    <string name="guide_step_k_5_body" formatted="false">予算や目標を作成し、予算の履歴を確認。</string>
+    <string name="guide_step_k_6_title" formatted="false">口座</string>
+    <string name="guide_step_k_6_body" formatted="false">口座の追加や口座間の振替。</string>
 </resources>

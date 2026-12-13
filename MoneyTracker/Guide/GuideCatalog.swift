@@ -814,7 +814,7 @@ enum GuideCatalog {
             noteFallback: "Tocca una riga della legenda per evidenziare il suo pallino.",
             scrollTarget: .homeHeroCard,
             pins: [
-                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
+                GuideMapPin(number: 1, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
                 GuideMapPin(number: 2, anchor: .homeEyeButton, placement: .topTrailing, titleKey: "guide_map_home1_p2_t", titleFallback: "Occhio", bodyKey: "guide_map_home1_p2_b", bodyFallback: "Nasconde tutti gli importi"),
                 GuideMapPin(number: 3, anchor: .homeSettingsButton, placement: .topTrailing, titleKey: "guide_map_home1_p3_t", titleFallback: "Ingranaggio", bodyKey: "guide_map_home1_p3_b", bodyFallback: "Impostazioni e Guida"),
                 GuideMapPin(number: 4, anchor: .homeTrailChart, placement: .center, titleKey: "guide_map_home1_p4_t", titleFallback: "Sentiero", bodyKey: "guide_map_home1_p4_b", bodyFallback: "Verde = saldo vero, ambra = previsione con i pianificati"),
@@ -848,12 +848,12 @@ enum GuideCatalog {
             noteFallback: "Qui il giro insegna solo le righe; il resto sta nella mappa.",
             scrollTarget: .movementsSearchField,
             pins: [
-                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
-                GuideMapPin(number: 1, anchor: .movementsSearchField, placement: .trailingCenter, titleKey: "guide_map_mov_p1_t", titleFallback: "Cerca per nome", bodyKey: "guide_map_mov_p1_b", bodyFallback: "Trova per nome o categoria"),
-                GuideMapPin(number: 2, anchor: .movementsTypeChips, placement: .edgeTopTrailing, titleKey: "guide_map_mov_p2_t", titleFallback: "Chip tipo", bodyKey: "guide_map_mov_p2_b", bodyFallback: "Fisse, Trasf., Uscite, Entrate, Ricorrenti; «Da rimborsare» compare con le spese divise"),
-                GuideMapPin(number: 3, anchor: .movementsSecondaryChips, placement: .trailingCenter, titleKey: "guide_map_mov_p3_t", titleFallback: "Mese · Categoria · Ordina", bodyKey: "guide_map_mov_p3_b", bodyFallback: "Cambia periodo, filtra, ordina per data, importo o nome"),
-                GuideMapPin(number: 4, anchor: .movementsAdvancedFilter, placement: .topTrailing, titleKey: "guide_map_mov_p4_t", titleFallback: "Filtri avanzati", bodyKey: "guide_map_mov_p4_b", bodyFallback: "Importo, conto e altro: il numero dice quanti sono attivi"),
-                GuideMapPin(number: 5, anchor: .movementsFirstRow, placement: .topTrailing, titleKey: "guide_map_mov_p5_t", titleFallback: "Riga", bodyKey: "guide_map_mov_p5_b", bodyFallback: "Tocca per modificare, scorri a sinistra per eliminare"),
+                GuideMapPin(number: 1, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
+                GuideMapPin(number: 2, anchor: .movementsSearchField, placement: .trailingCenter, titleKey: "guide_map_mov_p1_t", titleFallback: "Cerca per nome", bodyKey: "guide_map_mov_p1_b", bodyFallback: "Trova per nome o categoria"),
+                GuideMapPin(number: 3, anchor: .movementsTypeChips, placement: .edgeTopTrailing, titleKey: "guide_map_mov_p2_t", titleFallback: "Chip tipo", bodyKey: "guide_map_mov_p2_b", bodyFallback: "Fisse, Trasf., Uscite, Entrate, Ricorrenti; «Da rimborsare» compare con le spese divise"),
+                GuideMapPin(number: 4, anchor: .movementsSecondaryChips, placement: .trailingCenter, titleKey: "guide_map_mov_p3_t", titleFallback: "Mese · Categoria · Ordina", bodyKey: "guide_map_mov_p3_b", bodyFallback: "Cambia periodo, filtra, ordina per data, importo o nome"),
+                GuideMapPin(number: 5, anchor: .movementsAdvancedFilter, placement: .topTrailing, titleKey: "guide_map_mov_p4_t", titleFallback: "Filtri avanzati", bodyKey: "guide_map_mov_p4_b", bodyFallback: "Importo, conto e altro: il numero dice quanti sono attivi"),
+                GuideMapPin(number: 6, anchor: .movementsFirstRow, placement: .topTrailing, titleKey: "guide_map_mov_p5_t", titleFallback: "Riga", bodyKey: "guide_map_mov_p5_b", bodyFallback: "Tocca per modificare, scorri a sinistra per eliminare"),
             ]
         ),
         GuideMapDefinition(
@@ -899,9 +899,9 @@ enum GuideCatalog {
             noteFallback: "Negli Obiettivi: il «+» a destra di ogni obiettivo aggiunge un versamento.",
             scrollTarget: .planningSegmentPicker,
             pins: [
-                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
-                GuideMapPin(number: 1, anchor: .planningSegmentPicker, placement: .topLeading, titleKey: "guide_map_plan_p1_t", titleFallback: "Budget / Obiettivi", bodyKey: "guide_map_plan_p1_b", bodyFallback: "Due pagine nella stessa schermata"),
-                GuideMapPin(number: 2, anchor: .planningSortButton, placement: .topTrailing, titleKey: "guide_map_plan_p2_t", titleFallback: "Ordina", bodyKey: "guide_map_plan_p2_b", bodyFallback: "Ordina i budget"),
+                GuideMapPin(number: 1, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
+                GuideMapPin(number: 2, anchor: .planningSegmentPicker, placement: .topLeading, titleKey: "guide_map_plan_p1_t", titleFallback: "Budget / Obiettivi", bodyKey: "guide_map_plan_p1_b", bodyFallback: "Due pagine nella stessa schermata"),
+                GuideMapPin(number: 3, anchor: .planningSortButton, placement: .topTrailing, titleKey: "guide_map_plan_p2_t", titleFallback: "Ordina", bodyKey: "guide_map_plan_p2_b", bodyFallback: "Ordina i budget"),
                 GuideMapPin(number: 4, anchor: .planningHeroCard, placement: .topTrailing, titleKey: "guide_map_plan_p4_t", titleFallback: "Riepilogo", bodyKey: "guide_map_plan_p4_b", bodyFallback: "Quanto hai speso rispetto ai tetti, e quando scatta l'avviso"),
                 GuideMapPin(number: 5, anchor: .planningFirstBudgetCard, placement: .topTrailing, titleKey: "guide_map_plan_p5_t", titleFallback: "Barra categoria", bodyKey: "guide_map_plan_p5_b", bodyFallback: "Verde ok, ambra vicino alla soglia, rossa sforata"),
             ]
@@ -916,10 +916,10 @@ enum GuideCatalog {
             noteFallback: "«Per categoria» e «Abitudini» sono scorrendo più giù.",
             scrollTarget: .statisticsMonthBar,
             pins: [
-                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
-                GuideMapPin(number: 1, anchor: .statisticsPdfButton, placement: .topTrailing, titleKey: "guide_map_stats_p1_t", titleFallback: "PDF", bodyKey: "guide_map_stats_p1_b", bodyFallback: "Esporta il report del mese"),
-                GuideMapPin(number: 2, anchor: .statisticsRangeToggle, placement: .topTrailing, titleKey: "guide_map_stats_p2_t", titleFallback: "6 mesi · 12 mesi", bodyKey: "guide_map_stats_p2_b", bodyFallback: "Cambia l'intervallo del grafico"),
-                GuideMapPin(number: 3, anchor: .statisticsMonthBar, placement: .leadingCenter, titleKey: "guide_map_stats_p3_t", titleFallback: "Frecce mese", bodyKey: "guide_map_stats_p3_b", bodyFallback: "Il mese mostrato (sopra il grafico)"),
+                GuideMapPin(number: 1, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
+                GuideMapPin(number: 2, anchor: .statisticsPdfButton, placement: .topTrailing, titleKey: "guide_map_stats_p1_t", titleFallback: "PDF", bodyKey: "guide_map_stats_p1_b", bodyFallback: "Esporta il report del mese"),
+                GuideMapPin(number: 3, anchor: .statisticsRangeToggle, placement: .topTrailing, titleKey: "guide_map_stats_p2_t", titleFallback: "6 mesi · 12 mesi", bodyKey: "guide_map_stats_p2_b", bodyFallback: "Cambia l'intervallo del grafico"),
+                GuideMapPin(number: 4, anchor: .statisticsMonthBar, placement: .leadingCenter, titleKey: "guide_map_stats_p3_t", titleFallback: "Frecce mese", bodyKey: "guide_map_stats_p3_b", bodyFallback: "Il mese mostrato (sopra il grafico)"),
             ]
         ),
         GuideMapDefinition(
@@ -932,10 +932,10 @@ enum GuideCatalog {
             noteFallback: "Un conto «escluso dal totale» resta visibile ma non conta nel patrimonio.",
             scrollTarget: .accountsHeroCard,
             pins: [
-                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
-                GuideMapPin(number: 1, anchor: .accountsOrderButton, placement: .topTrailing, titleKey: "guide_map_acc_p1_t", titleFallback: "Ordina", bodyKey: "guide_map_acc_p1_b", bodyFallback: "Per categoria o lista piatta"),
-                GuideMapPin(number: 2, anchor: .accountsHeroCard, placement: .topTrailing, titleKey: "guide_map_acc_p2_t", titleFallback: "Patrimonio", bodyKey: "guide_map_acc_p2_b", bodyFallback: "Tutti i conti insieme; «A conti fatti» include i crediti"),
-                GuideMapPin(number: 3, anchor: .accountsFirstRow, placement: .topTrailing, titleKey: "guide_map_acc_p3_t", titleFallback: "Riga conto", bodyKey: "guide_map_acc_p3_b", bodyFallback: "Sinistra = elimina, tocca = modifica, tieni premuto = archivia ed escludi"),
+                GuideMapPin(number: 1, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
+                GuideMapPin(number: 2, anchor: .accountsOrderButton, placement: .topTrailing, titleKey: "guide_map_acc_p1_t", titleFallback: "Ordina", bodyKey: "guide_map_acc_p1_b", bodyFallback: "Per categoria o lista piatta"),
+                GuideMapPin(number: 3, anchor: .accountsHeroCard, placement: .topTrailing, titleKey: "guide_map_acc_p2_t", titleFallback: "Patrimonio", bodyKey: "guide_map_acc_p2_b", bodyFallback: "Tutti i conti insieme; «A conti fatti» include i crediti"),
+                GuideMapPin(number: 4, anchor: .accountsFirstRow, placement: .topTrailing, titleKey: "guide_map_acc_p3_t", titleFallback: "Riga conto", bodyKey: "guide_map_acc_p3_b", bodyFallback: "Sinistra = elimina, tocca = modifica, tieni premuto = archivia ed escludi"),
             ]
         ),
         GuideMapDefinition(

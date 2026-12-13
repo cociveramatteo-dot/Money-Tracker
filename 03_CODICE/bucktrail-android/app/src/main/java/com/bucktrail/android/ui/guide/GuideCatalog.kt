@@ -58,9 +58,17 @@ enum class GuideChapterId(
         doneTitleRes = R.string.guide_chapter_basics_done_title,
         doneBodyRes = R.string.guide_chapter_basics_done_body,
     ),
+    SHORTCUTS(
+        raw = "shortcuts",
+        number = 2,
+        titleRes = R.string.guide_chapter_shortcuts_title,
+        shortLabelRes = R.string.guide_chapter_shortcuts_label,
+        doneTitleRes = R.string.guide_chapter_shortcuts_done_title,
+        doneBodyRes = R.string.guide_chapter_shortcuts_done_body,
+    ),
     PLANNING(
         raw = "planning",
-        number = 2,
+        number = 3,
         titleRes = R.string.guide_chapter_planning_title,
         shortLabelRes = R.string.guide_chapter_planning_label,
         doneTitleRes = R.string.guide_chapter_planning_done_title,
@@ -68,7 +76,7 @@ enum class GuideChapterId(
     ),
     SPLITS(
         raw = "splits",
-        number = 3,
+        number = 4,
         titleRes = R.string.guide_chapter_splits_title,
         shortLabelRes = R.string.guide_chapter_splits_label,
         doneTitleRes = R.string.guide_chapter_splits_done_title,
@@ -76,7 +84,7 @@ enum class GuideChapterId(
     ),
     ACCOUNTS(
         raw = "accounts",
-        number = 4,
+        number = 5,
         titleRes = R.string.guide_chapter_accounts_title,
         shortLabelRes = R.string.guide_chapter_accounts_label,
         doneTitleRes = R.string.guide_chapter_accounts_done_title,
@@ -84,7 +92,7 @@ enum class GuideChapterId(
     ),
     AUTOMATIONS(
         raw = "automations",
-        number = 5,
+        number = 6,
         titleRes = R.string.guide_chapter_automations_title,
         shortLabelRes = R.string.guide_chapter_automations_label,
         doneTitleRes = R.string.guide_chapter_automations_done_title,
@@ -133,6 +141,8 @@ data class GuideTourStep(
     val opensHabits: Boolean = false,
     val opensFirstSplitDetail: Boolean = false,
     val opensSettings: Boolean = false,
+    /** La tappa mostra il pannello scorciatoie di questa scheda. */
+    val opensPanel: Tab? = null,
     val requiresWalletFeature: Boolean = false,
 )
 
@@ -293,17 +303,80 @@ object GuideCatalog {
             allowHoleInteraction = true,
         ),
 
-        // Capitolo 2 · Pianificare e prevedere (4)
+
+        // Capitolo 2 · Barra e scorciatoie (6)
+        GuideTourStep(
+            id = "6.1",
+            chapter = GuideChapterId.SHORTCUTS,
+            tab = Tab.Home,
+            anchor = GuideAnchorId.TAB_BAR,
+            titleRes = R.string.guide_step_k_1_title,
+            bodyRes = R.string.guide_step_k_1_body,
+            preferredPlacement = GuideBubblePlacement.ABOVE,
+        ),
+        GuideTourStep(
+            id = "6.2",
+            chapter = GuideChapterId.SHORTCUTS,
+            tab = Tab.Home,
+            anchor = GuideAnchorId.TAB_SHORTCUT_PANEL,
+            titleRes = R.string.guide_step_k_2_title,
+            bodyRes = R.string.guide_step_k_2_body,
+            preferredPlacement = GuideBubblePlacement.ABOVE,
+            opensPanel = Tab.Home,
+        ),
+        GuideTourStep(
+            id = "6.3",
+            chapter = GuideChapterId.SHORTCUTS,
+            tab = Tab.Home,
+            anchor = GuideAnchorId.TAB_SHORTCUT_PANEL,
+            titleRes = R.string.guide_step_k_3_title,
+            bodyRes = R.string.guide_step_k_3_body,
+            preferredPlacement = GuideBubblePlacement.ABOVE,
+            opensPanel = Tab.Movements,
+        ),
+        GuideTourStep(
+            id = "6.4",
+            chapter = GuideChapterId.SHORTCUTS,
+            tab = Tab.Home,
+            anchor = GuideAnchorId.TAB_SHORTCUT_PANEL,
+            titleRes = R.string.guide_step_k_4_title,
+            bodyRes = R.string.guide_step_k_4_body,
+            preferredPlacement = GuideBubblePlacement.ABOVE,
+            opensPanel = Tab.Statistics,
+        ),
+        GuideTourStep(
+            id = "6.5",
+            chapter = GuideChapterId.SHORTCUTS,
+            tab = Tab.Home,
+            anchor = GuideAnchorId.TAB_SHORTCUT_PANEL,
+            titleRes = R.string.guide_step_k_5_title,
+            bodyRes = R.string.guide_step_k_5_body,
+            preferredPlacement = GuideBubblePlacement.ABOVE,
+            opensPanel = Tab.Plan,
+        ),
+        GuideTourStep(
+            id = "6.6",
+            chapter = GuideChapterId.SHORTCUTS,
+            tab = Tab.Home,
+            anchor = GuideAnchorId.TAB_SHORTCUT_PANEL,
+            titleRes = R.string.guide_step_k_6_title,
+            bodyRes = R.string.guide_step_k_6_body,
+            preferredPlacement = GuideBubblePlacement.ABOVE,
+            opensPanel = Tab.Accounts,
+        ),
+
+        // Capitolo 3 · Pianificare e prevedere (4)
         GuideTourStep(
             id = "2.1",
             chapter = GuideChapterId.PLANNING,
             host = GuideTourHost.ROOT,
             tab = Tab.Home,
-            anchor = GuideAnchorId.HOME_WHAT_IF_BUTTON,
+            anchor = GuideAnchorId.TAB_SHORTCUT_PANEL,
+            opensPanel = Tab.Home,
             titleRes = R.string.guide_step_2_1_title,
             bodyRes = R.string.guide_step_2_1_body,
             expectedGesture = GuideTourGesture.TAP_WHAT_IF,
-            preferredPlacement = GuideBubblePlacement.BELOW,
+            preferredPlacement = GuideBubblePlacement.ABOVE,
             allowHoleInteraction = true,
         ),
         GuideTourStep(
@@ -471,7 +544,7 @@ object GuideCatalog {
             noteRes = R.string.guide_map_home1_note,
             scrollTarget = GuideAnchorId.HOME_HERO_CARD,
             pins = listOf(
-                GuideMapPin(1, GuideAnchorId.HOME_WHAT_IF_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_home1_p1_t, R.string.guide_map_home1_p1_b),
+                GuideMapPin(1, GuideAnchorId.TAB_BAR, GuidePinPlacement.TOP_LEADING, R.string.guide_map_tabbar_t, R.string.guide_map_tabbar_b),
                 GuideMapPin(2, GuideAnchorId.HOME_EYE_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_home1_p2_t, R.string.guide_map_home1_p2_b),
                 GuideMapPin(3, GuideAnchorId.HOME_SETTINGS_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_home1_p3_t, R.string.guide_map_home1_p3_b),
                 GuideMapPin(4, GuideAnchorId.HOME_TRAIL_CHART, GuidePinPlacement.CENTER, R.string.guide_map_home1_p4_t, R.string.guide_map_home1_p4_b),
@@ -499,11 +572,12 @@ object GuideCatalog {
             noteRes = R.string.guide_map_mov_note,
             scrollTarget = GuideAnchorId.MOVEMENTS_SEARCH_FIELD,
             pins = listOf(
-                GuideMapPin(1, GuideAnchorId.MOVEMENTS_SEARCH_FIELD, GuidePinPlacement.TRAILING_CENTER, R.string.guide_map_mov_p1_t, R.string.guide_map_mov_p1_b),
-                GuideMapPin(2, GuideAnchorId.MOVEMENTS_TYPE_CHIPS, GuidePinPlacement.EDGE_TOP_TRAILING, R.string.guide_map_mov_p2_t, R.string.guide_map_mov_p2_b),
-                GuideMapPin(3, GuideAnchorId.MOVEMENTS_SECONDARY_CHIPS, GuidePinPlacement.TRAILING_CENTER, R.string.guide_map_mov_p3_t, R.string.guide_map_mov_p3_b),
-                GuideMapPin(4, GuideAnchorId.MOVEMENTS_ADVANCED_FILTER, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_mov_p4_t, R.string.guide_map_mov_p4_b),
-                GuideMapPin(5, GuideAnchorId.MOVEMENTS_FIRST_ROW, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_mov_p5_t, R.string.guide_map_mov_p5_b),
+                GuideMapPin(1, GuideAnchorId.TAB_BAR, GuidePinPlacement.TOP_LEADING, R.string.guide_map_tabbar_t, R.string.guide_map_tabbar_b),
+                GuideMapPin(2, GuideAnchorId.MOVEMENTS_SEARCH_FIELD, GuidePinPlacement.TRAILING_CENTER, R.string.guide_map_mov_p1_t, R.string.guide_map_mov_p1_b),
+                GuideMapPin(3, GuideAnchorId.MOVEMENTS_TYPE_CHIPS, GuidePinPlacement.EDGE_TOP_TRAILING, R.string.guide_map_mov_p2_t, R.string.guide_map_mov_p2_b),
+                GuideMapPin(4, GuideAnchorId.MOVEMENTS_SECONDARY_CHIPS, GuidePinPlacement.TRAILING_CENTER, R.string.guide_map_mov_p3_t, R.string.guide_map_mov_p3_b),
+                GuideMapPin(5, GuideAnchorId.MOVEMENTS_ADVANCED_FILTER, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_mov_p4_t, R.string.guide_map_mov_p4_b),
+                GuideMapPin(6, GuideAnchorId.MOVEMENTS_FIRST_ROW, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_mov_p5_t, R.string.guide_map_mov_p5_b),
             ),
         ),
         GuideMapDefinition(
@@ -540,9 +614,9 @@ object GuideCatalog {
             noteRes = R.string.guide_map_plan_note,
             scrollTarget = GuideAnchorId.PLANNING_SEGMENT_PICKER,
             pins = listOf(
-                GuideMapPin(1, GuideAnchorId.PLANNING_SEGMENT_PICKER, GuidePinPlacement.TOP_LEADING, R.string.guide_map_plan_p1_t, R.string.guide_map_plan_p1_b),
-                GuideMapPin(2, GuideAnchorId.PLANNING_SORT_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_plan_p2_t, R.string.guide_map_plan_p2_b),
-                GuideMapPin(3, GuideAnchorId.PLANNING_HISTORY_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_plan_p3_t, R.string.guide_map_plan_p3_b),
+                GuideMapPin(1, GuideAnchorId.TAB_BAR, GuidePinPlacement.TOP_LEADING, R.string.guide_map_tabbar_t, R.string.guide_map_tabbar_b),
+                GuideMapPin(2, GuideAnchorId.PLANNING_SEGMENT_PICKER, GuidePinPlacement.TOP_LEADING, R.string.guide_map_plan_p1_t, R.string.guide_map_plan_p1_b),
+                GuideMapPin(3, GuideAnchorId.PLANNING_SORT_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_plan_p2_t, R.string.guide_map_plan_p2_b),
                 GuideMapPin(4, GuideAnchorId.PLANNING_HERO_CARD, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_plan_p4_t, R.string.guide_map_plan_p4_b),
                 GuideMapPin(5, GuideAnchorId.PLANNING_FIRST_BUDGET_CARD, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_plan_p5_t, R.string.guide_map_plan_p5_b),
             ),
@@ -554,9 +628,10 @@ object GuideCatalog {
             noteRes = R.string.guide_map_stats_note,
             scrollTarget = GuideAnchorId.STATISTICS_MONTH_BAR,
             pins = listOf(
-                GuideMapPin(1, GuideAnchorId.STATISTICS_PDF_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_stats_p1_t, R.string.guide_map_stats_p1_b),
-                GuideMapPin(2, GuideAnchorId.STATISTICS_RANGE_TOGGLE, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_stats_p2_t, R.string.guide_map_stats_p2_b),
-                GuideMapPin(3, GuideAnchorId.STATISTICS_MONTH_BAR, GuidePinPlacement.LEADING_CENTER, R.string.guide_map_stats_p3_t, R.string.guide_map_stats_p3_b),
+                GuideMapPin(1, GuideAnchorId.TAB_BAR, GuidePinPlacement.TOP_LEADING, R.string.guide_map_tabbar_t, R.string.guide_map_tabbar_b),
+                GuideMapPin(2, GuideAnchorId.STATISTICS_PDF_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_stats_p1_t, R.string.guide_map_stats_p1_b),
+                GuideMapPin(3, GuideAnchorId.STATISTICS_RANGE_TOGGLE, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_stats_p2_t, R.string.guide_map_stats_p2_b),
+                GuideMapPin(4, GuideAnchorId.STATISTICS_MONTH_BAR, GuidePinPlacement.LEADING_CENTER, R.string.guide_map_stats_p3_t, R.string.guide_map_stats_p3_b),
             ),
         ),
         GuideMapDefinition(
@@ -566,9 +641,10 @@ object GuideCatalog {
             noteRes = R.string.guide_map_acc_note,
             scrollTarget = GuideAnchorId.ACCOUNTS_HERO_CARD,
             pins = listOf(
-                GuideMapPin(1, GuideAnchorId.ACCOUNTS_ORDER_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_acc_p1_t, R.string.guide_map_acc_p1_b),
-                GuideMapPin(2, GuideAnchorId.ACCOUNTS_HERO_CARD, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_acc_p2_t, R.string.guide_map_acc_p2_b),
-                GuideMapPin(3, GuideAnchorId.ACCOUNTS_FIRST_ROW, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_acc_p3_t, R.string.guide_map_acc_p3_b),
+                GuideMapPin(1, GuideAnchorId.TAB_BAR, GuidePinPlacement.TOP_LEADING, R.string.guide_map_tabbar_t, R.string.guide_map_tabbar_b),
+                GuideMapPin(2, GuideAnchorId.ACCOUNTS_ORDER_BUTTON, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_acc_p1_t, R.string.guide_map_acc_p1_b),
+                GuideMapPin(3, GuideAnchorId.ACCOUNTS_HERO_CARD, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_acc_p2_t, R.string.guide_map_acc_p2_b),
+                GuideMapPin(4, GuideAnchorId.ACCOUNTS_FIRST_ROW, GuidePinPlacement.TOP_TRAILING, R.string.guide_map_acc_p3_t, R.string.guide_map_acc_p3_b),
             ),
         ),
         GuideMapDefinition(

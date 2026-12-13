@@ -107,6 +107,44 @@ object SfIcons {
         }.build()
     }
 
+    /** Barra delle schede: stessa forma a contorno (scheda spenta) e piena (scheda attiva). */
+    private fun tabIcon(name: String, filled: Boolean, draw: ImageVector.Builder.(fill: SolidColor?, stroke: SolidColor?) -> Unit): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            draw(if (filled) SolidColor(Color.Black) else null, SolidColor(Color.Black))
+        }.build()
+
+    private fun chartTab(filled: Boolean) = tabIcon("chart.tab", filled) { fill, stroke ->
+        listOf(3.2f to 11f, 9.8f to 4.5f, 16.4f to 8f).forEach { (x, top) ->
+            path(fill = fill, stroke = stroke, strokeLineWidth = 1.7f, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round) {
+                moveTo(x + 1f, top); lineTo(x + 3.4f, top); arcToRelative(1f, 1f, 0f, false, true, 1f, 1f); lineTo(x + 4.4f, 19f)
+                arcToRelative(1f, 1f, 0f, false, true, -1f, 1f); lineTo(x + 1f, 20f); arcToRelative(1f, 1f, 0f, false, true, -1f, -1f)
+                lineTo(x, top + 1f); arcToRelative(1f, 1f, 0f, false, true, 1f, -1f); close()
+            }
+        }
+    }
+
+    /** Elenco in un rettangolo: quando è pieno, righe e punti restano scavati (regola pari-dispari). */
+    private fun listTab(filled: Boolean) = tabIcon("list.rect", filled) { fill, stroke ->
+        fun androidx.compose.ui.graphics.vector.PathBuilder.frame() {
+            moveTo(5.5f, 4.5f); lineTo(18.5f, 4.5f); arcToRelative(2.5f, 2.5f, 0f, false, true, 2.5f, 2.5f); lineTo(21f, 17f)
+            arcToRelative(2.5f, 2.5f, 0f, false, true, -2.5f, 2.5f); lineTo(5.5f, 19.5f); arcToRelative(2.5f, 2.5f, 0f, false, true, -2.5f, -2.5f)
+            lineTo(3f, 7f); arcToRelative(2.5f, 2.5f, 0f, false, true, 2.5f, -2.5f); close()
+        }
+        fun androidx.compose.ui.graphics.vector.PathBuilder.rows() {
+            listOf(7.9f, 11.3f, 14.7f).forEach { y ->
+                moveTo(6f, y); lineTo(7.6f, y); lineTo(7.6f, y + 1.5f); lineTo(6f, y + 1.5f); close()
+                moveTo(9.6f, y); lineTo(18f, y); lineTo(18f, y + 1.5f); lineTo(9.6f, y + 1.5f); close()
+            }
+        }
+        if (filled) {
+            path(fill = fill, pathFillType = PathFillType.EvenOdd) { frame(); rows() }
+            path(fill = null, stroke = stroke, strokeLineWidth = 1.7f) { frame() }
+        } else {
+            path(fill = null, stroke = stroke, strokeLineWidth = 1.7f) { frame() }
+            path(fill = SolidColor(Color.Black)) { rows() }
+        }
+    }
+
     private val map: Map<String, ImageVector> by lazy {
         mapOf(
             "fork.knife" to Icons.Outlined.Restaurant, "cup.and.saucer.fill" to Icons.Filled.LocalCafe,
@@ -185,6 +223,11 @@ object SfIcons {
             "arrow.down.circle" to Icons.Outlined.ArrowCircleDown,
             "widgets" to Icons.Outlined.Widgets,
             "dashboard" to Icons.Outlined.Dashboard,
+            // Barra delle schede e scorciatoie
+            "chart.tab" to chartTab(false), "chart.tab.fill" to chartTab(true),
+            "list.rect" to listTab(false), "list.rect.fill" to listTab(true),
+            "flag" to Icons.Outlined.Flag, "gauge" to Icons.Outlined.Speed,
+            "arrow.up.right" to Icons.Outlined.NorthEast, "arrow.down.left" to Icons.Outlined.SouthWest,
         )
     }
 

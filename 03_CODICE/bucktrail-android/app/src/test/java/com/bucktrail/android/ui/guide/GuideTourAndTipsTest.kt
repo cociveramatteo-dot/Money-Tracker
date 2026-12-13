@@ -147,10 +147,10 @@ class GuideTourAndTipsTest {
 
     @Test
     fun catalogHasFullStructureAndAndroidAutomations() {
-        assertEquals(5, GuideChapterId.entries.size)
+        assertEquals(6, GuideChapterId.entries.size)
         val allActiveSteps = GuideCatalog.activeTourSteps(walletEnabled = true)
-        assertEquals(18, allActiveSteps.size)
-        assertEquals(17, GuideCatalog.activeTourSteps(walletEnabled = false).size)
+        assertEquals(24, allActiveSteps.size)
+        assertEquals(23, GuideCatalog.activeTourSteps(walletEnabled = false).size)
         assertEquals(10, GuideMapId.entries.size)
         assertEquals(12, GuideTipId.entries.size)
 
@@ -170,7 +170,7 @@ class GuideTourAndTipsTest {
             assertNotEquals(0, tip.bodyRes)
         }
 
-        // Capitolo 5 usa le 3 automazioni Android (tile Impostazioni rapide, widget/scorciatoie, Google Wallet)
+        // Il capitolo sulle automazioni usa le 3 automazioni Android (tile Impostazioni rapide, widget/scorciatoie, Google Wallet)
         val ch5 = GuideCatalog.steps(GuideChapterId.AUTOMATIONS, walletEnabled = true)
         assertEquals(listOf("5.1", "5.2", "5.3"), ch5.map { it.id })
         assertEquals(GuideAnchorId.SETTINGS_QUICK_TILE_ROW, ch5[0].anchor)

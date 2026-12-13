@@ -48,4 +48,10 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Calendario delle aperture (scorciatoie di Statistiche).
+        com.bucktrail.android.ui.shortcuts.AppOpenLog.record(this)
+    }
 }

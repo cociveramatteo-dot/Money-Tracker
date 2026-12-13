@@ -1715,7 +1715,7 @@
 "guide_tip_close_a11y" = "关闭提示";
 "guide_tip_t01_body" = "绿色是实际余额，琥珀色是计入计划后的预计余额。";
 "guide_tip_t01_title" = "资金路径";
-"guide_tip_t02_body" = "轻点 ± 试算未来余额，不会保存记录。";
+"guide_tip_t02_body" = "长按“首页”，轻点“假如？”，即可查看未来余额，无需保存。";
 "guide_tip_t02_title" = "有大额支出计划？";
 "guide_tip_t03_body" = "点 ✓ 或向左轻扫即可确认。";
 "guide_tip_t03_title" = "已经付款？";

@@ -124,7 +124,7 @@ fun StatisticsScreen(
         PageHeader(stringResource(R.string.statistiche)) {
             com.bucktrail.android.ui.guide.GuideHelpButton(com.bucktrail.android.ui.guide.GuideMapId.STATISTICS, "btn_statisticsMapHelp")
             Row(
-                Modifier.heightIn(min = 44.dp).guideAnchor(GuideAnchorId.STATISTICS_PDF_BUTTON, cornerRadiusDp = 12f, paddingDp = 5f).clip(RoundedCornerShape(12.dp)).background(c.surface).border(1.dp, c.fog, RoundedCornerShape(12.dp))
+                Modifier.heightIn(min = 44.dp).guideAnchor(GuideAnchorId.STATISTICS_PDF_BUTTON, cornerRadiusDp = 14f, paddingDp = 5f).clip(RoundedCornerShape(14.dp)).background(c.surface).border(1.dp, c.fog, RoundedCornerShape(12.dp))
                     .clickable(enabled = !generatingPdf, role = Role.Button, onClick = actions.onPdf).padding(horizontal = 14.dp).testTag("statistics_pdf"),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {

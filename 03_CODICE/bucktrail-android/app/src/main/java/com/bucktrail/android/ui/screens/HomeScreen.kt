@@ -128,7 +128,6 @@ fun HomeScreen(
     onManageAccounts: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAccountOrder: () -> Unit,
-    onOpenWhatIf: () -> Unit = {},
     onToggleDone: (TransactionEntity) -> Unit = {},
     onPostpone: (TransactionEntity) -> Unit = {},
     onToggleOpenCreditsExpanded: (Boolean) -> Unit = {},
@@ -264,7 +263,6 @@ fun HomeScreen(
         host = com.bucktrail.android.ui.guide.GuideTourHost.ROOT,
         topAnchors = setOf(
             GuideAnchorId.HOME_HERO_CARD,
-            GuideAnchorId.HOME_WHAT_IF_BUTTON,
             GuideAnchorId.HOME_EYE_BUTTON,
             GuideAnchorId.HOME_SETTINGS_BUTTON,
         ),
@@ -293,7 +291,7 @@ fun HomeScreen(
             .padding(bottom = (Dim.listBottomPadding + Dim.tabBarReserved).dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        // Intestazione: data + wordmark, what-if, occhio, impostazioni
+        // Intestazione: data + wordmark, aiuto, occhio, impostazioni
         Row(
             Modifier.cascadeIn(0).fillMaxWidth().statusBarsPadding().padding(horizontal = Dim.screenMargin.dp).padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -306,17 +304,12 @@ fun HomeScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 com.bucktrail.android.ui.guide.GuideHelpButton(com.bucktrail.android.ui.guide.GuideMapId.HOME_TOP, "btn_homeMapHelp")
                 RoundIconButton(
-                    SfIcons.forName("plus.forwardslash.minus"),
-                    stringResource(R.string.simulazione), onOpenWhatIf,
-                    Modifier.guideAnchor(GuideAnchorId.HOME_WHAT_IF_BUTTON, cornerRadiusDp = 16f, paddingDp = 5f).testTag("home.whatIfButton"),
-                )
-                RoundIconButton(
                     SfIcons.forName(if (hidden) "eye.slash" else "eye"),
                     stringResource(if (hidden) R.string.mostra_importi else R.string.oscura_importi), onToggleHide,
                     Modifier.guideAnchor(GuideAnchorId.HOME_EYE_BUTTON, cornerRadiusDp = 16f, paddingDp = 5f),
                 )
-                RoundIconButton(
-                    SfIcons.forName("gearshape"), stringResource(R.string.impostazioni), onOpenSettings,
+                com.bucktrail.android.ui.components.PlainIconButton(
+                    "gearshape", stringResource(R.string.impostazioni), onOpenSettings,
                     Modifier.guideAnchor(GuideAnchorId.HOME_SETTINGS_BUTTON, cornerRadiusDp = 16f, paddingDp = 5f).testTag("btn_openSettings"),
                 )
             }

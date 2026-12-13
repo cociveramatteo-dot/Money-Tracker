@@ -112,7 +112,7 @@ private fun budgetName(b: BudgetEntity, accounts: List<AccountEntity>, separator
 @Composable
 fun PlanScreen(
     data: AppData, today: LocalDate, zone: ZoneId, segment: Int, onSegment: (Int) -> Unit, monthOffset: Int, onMonthOffset: (Int) -> Unit,
-    actions: PlanActions, onHistory: () -> Unit,
+    actions: PlanActions,
 ) {
     var budgetSort by remember { mutableStateOf(SortSpec.defaultBudgets()) }
     var goalSort by remember { mutableStateOf(SortSpec.defaultGoals()) }
@@ -142,7 +142,6 @@ fun PlanScreen(
                         iconOnly = true,
                     )
                 }
-                PlainIconButton("clock.arrow.circlepath", stringResource(R.string.storico_budget), onHistory, Modifier.guideAnchor(GuideAnchorId.PLANNING_HISTORY_BUTTON, cornerRadiusDp = 14f, paddingDp = 4f).testTag("btn_budgetHistory"))
             } else {
                 SortMenuChip(
                     spec = goalSort,

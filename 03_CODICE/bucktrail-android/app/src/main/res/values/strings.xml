@@ -1351,11 +1351,11 @@
     <!-- S-91a: Tour e Guida -->
     <string name="guide_chapter_accounts_done_body">Ora sai rettificare un saldo, gestire i conti, nascondere gli importi ed esportare il PDF.</string>
     <string name="guide_chapter_accounts_done_title">Fatto: conti e dati</string>
-    <string name="guide_chapter_accounts_label">Capitolo 4 · Conti e dati</string>
+    <string name="guide_chapter_accounts_label">Capitolo 5 · Conti e dati</string>
     <string name="guide_chapter_accounts_title">Conti e dati</string>
     <string name="guide_chapter_automations_done_body">Ora sai usare il riquadro Impostazioni rapide, il widget Saldo e Google Wallet per registrare in un attimo.</string>
     <string name="guide_chapter_automations_done_title">Fatto: senza aprire l\'app</string>
-    <string name="guide_chapter_automations_label">Capitolo 5 · Senza aprire l\'app</string>
+    <string name="guide_chapter_automations_label">Capitolo 6 · Senza aprire l\'app</string>
     <string name="guide_chapter_automations_title">Registrare senza aprire l\'app</string>
     <string name="guide_chapter_basics_done_body">Ora sai leggere il sentiero, confermare, registrare e gestire le righe.</string>
     <string name="guide_chapter_basics_done_title">Fatto: le basi</string>
@@ -1363,11 +1363,11 @@
     <string name="guide_chapter_basics_title">Le basi</string>
     <string name="guide_chapter_planning_done_body">Ora sai simulare spese con «E se…?», impostare budget e trovare le tue abitudini.</string>
     <string name="guide_chapter_planning_done_title">Fatto: pianificare e prevedere</string>
-    <string name="guide_chapter_planning_label">Capitolo 2 · Pianificare</string>
+    <string name="guide_chapter_planning_label">Capitolo 3 · Pianificare</string>
     <string name="guide_chapter_planning_title">Pianificare e prevedere</string>
     <string name="guide_chapter_splits_done_body">Ora sai dividere una spesa, controllare i crediti e registrare gli incassi.</string>
     <string name="guide_chapter_splits_done_title">Fatto: spese divise</string>
-    <string name="guide_chapter_splits_label">Capitolo 3 · Spese divise</string>
+    <string name="guide_chapter_splits_label">Capitolo 4 · Spese divise</string>
     <string name="guide_chapter_splits_title">Spese divise</string>
     <string name="guide_chapter_steps_1min">%d tappe · 1 minuto</string>
     <string name="guide_chapter_steps_count">%d tappe</string>
@@ -1399,7 +1399,7 @@
     <string name="guide_finish">Fine</string>
     <string name="guide_gestures_acc_body">Tieni premuto su un conto per archiviare o escludere dal totale.</string>
     <string name="guide_gestures_acc_title">Conti</string>
-    <string name="guide_gestures_home_body">Tocca l\'occhio per nascondere gli importi, ± per «E se…?».</string>
+    <string name="guide_gestures_home_body">Tocca l\'occhio per nascondere gli importi; tieni premuta la Home per «E se…?».</string>
     <string name="guide_gestures_home_title">Home</string>
     <string name="guide_gestures_mov_body">Scorri a sinistra per eliminare, tocca per modificare.</string>
     <string name="guide_gestures_mov_title">Movimenti e Conti</string>
@@ -1447,8 +1447,6 @@
     <string name="guide_map_acc_subtitle">Patrimonio e gesti</string>
     <string name="guide_map_acc_title">Conti</string>
     <string name="guide_map_home1_note">Tocca una riga della legenda per evidenziare il suo pallino.</string>
-    <string name="guide_map_home1_p1_b">Prova una spesa senza salvarla</string>
-    <string name="guide_map_home1_p1_t">± «E se…?»</string>
     <string name="guide_map_home1_p2_b">Nasconde tutti gli importi</string>
     <string name="guide_map_home1_p2_t">Occhio</string>
     <string name="guide_map_home1_p3_b">Impostazioni e Guida</string>
@@ -1514,8 +1512,6 @@
     <string name="guide_map_plan_p1_t">Budget / Obiettivi</string>
     <string name="guide_map_plan_p2_b">Ordina i budget</string>
     <string name="guide_map_plan_p2_t">Ordina</string>
-    <string name="guide_map_plan_p3_b">Storico dei mesi precedenti</string>
-    <string name="guide_map_plan_p3_t">Orologio</string>
     <string name="guide_map_plan_p4_b">Quanto hai speso rispetto ai tetti, e quando scatta l\'avviso</string>
     <string name="guide_map_plan_p4_t">Riepilogo</string>
     <string name="guide_map_plan_p5_b">Verde ok, ambra vicino alla soglia, rossa sforata</string>
@@ -1577,11 +1573,11 @@
     <string name="guide_step_1_4_body">Scorri a sinistra per eliminare, tocca una riga per modificarla.</string>
     <string name="guide_step_1_4_gesture">Prova: scorri a sinistra</string>
     <string name="guide_step_1_4_title">Gesti sulle righe</string>
-    <string name="guide_step_2_1_body">Ti chiedi se puoi permetterti una spesa? Provala qui: niente viene salvato.</string>
+    <string name="guide_step_2_1_body">Ti chiedi se puoi permetterti una spesa? Tieni premuta la Home e tocca «E se?»: niente viene salvato.</string>
     <string name="guide_step_2_1_title">Prova una spesa</string>
     <string name="guide_step_2_2_body">Guarda come cambia il saldo a fine mese con le tue ipotesi, per tutti i conti o per uno solo.</string>
     <string name="guide_step_2_2_title">Il saldo di domani</string>
-    <string name="guide_step_2_3_body" formatted="false">Ti avvisiamo all\'80% e quando lo superi. Lo storico dei mesi è nell\'icona dell\'orologio.</string>
+    <string name="guide_step_2_3_body" formatted="false">Ti avvisiamo all\'80% e quando lo superi. Lo storico dei mesi è tra le scorciatoie di Pianifica.</string>
     <string name="guide_step_2_3_title">Un tetto per categoria</string>
     <string name="guide_step_2_4_body">Le spese che ripeti spesso, trovate da sole, con quanto hai speso finora. Con i tuoi dati servono almeno 3 mesi.</string>
     <string name="guide_step_2_4_title">Le tue abitudini</string>
@@ -1611,7 +1607,7 @@
     <string name="guide_tip_close_a11y">Chiudi suggerimento</string>
     <string name="guide_tip_t01_body">Verde: il saldo vero. Ambra: dove arrivi con i pianificati.</string>
     <string name="guide_tip_t01_title">Il sentiero</string>
-    <string name="guide_tip_t02_body">Tocca ± e guarda il saldo futuro, senza salvare.</string>
+    <string name="guide_tip_t02_body">Tieni premuta la Home, tocca «E se?» e guarda il saldo futuro, senza salvare.</string>
     <string name="guide_tip_t02_title">Una spesa grossa in vista?</string>
     <string name="guide_tip_t03_body">Tocca ✓ o scorri a sinistra per confermarla.</string>
     <string name="guide_tip_t03_title">Già pagata?</string>
@@ -1684,4 +1680,31 @@
     <string name="pwd_cancel" formatted="false">Annulla</string>
     <string name="pwd_social_info" formatted="false">Accedi con Apple o Google e non hai ancora una password Bucktrail. Impostane una per poter entrare anche con email.</string>
     <string name="pwd_social_send" formatted="false">Invia il link per impostarla</string>
+    <string name="shortcuts_a11y" formatted="false">Scorciatoie</string>
+    <string name="shortcut_fixed_expenses" formatted="false">Spese fisse del mese</string>
+    <string name="shortcut_fixed_income" formatted="false">Entrate fisse del mese</string>
+    <string name="shortcut_what_if" formatted="false">E se?</string>
+    <string name="shortcut_search" formatted="false">Cerca</string>
+    <string name="shortcut_new_budget" formatted="false">Crea budget</string>
+    <string name="shortcut_new_goal" formatted="false">Crea obiettivo</string>
+    <string name="chip_fixed_expenses" formatted="false">Spese fisse</string>
+    <string name="chip_fixed_income" formatted="false">Entrate fisse</string>
+    <string name="guide_chapter_shortcuts_label" formatted="false">Capitolo 2 · Scorciatoie</string>
+    <string name="guide_chapter_shortcuts_title" formatted="false">Barra e scorciatoie</string>
+    <string name="guide_chapter_shortcuts_done_title" formatted="false">Fatto: barra e scorciatoie</string>
+    <string name="guide_chapter_shortcuts_done_body" formatted="false">Ora sai che tenendo premuta un\'icona trovi le azioni più usate di ogni scheda.</string>
+    <string name="guide_map_tabbar_t" formatted="false">Barra</string>
+    <string name="guide_map_tabbar_b" formatted="false">Tieni premuta un\'icona per le scorciatoie</string>
+    <string name="guide_step_k_1_title" formatted="false">La barra</string>
+    <string name="guide_step_k_1_body" formatted="false">Solo icone: quella piena è la scheda in cui sei. Tieni premuta un\'icona per un secondo e si aprono le sue scorciatoie.</string>
+    <string name="guide_step_k_2_title" formatted="false">Home</string>
+    <string name="guide_step_k_2_body" formatted="false">«E se…?» per provare una spesa, poi le spese e le entrate fisse del mese.</string>
+    <string name="guide_step_k_3_title" formatted="false">Movimenti</string>
+    <string name="guide_step_k_3_body" formatted="false">Cerca un movimento, vai a quelli da confermare o a quelli da rimborsare.</string>
+    <string name="guide_step_k_4_title" formatted="false">Il tuo calendario</string>
+    <string name="guide_step_k_4_body" formatted="false">Un quadratino verde per ogni giorno in cui hai aperto l\'app. Tocca il contatore per la percentuale.</string>
+    <string name="guide_step_k_5_title" formatted="false">Pianifica</string>
+    <string name="guide_step_k_5_body" formatted="false">Crea un budget o un obiettivo, e rivedi lo storico dei budget.</string>
+    <string name="guide_step_k_6_title" formatted="false">Conti</string>
+    <string name="guide_step_k_6_body" formatted="false">Aggiungi un conto o sposta soldi da un conto all\'altro.</string>
 </resources>

@@ -1712,7 +1712,7 @@
 "guide_tip_close_a11y" = "Tipp schließen";
 "guide_tip_t01_body" = "Grün: echter Stand. Bernstein: Stand mit Geplantem.";
 "guide_tip_t01_title" = "Der Pfad";
-"guide_tip_t02_body" = "Tippe ± und sieh den künftigen Stand – ohne Speichern.";
+"guide_tip_t02_body" = "Halte „Startseite“ gedrückt, tippe auf „Was wäre wenn?“ und sieh den künftigen Saldo, ohne zu speichern.";
 "guide_tip_t02_title" = "Größere Ausgabe geplant?";
 "guide_tip_t03_body" = "Tippe ✓ oder wische nach links zum Bestätigen.";
 "guide_tip_t03_title" = "Schon bezahlt?";

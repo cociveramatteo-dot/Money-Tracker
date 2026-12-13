@@ -51,52 +51,15 @@ import com.bucktrail.android.ui.theme.Bt
 import com.bucktrail.android.ui.theme.Dim
 import com.bucktrail.android.ui.theme.Typo
 
-enum class Tab(val id: String, val sfIcon: String) {
-    Home("tab_home", "house"), Movements("tab_movimenti", "list.bullet"), Statistics("tab_statistiche", "chart.bar"),
-    Plan("tab_pianifica", "scope"), Accounts("tab_conti", "creditcard"),
+enum class Tab(val id: String, val sfIcon: String, val sfSelected: String) {
+    Home("tab_home", "house", "house.fill"),
+    Movements("tab_movimenti", "list.rect", "list.rect.fill"),
+    Statistics("tab_statistiche", "chart.tab", "chart.tab.fill"),
+    Plan("tab_pianifica", "flag", "flag.fill"),
+    Accounts("tab_conti", "creditcard", "creditcard.fill"),
 }
 
-/** Tab bar flottante: capsula raggio 24, h 66, margini 14, offset 20, pill attiva 44x28 `accentSoft`. */
-@Composable
-fun FloatingTabBar(selected: Tab, labels: Map<Tab, String>, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    val c = Bt.colors
-    val shape = RoundedCornerShape(24.dp)
-    // La barra ha altezza fissa (66): il testo cresce al massimo 1.2x, come le tab di sistema in iOS
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, minOf(density.fontScale, 1.2f))) {
-    Row(
-        modifier.navigationBarsPadding().padding(horizontal = Dim.tabBarSideMargin.dp).padding(bottom = Dim.tabBarBottom.dp)
-            .fillMaxWidth().height(Dim.tabBarHeight.dp)
-            .tintedShadow(14.dp, shape, c.ink.copy(alpha = 0.10f)).clip(shape).background(c.surface),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Tab.entries.forEach { tab ->
-            val active = tab == selected
-            // La pillola dell'icona attiva compare con una molla (e l'icona fa un piccolo rimbalzo).
-            val pop by animateFloatAsState(if (active) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 380f), label = "tab_pop")
-            val tabHaptic = LocalHapticFeedback.current
-            Column(
-                Modifier.weight(1f).height(Dim.tabBarHeight.dp).testTag(tab.id)
-                    .clickable(role = Role.Tab) {
-                        if (!active) tabHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(tab)
-                    }.semantics { this.selected = active },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-            ) {
-                Box(
-                    Modifier.size(44.dp, 28.dp)
-                        .graphicsLayer { val k = 0.82f + 0.18f * pop; scaleX = k; scaleY = k }
-                        .clip(RoundedCornerShape(14.dp)).background(c.accentSoft.copy(alpha = c.accentSoft.alpha * pop.coerceIn(0f, 1f))),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(SfIcons.forName(tab.sfIcon), null, tint = if (active) c.ink else c.smoke, modifier = Modifier.size(20.dp)) }
-                FitText(labels.getValue(tab), if (active) Typo.tabLabelActive else Typo.tabLabel, if (active) c.ink else c.smoke, Modifier.padding(horizontal = 2.dp), minScale = 0.5f)
-            }
-        }
-    }
-    }
-}
-
-/** FAB squircle 58x58 raggio 20, `accent`, ombra accent 35%; sparisce con scala .7 + fade. */
+/** FAB squircle 66x66 raggio 22 accanto alla barra, `accent`, ombra accent 35%; sparisce con scala .7 + fade. */
 @Composable
 fun FabButton(description: String, visible: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, open: Boolean = false) {
     val c = Bt.colors

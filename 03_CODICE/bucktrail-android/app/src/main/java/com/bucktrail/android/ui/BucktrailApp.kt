@@ -3,6 +3,7 @@ package com.bucktrail.android.ui
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +57,7 @@ import kotlinx.coroutines.launch
 import java.time.YearMonth
 import com.bucktrail.android.ui.components.FabButton
 import com.bucktrail.android.ui.components.FloatingTabBar
+import com.bucktrail.android.ui.shortcuts.TabShortcut
 import com.bucktrail.android.ui.components.Tab
 import com.bucktrail.android.ui.forms.AddAccountForm
 import com.bucktrail.android.ui.forms.AddTransferForm
@@ -150,6 +152,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
     var paymentTarget by remember { mutableStateOf<Triple<String, String, UUID?>?>(null) }
     var requestedMovementsSection by remember { mutableStateOf<MovementSection?>(null) }
     var fabMenu by remember { mutableStateOf(false) }
+    var openPanel by remember { mutableStateOf<Tab?>(null) }
+    var requestedShortcut by remember { mutableStateOf<TabShortcut?>(null) }
     var planSegment by rememberSaveable { mutableStateOf(0) }
     var planMonth by rememberSaveable { mutableStateOf(0) }
     var historyOpen by rememberSaveable { mutableStateOf(false) }
@@ -191,7 +195,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         Tab.Accounts -> stringResource(R.string.nuovo_conto)
         Tab.Statistics -> ""
     }
-    val fabVisible = tab != Tab.Statistics && !(tab == Tab.Movements && searching)
+    val fabVisible = tab != Tab.Statistics && !(tab == Tab.Movements && searching) && openPanel != Tab.Statistics
     val ledger = data.ledger
     val protectionUser = session?.userId
     val protectionSync = if (com.bucktrail.android.BuildConfig.E2E_ENABLED &&
@@ -514,11 +518,6 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 onEdit = edit, onDelete = requestDelete,
                 onSeeAllMovements = { tab = Tab.Movements }, onManageAccounts = { tab = Tab.Accounts },
                 onOpenSettings = { settingsOpen = true }, onOpenAccountOrder = { homeOrderOpen = true },
-                onOpenWhatIf = {
-                    guideController.markTriedWhatIf()
-                    guideController.handleInteractiveGesture(GuideTourGesture.TAP_WHAT_IF)
-                    whatIfOpen = true
-                },
                 onToggleDone = toggleDone,
                 onPostpone = requestPostpone,
                 onToggleOpenCreditsExpanded = { expanded ->
@@ -557,7 +556,9 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 })
             Tab.Movements -> MovementsScreen(
                 data, today, zone,
-                MovementActions(
+                requestedShortcut = requestedShortcut,
+                onConsumeShortcut = { requestedShortcut = null },
+                actions = MovementActions(
                     onEdit = { t ->
                         guideController.tips.recordAction(GuideTipAction.INTERACTED_MOVEMENT_ROW)
                         edit(t)
@@ -629,7 +630,6 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                         }
                     },
                 ),
-                onHistory = { historyOpen = true },
             )
             Tab.Accounts -> AccountsScreen(
                 data, AccountActions(
@@ -667,12 +667,80 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         }
         }
         if (session != null && !ledger.demo) SyncBanner(syncStatus, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp))
-        FloatingTabBar(tab, labels, { tab = it; searching = false }, Modifier.align(Alignment.BottomCenter))
+        fun perform(shortcut: TabShortcut) {
+            openPanel = null
+            searching = false
+            when (shortcut) {
+                TabShortcut.WhatIf -> {
+                    // Nella tappa «prova» il tocco fa solo avanzare il giro.
+                    if (guideController.currentStep?.expectedGesture == GuideTourGesture.TAP_WHAT_IF) {
+                        guideController.handleInteractiveGesture(GuideTourGesture.TAP_WHAT_IF)
+                    } else {
+                        guideController.markTriedWhatIf()
+                        tab = Tab.Home
+                        whatIfOpen = true
+                    }
+                }
+                TabShortcut.Reimburse -> { requestedMovementsSection = MovementSection.ToReimburse; tab = Tab.Movements }
+                TabShortcut.Search, TabShortcut.ToConfirm, TabShortcut.FixedExpenses, TabShortcut.FixedIncome -> {
+                    requestedShortcut = shortcut
+                    tab = Tab.Movements
+                }
+                TabShortcut.NewBudget -> { tab = Tab.Plan; planSegment = 0; openEditor("budget:new") }
+                TabShortcut.NewGoal -> { tab = Tab.Plan; planSegment = 1; openEditor("goal:new") }
+                TabShortcut.BudgetHistory -> { tab = Tab.Plan; planSegment = 0; historyOpen = true }
+                TabShortcut.NewAccount -> { tab = Tab.Accounts; openEditor("account:new") }
+                TabShortcut.Transfer -> openEditor("transfer:new")
+            }
+        }
+        LaunchedEffect(tab) { openPanel = null }
+        LaunchedEffect(guideController.requestedDismissSheetsToken) { openPanel = null }
+        LaunchedEffect(guideController.guidePanel) { openPanel = guideController.guidePanel }
+        androidx.activity.compose.BackHandler(openPanel != null) { openPanel = null }
+        // Velo sotto il pannello: un tocco fuori lo richiude.
+        androidx.compose.animation.AnimatedVisibility(openPanel != null, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+            Box(
+                Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f))
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { openPanel = null }
+                    .testTag("shortcutPanelDismiss"),
+            )
+        }
+        FloatingTabBar(
+            selected = tab,
+            openPanel = openPanel,
+            labels = labels,
+            onSelect = { tab = it; searching = false },
+            onOpenPanel = { fabMenu = false; openPanel = it },
+            onClosePanel = { openPanel = null },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+        // Durante la chiusura il pannello conserva il contenuto dell'ultima scheda aperta.
+        var lastPanel by remember { mutableStateOf(Tab.Home) }
+        openPanel?.let { lastPanel = it }
+        androidx.compose.animation.AnimatedVisibility(
+            openPanel != null,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                .padding(start = Dim.tabBarSideMargin.dp, end = (Dim.tabBarSideMargin + Dim.fabSize + Dim.tabBarGap).dp, bottom = (Dim.tabBarBottom + Dim.tabBarHeight + 10).dp),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 380f)) { it / 4 },
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 4 },
+        ) {
+            val archivedIds = ledger.accounts.filter { it.isArchived }.map { it.id }.toSet()
+            com.bucktrail.android.ui.shortcuts.TabShortcutPanel(
+                tab = lastPanel,
+                title = labels.getValue(lastPanel),
+                overdueCount = if (lastPanel == Tab.Movements) OverduePlannedMovements.list(ledger.transactions, today, zone, archivedIds, OverdueConfirmDelay.fromRaw(data.prefs.overdueConfirmDelay)).size else 0,
+                hasSplits = ledger.splits.isNotEmpty(),
+                demo = ledger.demo,
+                onSelect = ::perform,
+                onClose = { openPanel = null },
+            )
+        }
         // «Primi passi» come tendina dal basso (S-91r): si alza e si abbassa, X per chiudere, sparisce da sola a fine lista.
         val psSpec = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.85f, stiffness = 300f)
-        val psStart by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) 12.dp else Dim.fabEnd.dp, psSpec, label = "ps_start")
-        val psEnd by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) 12.dp else if (tab == Tab.Statistics) Dim.fabEnd.dp else (Dim.fabEnd + Dim.fabSize + Dim.fabEnd).dp, psSpec, label = "ps_end")
-        val psBottom by androidx.compose.animation.core.animateDpAsState(if (primiPassiExpanded) (Dim.tabBarReserved + 4).dp else Dim.fabBottom.dp, psSpec, label = "ps_bottom")
+        // Il «+» ora è sulla riga della barra: «Primi passi» sta sopra, a tutta larghezza.
+        val psStart = 12.dp
+        val psEnd = 12.dp
+        val psBottom = (Dim.tabBarReserved + 4).dp
         if ((guideController.shouldShowGettingStartedCard(gettingStartedProgress, ledger.demo) || primiPassiLinger) &&
             !guideController.isTourActive && guideController.activeMap == null && !isModalSheetOpen
         ) {
@@ -703,7 +771,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             UndoBar(
                 stringResource(if (u.series) R.string.serie_eliminata else if (u.transactions.size > 1) R.string.movimenti_eliminati else R.string.movimento_eliminato), stringResource(R.string.annulla), u.key,
                 onAction = vm::undoDelete, onTimeout = { vm.dismissUndo(u.key) },
-                modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = Dim.cardMargin.dp, end = 96.dp, bottom = (Dim.fabBottom + 66).dp),
+                modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = Dim.cardMargin.dp, end = 96.dp, bottom = (Dim.tabBarReserved + 6).dp),
             )
         }
         androidx.compose.runtime.LaunchedEffect(tab) { fabMenu = false }

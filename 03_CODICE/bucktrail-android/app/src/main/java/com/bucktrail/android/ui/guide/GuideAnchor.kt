@@ -23,7 +23,8 @@ import kotlin.math.roundToInt
 /** Identificatori univoci delle ancore reali usate dal Giro guidato e dalle Mappe a pallini (S-91a). */
 enum class GuideAnchorId {
     // Home
-    HOME_WHAT_IF_BUTTON,
+    TAB_BAR,
+    TAB_SHORTCUT_PANEL,
     HOME_EYE_BUTTON,
     HOME_SETTINGS_BUTTON,
     HOME_HERO_CARD,
@@ -62,7 +63,6 @@ enum class GuideAnchorId {
     // Pianifica
     PLANNING_SEGMENT_PICKER,
     PLANNING_SORT_BUTTON,
-    PLANNING_HISTORY_BUTTON,
     PLANNING_HERO_CARD,
     PLANNING_FIRST_BUDGET_CARD,
 
@@ -243,6 +243,9 @@ fun GuideAutoScrollEffect(
             activeMap != null -> controller.requestedScrollAnchor ?: GuideCatalog.map(activeMap).scrollTarget
             else -> controller.requestedScrollAnchor
         } ?: return@LaunchedEffect
+
+        // Barra e pannello stanno sopra lo scorrimento: la pagina resta dov'è.
+        if (anchor == GuideAnchorId.TAB_BAR || anchor == GuideAnchorId.TAB_SHORTCUT_PANEL) return@LaunchedEffect
 
         if (anchor in topAnchors) {
             scrollState.animateScrollTo(0)

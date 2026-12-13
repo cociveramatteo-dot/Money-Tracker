@@ -1,5 +1,9 @@
 package com.bucktrail.android.ui.guide
 
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -113,15 +117,15 @@ fun GuideHostOverlay(
             val index = controller.currentStepIndex
             BackHandler { controller.cancelTour(onSetDemoMode) }
             TourSpotlightLayer(
-                step = currentStep,
-                stepNumber = index + 1,
-                totalSteps = max(1, steps.size),
-                isLastStep = index + 1 >= steps.size,
+                liveStep = currentStep,
+                liveNumber = index + 1,
+                liveTotal = max(1, steps.size),
+                liveIsLast = index + 1 >= steps.size,
                 host = host,
                 controller = controller,
                 onSkip = { controller.cancelTour(onSetDemoMode) },
                 onNext = { controller.advanceStep() },
-                onBack = if (index > 0) ({ controller.previousStep() }) else null,
+                liveOnBack = if (index > 0) ({ controller.previousStep() }) else null,
                 onMissingAnchor = { controller.skipMissingAnchorIfNeeded(currentStep.id) },
             )
         }
@@ -161,18 +165,20 @@ fun GuideHostOverlay(
 
 private enum class ArrowEdge { TOP, BOTTOM, NONE }
 
+private class ShownStep(val step: GuideTourStep, val number: Int, val total: Int, val isLast: Boolean, val hasBack: Boolean)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TourSpotlightLayer(
-    step: GuideTourStep,
-    stepNumber: Int,
-    totalSteps: Int,
-    isLastStep: Boolean,
+    liveStep: GuideTourStep,
+    liveNumber: Int,
+    liveTotal: Int,
+    liveIsLast: Boolean,
     host: GuideTourHost,
     controller: GuideController,
     onSkip: () -> Unit,
     onNext: () -> Unit,
-    onBack: (() -> Unit)? = null,
+    liveOnBack: (() -> Unit)? = null,
     onMissingAnchor: () -> Unit,
 ) {
     val c = Bt.colors
@@ -184,25 +190,48 @@ private fun TourSpotlightLayer(
     val navBottomPx = WindowInsets.navigationBars.getBottom(density).toFloat()
     val imeBottomPx = WindowInsets.ime.getBottom(density).toFloat()
 
-    var bubbleHeightPx by remember(step.id) { mutableIntStateOf(with(density) { 195.dp.roundToPx() }) }
+    // Cambio di tappa: la vecchia sfuma ferma dov'era, la nuova compare quando la schermata sotto è assestata.
+    var shown by remember { mutableStateOf(ShownStep(liveStep, liveNumber, liveTotal, liveIsLast, liveOnBack != null)) }
+    var frozenHole by remember { mutableStateOf<Pair<Rect, Float>?>(null) }
+    val reveal = remember { Animatable(0f) }
+    fun liveRecord(target: GuideTourStep) = controller.anchors.recordFor(target.anchor, host)
+        ?: target.fallbackAnchor?.let { controller.anchors.recordFor(it, host) }
 
-    val entry = controller.anchors.recordFor(step.anchor, host)
-        ?: step.fallbackAnchor?.let { controller.anchors.recordFor(it, host) }
-
-    // Sicurezza: se l'ancora non compare entro 2.8s (es. dati demo modificati), salta senza bloccare il giro.
-    LaunchedEffect(step.id) {
-        delay(2800)
-        val ready = controller.anchors.recordFor(step.anchor, host)
-            ?: step.fallbackAnchor?.let { controller.anchors.recordFor(it, host) }
-        if (ready == null) onMissingAnchor()
+    LaunchedEffect(liveStep.id) {
+        reveal.animateTo(0f, tween(150))
+        shown = ShownStep(liveStep, liveNumber, liveTotal, liveIsLast, liveOnBack != null)
+        frozenHole = null
+        withTimeoutOrNull(2600) {
+            while (controller.navigatedStepId != liveStep.id) delay(30)
+            var last: Rect? = null
+            var stable = 0
+            while (stable < 5) {
+                delay(50)
+                val rect = liveRecord(liveStep)?.rectInRoot
+                stable = if (rect != null && rect == last) stable + 1 else 0
+                last = rect
+            }
+        }
+        // Sicurezza: se l'ancora non compare (es. dati demo modificati), salta senza bloccare il giro.
+        if (liveRecord(liveStep) == null) onMissingAnchor() else reveal.animateTo(1f, tween(220))
     }
+
+    val step = shown.step
+    val stepNumber = shown.number
+    val totalSteps = shown.total
+    val isLastStep = shown.isLast
+    val onBack = liveOnBack.takeIf { shown.hasBack }
+    val current = step.id == liveStep.id
+    val settled = current && reveal.value > 0.9f
+    var bubbleHeightPx by remember(step.id) { mutableIntStateOf(with(density) { 195.dp.roundToPx() }) }
+    val entry = if (current) liveRecord(step) else null
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
         val padMarginPx = with(density) { 4.dp.toPx() }
 
-        val resolvedHole: Pair<Rect, Float>? = entry?.let { rec ->
+        val measuredHole: Pair<Rect, Float>? = entry?.let { rec ->
             if (rec.rectInRoot.bottom <= 8f || rec.rectInRoot.top >= hPx - 8f) return@let null
             val padPx = with(density) { rec.paddingDp.dp.toPx() }
             val rPx = with(density) { (rec.cornerRadiusDp + min(rec.paddingDp, 4f)).dp.toPx() }
@@ -215,6 +244,9 @@ private fun TourSpotlightLayer(
             } else null
         }
 
+        if (current && reveal.value == 1f) frozenHole = measuredHole
+        val resolvedHole = if (current) measuredHole else frozenHole
+
         // 1. Velo scuro edge-to-edge con buco EvenOdd + anello verde #5FD19B
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (resolvedHole != null) {
@@ -225,8 +257,17 @@ private fun TourSpotlightLayer(
                     addRoundRect(RoundRect(holeRect, CornerRadius(cornerPx, cornerPx)))
                 }
                 drawPath(path, color = veilColor)
+                // Il buco si apre e si chiude coprendolo con lo stesso velo.
+                drawRoundRect(
+                    color = veilColor,
+                    topLeft = Offset(holeRect.left, holeRect.top),
+                    size = Size(holeRect.width, holeRect.height),
+                    cornerRadius = CornerRadius(cornerPx, cornerPx),
+                    alpha = 1f - reveal.value,
+                )
                 drawRoundRect(
                     color = ringColor,
+                    alpha = reveal.value,
                     topLeft = Offset(holeRect.left, holeRect.top),
                     size = Size(holeRect.width, holeRect.height),
                     cornerRadius = CornerRadius(cornerPx, cornerPx),
@@ -239,7 +280,7 @@ private fun TourSpotlightLayer(
 
         // 2. Hit-testing selettivo: se allowHoleInteraction == true, i 4 quadranti fuori dal buco assorbono i tocchi
         // mentre l'interno del buco è 100% pass-through (gesti reali: swipe, tap ✓, tap ±, tap occhio, tap Da recuperare).
-        if (resolvedHole != null && step.allowHoleInteraction) {
+        if (resolvedHole != null && step.allowHoleInteraction && settled) {
             val hole = resolvedHole.first
             val noRipple = remember { MutableInteractionSource() }
             val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -350,6 +391,7 @@ private fun TourSpotlightLayer(
             Box(
                 modifier = Modifier
                     .offset { IntOffset(bubbleLeftPx.roundToInt(), bubbleTopPx.roundToInt()) }
+                    .graphicsLayer { alpha = reveal.value }
                     .width(bubbleWidthDp)
                     .onSizeChanged { sz ->
                         if (kotlin.math.abs(sz.height - bubbleHeightPx) > 2) bubbleHeightPx = sz.height
@@ -817,6 +859,16 @@ private fun GuideMapOverlayLayer(
     val navBottomPx = WindowInsets.navigationBars.getBottom(density).toFloat()
     val statusTopPx = WindowInsets.statusBars.getTop(density).toFloat()
 
+    // Gli elementi si contano dopo che la schermata si è assestata; ciò che non c'è non ha pallino né riga.
+    var settledAnchors by remember(map.id) { mutableStateOf<Set<GuideAnchorId>?>(null) }
+    LaunchedEffect(map.id) {
+        delay(750)
+        settledAnchors = map.pins.map { it.anchor }.filter { controller.anchors.recordFor(it, host) != null }.toSet()
+    }
+    val pins = map.pins
+        .filter { pin -> host == GuideTourHost.SETTINGS || settledAnchors?.contains(pin.anchor) ?: (controller.anchors.recordFor(pin.anchor, host) != null) }
+        .mapIndexed { index, pin -> pin.copy(number = index + 1) }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -824,14 +876,8 @@ private fun GuideMapOverlayLayer(
     ) {
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
-        // Stessa logica di «Primi passi»: aperta sopra la tab bar a 12 dp dai bordi; chiusa in pillola alta 58 a sinistra
-        // del «+» (in Statistiche, senza «+», da bordo a bordo). In Impostazioni sempre da bordo a bordo.
-        val isRoot = host == GuideTourHost.ROOT
-        val pill = isRoot && legendCollapsed
-        val hasFab = isRoot && map.id.tab != Tab.Statistics
-        val legendBottomDp = if (!isRoot) 12 else if (legendCollapsed) com.bucktrail.android.ui.theme.Dim.fabBottom else com.bucktrail.android.ui.theme.Dim.tabBarReserved + 4
-        val legendStartDp = if (pill) com.bucktrail.android.ui.theme.Dim.fabEnd else 12
-        val legendEndDp = if (pill) (if (hasFab) com.bucktrail.android.ui.theme.Dim.fabEnd * 2 + com.bucktrail.android.ui.theme.Dim.fabSize else com.bucktrail.android.ui.theme.Dim.fabEnd) else 12
+        // Come «Primi passi»: sopra la barra delle schede, a 12 dp dai bordi; in Impostazioni in fondo.
+        val legendBottomDp = if (host == GuideTourHost.ROOT) com.bucktrail.android.ui.theme.Dim.tabBarReserved + 4 else 12
         val bottomPadPx = navBottomPx + with(density) { legendBottomDp.dp.toPx() }
         val legendTopY = hPx - bottomPadPx - legendHeightPx
         val pinMaxY = legendTopY - with(density) { 16.dp.toPx() }
@@ -839,11 +885,14 @@ private fun GuideMapOverlayLayer(
         val pinMarginX = with(density) { 18.dp.toPx() }
 
         // Pallini numerati ancorati alle posizioni reali (solo sopra la legenda, mai tagliati)
-        map.pins.forEach { pin ->
+        pins.forEach { pin ->
+            // La barra e il «+» stanno sotto la legenda: i loro pallini non vanno tagliati.
+            val onBar = pin.anchor == GuideAnchorId.TAB_BAR || pin.anchor == GuideAnchorId.FAB_BUTTON
+            val maxY = if (onBar) hPx else pinMaxY
             val rec = controller.anchors.recordFor(pin.anchor, host)
             if (rec != null && rec.rectInRoot.width > 1f && rec.rectInRoot.height > 1f) {
                 val rect = rec.rectInRoot
-                if (rect.bottom > pinMinY && rect.top < pinMaxY) {
+                if (rect.bottom > pinMinY && rect.top < maxY) {
                     val raw = when (pin.placement) {
                         GuidePinPlacement.CENTER -> Offset(rect.center.x, rect.center.y)
                         GuidePinPlacement.TOP_TRAILING -> Offset(rect.right - with(density) { 4.dp.toPx() }, rect.top + with(density) { 4.dp.toPx() })
@@ -853,12 +902,12 @@ private fun GuideMapOverlayLayer(
                         GuidePinPlacement.EDGE_TOP_TRAILING -> Offset(rect.right - with(density) { 14.dp.toPx() }, rect.top - with(density) { 3.dp.toPx() })
                         GuidePinPlacement.BOTTOM_TRAILING -> Offset(rect.right - with(density) { 8.dp.toPx() }, rect.bottom - with(density) { 6.dp.toPx() })
                     }
-                    if (raw.y <= pinMaxY) {
+                    if (raw.y <= maxY) {
                         val isHighlighted = controller.highlightedMapPin == pin.number
                         val diameterDp = if (isHighlighted) 30.dp else 24.dp
                         val radiusPx = with(density) { (diameterDp / 2).toPx() }
                         val px = raw.x.coerceIn(pinMarginX, max(pinMarginX, wPx - pinMarginX))
-                        val py = raw.y.coerceIn(pinMinY, max(pinMinY, pinMaxY))
+                        val py = raw.y.coerceIn(pinMinY, max(pinMinY, maxY))
                         val a11y = "${pin.number}. ${stringResource(pin.titleRes)}: ${stringResource(pin.bodyRes)}"
                         Box(
                             modifier = Modifier
@@ -894,10 +943,10 @@ private fun GuideMapOverlayLayer(
         val maxLegendH = maxHeight * expandedFraction
         Column(
             modifier = Modifier
-                .align(if (pill) Alignment.BottomStart else Alignment.BottomCenter)
-                .padding(start = legendStartDp.dp, end = legendEndDp.dp)
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 12.dp)
                 .padding(bottom = with(density) { bottomPadPx.toDp() })
-                .widthIn(max = if (pill) Dp.Unspecified else 580.dp)
+                .widthIn(max = 580.dp)
                 .fillMaxWidth()
                 .then(if (legendCollapsed) Modifier.height(58.dp) else Modifier)
                 .onSizeChanged { sz ->
@@ -993,7 +1042,7 @@ private fun GuideMapOverlayLayer(
                         .heightIn(max = (maxLegendH - 54.dp).coerceAtLeast(110.dp))
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    map.pins.forEachIndexed { idx, pin ->
+                    pins.forEachIndexed { idx, pin ->
                         val isHighlighted = controller.highlightedMapPin == pin.number
                         Row(
                             modifier = Modifier
@@ -1031,7 +1080,7 @@ private fun GuideMapOverlayLayer(
                                 )
                             }
                         }
-                        if (idx < map.pins.lastIndex) {
+                        if (idx < pins.lastIndex) {
                             ThinDivider(Modifier.padding(start = 51.dp), c.divider)
                         }
                     }

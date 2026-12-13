@@ -1712,7 +1712,7 @@
 "guide_tip_close_a11y" = "ヒントを閉じる";
 "guide_tip_t01_body" = "緑が実残高、オレンジが予定込みの見通しです。";
 "guide_tip_t01_title" = "残高の軌跡";
-"guide_tip_t02_body" = "±をタップして保存せずに未来の残高を試算できます。";
+"guide_tip_t02_body" = "ホームを長押しして「もしも？」をタップ。保存せずに将来の残高を確認できます。";
 "guide_tip_t02_title" = "大きな出費の予定は？";
 "guide_tip_t03_body" = "✓をタップか左スワイプで確認できます。";
 "guide_tip_t03_title" = "支払い済み？";

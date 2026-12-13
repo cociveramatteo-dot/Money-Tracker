@@ -1339,11 +1339,11 @@
     <!-- S-91a: Tour e Guida -->
     <string name="guide_chapter_accounts_done_body">You can now reconcile balances, manage accounts, hide amounts, and export PDFs.</string>
     <string name="guide_chapter_accounts_done_title">Done: accounts and data</string>
-    <string name="guide_chapter_accounts_label">Chapter 4 · Accounts &amp; data</string>
+    <string name="guide_chapter_accounts_label">Chapter 5 · Accounts &amp; data</string>
     <string name="guide_chapter_accounts_title">Accounts and data</string>
     <string name="guide_chapter_automations_done_body">Now you know how to use the Quick Settings tile, the Balance widget, and Google Wallet to log expenses in a moment.</string>
     <string name="guide_chapter_automations_done_title">Done: hands-free logging</string>
-    <string name="guide_chapter_automations_label">Chapter 5 · Hands-free</string>
+    <string name="guide_chapter_automations_label">Chapter 6 · Hands-free</string>
     <string name="guide_chapter_automations_title">Log without opening the app</string>
     <string name="guide_chapter_basics_done_body">You now know how to read the trail, confirm, log, and manage rows.</string>
     <string name="guide_chapter_basics_done_title">Done: the basics</string>
@@ -1351,11 +1351,11 @@
     <string name="guide_chapter_basics_title">The basics</string>
     <string name="guide_chapter_planning_done_body">You can now simulate expenses with «What if…?», set budgets, and spot habits.</string>
     <string name="guide_chapter_planning_done_title">Done: plan and forecast</string>
-    <string name="guide_chapter_planning_label">Chapter 2 · Planning</string>
+    <string name="guide_chapter_planning_label">Chapter 3 · Planning</string>
     <string name="guide_chapter_planning_title">Plan and forecast</string>
     <string name="guide_chapter_splits_done_body">You can now split an expense, track credits, and log repayments.</string>
     <string name="guide_chapter_splits_done_title">Done: shared expenses</string>
-    <string name="guide_chapter_splits_label">Chapter 3 · Shared expenses</string>
+    <string name="guide_chapter_splits_label">Chapter 4 · Shared expenses</string>
     <string name="guide_chapter_splits_title">Shared expenses</string>
     <string name="guide_chapter_steps_1min">%d steps · 1 minute</string>
     <string name="guide_chapter_steps_count">%d steps</string>
@@ -1387,7 +1387,7 @@
     <string name="guide_finish">Done</string>
     <string name="guide_gestures_acc_body">Long-press an account to archive or exclude it from total.</string>
     <string name="guide_gestures_acc_title">Accounts</string>
-    <string name="guide_gestures_home_body">Tap the eye to hide amounts, ± for «What if…?».</string>
+    <string name="guide_gestures_home_body">Tap the eye to hide amounts; press and hold Home for “What if?”.</string>
     <string name="guide_gestures_home_title">Home</string>
     <string name="guide_gestures_mov_body">Swipe left to delete, tap to edit.</string>
     <string name="guide_gestures_mov_title">Movements &amp; Accounts</string>
@@ -1435,8 +1435,6 @@
     <string name="guide_map_acc_subtitle">Net worth and gestures</string>
     <string name="guide_map_acc_title">Accounts</string>
     <string name="guide_map_home1_note">Tap any legend row to highlight its pin.</string>
-    <string name="guide_map_home1_p1_b">Test an expense without saving it</string>
-    <string name="guide_map_home1_p1_t">± «What if…?»</string>
     <string name="guide_map_home1_p2_b">Hides all amounts</string>
     <string name="guide_map_home1_p2_t">Eye</string>
     <string name="guide_map_home1_p3_b">Settings and Guide</string>
@@ -1502,8 +1500,6 @@
     <string name="guide_map_plan_p1_t">Budgets / Goals</string>
     <string name="guide_map_plan_p2_b">Sort your budgets</string>
     <string name="guide_map_plan_p2_t">Sort</string>
-    <string name="guide_map_plan_p3_b">History of previous months</string>
-    <string name="guide_map_plan_p3_t">Clock</string>
     <string name="guide_map_plan_p4_b">How much you spent vs caps and when alerts trigger</string>
     <string name="guide_map_plan_p4_t">Summary</string>
     <string name="guide_map_plan_p5_b">Green OK, amber near limit, red exceeded</string>
@@ -1565,11 +1561,11 @@
     <string name="guide_step_1_4_body">Swipe left to delete, tap any row to edit it.</string>
     <string name="guide_step_1_4_gesture">Try it: swipe left</string>
     <string name="guide_step_1_4_title">Row gestures</string>
-    <string name="guide_step_2_1_body">Wondering if you can afford something? Test it here—nothing is saved.</string>
+    <string name="guide_step_2_1_body">Wondering if you can afford something? Press and hold Home and tap “What if?”: nothing is saved.</string>
     <string name="guide_step_2_1_title">Test an expense</string>
     <string name="guide_step_2_2_body">See how your month-end balance changes with your scenarios, across all accounts or one.</string>
     <string name="guide_step_2_2_title">Tomorrow\'s balance</string>
-    <string name="guide_step_2_3_body" formatted="false">We alert you at 80% and when exceeded. Past months live under the clock icon.</string>
+    <string name="guide_step_2_3_body" formatted="false">We alert you at 80% and when exceeded. Past months are in the Plan shortcuts.</string>
     <string name="guide_step_2_3_title">A cap per category</string>
     <string name="guide_step_2_4_body">Recurring habits detected automatically with running totals. With your own data, at least 3 months are needed.</string>
     <string name="guide_step_2_4_title">Your habits</string>
@@ -1599,7 +1595,7 @@
     <string name="guide_tip_close_a11y">Dismiss tip</string>
     <string name="guide_tip_t01_body">Green: actual balance. Amber: where planned items lead.</string>
     <string name="guide_tip_t01_title">The trail</string>
-    <string name="guide_tip_t02_body">Tap ± to preview your future balance without saving.</string>
+    <string name="guide_tip_t02_body">Press and hold Home, tap “What if?” and see your future balance, without saving.</string>
     <string name="guide_tip_t02_title">Big expense ahead?</string>
     <string name="guide_tip_t03_body">Tap ✓ or swipe left to confirm it.</string>
     <string name="guide_tip_t03_title">Already paid?</string>
@@ -1672,4 +1668,31 @@
     <string name="pwd_cancel" formatted="false">Cancel</string>
     <string name="pwd_social_info" formatted="false">You sign in with Apple or Google and don’t have a Bucktrail password yet. Set one to also sign in with email.</string>
     <string name="pwd_social_send" formatted="false">Send the link to set it</string>
+    <string name="shortcuts_a11y" formatted="false">Shortcuts</string>
+    <string name="shortcut_fixed_expenses" formatted="false">Fixed expenses this month</string>
+    <string name="shortcut_fixed_income" formatted="false">Fixed income this month</string>
+    <string name="shortcut_what_if" formatted="false">What if?</string>
+    <string name="shortcut_search" formatted="false">Search</string>
+    <string name="shortcut_new_budget" formatted="false">Create budget</string>
+    <string name="shortcut_new_goal" formatted="false">Create goal</string>
+    <string name="chip_fixed_expenses" formatted="false">Fixed expenses</string>
+    <string name="chip_fixed_income" formatted="false">Fixed income</string>
+    <string name="guide_chapter_shortcuts_label" formatted="false">Chapter 2 · Shortcuts</string>
+    <string name="guide_chapter_shortcuts_title" formatted="false">Tab bar &amp; shortcuts</string>
+    <string name="guide_chapter_shortcuts_done_title" formatted="false">Done: tab bar &amp; shortcuts</string>
+    <string name="guide_chapter_shortcuts_done_body" formatted="false">Now you know: press and hold an icon to get the most used actions of each tab.</string>
+    <string name="guide_map_tabbar_t" formatted="false">Tab bar</string>
+    <string name="guide_map_tabbar_b" formatted="false">Press and hold an icon for shortcuts</string>
+    <string name="guide_step_k_1_title" formatted="false">The tab bar</string>
+    <string name="guide_step_k_1_body" formatted="false">Icons only: the filled one is where you are. Press and hold an icon for one second to open its shortcuts.</string>
+    <string name="guide_step_k_2_title" formatted="false">Home</string>
+    <string name="guide_step_k_2_body" formatted="false">“What if?” to try out an expense, then this month\'s fixed expenses and income.</string>
+    <string name="guide_step_k_3_title" formatted="false">Transactions</string>
+    <string name="guide_step_k_3_body" formatted="false">Search a transaction, or jump to those to confirm or to be paid back.</string>
+    <string name="guide_step_k_4_title" formatted="false">Your calendar</string>
+    <string name="guide_step_k_4_body" formatted="false">A green square for every day you opened the app. Tap the counter to see the percentage.</string>
+    <string name="guide_step_k_5_title" formatted="false">Plan</string>
+    <string name="guide_step_k_5_body" formatted="false">Create a budget or a goal, and look back at your budget history.</string>
+    <string name="guide_step_k_6_title" formatted="false">Accounts</string>
+    <string name="guide_step_k_6_body" formatted="false">Add an account or move money between accounts.</string>
 </resources>

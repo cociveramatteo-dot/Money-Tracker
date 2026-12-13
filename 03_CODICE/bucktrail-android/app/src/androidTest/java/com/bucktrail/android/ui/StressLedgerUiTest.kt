@@ -100,9 +100,9 @@ class StressLedgerUiTest {
             BucktrailTheme {
                 Box(Modifier.fillMaxSize().background(Bt.colors.paper)) {
                     when (screen) {
-                        0 -> HomeScreen(data, today, zone, {}, {}, {}, {}, {}, {}, {}, onOpenWhatIf = { whatIfOpen = true })
+                        0 -> HomeScreen(data, today, zone, {}, {}, {}, {}, {}, {}, {})
                         1 -> AccountsScreen(data, accountActions, today, zone)
-                        2 -> PlanScreen(data, today, zone, planSegment, { planSegment = it }, planMonth, { planMonth = it }, planActions, {})
+                        2 -> PlanScreen(data, today, zone, planSegment, { planSegment = it }, planMonth, { planMonth = it }, planActions)
                         3 -> StatisticsScreen(data, today, zone, 0, {}, false, StatisticsActions({}, {}))
                     }
                     if (whatIfOpen) {
@@ -116,7 +116,8 @@ class StressLedgerUiTest {
         rule.onNodeWithTag("home_actualBalance").assert(hasAmountDigits("138085"))
         rule.onNodeWithTag("home_expectedBalance").assert(hasAmountDigits("137269"))
         captureStressScreen("st04", "home")
-        rule.onNodeWithTag("home.whatIfButton").performClick()
+        // «E se?» si apre dalle scorciatoie della barra; qui le schermate sono montate senza.
+        rule.runOnIdle { whatIfOpen = true }
         rule.onNodeWithTag("whatIf.result.today.now").assert(hasAmountDigits("138085"))
         rule.onNodeWithTag("whatIf.result.end.now").assert(hasAmountDigits("137269"))
         captureStressScreen("st04", "what-if")
