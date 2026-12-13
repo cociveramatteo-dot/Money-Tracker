@@ -742,7 +742,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         val psEnd = 12.dp
         val psBottom = (Dim.tabBarReserved + 4).dp
         if ((guideController.shouldShowGettingStartedCard(gettingStartedProgress, ledger.demo) || primiPassiLinger) &&
-            !guideController.isTourActive && guideController.activeMap == null && !isModalSheetOpen
+            !guideController.isTourActive && guideController.activeMap == null && !isModalSheetOpen && openPanel == null
         ) {
             com.bucktrail.android.ui.guide.GuideGettingStartedCard(
                 progress = gettingStartedProgress,

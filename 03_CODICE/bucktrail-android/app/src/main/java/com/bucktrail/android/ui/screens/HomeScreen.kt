@@ -331,6 +331,7 @@ fun HomeScreen(
         HeroCard(
             Modifier
                 .cascadeIn(1)
+                .fillMaxWidth()
                 .padding(horizontal = Dim.cardMargin.dp)
                 .guideAnchor(GuideAnchorId.HOME_HERO_CARD, cornerRadiusDp = 26f, paddingDp = 6f),
             radius = 26.dp,
