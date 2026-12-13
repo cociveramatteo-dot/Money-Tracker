@@ -7,7 +7,6 @@ import UIKit
 /// Identificatori univoci di tutte le ancore reali usate dal Giro guidato e dalle Mappe a pallini (S-91i).
 enum GuideAnchorID: String, CaseIterable, Hashable, Sendable {
     // Home
-    case homeWhatIfButton
     case homeEyeButton
     case homeSettingsButton
     case homeHeroCard
@@ -19,6 +18,10 @@ enum GuideAnchorID: String, CaseIterable, Hashable, Sendable {
     case homeRecentHeader
     case homeOpenCreditsCard
     case fabButton
+
+    // Barra e pannello scorciatoie
+    case tabBar
+    case tabShortcutPanel
 
     // Movimenti
     case movementsSearchField
@@ -46,7 +49,6 @@ enum GuideAnchorID: String, CaseIterable, Hashable, Sendable {
     // Pianifica
     case planningSegmentPicker
     case planningSortButton
-    case planningHistoryButton
     case planningHeroCard
     case planningFirstBudgetCard
 

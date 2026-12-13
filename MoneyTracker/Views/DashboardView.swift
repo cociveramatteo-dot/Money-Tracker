@@ -275,7 +275,7 @@ struct DashboardView: View {
             .onChange(of: GuideStore.shared.requestedScrollNonce) { _, _ in
                 guard let target = GuideStore.shared.requestedScrollAnchor else { return }
                 switch target {
-                case .homeHeroCard, .homeWhatIfButton, .homeEyeButton, .homeSettingsButton, .homeTrailChart:
+                case .homeHeroCard, .homeEyeButton, .homeSettingsButton, .homeTrailChart:
                     withAnimation(.easeInOut(duration: 0.3)) {
                         scrollProxy.scrollTo(GuideAnchorID.homeHeroCard, anchor: .top)
                     }
@@ -289,7 +289,12 @@ struct DashboardView: View {
                     }
                 case .homeOpenCreditsCard:
                     withAnimation(.easeInOut(duration: 0.3)) {
-                        scrollProxy.scrollTo(GuideAnchorID.homeOpenCreditsCard, anchor: .center)
+                        // Senza crediti la card non c'è: si scorre comunque alla parte bassa della Home.
+                        if openCredits.isEmpty {
+                            scrollProxy.scrollTo(GuideAnchorID.homeFixedSection, anchor: .top)
+                        } else {
+                            scrollProxy.scrollTo(GuideAnchorID.homeOpenCreditsCard, anchor: .center)
+                        }
                     }
                 default:
                     break
@@ -397,6 +402,12 @@ struct DashboardView: View {
                     GuideStore.shared.demoResetHandler?()
                 }
             }
+            .onChange(of: ShortcutRouter.shared.pending, initial: true) { _, _ in
+                guard ShortcutRouter.shared.take([.whatIf]) != nil else { return }
+                GuideStore.shared.markTriedWhatIf()
+                whatIfTourSample = false
+                showWhatIf = true
+            }
             .onChange(of: GuideStore.shared.requestedOpenWhatIf) { _, shouldOpen in
                 guard shouldOpen else { return }
                 whatIfTourSample = true
@@ -446,25 +457,22 @@ struct DashboardView: View {
             Spacer(minLength: DS.Space.s)
             HStack(spacing: DS.Space.s) {
                 GuideHelpButton(map: .homeTop, identifier: "btn_homeMapHelp")
-                headerButton(symbol: "plus.forwardslash.minus", label: "Simulazione") {
-                    GuideStore.shared.markTriedWhatIf()
-                    if GuideStore.shared.currentStep?.expectedGesture == .tapWhatIf {
-                        GuideStore.shared.handleInteractiveGesture(.tapWhatIf)
-                    } else {
-                        whatIfTourSample = false
-                        showWhatIf = true
-                    }
-                }
-                    .accessibilityIdentifier("home.whatIfButton")
-                    .guideAnchor(.homeWhatIfButton, cornerRadius: 14, padding: 5)
                 headerButton(symbol: hideBalance ? "eye.slash" : "eye",
                              label: hideBalance ? "Mostra importi" : "Oscura importi") {
                     withAnimation(.easeInOut(duration: 0.2)) { hideBalance.toggle() }
                     GuideStore.shared.handleInteractiveGesture(.tapEye)
                 }
                     .guideAnchor(.homeEyeButton, cornerRadius: 14, padding: 5)
-                headerButton(symbol: "gearshape", label: "Impostazioni") { showSettings = true }
-                    .guideAnchor(.homeSettingsButton, cornerRadius: 14, padding: 5)
+                Button { showSettings = true } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: min(headerIconSize, 22)))
+                        .foregroundStyle(DS.ink)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Impostazioni"))
+                .guideAnchor(.homeSettingsButton, cornerRadius: 14, padding: 5)
             }
             .fixedSize()
         }
@@ -511,9 +519,7 @@ struct DashboardView: View {
             Image(systemName: symbol)
                 .font(.system(size: min(headerIconSize, 22)))
                 .foregroundStyle(DS.ink)
-                .frame(width: 44, height: 44)
-                .background(DS.surface, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(DS.fog, lineWidth: 1))
+                .headerSquare()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

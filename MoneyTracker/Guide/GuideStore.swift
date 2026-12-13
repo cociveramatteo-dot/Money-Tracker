@@ -42,6 +42,9 @@ final class GuideStore {
     // MARK: Navigation commands driven by Tour / Maps / Tips
     var requestedTab: Int? = nil
     var requestedPlanningSegment: Int? = nil
+    /// Pannello scorciatoie voluto dalla tappa (nil = chiuso); il nonce avvisa della richiesta.
+    private(set) var requestedPanel: Int? = nil
+    private(set) var requestedPanelNonce = 0
     var requestedOpenAddTransaction: Bool = false
     var requestedAddTxPreselectSplit: Bool = false
     var requestedOpenWhatIf: Bool = false
@@ -366,74 +369,41 @@ final class GuideStore {
 
     // MARK: - Maps
 
-    /// Controllo della demo registrato da ContentView: le Mappe si aprono sempre sui dati demo (S-91r),
-    /// così ogni elemento numerato esiste a prescindere dai dati dell'utente.
-    var demoIsOn: (() -> Bool)? = nil
-    var setDemo: ((Bool) -> Void)? = nil
-    private var didEnableDemoForMap = false
-
-    func openMap(_ mapID: GuideMapID) {
-        var swappedDemo = false
-        if mapID.host != .settingsSheet, activeMap == nil {
-            // S-91r: la mappa si apre sempre su una demo completa e fresca.
-            demoResetHandler?()
-            if demoIsOn?() == false {
-                didEnableDemoForMap = true
-                swappedDemo = true
-                setDemo?(true)
-            }
-        }
+    /// Il «?» lavora sempre sui dati veri: i pallini compaiono solo per ciò che c'è davvero.
+    /// `sheetPresented`: il foglio della mappa è già aperto (non va chiuso, si perderebbe ciò che è scritto).
+    func openMap(_ mapID: GuideMapID, sheetPresented: Bool = false) {
         pickerTask?.cancel()
         summaryTask?.cancel()
-        isSummaryPending = false
         isShowingChapterPicker = false
         activeChapter = nil
         completedChapterSummary = nil
         highlightedMapPin = nil
-
-        let def = GuideCatalog.map(for: mapID)
-        if swappedDemo {
-            // Il cambio di contenitore dati riporta la Home: prima lo scambio (con dissolvenza),
-            // poi navigo e solo allora mostro la mappa, così non si vede nessuno scatto.
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(450))
-                guard self.activeMap == nil, !self.isTourActive else { return }
-                self.applyMapNavigation(def)
-                try? await Task.sleep(for: .milliseconds(180))
-                guard self.activeMap == nil else { return }
-                self.activeMap = mapID
-            }
-        } else {
-            activeMap = mapID
-            applyMapNavigation(def)
-        }
+        activeMap = mapID
+        applyMapNavigation(GuideCatalog.map(for: mapID), sheetPresented: sheetPresented)
     }
 
     func switchMap(to mapID: GuideMapID) {
         highlightedMapPin = nil
         let def = GuideCatalog.map(for: mapID)
         activeMap = mapID
-        applyMapNavigation(def)
+        applyMapNavigation(def, sheetPresented: mapID.host == .addTransactionSheet)
     }
 
     func closeMap() {
         activeMap = nil
         highlightedMapPin = nil
         clearNavigationRequests()
-        if didEnableDemoForMap {
-            didEnableDemoForMap = false
-            setDemo?(false)
-        }
-        demoResetHandler?()
     }
 
-    private func applyMapNavigation(_ def: GuideMapDefinition) {
+    private func applyMapNavigation(_ def: GuideMapDefinition, sheetPresented: Bool = false) {
         clearNavigationRequests()
         switch def.id.host {
         case .root:
             requestedDismissSheetsToken &+= 1
             if let tab = def.id.tab { requestedTab = tab }
             if def.id == .planning { requestedPlanningSegment = 0 }
+        case .addTransactionSheet where sheetPresented:
+            break
         case .addTransactionSheet:
             requestedDismissSheetsToken &+= 1
             requestedTab = 0
@@ -478,6 +448,11 @@ final class GuideStore {
         requestedOpenSettings = false
     }
 
+    private func requestPanel(_ panel: Int?) {
+        requestedPanel = panel
+        requestedPanelNonce &+= 1
+    }
+
     func requestScroll(to anchor: GuideAnchorID) {
         requestedScrollAnchor = anchor
         requestedScrollNonce &+= 1
@@ -501,6 +476,20 @@ final class GuideStore {
 
         if targetHost == .root {
             requestedDismissSheetsToken &+= 1
+            requestPanel(nil)
+            if let panel = step.opensPanel {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(300))
+                    guard self.currentStep?.id == stepID else { return }
+                    self.requestPanel(panel)
+                    self.navigatedStepID = stepID
+                }
+                return
+            }
+            if step.anchor == .tabBar {
+                navigatedStepID = stepID
+                return
+            }
             if step.pushesHabits {
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(260))

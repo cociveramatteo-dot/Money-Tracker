@@ -602,7 +602,10 @@ private struct RootView: View {
             refreshMonthlyStartNotification()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active { refreshMonthlyStartNotification() }
+            if phase == .active {
+                refreshMonthlyStartNotification()
+                AppOpenLog.record()
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

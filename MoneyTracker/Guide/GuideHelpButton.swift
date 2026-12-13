@@ -9,7 +9,7 @@ struct GuideHelpButton: View {
     var body: some View {
         Button {
             haptic(.soft)
-            GuideStore.shared.openMap(map)
+            GuideStore.shared.openMap(map, sheetPresented: map.host == .addTransactionSheet)
         } label: {
             Image(systemName: "questionmark.circle")
                 .scaledFont(size: 16, weight: .medium)

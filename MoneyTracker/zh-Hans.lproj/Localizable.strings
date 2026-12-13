@@ -1465,11 +1465,11 @@
 /* S-91 Guida */
 "guide_chapter_accounts_done_body" = "你已掌握余额校准、账户管理、隐藏金额与 PDF 导出。";
 "guide_chapter_accounts_done_title" = "已完成：账户与数据";
-"guide_chapter_accounts_label" = "第 4 章 · 账户与数据";
+"guide_chapter_accounts_label" = "第 5 章 · 账户与数据";
 "guide_chapter_accounts_title" = "账户与数据";
 "guide_chapter_automations_done_body" = "你已了解如何用 Siri、背面轻点与 Wallet 快速记账。";
 "guide_chapter_automations_done_title" = "已完成：免开应用记账";
-"guide_chapter_automations_label" = "第 5 章 · 免开应用记账";
+"guide_chapter_automations_label" = "第 6 章 · 免开应用记账";
 "guide_chapter_automations_title" = "免开应用快捷记账";
 "guide_chapter_basics_done_body" = "你已掌握趋势曲线、待确认、记账与条目操作。";
 "guide_chapter_basics_done_title" = "已完成：基础入门";
@@ -1477,11 +1477,11 @@
 "guide_chapter_basics_title" = "基础入门";
 "guide_chapter_planning_done_body" = "你已掌握“如果…？”模拟、预算控制和消费习惯查看。";
 "guide_chapter_planning_done_title" = "已完成：规划与预测";
-"guide_chapter_planning_label" = "第 2 章 · 规划与预测";
+"guide_chapter_planning_label" = "第 3 章 · 规划与预测";
 "guide_chapter_planning_title" = "规划与预测";
 "guide_chapter_splits_done_body" = "你已掌握分摊支出、查看待收回款项及记录收款。";
 "guide_chapter_splits_done_title" = "已完成：分摊与报销";
-"guide_chapter_splits_label" = "第 3 章 · 分摊与报销";
+"guide_chapter_splits_label" = "第 4 章 · 分摊与报销";
 "guide_chapter_splits_title" = "分摊与报销";
 "guide_chapter_steps_1min" = "%lld 步 · 约 1 分钟";
 "guide_chapter_steps_count" = "%lld 步";
@@ -1513,7 +1513,7 @@
 "guide_finish" = "完成";
 "guide_gestures_acc_body" = "长按账户可归档或从总资产中排除。";
 "guide_gestures_acc_title" = "账户";
-"guide_gestures_home_body" = "点眼睛隐藏金额，点 ± 打开“如果…？”。";
+"guide_gestures_home_body" = "点眼睛隐藏金额；长按主页打开“假如？”。";
 "guide_gestures_home_title" = "首页";
 "guide_gestures_mov_body" = "向左轻扫删除，轻点即可编辑。";
 "guide_gestures_mov_title" = "明细与账户";
@@ -1561,8 +1561,6 @@
 "guide_map_acc_subtitle" = "总资产与手势";
 "guide_map_acc_title" = "账户";
 "guide_map_home1_note" = "轻点图例中的任意一行可高亮对应编号。";
-"guide_map_home1_p1_b" = "模拟支出不保存";
-"guide_map_home1_p1_t" = "±“如果…？”";
 "guide_map_home1_p2_b" = "隐藏所有金额";
 "guide_map_home1_p2_t" = "眼睛图标";
 "guide_map_home1_p3_b" = "设置与指南";
@@ -1628,8 +1626,6 @@
 "guide_map_plan_p1_t" = "预算 / 目标";
 "guide_map_plan_p2_b" = "排序预算列表";
 "guide_map_plan_p2_t" = "排序";
-"guide_map_plan_p3_b" = "查看往月预算记录";
-"guide_map_plan_p3_t" = "历史时钟";
 "guide_map_plan_p4_b" = "显示已用比例与预警阈值";
 "guide_map_plan_p4_t" = "总览卡片";
 "guide_map_plan_p5_b" = "绿色正常、琥珀色预警、红色超支";
@@ -1685,11 +1681,11 @@
 "guide_step_1_4_body" = "向左轻扫删除，轻点任意一行即可编辑。";
 "guide_step_1_4_gesture" = "试试看：向左轻扫";
 "guide_step_1_4_title" = "条目手势";
-"guide_step_2_1_body" = "不确定能否负担一笔支出？在这里试算，不会保存任何记录。";
+"guide_step_2_1_body" = "不确定能否负担？长按主页，点“假如？”，不会保存任何记录。";
 "guide_step_2_1_title" = "模拟一笔支出";
 "guide_step_2_2_body" = "实时查看假设对月末余额的影响，支持全部账户或单个账户。";
 "guide_step_2_2_title" = "未来的余额";
-"guide_step_2_3_body" = "达到 80% 和超支时自动提醒；点击时钟图标查看历史月份。";
+"guide_step_2_3_body" = "达到 80% 和超支时提醒。历史月份在“规划”的快捷操作里。";
 "guide_step_2_3_title" = "分类预算上限";
 "guide_step_2_4_body" = "自动识别重复支出并统计累计金额。使用真实数据时需至少 3 个月记录。";
 "guide_step_2_4_title" = "你的消费习惯";
@@ -1793,3 +1789,30 @@
 "pwd_cancel" = "取消";
 "pwd_social_info" = "你使用 Apple 或 Google 登录，尚未设置 Bucktrail 密码。设置后也可用邮箱登录。";
 "pwd_social_send" = "发送设置链接";
+
+/* Barra: scorciatoie a pressione lunga e calendario */
+"Scorciatoie" = "快捷操作";
+"Spese fisse del mese" = "本月固定支出";
+"Entrate fisse del mese" = "本月固定收入";
+"Crea budget" = "创建预算";
+"Crea obiettivo" = "创建目标";
+"E se?" = "假如？";
+"Cerca" = "搜索";
+"guide_chapter_shortcuts_label" = "第 2 章 · 快捷操作";
+"guide_chapter_shortcuts_title" = "底栏与快捷操作";
+"guide_chapter_shortcuts_done_title" = "完成：底栏与快捷操作";
+"guide_chapter_shortcuts_done_body" = "长按图标即可看到每个页面最常用的操作。";
+"guide_step_k_1_title" = "底部栏";
+"guide_step_k_1_body" = "只有图标：实心的是当前页面。长按一秒打开它的快捷操作。";
+"guide_step_k_2_title" = "主页";
+"guide_step_k_2_body" = "“假如？”试算一笔支出，还可查看本月固定支出和收入。";
+"guide_step_k_3_title" = "交易";
+"guide_step_k_3_body" = "搜索交易，或直接查看待确认和待报销项目。";
+"guide_step_k_4_title" = "你的日历";
+"guide_step_k_4_body" = "每打开应用的一天都是一个绿色方块。点计数器查看百分比。";
+"guide_step_k_5_title" = "规划";
+"guide_step_k_5_body" = "创建预算或目标，并查看预算历史。";
+"guide_step_k_6_title" = "账户";
+"guide_step_k_6_body" = "添加账户或在账户间转账。";
+"guide_map_tabbar_t" = "底栏";
+"guide_map_tabbar_b" = "长按图标打开快捷操作";

@@ -165,7 +165,7 @@ struct AccountsView: View {
                     GuideHelpButton(map: .accounts, identifier: "btn_accountsMapHelp")
                     if !active.isEmpty || !archived.isEmpty {
                         Button { showOrderSheet = true } label: {
-                            Image(systemName: "arrow.up.arrow.down").dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44).contentShape(Rectangle())
+                            Image(systemName: "arrow.up.arrow.down").dynamicTypeSize(...DynamicTypeSize.xxxLarge).headerSquare()
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(NSLocalizedString("account_order_title", value: "Ordina conti", comment: "Order accounts")))

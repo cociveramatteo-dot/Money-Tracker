@@ -1464,11 +1464,11 @@
 /* S-91 Guida */
 "guide_chapter_accounts_done_body" = "Vous savez ajuster un solde, gérer vos comptes, masquer les montants et exporter en PDF.";
 "guide_chapter_accounts_done_title" = "Terminé : comptes et données";
-"guide_chapter_accounts_label" = "Chapitre 4 · Comptes et données";
+"guide_chapter_accounts_label" = "Chapitre 5 · Comptes et données";
 "guide_chapter_accounts_title" = "Comptes et données";
 "guide_chapter_automations_done_body" = "Vous savez utiliser Siri, le double toucher arrière et Wallet pour enregistrer vite.";
 "guide_chapter_automations_done_title" = "Terminé : sans ouvrir l'app";
-"guide_chapter_automations_label" = "Chapitre 5 · Sans ouvrir l'app";
+"guide_chapter_automations_label" = "Chapitre 6 · Sans ouvrir l'app";
 "guide_chapter_automations_title" = "Saisir sans ouvrir l'app";
 "guide_chapter_basics_done_body" = "Vous savez lire le sentier, confirmer, enregistrer et gérer les lignes.";
 "guide_chapter_basics_done_title" = "Terminé : les bases";
@@ -1476,11 +1476,11 @@
 "guide_chapter_basics_title" = "Les bases";
 "guide_chapter_planning_done_body" = "Vous savez simuler avec « Et si… ? », définir des budgets et voir vos habitudes.";
 "guide_chapter_planning_done_title" = "Terminé : planifier et prévoir";
-"guide_chapter_planning_label" = "Chapitre 2 · Planifier";
+"guide_chapter_planning_label" = "Chapitre 3 · Planifier";
 "guide_chapter_planning_title" = "Planifier et prévoir";
 "guide_chapter_splits_done_body" = "Vous savez partager une dépense, suivre vos créances et noter les remboursements.";
 "guide_chapter_splits_done_title" = "Terminé : dépenses partagées";
-"guide_chapter_splits_label" = "Chapitre 3 · Dépenses partagées";
+"guide_chapter_splits_label" = "Chapitre 4 · Dépenses partagées";
 "guide_chapter_splits_title" = "Dépenses partagées";
 "guide_chapter_steps_1min" = "%lld étapes · 1 minute";
 "guide_chapter_steps_count" = "%lld étapes";
@@ -1512,7 +1512,7 @@
 "guide_finish" = "Terminer";
 "guide_gestures_acc_body" = "Appui long sur un compte pour archiver ou exclure du total.";
 "guide_gestures_acc_title" = "Comptes";
-"guide_gestures_home_body" = "Touchez l'œil pour masquer les montants, ± pour « Et si… ? ».";
+"guide_gestures_home_body" = "Touchez l'œil pour masquer les montants ; maintenez Accueil pour « Et si ? ».";
 "guide_gestures_home_title" = "Accueil";
 "guide_gestures_mov_body" = "Glissez à gauche pour supprimer, touchez pour modifier.";
 "guide_gestures_mov_title" = "Mouvements et Comptes";
@@ -1560,8 +1560,6 @@
 "guide_map_acc_subtitle" = "Patrimoine et gestes";
 "guide_map_acc_title" = "Comptes";
 "guide_map_home1_note" = "Touchez une ligne pour mettre sa pastille en avant.";
-"guide_map_home1_p1_b" = "Tester une dépense sans l'enregistrer";
-"guide_map_home1_p1_t" = "± « Et si… ? »";
 "guide_map_home1_p2_b" = "Masque tous les montants";
 "guide_map_home1_p2_t" = "Œil";
 "guide_map_home1_p3_b" = "Réglages et Guide";
@@ -1627,8 +1625,6 @@
 "guide_map_plan_p1_t" = "Budgets / Objectifs";
 "guide_map_plan_p2_b" = "Trier les budgets";
 "guide_map_plan_p2_t" = "Trier";
-"guide_map_plan_p3_b" = "Historique des mois passés";
-"guide_map_plan_p3_t" = "Horloge";
 "guide_map_plan_p4_b" = "Dépensé face aux plafonds et seuil d'alerte";
 "guide_map_plan_p4_t" = "Résumé";
 "guide_map_plan_p5_b" = "Vert ok, ambre proche du seuil, rouge dépassé";
@@ -1684,11 +1680,11 @@
 "guide_step_1_4_body" = "Glissez à gauche pour supprimer, touchez une ligne pour la modifier.";
 "guide_step_1_4_gesture" = "Essayez : glissez à gauche";
 "guide_step_1_4_title" = "Gestes sur les lignes";
-"guide_step_2_1_body" = "Vous hésitez sur une dépense ? Testez-la ici : rien n'est enregistré.";
+"guide_step_2_1_body" = "Puis-je me le permettre ? Maintenez Accueil et touchez « Et si ? » : rien n'est enregistré.";
 "guide_step_2_1_title" = "Testez une dépense";
 "guide_step_2_2_body" = "Voyez comment vos hypothèses changent votre solde de fin de mois, globalement ou par compte.";
 "guide_step_2_2_title" = "Votre solde de demain";
-"guide_step_2_3_body" = "Alerte à 80 % et en cas de dépassement. L'historique est sous l'icône horloge.";
+"guide_step_2_3_body" = "Alerte à 80 % et en cas de dépassement. L'historique est dans les raccourcis de Planifier.";
 "guide_step_2_3_title" = "Un plafond par catégorie";
 "guide_step_2_4_body" = "Dépenses répétées détectées toutes seules avec leur cumul. Il faut 3 mois de données réelles.";
 "guide_step_2_4_title" = "Vos habitudes";
@@ -1792,3 +1788,30 @@
 "pwd_cancel" = "Annuler";
 "pwd_social_info" = "Vous vous connectez avec Apple ou Google et n’avez pas encore de mot de passe Bucktrail. Définissez-en un pour vous connecter aussi par e-mail.";
 "pwd_social_send" = "Envoyer le lien pour la définir";
+
+/* Barra: scorciatoie a pressione lunga e calendario */
+"Scorciatoie" = "Raccourcis";
+"Spese fisse del mese" = "Dépenses fixes du mois";
+"Entrate fisse del mese" = "Revenus fixes du mois";
+"Crea budget" = "Créer un budget";
+"Crea obiettivo" = "Créer un objectif";
+"E se?" = "Et si ?";
+"Cerca" = "Rechercher";
+"guide_chapter_shortcuts_label" = "Chapitre 2 · Raccourcis";
+"guide_chapter_shortcuts_title" = "Barre et raccourcis";
+"guide_chapter_shortcuts_done_title" = "Terminé : barre et raccourcis";
+"guide_chapter_shortcuts_done_body" = "Vous savez : maintenez une icône pour retrouver les actions les plus utilisées.";
+"guide_step_k_1_title" = "La barre";
+"guide_step_k_1_body" = "Uniquement des icônes : celle qui est pleine indique où vous êtes. Maintenez-en une une seconde pour ses raccourcis.";
+"guide_step_k_2_title" = "Accueil";
+"guide_step_k_2_body" = "« Et si ? » pour tester une dépense, puis les dépenses et revenus fixes du mois.";
+"guide_step_k_3_title" = "Opérations";
+"guide_step_k_3_body" = "Cherchez une opération ou allez à celles à confirmer ou à rembourser.";
+"guide_step_k_4_title" = "Votre calendrier";
+"guide_step_k_4_body" = "Un carré vert pour chaque jour où vous avez ouvert l'app. Touchez le compteur pour le pourcentage.";
+"guide_step_k_5_title" = "Planifier";
+"guide_step_k_5_body" = "Créez un budget ou un objectif, et revoyez l'historique des budgets.";
+"guide_step_k_6_title" = "Comptes";
+"guide_step_k_6_body" = "Ajoutez un compte ou virez de l'argent entre comptes.";
+"guide_map_tabbar_t" = "Barre";
+"guide_map_tabbar_b" = "Maintenez une icône pour les raccourcis";

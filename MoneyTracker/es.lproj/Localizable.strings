@@ -1462,11 +1462,11 @@
 /* S-91 Guida */
 "guide_chapter_accounts_done_body" = "Ya sabes ajustar saldos, gestionar cuentas, ocultar importes y exportar en PDF.";
 "guide_chapter_accounts_done_title" = "Listo: cuentas y datos";
-"guide_chapter_accounts_label" = "Capítulo 4 · Cuentas y datos";
+"guide_chapter_accounts_label" = "Capítulo 5 · Cuentas y datos";
 "guide_chapter_accounts_title" = "Cuentas y datos";
 "guide_chapter_automations_done_body" = "Ya sabes usar Siri, doble toque trasero y Wallet para registrar al vuelo.";
 "guide_chapter_automations_done_title" = "Listo: sin abrir la app";
-"guide_chapter_automations_label" = "Capítulo 5 · Sin abrir la app";
+"guide_chapter_automations_label" = "Capítulo 6 · Sin abrir la app";
 "guide_chapter_automations_title" = "Registrar sin abrir la app";
 "guide_chapter_basics_done_body" = "Ya sabes leer el sendero, confirmar, registrar y gestionar filas.";
 "guide_chapter_basics_done_title" = "Listo: lo básico";
@@ -1474,11 +1474,11 @@
 "guide_chapter_basics_title" = "Lo básico";
 "guide_chapter_planning_done_body" = "Ya sabes simular gastos con «¿Y si…?», fijar presupuestos y ver hábitos.";
 "guide_chapter_planning_done_title" = "Listo: planificar y prever";
-"guide_chapter_planning_label" = "Capítulo 2 · Planificar";
+"guide_chapter_planning_label" = "Capítulo 3 · Planificar";
 "guide_chapter_planning_title" = "Planificar y prever";
 "guide_chapter_splits_done_body" = "Ya sabes dividir un gasto, ver tus cobros y registrar pagos recibidos.";
 "guide_chapter_splits_done_title" = "Listo: gastos divididos";
-"guide_chapter_splits_label" = "Capítulo 3 · Gastos divididos";
+"guide_chapter_splits_label" = "Capítulo 4 · Gastos divididos";
 "guide_chapter_splits_title" = "Gastos divididos";
 "guide_chapter_steps_1min" = "%lld pasos · 1 minuto";
 "guide_chapter_steps_count" = "%lld pasos";
@@ -1510,7 +1510,7 @@
 "guide_finish" = "Fin";
 "guide_gestures_acc_body" = "Mantén pulsada una cuenta para archivarla o excluirla del total.";
 "guide_gestures_acc_title" = "Cuentas";
-"guide_gestures_home_body" = "Toca el ojo para ocultar importes, ± para «¿Y si…?».";
+"guide_gestures_home_body" = "Toca el ojo para ocultar importes; mantén pulsado Inicio para «¿Y si?».";
 "guide_gestures_home_title" = "Inicio";
 "guide_gestures_mov_body" = "Desliza a la izquierda para eliminar, toca para editar.";
 "guide_gestures_mov_title" = "Movimientos y Cuentas";
@@ -1558,8 +1558,6 @@
 "guide_map_acc_subtitle" = "Patrimonio y gestos";
 "guide_map_acc_title" = "Cuentas";
 "guide_map_home1_note" = "Toca una fila de la leyenda para resaltar su punto.";
-"guide_map_home1_p1_b" = "Prueba un gasto sin guardarlo";
-"guide_map_home1_p1_t" = "± «¿Y si…?»";
 "guide_map_home1_p2_b" = "Oculta todos los importes";
 "guide_map_home1_p2_t" = "Ojo";
 "guide_map_home1_p3_b" = "Ajustes y Guía";
@@ -1625,8 +1623,6 @@
 "guide_map_plan_p1_t" = "Presupuestos / Objetivos";
 "guide_map_plan_p2_b" = "Ordena tus presupuestos";
 "guide_map_plan_p2_t" = "Ordenar";
-"guide_map_plan_p3_b" = "Historial de meses anteriores";
-"guide_map_plan_p3_t" = "Reloj";
 "guide_map_plan_p4_b" = "Cuánto gastaste frente al límite y cuándo avisa";
 "guide_map_plan_p4_t" = "Resumen";
 "guide_map_plan_p5_b" = "Verde bien, ámbar cerca del límite, rojo superado";
@@ -1682,11 +1678,11 @@
 "guide_step_1_4_body" = "Desliza a la izquierda para eliminar, toca una fila para editarla.";
 "guide_step_1_4_gesture" = "Prueba: desliza a la izquierda";
 "guide_step_1_4_title" = "Gestos en filas";
-"guide_step_2_1_body" = "¿Te preguntas si puedes permitirte un gasto? Pruébalo aquí: nada se guarda.";
+"guide_step_2_1_body" = "¿Puedes permitírtelo? Mantén pulsado Inicio y toca «¿Y si?»: nada se guarda.";
 "guide_step_2_1_title" = "Prueba un gasto";
 "guide_step_2_2_body" = "Ve cómo cambia el saldo a fin de mes con tus hipótesis, en todas las cuentas o en una.";
 "guide_step_2_2_title" = "El saldo futuro";
-"guide_step_2_3_body" = "Te avisamos al 80% y al superarlo. El historial de meses está en el icono del reloj.";
+"guide_step_2_3_body" = "Te avisamos al 80% y al superarlo. Los meses anteriores están en los atajos de Planificar.";
 "guide_step_2_3_title" = "Un límite por categoría";
 "guide_step_2_4_body" = "Gastos repetidos detectados solos con el total acumulado. Con tus datos hacen falta 3 meses.";
 "guide_step_2_4_title" = "Tus hábitos";
@@ -1790,3 +1786,30 @@
 "pwd_cancel" = "Cancelar";
 "pwd_social_info" = "Inicias sesión con Apple o Google y aún no tienes contraseña de Bucktrail. Crea una para entrar también con correo.";
 "pwd_social_send" = "Enviar el enlace para crearla";
+
+/* Barra: scorciatoie a pressione lunga e calendario */
+"Scorciatoie" = "Atajos";
+"Spese fisse del mese" = "Gastos fijos del mes";
+"Entrate fisse del mese" = "Ingresos fijos del mes";
+"Crea budget" = "Crear presupuesto";
+"Crea obiettivo" = "Crear objetivo";
+"E se?" = "¿Y si?";
+"Cerca" = "Buscar";
+"guide_chapter_shortcuts_label" = "Capítulo 2 · Atajos";
+"guide_chapter_shortcuts_title" = "Barra y atajos";
+"guide_chapter_shortcuts_done_title" = "Hecho: barra y atajos";
+"guide_chapter_shortcuts_done_body" = "Ya sabes: mantén pulsado un icono para ver las acciones más usadas de cada pestaña.";
+"guide_step_k_1_title" = "La barra";
+"guide_step_k_1_body" = "Solo iconos: el relleno es donde estás. Mantén pulsado un icono un segundo para abrir sus atajos.";
+"guide_step_k_2_title" = "Inicio";
+"guide_step_k_2_body" = "«¿Y si?» para probar un gasto, y los gastos e ingresos fijos del mes.";
+"guide_step_k_3_title" = "Movimientos";
+"guide_step_k_3_body" = "Busca un movimiento o ve a los que hay que confirmar o cobrar.";
+"guide_step_k_4_title" = "Tu calendario";
+"guide_step_k_4_body" = "Un cuadro verde por cada día que abriste la app. Toca el contador para ver el porcentaje.";
+"guide_step_k_5_title" = "Planificar";
+"guide_step_k_5_body" = "Crea un presupuesto o un objetivo y revisa el historial de presupuestos.";
+"guide_step_k_6_title" = "Cuentas";
+"guide_step_k_6_body" = "Añade una cuenta o mueve dinero entre cuentas.";
+"guide_map_tabbar_t" = "Barra";
+"guide_map_tabbar_b" = "Mantén pulsado un icono para ver atajos";

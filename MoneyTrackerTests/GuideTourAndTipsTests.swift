@@ -176,7 +176,7 @@ struct GuideTourAndTipsTests {
 
         #expect(GuideCatalog.allTips.count == 12)
         #expect(GuideCatalog.allMaps.count == 10)
-        #expect(GuideChapterID.allCases.count == 5)
+        #expect(GuideChapterID.allCases.count == 6)
 
         // Scan Swift view sources to verify EVERY referenced anchor is actually attached via .guideAnchor or ConditionalGuideAnchor
         let root = URL(fileURLWithPath: #filePath)

@@ -1463,11 +1463,11 @@
 /* S-91 Guida */
 "guide_chapter_accounts_done_body" = "You can now reconcile balances, manage accounts, hide amounts, and export PDFs.";
 "guide_chapter_accounts_done_title" = "Done: accounts and data";
-"guide_chapter_accounts_label" = "Chapter 4 · Accounts & data";
+"guide_chapter_accounts_label" = "Chapter 5 · Accounts & data";
 "guide_chapter_accounts_title" = "Accounts and data";
 "guide_chapter_automations_done_body" = "You can now use Siri, Back Tap, and Wallet to log transactions effortlessly.";
 "guide_chapter_automations_done_title" = "Done: hands-free logging";
-"guide_chapter_automations_label" = "Chapter 5 · Hands-free";
+"guide_chapter_automations_label" = "Chapter 6 · Hands-free";
 "guide_chapter_automations_title" = "Log without opening the app";
 "guide_chapter_basics_done_body" = "You now know how to read the trail, confirm, log, and manage rows.";
 "guide_chapter_basics_done_title" = "Done: the basics";
@@ -1475,11 +1475,11 @@
 "guide_chapter_basics_title" = "The basics";
 "guide_chapter_planning_done_body" = "You can now simulate expenses with «What if…?», set budgets, and spot habits.";
 "guide_chapter_planning_done_title" = "Done: plan and forecast";
-"guide_chapter_planning_label" = "Chapter 2 · Planning";
+"guide_chapter_planning_label" = "Chapter 3 · Planning";
 "guide_chapter_planning_title" = "Plan and forecast";
 "guide_chapter_splits_done_body" = "You can now split an expense, track credits, and log repayments.";
 "guide_chapter_splits_done_title" = "Done: shared expenses";
-"guide_chapter_splits_label" = "Chapter 3 · Shared expenses";
+"guide_chapter_splits_label" = "Chapter 4 · Shared expenses";
 "guide_chapter_splits_title" = "Shared expenses";
 "guide_chapter_steps_1min" = "%lld steps · 1 minute";
 "guide_chapter_steps_count" = "%lld steps";
@@ -1511,7 +1511,7 @@
 "guide_finish" = "Done";
 "guide_gestures_acc_body" = "Long-press an account to archive or exclude it from total.";
 "guide_gestures_acc_title" = "Accounts";
-"guide_gestures_home_body" = "Tap the eye to hide amounts, ± for «What if…?».";
+"guide_gestures_home_body" = "Tap the eye to hide amounts; press and hold Home for “What if?”.";
 "guide_gestures_home_title" = "Home";
 "guide_gestures_mov_body" = "Swipe left to delete, tap to edit.";
 "guide_gestures_mov_title" = "Movements & Accounts";
@@ -1559,8 +1559,6 @@
 "guide_map_acc_subtitle" = "Net worth and gestures";
 "guide_map_acc_title" = "Accounts";
 "guide_map_home1_note" = "Tap any legend row to highlight its pin.";
-"guide_map_home1_p1_b" = "Test an expense without saving it";
-"guide_map_home1_p1_t" = "± «What if…?»";
 "guide_map_home1_p2_b" = "Hides all amounts";
 "guide_map_home1_p2_t" = "Eye";
 "guide_map_home1_p3_b" = "Settings and Guide";
@@ -1626,8 +1624,6 @@
 "guide_map_plan_p1_t" = "Budgets / Goals";
 "guide_map_plan_p2_b" = "Sort your budgets";
 "guide_map_plan_p2_t" = "Sort";
-"guide_map_plan_p3_b" = "History of previous months";
-"guide_map_plan_p3_t" = "Clock";
 "guide_map_plan_p4_b" = "How much you spent vs caps and when alerts trigger";
 "guide_map_plan_p4_t" = "Summary";
 "guide_map_plan_p5_b" = "Green OK, amber near limit, red exceeded";
@@ -1683,11 +1679,11 @@
 "guide_step_1_4_body" = "Swipe left to delete, tap any row to edit it.";
 "guide_step_1_4_gesture" = "Try it: swipe left";
 "guide_step_1_4_title" = "Row gestures";
-"guide_step_2_1_body" = "Wondering if you can afford something? Test it here—nothing is saved.";
+"guide_step_2_1_body" = "Wondering if you can afford something? Press and hold Home and tap “What if?”: nothing is saved.";
 "guide_step_2_1_title" = "Test an expense";
 "guide_step_2_2_body" = "See how your month-end balance changes with your scenarios, across all accounts or one.";
 "guide_step_2_2_title" = "Tomorrow's balance";
-"guide_step_2_3_body" = "We alert you at 80% and when exceeded. Past months live under the clock icon.";
+"guide_step_2_3_body" = "We alert you at 80% and when exceeded. Past months are in the Plan shortcuts.";
 "guide_step_2_3_title" = "A cap per category";
 "guide_step_2_4_body" = "Recurring habits detected automatically with running totals. With your own data, at least 3 months are needed.";
 "guide_step_2_4_title" = "Your habits";
@@ -1791,3 +1787,30 @@
 "pwd_cancel" = "Cancel";
 "pwd_social_info" = "You sign in with Apple or Google and don’t have a Bucktrail password yet. Set one to also sign in with email.";
 "pwd_social_send" = "Send the link to set it";
+
+/* Barra: scorciatoie a pressione lunga e calendario */
+"Scorciatoie" = "Shortcuts";
+"Spese fisse del mese" = "Fixed expenses this month";
+"Entrate fisse del mese" = "Fixed income this month";
+"Crea budget" = "Create budget";
+"Crea obiettivo" = "Create goal";
+"E se?" = "What if?";
+"Cerca" = "Search";
+"guide_chapter_shortcuts_label" = "Chapter 2 · Shortcuts";
+"guide_chapter_shortcuts_title" = "Tab bar & shortcuts";
+"guide_chapter_shortcuts_done_title" = "Done: tab bar & shortcuts";
+"guide_chapter_shortcuts_done_body" = "Now you know: press and hold an icon to get the most used actions of each tab.";
+"guide_step_k_1_title" = "The tab bar";
+"guide_step_k_1_body" = "Icons only: the filled one is where you are. Press and hold an icon for one second to open its shortcuts.";
+"guide_step_k_2_title" = "Home";
+"guide_step_k_2_body" = "“What if?” to try out an expense, then this month's fixed expenses and income.";
+"guide_step_k_3_title" = "Transactions";
+"guide_step_k_3_body" = "Search a transaction, or jump to those to confirm or to be paid back.";
+"guide_step_k_4_title" = "Your calendar";
+"guide_step_k_4_body" = "A green square for every day you opened the app. Tap the counter to see the percentage.";
+"guide_step_k_5_title" = "Plan";
+"guide_step_k_5_body" = "Create a budget or a goal, and look back at your budget history.";
+"guide_step_k_6_title" = "Accounts";
+"guide_step_k_6_body" = "Add an account or move money between accounts.";
+"guide_map_tabbar_t" = "Tab bar";
+"guide_map_tabbar_b" = "Press and hold an icon for shortcuts";

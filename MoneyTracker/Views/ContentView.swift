@@ -25,6 +25,8 @@ struct ContentView: View {
     @State private var transactionsFilterRequest: TxFilter? = nil
     /// Segmento attivo dentro PianificaView (0 = Budget, 1 = Obiettivi).
     @State private var planningSegment      = 0
+    /// Scheda di cui è aperto il pannello scorciatoie (pressione lunga sull'icona).
+    @State private var openPanel: Int?      = nil
 
     @ViewBuilder
     var body: some View {
@@ -90,17 +92,25 @@ struct ContentView: View {
             // Spazio sotto la TabView: i contenuti (anche le schermate aperte in push)
             // finiscono sopra la barra flottante, quindi righe e swipe restano raggiungibili.
             // Nel dettaglio credito la tab bar è nascosta (mockup 07) → nessuno spazio riservato.
-            Color.clear.frame(height: isSplitDetailPresented ? 0 : FloatingTabBar.reservedHeight)
+            Color.clear.frame(height: isSplitDetailPresented ? 0 : TabBarMetrics.reservedHeight)
             }
             .background(DS.paper)
 
-            if !isSplitDetailPresented {
-                FloatingTabBar(items: Self.tabItems, selection: $selectedTab)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
+            if openPanel != nil {
+                // Fuori dal pannello: un tocco lo chiude.
+                Color.black.opacity(0.18)
+                    .ignoresSafeArea()
+                    .onTapGesture { closePanel() }
+                    .transition(.opacity)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text("Chiudi"))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("shortcutPanelDismiss")
             }
 
             SavedCheckOverlay()
-            let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented
+            // Col pannello Statistiche aperto il posto del «+» resta vuoto, come nella scheda Statistiche.
+            let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented || openPanel == 2
             if fabOpen {
                 // Sfondo che sfuma: toccandolo il menu del «+» si richiude.
                 Color.black.opacity(0.28)
@@ -116,28 +126,41 @@ struct ContentView: View {
                 // Le due voci escono a cascata sopra il «+» (che ruota in «×»); sono un elemento a parte,
                 // fuori dal bottone, così un tocco su una voce non arriva anche al «+».
                 fabOptions
-                    .padding(.trailing, 22)
-                    .padding(.bottom, 100 + 58 + 12)
+                    .padding(.trailing, TabBarMetrics.margin)
+                    .padding(.bottom, TabBarMetrics.bottom + TabBarMetrics.height + 12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .opacity(fabHidden ? 0 : 1)
             }
-            fabButton
-                .guideAnchor(.fabButton, cornerRadius: 20, padding: 6)
-                .padding(.trailing, 22)
-                .padding(.bottom, 100)
-                .opacity(fabHidden ? 0 : 1)
-                .scaleEffect(fabHidden ? 0.7 : 1)
-                .animation(.spring(response: 0.25, dampingFraction: 0.8), value: fabHidden)
-                .allowsHitTesting(!fabHidden)
+            if !isSplitDetailPresented {
+                FloatingTabBar(items: Self.tabItems, selection: $selectedTab, openPanel: $openPanel) {
+                    fabButton
+                        .guideAnchor(.fabButton, cornerRadius: TabBarMetrics.radius, padding: 5)
+                        .opacity(fabHidden ? 0 : 1)
+                        .scaleEffect(fabHidden ? 0.7 : 1)
+                        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: fabHidden)
+                        .allowsHitTesting(!fabHidden)
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+
+            if let tab = openPanel, let item = Self.tabItems.first(where: { $0.id == tab }) {
+                TabShortcutPanel(tab: tab, title: item.title, onSelect: perform, onClose: closePanel)
+                    // Largo quanto la barra: il «+» resta libero.
+                    .padding(.leading, TabBarMetrics.margin)
+                    .padding(.trailing, TabBarMetrics.margin + TabBarMetrics.gap + TabBarMetrics.height)
+                    .padding(.bottom, TabBarMetrics.bottom + TabBarMetrics.height + 8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .bottomLeading).combined(with: .opacity))
+            }
 
             if !GuideStore.shared.isGettingStartedDismissed,
                !demoModeEnabled || GuideFeatures.forcedPrimiPassiInUITesting,
                !GuideStore.shared.isTourActive,
                GuideStore.shared.activeMap == nil,
+               openPanel == nil,
                !isSplitDetailPresented {
                 GuidePrimiPassiPanel(
                     isDemoMode: demoModeEnabled,
-                    hasFab: selectedTab != 2,
                     onStartTour: {
                         GuideStore.shared.openTourChapterPicker(
                             demoModeEnabled: demoModeEnabled,
@@ -189,12 +212,21 @@ struct ContentView: View {
                 GuideStore.shared.closeMap()
             }
         }
-        .onChange(of: selectedTab) { _, _ in fabOpen = false }
+        .onChange(of: selectedTab) { _, _ in
+            fabOpen = false
+            openPanel = nil
+        }
+        .onChange(of: openPanel) { _, panel in
+            if panel != nil { fabOpen = false }
+        }
         .onChange(of: fabOpen) { _, isOpen in FabMenuState.shared.isOpen = isOpen }
         .onChange(of: GuideStore.shared.requestedTab) { _, newTab in
             guard let newTab else { return }
             selectedTab = newTab
             GuideStore.shared.requestedTab = nil
+        }
+        .onChange(of: GuideStore.shared.requestedPanelNonce) { _, _ in
+            withAnimation(fabSpring) { openPanel = GuideStore.shared.requestedPanel }
         }
         .onChange(of: GuideStore.shared.requestedPlanningSegment) { _, newSeg in
             guard let newSeg else { return }
@@ -221,13 +253,10 @@ struct ContentView: View {
             showAddAccount = false
             showSettingsFromPaywall = false
             showSettingsFromGuide = false
+            openPanel = nil
         }
         .onChange(of: EntitlementStore.shared.presentedPaywallContext != nil) { _, isOpen in
             if isOpen { GuideStore.shared.paywallShownInSession = true }
-        }
-        .onAppear {
-            GuideStore.shared.demoIsOn = { UserDefaults.standard.bool(forKey: "demoModeEnabled") }
-            GuideStore.shared.setDemo = { UserDefaults.standard.set($0, forKey: "demoModeEnabled") }
         }
         .task {
             guard !didApplyLaunchGuideAction else { return }
@@ -269,13 +298,53 @@ struct ContentView: View {
         }
     }
 
-    private static let tabItems: [FloatingTabBar.Item] = [
-        .init(id: 0, title: "Home",        symbol: "house",      identifier: "tab_home"),
-        .init(id: 1, title: "Movimenti",   symbol: "list.bullet", identifier: "tab_movimenti"),
-        .init(id: 2, title: "Statistiche", symbol: "chart.bar",   identifier: "tab_statistiche"),
-        .init(id: 3, title: "Pianifica",   symbol: "scope",       identifier: "tab_pianifica"),
-        .init(id: 4, title: "Conti",       symbol: "creditcard",  identifier: "tab_conti"),
+    private static let tabItems: [TabBarItem] = [
+        .init(id: 0, title: "Home",        symbol: "house", selectedSymbol: "house.fill", identifier: "tab_home"),
+        .init(id: 1, title: "Movimenti",   symbol: "list.bullet.rectangle", selectedSymbol: "list.bullet.rectangle.fill", identifier: "tab_movimenti"),
+        .init(id: 2, title: "Statistiche", symbol: "chart.bar", selectedSymbol: "chart.bar.fill", identifier: "tab_statistiche"),
+        .init(id: 3, title: "Pianifica",   symbol: "flag", selectedSymbol: "flag.fill", identifier: "tab_pianifica"),
+        .init(id: 4, title: "Conti",       symbol: "creditcard", selectedSymbol: "creditcard.fill", identifier: "tab_conti"),
     ]
+
+    // MARK: - Scorciatoie
+
+    private func closePanel() {
+        withAnimation(fabSpring) { openPanel = nil }
+    }
+
+    private func perform(_ shortcut: TabShortcut) {
+        closePanel()
+        // Tappa «prova» del giro: il foglio lo apre il giro, con i suoi esempi.
+        if shortcut == .whatIf, GuideStore.shared.currentStep?.expectedGesture == .tapWhatIf {
+            GuideStore.shared.handleInteractiveGesture(.tapWhatIf)
+            return
+        }
+        switch shortcut {
+        case .whatIf:
+            GuideStore.shared.markTriedWhatIf()
+            selectedTab = 0
+            ShortcutRouter.shared.pending = shortcut
+        case .fixedExpenses, .fixedIncome, .search, .toConfirm, .reimburse:
+            selectedTab = 1
+            ShortcutRouter.shared.pending = shortcut
+        case .budgetHistory:
+            selectedTab = 3
+            planningSegment = 0
+            ShortcutRouter.shared.pending = shortcut
+        case .newBudget, .newGoal:
+            selectedTab = 3
+            planningSegment = shortcut == .newBudget ? 0 : 1
+            FullAccessGate.run {
+                if shortcut == .newBudget { showAddBudget = true } else { showAddGoal = true }
+            }
+        case .newAccount:
+            selectedTab = 4
+            FullAccessGate.run { showAddAccount = true }
+        case .transfer:
+            selectedTab = 4
+            FullAccessGate.run { showTransfer = true }
+        }
+    }
 
     private var fabLabel: LocalizedStringKey {
         switch selectedTab {
@@ -380,13 +449,13 @@ struct ContentView: View {
 
     /// Forma unica del FAB: serve anche come anteprima del menu, così il tocco
     /// non mostra il rettangolo di selezione di sistema attorno allo squircle.
-    private static let fabShape = RoundedRectangle(cornerRadius: 20)
+    private static let fabShape = RoundedRectangle(cornerRadius: TabBarMetrics.radius)
 
     private var fabCircle: some View {
         Image(systemName: "plus")
             .scaledFont(size: 24, weight: .semibold)
             .foregroundStyle(DS.onAccent)
-            .frame(width: 58, height: 58)
+            .frame(width: TabBarMetrics.height, height: TabBarMetrics.height)
             .background(DS.accent, in: Self.fabShape)
             .contentShape(.contextMenuPreview, Self.fabShape)
             .contentShape(Self.fabShape)
@@ -398,7 +467,7 @@ private extension View {
     /// pressione il sistema ricalca solo l'etichetta e l'ombra interna spariva.
     func fabShadow() -> some View {
         background {
-            RoundedRectangle(cornerRadius: 20)
+            RoundedRectangle(cornerRadius: TabBarMetrics.radius)
                 .fill(DS.accent)
                 .shadow(color: DS.accent.opacity(0.35), radius: 12, y: 6)
         }

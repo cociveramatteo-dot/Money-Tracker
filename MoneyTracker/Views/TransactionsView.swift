@@ -51,7 +51,7 @@ struct TransactionsView: View {
                     && (query.isEmpty || occ.name.localizedCaseInsensitiveContains(query))
                     && (selectedType == .tutti
                         || selectedType == .ricorrenti
-                        || selectedType == .fisse && occ.isFixed
+                        || selectedType == .fisse && occ.isFixed && (fixedDirection == nil || occ.type == fixedDirection?.rawValue)
                         || selectedType == .uscite && occ.type == TransactionType.uscita.rawValue
                         || selectedType == .entrate && occ.type == TransactionType.entrata.rawValue)
                     && (minAmt.map { occ.amount >= $0 } ?? true)
@@ -83,6 +83,8 @@ struct TransactionsView: View {
     @State private var showSettings             = false
     @State private var showAdvancedFilter       = false
     @FocusState private var searchFocused: Bool
+    /// Scorciatoie «Spese / Entrate fisse del mese»: restringe il filtro «Fisse» a un solo verso.
+    @State private var fixedDirection: TransactionType? = nil
     @State private var pendingDelete: DeleteConfirmationItem? = nil
     @State private var postponingTransaction: Transaction? = nil
     @State private var reschedulingTransaction: Transaction? = nil
@@ -155,7 +157,9 @@ struct TransactionsView: View {
             guard query.isEmpty || (transfers.presentation(for: t)?.matches(query) ?? t.name.localizedCaseInsensitiveContains(query)) else { return false }
             switch f {
             case .tutti:      break
-            case .fisse:      if !t.isFixed || t.isTransfer { return false }
+            case .fisse:
+                if !t.isFixed || t.isTransfer { return false }
+                if let fixedDirection, t.transactionType != fixedDirection { return false }
             case .ricorrenti: break
             case .trasf:      if !t.isTransfer { return false }
             // Una gamba di trasferimento ha comunque type .uscita/.entrata (serve a far
@@ -250,6 +254,10 @@ struct TransactionsView: View {
                     secondaryChips
                         .guideAnchor(.movementsSecondaryChips, cornerRadius: 12, padding: 2)
 
+                    if selectedType == .fisse, let fixedDirection {
+                        fixedDirectionChip(fixedDirection)
+                    }
+
                     let transfers = TransferPresentation.Index(all)
                     let currentList = filtered(for: selectedType, transfers: transfers)
                     let virtual = virtualOccurrences
@@ -295,6 +303,12 @@ struct TransactionsView: View {
                 isSearchActive?.wrappedValue = !v.isEmpty || searchFocused
             }
             .onChange(of: searchFocused)  { _, f in isSearchActive?.wrappedValue = f || !hubSearchQuery.isEmpty }
+            .onChange(of: selectedType) { _, type in
+                if type != .fisse { fixedDirection = nil }
+            }
+            .onChange(of: ShortcutRouter.shared.pending, initial: true) { _, _ in
+                applyShortcut()
+            }
             .sheet(item: $editing) { AddTransactionView(editing: $0) }
             .sheet(item: $recurrenceSelection) { RecurrenceEditorView(selection: $0) }
             .sheet(item: $transferEditing) { AddTransferView(editing: $0) }
@@ -372,6 +386,64 @@ struct TransactionsView: View {
     }
 
     // MARK: - Search bar
+
+    // MARK: - Scorciatoie dalla barra
+
+    private func applyShortcut() {
+        guard let shortcut = ShortcutRouter.shared.take([.search, .toConfirm, .reimburse, .fixedExpenses, .fixedIncome]) else { return }
+        selectedSplitId = nil
+        showSplitPeople = false
+        hubSearchQuery = ""
+        selectedCat = ""
+        switch shortcut {
+        case .search:
+            selectedType = .tutti
+            Task { @MainActor in
+                // La scheda deve essere a schermo perché la tastiera si apra.
+                try? await Task.sleep(for: .milliseconds(350))
+                searchFocused = true
+            }
+        case .toConfirm:
+            selectedType = .tutti
+            selectedMonth = Date()
+        case .reimburse:
+            creditSegment = .open
+            selectedType = .daRimborsare
+        case .fixedExpenses, .fixedIncome:
+            // Stesso perimetro della Home: tutto il mese corrente, senza altri filtri.
+            selectedMonth = Date()
+            filterMinAmount = ""
+            filterMaxAmount = ""
+            filterUseCustomDates = false
+            selectedType = .fisse
+            fixedDirection = shortcut == .fixedExpenses ? .uscita : .entrata
+        default:
+            break
+        }
+    }
+
+    private func fixedDirectionChip(_ direction: TransactionType) -> some View {
+        Button {
+            haptic(.soft)
+            fixedDirection = nil
+        } label: {
+            HStack(spacing: DS.Space.xs) {
+                Text(direction == .uscita ? "Spese fisse" : "Entrate fisse")
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+            }
+            .font(DS.Typo.caption.weight(.semibold))
+            .foregroundStyle(DS.ink)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 32)
+            .background(DS.accentSoft, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .accessibilityIdentifier("chip_fixedDirection")
+    }
 
     private func searchField(_ text: Binding<String>, identifier: String) -> some View {
         TransactionsSearchField(text: text, identifier: identifier)

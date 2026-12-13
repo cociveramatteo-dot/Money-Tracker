@@ -24,7 +24,7 @@ struct SavedCheckOverlay: View {
                     .shadow(color: DS.accent.opacity(0.35), radius: 14, y: 6)
                     .symbolEffect(.bounce, options: .nonRepeating, value: token)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
-                    .padding(.bottom, FloatingTabBar.reservedHeight + 24)
+                    .padding(.bottom, TabBarMetrics.reservedHeight + 24)
             }
         }
         .frame(maxWidth: .infinity)

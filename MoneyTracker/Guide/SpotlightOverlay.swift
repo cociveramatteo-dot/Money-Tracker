@@ -594,8 +594,7 @@ private struct TourSpotlightLayer: View {
     private func progressDots(_ shown: ShownStep) -> some View {
         let totalSteps = shown.total
         let stepNumber = shown.number
-        return
-        HStack(spacing: 4) {
+        return HStack(spacing: 4) {
             ForEach(1...totalSteps, id: \.self) { idx in
                 Capsule()
                     .fill(idx == stepNumber ? DS.ink : DS.fog)
@@ -924,21 +923,45 @@ private struct GuideMapOverlayLayer: View {
 
     @State private var legendCollapsed: Bool = false
     @State private var legendHeight: CGFloat = 250
+    /// Elementi presenti sullo schermo vero: solo i loro pallini compaiono, numerati di seguito.
+    @State private var presentAnchors: Set<GuideAnchorID>? = nil
+
+    private var pins: [GuideMapPin] {
+        guard let presentAnchors else { return [] }
+        return map.pins.filter { presentAnchors.contains($0.anchor) }.enumerated().map { index, pin in
+            GuideMapPin(number: index + 1, anchor: pin.anchor, placement: pin.placement, titleKey: pin.titleKey, titleFallback: pin.titleFallback, bodyKey: pin.bodyKey, bodyFallback: pin.bodyFallback)
+        }
+    }
+
+    private func collectPresentAnchors() async {
+        presentAnchors = nil
+        // Impostazioni: righe fisse, anche quelle non ancora scorse in vista.
+        if host == .settingsSheet {
+            presentAnchors = Set(map.pins.map(\.anchor))
+            return
+        }
+        // Il tempo di arrivare sulla scheda e finire lo scorrimento.
+        try? await Task.sleep(for: .milliseconds(750))
+        guard !Task.isCancelled else { return }
+        let records = GuideAnchorRegistry.shared.records
+        withAnimation(.easeOut(duration: 0.2)) {
+            presentAnchors = Set(records.filter { $0.value.globalRect.width > 1 && $0.value.globalRect.height > 1 }.keys)
+        }
+    }
 
     var body: some View {
         let size = proxy.size
         // Stessa logica di «Primi passi»: aperta sopra la tab bar a bordo (12), chiusa in pillola alta 58
         // a sinistra del «+» (senza «+» in Statistiche: da bordo a bordo). In Impostazioni sempre da bordo a bordo.
         let isRoot = host == .root
-        let hasFab = isRoot && map.id.tab != 2
-        let legendBottomPad: CGFloat = isRoot ? (legendCollapsed ? 100 : FloatingTabBar.reservedHeight + 4) : 12
+        let legendBottomPad: CGFloat = isRoot ? TabBarMetrics.reservedHeight + 4 : 12
         let legendLeading: CGFloat = (isRoot && legendCollapsed) ? 22 : 12
-        let legendTrailing: CGFloat = (isRoot && legendCollapsed) ? (hasFab ? 22 + 58 + 22 : 22) : 12
+        let legendTrailing: CGFloat = (isRoot && legendCollapsed) ? TabBarMetrics.margin : 12
         let legendTopY = size.height - legendBottomPad - legendHeight
         ZStack(alignment: .bottom) {
             // Pallini numerati ancorati alle posizioni REALI delle view (solo sopra la legenda)
             ZStack(alignment: .topLeading) {
-                ForEach(map.pins) { pin in
+                ForEach(pins) { pin in
                     if let pos = pinPosition(for: pin, in: size, maxY: legendTopY - 14) {
                         let isHighlighted = highlightedPin == pin.number
                         Button {
@@ -982,6 +1005,7 @@ private struct GuideMapOverlayLayer: View {
         .frame(width: size.width, height: size.height)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("guide_map_overlay_\(map.id.rawValue)")
+        .task(id: map.id) { await collectPresentAnchors() }
     }
 
     private func pinPosition(for pin: GuideMapPin, in size: CGSize, maxY: CGFloat) -> CGPoint? {
@@ -995,6 +1019,9 @@ private struct GuideMapOverlayLayer: View {
         )
         guard rect.width > 1, rect.height > 1 else { return nil }
 
+        // Barra e «+» stanno sotto la legenda, che non li copre.
+        let belowLegend = pin.anchor == .tabBar || pin.anchor == .fabButton
+        let maxY = belowLegend ? size.height : maxY
         // Nascondi pallini fuori viewport verticale o coperti dalla legenda
         guard rect.maxY > 0 && rect.minY < maxY else { return nil }
 
@@ -1088,7 +1115,7 @@ private struct GuideMapOverlayLayer: View {
                 ThinDivider()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(map.pins) { pin in
+                        ForEach(pins) { pin in
                             let isHighlighted = highlightedPin == pin.number
                             Button {
                                 haptic(.soft)
@@ -1119,7 +1146,7 @@ private struct GuideMapOverlayLayer: View {
                             }
                             .buttonStyle(.plain)
 
-                            if pin.number < map.pins.count {
+                            if pin.number < pins.count {
                                 ThinDivider().padding(.leading, 51)
                             }
                         }

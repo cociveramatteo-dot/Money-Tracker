@@ -150,6 +150,9 @@ struct PianificaView: View {
             .sheet(isPresented: $showAddBudget) { AddBudgetView(month: selectedMonth) }
             .sheet(isPresented: $showAddGoal)   { AddGoalView() }
             .sheet(item: $editingGoal)          { AddGoalView(editing: $0) }
+            .onChange(of: ShortcutRouter.shared.pending, initial: true) { _, _ in
+                if ShortcutRouter.shared.take([.budgetHistory]) != nil { showHistory = true }
+            }
             .sheet(isPresented: $showHistory)   {
                 BudgetHistorySheet(budgets: budgets, transactions: transactions, splitIndex: splitIndex)
             }
@@ -169,13 +172,6 @@ struct PianificaView: View {
             if segment == 0 {
                 SortMenuButton(spec: $budgetSortSpec, accessibilityId: "btn_budgetSort", iconOnly: true)
                     .guideAnchor(.planningSortButton, cornerRadius: 12, padding: 4)
-                Button { showHistory = true } label: {
-                    Image(systemName: "clock.arrow.circlepath").dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Storico Budget")
-                .accessibilityIdentifier("btn_budgetHistory")
-                .guideAnchor(.planningHistoryButton, cornerRadius: 12, padding: 4)
             } else {
                 SortMenuButton(spec: $goalSortSpec, accessibilityId: "btn_goalSort", iconOnly: true)
             }

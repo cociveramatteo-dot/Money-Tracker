@@ -164,8 +164,8 @@ struct StatisticsView: View {
                         }
                         .font(DS.Typo.secondary).foregroundStyle(DS.ink)
                         .padding(.horizontal, 14).frame(minHeight: 44)
-                        .background(DS.surface, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(DS.fog))
+                        .background(DS.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(DS.fog))
                     }
                     .disabled(isGeneratingPDF)
                     .accessibilityIdentifier("statistics_pdf")

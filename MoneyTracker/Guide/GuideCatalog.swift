@@ -75,6 +75,7 @@ enum GuideL10n {
 
 enum GuideChapterID: String, CaseIterable, Identifiable, Sendable {
     case basics
+    case shortcuts
     case planning
     case splits
     case accounts
@@ -85,10 +86,11 @@ enum GuideChapterID: String, CaseIterable, Identifiable, Sendable {
     var number: Int {
         switch self {
         case .basics:      return 1
-        case .planning:    return 2
-        case .splits:      return 3
-        case .accounts:    return 4
-        case .automations: return 5
+        case .shortcuts:   return 2
+        case .planning:    return 3
+        case .splits:      return 4
+        case .accounts:    return 5
+        case .automations: return 6
         }
     }
 
@@ -102,6 +104,7 @@ enum GuideChapterID: String, CaseIterable, Identifiable, Sendable {
     var titleFallback: String {
         switch self {
         case .basics:      return "Le basi"
+        case .shortcuts:   return "Barra e scorciatoie"
         case .planning:    return "Pianificare e prevedere"
         case .splits:      return "Spese divise"
         case .accounts:    return "Conti e dati"
@@ -112,16 +115,18 @@ enum GuideChapterID: String, CaseIterable, Identifiable, Sendable {
     var shortLabelFallback: String {
         switch self {
         case .basics:      return "Capitolo 1 · Le basi"
-        case .planning:    return "Capitolo 2 · Pianificare"
-        case .splits:      return "Capitolo 3 · Spese divise"
-        case .accounts:    return "Capitolo 4 · Conti e dati"
-        case .automations: return "Capitolo 5 · Senza aprire l'app"
+        case .shortcuts:   return "Capitolo 2 · Scorciatoie"
+        case .planning:    return "Capitolo 3 · Pianificare"
+        case .splits:      return "Capitolo 4 · Spese divise"
+        case .accounts:    return "Capitolo 5 · Conti e dati"
+        case .automations: return "Capitolo 6 · Senza aprire l'app"
         }
     }
 
     var doneTitleFallback: String {
         switch self {
         case .basics:      return "Fatto: le basi"
+        case .shortcuts:   return "Fatto: barra e scorciatoie"
         case .planning:    return "Fatto: pianificare e prevedere"
         case .splits:      return "Fatto: spese divise"
         case .accounts:    return "Fatto: conti e dati"
@@ -132,6 +137,7 @@ enum GuideChapterID: String, CaseIterable, Identifiable, Sendable {
     var doneBodyFallback: String {
         switch self {
         case .basics:      return "Ora sai leggere il sentiero, confermare, registrare e gestire le righe."
+        case .shortcuts:   return "Ora sai che tenendo premuta un'icona trovi le azioni più usate di ogni scheda."
         case .planning:    return "Ora sai simulare spese con «E se…?», impostare budget e trovare le tue abitudini."
         case .splits:      return "Ora sai dividere una spesa, controllare i crediti e registrare gli incassi."
         case .accounts:    return "Ora sai rettificare un saldo, gestire i conti, nascondere gli importi ed esportare il PDF."
@@ -201,6 +207,8 @@ struct GuideTourStep: Identifiable, Equatable, Sendable {
     let pushesFirstSplitDetail: Bool
     let settingsSubroute: GuideSettingsSubroute?
     let requiresWalletFeature: Bool
+    /// Scheda di cui la tappa apre il pannello scorciatoie.
+    let opensPanel: Int?
 
     init(
         id: String,
@@ -225,7 +233,8 @@ struct GuideTourStep: Identifiable, Equatable, Sendable {
         pushesHabits: Bool = false,
         pushesFirstSplitDetail: Bool = false,
         settingsSubroute: GuideSettingsSubroute? = nil,
-        requiresWalletFeature: Bool = false
+        requiresWalletFeature: Bool = false,
+        opensPanel: Int? = nil
     ) {
         self.id = id
         self.chapter = chapter
@@ -250,6 +259,7 @@ struct GuideTourStep: Identifiable, Equatable, Sendable {
         self.pushesFirstSplitDetail = pushesFirstSplitDetail
         self.settingsSubroute = settingsSubroute
         self.requiresWalletFeature = requiresWalletFeature
+        self.opensPanel = opensPanel
     }
 }
 
@@ -499,20 +509,100 @@ enum GuideCatalog {
             allowHoleInteraction: true
         ),
 
-        // Capitolo 2 · Pianificare e prevedere (4)
+        // Capitolo 2 · Barra e scorciatoie (6)
+        GuideTourStep(
+            id: "6.1",
+            chapter: .shortcuts,
+            host: .root,
+            tab: 0,
+            anchor: .tabBar,
+            titleKey: "guide_step_k_1_title",
+            titleFallback: "La barra",
+            bodyKey: "guide_step_k_1_body",
+            bodyFallback: "Solo icone: quella piena è la scheda in cui sei. Tieni premuta un'icona per un secondo e si aprono le sue scorciatoie.",
+            preferredPlacement: .above
+        ),
+        GuideTourStep(
+            id: "6.2",
+            chapter: .shortcuts,
+            host: .root,
+            tab: 0,
+            anchor: .tabShortcutPanel,
+            titleKey: "guide_step_k_2_title",
+            titleFallback: "Home",
+            bodyKey: "guide_step_k_2_body",
+            bodyFallback: "«E se…?» per provare una spesa, poi le spese e le entrate fisse del mese.",
+            preferredPlacement: .above,
+            opensPanel: 0
+        ),
+        GuideTourStep(
+            id: "6.3",
+            chapter: .shortcuts,
+            host: .root,
+            tab: 0,
+            anchor: .tabShortcutPanel,
+            titleKey: "guide_step_k_3_title",
+            titleFallback: "Movimenti",
+            bodyKey: "guide_step_k_3_body",
+            bodyFallback: "Cerca un movimento, vai a quelli da confermare o a quelli da rimborsare.",
+            preferredPlacement: .above,
+            opensPanel: 1
+        ),
+        GuideTourStep(
+            id: "6.4",
+            chapter: .shortcuts,
+            host: .root,
+            tab: 0,
+            anchor: .tabShortcutPanel,
+            titleKey: "guide_step_k_4_title",
+            titleFallback: "Il tuo calendario",
+            bodyKey: "guide_step_k_4_body",
+            bodyFallback: "Un quadratino verde per ogni giorno in cui hai aperto l'app. Tocca il contatore per la percentuale.",
+            preferredPlacement: .above,
+            opensPanel: 2
+        ),
+        GuideTourStep(
+            id: "6.5",
+            chapter: .shortcuts,
+            host: .root,
+            tab: 0,
+            anchor: .tabShortcutPanel,
+            titleKey: "guide_step_k_5_title",
+            titleFallback: "Pianifica",
+            bodyKey: "guide_step_k_5_body",
+            bodyFallback: "Crea un budget o un obiettivo, e rivedi lo storico dei budget.",
+            preferredPlacement: .above,
+            opensPanel: 3
+        ),
+        GuideTourStep(
+            id: "6.6",
+            chapter: .shortcuts,
+            host: .root,
+            tab: 0,
+            anchor: .tabShortcutPanel,
+            titleKey: "guide_step_k_6_title",
+            titleFallback: "Conti",
+            bodyKey: "guide_step_k_6_body",
+            bodyFallback: "Aggiungi un conto o sposta soldi da un conto all'altro.",
+            preferredPlacement: .above,
+            opensPanel: 4
+        ),
+
+        // Capitolo 3 · Pianificare e prevedere (4)
         GuideTourStep(
             id: "2.1",
             chapter: .planning,
             host: .root,
             tab: 0,
-            anchor: .homeWhatIfButton,
+            anchor: .tabShortcutPanel,
             titleKey: "guide_step_2_1_title",
             titleFallback: "Prova una spesa",
             bodyKey: "guide_step_2_1_body",
-            bodyFallback: "Ti chiedi se puoi permetterti una spesa? Provala qui: niente viene salvato.",
+            bodyFallback: "Ti chiedi se puoi permetterti una spesa? Tieni premuta la Home e tocca «E se?»: niente viene salvato.",
             expectedGesture: .tapWhatIf,
-            preferredPlacement: .below,
-            allowHoleInteraction: true
+            preferredPlacement: .above,
+            allowHoleInteraction: true,
+            opensPanel: 0
         ),
         GuideTourStep(
             id: "2.2",
@@ -537,7 +627,7 @@ enum GuideCatalog {
             titleKey: "guide_step_2_3_title",
             titleFallback: "Un tetto per categoria",
             bodyKey: "guide_step_2_3_body",
-            bodyFallback: "Ti avvisiamo all'80% e quando lo superi. Lo storico dei mesi è nell'icona dell'orologio.",
+            bodyFallback: "Ti avvisiamo all'80% e quando lo superi. Lo storico dei mesi è tra le scorciatoie di Pianifica.",
             preferredPlacement: .below
         ),
         GuideTourStep(
@@ -724,7 +814,7 @@ enum GuideCatalog {
             noteFallback: "Tocca una riga della legenda per evidenziare il suo pallino.",
             scrollTarget: .homeHeroCard,
             pins: [
-                GuideMapPin(number: 1, anchor: .homeWhatIfButton, placement: .topTrailing, titleKey: "guide_map_home1_p1_t", titleFallback: "± «E se…?»", bodyKey: "guide_map_home1_p1_b", bodyFallback: "Prova una spesa senza salvarla"),
+                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
                 GuideMapPin(number: 2, anchor: .homeEyeButton, placement: .topTrailing, titleKey: "guide_map_home1_p2_t", titleFallback: "Occhio", bodyKey: "guide_map_home1_p2_b", bodyFallback: "Nasconde tutti gli importi"),
                 GuideMapPin(number: 3, anchor: .homeSettingsButton, placement: .topTrailing, titleKey: "guide_map_home1_p3_t", titleFallback: "Ingranaggio", bodyKey: "guide_map_home1_p3_b", bodyFallback: "Impostazioni e Guida"),
                 GuideMapPin(number: 4, anchor: .homeTrailChart, placement: .center, titleKey: "guide_map_home1_p4_t", titleFallback: "Sentiero", bodyKey: "guide_map_home1_p4_b", bodyFallback: "Verde = saldo vero, ambra = previsione con i pianificati"),
@@ -758,6 +848,7 @@ enum GuideCatalog {
             noteFallback: "Qui il giro insegna solo le righe; il resto sta nella mappa.",
             scrollTarget: .movementsSearchField,
             pins: [
+                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
                 GuideMapPin(number: 1, anchor: .movementsSearchField, placement: .trailingCenter, titleKey: "guide_map_mov_p1_t", titleFallback: "Cerca per nome", bodyKey: "guide_map_mov_p1_b", bodyFallback: "Trova per nome o categoria"),
                 GuideMapPin(number: 2, anchor: .movementsTypeChips, placement: .edgeTopTrailing, titleKey: "guide_map_mov_p2_t", titleFallback: "Chip tipo", bodyKey: "guide_map_mov_p2_b", bodyFallback: "Fisse, Trasf., Uscite, Entrate, Ricorrenti; «Da rimborsare» compare con le spese divise"),
                 GuideMapPin(number: 3, anchor: .movementsSecondaryChips, placement: .trailingCenter, titleKey: "guide_map_mov_p3_t", titleFallback: "Mese · Categoria · Ordina", bodyKey: "guide_map_mov_p3_b", bodyFallback: "Cambia periodo, filtra, ordina per data, importo o nome"),
@@ -808,9 +899,9 @@ enum GuideCatalog {
             noteFallback: "Negli Obiettivi: il «+» a destra di ogni obiettivo aggiunge un versamento.",
             scrollTarget: .planningSegmentPicker,
             pins: [
+                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
                 GuideMapPin(number: 1, anchor: .planningSegmentPicker, placement: .topLeading, titleKey: "guide_map_plan_p1_t", titleFallback: "Budget / Obiettivi", bodyKey: "guide_map_plan_p1_b", bodyFallback: "Due pagine nella stessa schermata"),
                 GuideMapPin(number: 2, anchor: .planningSortButton, placement: .topTrailing, titleKey: "guide_map_plan_p2_t", titleFallback: "Ordina", bodyKey: "guide_map_plan_p2_b", bodyFallback: "Ordina i budget"),
-                GuideMapPin(number: 3, anchor: .planningHistoryButton, placement: .topTrailing, titleKey: "guide_map_plan_p3_t", titleFallback: "Orologio", bodyKey: "guide_map_plan_p3_b", bodyFallback: "Storico dei mesi precedenti"),
                 GuideMapPin(number: 4, anchor: .planningHeroCard, placement: .topTrailing, titleKey: "guide_map_plan_p4_t", titleFallback: "Riepilogo", bodyKey: "guide_map_plan_p4_b", bodyFallback: "Quanto hai speso rispetto ai tetti, e quando scatta l'avviso"),
                 GuideMapPin(number: 5, anchor: .planningFirstBudgetCard, placement: .topTrailing, titleKey: "guide_map_plan_p5_t", titleFallback: "Barra categoria", bodyKey: "guide_map_plan_p5_b", bodyFallback: "Verde ok, ambra vicino alla soglia, rossa sforata"),
             ]
@@ -825,6 +916,7 @@ enum GuideCatalog {
             noteFallback: "«Per categoria» e «Abitudini» sono scorrendo più giù.",
             scrollTarget: .statisticsMonthBar,
             pins: [
+                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
                 GuideMapPin(number: 1, anchor: .statisticsPdfButton, placement: .topTrailing, titleKey: "guide_map_stats_p1_t", titleFallback: "PDF", bodyKey: "guide_map_stats_p1_b", bodyFallback: "Esporta il report del mese"),
                 GuideMapPin(number: 2, anchor: .statisticsRangeToggle, placement: .topTrailing, titleKey: "guide_map_stats_p2_t", titleFallback: "6 mesi · 12 mesi", bodyKey: "guide_map_stats_p2_b", bodyFallback: "Cambia l'intervallo del grafico"),
                 GuideMapPin(number: 3, anchor: .statisticsMonthBar, placement: .leadingCenter, titleKey: "guide_map_stats_p3_t", titleFallback: "Frecce mese", bodyKey: "guide_map_stats_p3_b", bodyFallback: "Il mese mostrato (sopra il grafico)"),
@@ -840,6 +932,7 @@ enum GuideCatalog {
             noteFallback: "Un conto «escluso dal totale» resta visibile ma non conta nel patrimonio.",
             scrollTarget: .accountsHeroCard,
             pins: [
+                GuideMapPin(number: 0, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
                 GuideMapPin(number: 1, anchor: .accountsOrderButton, placement: .topTrailing, titleKey: "guide_map_acc_p1_t", titleFallback: "Ordina", bodyKey: "guide_map_acc_p1_b", bodyFallback: "Per categoria o lista piatta"),
                 GuideMapPin(number: 2, anchor: .accountsHeroCard, placement: .topTrailing, titleKey: "guide_map_acc_p2_t", titleFallback: "Patrimonio", bodyKey: "guide_map_acc_p2_b", bodyFallback: "Tutti i conti insieme; «A conti fatti» include i crediti"),
                 GuideMapPin(number: 3, anchor: .accountsFirstRow, placement: .topTrailing, titleKey: "guide_map_acc_p3_t", titleFallback: "Riga conto", bodyKey: "guide_map_acc_p3_b", bodyFallback: "Sinistra = elimina, tocca = modifica, tieni premuto = archivia ed escludi"),

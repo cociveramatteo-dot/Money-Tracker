@@ -260,8 +260,7 @@ struct SortMenuButton<Key: SortOptionKey>: View {
                 Image(systemName: "arrow.up.arrow.down")
                     .foregroundStyle(DS.ink)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                    .headerSquare()
             } else {
                 HStack(spacing: 4) {
                     Text(spec.key.localizedTitle)

@@ -1462,11 +1462,11 @@
 /* S-91 Guida */
 "guide_chapter_accounts_done_body" = "Du kannst jetzt Salden abgleichen, Konten verwalten, Beträge ausblenden und PDFs exportieren.";
 "guide_chapter_accounts_done_title" = "Geschafft: Konten & Daten";
-"guide_chapter_accounts_label" = "Kapitel 4 · Konten & Daten";
+"guide_chapter_accounts_label" = "Kapitel 5 · Konten & Daten";
 "guide_chapter_accounts_title" = "Konten & Daten";
 "guide_chapter_automations_done_body" = "Du kannst jetzt Siri, Rückseiten-Tippen und Wallet für blitzschnelles Erfassen nutzen.";
 "guide_chapter_automations_done_title" = "Geschafft: Ohne App-Start";
-"guide_chapter_automations_label" = "Kapitel 5 · Ohne App-Start";
+"guide_chapter_automations_label" = "Kapitel 6 · Ohne App-Start";
 "guide_chapter_automations_title" = "Erfassen ohne App-Start";
 "guide_chapter_basics_done_body" = "Du kannst jetzt den Pfad lesen, bestätigen, erfassen und Zeilen verwalten.";
 "guide_chapter_basics_done_title" = "Geschafft: Grundlagen";
@@ -1474,11 +1474,11 @@
 "guide_chapter_basics_title" = "Die Grundlagen";
 "guide_chapter_planning_done_body" = "Du kannst jetzt Ausgaben simulieren, Budgets setzen und Gewohnheiten finden.";
 "guide_chapter_planning_done_title" = "Geschafft: Planen & Prognose";
-"guide_chapter_planning_label" = "Kapitel 2 · Planen";
+"guide_chapter_planning_label" = "Kapitel 3 · Planen";
 "guide_chapter_planning_title" = "Planen & Prognose";
 "guide_chapter_splits_done_body" = "Du kannst jetzt Ausgaben teilen, Guthaben prüfen und Zahlungen erfassen.";
 "guide_chapter_splits_done_title" = "Geschafft: Geteilte Ausgaben";
-"guide_chapter_splits_label" = "Kapitel 3 · Geteilte Ausgaben";
+"guide_chapter_splits_label" = "Kapitel 4 · Geteilte Ausgaben";
 "guide_chapter_splits_title" = "Geteilte Ausgaben";
 "guide_chapter_steps_1min" = "%lld Schritte · 1 Minute";
 "guide_chapter_steps_count" = "%lld Schritte";
@@ -1510,7 +1510,7 @@
 "guide_finish" = "Fertig";
 "guide_gestures_acc_body" = "Konto gedrückt halten zum Archivieren oder Ausschließen.";
 "guide_gestures_acc_title" = "Konten";
-"guide_gestures_home_body" = "Tippe aufs Auge für Privatsphäre, ± für «Was wäre wenn…?».";
+"guide_gestures_home_body" = "Auge antippen blendet Beträge aus; Home gedrückt halten für „Was wäre wenn?“.";
 "guide_gestures_home_title" = "Start";
 "guide_gestures_mov_body" = "Nach links wischen zum Löschen, antippen zum Bearbeiten.";
 "guide_gestures_mov_title" = "Buchungen & Konten";
@@ -1558,8 +1558,6 @@
 "guide_map_acc_subtitle" = "Vermögen und Gesten";
 "guide_map_acc_title" = "Konten";
 "guide_map_home1_note" = "Tippe eine Zeile an, um ihren Punkt hervorzuheben.";
-"guide_map_home1_p1_b" = "Ausgabe testen, ohne zu speichern";
-"guide_map_home1_p1_t" = "± «Was wäre wenn…?»";
 "guide_map_home1_p2_b" = "Blendet alle Beträge aus";
 "guide_map_home1_p2_t" = "Auge";
 "guide_map_home1_p3_b" = "Einstellungen und Hilfe";
@@ -1625,8 +1623,6 @@
 "guide_map_plan_p1_t" = "Budgets / Ziele";
 "guide_map_plan_p2_b" = "Budgets sortieren";
 "guide_map_plan_p2_t" = "Sortieren";
-"guide_map_plan_p3_b" = "Verlauf früherer Monate";
-"guide_map_plan_p3_t" = "Uhr";
 "guide_map_plan_p4_b" = "Ausgaben im Vergleich zum Limit und Warnschwelle";
 "guide_map_plan_p4_t" = "Übersicht";
 "guide_map_plan_p5_b" = "Grün ok, Bernstein nahe Limit, Rot überschritten";
@@ -1682,11 +1678,11 @@
 "guide_step_1_4_body" = "Nach links wischen zum Löschen, antippen zum Bearbeiten.";
 "guide_step_1_4_gesture" = "Probiere: nach links wischen";
 "guide_step_1_4_title" = "Gesten auf Zeilen";
-"guide_step_2_1_body" = "Kannst du dir eine Ausgabe leisten? Teste es hier – nichts wird gespeichert.";
+"guide_step_2_1_body" = "Kannst du dir etwas leisten? Halte Home gedrückt und tippe auf „Was wäre wenn?“ – nichts wird gespeichert.";
 "guide_step_2_1_title" = "Ausgabe testen";
 "guide_step_2_2_body" = "Sieh, wie sich dein Monatsendstand mit deinen Annahmen ändert – gesamt oder pro Konto.";
 "guide_step_2_2_title" = "Dein künftiger Stand";
-"guide_step_2_3_body" = "Wir warnen dich bei 80 % und bei Überschreitung. Frühere Monate zeigt das Uhr-Symbol.";
+"guide_step_2_3_body" = "Wir warnen dich bei 80 % und bei Überschreitung. Frühere Monate findest du in den Planen-Kurzbefehlen.";
 "guide_step_2_3_title" = "Limit pro Kategorie";
 "guide_step_2_4_body" = "Wiederkehrende Ausgaben automatisch erkannt samt Gesamtsumme. Bei eigenen Daten ab 3 Monaten.";
 "guide_step_2_4_title" = "Deine Gewohnheiten";
@@ -1790,3 +1786,30 @@
 "pwd_cancel" = "Abbrechen";
 "pwd_social_info" = "Du meldest dich mit Apple oder Google an und hast noch kein Bucktrail-Passwort. Lege eines fest, um dich auch per E-Mail anzumelden.";
 "pwd_social_send" = "Link zum Festlegen senden";
+
+/* Barra: scorciatoie a pressione lunga e calendario */
+"Scorciatoie" = "Kurzbefehle";
+"Spese fisse del mese" = "Fixe Ausgaben des Monats";
+"Entrate fisse del mese" = "Fixe Einnahmen des Monats";
+"Crea budget" = "Budget erstellen";
+"Crea obiettivo" = "Ziel erstellen";
+"E se?" = "Was wäre wenn?";
+"Cerca" = "Suchen";
+"guide_chapter_shortcuts_label" = "Kapitel 2 · Kurzbefehle";
+"guide_chapter_shortcuts_title" = "Leiste & Kurzbefehle";
+"guide_chapter_shortcuts_done_title" = "Fertig: Leiste & Kurzbefehle";
+"guide_chapter_shortcuts_done_body" = "Jetzt weißt du: Halte ein Symbol gedrückt, um die wichtigsten Aktionen zu sehen.";
+"guide_step_k_1_title" = "Die Leiste";
+"guide_step_k_1_body" = "Nur Symbole: Das ausgefüllte ist dein Standort. Halte ein Symbol eine Sekunde, um seine Kurzbefehle zu öffnen.";
+"guide_step_k_2_title" = "Home";
+"guide_step_k_2_body" = "„Was wäre wenn?“ zum Testen einer Ausgabe, dazu fixe Ausgaben und Einnahmen des Monats.";
+"guide_step_k_3_title" = "Buchungen";
+"guide_step_k_3_body" = "Suche eine Buchung oder springe zu offenen Bestätigungen und Erstattungen.";
+"guide_step_k_4_title" = "Dein Kalender";
+"guide_step_k_4_body" = "Ein grünes Kästchen für jeden Tag, an dem du die App geöffnet hast. Tippe auf den Zähler für Prozent.";
+"guide_step_k_5_title" = "Planen";
+"guide_step_k_5_body" = "Erstelle ein Budget oder Ziel und sieh dir den Budgetverlauf an.";
+"guide_step_k_6_title" = "Konten";
+"guide_step_k_6_body" = "Füge ein Konto hinzu oder buche zwischen Konten um.";
+"guide_map_tabbar_t" = "Leiste";
+"guide_map_tabbar_b" = "Symbol gedrückt halten für Kurzbefehle";
