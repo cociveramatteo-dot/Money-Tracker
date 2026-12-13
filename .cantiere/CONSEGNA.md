@@ -4,7 +4,7 @@
 - **Cosa:** barra di sole icone col «+» accanto; pressione di 1 s → pannello scorciatoie (calendario delle aperture in Statistiche); «E se?» e «Storico» spostati nei pannelli; «?» sui dati veri; capitolo «Scorciatoie» nel giro; transizioni del giro corrette; cambi di scheda/filtro/segmento senza sovrapposizioni. Specifica e scelte: `progetto-barra-pannelli.md`.
 - **Verifiche:** suite iOS intera prima delle ultime correzioni: 192 test UI, 3 falliti (2 da carico, ripassati; 1 helper del test, corretto); dopo le correzioni di fluidità 40/40 UI sulle parti toccate. Unit: guida ed E2E verdi. Android: unit/lint verdi e controllo a vista su emulatore (ultime 2 correzioni: build + vista).
 - **Non passato:** `StoreKitIntegrationTests.storeKitSessionEndToEnd` si blocca (limite 600 s) anche da solo sul simulatore; acquisti non toccati.
-- **Non fatto:** niente installato sugli iPhone; sito da rifare dopo (T-SITO3); Commissione Suprema e PDF master al prossimo checkpoint.
+- **Non fatto:** installata la 2.0 COCI su «iPhone di matthew» il 13/12 (firma fino al 20/12 circa); sito da rifare dopo (T-SITO3); Commissione Suprema e PDF master al prossimo checkpoint.
 - `graphify-out/2026-12-13/` (copia automatica del grafo) lasciata fuori da git.
 
 ---
