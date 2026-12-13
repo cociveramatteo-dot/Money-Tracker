@@ -54,7 +54,8 @@ struct FloatingTabBar<Add: View>: View {
         }
         guard selection != item.id else { return }
         haptic(.soft)
-        withAnimation(spring) { selection = item.id }
+        // Cambio scheda immediato, come una barra di sistema: animato, icone e intestazione lampeggiavano.
+        selection = item.id
     }
 }
 
@@ -93,7 +94,6 @@ private struct TabBarButton: View {
         Image(systemName: active ? item.selectedSymbol : item.symbol)
             .font(.system(size: 21, weight: active ? .semibold : .regular))
             .foregroundStyle(active ? DS.ink : DS.smoke)
-            .contentTransition(.symbolEffect(.replace))
             .frame(width: 44, height: 44)
             .overlay {
                 Circle()

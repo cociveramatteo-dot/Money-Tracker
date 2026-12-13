@@ -46,3 +46,15 @@ Dubbi: si sceglie l'opzione consigliata e la si annota in fondo.
 - Guida iOS: transizione fra step corretta (capitolo 1 verificato a video); capitoli 2–5 in controllo.
 
 ## Scelte fatte in autonomia
+
+- «Crea budget» ha l'icona del tachimetro, «Crea obiettivo» la bandierina; «Storico budget» l'orologio con freccia.
+- Nel calendario la percentuale è sui giorni di tutto il mese (non solo quelli trascorsi).
+- Il calendario conta le aperture dal giorno dell'aggiornamento: prima non venivano registrate.
+- In modalità demo il calendario mostra giorni di esempio.
+- La voce in Conti si chiama «Trasferimento tra conti».
+- La scorciatoia «Spese/Entrate fisse del mese» azzera i filtri avanzati, per non mostrare un elenco parziale.
+- Col pannello Statistiche aperto il «+» resta nascosto, come nella scheda Statistiche.
+- Il capitolo «Scorciatoie» è il numero 2 del giro guidato.
+- Tolto l'ingrandimento di sistema delle icone della barra: la pressione lunga apre il pannello.
+- Fluidità (13/12): cambio scheda, filtri dei Movimenti, Budget/Obiettivi, segmenti delle spese divise e modalità di
+  ordinamento dei conti cambiano di colpo, senza animazione sul contenuto (si sovrapponevano righe e icone); sfuma solo il pulsante.

@@ -216,7 +216,7 @@ struct SplitCreditsFilterView: View {
                 let isSelected = value == segment
                 Button {
                     haptic(.soft)
-                    withAnimation(.easeInOut(duration: 0.15)) { segment = value }
+                    segment = value // senza animazione sulla lista
                 } label: {
                     Text(segmentTitle(value, count: list.count(value)))
                         .font(DS.Typo.secondary.weight(isSelected ? .semibold : .medium))
@@ -232,6 +232,7 @@ struct SplitCreditsFilterView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .animation(.easeInOut(duration: 0.15), value: segment)
                 .accessibilityAddTraits(isSelected ? [.isSelected] : [])
                 .accessibilityIdentifier("splitFilter_segment_\(value.rawValue)")
             }

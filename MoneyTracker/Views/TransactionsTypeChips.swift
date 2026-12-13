@@ -18,9 +18,8 @@ struct TransactionsTypeChips: View {
                 HStack(spacing: 6) {
                     ForEach(filters, id: \.self) { f in
                         Button {
-                            withAnimation(.easeInOut(duration: 0.15)) {
-                                selectedType = f
-                            }
+                            // Senza animazione: la lista si ridisegna di colpo (animata, le righe si sovrapponevano).
+                            selectedType = f
                         } label: {
                             HStack(spacing: 6) {
                                 if f == .daRimborsare {
@@ -38,6 +37,7 @@ struct TransactionsTypeChips: View {
                             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selectedType == f ? Color.clear : DS.fog))
                         }
                         .buttonStyle(.plain)
+                        .animation(.easeInOut(duration: 0.15), value: selectedType)
                         .accessibilityAddTraits(selectedType == f ? [.isSelected] : [])
                         .accessibilityIdentifier("txFilterBlock_\(f.rawValue)")
                         .id(f)

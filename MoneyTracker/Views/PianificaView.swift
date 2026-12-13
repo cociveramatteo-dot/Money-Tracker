@@ -189,7 +189,8 @@ struct PianificaView: View {
     @ViewBuilder
     private func segButton(_ title: LocalizedStringKey, tag: Int) -> some View {
         Button {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { segment = tag }
+            // Il contenuto cambia di colpo (animato, le due liste si sovrapponevano): sfuma solo il pulsante.
+            segment = tag
         } label: {
             Text(title).font(DS.Typo.rowName)
                 .foregroundStyle(segment == tag ? DS.ink : DS.smoke)
@@ -197,6 +198,7 @@ struct PianificaView: View {
                 .background(segment == tag ? DS.surface : DS.fog, in: RoundedRectangle(cornerRadius: 11))
         }
         .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.15), value: segment)
         .accessibilityIdentifier(tag == 0 ? "planning_budget" : "planning_goals")
         .accessibilityAddTraits(segment == tag ? [.isSelected] : [])
     }

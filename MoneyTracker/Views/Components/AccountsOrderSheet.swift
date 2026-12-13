@@ -122,7 +122,7 @@ struct AccountsOrderSheet: View {
     private func modeButton(title: String, mode: AccountsDisplayMode, id: String) -> some View {
         let selected = draft.mode == mode
         return Button {
-            withAnimation(.easeInOut(duration: 0.18)) { draft.mode = mode }
+            draft.mode = mode // senza animazione: gli elenchi delle due modalità si sovrapponevano
         } label: {
             Text(title)
                 .font(DS.Typo.secondary.weight(selected ? .semibold : .medium))
@@ -132,6 +132,7 @@ struct AccountsOrderSheet: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.18), value: draft.mode)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier(id)
     }
