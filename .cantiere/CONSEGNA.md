@@ -1,3 +1,14 @@
+# CONSEGNA — 2026-12-13 (capocantiere, Claude Code · Sonnet)
+
+## T-BARRA — barra, pannelli, «?», fluidità (iOS + Android, ramo redesign-sentiero, non pushato)
+- **Cosa:** barra di sole icone col «+» accanto; pressione di 1 s → pannello scorciatoie (calendario delle aperture in Statistiche); «E se?» e «Storico» spostati nei pannelli; «?» sui dati veri; capitolo «Scorciatoie» nel giro; transizioni del giro corrette; cambi di scheda/filtro/segmento senza sovrapposizioni. Specifica e scelte: `progetto-barra-pannelli.md`.
+- **Verifiche:** suite iOS intera prima delle ultime correzioni: 192 test UI, 3 falliti (2 da carico, ripassati; 1 helper del test, corretto); dopo le correzioni di fluidità 40/40 UI sulle parti toccate. Unit: guida ed E2E verdi. Android: unit/lint verdi e controllo a vista su emulatore (ultime 2 correzioni: build + vista).
+- **Non passato:** `StoreKitIntegrationTests.storeKitSessionEndToEnd` si blocca (limite 600 s) anche da solo sul simulatore; acquisti non toccati.
+- **Non fatto:** niente installato sugli iPhone; sito da rifare dopo (T-SITO3); Commissione Suprema e PDF master al prossimo checkpoint.
+- `graphify-out/2026-12-13/` (copia automatica del grafo) lasciata fuori da git.
+
+---
+
 > 2026-12-12 10:14: COCI installata su iPhone di Marta (team UYADURRZ5F, com.bucktrail.app.marta, senza App Group). Da verificare l'avvio dopo l'autorizzazione del profilo.
 
 # CONSEGNA — 2026-12-11 22:00 (capocantiere, Claude Code · Sonnet)

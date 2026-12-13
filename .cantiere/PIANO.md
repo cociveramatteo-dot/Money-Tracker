@@ -5,6 +5,7 @@ Lo scrive l'architetto o il capocantiere. Ogni task è AUTOSUFFICIENTE: chi lo e
 il task e i file indicati.
 
 ## In corso / prossimi
+- [~] **T-BARRA · Barra a icone, pannelli a pressione lunga, «?» sui dati veri, fluidità** (13/12, iOS + Android; specifica e scelte in `progetto-barra-pannelli.md`) — fatto; aspetta la prova di Matteo sul telefono.
 
 - [ ] **T-SITO3 · Sito dopo gli aggiornamenti dell'app** (decisione di Matteo 13/12: si fa a update finiti) — rifare le schermate (barra nuova, niente «E se?» in alto) e rivedere i testi; dopo ogni modifica allo stile `.cantiere/strumenti/impronte-stile-sito.py --aggiorna`, poi Matteo ricarica su Cloudflare. → capocantiere
 
