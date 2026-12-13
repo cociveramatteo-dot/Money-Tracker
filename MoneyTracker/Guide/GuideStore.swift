@@ -23,6 +23,13 @@ final class GuideStore {
     var activeChapter: GuideChapterID? = nil
     var currentStepIndex: Int = 0
     var completedChapterSummary: GuideChapterID? = nil
+    /// Tappa per cui la navigazione (cambio scheda, fogli, scorrimento) è già stata richiesta tutta:
+    /// solo allora il riflettore cerca il suo elemento, senza inseguire posizioni provvisorie.
+    private(set) var navigatedStepID: String? = nil
+    /// Vero dal gesto di prova riuscito al cambio tappa: il riflettore si spegne subito.
+    private(set) var isLeavingStep = false
+    /// Vero nel breve intervallo fra l'ultima tappa e la schermata «Fatto»: il velo resta acceso.
+    private(set) var isSummaryPending = false
     /// Vero se il giro ha acceso la modalità demo (così al termine riporta ai dati veri).
     var didEnableDemoForTour: Bool = false
     private var pickerTask: Task<Void, Never>? = nil
@@ -213,6 +220,7 @@ final class GuideStore {
     func openTourChapterPicker(demoModeEnabled: Bool, setDemoMode: (Bool) -> Void) {
         pickerTask?.cancel()
         summaryTask?.cancel()
+        isSummaryPending = false
         activeMap = nil
         highlightedMapPin = nil
         completedChapterSummary = nil
@@ -235,6 +243,7 @@ final class GuideStore {
     func startChapter(_ chapter: GuideChapterID, demoModeEnabled: Bool, setDemoMode: (Bool) -> Void) {
         pickerTask?.cancel()
         summaryTask?.cancel()
+        isSummaryPending = false
         activeMap = nil
         highlightedMapPin = nil
         isShowingChapterPicker = false
@@ -298,20 +307,25 @@ final class GuideStore {
             guard self.currentStep?.id == stepID else { return }
             self.advanceStep()
         }
+        isLeavingStep = true
     }
 
     private func finishChapter(_ chapter: GuideChapterID) {
         pickerTask?.cancel()
         summaryTask?.cancel()
+        isSummaryPending = false
         completedChapters.insert(chapter)
         defaults.set(completedChapters.map(\.rawValue).sorted(), forKey: Keys.completedChapters)
         activeChapter = nil
         currentStepIndex = 0
         clearNavigationRequests()
         requestedDismissSheetsToken &+= 1
+        isSummaryPending = true
         summaryTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(260))
-            guard !Task.isCancelled, self.activeChapter == nil, self.activeMap == nil else { return }
+            guard !Task.isCancelled else { return }
+            self.isSummaryPending = false
+            guard self.activeChapter == nil, self.activeMap == nil else { return }
             self.completedChapterSummary = chapter
         }
     }
@@ -320,6 +334,7 @@ final class GuideStore {
     func cancelTour(setDemoMode: (Bool) -> Void) {
         pickerTask?.cancel()
         summaryTask?.cancel()
+        isSummaryPending = false
         isShowingChapterPicker = false
         activeChapter = nil
         currentStepIndex = 0
@@ -337,6 +352,7 @@ final class GuideStore {
     func exitTourToUserData(setDemoMode: (Bool) -> Void) {
         pickerTask?.cancel()
         summaryTask?.cancel()
+        isSummaryPending = false
         isShowingChapterPicker = false
         activeChapter = nil
         currentStepIndex = 0
@@ -369,6 +385,7 @@ final class GuideStore {
         }
         pickerTask?.cancel()
         summaryTask?.cancel()
+        isSummaryPending = false
         isShowingChapterPicker = false
         activeChapter = nil
         completedChapterSummary = nil
@@ -469,6 +486,8 @@ final class GuideStore {
     private func navigateToCurrentStep() {
         guard let step = currentStep else { return }
         clearNavigationRequests()
+        navigatedStepID = nil
+        isLeavingStep = false
 
         if let tab = step.tab {
             requestedTab = tab
@@ -499,6 +518,7 @@ final class GuideStore {
                 try? await Task.sleep(for: .milliseconds(360))
                 guard self.currentStep?.id == stepID else { return }
                 self.requestScroll(to: step.anchor)
+                self.navigatedStepID = stepID
             }
         } else if step.opensAddTransaction {
             requestedDismissSheetsToken &+= 1
@@ -510,6 +530,7 @@ final class GuideStore {
                 try? await Task.sleep(for: .milliseconds(420))
                 guard self.currentStep?.id == stepID else { return }
                 self.requestScroll(to: step.anchor)
+                self.navigatedStepID = stepID
             }
         } else if step.opensWhatIf {
             requestedDismissSheetsToken &+= 1
@@ -517,6 +538,7 @@ final class GuideStore {
                 try? await Task.sleep(for: .milliseconds(260))
                 guard self.currentStep?.id == stepID else { return }
                 self.requestedOpenWhatIf = true
+                self.navigatedStepID = stepID
             }
         } else if step.opensEditFirstAccount {
             requestedDismissSheetsToken &+= 1
@@ -527,6 +549,7 @@ final class GuideStore {
                 try? await Task.sleep(for: .milliseconds(420))
                 guard self.currentStep?.id == stepID else { return }
                 self.requestScroll(to: step.anchor)
+                self.navigatedStepID = stepID
             }
         } else if let subroute = step.settingsSubroute {
             requestedOpenSettings = true
@@ -535,7 +558,10 @@ final class GuideStore {
                 try? await Task.sleep(for: .milliseconds(420))
                 guard self.currentStep?.id == stepID else { return }
                 self.requestScroll(to: step.anchor)
+                self.navigatedStepID = stepID
             }
+        } else {
+            navigatedStepID = stepID
         }
     }
 

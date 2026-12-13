@@ -19,9 +19,16 @@ private struct GuideHostModifier: ViewModifier {
 
     private var hasActiveOverlay: Bool {
         if let step = guide.currentStep, step.host == host { return true }
+        if host == .root && (guide.isTourActive || guide.isSummaryPending) { return true }
         if let mapID = guide.activeMap, mapID.host == host { return true }
         if host == .root && (guide.isShowingChapterPicker || guide.completedChapterSummary != nil) { return true }
         return false
+    }
+
+    private var needsPlainVeil: Bool {
+        if guide.isSummaryPending || guide.completedChapterSummary != nil { return true }
+        guard let step = guide.currentStep else { return false }
+        return step.host != .root
     }
 
     func body(content: Content) -> some View {
@@ -31,6 +38,19 @@ private struct GuideHostModifier: ViewModifier {
                     GeometryReader { proxy in
                         let anchors = GuideAnchorRegistry.shared.records
                         ZStack {
+                        // 0. Velo continuo sul root: foglio in apertura, tappa dentro un foglio, «Fatto» in arrivo.
+                        if host == .root {
+                            Rectangle()
+                                .fill(GuideVeil.color)
+                                .ignoresSafeArea()
+                                .contentShape(Rectangle())
+                                .onTapGesture {}
+                                .opacity(needsPlainVeil ? 1 : 0)
+                                .allowsHitTesting(needsPlainVeil)
+                                .accessibilityHidden(true)
+                                .transaction { $0.animation = nil }
+                        }
+
                         // 1. Live Tour Spotlight (if active step belongs to this host)
                         if let step = guide.currentStep, step.host == host {
                             let steps = guide.currentChapterSteps
@@ -113,9 +133,11 @@ private struct GuideHostModifier: ViewModifier {
                                 }
                             )
                             .zIndex(130)
+                            .transition(.opacity)
                         }
                         }
                         .frame(width: proxy.size.width, height: proxy.size.height)
+                        .animation(reduceMotion ? .none : .smooth(duration: 0.3), value: guide.completedChapterSummary)
                     }
                     .transition(.opacity)
                 }
@@ -123,6 +145,10 @@ private struct GuideHostModifier: ViewModifier {
             // Mappe, tour, scelta capitolo e riepilogo compaiono e spariscono con una dissolvenza.
             .animation(reduceMotion ? .none : .smooth(duration: 0.3), value: hasActiveOverlay)
     }
+}
+
+enum GuideVeil {
+    static var color: Color { Color(lightHex: 0x121614, darkHex: 0x050706).opacity(0.64) }
 }
 
 // MARK: - Tour Spotlight Layer (Even-Odd Veil + Mint Ring + Smart Bubble)
@@ -141,6 +167,25 @@ private struct TourSpotlightLayer: View {
     let onMissingAnchor: () -> Void
 
     @State private var bubbleSize: CGSize = CGSize(width: 330, height: 190)
+    /// Contenuto del fumetto: cambia solo dopo che quello precedente è sfumato via.
+    @State private var shown: ShownStep? = nil
+    /// Vero quando la tappa è assestata: buco, anello e fumetto compaiono insieme, già al loro posto.
+    @State private var revealed = false
+    /// Ultimo buco mostrato: durante l'uscita resta fermo mentre la pagina sotto si muove.
+    @State private var frozenHole: Hole? = nil
+
+    private struct ShownStep {
+        let step: GuideTourStep
+        let number: Int
+        let total: Int
+        let isLast: Bool
+        let canGoBack: Bool
+    }
+
+    private struct Hole: Equatable {
+        let rect: CGRect
+        let radius: CGFloat
+    }
     private var keyboardOverlap: CGFloat {
         guard let top = GuideStore.shared.keyboardTopGlobal else { return 0 }
         return max(0, proxy.frame(in: .global).maxY - top)
@@ -149,12 +194,10 @@ private struct TourSpotlightLayer: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var veilColor: Color {
-        Color(lightHex: 0x121614, darkHex: 0x050706).opacity(0.64)
-    }
+    private var veilColor: Color { GuideVeil.color }
 
-    private var resolvedHole: (rect: CGRect, radius: CGFloat)? {
-        guard let entry = anchors[step.anchor] else { return nil }
+    private func resolvedHole(for anchor: GuideAnchorID) -> Hole? {
+        guard let entry = anchors[anchor] else { return nil }
         let hostGlobal = proxy.frame(in: .global)
         let raw = CGRect(
             x: entry.globalRect.minX - hostGlobal.minX,
@@ -172,7 +215,7 @@ private struct TourSpotlightLayer: View {
         let maxY = min(proxy.size.height - 4, rect.maxY)
         guard maxX > minX + 4, maxY > minY + 4 else { return nil }
         rect = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
-        return (rect, entry.cornerRadius + min(pad, 4))
+        return Hole(rect: rect, radius: entry.cornerRadius + min(pad, 4))
     }
 
     private var bubbleWidth: CGFloat {
@@ -182,46 +225,54 @@ private struct TourSpotlightLayer: View {
     }
 
     var body: some View {
-        let hole = resolvedHole
         let size = proxy.size
+        let current = shown?.step.id == step.id && !GuideStore.shared.isLeavingStep
+        let live = current ? shown.flatMap { resolvedHole(for: $0.step.anchor) } : nil
+        let visible = current && revealed
+        let hole = visible ? live : frozenHole
+        let holeRect = hole?.rect ?? CGRect(x: -300, y: -300, width: 0, height: 0)
+        let holeRadius = hole?.radius ?? 0
 
         ZStack(alignment: .topLeading) {
-            // 1. Velo scuro con buco pari-dispari (esteso oltre i bordi per coprire status bar & home indicator)
-            if let hole {
-                SpotlightVeilShape(hole: hole.rect, cornerRadius: hole.radius)
-                    .fill(veilColor, style: FillStyle(eoFill: true))
-                    .allowsHitTesting(false)
+            // 1. Velo sempre uguale; il buco si apre e si chiude con un tappo dello stesso colore,
+            // così fra una tappa e l'altra lo schermo non lampeggia.
+            SpotlightVeilShape(hole: holeRect, cornerRadius: holeRadius)
+                .fill(veilColor, style: FillStyle(eoFill: true))
+                .allowsHitTesting(false)
+            RoundedRectangle(cornerRadius: holeRadius, style: .circular)
+                .fill(veilColor)
+                .frame(width: holeRect.width, height: holeRect.height)
+                .position(x: holeRect.midX, y: holeRect.midY)
+                .animation(holeFade(visible, current: current)) { $0.opacity(visible && live != nil ? 0 : 1) }
+                .allowsHitTesting(false)
+            // Anello verde Sentiero intorno al buco (come Giro1..5.png)
+            RoundedRectangle(cornerRadius: holeRadius, style: .continuous)
+                .strokeBorder(DS.heroAccent, lineWidth: 2)
+                .frame(width: holeRect.width, height: holeRect.height)
+                .position(x: holeRect.midX, y: holeRect.midY)
+                .animation(holeFade(visible, current: current)) { $0.opacity(visible && live != nil ? 1 : 0) }
+                .allowsHitTesting(false)
 
-                // Anello verde Sentiero intorno al buco (come Giro1..5.png)
-                RoundedRectangle(cornerRadius: hole.radius, style: .continuous)
-                    .strokeBorder(DS.heroAccent, lineWidth: 2)
-                    .frame(width: hole.rect.width, height: hole.rect.height)
-                    .position(x: hole.rect.midX, y: hole.rect.midY)
-                    .allowsHitTesting(false)
-
-                // Hit-testing selettivo: se la tappa permette interazione (es. swipe o tap reale),
-                // i 4 quadranti attorno al buco assorbono i tocchi mentre l'interno del buco è 100% pass-through!
-                if step.allowHoleInteraction {
-                    quadrantBlockers(around: hole.rect, in: size)
-                } else {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .frame(width: size.width, height: size.height)
-                        .onTapGesture {}
-                }
+            // Hit-testing selettivo: con un gesto «prova» i 4 quadranti attorno al buco assorbono i tocchi
+            // e l'interno resta libero; in ogni altro caso (anche in transizione) è tutto bloccato.
+            if visible, let live, step.allowHoleInteraction {
+                quadrantBlockers(around: live.rect, in: size)
             } else {
-                // Anchor non ancora pronta durante la transizione/scroll
-                Rectangle()
-                    .fill(veilColor)
-                    .frame(width: size.width + 400, height: size.height + 400)
-                    .offset(x: -200, y: -200)
-                    .allowsHitTesting(true)
+                Color.clear
+                    .contentShape(Rectangle())
+                    .frame(width: size.width, height: size.height)
+                    .onTapGesture {}
             }
 
             // 2. Bolla esplicativa posizionata in modo intelligente (mai tagliata, mai sotto tab bar / notch)
-            if let hole {
-                let placement = computeBubblePlacement(hole: hole.rect, in: size)
-                bubbleView(arrowEdge: placement.arrowEdge, arrowOffsetX: placement.arrowOffsetX, maxHeight: placement.maxHeight)
+            if let shown {
+                let target = current ? live : frozenHole
+                let placement = computeBubblePlacement(
+                    hole: target?.rect ?? CGRect(x: size.width / 2, y: 0, width: 0, height: 0),
+                    preferred: shown.step.preferredPlacement,
+                    in: size
+                )
+                bubbleView(shown, arrowEdge: target == nil ? .none : placement.arrowEdge, arrowOffsetX: placement.arrowOffsetX, maxHeight: placement.maxHeight)
                     .frame(width: bubbleWidth)
                     .onGeometryChange(for: CGSize.self) { geo in
                         geo.size
@@ -230,13 +281,15 @@ private struct TourSpotlightLayer: View {
                             bubbleSize = newSize
                         }
                     }
+                    .compositingGroup()
+                    .id(shown.step.id)
                     .position(x: placement.centerX, y: placement.centerY)
-                    .opacity(keyboardOverlap > 40 ? 0 : 1)
-                    .allowsHitTesting(keyboardOverlap <= 40)
+                    .animation(fade(visible)) { $0.opacity(visible && keyboardOverlap <= 40 ? 1 : 0) }
+                    .allowsHitTesting(visible && keyboardOverlap <= 40)
+                    .accessibilityHidden(!visible)
                     .accessibilityFocused($bubbleFocused)
-                    .transition(.opacity)
                 // Tastiera aperta (tappa «prova»): la bolla lascia posto; Avanti resta sopra la tastiera.
-                if keyboardOverlap > 40 {
+                if visible && keyboardOverlap > 40 {
                     Button {
                         Self.dismissKeyboard()
                     } label: {
@@ -258,29 +311,71 @@ private struct TourSpotlightLayer: View {
         .accessibilityAction(.escape) {
             onSkip()
         }
-        .animation(reduceMotion ? .none : .smooth(duration: 0.38), value: step.id)
-        .task(id: step.id) {
-            // Annuncio VoiceOver + focus sulla bolla
-            let title = GuideL10n.string(step.titleKey, fallback: step.titleFallback)
-            let announcement = GuideL10n.format(
-                "guide_step_announcement",
-                fallback: "Passo %lld di %lld: %@",
-                Int64(stepNumber),
-                Int64(totalSteps),
-                title
-            )
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled else { return }
-            bubbleFocused = true
-            UIAccessibility.post(notification: .announcement, argument: announcement)
-
-            // Sicurezza: se l'ancora non compare entro 2.2s (es. dati demo modificati), salta la tappa senza crash.
-            try? await Task.sleep(for: .milliseconds(2000))
-            guard !Task.isCancelled else { return }
-            if GuideAnchorRegistry.shared.records[step.anchor] == nil {
-                onMissingAnchor()
-            }
+        .onChange(of: live) { _, newHole in
+            if visible, let newHole { frozenHole = newHole }
         }
+        .onChange(of: visible) { _, isVisible in
+            if isVisible, let live { frozenHole = live }
+        }
+        .task(id: step.id) {
+            await present()
+        }
+    }
+
+    /// Si anima solo la trasparenza: buco, anello e fumetto compaiono già al loro posto, senza «volare».
+    private func fade(_ visible: Bool) -> Animation? {
+        reduceMotion ? nil : .smooth(duration: visible ? 0.28 : 0.16)
+    }
+
+    /// Quando si lascia la tappa (gesto o «Avanti») la pagina cambia sotto il buco: buco e anello spariscono subito.
+    private func holeFade(_ visible: Bool, current: Bool) -> Animation? {
+        current ? fade(visible) : nil
+    }
+
+    /// Uscita della tappa precedente, attesa che pagina ed elemento siano fermi, poi entrata.
+    private func present() async {
+        let next = ShownStep(step: step, number: stepNumber, total: totalSteps, isLast: isLastStep, canGoBack: onBack != nil)
+        let hadContent = shown != nil
+        revealed = false
+        if hadContent {
+            try? await Task.sleep(for: .milliseconds(170))
+            guard !Task.isCancelled else { return }
+        }
+        shown = next
+
+        var waited = 0
+        var stableSamples = 0
+        var lastRect: CGRect? = nil
+        while waited < 2600 {
+            try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { return }
+            waited += 50
+            guard GuideStore.shared.navigatedStepID == next.step.id else { continue }
+            let rect = GuideAnchorRegistry.shared.records[next.step.anchor]?.globalRect
+            if let rect, rect == lastRect { stableSamples += 1 } else { stableSamples = 0 }
+            lastRect = rect
+            if stableSamples >= 5 { break }
+        }
+        // Sicurezza: se l'ancora non compare (es. dati demo modificati), salta la tappa senza crash.
+        if GuideAnchorRegistry.shared.records[next.step.anchor] == nil {
+            onMissingAnchor()
+            return
+        }
+        revealed = true
+
+        // Annuncio VoiceOver + focus sulla bolla
+        try? await Task.sleep(for: .milliseconds(200))
+        guard !Task.isCancelled else { return }
+        bubbleFocused = true
+        let title = GuideL10n.string(next.step.titleKey, fallback: next.step.titleFallback)
+        let announcement = GuideL10n.format(
+            "guide_step_announcement",
+            fallback: "Passo %lld di %lld: %@",
+            Int64(next.number),
+            Int64(next.total),
+            title
+        )
+        UIAccessibility.post(notification: .announcement, argument: announcement)
     }
 
     private static func dismissKeyboard() {
@@ -339,7 +434,7 @@ private struct TourSpotlightLayer: View {
         let maxHeight: CGFloat
     }
 
-    private func computeBubblePlacement(hole: CGRect, in size: CGSize) -> BubblePlacementResult {
+    private func computeBubblePlacement(hole: CGRect, preferred: GuideBubblePlacement, in size: CGSize) -> BubblePlacementResult {
         let topLimit: CGFloat = 10
         // Sul root, tieni sempre la bolla sopra la FloatingTabBar (~92pt)
         let bottomLimit: CGFloat = size.height - (host == .root ? 96 : 16)
@@ -351,7 +446,7 @@ private struct TourSpotlightLayer: View {
         let spaceAbove = (hole.minY - gap) - topLimit
 
         let placeBelow: Bool
-        switch step.preferredPlacement {
+        switch preferred {
         case .below:
             placeBelow = spaceBelow >= estHeight || spaceBelow >= spaceAbove
         case .above:
@@ -408,7 +503,7 @@ private struct TourSpotlightLayer: View {
     }
 
     @ViewBuilder
-    private func bubbleView(arrowEdge: ArrowEdge, arrowOffsetX: CGFloat, maxHeight: CGFloat) -> some View {
+    private func bubbleView(_ shown: ShownStep, arrowEdge: ArrowEdge, arrowOffsetX: CGFloat, maxHeight: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             // Freccia triangolare/romboidale centrata sull'elemento
             if arrowEdge == .top {
@@ -428,28 +523,28 @@ private struct TourSpotlightLayer: View {
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(GuideL10n.string(step.chapter.shortLabelKey, fallback: step.chapter.shortLabelFallback))
+                Text(GuideL10n.string(shown.step.chapter.shortLabelKey, fallback: shown.step.chapter.shortLabelFallback))
                     .font(.system(size: 11.5, weight: .bold))
                     .tracking(0.4)
                     .textCase(.uppercase)
                     .foregroundStyle(DS.accent)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(GuideL10n.string(step.titleKey, fallback: step.titleFallback))
+                Text(GuideL10n.string(shown.step.titleKey, fallback: shown.step.titleFallback))
                     .font(DS.Typo.sectionTitle)
                     .foregroundStyle(DS.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 4)
                     .accessibilityAddTraits(.isHeader)
 
-                Text(GuideL10n.string(step.bodyKey, fallback: step.bodyFallback))
+                Text(GuideL10n.string(shown.step.bodyKey, fallback: shown.step.bodyFallback))
                     .font(DS.Typo.secondary)
                     .foregroundStyle(DS.smoke)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
 
-                if let gestureKey = step.gestureKey, let gestureFallback = step.gestureFallback {
+                if let gestureKey = shown.step.gestureKey, let gestureFallback = shown.step.gestureFallback {
                     HStack(spacing: 7) {
                         Image(systemName: "hand.point.up.left.fill")
                             .font(.system(size: 13, weight: .semibold))
@@ -467,15 +562,15 @@ private struct TourSpotlightLayer: View {
                 // Footer: puntini + Salta + Avanti/Fine
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
-                        progressDots
+                        progressDots(shown)
                         Spacer(minLength: 8)
-                        actionButtons
+                        actionButtons(shown)
                     }
                     VStack(alignment: .leading, spacing: 10) {
-                        progressDots
+                        progressDots(shown)
                         HStack {
                             Spacer()
-                            actionButtons
+                            actionButtons(shown)
                         }
                     }
                 }
@@ -493,10 +588,13 @@ private struct TourSpotlightLayer: View {
             .shadow(color: Color.black.opacity(0.28), radius: 20, y: 8)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("guide_tour_bubble_\(step.id)")
+        .accessibilityIdentifier("guide_tour_bubble_\(shown.step.id)")
     }
 
-    private var progressDots: some View {
+    private func progressDots(_ shown: ShownStep) -> some View {
+        let totalSteps = shown.total
+        let stepNumber = shown.number
+        return
         HStack(spacing: 4) {
             ForEach(1...totalSteps, id: \.self) { idx in
                 Capsule()
@@ -509,9 +607,9 @@ private struct TourSpotlightLayer: View {
         )
     }
 
-    private var actionButtons: some View {
+    private func actionButtons(_ shown: ShownStep) -> some View {
         HStack(spacing: 8) {
-            if let onBack {
+            if shown.canGoBack, let onBack {
                 Button {
                     haptic(.soft)
                     onBack()
@@ -544,7 +642,7 @@ private struct TourSpotlightLayer: View {
                 haptic(.soft)
                 onNext()
             } label: {
-                Text(isLastStep
+                Text(shown.isLast
                      ? GuideL10n.string("guide_finish", fallback: "Fine")
                      : GuideL10n.string("guide_next", fallback: "Avanti"))
                     .font(DS.Typo.secondary.weight(.semibold))
@@ -554,7 +652,7 @@ private struct TourSpotlightLayer: View {
                     .background(DS.ink, in: RoundedRectangle(cornerRadius: 12))
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier(isLastStep ? "guide_tour_finish" : "guide_tour_next")
+            .accessibilityIdentifier(shown.isLast ? "guide_tour_finish" : "guide_tour_next")
         }
     }
 }
@@ -729,9 +827,6 @@ private struct GuideChapterDoneOverlay: View {
 
     var body: some View {
         ZStack {
-            Color(lightHex: 0x121614, darkHex: 0x050706).opacity(0.6)
-                .ignoresSafeArea()
-
             VStack(spacing: 0) {
                 ZStack {
                     Circle()
