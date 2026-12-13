@@ -46,11 +46,9 @@ final class SortMenuUITests: MoneyTrackerUITestCase {
         goToTab("Pianifica")
         let budgetSort = app.buttons["btn_budgetSort"]
         XCTAssertTrue(budgetSort.waitForExistence(timeout: 6), "Menu ordinamento Budget non trovato")
-        let history = app.buttons["btn_budgetHistory"]
         let settings = app.buttons["btn_openSettings"]
-        XCTAssertTrue(history.isHittable && settings.isHittable)
-        XCTAssertLessThan(budgetSort.frame.midX, history.frame.midX)
-        XCTAssertLessThan(history.frame.midX, settings.frame.midX)
+        XCTAssertTrue(settings.isHittable)
+        XCTAssertLessThan(budgetSort.frame.midX, settings.frame.midX)
         XCTAssertLessThan(budgetSort.frame.midY, app.buttons["planning_budget"].frame.midY)
 
         let budgetShot = XCTAttachment(screenshot: app.screenshot())
@@ -69,7 +67,6 @@ final class SortMenuUITests: MoneyTrackerUITestCase {
         let goalSort = app.buttons["btn_goalSort"]
         XCTAssertTrue(goalSort.waitForExistence(timeout: 6), "Menu ordinamento Obiettivi non trovato")
         XCTAssertTrue(settings.isHittable)
-        XCTAssertFalse(history.exists)
         XCTAssertLessThan(goalSort.frame.midX, settings.frame.midX)
         XCTAssertLessThan(goalSort.frame.midY, goalsSeg.frame.midY)
 

@@ -6,6 +6,8 @@ il task e i file indicati.
 
 ## In corso / prossimi
 
+- [ ] **T-SITO3 · Sito dopo gli aggiornamenti dell'app** (decisione di Matteo 13/12: si fa a update finiti) — rifare le schermate (barra nuova, niente «E se?» in alto) e rivedere i testi; dopo ogni modifica allo stile `.cantiere/strumenti/impronte-stile-sito.py --aggiorna`, poi Matteo ricarica su Cloudflare. → capocantiere
+
 - [x] **T-SPLASH · Animazione di apertura «Bucktrail» (iOS + Android)** — eseguito dal capocantiere su richiesta di Matteo (prototipo approvato 11/12, Claude Design). Apertura solo all'avvio da app chiusa, prima di Face ID/login, tocco = salta, logo finale al posto del cerchio a torta in blocco/caricamento/benvenuto/login. File: `MoneyTracker/Views/Components/BucktrailBrandMark.swift`, `ui/components/BucktrailBrandMark.kt`. Provata da Matteo su iPhone (COCI) il 2026-12-11: funziona. Resta Android su telefono, collaudo se serve, uso di `LaunchBackground` come fondo della Launch Screen verificato solo in build.
 
 - [x] **T-SITO1 · Menu del sito su telefono e iPad** — su iPhone la barra mostra solo «Lista d'attesa» (nessun menu sezioni, cambio lingua poco visibile); su iPad la barra va a capo e il pulsante si spezza. Fare un menu hamburger con sezioni e IT/EN, barra iPad su una riga. File: `SOCIAL/landing/*.html`/css. A chi: Copilot o operaio (Antigravity senza quota). *(pagella 11/12: Uso 74, Grafica 78 → chiuso 2026-12-11 19:59: pagella 100/100, un solo giudice)*

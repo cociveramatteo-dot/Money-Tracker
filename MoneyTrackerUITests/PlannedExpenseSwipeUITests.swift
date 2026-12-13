@@ -71,18 +71,24 @@ final class PlannedExpenseSwipeUITests: MoneyTrackerUITestCase {
         }
     }
 
-    /// Garantisce che la riga sia ben visibile sopra la tab bar flottante prima dello swipe orizzontale
-    /// (a inizio mese le fisse pianificate future spingono «Oggi» sul bordo inferiore della lista).
+    /// Porta la riga tutta dentro la parte visibile della lista (sotto i filtri, sopra la barra) prima dello
+    /// swipe orizzontale. Si trascina solo quanto manca e senza inerzia: col testo molto grande la lista
+    /// è bassa e uno scorrimento intero la lancerebbe sotto l'intestazione.
     @MainActor
     private func scrollToSwipeableRow(named name: String) -> XCUIElement {
         let row = scrollToTransactionRow(named: name)
+        let list = app.collectionViews.firstMatch
         let tabBarTop = app.buttons["tab_movimenti"].frame.minY
-        let listBottom = app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch.frame.maxY : tabBarTop
-        let safeBottom = min(tabBarTop, listBottom) - 16
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-        for _ in 0..<6 where row.exists && row.frame.maxY > safeBottom {
-            start.press(forDuration: 0.05, thenDragTo: end)
+        let safeTop = list.exists ? list.frame.minY : app.frame.height * 0.45
+        let safeBottom = min(tabBarTop, list.exists ? list.frame.maxY : tabBarTop) - 16
+        let middle = (safeTop + safeBottom) / 2
+        for _ in 0..<8 where row.exists && (row.frame.minY < safeTop || row.frame.maxY > safeBottom) {
+            let limit = (safeBottom - safeTop) / 2
+            let delta = max(-limit, min(limit, row.frame.midY - middle))
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: app.frame.midX, dy: middle + delta / 2))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -delta)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         return row
     }

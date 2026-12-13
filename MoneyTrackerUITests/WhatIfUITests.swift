@@ -44,17 +44,14 @@ final class WhatIfUITests: MoneyTrackerUITestCase {
         XCUIDevice.shared.appearance = .light
         launch(args: ["-AppleLanguages", "(it)", "-AppleLocale", "it_IT"])
 
-        let calc = app.buttons["home.whatIfButton"]
         let eye = app.buttons["Oscura importi"]
         let gear = app.buttons["Impostazioni"]
-        XCTAssertTrue(calc.waitForExistence(timeout: 5))
         XCTAssertTrue(eye.waitForExistence(timeout: 5))
         XCTAssertTrue(gear.waitForExistence(timeout: 5))
-        XCTAssertLessThan(calc.frame.minX, eye.frame.minX)
         XCTAssertLessThan(eye.frame.minX, gear.frame.minX)
         attach("home-header-it-light")
 
-        calc.tap()
+        openWhatIf()
         XCTAssertTrue(app.buttons["whatIf.done"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["whatIf.accountMenu"].waitForExistence(timeout: 5))
         let todayBefore = app.staticTexts["whatIf.result.today.now"].label
@@ -100,8 +97,8 @@ final class WhatIfUITests: MoneyTrackerUITestCase {
 
         // Close and reopen: hypotheses must be cleared and baseline unchanged
         app.buttons["whatIf.done"].tap()
-        XCTAssertTrue(calc.waitForExistence(timeout: 5))
-        calc.tap()
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 5))
+        openWhatIf()
         XCTAssertTrue(app.buttons["whatIf.done"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields["whatIf.row.0.amount"].exists)
         XCTAssertEqual(app.staticTexts["whatIf.result.today.now"].label, todayBefore)
@@ -109,8 +106,7 @@ final class WhatIfUITests: MoneyTrackerUITestCase {
         // Hidden balance launch
         app.terminate()
         launch(args: ["-hideBalance", "YES", "-AppleLanguages", "(it)", "-AppleLocale", "it_IT"])
-        XCTAssertTrue(app.buttons["home.whatIfButton"].waitForExistence(timeout: 5))
-        app.buttons["home.whatIfButton"].tap()
+        openWhatIf()
         XCTAssertTrue(app.buttons["whatIf.done"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["whatIf.result.today.now"].label.contains("••••"))
         XCTAssertTrue(app.staticTexts["whatIf.result.end.with"].label.contains("••••"))
@@ -126,8 +122,7 @@ final class WhatIfUITests: MoneyTrackerUITestCase {
     @MainActor
     func testWhatIfDarkScreenshot() throws {
         launch(args: ["-AppleLanguages", "(it)", "-AppleLocale", "it_IT"])
-        XCTAssertTrue(app.buttons["home.whatIfButton"].waitForExistence(timeout: 5))
-        app.buttons["home.whatIfButton"].tap()
+        openWhatIf()
         XCTAssertTrue(app.buttons["whatIf.done"].waitForExistence(timeout: 5))
         app.buttons["whatIf.addHypothesis"].tap()
         app.textFields["whatIf.row.0.amount"].tap()
@@ -155,20 +150,16 @@ final class WhatIfUITests: MoneyTrackerUITestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
         ])
 
-        let calc = app.buttons["home.whatIfButton"]
         let eye = app.buttons["Beträge ausblenden"]
         let gear = app.buttons["Einstellungen"]
-        XCTAssertTrue(calc.waitForExistence(timeout: 5))
         XCTAssertTrue(eye.waitForExistence(timeout: 5))
         XCTAssertTrue(gear.waitForExistence(timeout: 5))
-        XCTAssertGreaterThanOrEqual(calc.frame.width, 44)
         XCTAssertGreaterThanOrEqual(eye.frame.width, 44)
         XCTAssertGreaterThanOrEqual(gear.frame.width, 44)
-        XCTAssertLessThan(calc.frame.maxX, eye.frame.minX + 0.5)
         XCTAssertLessThan(eye.frame.maxX, gear.frame.minX + 0.5)
         attach("home-header-de-axxl")
 
-        calc.tap()
+        openWhatIf()
         XCTAssertTrue(app.buttons["whatIf.done"].waitForExistence(timeout: 5))
         app.buttons["whatIf.addHypothesis"].tap()
         let amt0 = app.textFields["whatIf.row.0.amount"]
@@ -187,5 +178,14 @@ final class WhatIfUITests: MoneyTrackerUITestCase {
         amt1.typeText("abc")
         dismissKeyboard()
         attach("whatif-de-axxl")
+    }
+
+    /// «E se?»: pressione lunga sull'icona Home, poi la voce nel pannello.
+    @MainActor
+    private func openWhatIf() {
+        XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 5))
+        app.buttons["tab_home"].press(forDuration: 1.4)
+        XCTAssertTrue(app.buttons["shortcut_whatIf"].waitForExistence(timeout: 4))
+        app.buttons["shortcut_whatIf"].tap()
     }
 }
