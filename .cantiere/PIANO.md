@@ -5,6 +5,8 @@ Lo scrive l'architetto o il capocantiere. Ogni task è AUTOSUFFICIENTE: chi lo e
 il task e i file indicati.
 
 ## In corso / prossimi
+- [~] T-SENTIERO3 · tocco su grafico e sentiero, importi che girano, giro aggiornato — fatto il 2026-12-14, installata; da provare sull'iPhone (Matteo)
+- [?] T-SITO4 · sito con schermate e novità — da guardare e caricare su Cloudflare (Matteo)
 - [~] **T-SENTIERO2 · Nuvolette e avvisi sul sentiero, sincronizzazione muta, anello di aggiornamento** (14/12) — fatto, testato e installato sull'iPhone; aspetta la prova di Matteo.
 - [~] **T-ANIM · Sentiero, animazioni delle due liste, vibrazione all'apertura** (14/12) — installata sull'iPhone; aspetta la prova di Matteo. Poi: Android, se la prova va bene.
 - [~] **T-NOTTE · Animazioni, vibrazioni con interruttore, Wallet col nome carta, velocità, sito** (14/12) — fatto e testato; aspetta la prova di Matteo sul telefono.

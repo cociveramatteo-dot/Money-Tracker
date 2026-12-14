@@ -5,6 +5,12 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
+### Provare le novità sull'iPhone (installata il 2026-12-14)
+📍 iPhone, app Bucktrail. ▶️ 1) tocca un punto del sentiero; 2) in Statistiche tocca un mese; 3) tocca l'occhio e tieni premuto il patrimonio in Conti; 4) Impostazioni → Guida → giro guidato. ↩️ «va bene» o cosa non va.
+
+### Sito nuovo: guardarlo e caricarlo
+📍 Finder, cartella `Desktop/APP/MoneyTracker/SOCIAL/landing`. ▶️ Apri `index.html` e `en.html` (sezione «Novità»). Se ti va: dash.cloudflare.com → Workers & Pages → `bucktrailapp` → «Create deployment» → trascina la cartella `landing` → Deploy. ↩️ «pubblicato» o cosa cambiare.
+
 ### Bucktrail sull'iPhone di Marta (installata il 2026-12-12 10:14)
 1. 📍 iPhone di Marta. ▶️ Impostazioni → Generali → VPN e gestione dispositivi → profilo di Marta → Autorizza, poi apri Bucktrail. ↩️ «si apre» o il messaggio che compare.
 2. La firma dura 7 giorni. ▶️ Collega quel telefono e scrivi «reinstalla COCI a Marta» (l'account di Marta deve essere ancora in Xcode). Sopra l'app, senza cancellarla.

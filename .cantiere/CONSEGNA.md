@@ -1,5 +1,11 @@
 # CONSEGNA — 2026-12-14 15:27 (capocantiere, Claude Code · Sonnet)
 
+## Aggiornamento 2026-12-14 19:30 — T-SENTIERO3 e T-SITO4 (ramo redesign-sentiero)
+- **Fatto:** tocco sulle barre di Statistiche e sui punti del sentiero; «Per categoria» segue il mese scelto; importi che girano quando si nascondono/mostrano (anche tenendo premuto il patrimonio in Conti); testi di giro guidato, suggerimento e punti «?» aggiornati (stesse tappe); sito IT/EN con schermate nuove, sentiero e scorciatoie; `docs/MoneyTracker.md` v3.55.
+- **Verifica:** unitari 760 (1 fallito per i tempi, passato da solo); UI 196 passati, 6 saltati, 1 fallito (doppio tocco su «Salva incasso») poi passato con tutta la classe 6/6. Esclusi `StoreKitIntegrationTests` (si blocca sul simulatore) e le catture per il sito.
+- **Installata:** 2.0 COCI su «iPhone di matthew» il 2026-12-14 (firma valida circa 7 giorni).
+- **Aperto:** sito da caricare a mano su Cloudflare dopo l'ok di Matteo; Android non allineato; PDF master e Commissione Suprema al prossimo checkpoint; niente push.
+
 ## T-SENTIERO2 — richieste di Matteo del 14/12 pomeriggio (solo iOS)
 - **Fatto:** barretta di sincronizzazione solo per problemi e ritorno (`SyncNotice`); «trascina per aggiornare» ad anello; sentiero scorribile col dito in orizzontale con nuvolette; sentiero solo con spese fisse da confermare **o** un rosso in arrivo (test `HomeHeroFooterTests` cambiato per la nuova regola); avvisi per conto/totale in rosso (`TrailRisk`, funzione pura) con trasferimento precompilato; esempio «Acconto vacanze» nella demo (seed 8).
 - **Verifiche:** unit intera: falliti a tempo `ImportFlowModel` e `E2EDeadVault` (ripassati da soli 10/10), `StoreKitIntegrationTests` si blocca come prima. UI: 50 sulla Home e dintorni, 49 verdi + 1 ripassato da solo. Suite UI intera non rilanciata.
