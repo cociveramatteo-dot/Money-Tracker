@@ -1,3 +1,12 @@
+# CONSEGNA — 2026-12-14 15:27 (capocantiere, Claude Code · Sonnet)
+
+## T-SENTIERO2 — richieste di Matteo del 14/12 pomeriggio (solo iOS)
+- **Fatto:** barretta di sincronizzazione solo per problemi e ritorno (`SyncNotice`); «trascina per aggiornare» ad anello; sentiero scorribile col dito in orizzontale con nuvolette; sentiero solo con spese fisse da confermare **o** un rosso in arrivo (test `HomeHeroFooterTests` cambiato per la nuova regola); avvisi per conto/totale in rosso (`TrailRisk`, funzione pura) con trasferimento precompilato; esempio «Acconto vacanze» nella demo (seed 8).
+- **Verifiche:** unit intera: falliti a tempo `ImportFlowModel` e `E2EDeadVault` (ripassati da soli 10/10), `StoreKitIntegrationTests` si blocca come prima. UI: 50 sulla Home e dintorni, 49 verdi + 1 ripassato da solo. Suite UI intera non rilanciata.
+- **Aperto:** **installazione da fare** (`.cantiere/strumenti/installa-coci.sh`, approvata da Matteo; iPhone non raggiungibile). Android non aggiornato.
+
+---
+
 # CONSEGNA — 2026-12-14 13:29 (capocantiere, Claude Code · Sonnet)
 
 ## T-ANIM — animazioni e vibrazioni (ramo redesign-sentiero, solo iOS)

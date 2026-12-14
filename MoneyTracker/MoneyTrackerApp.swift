@@ -812,16 +812,13 @@ private struct RootView: View {
                 // di modalità, garantendo che @Query e @Environment siano agganciati
                 // al container giusto senza residui del precedente.
                 .id(demoModeEnabled ? "demo" : "real")
-                // Indicatore di sync silenzioso — mai un alert: se la rete manca o il
-                // cloud non risponde, l'utente vede "in corso"/"in sospeso", mai un
-                // errore. Il retry automatico (SyncService) risolve da solo appena possibile.
+                // La sincronizzazione lavora in silenzio: si avvisa solo se non riesce, e quando torna.
                 .overlay(alignment: .top) {
                     if !MoneyTrackerApp.usingVolatileStore {
                         if demoModeEnabled { demoBanner }
-                        else { syncStatusBanner }
+                        else { SyncNoticeBanner(status: syncService.status) }
                     }
                 }
-                .animation(.spring(response: 0.4, dampingFraction: 0.75), value: syncService.status)
                 .task(id: demoModeEnabled) {
                     scheduleRecurrenceRefresh(true)
                     await MemoryService.shared.configure(
@@ -912,47 +909,6 @@ private struct RootView: View {
         .allowsHitTesting(false)
         .transition(.move(edge: .top).combined(with: .opacity))
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: demoModeEnabled)
-    }
-
-    // MARK: - Sync status banner
-    //
-    // Deliberatamente minimale e mai rosso/allarmante: anche "in sospeso" (retry
-    // pianificato) è comunicato come stato normale, non come errore dell'utente.
-
-    @ViewBuilder private var syncStatusBanner: some View {
-        if let (icon, label, showSpinner) = syncStatusContent {
-            HStack(spacing: 6) {
-                if showSpinner {
-                    ProgressView().tint(DS.paper).scaleEffect(0.65)
-                } else {
-                    Image(systemName: icon)
-                        .scaledFont(size: 10, weight: .semibold)
-                }
-                Text(label)
-                    .scaledFont(size: 11, weight: .medium)
-            }
-            .foregroundStyle(DS.paper)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .background(DS.ink.opacity(0.85), in: Capsule())
-            .shadow(color: .black.opacity(0.14), radius: 5, y: 2)
-            .padding(.top, 8)
-            .allowsHitTesting(false)
-            .transition(.move(edge: .top).combined(with: .opacity))
-        }
-    }
-
-    private var syncStatusContent: (icon: String, label: String, showSpinner: Bool)? {
-        switch syncService.status {
-        case .idle:
-            return nil
-        case .syncing:
-            return ("", String(localized: "Sincronizzazione…"), true)
-        case .waitingForRetry:
-            return ("clock.arrow.circlepath", String(localized: "Sincronizzazione in sospeso"), false)
-        case .offline:
-            return ("wifi.slash", String(localized: "Offline — riprenderà automaticamente"), false)
-        }
     }
 }
 

@@ -1830,3 +1830,23 @@
 // Domanda sulle vibrazioni alla prima apertura
 "No, grazie" = "No, thanks";
 "Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema»." = "Bucktrail adds a gentle vibration to your gestures. If you don’t feel it, open Settings → Sounds & Haptics and turn on “System Haptics”.";
+
+// Avvisi di sincronizzazione (solo problemi e ritorno alla normalità)
+"Sei senza internet: intanto salvo tutto qui" = "You’re offline: saving everything here for now";
+"Non riesco a sincronizzare: riprovo da solo" = "Can’t sync right now: I’ll keep trying";
+"Di nuovo connesso" = "Back online";
+"Tutto di nuovo sincronizzato" = "Everything is in sync again";
+
+// Nuvoletta del sentiero
+"Atteso il %@" = "Expected on %@";
+
+// Avvisi del sentiero
+"Il %@ vai in rosso" = "You go into the red on %@";
+"Il %@ %@ va in rosso" = "%2$@ goes into the red on %1$@";
+"%@ va a %@" = "%1$@ drops to %2$@";
+"Sposta %@ da %@" = "Move %1$@ from %2$@";
+"Sei sotto di %@" = "You’re %@ short";
+"Torni in positivo il %@" = "Back in the black on %@";
+"demo.tx.acconto" = "Holiday deposit";
+"Trasferisci" = "Transfer";
+"Per tutto il mese sposta %@ da %@" = "To cover the month, move %1$@ from %2$@";

@@ -1829,3 +1829,23 @@
 // Domanda sulle vibrazioni alla prima apertura
 "No, grazie" = "いいえ、結構です";
 "Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema»." = "Bucktrailは操作に合わせて軽く振動します。振動を感じない場合は、「設定」→「サウンドと触覚」で「システムの触覚」をオンにしてください。";
+
+// Avvisi di sincronizzazione (solo problemi e ritorno alla normalità)
+"Sei senza internet: intanto salvo tutto qui" = "オフラインです。いったんここに保存します";
+"Non riesco a sincronizzare: riprovo da solo" = "同期できません。自動で再試行します";
+"Di nuovo connesso" = "再接続しました";
+"Tutto di nuovo sincronizzato" = "同期が元に戻りました";
+
+// Nuvoletta del sentiero
+"Atteso il %@" = "%@の予定残高";
+
+// Avvisi del sentiero
+"Il %@ vai in rosso" = "%@に残高がマイナスになります";
+"Il %@ %@ va in rosso" = "%1$@に%2$@がマイナスになります";
+"%@ va a %@" = "%1$@は%2$@になります";
+"Sposta %@ da %@" = "%2$@から%1$@を移しましょう";
+"Sei sotto di %@" = "%@不足します";
+"Torni in positivo il %@" = "%@にプラスに戻ります";
+"demo.tx.acconto" = "旅行の内金";
+"Trasferisci" = "振り替える";
+"Per tutto il mese sposta %@ da %@" = "今月分として%2$@から%1$@を移しましょう";

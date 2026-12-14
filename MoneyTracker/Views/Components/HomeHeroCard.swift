@@ -10,10 +10,10 @@ struct HomeHeroFooterState: Equatable {
 
     var hasFooter: Bool { expectedBalance != nil || openCreditsTotal != nil }
 
-    /// Il sentiero ha senso solo se c'è qualcosa da prevedere: una spesa fissa nel mese (anche già pagata,
-    /// così la card non si richiude a fine mese), un pianificato o un credito da recuperare.
-    /// Senza niente di tutto ciò la card mostra solo il saldo.
-    func showsTrail(hasFixedExpenses: Bool) -> Bool { hasFixedExpenses || hasFooter }
+    /// Il sentiero c'è solo finché resta una spesa fissa da confermare, anche scaduta dai mesi prima
+    /// (decisione di Matteo, 14/12): confermata o cancellata l'ultima, svanisce.
+    /// Fa eccezione un conto o un totale che va in rosso: in quel caso si vede comunque.
+    func showsTrail(hasPendingFixedExpense: Bool, hasRisk: Bool = false) -> Bool { hasPendingFixedExpense || hasRisk }
 
     static func make(
         plannedDelta: Decimal,
@@ -57,8 +57,14 @@ struct HomeHeroCard: View {
     let total: Decimal
     let money: (Decimal) -> String
     let trail: BalanceTrail
-    /// `false` = card compatta: solo «Saldo attuale» e importo, con lo stesso margine sopra e sotto.
+    /// `false` = card compatta: niente sentiero.
     var showsTrail: Bool = true
+    /// Crediti inclusi nel saldo atteso, per l'ultima nuvoletta del sentiero.
+    var appliedCredits: Decimal = 0
+    /// Giorni in cui un conto o il totale va sotto zero; il primo è scritto sotto il sentiero.
+    var risks: [TrailRisk] = []
+    /// Apre il trasferimento già compilato.
+    var onFix: (TrailRisk.Move) -> Void = { _ in }
     let monthStart: Date
     let monthEnd: Date
     /// Presenti solo se ci sono pianificati o crediti aperti inclusi nella previsione.
@@ -90,10 +96,14 @@ struct HomeHeroCard: View {
                 .accessibilityIdentifier("home_actualBalance")
                 .onLongPressGesture(minimumDuration: 0.45) { onHoldAmount() }
             if showsTrail {
-                TrailView(trail: trail, monthStart: monthStart, monthEnd: monthEnd, reveal: drawn)
+                TrailView(trail: trail, monthStart: monthStart, monthEnd: monthEnd, reveal: drawn,
+                          money: money, credits: appliedCredits, risks: risks)
                     .padding(.top, DS.Space.m)
                     .guideAnchor(.homeTrailChart, cornerRadius: 12, padding: 4)
                     .transition(.opacity)
+                if let risk = risks.first {
+                    riskRow(risk).padding(.top, DS.Space.s)
+                }
             }
             if expectedAmount != nil || creditsAmount != nil {
                 Rectangle().fill(DS.heroDivider).frame(height: 1)
@@ -110,6 +120,40 @@ struct HomeHeroCard: View {
         .onAppear(perform: playReveal)
         .onChange(of: appReveal.isReady) { _, _ in playReveal() }
         .onChange(of: appReveal.isPending) { _, pending in if pending { playReveal() } }
+    }
+
+    @ViewBuilder
+    private func riskRow(_ risk: TrailRisk) -> some View {
+        let date = Calendar.current.date(byAdding: .day, value: risk.day - 1, to: monthStart) ?? monthStart
+        let day = date.formatted(.dateTime.day().month(.wide))
+        let row = HStack(spacing: DS.Space.s) {
+            Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
+            Group {
+                if risk.total == nil, let account = risk.account {
+                    Text("Il \(day) \(account.name) va in rosso")
+                } else {
+                    Text("Il \(day) vai in rosso")
+                }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            if risk.move != nil {
+                Text("Trasferisci").fontWeight(.semibold).underline()
+            }
+        }
+        .font(DS.Typo.caption)
+        .foregroundStyle(DS.heroDanger)
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .background(DS.heroDanger.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+
+        if let move = risk.move {
+            Button { haptic(.soft); onFix(move) } label: { row }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home_riskTransfer")
+        } else {
+            row.accessibilityElement(children: .combine).accessibilityIdentifier("home_risk")
+        }
     }
 
     @ViewBuilder

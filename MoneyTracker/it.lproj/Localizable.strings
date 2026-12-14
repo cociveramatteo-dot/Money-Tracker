@@ -1415,3 +1415,23 @@
 // Domanda sulle vibrazioni alla prima apertura
 "No, grazie" = "No, grazie";
 "Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema»." = "Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema».";
+
+// Avvisi di sincronizzazione (solo problemi e ritorno alla normalità)
+"Sei senza internet: intanto salvo tutto qui" = "Sei senza internet: intanto salvo tutto qui";
+"Non riesco a sincronizzare: riprovo da solo" = "Non riesco a sincronizzare: riprovo da solo";
+"Di nuovo connesso" = "Di nuovo connesso";
+"Tutto di nuovo sincronizzato" = "Tutto di nuovo sincronizzato";
+
+// Nuvoletta del sentiero
+"Atteso il %@" = "Atteso il %@";
+
+// Avvisi del sentiero
+"Il %@ vai in rosso" = "Il %@ vai in rosso";
+"Il %@ %@ va in rosso" = "Il %@ %@ va in rosso";
+"%@ va a %@" = "%@ va a %@";
+"Sposta %@ da %@" = "Sposta %@ da %@";
+"Sei sotto di %@" = "Sei sotto di %@";
+"Torni in positivo il %@" = "Torni in positivo il %@";
+"demo.tx.acconto" = "Acconto vacanze";
+"Trasferisci" = "Trasferisci";
+"Per tutto il mese sposta %@ da %@" = "Per tutto il mese sposta %@ da %@";

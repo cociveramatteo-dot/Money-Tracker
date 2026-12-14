@@ -53,8 +53,10 @@ struct DashboardView: View {
         let currentBalance: Decimal
         let day: Date
         let entries: [BalanceTrail.Entry]
-        /// C'è almeno una spesa fissa nel mese (anche già pagata): serve a decidere se mostrare il sentiero.
-        let hasFixedExpenses: Bool
+        /// C'è almeno una spesa fissa ancora da confermare: serve a decidere se mostrare il sentiero.
+        let hasPendingFixedExpense: Bool
+        /// Giorni in cui i pianificati mandano in rosso un conto o il totale.
+        let risks: [TrailRisk]
     }
 
     // MARK: - Conti
@@ -85,6 +87,7 @@ struct DashboardView: View {
     @State private var pendingDelete: DeleteConfirmationItem? = nil
     @State private var postponingTransaction: Transaction? = nil
     @State private var reschedulingTransaction: Transaction? = nil
+    @State private var transferDraft: TrailRisk.Move? = nil
     @AppStorage(OverdueConfirmDelay.appStorageKey) private var overdueDelayRaw = OverdueConfirmDelay.nextDay.rawValue
     @AppStorage(HomeAccountSortMode.appStorageKey) private var homeAccountSortRaw = HomeAccountSortMode.custom.rawValue
 
@@ -130,7 +133,11 @@ struct DashboardView: View {
         var hasher = Hasher()
         hasher.combine(projectionDay)
         hasher.combine(totalCurrent)
-        for account in includedAccounts { hasher.combine(account.persistentModelID) }
+        for account in includedAccounts {
+            hasher.combine(account.persistentModelID)
+            hasher.combine(account.name)
+            hasher.combine(account.currentBalance)
+        }
         for t in transactions {
             hasher.combine(t.persistentModelID)
             hasher.combine(t.account?.persistentModelID)
@@ -160,21 +167,29 @@ struct DashboardView: View {
         let ids = Set(includedAccounts.map(\.persistentModelID))
         var entries: [BalanceTrail.Entry] = []
         var plannedByAccount: [PersistentIdentifier: Decimal] = [:]
-        var hasFixedExpenses = false
+        var hasPendingFixedExpense = false
+        var planned: [TrailRisk.Planned] = []
 
         for transaction in transactions {
             guard let accountID = transaction.account?.persistentModelID, ids.contains(accountID) else { continue }
             guard ProjectionRules.countsInProjection(transaction, projectionDay: projectionDay, calendar: calendar) else { continue }
 
-            if transaction.isFixed, calendar.isDate(transaction.date, equalTo: projectionDay, toGranularity: .month) { hasFixedExpenses = true }
+            if transaction.isFixed, !transaction.isDone, !transaction.isTransfer, transaction.signedAmount < 0 { hasPendingFixedExpense = true }
             let amount = transaction.signedAmount
             entries.append(.init(date: transaction.date, signedAmount: amount, isDone: transaction.isDone))
             if !transaction.isDone {
                 plannedByAccount[accountID, default: 0] += amount
+                if let id = transaction.account?.id {
+                    planned.append(.init(accountID: id, date: transaction.date, amount: amount))
+                }
             }
         }
 
-        return (TrailInput(currentBalance: totalCurrent, day: projectionDay, entries: entries, hasFixedExpenses: hasFixedExpenses), plannedByAccount)
+        let risks = TrailRisk.find(
+            accounts: includedAccounts.map { .init(id: $0.id, name: $0.name, balance: $0.currentBalance) },
+            planned: planned, now: projectionDay, calendar: calendar)
+        return (TrailInput(currentBalance: totalCurrent, day: projectionDay, entries: entries,
+                           hasPendingFixedExpense: hasPendingFixedExpense, risks: risks), plannedByAccount)
     }
 
     /// Regola definita in `ProjectionRules.countsInProjection` (mantenuta qui solo per compatibilità dei test esistenti).
@@ -224,7 +239,9 @@ struct DashboardView: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, DS.Space.m)
 
-                    saldoHeroSection(appliedCredits: forecast.appliedCredits, openCreditsTotal: openCreditsTotal, hasFixedExpenses: projection.trailInput.hasFixedExpenses)
+                    saldoHeroSection(appliedCredits: forecast.appliedCredits, openCreditsTotal: openCreditsTotal,
+                                     hasPendingFixedExpense: projection.trailInput.hasPendingFixedExpense,
+                                     risks: projection.trailInput.risks)
                         .cascadeIn(1)
 
                     GuideInlineTipSlot(
@@ -365,6 +382,7 @@ struct DashboardView: View {
             } message: { tx in
                 Text(String(format: NSLocalizedString("postpone_alert_message", value: "Cosa vuoi fare con «%@»?", comment: ""), tx.name))
             }
+            .sheet(item: $transferDraft) { AddTransferView(draft: $0) }
             .sheet(item: $reschedulingTransaction) { tx in
                 RescheduleDateSheet(transactionName: tx.name, originalDate: tx.date, today: projectionDay) { newDate in
                     guard FullAccessGate.allowWrite() else { return }
@@ -568,7 +586,8 @@ struct DashboardView: View {
     // MARK: - Hero (saldo attuale + TrailView + saldo atteso)
 
     @ViewBuilder
-    private func saldoHeroSection(appliedCredits: Decimal, openCreditsTotal: Decimal, hasFixedExpenses: Bool) -> some View {
+    private func saldoHeroSection(appliedCredits: Decimal, openCreditsTotal: Decimal,
+                                  hasPendingFixedExpense: Bool, risks: [TrailRisk]) -> some View {
         if let trail {
             let cal = Calendar.current
             let start = cal.dateInterval(of: .month, for: projectionDay)?.start ?? projectionDay
@@ -583,7 +602,13 @@ struct DashboardView: View {
                 total: totalCurrent,
                 money: money,
                 trail: trail,
-                showsTrail: footer.showsTrail(hasFixedExpenses: hasFixedExpenses),
+                showsTrail: footer.showsTrail(hasPendingFixedExpense: hasPendingFixedExpense, hasRisk: !risks.isEmpty),
+                appliedCredits: appliedCredits,
+                risks: risks,
+                onFix: { move in
+                    guard FullAccessGate.allowWrite() else { return }
+                    transferDraft = move
+                },
                 monthStart: start,
                 monthEnd: end,
                 expectedAmount: footer.expectedBalance.map { Text(money($0)) },

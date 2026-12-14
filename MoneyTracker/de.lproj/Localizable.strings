@@ -1829,3 +1829,23 @@
 // Domanda sulle vibrazioni alla prima apertura
 "No, grazie" = "Nein, danke";
 "Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema»." = "Bucktrail begleitet deine Gesten mit einer leichten Vibration. Wenn du sie nicht spürst, öffne Einstellungen → Töne & Haptik und aktiviere „Systemhaptik“.";
+
+// Avvisi di sincronizzazione (solo problemi e ritorno alla normalità)
+"Sei senza internet: intanto salvo tutto qui" = "Du bist offline: Ich speichere erst mal alles hier";
+"Non riesco a sincronizzare: riprovo da solo" = "Synchronisierung klappt nicht: Ich versuche es weiter";
+"Di nuovo connesso" = "Wieder verbunden";
+"Tutto di nuovo sincronizzato" = "Alles wieder synchron";
+
+// Nuvoletta del sentiero
+"Atteso il %@" = "Erwartet am %@";
+
+// Avvisi del sentiero
+"Il %@ vai in rosso" = "Am %@ bist du im Minus";
+"Il %@ %@ va in rosso" = "Am %1$@ ist %2$@ im Minus";
+"%@ va a %@" = "%1$@ sinkt auf %2$@";
+"Sposta %@ da %@" = "%1$@ von %2$@ umbuchen";
+"Sei sotto di %@" = "Dir fehlen %@";
+"Torni in positivo il %@" = "Ab %@ wieder im Plus";
+"demo.tx.acconto" = "Urlaubsanzahlung";
+"Trasferisci" = "Umbuchen";
+"Per tutto il mese sposta %@ da %@" = "Für den ganzen Monat %1$@ von %2$@ umbuchen";

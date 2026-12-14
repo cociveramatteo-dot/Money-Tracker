@@ -134,6 +134,7 @@ enum DS {
     static let heroDivider   = Color(lightHex: 0x2A322D, darkHex: 0x323B35)
     static let heroAccent    = Color(lightHex: 0x5FD19B, darkHex: 0x5FD19B)
     static let heroPlanned   = Color(lightHex: 0xF2A65A, darkHex: 0xF2A65A)
+    static let heroDanger    = Color(lightHex: 0xF26B5E, darkHex: 0xF26B5E)
 
     // Semantico positivo/negativo dei saldi: alias dei token «Sentiero»
     // (verde accent / rosso danger), unica fonte di verità per i colori.

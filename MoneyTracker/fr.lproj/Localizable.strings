@@ -1831,3 +1831,23 @@
 // Domanda sulle vibrazioni alla prima apertura
 "No, grazie" = "Non, merci";
 "Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema»." = "Bucktrail accompagne vos gestes d’une légère vibration. Si vous ne la sentez pas, ouvrez Réglages → Sons et vibrations et activez « Vibrations du système ».";
+
+// Avvisi di sincronizzazione (solo problemi e ritorno alla normalità)
+"Sei senza internet: intanto salvo tutto qui" = "Hors ligne : j’enregistre tout ici pour l’instant";
+"Non riesco a sincronizzare: riprovo da solo" = "Synchronisation impossible : je réessaie";
+"Di nuovo connesso" = "De nouveau connecté";
+"Tutto di nuovo sincronizzato" = "Tout est de nouveau synchronisé";
+
+// Nuvoletta del sentiero
+"Atteso il %@" = "Prévu le %@";
+
+// Avvisi del sentiero
+"Il %@ vai in rosso" = "Le %@ vous passez dans le rouge";
+"Il %@ %@ va in rosso" = "Le %1$@, %2$@ passe dans le rouge";
+"%@ va a %@" = "%1$@ tombe à %2$@";
+"Sposta %@ da %@" = "Déplacez %1$@ depuis %2$@";
+"Sei sotto di %@" = "Il vous manque %@";
+"Torni in positivo il %@" = "De retour dans le vert le %@";
+"demo.tx.acconto" = "Acompte vacances";
+"Trasferisci" = "Virer";
+"Per tutto il mese sposta %@ da %@" = "Pour tout le mois, déplacez %1$@ depuis %2$@";

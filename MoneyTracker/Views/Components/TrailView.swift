@@ -9,15 +9,24 @@ struct TrailView: View {
     let monthEnd: Date
     /// 0 = niente disegnato, 1 = sentiero completo.
     var reveal: Double = 1
+    /// Formatta (o oscura) l'importo nella nuvoletta; senza, il sentiero non si scorre.
+    var money: ((Decimal) -> String)? = nil
+    /// Crediti previsti a fine mese: l'ultima nuvoletta dice lo stesso saldo atteso della card.
+    var credits: Decimal = 0
+    /// Giorni in cui un conto o il totale va sotto zero.
+    var risks: [TrailRisk] = []
 
     private let curveHeight: CGFloat = 56
+    /// Fermata sotto il dito; `nil` quando il dito non c'è o è nel passato.
+    @State private var selected: TrailStop?
 
     var body: some View {
         VStack(spacing: 2) {
-            TrailCanvas(trail: trail, reveal: reveal)
+            TrailCanvas(trail: trail, reveal: reveal, riskDays: Set(risks.map(\.day)))
                 .frame(height: curveHeight)
                 // Un movimento nuovo sposta la curva, non la fa saltare.
                 .animation(Motion.draw, value: trail)
+                .overlay { if money != nil { scrubLayer } }
             HStack {
                 Text(monthStart, format: .dateTime.day().month(.abbreviated))
                 Spacer()
@@ -29,6 +38,219 @@ struct TrailView: View {
             .foregroundStyle(DS.heroSecondary)
         }
         .accessibilityHidden(true)
+    }
+
+    /// Il dito percorre il sentiero: la nuvoletta si aggancia solo ai punti. Non cambia nessun dato.
+    private var scrubLayer: some View {
+        GeometryReader { geometry in
+            let layout = TrailLayout(trail: trail, size: geometry.size)
+            ZStack(alignment: .topLeading) {
+                Color.clear
+                    .contentShape(Rectangle())
+                    // Parte solo se il dito va in orizzontale: in verticale scorre la pagina.
+                    .gesture(HorizontalPan { x in
+                        let stop = x.flatMap {
+                            TrailStop.reached(by: $0, in: TrailStop.all(of: trail, credits: credits, risks: risks), layout: layout)
+                        }
+                        if stop != selected {
+                            selected = stop
+                            if stop != nil { haptic(.light) }
+                        }
+                    })
+                if let selected, let money {
+                    let point = layout.point(day: selected.day, balance: selected.lineBalance)
+                    Circle().stroke(DS.heroText, lineWidth: 2)
+                        .frame(width: 15, height: 15)
+                        .position(point)
+                    TrailBubble(stop: selected, money: money, date: date(of: selected.day),
+                                recovery: selected.risk?.recoveryDay.map { date(of: $0) },
+                                point: point, width: geometry.size.width)
+                }
+            }
+        }
+    }
+
+    private func date(of day: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: day - 1, to: monthStart) ?? monthStart
+    }
+}
+
+/// Trascinamento solo orizzontale: un `DragGesture` qui bloccherebbe lo scorrimento della pagina.
+private struct HorizontalPan: UIGestureRecognizerRepresentable {
+    /// Posizione del dito; `nil` quando lo alzi.
+    let onMove: (CGFloat?) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed: onMove(context.converter.localLocation.x)
+        default: onMove(nil)
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+            guard let pan = gesture as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y)
+        }
+    }
+}
+
+/// Un punto del sentiero che ha qualcosa da dire.
+struct TrailStop: Equatable {
+    let day: Int
+    /// Saldo scritto nella nuvoletta.
+    let balance: Decimal
+    /// Saldo sulla linea (senza i crediti, che non sono disegnati).
+    let lineBalance: Decimal
+    let isToday: Bool
+    var risk: TrailRisk? = nil
+
+    /// Oggi, ogni giorno con movimenti in arrivo, fine mese.
+    static func all(of trail: BalanceTrail, credits: Decimal, risks: [TrailRisk] = []) -> [TrailStop] {
+        plain(of: trail, credits: credits).map { stop in
+            var stop = stop
+            stop.risk = risks.first { $0.day == stop.day }
+            return stop
+        }
+    }
+
+    private static func plain(of trail: BalanceTrail, credits: Decimal) -> [TrailStop] {
+        var stops = [TrailStop(day: trail.today, balance: trail.currentBalance,
+                               lineBalance: trail.currentBalance, isToday: true)]
+        guard trail.hasPlanned else { return stops }
+        for mark in trail.plannedMarks where mark.day > trail.today && mark.day < trail.daysInMonth && mark.day != stops.last?.day {
+            stops.append(TrailStop(day: mark.day, balance: mark.balance, lineBalance: mark.balance, isToday: false))
+        }
+        stops.append(TrailStop(day: trail.daysInMonth, balance: trail.expectedBalance + credits,
+                               lineBalance: trail.expectedBalance, isToday: false))
+        return stops
+    }
+
+    /// L'ultima fermata raggiunta dal dito; prima di oggi nessuna.
+    static func reached(by x: CGFloat, in stops: [TrailStop], layout: TrailLayout) -> TrailStop? {
+        stops.last { layout.x(day: $0.day) <= x + 10 }
+    }
+}
+
+/// Dove cade ogni giorno nel riquadro del sentiero.
+struct TrailLayout {
+    static let inset: CGFloat = 12   // spazio per l'alone del punto «oggi»
+    let size: CGSize
+    private let dayCount: Double
+    private let low: Double
+    private let span: Double
+
+    init(trail: BalanceTrail, size: CGSize) {
+        let values = (trail.actual + trail.projected).map { NSDecimalNumber(decimal: $0.balance).doubleValue }
+        self.init(values: values, days: trail.daysInMonth, size: size)
+    }
+
+    init(values: [Double], days: Int, size: CGSize) {
+        self.size = size
+        dayCount = Double(max(days - 1, 1))
+        low = values.min() ?? 0
+        span = (values.max() ?? 0) - low
+    }
+
+    func x(day: Int) -> CGFloat {
+        Self.inset + (size.width - Self.inset * 2) * CGFloat(Double(day - 1) / dayCount)
+    }
+
+    func point(day: Int, value: Double) -> CGPoint {
+        let t = span > 0 ? (value - low) / span : 0.5
+        return CGPoint(x: x(day: day), y: Self.inset + (size.height - Self.inset * 2) * CGFloat(1 - t))
+    }
+
+    func point(day: Int, balance: Decimal) -> CGPoint {
+        point(day: day, value: NSDecimalNumber(decimal: balance).doubleValue)
+    }
+}
+
+/// La nuvoletta sopra il punto, con la punta che lo indica anche vicino ai bordi.
+/// Importo verde se va tutto bene, rosso con la spiegazione se qualcosa va sotto zero.
+private struct TrailBubble: View {
+    let stop: TrailStop
+    let money: (Decimal) -> String
+    let date: Date
+    let recovery: Date?
+    let point: CGPoint
+    let width: CGFloat
+    @State private var size = CGSize(width: 130, height: 46)
+
+    var body: some View {
+        let x = min(max(point.x - size.width / 2, 0), max(width - size.width, 0))
+        VStack(spacing: 3) {
+            if stop.isToday {
+                Text("Saldo attuale").font(DS.Typo.caption)
+            } else {
+                Text("Atteso il \(date.formatted(.dateTime.day().month(.wide)))").font(DS.Typo.caption)
+            }
+            // Non solo il colore: c'è anche il segno.
+            HStack(spacing: 5) {
+                Image(systemName: stop.risk == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .font(DS.Typo.caption)
+                Text(money(stop.balance)).font(DS.Typo.sectionTitle).monospacedDigit()
+            }
+            .foregroundStyle(stop.risk == nil ? DS.accent : DS.danger)
+            if let risk = stop.risk { warning(risk) }
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize()
+        .foregroundStyle(DS.ink)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(DS.paper, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(DS.heroDivider, lineWidth: 1))
+        .overlay(alignment: .bottomLeading) {
+            BubbleTip().fill(DS.paper)
+                .frame(width: 12, height: 6)
+                .offset(x: min(max(point.x - x - 6, 8), max(size.width - 20, 8)), y: 6)
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .offset(x: x, y: point.y - size.height - 14)
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func warning(_ risk: TrailRisk) -> some View {
+        Group {
+            if let total = risk.total {
+                Text("Sei sotto di \(money(-total))")
+                if let recovery {
+                    Text("Torni in positivo il \(recovery.formatted(.dateTime.day().month(.wide)))")
+                }
+            } else if let account = risk.account {
+                Text("\(account.name) va a \(money(account.balance))")
+                if let move = risk.move {
+                    // Più avanti il buco si allarga: la proposta copre tutto il mese, e lo dice.
+                    if move.amount > -account.balance {
+                        Text("Per tutto il mese sposta \(money(move.amount)) da \(move.fromName)").fontWeight(.semibold)
+                    } else {
+                        Text("Sposta \(money(move.amount)) da \(move.fromName)").fontWeight(.semibold)
+                    }
+                }
+            }
+        }
+        .font(DS.Typo.caption)
+    }
+
+    private nonisolated struct BubbleTip: Shape {
+        nonisolated func path(in r: CGRect) -> Path {
+            var p = Path()
+            p.move(to: CGPoint(x: r.minX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.midX, y: r.maxY))
+            p.closeSubpath()
+            return p
+        }
     }
 }
 
@@ -76,8 +298,10 @@ private struct TrailCanvas: View, @MainActor Animatable {
     let trail: BalanceTrail
     var reveal: Double
     var series: TrailSeries
+    let riskDays: Set<Int>
 
-    init(trail: BalanceTrail, reveal: Double) {
+    init(trail: BalanceTrail, reveal: Double, riskDays: Set<Int> = []) {
+        self.riskDays = riskDays
         self.trail = trail
         self.reveal = reveal
         series = TrailSeries(values: (trail.actual + trail.projected + trail.plannedMarks)
@@ -89,8 +313,6 @@ private struct TrailCanvas: View, @MainActor Animatable {
         set { reveal = newValue.first; series = newValue.second }
     }
 
-    private let inset: CGFloat = 12   // spazio per l'alone del punto «oggi»
-
     var body: some View {
         Canvas { context, size in draw(in: &context, size: size) }
     }
@@ -99,20 +321,12 @@ private struct TrailCanvas: View, @MainActor Animatable {
         let actualCount = trail.actual.count
         let projectedCount = trail.projected.count
         guard actualCount > 0, series.values.count >= actualCount + projectedCount + trail.plannedMarks.count else { return }
-        let drawn = Array(series.values.prefix(actualCount + projectedCount))
-        guard let lo = drawn.min(), let hi = drawn.max() else { return }
-        let span = hi - lo
-        let dayCount = Double(max(trail.daysInMonth - 1, 1))
-        let width = size.width - inset * 2
-        let height = size.height - inset * 2
-
-        func point(day: Double, value: Double) -> CGPoint {
-            let t = span > 0 ? (value - lo) / span : 0.5
-            return CGPoint(x: inset + width * CGFloat((day - 1) / dayCount), y: inset + height * CGFloat(1 - t))
-        }
+        let layout = TrailLayout(values: Array(series.values.prefix(actualCount + projectedCount)),
+                                 days: trail.daysInMonth, size: size)
+        func point(day: Int, value: Double) -> CGPoint { layout.point(day: day, value: value) }
 
         // Tratto reale: pieno, fino a dove è arrivato il punto.
-        let actual = trail.actual.indices.map { point(day: Double(trail.actual[$0].day), value: series.values[$0]) }
+        let actual = trail.actual.indices.map { point(day: trail.actual[$0].day, value: series.values[$0]) }
         let walked = TrailReveal.actual(reveal) * Double(actualCount - 1)
         let whole = min(Int(walked), actualCount - 1)
         var head = actual[whole]
@@ -133,10 +347,10 @@ private struct TrailCanvas: View, @MainActor Animatable {
             // Parte sempre dal punto reale di oggi; si usano solo i giorni dopo oggi.
             var route = [today]
             for (i, p) in trail.projected.enumerated() where p.day > trail.today {
-                route.append(point(day: Double(p.day), value: series.values[actualCount + i]))
+                route.append(point(day: p.day, value: series.values[actualCount + i]))
             }
             if route.count == 1, let end = trail.projected.last {   // oggi = ultimo giorno
-                route.append(point(day: Double(end.day), value: series.values[actualCount + projectedCount - 1]))
+                route.append(point(day: end.day, value: series.values[actualCount + projectedCount - 1]))
             }
             var projectedPath = Path()
             projectedPath.move(to: route[0])
@@ -151,21 +365,24 @@ private struct TrailCanvas: View, @MainActor Animatable {
             // Un cerchio vuoto per ogni movimento pianificato; pieno a fine mese.
             // (niente cerchio per i pianificati di oggi: finirebbe sotto il pallino «oggi»)
             for (i, mark) in trail.plannedMarks.enumerated() where mark.day != trail.daysInMonth && mark.day > trail.today {
-                let c = point(day: Double(mark.day), value: series.values[actualCount + projectedCount + i])
+                let c = point(day: mark.day, value: series.values[actualCount + projectedCount + i])
                 guard c.x <= reachedX + 0.5 else { continue }
-                context.fill(disc(c, 4), with: .color(DS.hero))
-                context.stroke(disc(c, 4), with: .color(DS.heroPlanned), lineWidth: 2)
+                let risky = riskDays.contains(mark.day)
+                context.fill(disc(c, risky ? 4.5 : 4), with: .color(risky ? DS.heroDanger : DS.hero))
+                context.stroke(disc(c, risky ? 4.5 : 4), with: .color(risky ? DS.heroDanger : DS.heroPlanned), lineWidth: 2)
             }
             if ahead >= 1 {
-                context.fill(disc(route[route.count - 1], 4.5), with: .color(DS.heroPlanned))
+                context.fill(disc(route[route.count - 1], 4.5),
+                             with: .color(riskDays.contains(trail.daysInMonth) ? DS.heroDanger : DS.heroPlanned))
             }
         }
 
-        // Il punto che percorre il sentiero, con alone.
+        // Il punto che percorre il sentiero, con alone (rosso se c'è già oggi un problema).
+        let dot = riskDays.contains(trail.today) && reveal >= 1 ? DS.heroDanger : DS.heroAccent
         context.fill(Path(ellipseIn: CGRect(x: head.x - 12, y: head.y - 12, width: 24, height: 24)),
-                     with: .color(DS.heroAccent.opacity(0.18)))
+                     with: .color(dot.opacity(0.18)))
         context.fill(Path(ellipseIn: CGRect(x: head.x - 5.5, y: head.y - 5.5, width: 11, height: 11)),
-                     with: .color(DS.heroAccent))
+                     with: .color(dot))
     }
 }
 

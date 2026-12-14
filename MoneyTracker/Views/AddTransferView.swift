@@ -11,6 +11,8 @@ struct AddTransferView: View {
     /// quella .uscita o quella .entrata: la gamba gemella viene ritrovata via
     /// `transferGroupId`). Nil = crea un nuovo trasferimento.
     var editing: Transaction? = nil
+    /// Proposta del sentiero: conti e importo già scelti per un trasferimento nuovo.
+    var draft: TrailRisk.Move? = nil
 
     @State private var title = ""
     @State private var amount:      String   = ""
@@ -186,6 +188,11 @@ struct AddTransferView: View {
             if active.count >= 2 { fromAccount = active[0]; toAccount = active[1] }
             else if active.count == 1 { fromAccount = active[0]; toAccount = nil }
             else { fromAccount = nil; toAccount = nil }
+            if let draft {
+                amount = draft.amount.fieldString
+                fromAccount = active.first { $0.id == draft.fromID } ?? fromAccount
+                toAccount = active.first { $0.id == draft.toID } ?? toAccount
+            }
             return
         }
         let pair = TransferPresentation.pairedLeg(of: t, in: allTransactions)

@@ -24,15 +24,11 @@ struct HomeHeroFooterTests {
         )
     }
 
-    @Test("Sentiero: senza spese fisse, pianificati né crediti la card è compatta; basta una cosa per farlo comparire")
+    @Test("Sentiero: solo con una spesa fissa ancora da confermare")
     func trailVisibility() {
-        let empty = HomeHeroFooterState.make(plannedDelta: 0, expectedBalance: 500, appliedCredits: 0, openCreditsTotal: 0)
-        #expect(!empty.showsTrail(hasFixedExpenses: false))
-        #expect(empty.showsTrail(hasFixedExpenses: true))   // spesa fissa anche già pagata
-        let planned = HomeHeroFooterState.make(plannedDelta: -40, expectedBalance: 460, appliedCredits: 0, openCreditsTotal: 0)
-        #expect(planned.showsTrail(hasFixedExpenses: false))
-        let credit = HomeHeroFooterState.make(plannedDelta: 0, expectedBalance: 500, appliedCredits: 0, openCreditsTotal: 20)
-        #expect(credit.showsTrail(hasFixedExpenses: false))  // credito da recuperare, anche con previsione crediti spenta
+        let footer = HomeHeroFooterState.make(plannedDelta: -40, expectedBalance: 460, appliedCredits: 0, openCreditsTotal: 20)
+        #expect(!footer.showsTrail(hasPendingFixedExpense: false))  // pianificati e crediti da soli non bastano
+        #expect(footer.showsTrail(hasPendingFixedExpense: true))
     }
 
     @Test("Previsione ON con pianificati e crediti aperti: saldo atteso include crediti e badge visibile")

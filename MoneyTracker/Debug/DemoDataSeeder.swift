@@ -3,7 +3,7 @@ import Foundation
 
 /// Fictional showcase data, exclusively for the separate demo container.
 struct DemoDataSeeder {
-    private static let seedVersion = 7
+    private static let seedVersion = 8
     private static let seedVersionKey = "demoSeedVersion"
 
     /// `includeSplits`: also seeds the shared-expense showcase (S-80 case 49). Only the app's demo container
@@ -162,6 +162,9 @@ struct DemoDataSeeder {
         // A non-series plan remains visible even on the final day of the month.
         movement("tx.hotel", 195, "Viaggi", date(0, 31), carta)
         movement("tx.course", 90, "Istruzione", cal.date(byAdding: .day, value: 3, to: today) ?? today, conto)
+        // Mostra l'avviso del sentiero: la carta va sotto zero mentre il totale resta positivo.
+        movement("tx.acconto", 1_100, "Viaggi",
+                 min(cal.date(byAdding: .day, value: 6, to: today) ?? today, date(0, 31)), carta)
 
         // MARK: Spese divise (S-80 case 49, same numbers as Android `DemoData.kt`)
         // Dinner 80.00 with two friends, equal parts: 26.66 each, one already paid back → open, 26.66 to collect.
