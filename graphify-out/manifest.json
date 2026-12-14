@@ -220,8 +220,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/DashboardView.swift": {
-    "mtime": 1797208927.7987127,
-    "ast_hash": "a06c774045333f3096f9c46d0e2a1b80",
+    "mtime": 1797219627.4946568,
+    "ast_hash": "ff8376812be9e5a3e73809305ba2d35a",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/GoalsView.swift": {
@@ -240,8 +240,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/StatisticsView.swift": {
-    "mtime": 1797207021.4341683,
-    "ast_hash": "002e348e73506cbef3e8e9503025690d",
+    "mtime": 1797219621.5435083,
+    "ast_hash": "5536d4278d99b153e92e64cd6a1cfbe7",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Theme.swift": {
@@ -250,8 +250,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/TransactionsView.swift": {
-    "mtime": 1797207021.435094,
-    "ast_hash": "d8e798d96be4900993e63e1a34a4c422",
+    "mtime": 1797219627.4937787,
+    "ast_hash": "40ffc6f5581aa9b7b7ac043630988724",
     "semantic_hash": ""
   },
   "docs/MoneyTracker.md": {
@@ -835,8 +835,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/en.html": {
-    "mtime": 1797208978.9476576,
-    "ast_hash": "697e3ac100b6c1fc70485672f1259060",
+    "mtime": 1797219328.2928953,
+    "ast_hash": "18911fed0cbd7a745207cc783a9147c9",
     "semantic_hash": ""
   },
   "SOCIAL/landing/fonts/OFL-Inter.txt": {
@@ -850,8 +850,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/index.html": {
-    "mtime": 1797208974.4725761,
-    "ast_hash": "e6831a5dd2c23a2495e82868c50321ab",
+    "mtime": 1797219328.0833035,
+    "ast_hash": "661399706ab350d93858dd77250bfac3",
     "semantic_hash": ""
   },
   "SOCIAL/landing/privacy.html": {
@@ -6290,8 +6290,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Guide/SpotlightOverlay.swift": {
-    "mtime": 1797206461.506016,
-    "ast_hash": "4a895126042cda4a101e025105978a63",
+    "mtime": 1797219400.7478328,
+    "ast_hash": "4b35bfc2082b9bdc8cda8b9aa99c0223",
     "semantic_hash": ""
   },
   "MoneyTracker/Guide/WelcomeView.swift": {

@@ -305,8 +305,8 @@ struct DashboardView: View {
             .scrollIndicators(.hidden)
             .refreshable { await SyncService.shared.manualRefresh(context: context) }
             // «Oscura importi»: le cifre scorrono fino ai puntini (e tornano).
-        .contentTransition(.numericText())
-        .toolbar(.hidden, for: .navigationBar)
+            .contentTransition(.numericText())
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $selectedSplitId) { splitId in
                 SplitDetailView(splitId: splitId)
             }

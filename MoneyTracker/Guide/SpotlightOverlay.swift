@@ -956,9 +956,8 @@ private struct GuideMapOverlayLayer: View {
             return
         }
         // I pallini escono appena la schermata è ferma (tre letture uguali), non dopo un'attesa fissa.
-        // Con uno scorrimento in programma si aspetta almeno che sia partito.
+        // Si aspetta lo scorrimento solo se il suo bersaglio non è già tutto in vista.
         let wanted = Set(map.pins.map(\.anchor))
-        let minimum = map.scrollTarget == nil ? 0 : 11
         var last: [GuideAnchorID: CGRect] = [:]
         var stable = 0
         for sample in 0..<20 {
@@ -969,7 +968,10 @@ private struct GuideMapOverlayLayer: View {
                 .mapValues(\.globalRect)
             stable = !now.isEmpty && now == last ? stable + 1 : 0
             last = now
-            if stable >= 2 && sample >= minimum { break }
+            let inPlace = map.scrollTarget.map { target in
+                now[target].map { $0.minY >= 0 && $0.maxY <= proxy.size.height } ?? false
+            } ?? true
+            if stable >= 2 && (inPlace || sample >= 11) { break }
         }
         presentAnchors = Set(last.keys)
     }

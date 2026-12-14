@@ -18,6 +18,8 @@ struct StatisticsView: View {
     @State private var chartIntro: Task<Void, Never>?
     /// Mese sotto il dito (tieni premuto e scorri sul grafico).
     @State private var scrubbedMonth: String?
+    /// Torna `false` anche quando il sistema annulla il gesto, caso in cui `onEnded` non arriva.
+    @GestureState private var scrubbing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var splitIndexCache = SplitIndexCache()
 
@@ -267,12 +269,14 @@ struct StatisticsView: View {
                             }
                         }
                         .frame(height: 130)
+                        .onChange(of: scrubbing) { _, active in if !active { scrubbedMonth = nil } }
                         .chartOverlay { proxy in
                             GeometryReader { geometry in
                                 Color.clear.contentShape(Rectangle())
                                     .gesture(
                                         LongPressGesture(minimumDuration: 0.25)
                                             .sequenced(before: DragGesture(minimumDistance: 0))
+                                            .updating($scrubbing) { _, active, _ in active = true }
                                             .onChanged { value in
                                                 guard case .second(true, let drag?) = value,
                                                       let frame = proxy.plotFrame else { return }
@@ -281,7 +285,6 @@ struct StatisticsView: View {
                                                 haptic(.soft)
                                                 scrubbedMonth = label
                                             }
-                                            .onEnded { _ in scrubbedMonth = nil }
                                     )
                             }
                         }

@@ -1012,8 +1012,7 @@ struct TransactionsView: View {
         let newValue = !t.isDone
         t.isDone = newValue
         pair?.isDone = newValue
-        if newValue { NotificationCenter.default.post(name: .movementSaved, object: "paid") }
-        context.safeSave()
+        if context.safeSave(), newValue { NotificationCenter.default.post(name: .movementSaved, object: "paid") }
     }
 
     private func requestDelete(_ t: Transaction, rowLookup: SplitDeletion.RowLookup) {
