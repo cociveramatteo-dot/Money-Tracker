@@ -630,6 +630,19 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.55 (14 dicembre 2026) — Sentiero interattivo, avvisi di conto in rosso, importi che girano (iOS)
+- **Sentiero:** parte quando la Home è visibile (non più coperto dall'apertura). Tocco o dito in orizzontale: nuvoletta con data e saldo atteso su oggi, sui giorni con movimenti in arrivo e a fine mese. Non cambia nessun dato; in verticale la pagina scorre come prima.
+- **Quando compare:** solo finché resta una spesa fissa da confermare (anche scaduta dai mesi prima) o c'è un rosso in arrivo. Sostituisce la regola precedente (pianificati o crediti bastavano).
+- **Avvisi:** se i pianificati portano sotto zero un conto o il totale, i punti diventano rossi, la nuvoletta spiega (quale conto, di quanto, quando si torna in positivo) e sotto il sentiero una riga apre il trasferimento già compilato da un conto che può coprire tutto il mese. I crediti da recuperare non contano; i conti esclusi dal totale non generano avvisi.
+- **Statistiche:** tocco o scorrimento su un mese del grafico; «Per categoria» mostra quel mese con le barre animate. I riquadri in alto restano sul mese scelto con le frecce.
+- **Importi:** nascondendo o mostrando, le cifre girano come un contatore e si fermano; tenendo premuto il patrimonio in Conti, come il saldo in Home. Segnaposto unico «•••• €».
+- **Sincronizzazione:** silenziosa; messaggio di pochi secondi solo per assenza di rete o errore, una volta, e quando si risolve.
+- **Aggiorna trascinando:** anello col sentiero al posto della rotellina, solo mentre il dito tira.
+- **Animazioni delle firme** (giroconto che viaggia, importi digitati, categoria che vola, riordino conti, apertura righe) e vibrazione durante l'apertura, con domanda «Vibrazioni» al primo avvio.
+- **Demo:** «Acconto vacanze» sulla carta mostra l'avviso.
+- **Guida:** testi delle tappe, del suggerimento e dei punti «?» aggiornati, stessa lunghezza.
+- **Android:** non ancora allineato a questa versione.
+
 ### v3.54 (14 dicembre 2026) — Barra a icone e scorciatoie, animazioni, vibrazioni, Wallet col nome carta
 - **Barra in basso e scorciatoie (iOS + Android):** solo icone; tenendo premuta una scheda si apre il suo pannello senza cambiare schermata (l'icona scorre a sinistra). Calendario delle aperture tra le scorciatoie di Statistiche; «E se?» passa nelle scorciatoie della Home. In Statistiche, dove non c'è il «+», la barra si allunga; il «+» è più piccolo.
 - **Animazioni:** sentiero della Home che si traccia, barre che si riempiono, mesi del grafico che salgono uno dopo l'altro, carte di Pianifica e calendario in sequenza, mese che scorre nel verso del tempo, spunta che si disegna al salvataggio (il giroconto viaggia tra due punti), riga appena creata evidenziata, modifica che si apre dalla riga (iOS), sentiero tratteggiato negli schermi vuoti. Spente con «Riduci movimento» (iOS) e «Rimuovi animazioni» (Android).

@@ -38,6 +38,17 @@ class SiteScreenshotsUITests: XCTestCase {
         for _ in 0..<max where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
     }
 
+    /// Le due immagini della sezione «Novità»: nuvoletta del sentiero e pannello scorciatoie.
+    func testCaptureSentieroAndPanel() throws {
+        tab("tab_home"); sleep(2)
+        // Primo punto rosso del sentiero (dati demo): la nuvoletta resta 4 secondi.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: 0.377)).tap()
+        shot("sentiero")
+        sleep(5)
+        app.buttons["tab_home"].press(forDuration: 1.4)
+        shot("pannello")
+    }
+
     func testCaptureSiteScreens() throws {
         tab("tab_home"); shot("home")
         tab("tab_movimenti"); shot("movimenti")
