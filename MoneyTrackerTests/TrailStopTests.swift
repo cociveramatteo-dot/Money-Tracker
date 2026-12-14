@@ -20,6 +20,15 @@ final class TrailStopTests: XCTestCase {
         XCTAssertEqual(stops.map(\.balance), [1000, 850, 840, 870])
     }
 
+    func testTapPicksTheNearestPoint() {
+        let trail = trail(day: 14)
+        let layout = TrailLayout(trail: trail, size: CGSize(width: 324, height: 56))
+        let stops = TrailStop.all(of: trail, credits: 0)
+        XCTAssertNil(TrailStop.nearest(to: 40, in: stops, layout: layout))
+        XCTAssertEqual(TrailStop.nearest(to: layout.x(day: 19), in: stops, layout: layout)?.day, 20)
+        XCTAssertEqual(TrailStop.nearest(to: layout.x(day: 15), in: stops, layout: layout)?.day, 14)
+    }
+
     func testFingerSticksToTheLastReachedPoint() {
         let trail = trail(day: 14)
         let layout = TrailLayout(trail: trail, size: CGSize(width: 324, height: 56))   // 10 pt al giorno

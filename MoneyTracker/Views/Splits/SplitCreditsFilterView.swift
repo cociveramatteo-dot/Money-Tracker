@@ -23,7 +23,7 @@ struct SplitCreditsFilterView: View {
     }
 
     private func money(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Decimal.currencySymbol)" : value.currencyFormatted
+        value.currencyFormatted(hidden: hideBalance)
     }
 
     var body: some View {

@@ -112,7 +112,7 @@ struct MarkForReimbursementSheet: View {
 
     private var expenseHeader: some View {
         let tint = CategoryTint.tint(for: transaction.category)
-        let amountText = hideBalance ? "•••• \(Decimal.currencySymbol)" : transaction.amount.currencyFormatted
+        let amountText = transaction.amount.currencyFormatted(hidden: hideBalance)
         let subtitle = [NSLocalizedString(transaction.category, comment: ""), transaction.date.dayMonthFormatted]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")

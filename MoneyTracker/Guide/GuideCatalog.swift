@@ -459,7 +459,7 @@ enum GuideCatalog {
             titleKey: "guide_step_1_1_title",
             titleFallback: "Il sentiero",
             bodyKey: "guide_step_1_1_body",
-            bodyFallback: "Verde: il saldo vero. Ambra tratteggiato: dove arrivi con le spese già pianificate.",
+            bodyFallback: "Verde: il saldo vero. Ambra: dove arrivi. Tocca il sentiero per il saldo di ogni giorno. Rosso: un conto va sotto zero.",
             preferredPlacement: .below
         ),
         GuideTourStep(
@@ -726,7 +726,7 @@ enum GuideCatalog {
             titleKey: "guide_step_4_3_title",
             titleFallback: "In pubblico?",
             bodyKey: "guide_step_4_3_body",
-            bodyFallback: "Tocca l'occhio: tutti gli importi si nascondono. Un altro tocco e tornano.",
+            bodyFallback: "Tocca l'occhio, o tieni premuto il saldo (in Conti il patrimonio): le cifre girano e diventano puntini.",
             expectedGesture: .tapEye,
             preferredPlacement: .below,
             allowHoleInteraction: true
@@ -738,9 +738,9 @@ enum GuideCatalog {
             tab: 2,
             anchor: .statisticsPdfButton,
             titleKey: "guide_step_4_4_title",
-            titleFallback: "Un report da condividere",
+            titleFallback: "Mese per mese",
             bodyKey: "guide_step_4_4_body",
-            bodyFallback: "Esporta il mese in PDF. Da Impostazioni esporti anche CSV e il backup completo.",
+            bodyFallback: "Tocca una barra del grafico: «Per categoria» mostra quel mese. Il PDF si esporta da qui.",
             preferredPlacement: .below
         ),
 
@@ -777,7 +777,7 @@ enum GuideCatalog {
             titleKey: "guide_step_5_3_title",
             titleFallback: "Pagamenti con il telefono",
             bodyKey: "guide_step_5_3_body",
-            bodyFallback: "Collega Wallet: i pagamenti con il telefono arrivano come bozze nella cassetta; tu controlli e confermi.",
+            bodyFallback: "Collega Wallet: i pagamenti arrivano come bozze, col conto riconosciuto dal nome della carta. Tu confermi.",
             preferredPlacement: .below,
             settingsSubroute: .wallet,
             requiresWalletFeature: true
@@ -815,9 +815,9 @@ enum GuideCatalog {
             scrollTarget: .homeHeroCard,
             pins: [
                 GuideMapPin(number: 1, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
-                GuideMapPin(number: 2, anchor: .homeEyeButton, placement: .topTrailing, titleKey: "guide_map_home1_p2_t", titleFallback: "Occhio", bodyKey: "guide_map_home1_p2_b", bodyFallback: "Nasconde tutti gli importi"),
+                GuideMapPin(number: 2, anchor: .homeEyeButton, placement: .topTrailing, titleKey: "guide_map_home1_p2_t", titleFallback: "Occhio", bodyKey: "guide_map_home1_p2_b", bodyFallback: "Nasconde gli importi, come tenere premuto il saldo"),
                 GuideMapPin(number: 3, anchor: .homeSettingsButton, placement: .topTrailing, titleKey: "guide_map_home1_p3_t", titleFallback: "Ingranaggio", bodyKey: "guide_map_home1_p3_b", bodyFallback: "Impostazioni e Guida"),
-                GuideMapPin(number: 4, anchor: .homeTrailChart, placement: .center, titleKey: "guide_map_home1_p4_t", titleFallback: "Sentiero", bodyKey: "guide_map_home1_p4_b", bodyFallback: "Verde = saldo vero, ambra = previsione con i pianificati"),
+                GuideMapPin(number: 4, anchor: .homeTrailChart, placement: .center, titleKey: "guide_map_home1_p4_t", titleFallback: "Sentiero", bodyKey: "guide_map_home1_p4_b", bodyFallback: "Tocca o scorri per il saldo atteso; rosso = un conto va sotto zero"),
                 GuideMapPin(number: 5, anchor: .homeHeroCreditsBadge, placement: .topTrailing, titleKey: "guide_map_home1_p5_t", titleFallback: "Da recuperare", bodyKey: "guide_map_home1_p5_b", bodyFallback: "Quanto ti devono gli altri"),
                 GuideMapPin(number: 6, anchor: .homeAccountOrderButton, placement: .topTrailing, titleKey: "guide_map_home1_p6_t", titleFallback: "Ordina conti", bodyKey: "guide_map_home1_p6_b", bodyFallback: "Scegli quali conti vedere in Home e in che ordine"),
                 GuideMapPin(number: 7, anchor: .fabButton, placement: .topLeading, titleKey: "guide_map_home1_p7_t", titleFallback: "«+»", bodyKey: "guide_map_home1_p7_b", bodyFallback: "Spesa, entrata o trasferimento"),
@@ -918,7 +918,7 @@ enum GuideCatalog {
             pins: [
                 GuideMapPin(number: 1, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
                 GuideMapPin(number: 2, anchor: .statisticsPdfButton, placement: .topTrailing, titleKey: "guide_map_stats_p1_t", titleFallback: "PDF", bodyKey: "guide_map_stats_p1_b", bodyFallback: "Esporta il report del mese"),
-                GuideMapPin(number: 3, anchor: .statisticsRangeToggle, placement: .topTrailing, titleKey: "guide_map_stats_p2_t", titleFallback: "6 mesi · 12 mesi", bodyKey: "guide_map_stats_p2_b", bodyFallback: "Cambia l'intervallo del grafico"),
+                GuideMapPin(number: 3, anchor: .statisticsRangeToggle, placement: .topTrailing, titleKey: "guide_map_stats_p2_t", titleFallback: "6 mesi · 12 mesi", bodyKey: "guide_map_stats_p2_b", bodyFallback: "Cambia l'intervallo; tocca un mese per le sue categorie"),
                 GuideMapPin(number: 4, anchor: .statisticsMonthBar, placement: .leadingCenter, titleKey: "guide_map_stats_p3_t", titleFallback: "Frecce mese", bodyKey: "guide_map_stats_p3_b", bodyFallback: "Il mese mostrato (sopra il grafico)"),
             ]
         ),
@@ -934,7 +934,7 @@ enum GuideCatalog {
             pins: [
                 GuideMapPin(number: 1, anchor: .tabBar, placement: .topLeading, titleKey: "guide_map_tabbar_t", titleFallback: "Barra", bodyKey: "guide_map_tabbar_b", bodyFallback: "Tieni premuta un'icona per le scorciatoie"),
                 GuideMapPin(number: 2, anchor: .accountsOrderButton, placement: .topTrailing, titleKey: "guide_map_acc_p1_t", titleFallback: "Ordina", bodyKey: "guide_map_acc_p1_b", bodyFallback: "Per categoria o lista piatta"),
-                GuideMapPin(number: 3, anchor: .accountsHeroCard, placement: .topTrailing, titleKey: "guide_map_acc_p2_t", titleFallback: "Patrimonio", bodyKey: "guide_map_acc_p2_b", bodyFallback: "Tutti i conti insieme; «A conti fatti» include i crediti"),
+                GuideMapPin(number: 3, anchor: .accountsHeroCard, placement: .topTrailing, titleKey: "guide_map_acc_p2_t", titleFallback: "Patrimonio", bodyKey: "guide_map_acc_p2_b", bodyFallback: "Tutti i conti insieme; tienilo premuto per nascondere gli importi"),
                 GuideMapPin(number: 4, anchor: .accountsFirstRow, placement: .topTrailing, titleKey: "guide_map_acc_p3_t", titleFallback: "Riga conto", bodyKey: "guide_map_acc_p3_b", bodyFallback: "Sinistra = elimina, tocca = modifica, tieni premuto = archivia ed escludi"),
             ]
         ),
@@ -984,7 +984,7 @@ enum GuideCatalog {
             titleKey: "guide_tip_t01_title",
             titleFallback: "",
             bodyKey: "guide_tip_t01_body",
-            bodyFallback: "",
+            bodyFallback: "Tocca il sentiero: vedi il saldo atteso giorno per giorno. Rosso vuol dire conto sotto zero.",
             maxDisplays: 1,
             invalidatingAction: .interactedMovementRow
         )
@@ -997,7 +997,7 @@ enum GuideCatalog {
             titleKey: "guide_tip_t01_title",
             titleFallback: "Il sentiero",
             bodyKey: "guide_tip_t01_body",
-            bodyFallback: "Verde: il saldo vero. Ambra: dove arrivi con i pianificati.",
+            bodyFallback: "Tocca il sentiero: vedi il saldo atteso giorno per giorno. Rosso vuol dire conto sotto zero.",
             maxDisplays: 2
         ),
         GuideTipDefinition(

@@ -321,7 +321,9 @@ func haptic(_ style: HapticStyle = .light) {
 extension Decimal {
     /// Importo formattato, oppure il segno di «Oscura importi» usato nelle righe e nei riepiloghi (S-86).
     @MainActor func currencyFormatted(hidden: Bool) -> String {
-        hidden ? "•••• \(Decimal.currencySymbol)" : currencyFormatted
+        let text = hidden ? "•••• \(Decimal.currencySymbol)" : currencyFormatted
+        guard let progress = AmountScramble.shared.progress else { return text }
+        return AmountScramble.frame(of: text, progress: progress)
     }
 }
 
@@ -365,7 +367,7 @@ struct HeroAmount: View {
     }
 
     var body: some View {
-        Text(hidden ? "• • •" : amount.currencyFormatted)
+        Text(amount.currencyFormatted(hidden: hidden))
             .scaledFont(size: size, weight: .black)
             .foregroundStyle(color)
             .minimumScaleFactor(0.6)
@@ -782,7 +784,7 @@ struct FixedTotalTile: View {
             Text(title)
                 .scaledFont(size: 12)
                 .foregroundStyle(DS.smoke)
-            Text(hidden ? "• • •" : amount.currencyFormatted)
+            Text(amount.currencyFormatted(hidden: hidden))
                 .scaledFont(size: 20, weight: .semibold)
                 .foregroundStyle(hidden ? DS.ink : color)
                 .lineLimit(1)

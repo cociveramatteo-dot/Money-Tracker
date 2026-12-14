@@ -40,7 +40,7 @@ struct DeleteConfirmationItem: Identifiable {
     // MARK: - Factory contestuali (iOS + parità Android)
 
     private static func money(_ value: Decimal, hidden: Bool) -> String {
-        hidden ? "•••• \(Decimal.currencySymbol)" : value.currencyFormatted
+        value.currencyFormatted(hidden: hidden)
     }
 
     private static func formattedDate(_ date: Date) -> String {

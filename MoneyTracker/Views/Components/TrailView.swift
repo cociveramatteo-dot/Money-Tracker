@@ -19,6 +19,8 @@ struct TrailView: View {
     private let curveHeight: CGFloat = 56
     /// Fermata sotto il dito; `nil` quando il dito non c'è o è nel passato.
     @State private var selected: TrailStop?
+    /// Aperta con un tocco: resta qualche secondo da sola.
+    @State private var tapped = false
 
     var body: some View {
         VStack(spacing: 2) {
@@ -48,7 +50,15 @@ struct TrailView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     // Parte solo se il dito va in orizzontale: in verticale scorre la pagina.
+                    .onTapGesture { location in
+                        let stop = TrailStop.nearest(to: location.x, in: TrailStop.all(of: trail, credits: credits, risks: risks),
+                                                     layout: layout)
+                        tapped = true
+                        selected = stop == selected ? nil : stop
+                        if selected != nil { haptic(.light) }
+                    }
                     .gesture(HorizontalPan { x in
+                        tapped = false
                         let stop = x.flatMap {
                             TrailStop.reached(by: $0, in: TrailStop.all(of: trail, credits: credits, risks: risks), layout: layout)
                         }
@@ -67,6 +77,12 @@ struct TrailView: View {
                                 point: point, width: geometry.size.width)
                 }
             }
+        }
+        .task(id: tapped ? selected?.day : nil) {
+            guard tapped, selected != nil else { return }
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            selected = nil
         }
     }
 
@@ -133,6 +149,12 @@ struct TrailStop: Equatable {
         stops.append(TrailStop(day: trail.daysInMonth, balance: trail.expectedBalance + credits,
                                lineBalance: trail.expectedBalance, isToday: false))
         return stops
+    }
+
+    /// Per il tocco: la fermata più vicina; nel passato, lontano da oggi, nessuna.
+    static func nearest(to x: CGFloat, in stops: [TrailStop], layout: TrailLayout) -> TrailStop? {
+        guard let first = stops.first, x >= layout.x(day: first.day) - 22 else { return nil }
+        return stops.min { abs(layout.x(day: $0.day) - x) < abs(layout.x(day: $1.day) - x) }
     }
 
     /// L'ultima fermata raggiunta dal dito; prima di oggi nessuna.
@@ -233,6 +255,7 @@ private struct TrailBubble: View {
                     // Più avanti il buco si allarga: la proposta copre tutto il mese, e lo dice.
                     if move.amount > -account.balance {
                         Text("Per tutto il mese sposta \(money(move.amount)) da \(move.fromName)").fontWeight(.semibold)
+                            .frame(width: 190).fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text("Sposta \(money(move.amount)) da \(move.fromName)").fontWeight(.semibold)
                     }

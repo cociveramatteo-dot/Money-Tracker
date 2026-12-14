@@ -36,7 +36,7 @@ struct HomeOpenCreditsCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private func money(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Decimal.currencySymbol)" : value.currencyFormatted
+        value.currencyFormatted(hidden: hideBalance)
     }
 
     private var countSubtitle: String {

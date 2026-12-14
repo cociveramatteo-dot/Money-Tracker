@@ -63,7 +63,7 @@ struct SplitPeopleView: View {
     @State private var didSetDefaultExpansion = false
 
     private func money(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Decimal.currencySymbol)" : value.currencyFormatted
+        value.currencyFormatted(hidden: hideBalance)
     }
 
     var body: some View {

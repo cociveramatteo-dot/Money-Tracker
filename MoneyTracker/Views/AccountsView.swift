@@ -185,24 +185,30 @@ struct AccountsView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Patrimonio totale").font(DS.Typo.secondary).foregroundStyle(DS.heroSecondary)
-                    Text(hideBalance ? "• • •" : totalCurrent.currencyFormatted)
+                    Text(totalCurrent.currencyFormatted(hidden: hideBalance))
                         .font(DS.Typo.heroAmountSm).tracking(DS.Typo.heroAmountSmTracking)
                         .foregroundStyle(DS.heroText).lineLimit(1).minimumScaleFactor(0.6)
                         .rollingNumber(totalCurrent)
                         .accessibilityIdentifier("accounts_total")
+                        // Tieni premuto il patrimonio: come in Home, nasconde o mostra gli importi.
+                        .onLongPressGesture(minimumDuration: 0.45) {
+                            haptic(.medium)
+                            AmountScramble.shared.start()
+                            withAnimation(.easeInOut(duration: 0.2)) { hideBalance.toggle() }
+                        }
                         .accessibilityLabel(hideBalance ? String(localized: "Saldo nascosto") : totalCurrent.currencyFormatted)
                     Rectangle().fill(DS.heroDivider).frame(height: 1).padding(.top, 10)
                     HStack {
                         Text("A conti fatti").font(DS.Typo.secondary).foregroundStyle(DS.heroSecondary)
                         Spacer(minLength: 8)
-                        Text(hideBalance ? "• • •" : totalFuture.currencyFormatted)
+                        Text(totalFuture.currencyFormatted(hidden: hideBalance))
                             .font(DS.Typo.rowAmount).foregroundStyle(DS.heroPlanned)
                             .lineLimit(1).minimumScaleFactor(0.7)
                             .rollingNumber(totalFuture)
                             .accessibilityIdentifier("accounts_expectedTotal")
                     }.padding(.top, 8)
                     if appliedCredits > 0 {
-                        let creditText = hideBalance ? "• • •" : appliedCredits.currencyFormatted
+                        let creditText = appliedCredits.currencyFormatted(hidden: hideBalance)
                         HStack(spacing: 5) {
                             Image(systemName: "person.2.fill")
                                 .scaledFont(size: 11)
@@ -271,8 +277,8 @@ struct AccountsView: View {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(item.group.localizedTitle)
                                 Spacer(minLength: 8)
-                                Text(hideBalance ? "• • •" : item.accounts.filter { !$0.isExcludedFromTotal }
-                                    .reduce(Decimal(0)) { $0 + $1.currentBalance }.currencyFormatted)
+                                Text(item.accounts.filter { !$0.isExcludedFromTotal }
+                                    .reduce(Decimal(0)) { $0 + $1.currentBalance }.currencyFormatted(hidden: hideBalance))
                                     .monospacedDigit().fixedSize(horizontal: true, vertical: false)
                             }
                             .font(DS.Typo.secondary).fontWeight(.semibold).foregroundStyle(DS.smoke)
@@ -486,7 +492,7 @@ struct AccountRow: View {
             }
             if !stacked { Spacer(minLength: 4) }
             VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
-                Text(hidden ? "• • •" : account.currentBalance.currencyFormatted)
+                Text(account.currentBalance.currencyFormatted(hidden: hidden))
                     .font(DS.Typo.rowAmount)
                     .accessibilityLabel(hidden ? String(localized: "Saldo nascosto") : account.currentBalance.currencyFormatted)
                     .foregroundStyle(account.isExcludedFromTotal || account.isArchived ? DS.smoke : DS.ink)

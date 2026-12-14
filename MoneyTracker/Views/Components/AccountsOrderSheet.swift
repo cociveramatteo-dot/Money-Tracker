@@ -407,7 +407,7 @@ struct AccountsOrderSheet: View {
                 .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Text(hideBalance ? "• • •" : account.currentBalance.currencyFormatted)
+            Text(account.currentBalance.currencyFormatted(hidden: hideBalance))
                 .font(DS.Typo.secondary.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(DS.smoke)

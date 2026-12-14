@@ -594,7 +594,7 @@ private struct SplitDeletionDialogsModifier: ViewModifier {
     @Environment(\.modelContext) private var context
 
     private func money(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Decimal.currencySymbol)" : value.currencyFormatted
+        value.currencyFormatted(hidden: hideBalance)
     }
 
     func body(content: Content) -> some View {

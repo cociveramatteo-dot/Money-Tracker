@@ -793,7 +793,7 @@ struct TransactionsView: View {
     // MARK: - Transaction cell
 
     private func formattedMoney(_ value: Decimal) -> String {
-        hideBalance ? "•••• \(Decimal.currencySymbol)" : value.currencyFormatted
+        value.currencyFormatted(hidden: hideBalance)
     }
 
     @ViewBuilder

@@ -494,6 +494,7 @@ struct DashboardView: View {
                 GuideHelpButton(map: .homeTop, identifier: "btn_homeMapHelp")
                 headerButton(symbol: hideBalance ? "eye.slash" : "eye",
                              label: hideBalance ? "Mostra importi" : "Oscura importi") {
+                    AmountScramble.shared.start()
                     withAnimation(.easeInOut(duration: 0.2)) { hideBalance.toggle() }
                     GuideStore.shared.handleInteractiveGesture(.tapEye)
                 }
@@ -616,6 +617,7 @@ struct DashboardView: View {
                 onOpenCredits: openReimbursements,
                 onHoldAmount: {
                     haptic(.medium)
+                    AmountScramble.shared.start()
                     withAnimation(.easeInOut(duration: 0.2)) { hideBalance.toggle() }
                 }
             )

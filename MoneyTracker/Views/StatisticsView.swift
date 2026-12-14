@@ -156,10 +156,13 @@ struct StatisticsView: View {
         let monthIncome   = summary.income
         let monthSpent    = summary.expenses
         // «Rettifica saldo» non è una spesa: resta nei totali, ma non compare in «Per categoria» né nelle sue percentuali.
-        let categoryData  = Self.visibleCategories(summary.categories.map { CategoryStat(name: $0.name, icon: $0.icon, amount: $0.amount) })
-        let categoriesTotal = categoryData.reduce(Decimal.zero) { $0 + $1.amount }
         let byMonth       = cachedByMonth           // O(1) — dict already built in rebuildByMonth()
         let trend         = monthlyTrend(byMonth: byMonth, splitIndex: splitIndex)
+        // «Per categoria» segue il mese scelto sul grafico.
+        let picked        = trend.first { $0.label == scrubbedMonth }
+        let shownSummary  = picked.map { SplitConsumers.monthStatistics(transactions: transactions, month: $0.date, splitIndex: splitIndex) } ?? summary
+        let categoryData  = Self.visibleCategories(shownSummary.categories.map { CategoryStat(name: $0.name, icon: $0.icon, amount: $0.amount) })
+        let categoriesTotal = categoryData.reduce(Decimal.zero) { $0 + $1.amount }
         return NavigationStack {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -272,10 +275,14 @@ struct StatisticsView: View {
                             }
                         }
                         .frame(height: 130)
-                        .onChange(of: scrubbing) { _, active in if !active { scrubbedMonth = nil } }
                         .chartOverlay { proxy in
                             GeometryReader { geometry in
                                 Color.clear.contentShape(Rectangle())
+                                    // Basta un tocco; sullo stesso mese si torna a quello corrente.
+                                    .onTapGesture { location in
+                                        guard let frame = proxy.plotFrame else { return }
+                                        tapMonth(at: location.x - geometry[frame].minX, proxy: proxy)
+                                    }
                                     .simultaneousGesture(
                                         DragGesture(minimumDistance: 10)
                                             .updating($scrubbing) { drag, active, _ in
@@ -322,8 +329,16 @@ struct StatisticsView: View {
                 .padding(.horizontal, 16).padding(.top, 10)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Per categoria").font(DS.Typo.rowName).padding(.bottom, 4)
-                        .accessibilityIdentifier("statistics_categories_title")
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Per categoria").font(DS.Typo.rowName)
+                            .accessibilityIdentifier("statistics_categories_title")
+                        if let picked {
+                            Spacer()
+                            Text(picked.date.monthYearFormatted).font(DS.Typo.caption).foregroundStyle(DS.smoke)
+                                .accessibilityIdentifier("statistics_categories_month")
+                        }
+                    }
+                    .padding(.bottom, 4)
                     if categoryData.isEmpty {
                         Text("Nessuna uscita questo mese.").font(DS.Typo.secondary).foregroundStyle(DS.smoke)
                     }
@@ -407,6 +422,7 @@ struct StatisticsView: View {
         .onChange(of: pdfURL) { _, url in if url != nil { showShareSheet = true } }
         .onChange(of: selectedMonth) { old, new in
             pdfURL = nil
+            scrubbedMonth = nil
             guard !reduceMotion, !Motion.isOff else { return }
             monthSlide = new > old ? 1 : -1
             withAnimation(Motion.move) { monthSlide = 0 }
@@ -416,7 +432,10 @@ struct StatisticsView: View {
             rebuildByMonth()
             playChartIntro()
         }
-        .onChange(of: trendMonths) { _, _ in playChartIntro() }
+        .onChange(of: trendMonths) { _, _ in
+            scrubbedMonth = nil
+            playChartIntro()
+        }
         .onChange(of: transactions) { _, _ in rebuildByMonth() }
         .navigationDestination(isPresented: $showHabits) { HabitsView() }
         } // NavigationStack
@@ -470,7 +489,13 @@ struct StatisticsView: View {
     private func scrub(at x: CGFloat, proxy: ChartProxy) {
         guard let label: String = proxy.value(atX: x), label != scrubbedMonth else { return }
         haptic(.soft)
-        scrubbedMonth = label
+        withAnimation(reduceMotion ? nil : Motion.move) { scrubbedMonth = label }
+    }
+
+    private func tapMonth(at x: CGFloat, proxy: ChartProxy) {
+        guard let label: String = proxy.value(atX: x) else { return }
+        haptic(.soft)
+        withAnimation(reduceMotion ? nil : Motion.move) { scrubbedMonth = label == scrubbedMonth ? nil : label }
     }
 
     @ViewBuilder
