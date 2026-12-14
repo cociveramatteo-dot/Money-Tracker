@@ -5,9 +5,10 @@ Lo scrive l'architetto o il capocantiere. Ogni task è AUTOSUFFICIENTE: chi lo e
 il task e i file indicati.
 
 ## In corso / prossimi
+- [~] **T-NOTTE · Animazioni, vibrazioni con interruttore, Wallet col nome carta, velocità, sito** (14/12) — fatto e testato; aspetta la prova di Matteo sul telefono.
 - [~] **T-BARRA · Barra a icone, pannelli a pressione lunga, «?» sui dati veri, fluidità** (13/12, iOS + Android; specifica e scelte in `progetto-barra-pannelli.md`) — fatto; aspetta la prova di Matteo sul telefono.
 
-- [ ] **T-SITO3 · Sito dopo gli aggiornamenti dell'app** (decisione di Matteo 13/12: si fa a update finiti) — rifare le schermate (barra nuova, niente «E se?» in alto) e rivedere i testi; dopo ogni modifica allo stile `.cantiere/strumenti/impronte-stile-sito.py --aggiorna`, poi Matteo ricarica su Cloudflare. → capocantiere
+- [~] **T-SITO3 · Sito dopo gli aggiornamenti dell'app** (decisione di Matteo 13/12: si fa a update finiti) — rifare le schermate (barra nuova, niente «E se?» in alto) e rivedere i testi; dopo ogni modifica allo stile `.cantiere/strumenti/impronte-stile-sito.py --aggiorna`, poi Matteo ricarica su Cloudflare. → capocantiere
 
 - [x] **T-SPLASH · Animazione di apertura «Bucktrail» (iOS + Android)** — eseguito dal capocantiere su richiesta di Matteo (prototipo approvato 11/12, Claude Design). Apertura solo all'avvio da app chiusa, prima di Face ID/login, tocco = salta, logo finale al posto del cerchio a torta in blocco/caricamento/benvenuto/login. File: `MoneyTracker/Views/Components/BucktrailBrandMark.swift`, `ui/components/BucktrailBrandMark.kt`. Provata da Matteo su iPhone (COCI) il 2026-12-11: funziona. Resta Android su telefono, collaudo se serve, uso di `LaunchBackground` come fondo della Launch Screen verificato solo in build.
 

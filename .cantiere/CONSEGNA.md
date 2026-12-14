@@ -1,3 +1,13 @@
+# CONSEGNA — 2026-12-14 04:59 (capocantiere, Claude Code · Sonnet)
+
+## T-NOTTE — animazioni, vibrazioni, Wallet, velocità, sito (ramo redesign-sentiero)
+- **Fatto:** elenco in `docs/MoneyTracker.md` v3.54; piano e voci scartate in `progetto-notte-2026-12-14.md`.
+- **Verifiche:** iOS 192 test UI, 0 falliti (5 saltati), inclusi scimmia, stress di navigazione e prestazioni; dopo le ultime correzioni guida 15/15 e statistiche/scadute/oscura importi verdi. Unit iOS: 2 test import + 1 E2E scaduti a tempo sotto carico, ripassati da soli. Android: build e unit verdi, emulatore 1.500 tocchi casuali senza blocchi. Velocità: nessun peggioramento (avvio 4,46 s sul simulatore contro 4,5–5,7).
+- **Revisione:** una sola, del capocantiere (non i 6 giudici indipendenti). Trovati e corretti: grafico che poteva restare sbiadito; spunta mostrata anche con salvataggio fallito.
+- **Aperto:** vibrazioni e Wallet da provare sull'iPhone; in modalità demo il banner conta anche le bozze Wallet vere (da prima, decisione di Matteo); `StoreKitIntegrationTests` si blocca sul simulatore; sito da ricaricare su Cloudflare; COCI non ancora installata.
+
+---
+
 # CONSEGNA — 2026-12-13 (capocantiere, Claude Code · Sonnet)
 
 ## T-BARRA — barra, pannelli, «?», fluidità (iOS + Android, ramo redesign-sentiero, non pushato)

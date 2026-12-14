@@ -638,6 +638,7 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 - **Wallet (iOS):** il conto si collega al nome della carta scritto nella notifica (non più alle 4 cifre), anche da solo alla prima conferma; comando rapido già pronto. Su Android restano le 4 cifre.
 - **Guida più veloce:** i punti del «?» compaiono appena le posizioni sono stabili; il riflettore del giro guidato scivola fra le tappe della stessa schermata.
 - **Correzione:** gli importi nei campi di modifica usano il separatore della lingua («12,50», non «12.5»).
+- **Rifiniture dopo i test:** il «?» mostra i punti senza aspettare uno scorrimento inutile; il grafico non resta sbiadito se il gesto viene interrotto; la spunta compare solo a salvataggio riuscito.
 - **Sito:** nuova scheda «Scorciatoie e gesti», testo dei pagamenti dal telefono aggiornato, schermate rifatte.
 
 ### v3.53 (11 dicembre 2026) — Animazione di apertura «Bucktrail» (iOS + Android)
