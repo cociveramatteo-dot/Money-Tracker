@@ -558,6 +558,11 @@ struct DashboardView: View {
             .rollingNumber("\(totalCurrent)|\(footer.expectedBalance.map { "\($0)" } ?? "")")
             .guideAnchor(.homeHeroCard, cornerRadius: 26, padding: 5)
             .padding(.horizontal, 16)
+            // Scorrendo, la card del saldo si raccoglie un poco prima di uscire.
+            .scrollTransition(.interactive, axis: .vertical) { card, phase in
+                card.scaleEffect(phase.value < 0 ? 1 + phase.value * 0.07 : 1, anchor: .bottom)
+                    .opacity(phase.value < 0 ? 1 + phase.value * 0.35 : 1)
+            }
         }
     }
 

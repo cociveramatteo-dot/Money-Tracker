@@ -601,6 +601,7 @@ struct SplitDetailView: View {
             if participant.isSettled {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark.circle.fill")
+                        .popIn(0, rise: 0, scale: 0.2)
                         .scaledFont(size: 11)
                         .accessibilityHidden(true)
                     Text("Saldato")

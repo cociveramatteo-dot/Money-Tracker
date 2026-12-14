@@ -624,6 +624,7 @@ struct AddTransactionView: View {
                 Button { showCatPicker = true } label: {
                     HStack {
                         Image(systemName: selectedCat?.icon ?? "circle.dotted")
+                            .contentTransition(.symbolEffect(.replace))
                             .scaledFont(size: 14)
                             .foregroundStyle(DS.smoke)
                             .frame(width: 20)

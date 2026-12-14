@@ -17,25 +17,24 @@ spente con «Riduci movimento» e nei test UI; barre sempre, cascate solo alla p
 (si sovrapponevano le righe). iOS e Android.
 
 ## 0. Lavoro del turno da chiudere
-- [ ] Vibrazione, scorrimento icona, «+» più piccolo, barra che si allunga senza «+», pannello largo, barre Statistiche dal basso
-- [ ] Wallet: comando pronto, notifica vera (buddy / negozio. città, regione / importo), nomi carta al posto delle 4 cifre
-- [ ] Android: compilare e testare le stesse modifiche (barra, «+»)
+- [x] Vibrazione, scorrimento icona, «+» più piccolo, barra che si allunga senza «+», pannello largo, barre Statistiche dal basso (commit 2695216)
+- [x] Wallet: comando pronto, notifica vera, nomi carta al posto delle 4 cifre (da provare sul telefono)
+- [x] Android: compilato e test di logica verdi
 
-## 1. Animazioni
-Firme: [ ] sentiero Home che si traccia col saldo che conta · [ ] movimento salvato (spunta, riga che entra, saldo che scorre) ·
-[ ] dettaglio che si espande dalla riga (conto, movimento, budget, obiettivo) · [ ] «+» che diventa il foglio · [ ] marchio all'avvio
-Schermate: [ ] mesi in cascata, categorie che si riempiono, cambio mese nel verso del tempo · [ ] barre budget/obiettivi che si
-riempiono e cambiano colore, bandierina a obiettivo raggiunto · [ ] calendario a onda · [ ] barra rimborsi crediti divisi ·
-[ ] oscura importi (cifre → puntini) · [ ] eliminazione: riga che si richiude, totali che scorrono · [ ] totali che scorrono in Pianifica/Movimenti
-Gesti: [ ] scorrimento del dito sul grafico mesi con tocchi aptici · [ ] card saldo che si compatta scorrendo · [ ] swipe: icona che
-cresce e colpetto alla soglia · [ ] riordino conti con card sollevata
-Soldi: [ ] trasferimento fra due conti · [ ] pianificato pagato · [ ] quota rimborsata · [ ] cifre dell'importo digitato
-Sentiero: [ ] «E se?» ridisegnato con la linea di prima in trasparenza · [ ] percorso verso la bandierina nell'obiettivo ·
-[ ] stati vuoti · [ ] aggiorna trascinando
-Passaggi: [ ] ricerca dalla lente · [ ] categoria che vola nel campo · [ ] tema che sfuma · [ ] pillole dei segmenti che scivolano
-Guida: [ ] riflettore che si sposta e cambia forma · [ ] punti del «?» in cascata velocissima · [ ] voci dei pannelli in sequenza
-Chicche: [ ] da scegliere (stile «tieni premuto»)
-Vibrazioni (richiesta delle 01:2x): [ ] interruttore «Vibrazioni» in Impostazioni (iOS e Android) che le spegne tutte · [ ] brevi tocchi dove ha senso
+## 1. Animazioni (stato alle 01:45)
+Fatte: sentiero Home che si traccia · saldo/totali che scorrono · spunta che si disegna, giroconto che viaggia, riga nuova che entra ·
+modifica che si apre dalla riga (movimento, conto, obiettivo) · mesi in cascata e categorie che si riempiono · mese che scorre nel
+verso del tempo · barre budget/obiettivi/rimborsi che si riempiono, bandierina · calendario a onda · oscura importi · eliminazione
+che richiude la riga · grafico: tieni premuto e scorri · card saldo che si raccoglie scorrendo · quota rimborsata · categoria che
+cambia icona · pillole che scivolano · stati vuoti col sentiero · riflettore che scivola, punti del «?», voci dei pannelli in sequenza.
+Chicche: tieni premuto il saldo (nasconde), il nome del mese (torna a oggi), il grafico (legge il mese).
+Vibrazioni: [x] interruttore iOS e Android · [x] tocchi su segmenti, mese, salvataggio, eliminazione, grafico, tenute premute.
+Non fatte, con motivo (dirlo nel cartellino):
+- swipe con icona che cresce, riordino conti sollevato, tema che sfuma: li fa già il sistema, non si toccano;
+- «E se?» con linea di prima, percorso verso la bandierina: quelle schermate non hanno un grafico/dettaglio;
+- ricerca dalla lente: il campo è sempre visibile; cifre una a una: campo di testo nativo;
+- «+» che diventa il foglio, sentiero nel «trascina per aggiornare»: scartate per rischio di scatti.
+- Android: niente apertura dalla riga né card che si raccoglie (solo iOS).
 
 ## 2. Velocità e fluidità
 - [ ] «?»: punti subito, tutti entro 0,3 s

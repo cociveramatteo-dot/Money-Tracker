@@ -190,8 +190,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AddTransactionView.swift": {
-    "mtime": 1797208703.8502836,
-    "ast_hash": "5b3f5976c0c81662dd3f66358c07f171",
+    "mtime": 1797208927.7981274,
+    "ast_hash": "955f03a1ce2a059541ffbc982d5bde77",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/AddTransferView.swift": {
@@ -220,8 +220,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/DashboardView.swift": {
-    "mtime": 1797207021.433498,
-    "ast_hash": "13d0495896dd35dba519676fe59a7ebd",
+    "mtime": 1797208927.7987127,
+    "ast_hash": "a06c774045333f3096f9c46d0e2a1b80",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/GoalsView.swift": {
@@ -255,8 +255,8 @@
     "semantic_hash": ""
   },
   "docs/MoneyTracker.md": {
-    "mtime": 1797022686.0024598,
-    "ast_hash": "53421bd30593da5ba029e0bf6c16f5d7",
+    "mtime": 1797209004.8693,
+    "ast_hash": "726c385aa9af361a50b81439c745c111",
     "semantic_hash": ""
   },
   "docs/MoneyTracker.pdf": {
@@ -835,8 +835,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/en.html": {
-    "mtime": 1797019574.863023,
-    "ast_hash": "52bd836f9397febe1aa11c9dbbb4c74d",
+    "mtime": 1797208978.9476576,
+    "ast_hash": "697e3ac100b6c1fc70485672f1259060",
     "semantic_hash": ""
   },
   "SOCIAL/landing/fonts/OFL-Inter.txt": {
@@ -850,8 +850,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/index.html": {
-    "mtime": 1797019574.8627994,
-    "ast_hash": "07a536caeb2b63542ddb93ec45d3b257",
+    "mtime": 1797208974.4725761,
+    "ast_hash": "e6831a5dd2c23a2495e82868c50321ab",
     "semantic_hash": ""
   },
   "SOCIAL/landing/privacy.html": {
@@ -3355,8 +3355,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Splits/SplitDetailView.swift": {
-    "mtime": 1796781126.247579,
-    "ast_hash": "0e6d521ec08b917b23df6ada4967aad8",
+    "mtime": 1797208927.7985134,
+    "ast_hash": "c3d0b332130dddfbacfacfded334e3dc",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Splits/SplitPeopleView.swift": {
@@ -6720,8 +6720,8 @@
     "semantic_hash": ""
   },
   ".cantiere/progetto-notte-2026-12-14.md": {
-    "mtime": 1797206651.0585604,
-    "ast_hash": "2a24fee9cb875fac199c82b751607dd3",
+    "mtime": 1797208937.2810528,
+    "ast_hash": "d0dc77ed6fa579c24442d450a5bdd0be",
     "semantic_hash": ""
   }
 }
