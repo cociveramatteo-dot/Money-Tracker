@@ -109,8 +109,9 @@ struct ContentView: View {
             }
 
             SavedCheckOverlay()
-            // Col pannello Statistiche aperto il posto del «+» resta vuoto, come nella scheda Statistiche.
-            let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented || openPanel == 2
+            // In Statistiche (scheda o pannello) il «+» non c'è e la barra si allunga.
+            let fabHidden = (selectedTab == 1 && isSearchingTransactions) || isSplitDetailPresented
+                || selectedTab == 2 || openPanel == 2
             if fabOpen {
                 // Sfondo che sfuma: toccandolo il menu del «+» si richiude.
                 Color.black.opacity(0.28)
@@ -132,9 +133,9 @@ struct ContentView: View {
                     .opacity(fabHidden ? 0 : 1)
             }
             if !isSplitDetailPresented {
-                FloatingTabBar(items: Self.tabItems, selection: $selectedTab, openPanel: $openPanel) {
+                FloatingTabBar(items: Self.tabItems, selection: $selectedTab, openPanel: $openPanel, showsAdd: !fabHidden) {
                     fabButton
-                        .guideAnchor(.fabButton, cornerRadius: TabBarMetrics.radius, padding: 5)
+                        .guideAnchor(.fabButton, cornerRadius: TabBarMetrics.addRadius, padding: 5)
                         .opacity(fabHidden ? 0 : 1)
                         .scaleEffect(fabHidden ? 0.7 : 1)
                         .animation(.spring(response: 0.25, dampingFraction: 0.8), value: fabHidden)
@@ -145,9 +146,9 @@ struct ContentView: View {
 
             if let tab = openPanel, let item = Self.tabItems.first(where: { $0.id == tab }) {
                 TabShortcutPanel(tab: tab, title: item.title, onSelect: perform, onClose: closePanel)
-                    // Largo quanto la barra: il «+» resta libero.
+                    // Largo quanto la barra.
                     .padding(.leading, TabBarMetrics.margin)
-                    .padding(.trailing, TabBarMetrics.margin + TabBarMetrics.gap + TabBarMetrics.height)
+                    .padding(.trailing, TabBarMetrics.margin + (fabHidden ? 0 : TabBarMetrics.gap + TabBarMetrics.addSize))
                     .padding(.bottom, TabBarMetrics.bottom + TabBarMetrics.height + 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .bottomLeading).combined(with: .opacity))
@@ -371,7 +372,8 @@ struct ContentView: View {
             .rotationEffect(.degrees(fabOpen ? 45 : 0))
             .accessibilityIdentifier("fabButton")
             .accessibilityLabel(fabLabel)
-        } else if selectedTab != 2 {
+        } else {
+            // Anche in Statistiche, dove è invisibile: così esce e rientra insieme alla barra.
             Button {
                 haptic(.medium)
                 FullAccessGate.run {
@@ -449,13 +451,13 @@ struct ContentView: View {
 
     /// Forma unica del FAB: serve anche come anteprima del menu, così il tocco
     /// non mostra il rettangolo di selezione di sistema attorno allo squircle.
-    private static let fabShape = RoundedRectangle(cornerRadius: TabBarMetrics.radius)
+    private static let fabShape = RoundedRectangle(cornerRadius: TabBarMetrics.addRadius)
 
     private var fabCircle: some View {
         Image(systemName: "plus")
             .scaledFont(size: 24, weight: .semibold)
             .foregroundStyle(DS.onAccent)
-            .frame(width: TabBarMetrics.height, height: TabBarMetrics.height)
+            .frame(width: TabBarMetrics.addSize, height: TabBarMetrics.addSize)
             .background(DS.accent, in: Self.fabShape)
             .contentShape(.contextMenuPreview, Self.fabShape)
             .contentShape(Self.fabShape)
@@ -467,7 +469,7 @@ private extension View {
     /// pressione il sistema ricalca solo l'etichetta e l'ombra interna spariva.
     func fabShadow() -> some View {
         background {
-            RoundedRectangle(cornerRadius: TabBarMetrics.radius)
+            RoundedRectangle(cornerRadius: TabBarMetrics.addRadius)
                 .fill(DS.accent)
                 .shadow(color: DS.accent.opacity(0.35), radius: 12, y: 6)
         }

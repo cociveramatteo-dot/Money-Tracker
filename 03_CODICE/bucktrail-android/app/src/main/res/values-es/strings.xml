@@ -1706,4 +1706,6 @@
     <string name="guide_step_k_5_body" formatted="false">Crea un presupuesto o un objetivo y revisa el historial de presupuestos.</string>
     <string name="guide_step_k_6_title" formatted="false">Cuentas</string>
     <string name="guide_step_k_6_body" formatted="false">Añade una cuenta o mueve dinero entre cuentas.</string>
+    <string name="vibrazioni">Vibraciones</string>
+    <string name="vibrazioni_descrizione">Un toque breve al guardar, cambiar de pestaña o mantener un icono</string>
 </resources>

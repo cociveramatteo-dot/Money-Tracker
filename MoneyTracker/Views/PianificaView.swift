@@ -28,6 +28,7 @@ struct PianificaView: View {
     @State private var showSettings  = false
     @State private var showHistory   = false
     @State private var editingGoal: Goal? = nil
+    @Namespace private var rowZoom
     @State private var splitIndexCache = SplitIndexCache()
     @State private var budgetSortSpec: SortSpec<BudgetSortKey> = .default
     @State private var goalSortSpec: SortSpec<GoalSortKey> = .default
@@ -149,7 +150,10 @@ struct PianificaView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showAddBudget) { AddBudgetView(month: selectedMonth) }
             .sheet(isPresented: $showAddGoal)   { AddGoalView() }
-            .sheet(item: $editingGoal)          { AddGoalView(editing: $0) }
+            .sheet(item: $editingGoal) { goal in
+                AddGoalView(editing: goal)
+                    .navigationTransition(.zoom(sourceID: goal.id, in: rowZoom))
+            }
             .onChange(of: ShortcutRouter.shared.pending, initial: true) { _, _ in
                 if ShortcutRouter.shared.take([.budgetHistory]) != nil { showHistory = true }
             }
@@ -245,6 +249,7 @@ struct PianificaView: View {
                         .modifier(ConditionalGuideAnchor(enabled: idx == 0, id: .planningFirstBudgetCard, cornerRadius: 18, padding: 5))
                         .id(idx == 0 ? GuideAnchorID.planningFirstBudgetCard : nil)
                         .accessibilityIdentifier("budgetRow_\(budget.id.uuidString)")
+                        .popIn(idx, rise: 12, scale: 0.97)
                         .contextMenu {
                             Button(role: .destructive) {
                                 FullAccessGate.run {
@@ -305,12 +310,14 @@ struct PianificaView: View {
         } else {
             let sortedGoals = ListSorting.sortGoals(goals, by: goalSortSpec)
             VStack(spacing: 8) {
-                ForEach(Array(sortedGoals.enumerated()), id: \.element.id) { _, goal in
+                ForEach(Array(sortedGoals.enumerated()), id: \.element.id) { idx, goal in
                     PlanningGoalCard(goal: goal, addProgress: { FullAccessGate.run { editingGoal = goal } })
                         .contentShape(Rectangle())
                         .onTapGesture { FullAccessGate.run { editingGoal = goal } }
+                        .matchedTransitionSource(id: goal.id, in: rowZoom)
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("goalRow_\(goal.id.uuidString)")
+                        .popIn(idx, rise: 12, scale: 0.97)
                         .contextMenu {
                             Button { FullAccessGate.run { editingGoal = goal } } label: {
                                 Label("Modifica", systemImage: "pencil")

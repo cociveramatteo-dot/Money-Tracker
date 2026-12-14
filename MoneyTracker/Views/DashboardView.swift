@@ -304,7 +304,9 @@ struct DashboardView: View {
             .background(DS.paper)
             .scrollIndicators(.hidden)
             .refreshable { await SyncService.shared.manualRefresh(context: context) }
-            .toolbar(.hidden, for: .navigationBar)
+            // «Oscura importi»: le cifre scorrono fino ai puntini (e tornano).
+        .contentTransition(.numericText())
+        .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $selectedSplitId) { splitId in
                 SplitDetailView(splitId: splitId)
             }
@@ -547,7 +549,11 @@ struct DashboardView: View {
                 monthEnd: end,
                 expectedAmount: footer.expectedBalance.map { Text(money($0)) },
                 creditsAmount: footer.openCreditsTotal.map { Text(hideBalance ? money($0) : "+" + money($0)) },
-                onOpenCredits: openReimbursements
+                onOpenCredits: openReimbursements,
+                onHoldAmount: {
+                    haptic(.medium)
+                    withAnimation(.easeInOut(duration: 0.2)) { hideBalance.toggle() }
+                }
             )
             .rollingNumber("\(totalCurrent)|\(footer.expectedBalance.map { "\($0)" } ?? "")")
             .guideAnchor(.homeHeroCard, cornerRadius: 26, padding: 5)
@@ -740,7 +746,7 @@ struct DashboardView: View {
                     guard FullAccessGate.allowWrite() else { return }
                     haptic(.soft)
                     t.isDone = true
-                    context.safeSave()
+                    if context.safeSave() { NotificationCenter.default.post(name: .movementSaved, object: "paid") }
                     GuideStore.shared.tips.recordAction(.confirmedOverdue)
                     GuideStore.shared.handleInteractiveGesture(.confirmOverdue)
                 },
@@ -1018,7 +1024,8 @@ struct DashboardView: View {
             isPlanned: !t.isDone,
             compactSplitFooter: true,
             isRecurring: isRecurring,
-            splitPresentation: splitPresentation
+            splitPresentation: splitPresentation,
+            createdAt: t.createdAt
         )
     }
 }

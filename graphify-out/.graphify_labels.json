@@ -928,5 +928,17 @@
   "926": "BudgetHeroFlipR11UITests",
   "927": "Failure",
   "928": "FontRegistrationTests",
-  "929": "impronte-stile-sito.py"
+  "929": "impronte-stile-sito.py",
+  "930": "SupabaseServerTimeClient",
+  "931": ".resolvesOriginalDateAfterCopyWasMovedBackwards",
+  "932": ".placeholderSignature",
+  "933": "TransferPresentationTests",
+  "934": "StoreConfig",
+  "935": "BankNotificationConnectionTests",
+  "936": "MoneyRoundingTests",
+  "937": ".hasActiveVaultKey",
+  "938": ".exchange",
+  "939": "BankFeatureFlags.swift",
+  "940": "SupabaseConfig",
+  "941": "CategoryClassifying"
 }

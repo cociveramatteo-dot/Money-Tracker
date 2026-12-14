@@ -1,5 +1,12 @@
 package com.bucktrail.android.ui.components
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -59,11 +66,12 @@ enum class Tab(val id: String, val sfIcon: String, val sfSelected: String) {
     Accounts("tab_conti", "creditcard", "creditcard.fill"),
 }
 
-/** FAB squircle 66x66 raggio 22 accanto alla barra, `accent`, ombra accent 35%; sparisce con scala .7 + fade. */
+/** FAB squircle 58x58 raggio 19 accanto alla barra, `accent`, ombra accent 35%; sparisce con scala .7 + fade. */
 @Composable
 fun FabButton(description: String, visible: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, open: Boolean = false) {
     val c = Bt.colors
-    val shape = RoundedCornerShape(Dim.fabRadius.dp)
+    // Il «+» è un po' più piccolo della barra: angoli in proporzione.
+    val shape = RoundedCornerShape(19.dp)
     val haptic = LocalHapticFeedback.current
     AnimatedVisibility(
         visible = visible, modifier = modifier,
@@ -154,7 +162,18 @@ fun Modifier.cascadeIn(index: Int): Modifier {
 }
 
 /** Contatore dei salvataggi riusciti: fa comparire il «tick» verde (`SavedCheckOverlay`). */
-object SavedPulse { var count by androidx.compose.runtime.mutableIntStateOf(0) }
+object SavedPulse {
+    var count by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+    /** Giroconto: l'importo viaggia da un conto all'altro invece della semplice spunta. */
+    var transfer = false
+        private set
+
+    fun saved(transfer: Boolean = false) {
+        this.transfer = transfer
+        count++
+    }
+}
 
 /** Tick verde sopra la tab bar per un istante dopo un salvataggio; non intercetta tocchi. */
 @Composable
@@ -172,11 +191,34 @@ fun BoxScope.SavedCheckOverlay() {
     }
     AnimatedVisibility(
         visible, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = (Dim.tabBarReserved + 24).dp),
-        enter = fadeIn() + scaleIn(spring(dampingRatio = 0.55f, stiffness = 380f), initialScale = 0.4f),
-        exit = fadeOut() + scaleOut(targetScale = 0.8f),
+        enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut() + scaleOut(targetScale = 0.8f),
     ) {
-        Box(Modifier.size(58.dp).tintedShadow(14.dp, androidx.compose.foundation.shape.CircleShape, c.accent.copy(alpha = 0.35f)).clip(androidx.compose.foundation.shape.CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
-            Icon(SfIcons.forName("checkmark"), null, tint = c.onAccent, modifier = Modifier.size(26.dp))
-        }
+        val drawn = filling(1f, 40)
+        val transfer = SavedPulse.transfer
+        Box(
+            Modifier.size(width = if (transfer) 110.dp else 58.dp, height = if (transfer) 46.dp else 58.dp)
+                .tintedShadow(14.dp, androidx.compose.foundation.shape.CircleShape, c.accent.copy(alpha = 0.35f))
+                .clip(androidx.compose.foundation.shape.CircleShape).background(c.accent)
+                .drawBehind {
+                    val mid = size.height / 2
+                    if (transfer) {
+                        val from = 24.dp.toPx(); val to = size.width - 24.dp.toPx()
+                        drawLine(c.onAccent.copy(alpha = 0.3f), Offset(from, mid), Offset(to, mid), 2.dp.toPx())
+                        drawCircle(c.onAccent.copy(alpha = 0.55f), 4.5.dp.toPx(), Offset(from - 6.dp.toPx(), mid))
+                        drawCircle(c.onAccent, 4.5.dp.toPx(), Offset(to + 6.dp.toPx(), mid))
+                        drawCircle(c.onAccent, 5.5.dp.toPx(), Offset(from + (to - from) * drawn, mid))
+                    } else {
+                        // La spunta si disegna.
+                        val w = 24.dp.toPx(); val h = 18.dp.toPx()
+                        val left = (size.width - w) / 2; val top = (size.height - h) / 2
+                        val check = Path().apply {
+                            moveTo(left, top + h * 0.55f); lineTo(left + w * 0.36f, top + h); lineTo(left + w, top)
+                        }
+                        val part = Path()
+                        PathMeasure().apply { setPath(check, false); getSegment(0f, length * drawn, part, true) }
+                        drawPath(part, c.onAccent, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
+                },
+        )
     }
 }

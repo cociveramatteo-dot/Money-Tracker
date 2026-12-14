@@ -47,6 +47,7 @@ struct SettingsView: View {
     @AppStorage("currencyCode")          private var savedCurrency:       String = "EUR"
     @AppStorage("notificationsEnabled")  private var notificationsEnabled: Bool = true
     @AppStorage("demoModeEnabled")       private var demoModeEnabled:      Bool = false
+    @AppStorage(Haptics.key)             private var hapticsEnabled:       Bool = true
     @AppStorage("appLockEnabled")        private var appLockEnabled:       Bool = false
     @AppStorage("showFixedExpensesTotal") private var showFixedExpensesTotal: Bool = true
     @AppStorage("showFixedIncomeTotal")   private var showFixedIncomeTotal:   Bool = true
@@ -328,6 +329,28 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.plain)
                         .guideAnchor(.settingsAuditLogRow, cornerRadius: 12, padding: 4)
+                    }
+
+                    ThinDivider()
+
+                    VStack(alignment: .leading, spacing: DS.Space.l) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Vibrazioni")
+                                    .scaledFont(size: 15)
+                                    .foregroundStyle(DS.ink)
+                                Text("Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona")
+                                    .scaledFont(size: 11)
+                                    .foregroundStyle(DS.smoke)
+                            }
+                            Spacer()
+                            Toggle("", isOn: $hapticsEnabled)
+                                .tint(DS.ink)
+                                .labelsHidden()
+                                .accessibilityLabel(Text("Vibrazioni"))
+                                .accessibilityIdentifier("toggle_haptics")
+                                .onChange(of: hapticsEnabled) { _, on in if on { haptic(.medium) } }
+                        }
                     }
 
                     ThinDivider()

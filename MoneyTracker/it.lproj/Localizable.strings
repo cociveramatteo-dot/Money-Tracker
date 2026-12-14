@@ -1020,13 +1020,13 @@
 "wallet_digits_conflict_keep_other" = "Tieni su %@";
 "wallet_digits_conflict_move_here" = "Sposta su %@";
 "wallet_digits_delete_confirm" = "Rimuovere le cifre •••• %@ da questo conto?";
-"wallet_linked_accounts_caption" = "Attiva Wallet per i conti che usi col telefono e imposta le ultime 4 cifre delle carte.";
+"wallet_linked_accounts_caption" = "Attiva Wallet per i conti che usi col telefono e scrivi il nome della carta.";
 "wallet_guide_title" = "Collega Wallet";
 "wallet_guide_privacy_note" = "I pagamenti restano sul telefono come bozze da confermare. Nessun testo viene inviato fuori dal dispositivo.";
 "wallet_guide_ios_step1" = "Apri l'app Comandi e vai nella scheda Automazione.";
 "wallet_guide_ios_step2" = "Tocca «+», scegli «Transazione» (o «Wallet»), seleziona le carte e imposta «Esegui subito».";
 "wallet_guide_ios_step3" = "Aggiungi l'azione «Registra pagamento Wallet» di Bucktrail e collega Importo, Esercente e Carta.";
-"wallet_guide_ios_step4" = "Imposta le ultime 4 cifre delle carte in «Conti collegati» o nella modifica del conto.";
+"wallet_guide_ios_step4" = "Scrivi il nome della carta in «Conti collegati» o nella modifica del conto.";
 "memory_amount_proposal" = "Solitamente %@";
 "· Ultimo usato" = "· Ultimo usato";
 
@@ -1399,3 +1399,15 @@
 "guide_step_k_6_body" = "Aggiungi un conto o sposta soldi da un conto all'altro.";
 "guide_map_tabbar_t" = "Barra";
 "guide_map_tabbar_b" = "Tieni premuta un'icona per le scorciatoie";
+"wallet_guide_ready_step1" = "Aggiungi il comando già pronto in Comandi.";
+"wallet_guide_ready_step2" = "Nel comando tocca l'evento della notifica e scegli l'app «Wallet», con «Esegui subito».";
+"wallet_guide_ready_step3" = "Al prossimo pagamento trovi la bozza nella cassetta. La prima volta scegli il conto: il nome della carta resta collegato.";
+"wallet_account_needs_name" = "Aggiungi il nome della carta: senza, al salvataggio si spegne.";
+"wallet_names_explanation" = "Scrivi il nome della carta come compare in cima alla notifica di Wallet. Si aggiunge anche da solo quando confermi una bozza.";
+"wallet_names_empty" = "Nessun nome associato";
+"wallet_add_name" = "Aggiungi nome";
+"wallet_name_input_hint" = "Nome della carta in Wallet";
+"wallet_name_moves" = "Ora è su %@: salvando passa a questo conto.";
+"Vibrazioni" = "Vibrazioni";
+"Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona";
+"Torna al mese di oggi" = "Torna al mese di oggi";

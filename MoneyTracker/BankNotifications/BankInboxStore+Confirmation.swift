@@ -135,6 +135,13 @@ extension BankInboxStore {
                 }
                 snapshot.cardLinks.append(BankCardLink(sourceId: src.sourceId, last4: src.last4, accountId: accountId))
             }
+            // Il nome della carta è sempre lo stesso: il conto scelto ora vale per le prossime notifiche.
+            // e l'interruttore Wallet di quel conto si accende da solo.
+            if let account = accountId.flatMap(UUID.init(uuidString:)),
+               BankWalletPairing.isWalletDraft(snapshot.drafts[idx]),
+               let name = snapshot.drafts[idx].accountEvidence?.local.first(where: { $0.kind == .alias })?.suffix {
+                snapshot.setWalletNames(snapshot.walletNames(for: account).filter { $0 != name } + [name], for: account)
+            }
             // S-93a regola 2(b): bozza Wallet associata a un conto -> accende Wallet sul conto e salva le 4 cifre
             if rememberIdentifier,
                let accountId, let accUUID = UUID(uuidString: accountId),

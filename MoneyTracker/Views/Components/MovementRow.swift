@@ -110,6 +110,8 @@ struct MovementRow: View {
     var compactSplitFooter = false
     var isRecurring = false
     var splitPresentation: SplitPresentation? = nil
+    /// Quando il movimento è appena stato creato, la riga entra e si evidenzia per un istante.
+    var createdAt: Date? = nil
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isArchivedSplit: Bool {
@@ -170,6 +172,7 @@ struct MovementRow: View {
             }
         }
         .padding(.vertical, compact ? 10 : DS.Layout.rowVPad)
+        .modifier(FreshRow(createdAt: createdAt))
         .accessibilityElement(children: .combine)
     }
 
@@ -460,6 +463,38 @@ struct MovementRow: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
         .background(DS.dangerSoft, in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+private struct FreshRow: ViewModifier {
+    let createdAt: Date?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var arrived = false
+    @State private var glow = false
+
+    private var isFresh: Bool {
+        guard let createdAt, !reduceMotion, !Motion.isOff else { return false }
+        return -createdAt.timeIntervalSinceNow < 3
+    }
+
+    func body(content: Content) -> some View {
+        let waiting = isFresh && !arrived
+        content
+            .offset(x: waiting ? 28 : 0)
+            .opacity(waiting ? 0 : 1)
+            .background {
+                RoundedRectangle(cornerRadius: 12).fill(DS.accentSoft)
+                    .padding(.horizontal, -8)
+                    .opacity(glow ? 1 : 0)
+            }
+            .task {
+                guard isFresh, !arrived else { return }
+                // Il tempo che il foglio di inserimento si chiuda.
+                try? await Task.sleep(for: .milliseconds(320))
+                withAnimation(Motion.move) { arrived = true; glow = true }
+                try? await Task.sleep(for: .milliseconds(900))
+                withAnimation(Motion.draw) { glow = false }
+            }
     }
 }
 

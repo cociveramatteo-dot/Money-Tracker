@@ -7,11 +7,17 @@ struct SegmentedPill<Selection: Hashable>: View {
     }
     let options: [Option]
     @Binding var selection: Selection
+    @Namespace private var pill
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: DS.Space.xs) {
             ForEach(options) { option in
-                Button { selection = option.id } label: {
+                Button {
+                    guard selection != option.id else { return }
+                    haptic(.soft)
+                    selection = option.id
+                } label: {
                     option.title.font(DS.Typo.rowName)
                         .foregroundStyle(selection == option.id ? DS.ink : DS.smoke)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -19,6 +25,7 @@ struct SegmentedPill<Selection: Hashable>: View {
                             if selection == option.id {
                                 Capsule().fill(DS.surface)
                                     .shadow(color: DS.ink.opacity(0.08), radius: 3, y: 1)
+                                    .matchedGeometryEffect(id: "pill", in: pill)
                             }
                         }
                 }
@@ -28,6 +35,8 @@ struct SegmentedPill<Selection: Hashable>: View {
         }
         .padding(DS.Space.xs)
         .background(DS.fog, in: Capsule())
+        // Scivola solo la pillola: il contenuto sotto cambia subito.
+        .animation(reduceMotion || Motion.isOff ? nil : Motion.move, value: selection)
     }
 }
 

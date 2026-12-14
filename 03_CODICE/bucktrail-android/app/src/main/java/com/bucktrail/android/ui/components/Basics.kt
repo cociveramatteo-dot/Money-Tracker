@@ -1,5 +1,17 @@
 package com.bucktrail.android.ui.components
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -103,8 +115,9 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 fun ProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier, onHero: Boolean = false) {
     val c = Bt.colors
     val track = if (onHero) c.heroDivider else c.divider
+    val shown = filling(progress.coerceIn(0f, 1f))
     Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(track).drawBehind {
-        drawRoundRect(color, size = Size(size.width * progress.coerceIn(0f, 1f), size.height), cornerRadius = CornerRadius(size.height / 2))
+        drawRoundRect(color, size = Size(size.width * shown, size.height), cornerRadius = CornerRadius(size.height / 2))
         if (onHero) drawRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.8f - 1.dp.toPx(), 0f), size = Size(2.dp.toPx(), size.height))
     })
 }
@@ -132,6 +145,7 @@ fun BudgetStatus(progress: Double, over: String, threshold: String, modifier: Mo
 @Composable
 fun SegmentedPill(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, tags: List<String> = emptyList()) {
     val c = Bt.colors
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Row(modifier.fillMaxWidth().clip(CircleShape).background(c.fog).padding(4.dp)) {
         options.forEachIndexed { i, label ->
             val active = i == selected
@@ -139,7 +153,10 @@ fun SegmentedPill(options: List<String>, selected: Int, onSelect: (Int) -> Unit,
                 Modifier.weight(1f).heightIn(min = 44.dp)
                     .then(if (active) Modifier.shadow(3.dp, CircleShape, ambientColor = c.ink.copy(alpha = 0.08f), spotColor = c.ink.copy(alpha = 0.08f)) else Modifier)
                     .clip(CircleShape).background(if (active) c.surface else Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(i) }
+                    .clickable(role = Role.Tab) {
+                        if (!active) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        onSelect(i)
+                    }
                     .semantics { this.selected = active; if (tags.size > i) contentDescription = label },
                 contentAlignment = Alignment.Center,
             ) {
@@ -280,14 +297,35 @@ fun EmptyState(icon: ImageVector, title: String, subtitle: String? = null, cta: 
 
 /** ‹ mese anno › (chevron 14 smoke, mese `rowName`). */
 @Composable
-fun MonthBar(label: String, onPrevious: () -> Unit, onNext: () -> Unit, previousDescription: String, nextDescription: String, modifier: Modifier = Modifier) {
+fun MonthBar(
+    label: String, onPrevious: () -> Unit, onNext: () -> Unit, previousDescription: String, nextDescription: String,
+    modifier: Modifier = Modifier, onReset: (() -> Unit)? = null,
+) {
     val c = Bt.colors
+    var forward by remember { mutableStateOf(true) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    fun tick() = haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+    val reset = androidx.compose.runtime.rememberUpdatedState(onReset)
     Row(modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onPrevious).semantics { contentDescription = previousDescription }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clickable(role = Role.Button) { forward = false; tick(); onPrevious() }.semantics { contentDescription = previousDescription }, contentAlignment = Alignment.Center) {
             Icon(SfIcons.forName("chevron.left"), null, tint = c.ink, modifier = Modifier.size(22.dp))
         }
-        Text(label, style = Typo.rowName, color = c.ink, modifier = Modifier.padding(horizontal = 12.dp), textAlign = TextAlign.Center)
-        Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onNext).semantics { contentDescription = nextDescription }, contentAlignment = Alignment.Center) {
+        // Il nome del mese scorre nel verso del tempo; tieni premuto per tornare a oggi.
+        androidx.compose.animation.AnimatedContent(
+            targetState = label,
+            transitionSpec = {
+                val way = if (forward) 1 else -1
+                (slideInHorizontally(tween(Motion.MOVE)) { way * it / 4 } + fadeIn(tween(Motion.MOVE))) togetherWith
+                    (slideOutHorizontally(tween(Motion.MOVE)) { -way * it / 4 } + fadeOut(tween(Motion.MOVE / 2)))
+            },
+            label = "month",
+            modifier = Modifier.pointerInput(Unit) {
+                detectTapGestures(onLongPress = {
+                    reset.value?.let { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); it() }
+                })
+            },
+        ) { Text(it, style = Typo.rowName, color = c.ink, modifier = Modifier.padding(horizontal = 12.dp), textAlign = TextAlign.Center) }
+        Box(Modifier.size(48.dp).clickable(role = Role.Button) { forward = true; tick(); onNext() }.semantics { contentDescription = nextDescription }, contentAlignment = Alignment.Center) {
             Icon(SfIcons.forName("chevron.right"), null, tint = c.ink, modifier = Modifier.size(22.dp))
         }
     }

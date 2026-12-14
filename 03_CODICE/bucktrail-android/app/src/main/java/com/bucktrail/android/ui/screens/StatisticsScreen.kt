@@ -1,5 +1,7 @@
 package com.bucktrail.android.ui.screens
 
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -141,6 +143,7 @@ fun StatisticsScreen(
             Fmt.monthYear(month, locale), { onMonthOffset(monthOffset - 1) }, { onMonthOffset(monthOffset + 1) },
             stringResource(R.string.mese_precedente), stringResource(R.string.mese_successivo),
             Modifier.padding(horizontal = 20.dp).guideAnchor(GuideAnchorId.STATISTICS_MONTH_BAR, cornerRadiusDp = 14f, paddingDp = 4f),
+            onReset = { onMonthOffset(0) },
         )
         // Tre tile: Uscite, Entrate, Netto (hero)
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -173,8 +176,17 @@ fun StatisticsScreen(
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Legend(c.ink, stringResource(R.string.uscite)); Legend(c.heroAccent, stringResource(R.string.entrate))
+            // Tieni premuto e scorri sul grafico: la legenda diventa il mese sotto il dito.
+            var scrubbed by remember(range) { mutableStateOf<Int?>(null) }
+            val touched = scrubbed?.let(trend::getOrNull)
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (touched != null) {
+                    Text(Fmt.monthYear(touched.month, java.util.Locale.getDefault()), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.ink, maxLines = 1, modifier = Modifier.weight(1f))
+                    Text("−" + money(touched.expenses), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.ink, maxLines = 1)
+                    Text("+" + money(touched.income), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.accent, maxLines = 1)
+                } else {
+                    Legend(c.ink, stringResource(R.string.uscite)); Legend(c.heroAccent, stringResource(R.string.entrate))
+                }
             }
             if (trend.all { it.expenses.signum() == 0 && it.income.signum() == 0 }) {
                 Text(stringResource(R.string.nessun_dato_disponibile), style = Typo.secondary, color = c.smoke)
@@ -183,7 +195,7 @@ fun StatisticsScreen(
                 val summary = trend.joinToString(". ") {
                     resources.getString(R.string.statistiche_riepilogo_mese, Fmt.shortMonth(it.month, locale), money(it.income), money(it.expenses))
                 }
-                TrendChart(trend, range == 12, summary)
+                TrendChart(trend, range == 12, summary, scrubbed) { scrubbed = it }
             }
         }
         // Per categoria
@@ -205,7 +217,7 @@ fun StatisticsScreen(
                         val tint = CategoryTint.tint(cat.name).colors(c.isDark).foreground
                         val share = if (top.signum() > 0) (cat.amount.toDouble() / top.toDouble()).toFloat().coerceIn(0f, 1f) else 0f
                         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.divider)) {
-                            Box(Modifier.fillMaxWidth(share).height(6.dp).clip(CircleShape).background(tint))
+                            Box(Modifier.fillMaxWidth(com.bucktrail.android.ui.components.filling(share)).height(6.dp).clip(CircleShape).background(tint))
                         }
                     }
                 }
@@ -298,7 +310,7 @@ private fun Legend(color: androidx.compose.ui.graphics.Color, label: String) {
 
 /** Barre affiancate per mese (uscite `ink`, entrate `heroAccent`), altezza 130, asse Y nascosto, mese selezionato in grassetto. */
 @Composable
-private fun TrendChart(trend: List<Statistics.MonthStat>, short: Boolean, summary: String) {
+private fun TrendChart(trend: List<Statistics.MonthStat>, short: Boolean, summary: String, scrubbed: Int?, onScrub: (Int?) -> Unit) {
     val c = Bt.colors
     val locale = java.util.Locale.getDefault()
     val max = trend.maxOf { maxOf(it.expenses, it.income) }.toDouble().coerceAtLeast(1.0) * 1.08
@@ -306,18 +318,40 @@ private fun TrendChart(trend: List<Statistics.MonthStat>, short: Boolean, summar
     val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(trend.size) {
         progress.snapTo(0f)
-        progress.animateTo(1f, androidx.compose.animation.core.tween(700, 50, androidx.compose.animation.core.FastOutSlowInEasing))
+        progress.animateTo(1f, androidx.compose.animation.core.tween(700, 50, androidx.compose.animation.core.LinearEasing))
     }
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = false) { }.clearAndSetSemantics { contentDescription = summary }) {
-        Canvas(Modifier.fillMaxWidth().height(108.dp)) {
+        val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+        val scrub = androidx.compose.runtime.rememberUpdatedState(onScrub)
+        Canvas(Modifier.fillMaxWidth().height(108.dp).pointerInput(trend.size) {
+            var month = -1
+            fun pick(x: Float) {
+                val next = (x / (size.width.toFloat() / trend.size)).toInt().coerceIn(0, trend.lastIndex)
+                if (next != month) {
+                    month = next
+                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    scrub.value(next)
+                }
+            }
+            fun end() { month = -1; scrub.value(null) }
+            detectDragGesturesAfterLongPress(
+                onDragStart = { pick(it.x) },
+                onDrag = { change, _ -> change.consume(); pick(change.position.x) },
+                onDragEnd = ::end, onDragCancel = ::end,
+            )
+        }) {
             val slot = size.width / trend.size
             val barW = slot * 0.65f / 2
             val radius = CornerRadius(4.dp.toPx())
             trend.forEachIndexed { i, s ->
                 val left = i * slot + (slot - barW * 2) / 2
+                val dim = if (scrubbed == null || scrubbed == i) 1f else 0.3f
                 listOf(s.expenses to c.ink, s.income to c.heroAccent).forEachIndexed { k, (v, color) ->
-                    val h = (v.toDouble() / max * size.height).toFloat() * progress.value
-                    if (h > 0f) drawRoundRect(color, Offset(left + k * barW, size.height - h), Size(barW, h), radius)
+                    // Un mese dopo l'altro: ognuno sale nella sua finestra di tempo.
+                    val start = 0.45f * i / maxOf(trend.size - 1, 1)
+                    val up = androidx.compose.animation.core.FastOutSlowInEasing.transform(((progress.value - start) / 0.55f).coerceIn(0f, 1f))
+                    val h = (v.toDouble() / max * size.height).toFloat() * up
+                    if (h > 0f) drawRoundRect(color.copy(alpha = dim), Offset(left + k * barW, size.height - h), Size(barW, h), radius)
                 }
             }
         }

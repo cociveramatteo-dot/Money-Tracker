@@ -79,7 +79,10 @@ fun BucktrailTheme(content: @Composable () -> Unit) {
         primaryContainer = colors.accentSoft, error = colors.danger, surfaceVariant = colors.fog,
         surfaceContainer = colors.surface, surfaceContainerHigh = colors.surface, surfaceContainerHighest = colors.surface, surfaceTint = colors.surface,
     )
-    CompositionLocalProvider(LocalBucktrail provides colors) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val system = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptics = androidx.compose.runtime.remember(context, system) { Haptics.Gated(context.applicationContext, system) }
+    CompositionLocalProvider(LocalBucktrail provides colors, androidx.compose.ui.platform.LocalHapticFeedback provides haptics) {
         MaterialTheme(
             colorScheme = scheme, typography = MaterialTheme.typography.copy(labelLarge = Typo.rowName, bodyLarge = Typo.rowName),
             shapes = MaterialTheme.shapes.copy(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)), content = content,

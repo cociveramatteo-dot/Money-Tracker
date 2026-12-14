@@ -328,7 +328,9 @@ private struct DeleteConfirmationAlertModifier: ViewModifier {
                 .accessibilityIdentifier(current.secondaryIdentifier ?? "btn_deleteSecondary")
             }
             Button(current.confirmLabel, role: .destructive) {
-                current.onConfirm()
+                haptic(.medium)
+                // La riga si richiude e i totali scorrono, invece di saltare.
+                withAnimation(Motion.isOff ? nil : Motion.move) { current.onConfirm() }
                 item = nil
             }
             .accessibilityIdentifier(current.confirmIdentifier)

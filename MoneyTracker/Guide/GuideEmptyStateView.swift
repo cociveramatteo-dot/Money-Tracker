@@ -14,6 +14,9 @@ struct GuideEmptyStateView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            EmptyTrail()
+                .padding(.bottom, 14)
+
             Text(title)
                 .font(DS.Typo.sectionTitle)
                 .foregroundStyle(DS.ink)
@@ -79,5 +82,36 @@ struct GuideEmptyStateView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier(secondaryIdentifier ?? "guide_empty_secondary")
         }
+    }
+}
+
+/// Il Sentiero ancora da percorrere: si disegna quando lo stato vuoto compare.
+private struct EmptyTrail: View {
+    var body: some View {
+        Filling(value: 1) { drawn in
+            ZStack {
+                TrailCurve().trim(from: 0, to: drawn)
+                    .stroke(DS.smoke.opacity(0.55), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 7]))
+                TrailCurve().trim(from: 0, to: min(drawn, 0.02))
+                    .stroke(DS.accent, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                Circle().strokeBorder(DS.accent, lineWidth: 2)
+                    .frame(width: 10, height: 10)
+                    .position(x: 116, y: 6)
+                    .opacity(drawn > 0.95 ? 1 : 0)
+            }
+        }
+        .frame(width: 120, height: 34)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct TrailCurve: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: 4, y: rect.maxY - 6))
+        path.addCurve(to: CGPoint(x: rect.maxX - 4, y: 6),
+                      control1: CGPoint(x: rect.width * 0.45, y: rect.maxY + 6),
+                      control2: CGPoint(x: rect.width * 0.5, y: -4))
+        return path
     }
 }

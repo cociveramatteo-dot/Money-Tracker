@@ -15,7 +15,14 @@ struct SplitProgressBar: View {
     var height: CGFloat = 5
     var accessibilityText: String? = nil
 
+    private var received: Double {
+        guard case .open(let raw) = style, raw.isFinite else { return 0 }
+        return min(1, max(0, raw))
+    }
+
     var body: some View {
+        // La parte rimborsata avanza fino al suo posto.
+        Filling(value: received) { shown in
         Canvas { ctx, size in
             let w = size.width
             let h = size.height
@@ -31,8 +38,8 @@ struct SplitProgressBar: View {
                 let rect = CGRect(x: 0, y: 0, width: w, height: h)
                 ctx.fill(Path(roundedRect: rect, cornerRadius: radius), with: .color(DS.fog))
 
-            case .open(let rawFraction):
-                let fraction = rawFraction.isFinite ? min(1, max(0, rawFraction)) : 0
+            case .open:
+                let fraction = shown
                 let gap: CGFloat = fraction > 0 && fraction < 1 ? 5 : 0
                 let greenWidth = fraction > 0 ? max(h, (w - gap) * fraction) : 0
 
@@ -60,6 +67,7 @@ struct SplitProgressBar: View {
                     }
                 }
             }
+        }
         }
         .frame(height: height)
         .accessibilityElement(children: .ignore)

@@ -283,6 +283,16 @@ extension BankInboxStore {
         return true
     }
 
+    /// Nomi delle carte di un conto, scritti a mano. Lista vuota = Wallet spento su quel conto.
+    @discardableResult
+    func saveWalletNames(_ names: [String], for accountId: UUID) async -> Bool {
+        guard !memoryReadOnly, let fileLock = acquireFileLock() else { return false }
+        defer { releaseFileLock(fileLock) }
+        reloadInboxFileOnly()
+        snapshot.setWalletNames(names.compactMap(BankInboxSnapshot.walletCardName(from:)), for: accountId)
+        return persist()
+    }
+
     /// Salvataggio atomico della configurazione Wallet da «Modifica conto» / «Nuovo conto».
     @discardableResult
     func saveWalletAccountConfig(

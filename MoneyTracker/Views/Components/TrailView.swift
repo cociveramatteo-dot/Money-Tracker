@@ -15,6 +15,14 @@ struct TrailView: View {
         VStack(spacing: 2) {
             Canvas { context, size in draw(in: &context, size: size) }
                 .frame(height: curveHeight)
+                // Il sentiero si traccia dal primo del mese a oggi e poi avanti.
+                .mask(alignment: .leading) {
+                    GeometryReader { geometry in
+                        Filling(value: 1) { drawn in
+                            Rectangle().frame(width: geometry.size.width * drawn)
+                        }
+                    }
+                }
             HStack {
                 Text(monthStart, format: .dateTime.day().month(.abbreviated))
                 Spacer()

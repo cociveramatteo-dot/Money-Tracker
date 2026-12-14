@@ -1677,4 +1677,6 @@
     <string name="guide_step_k_5_body" formatted="false">予算や目標を作成し、予算の履歴を確認。</string>
     <string name="guide_step_k_6_title" formatted="false">口座</string>
     <string name="guide_step_k_6_body" formatted="false">口座の追加や口座間の振替。</string>
+    <string name="vibrazioni">バイブレーション</string>
+    <string name="vibrazioni_descrizione">保存、タブの切り替え、アイコンの長押しで短く振動します</string>
 </resources>

@@ -12,8 +12,8 @@ struct BankDraftAccounts {
 
     let snapshot: BankInboxSnapshot
     private let referenceIndex: BankTransferDraft.ReferenceIndex?
-    private let links: [BankAccountLink]
-    private let associationEdges: [BankAssociationEdge]
+    private var links: [BankAccountLink]
+    private var associationEdges: [BankAssociationEdge]
     private let activeAccountIDs: Set<UUID>
     private let activeSummaries: [BankAccountSummary]
 
@@ -87,6 +87,30 @@ struct BankDraftAccounts {
         } else {
             associationEdges = baseEdges
             links = rawLinks
+        }
+        // Nomi di carta imparati alla conferma: valgono per Wallet con o senza le 4 cifre.
+        let named = (snapshot.walletCardNames ?? [:]).compactMap { name, rawId in
+            UUID(uuidString: rawId).flatMap { profileIDs.contains($0) ? (name: name, account: $0) : nil }
+        }
+        let nameLinks = named.map { card in
+            BankAccountLink(
+                id: BankTransferDraft.stableID("walletName|\(card.name)|\(card.account.uuidString)"),
+                sourceId: BankAccountDirectory.appleWalletSourceId, kind: .alias, suffix: card.name,
+                accountId: card.account, label: nil, verified: true, enabled: true, updatedAtEpochSeconds: 0
+            )
+        }
+        let isLearnedName = { (source: String, kind: BankAccountIdentifierKind, suffix: String) in
+            kind == .alias && source == BankAccountDirectory.appleWalletSourceId && named.contains { $0.name == suffix }
+        }
+        associationEdges.removeAll { isLearnedName($0.sourceId, $0.kind, $0.suffix) }
+        links.removeAll { isLearnedName($0.sourceId, $0.kind, $0.suffix) }
+        links += nameLinks
+        associationEdges += nameLinks.map { link in
+            BankAssociationEdge(
+                sourceId: link.sourceId, kind: link.kind, suffix: link.suffix, accountId: link.accountId,
+                state: .verified, enabled: true, confirmations: 1, contradictions: 0,
+                lastAtEpochSeconds: 0, linkId: link.id, label: nil
+            )
         }
         let activeDigital = digital.filter { !$0.isArchived }
         activeAccountIDs = Set(activeDigital.map(\.id))

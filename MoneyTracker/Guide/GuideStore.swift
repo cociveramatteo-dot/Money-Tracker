@@ -20,7 +20,7 @@ final class GuideStore {
     // MARK: Tour
     private(set) var completedChapters: Set<GuideChapterID>
     var isShowingChapterPicker: Bool = false
-    var activeChapter: GuideChapterID? = nil
+    var activeChapter: GuideChapterID? = nil { didSet { if activeChapter != oldValue { shownStep = nil } } }
     var currentStepIndex: Int = 0
     var completedChapterSummary: GuideChapterID? = nil
     /// Tappa per cui la navigazione (cambio scheda, fogli, scorrimento) è già stata richiesta tutta:
@@ -458,8 +458,22 @@ final class GuideStore {
         requestedScrollNonce &+= 1
     }
 
+    /// La tappa corrente resta sulla schermata della precedente: niente attese e riflettore che scivola.
+    private(set) var staysOnPage = false
+    private var shownStep: GuideTourStep?
+
+    private static func samePage(_ a: GuideTourStep, _ b: GuideTourStep) -> Bool {
+        func plain(_ step: GuideTourStep) -> Bool {
+            step.host == .root && step.opensPanel == nil && !step.pushesHabits && !step.pushesFirstSplitDetail
+        }
+        return plain(a) && plain(b) && (b.tab == nil || a.tab == b.tab)
+            && (b.planningSegment == nil || a.planningSegment == b.planningSegment)
+    }
+
     private func navigateToCurrentStep() {
         guard let step = currentStep else { return }
+        staysOnPage = shownStep.map { Self.samePage($0, step) } ?? false
+        shownStep = step
         clearNavigationRequests()
         navigatedStepID = nil
         isLeavingStep = false
@@ -504,7 +518,7 @@ final class GuideStore {
                 }
             }
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(360))
+                try? await Task.sleep(for: .milliseconds(self.staysOnPage ? 40 : 300))
                 guard self.currentStep?.id == stepID else { return }
                 self.requestScroll(to: step.anchor)
                 self.navigatedStepID = stepID

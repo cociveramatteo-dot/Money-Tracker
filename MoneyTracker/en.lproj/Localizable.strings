@@ -1441,13 +1441,13 @@
 "wallet_digits_conflict_keep_other" = "Keep on %@";
 "wallet_digits_conflict_move_here" = "Move to %@";
 "wallet_digits_delete_confirm" = "Remove digits •••• %@ from this account?";
-"wallet_linked_accounts_caption" = "Turn on Wallet for the accounts you use with your phone and set each card's last 4 digits.";
+"wallet_linked_accounts_caption" = "Turn on Wallet for the accounts you pay with from your phone and type the card name.";
 "wallet_guide_title" = "Connect Wallet";
 "wallet_guide_privacy_note" = "Payments stay on your phone as drafts to confirm. No text ever leaves your device.";
 "wallet_guide_ios_step1" = "Open the Shortcuts app and go to the Automation tab.";
 "wallet_guide_ios_step2" = "Tap «+», choose «Transaction» (or «Wallet»), select your cards, and set «Run Immediately».";
 "wallet_guide_ios_step3" = "Add Bucktrail's «Registra pagamento Wallet» action and pass Amount, Merchant, and Card.";
-"wallet_guide_ios_step4" = "Set each card's last 4 digits in «Linked accounts» or while editing an account.";
+"wallet_guide_ios_step4" = "Type the card name in “Linked accounts” or when editing the account.";
 "memory_amount_proposal" = "Usually %@";
 "· Ultimo usato" = "· Last used";
 
@@ -1814,3 +1814,15 @@
 "guide_step_k_6_body" = "Add an account or move money between accounts.";
 "guide_map_tabbar_t" = "Tab bar";
 "guide_map_tabbar_b" = "Press and hold an icon for shortcuts";
+"wallet_guide_ready_step1" = "Add the ready-made shortcut in Shortcuts.";
+"wallet_guide_ready_step2" = "In the shortcut, tap the notification event and choose the “Wallet” app, with “Run Immediately”.";
+"wallet_guide_ready_step3" = "At your next payment the draft is in the inbox. Pick the account the first time: the card name stays linked to it.";
+"wallet_account_needs_name" = "Add the card name: without one, it turns off when you save.";
+"wallet_names_explanation" = "Type the card name as it appears at the top of the Wallet notification. It is also added automatically when you confirm a draft.";
+"wallet_names_empty" = "No name linked";
+"wallet_add_name" = "Add name";
+"wallet_name_input_hint" = "Card name in Wallet";
+"wallet_name_moves" = "Now on %@: saving moves it to this account.";
+"Vibrazioni" = "Vibrations";
+"Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "A short tap when you save, switch tabs or hold an icon";
+"Torna al mese di oggi" = "Back to the current month";

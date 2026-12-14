@@ -34,6 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -340,7 +342,17 @@ fun HomeScreen(
             Column {
                 Text(stringResource(R.string.saldo_attuale), style = Typo.secondary, color = c.heroSecondary)
                 Spacer(Modifier.height(2.dp))
-                FitText(com.bucktrail.android.ui.components.rollingMoney(total) { money(it, currency, hidden, hiddenText) }, Typo.heroAmount, c.heroText, Modifier.testTag("home_actualBalance"))
+                val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+                val hide = androidx.compose.runtime.rememberUpdatedState(onToggleHide)
+                // Tieni premuto il saldo: nasconde o mostra gli importi.
+                Box(Modifier.pointerInput(Unit) {
+                    detectTapGestures(onLongPress = {
+                        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        hide.value()
+                    })
+                }) {
+                    FitText(com.bucktrail.android.ui.components.rollingMoney(total) { money(it, currency, hidden, hiddenText) }, Typo.heroAmount, c.heroText, Modifier.testTag("home_actualBalance"))
+                }
                 val footer = HomeHeroFooterState.make(
                     plannedDelta = trail.plannedDelta,
                     expectedWithCredits = projection.expectedWithCredits,

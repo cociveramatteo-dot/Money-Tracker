@@ -1,6 +1,6 @@
 import XCTest
 
-/// S-93a: Verifica UI delle nuove schermate Wallet + ultime 4 cifre (Conti → Modifica → Gestisci associazioni,
+/// S-93a: Verifica UI delle nuove schermate Wallet + nome della carta (Conti → Modifica → Gestisci associazioni,
 /// Impostazioni → Automazioni → Pagamenti con il telefono, Conti collegati, Guida Wallet, assenza di «Cosa ha imparato»)
 /// in tema chiaro e scuro, con catture PNG in `.cantiere/tmp/s93a-catture/`.
 final class WalletAssociationsUITests: MoneyTrackerUITestCase {
@@ -54,31 +54,9 @@ final class WalletAssociationsUITests: MoneyTrackerUITestCase {
         saveShot("01-conti-modifica-wallet-\(theme)")
 
         manageBtn.tap()
-        let addDigitsBtn = app.buttons["btn_walletAddDigits"].firstMatch
-        XCTAssertTrue(addDigitsBtn.waitForExistence(timeout: 6), "Aggiungi cifre button must exist")
-        addDigitsBtn.tap()
-
-        let digitsField = app.textFields["tf_walletDigitsInput"].firstMatch
-        XCTAssertTrue(digitsField.waitForExistence(timeout: 5))
-        digitsField.tap()
-        digitsField.typeText("2813")
-        app.buttons["btn_walletDigitsSave"].firstMatch.tap()
-
-        XCTAssertTrue(app.otherElements["wallet_digits_row_2813"].waitForExistence(timeout: 5) ||
-                      app.staticTexts["•••• 2813"].waitForExistence(timeout: 5), "2813 row must appear")
+        addName("Buddy")
+        XCTAssertTrue(app.staticTexts["BUDDY"].waitForExistence(timeout: 5), "Il nome deve comparire")
         saveShot("02-gestisci-associazioni-\(theme)")
-
-        // Modifica 2813 -> 4455
-        let editBtn = app.buttons["btn_walletEditDigits_2813"].firstMatch
-        XCTAssertTrue(editBtn.waitForExistence(timeout: 5))
-        editBtn.tap()
-        let editField = app.textFields["tf_walletDigitsInput"].firstMatch
-        XCTAssertTrue(editField.waitForExistence(timeout: 5))
-        editField.tap()
-        let clear = String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4)
-        editField.typeText(clear + "4455")
-        app.buttons["btn_walletDigitsSave"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["•••• 4455"].waitForExistence(timeout: 5), "4455 must replace 2813")
 
         app.buttons["btn_walletAssocClose"].firstMatch.tap()
         let saveBtn = app.buttons["btn_saveAccount"].firstMatch
@@ -86,43 +64,29 @@ final class WalletAssociationsUITests: MoneyTrackerUITestCase {
         saveBtn.tap()
         XCTAssertTrue(nameField.waitForNonExistence(timeout: 8))
 
-        // Regola (d) end-to-end: spegni Wallet -> salva -> riapri -> riaccendi -> cifre azzerate (solo in light per velocità)
+        // Acceso senza nessun nome: al salvataggio si spegne (solo in light per velocità).
         if theme == "light" {
-            let accRow2 = app.staticTexts["Conto Corrente"].firstMatch
-            XCTAssertTrue(accRow2.waitForExistence(timeout: 6))
-            accRow2.tap()
+            let row = app.staticTexts["Conto Corrente"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 6))
+            row.tap()
             XCTAssertTrue(nameField.waitForExistence(timeout: 6))
             let wt = app.switches["toggle_accountWallet"].firstMatch
             reveal(wt)
-            XCTAssertEqual(wt.value as? String, "1", "Wallet toggle must remain ON after saving 4455")
-            wt.tap()
+            XCTAssertEqual(wt.value as? String, "1", "Con un nome resta acceso")
+            let manage = app.buttons["bank_connection_manage"].firstMatch
+            reveal(manage)
+            manage.tap()
+            app.buttons["btn_walletDeleteName_BUDDY"].firstMatch.tap()
+            app.buttons["btn_walletAssocClose"].firstMatch.tap()
             reveal(saveBtn)
             saveBtn.tap()
             XCTAssertTrue(nameField.waitForNonExistence(timeout: 6))
 
-            // Riapri e riaccendi: le cifre devono azzerarsi
-            XCTAssertTrue(accRow2.waitForExistence(timeout: 6))
-            accRow2.tap()
+            XCTAssertTrue(row.waitForExistence(timeout: 6))
+            row.tap()
             XCTAssertTrue(nameField.waitForExistence(timeout: 6))
             reveal(wt)
-            XCTAssertEqual(wt.value as? String, "0", "Wallet toggle must be OFF")
-            wt.tap()
-            let manageBtn2 = app.buttons["bank_connection_manage"].firstMatch
-            reveal(manageBtn2)
-            XCTAssertTrue(manageBtn2.waitForExistence(timeout: 5))
-            manageBtn2.tap()
-            XCTAssertFalse(app.staticTexts["•••• 4455"].waitForExistence(timeout: 1.5), "Rule (d): digits must be cleared on re-enable")
-            // Re-aggiungi 4455 per la verifica successiva in Conti collegati
-            let addBtn2 = app.buttons["btn_walletAddDigits"].firstMatch
-            XCTAssertTrue(addBtn2.waitForExistence(timeout: 5))
-            addBtn2.tap()
-            let df2 = app.textFields["tf_walletDigitsInput"].firstMatch
-            XCTAssertTrue(df2.waitForExistence(timeout: 5))
-            df2.tap()
-            df2.typeText("4455")
-            app.buttons["btn_walletDigitsSave"].firstMatch.tap()
-            XCTAssertTrue(app.staticTexts["•••• 4455"].waitForExistence(timeout: 5))
-            app.buttons["btn_walletAssocClose"].firstMatch.tap()
+            XCTAssertEqual(wt.value as? String, "0", "Senza nomi si spegne")
             reveal(saveBtn)
             saveBtn.tap()
             XCTAssertTrue(nameField.waitForNonExistence(timeout: 6))
@@ -170,6 +134,18 @@ final class WalletAssociationsUITests: MoneyTrackerUITestCase {
             Thread.sleep(forTimeInterval: 0.6)
         }
         saveShot("06-cassetta-wallet-\(theme)")
+    }
+
+    @MainActor
+    private func addName(_ name: String) {
+        let add = app.buttons["btn_walletAddName"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 6), "Aggiungi nome")
+        add.tap()
+        let field = app.textFields["tf_walletNameInput"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(name)
+        app.buttons["btn_walletNameSave"].firstMatch.tap()
     }
 
     @MainActor

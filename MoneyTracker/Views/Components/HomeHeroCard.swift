@@ -47,6 +47,8 @@ struct HomeHeroCard: View {
     var creditsAmount: Text? = nil
     /// Apre Movimenti → Da rimborsare → Aperti (riusa la navigazione di «Vedi tutti»).
     var onOpenCredits: () -> Void = {}
+    /// Tieni premuto il saldo: nasconde o mostra gli importi.
+    var onHoldAmount: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
@@ -54,6 +56,7 @@ struct HomeHeroCard: View {
             amount.font(DS.Typo.heroAmount).tracking(DS.Typo.heroAmountTracking)
                 .foregroundStyle(DS.heroText).lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityIdentifier("home_actualBalance")
+                .onLongPressGesture(minimumDuration: 0.45) { onHoldAmount() }
             if showsTrail {
                 TrailView(trail: trail, monthStart: monthStart, monthEnd: monthEnd)
                     .padding(.top, DS.Space.m)

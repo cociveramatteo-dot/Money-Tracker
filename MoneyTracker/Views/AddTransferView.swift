@@ -194,7 +194,7 @@ struct AddTransferView: View {
             credit: t.transactionType == .entrata ? t : pair
         )
         title       = legs.customTitle ?? ""
-        amount      = t.amount.editableString
+        amount      = t.amount.fieldString
         date        = t.date
         notes       = t.notes
         isDone      = t.isDone
@@ -260,6 +260,10 @@ struct AddTransferView: View {
             ))
         }
 
-        if context.safeSave() { dismiss() }
+        if context.safeSave() {
+            haptic(.success)
+            NotificationCenter.default.post(name: .movementSaved, object: "transfer")
+            dismiss()
+        }
     }
 }

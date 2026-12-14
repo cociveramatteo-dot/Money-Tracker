@@ -570,7 +570,7 @@ struct AddTransactionView: View {
                    amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                    let recAmt = suggestedRecurringAmount {
                     Button {
-                        amount = recAmt.editableString
+                        amount = recAmt.fieldString
                         suggestedRecurringAmount = nil
                     } label: {
                         Label(
@@ -825,7 +825,7 @@ struct AddTransactionView: View {
             return
         }
         name            = t.name
-        amount          = t.amount.editableString
+        amount          = t.amount.fieldString
         type            = t.transactionType
         selectedCat     = categories.first { $0.name == t.category }
         selectedAccount = t.account
@@ -1067,7 +1067,7 @@ struct AddTransactionView: View {
         }
 
         haptic(.success)
-        NotificationCenter.default.post(name: .movementSaved, object: nil)
+        NotificationCenter.default.post(name: .movementSaved, object: type == .uscita ? "expense" : "income")
         dismiss()
     }
 

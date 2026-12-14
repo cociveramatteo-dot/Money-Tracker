@@ -272,6 +272,12 @@ enum HapticStyle {
     case light, medium, soft, rigid, success
 }
 
+/// Interruttore «Vibrazioni» delle Impostazioni: acceso finché non lo spegni.
+enum Haptics {
+    static let key = "hapticsEnabled"
+    static var isEnabled: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+}
+
 // Generatori pre-allocati: evitano di creare e distruggere un oggetto UIKit ad ogni tap.
 // Sono variabili (non let) perché UIImpactFeedbackGenerator è una classe ObjC
 // che il sistema può invalidare — var permette di re-istanziarli se necessario.
@@ -299,6 +305,7 @@ extension View {
 
 @MainActor
 func haptic(_ style: HapticStyle = .light) {
+    guard Haptics.isEnabled else { return }
     switch style {
     case .light:   _hapticLight.impactOccurred()
     case .medium:  _hapticMedium.impactOccurred()
@@ -465,6 +472,16 @@ struct UnderlineSegment<T: Hashable & RawRepresentable>: View where T.RawValue =
 
 struct MonthBar: View {
     @Binding var month: Date
+    @State private var forward = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isCurrent: Bool { Calendar.current.isDate(month, equalTo: Date(), toGranularity: .month) }
+
+    private func go(to date: Date) {
+        forward = date > month
+        haptic(.soft)
+        month = date
+    }
 
     private var label: String {
         month.monthYearFormatted
@@ -473,21 +490,35 @@ struct MonthBar: View {
     var body: some View {
         HStack {
             Button {
-                month = Calendar.current.date(byAdding: .month, value: -1, to: month) ?? month
+                go(to: Calendar.current.date(byAdding: .month, value: -1, to: month) ?? month)
             } label: {
                 Image(systemName: "chevron.left")
                     .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(DS.smoke)
             }
             Spacer()
-            Text(label)
-                .font(DS.Typo.rowName)
-                .minimumScaleFactor(0.8)
-                .lineLimit(1)
-                .foregroundStyle(DS.ink)
+            // Scorre solo il nome del mese: il contenuto sotto cambia subito.
+            ZStack {
+                Text(label)
+                    .font(DS.Typo.rowName)
+                    .minimumScaleFactor(0.8)
+                    .lineLimit(1)
+                    .foregroundStyle(DS.ink)
+                    .id(label)
+                    .transition(.asymmetric(
+                        insertion: .offset(x: forward ? 24 : -24).combined(with: .opacity),
+                        removal: .offset(x: forward ? -24 : 24).combined(with: .opacity)))
+            }
+            .frame(minWidth: 150, minHeight: 32)
+            .animation(reduceMotion || Motion.isOff ? nil : Motion.move, value: label)
+            .contentShape(Rectangle())
+            .onLongPressGesture(minimumDuration: 0.4) {
+                if !isCurrent { go(to: Date()) }
+            }
+            .accessibilityAction(named: Text("Torna al mese di oggi")) { go(to: Date()) }
             Spacer()
             Button {
-                month = Calendar.current.date(byAdding: .month, value: +1, to: month) ?? month
+                go(to: Calendar.current.date(byAdding: .month, value: +1, to: month) ?? month)
             } label: {
                 Image(systemName: "chevron.right")
                     .scaledFont(size: 14, weight: .medium)
@@ -796,5 +827,16 @@ private struct ScaledSystemFont: ViewModifier {
 extension View {
     func scaledFont(size: CGFloat, weight: Font.Weight = .regular) -> some View {
         modifier(ScaledSystemFont(size: size, weight: weight))
+    }
+}
+
+extension Decimal {
+    /// Come `editableString`, ma con il separatore della lingua e due cifre se ci sono i decimali
+    /// («12,50», non «12.5»). `parseAmount` accetta sia virgola sia punto.
+    var fieldString: String {
+        var text = editableString
+        guard let dot = text.firstIndex(of: ".") else { return text }
+        if text.distance(from: dot, to: text.endIndex) == 2 { text += "0" }
+        return text.replacingOccurrences(of: ".", with: Locale.current.decimalSeparator ?? ".")
     }
 }

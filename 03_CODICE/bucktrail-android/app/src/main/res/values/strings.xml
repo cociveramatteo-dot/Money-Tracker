@@ -1707,4 +1707,6 @@
     <string name="guide_step_k_5_body" formatted="false">Crea un budget o un obiettivo, e rivedi lo storico dei budget.</string>
     <string name="guide_step_k_6_title" formatted="false">Conti</string>
     <string name="guide_step_k_6_body" formatted="false">Aggiungi un conto o sposta soldi da un conto all\'altro.</string>
+    <string name="vibrazioni">Vibrazioni</string>
+    <string name="vibrazioni_descrizione">Un tocco breve quando salvi, cambi scheda o tieni premuta un\'icona</string>
 </resources>

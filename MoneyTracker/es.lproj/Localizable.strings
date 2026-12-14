@@ -1440,13 +1440,13 @@
 "wallet_digits_conflict_keep_other" = "Mantener en %@";
 "wallet_digits_conflict_move_here" = "Mover a %@";
 "wallet_digits_delete_confirm" = "¿Eliminar las cifras •••• %@ de esta cuenta?";
-"wallet_linked_accounts_caption" = "Activa Wallet en las cuentas que usas con el teléfono e indica los últimos 4 dígitos.";
+"wallet_linked_accounts_caption" = "Activa Wallet en las cuentas que usas con el teléfono y escribe el nombre de la tarjeta.";
 "wallet_guide_title" = "Conectar Wallet";
 "wallet_guide_privacy_note" = "Los pagos quedan en tu teléfono como borradores por confirmar. Ningún texto sale del dispositivo.";
 "wallet_guide_ios_step1" = "Abre la app Atajos y ve a la pestaña Automatización.";
 "wallet_guide_ios_step2" = "Toca «+», elige «Transacción» (o «Wallet»), selecciona tus tarjetas y activa «Ejecutar inmediatamente».";
 "wallet_guide_ios_step3" = "Añade la acción «Registra pagamento Wallet» de Bucktrail y vincula Importe, Comercio y Tarjeta.";
-"wallet_guide_ios_step4" = "Indica los últimos 4 dígitos de tus tarjetas en «Cuentas conectadas» o al editar una cuenta.";
+"wallet_guide_ios_step4" = "Escribe el nombre de la tarjeta en «Cuentas vinculadas» o al editar la cuenta.";
 "memory_amount_proposal" = "Habitualmente %@";
 "· Ultimo usato" = "· Última usada";
 
@@ -1813,3 +1813,15 @@
 "guide_step_k_6_body" = "Añade una cuenta o mueve dinero entre cuentas.";
 "guide_map_tabbar_t" = "Barra";
 "guide_map_tabbar_b" = "Mantén pulsado un icono para ver atajos";
+"wallet_guide_ready_step1" = "Añade el atajo ya preparado en Atajos.";
+"wallet_guide_ready_step2" = "En el atajo, toca el evento de notificación y elige la app «Wallet», con «Ejecutar inmediatamente».";
+"wallet_guide_ready_step3" = "En tu próximo pago verás el borrador en la bandeja. La primera vez elige la cuenta: el nombre de la tarjeta quedará vinculado.";
+"wallet_account_needs_name" = "Añade el nombre de la tarjeta: sin él, se desactiva al guardar.";
+"wallet_names_explanation" = "Escribe el nombre de la tarjeta tal como aparece arriba en la notificación de Wallet. También se añade solo al confirmar un borrador.";
+"wallet_names_empty" = "Ningún nombre vinculado";
+"wallet_add_name" = "Añadir nombre";
+"wallet_name_input_hint" = "Nombre de la tarjeta en Wallet";
+"wallet_name_moves" = "Ahora está en %@: al guardar pasa a esta cuenta.";
+"Vibrazioni" = "Vibraciones";
+"Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "Un toque breve al guardar, cambiar de pestaña o mantener un icono";
+"Torna al mese di oggi" = "Volver al mes actual";

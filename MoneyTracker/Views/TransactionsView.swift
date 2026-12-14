@@ -80,6 +80,7 @@ struct TransactionsView: View {
     @State private var sortSpec: SortSpec<MovementSortKey> = .default
     @State private var hubSearchQuery           = ""
     @State private var editing: Transaction?    = nil
+    @Namespace private var rowZoom
     @State private var showSettings             = false
     @State private var showAdvancedFilter       = false
     @FocusState private var searchFocused: Bool
@@ -309,7 +310,10 @@ struct TransactionsView: View {
             .onChange(of: ShortcutRouter.shared.pending, initial: true) { _, _ in
                 applyShortcut()
             }
-            .sheet(item: $editing) { AddTransactionView(editing: $0) }
+            .sheet(item: $editing) { tx in
+                AddTransactionView(editing: tx)
+                    .navigationTransition(.zoom(sourceID: tx.id, in: rowZoom))
+            }
             .sheet(item: $recurrenceSelection) { RecurrenceEditorView(selection: $0) }
             .sheet(item: $transferEditing) { AddTransferView(editing: $0) }
             .sheet(isPresented: $showAdvancedFilter) { advancedFilterSheet }
@@ -833,7 +837,8 @@ struct TransactionsView: View {
             isPlanned: !t.isDone,
             compact: true,
             isRecurring: ruleIDs.contains(t.templateId),
-            splitPresentation: splitPresentation
+            splitPresentation: splitPresentation,
+            createdAt: t.createdAt
         )
         .padding(.horizontal, 14)
         .contentShape(Rectangle())
@@ -873,6 +878,7 @@ struct TransactionsView: View {
             }
         }
         // long press → modifica/elimina, + interrompi ricorrenza da qualunque occorrenza della serie
+        .matchedTransitionSource(id: t.id, in: rowZoom)
         .contextMenu {
             if !t.isTransfer && RecurrenceSelection.resolve(t, rules: rules) == nil {
                 Button {
@@ -1006,6 +1012,7 @@ struct TransactionsView: View {
         let newValue = !t.isDone
         t.isDone = newValue
         pair?.isDone = newValue
+        if newValue { NotificationCenter.default.post(name: .movementSaved, object: "paid") }
         context.safeSave()
     }
 

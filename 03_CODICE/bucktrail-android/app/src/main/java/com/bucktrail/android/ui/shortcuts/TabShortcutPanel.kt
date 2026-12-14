@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.bucktrail.android.ui.components.popIn
 import com.bucktrail.android.R
 import com.bucktrail.android.ui.components.SfIcons
 import com.bucktrail.android.ui.components.Tab
@@ -119,14 +120,14 @@ fun TabShortcutPanel(
                 AppOpenCalendar(demo, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp))
             } else {
                 Column(Modifier.padding(start = 6.dp, end = 6.dp, bottom = 8.dp)) {
-                    TabShortcut.listFor(tab).forEach { shortcut ->
+                    TabShortcut.listFor(tab).forEachIndexed { position, shortcut ->
                         val enabled = when (shortcut) {
                             TabShortcut.ToConfirm -> overdueCount > 0
                             TabShortcut.Reimburse -> hasSplits
                             else -> true
                         }
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                            Modifier.popIn(position * 2 + 2, rise = 10, from = 1f).fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
                                 .clickable(enabled = enabled, role = Role.Button) { onSelect(shortcut) }
                                 .alpha(if (enabled) 1f else 0.4f).padding(horizontal = 12.dp)
                                 .testTag("shortcut_${shortcut.id}"),
@@ -181,13 +182,14 @@ private fun AppOpenCalendar(demo: Boolean, modifier: Modifier = Modifier) {
             Modifier.semantics(mergeDescendants = true) { contentDescription = "${model.openedCount}/${model.days.size}" }.testTag("calendar_grid"),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            cells.chunked(7).forEach { week ->
+            cells.chunked(7).forEachIndexed { row, week ->
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     repeat(7) { index ->
                         val day = week.getOrNull(index)
+                        val position = row * 7 + index
                         val cell = RoundedCornerShape(6.dp)
                         Box(
-                            Modifier.weight(1f).aspectRatio(1f).then(
+                            Modifier.weight(1f).aspectRatio(1f).popIn(position / 4, rise = 0, from = 0.5f).then(
                                 if (day == null) Modifier else Modifier.clip(cell)
                                     .background(if (day.opened) c.heroAccent else c.heroText.copy(alpha = if (day.isFuture) 0.05f else 0.13f))
                                     .then(if (day.isToday) Modifier.border(1.5.dp, c.heroText, cell) else Modifier),

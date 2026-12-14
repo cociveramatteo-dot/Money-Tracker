@@ -323,6 +323,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             guideController.handleInteractiveGesture(GuideTourGesture.CONFIRM_OVERDUE)
         }
         vm.toggleDone(t)
+        if (!t.isDone) com.bucktrail.android.ui.components.SavedPulse.saved()
     }
     val openRecurrence: (TransactionEntity) -> Unit = { t ->
         com.bucktrail.android.data.RecurringOps.resolve(t, ledger.rules, zone)?.let(selectRecurrence) ?: requestDelete(t)
@@ -713,6 +714,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             onOpenPanel = { fabMenu = false; openPanel = it },
             onClosePanel = { openPanel = null },
             modifier = Modifier.align(Alignment.BottomCenter),
+            showsAdd = fabVisible,
         )
         // Durante la chiusura il pannello conserva il contenuto dell'ultima scheda aperta.
         var lastPanel by remember { mutableStateOf(Tab.Home) }
@@ -720,7 +722,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
         androidx.compose.animation.AnimatedVisibility(
             openPanel != null,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                .padding(start = Dim.tabBarSideMargin.dp, end = (Dim.tabBarSideMargin + Dim.fabSize + Dim.tabBarGap).dp, bottom = (Dim.tabBarBottom + Dim.tabBarHeight + 10).dp),
+                .padding(start = Dim.tabBarSideMargin.dp, end = (Dim.tabBarSideMargin + if (fabVisible) Dim.fabSize + Dim.tabBarGap else 0).dp, bottom = (Dim.tabBarBottom + Dim.tabBarHeight + 10).dp),
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 380f)) { it / 4 },
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 4 },
         ) {
@@ -788,7 +790,8 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = Dim.fabEnd.dp, bottom = Dim.fabBottom.dp)
+                // Centrato sulla barra, che è più alta di lui.
+                .padding(end = Dim.fabEnd.dp, bottom = (Dim.fabBottom + (Dim.tabBarHeight - Dim.fabSize) / 2).dp)
                 .guideAnchor(GuideAnchorId.FAB_BUTTON, cornerRadiusDp = 20f, paddingDp = 6f),
         ) {
             FabButton(fabDescription, fabVisible, open = fabMenu, onClick = {
@@ -913,7 +916,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 }
             },
         )
-        "transfer:new" -> AddTransferForm(null, null, ledger.accounts, data.prefs.currencyCode, today, zone, onSave = { vm.saveTransactions(it) }, onClose = noopClose)
+        "transfer:new" -> AddTransferForm(null, null, ledger.accounts, data.prefs.currencyCode, today, zone, onSave = { vm.saveTransactions(it).also { ok -> if (ok) com.bucktrail.android.ui.components.SavedPulse.saved(transfer = true) } }, onClose = noopClose)
         else -> when {
             e.startsWith("goal:") -> {
                 val goal = ledger.goals.firstOrNull { it.id == e.removePrefix("goal:") }
@@ -950,7 +953,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 val twin = leg?.let { TransactionOps.twinsOf(it, ledger.transactions, zone).singleOrNull() }
                 if (leg == null || twin == null) LaunchedEffect(Unit) { editor = null } else {
                     val (outLeg, inLeg) = if (leg.type == com.bucktrail.android.domain.Amounts.TYPE_EXPENSE) leg to twin else twin to leg
-                    AddTransferForm(outLeg, inLeg, ledger.accounts, data.prefs.currencyCode, today, zone, onSave = vm::updateExistingTransfer, onClose = noopClose)
+                    AddTransferForm(outLeg, inLeg, ledger.accounts, data.prefs.currencyCode, today, zone, onSave = { vm.updateExistingTransfer(it).also { ok -> if (ok) com.bucktrail.android.ui.components.SavedPulse.saved(transfer = true) } }, onClose = noopClose)
                 }
             }
             else -> {
@@ -1312,7 +1315,7 @@ private fun TransactionEditor(
         onUnlinkReimbursement = vm::unlinkReimbursement,
         onSave = { t, frequency, splitAction ->
             val ok = vm.saveTransactionWithSplit(t, frequency, splitAction, isNew = existing == null)
-            if (ok) com.bucktrail.android.ui.components.SavedPulse.count++
+            if (ok) com.bucktrail.android.ui.components.SavedPulse.saved()
             if (ok && existing == null) onManualSaved(splitAction is com.bucktrail.android.ui.forms.SplitSaveAction.Upsert)
             ok
         },

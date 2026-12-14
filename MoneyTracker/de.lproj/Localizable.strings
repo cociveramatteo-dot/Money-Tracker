@@ -1440,13 +1440,13 @@
 "wallet_digits_conflict_keep_other" = "Bei %@ behalten";
 "wallet_digits_conflict_move_here" = "Zu %@ verschieben";
 "wallet_digits_delete_confirm" = "Ziffern •••• %@ von diesem Konto entfernen?";
-"wallet_linked_accounts_caption" = "Aktiviere Wallet für Konten, die du mit dem Telefon nutzt, und lege die letzten 4 Ziffern fest.";
+"wallet_linked_accounts_caption" = "Aktiviere Wallet für die Konten, mit denen du per Telefon zahlst, und gib den Kartennamen ein.";
 "wallet_guide_title" = "Wallet verbinden";
 "wallet_guide_privacy_note" = "Zahlungen bleiben als Entwürfe auf deinem Gerät. Es wird kein Text nach außen gesendet.";
 "wallet_guide_ios_step1" = "Öffne die Kurzbefehle-App und wechsle zum Tab «Automation».";
 "wallet_guide_ios_step2" = "Tippe auf «+», wähle «Transaktion» (oder «Wallet»), markiere deine Karten und wähle «Sofort ausführen».";
 "wallet_guide_ios_step3" = "Füge Bucktrails Aktion «Registra pagamento Wallet» hinzu und verbinde Betrag, Händler und Karte.";
-"wallet_guide_ios_step4" = "Lege die letzten 4 Ziffern der Karten unter «Verknüpfte Konten» oder beim Bearbeiten eines Kontos fest.";
+"wallet_guide_ios_step4" = "Gib den Kartennamen unter „Verknüpfte Konten“ oder beim Bearbeiten des Kontos ein.";
 "memory_amount_proposal" = "Üblicherweise %@";
 "· Ultimo usato" = "· Zuletzt verwendet";
 
@@ -1813,3 +1813,15 @@
 "guide_step_k_6_body" = "Füge ein Konto hinzu oder buche zwischen Konten um.";
 "guide_map_tabbar_t" = "Leiste";
 "guide_map_tabbar_b" = "Symbol gedrückt halten für Kurzbefehle";
+"wallet_guide_ready_step1" = "Füge den fertigen Kurzbefehl in Kurzbefehle hinzu.";
+"wallet_guide_ready_step2" = "Tippe im Kurzbefehl auf das Mitteilungsereignis und wähle die App „Wallet“ mit „Sofort ausführen“.";
+"wallet_guide_ready_step3" = "Bei der nächsten Zahlung liegt der Entwurf im Eingang. Wähle beim ersten Mal das Konto: Der Kartenname bleibt damit verknüpft.";
+"wallet_account_needs_name" = "Füge den Kartennamen hinzu: Ohne Namen wird es beim Speichern ausgeschaltet.";
+"wallet_names_explanation" = "Gib den Kartennamen so ein, wie er oben in der Wallet-Mitteilung steht. Er wird auch automatisch ergänzt, wenn du einen Entwurf bestätigst.";
+"wallet_names_empty" = "Kein Name verknüpft";
+"wallet_add_name" = "Name hinzufügen";
+"wallet_name_input_hint" = "Kartenname in Wallet";
+"wallet_name_moves" = "Jetzt bei %@: Beim Speichern wechselt er zu diesem Konto.";
+"Vibrazioni" = "Vibrationen";
+"Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "Ein kurzes Tippen beim Speichern, Tabwechsel oder Gedrückthalten eines Symbols";
+"Torna al mese di oggi" = "Zum aktuellen Monat";

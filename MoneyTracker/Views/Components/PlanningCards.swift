@@ -99,7 +99,9 @@ struct PlanningGoalCard: View {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     Capsule().fill(DS.divider)
-                    Capsule().fill(DS.accent).frame(width: geometry.size.width * goal.progress)
+                    Filling(value: goal.progress) { shown in
+                        Capsule().fill(DS.accent).frame(width: geometry.size.width * shown)
+                    }
                 }
             }.frame(height: 8).accessibilityHidden(true)
             ViewThatFits(in: .horizontal) {
@@ -107,7 +109,12 @@ struct PlanningGoalCard: View {
                 VStack(alignment: .leading, spacing: 4) { amounts; percentage }
             }
             if goal.isCompleted {
-                Text("Obiettivo raggiunto").font(DS.Typo.caption).foregroundStyle(DS.accent)
+                // Obiettivo raggiunto: la bandierina si pianta dopo che la barra è arrivata in fondo.
+                HStack(spacing: DS.Space.xs) {
+                    Image(systemName: "flag.fill").popIn(8, rise: -10, scale: 0.4)
+                    Text("Obiettivo raggiunto")
+                }
+                .font(DS.Typo.caption).foregroundStyle(DS.accent)
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
@@ -132,9 +139,11 @@ struct PlanningProgressRing: View {
     var body: some View {
         ZStack {
             Circle().stroke(DS.heroDivider, lineWidth: 10)
-            Circle().trim(from: 0, to: progress)
-                .stroke(DS.heroAccent, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+            Filling(value: progress) { shown in
+                Circle().trim(from: 0, to: shown)
+                    .stroke(DS.heroAccent, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
         }
         .frame(width: 74, height: 74).padding(5).accessibilityHidden(true)
     }

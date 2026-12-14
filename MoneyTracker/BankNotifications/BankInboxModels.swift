@@ -179,6 +179,8 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
     var memoryNormalHistoryCounterparties: Set<String>? = nil
     /// S-93a: configurazione Wallet (acceso/spento + ultime 4 cifre) per conto.
     var walletAccounts: [String: WalletAccountConfig]? = nil
+    /// Nome della carta scritto nella notifica di Wallet (es. «buddy») → conto scelto alla conferma.
+    var walletCardNames: [String: String]? = nil
     /// S-93a: versione migrazione una tantum delle associazioni 4 cifre esistenti.
     var walletMigrationVersion: Int? = nil
 
@@ -209,6 +211,38 @@ nonisolated struct BankInboxSnapshot: Codable, Equatable, Sendable {
 
     func isWalletEnabled(for accountId: UUID) -> Bool {
         walletConfig(for: accountId).enabled
+    }
+
+    func walletNames(for accountId: UUID) -> [String] {
+        (walletCardNames ?? [:])
+            .filter { $0.value.caseInsensitiveCompare(accountId.uuidString) == .orderedSame }
+            .keys.sorted()
+    }
+
+    /// Nome di carta valido, come arriva dalla notifica: `nil` se è vuoto, sono solo cifre o un numero sensibile.
+    static func walletCardName(from raw: String) -> String? {
+        guard let id = BankAccountDirectory.walletIdentifier(from: raw), id.kind == .alias else { return nil }
+        return id.suffix
+    }
+
+    /// I nomi del conto diventano questi. Un nome sta su un conto solo, e Wallet resta acceso
+    /// soltanto sui conti che ne hanno almeno uno.
+    mutating func setWalletNames(_ names: [String], for accountId: UUID) {
+        var map = walletCardNames ?? [:]
+        let id = accountId.uuidString
+        let previousOwners = names.compactMap { map[$0] }
+        map = map.filter { $0.value.caseInsensitiveCompare(id) != .orderedSame && !names.contains($0.key) }
+        for name in names { map[name] = id }
+        walletCardNames = map
+
+        var configs = walletAccounts ?? [:]
+        for owner in Set(previousOwners + [id]) {
+            let key = configs.keys.first { $0.caseInsensitiveCompare(owner) == .orderedSame } ?? owner
+            var config = configs[key] ?? WalletAccountConfig()
+            config.enabled = map.values.contains { $0.caseInsensitiveCompare(owner) == .orderedSame }
+            configs[key] = config
+        }
+        walletAccounts = configs
     }
 
     func walletActiveDigits(for accountId: UUID) -> [String] {

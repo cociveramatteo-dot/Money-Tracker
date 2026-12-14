@@ -253,6 +253,13 @@ final class BankInboxViewModel {
         return res
     }
 
+    @discardableResult
+    func saveWalletNames(_ names: [String], for accountId: UUID) async -> Bool {
+        let saved = await store.saveWalletNames(names, for: accountId)
+        snapshot = await store.currentSnapshot()
+        return saved
+    }
+
     func saveConnection(_ connection: BankNotificationConnection, for accountID: UUID,
                         links: [BankAccountLink] = []) async -> Bool {
         let saved = await store.saveConnection(connection, for: accountID, links: links)

@@ -8,7 +8,7 @@ import SwiftUI
 private struct CascadeIn: ViewModifier {
     let index: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown = HomeCascadeState.played || MoneyTrackerApp.isUITesting
+    @State private var shown = HomeCascadeState.played || Motion.isOff
 
     func body(content: Content) -> some View {
         content

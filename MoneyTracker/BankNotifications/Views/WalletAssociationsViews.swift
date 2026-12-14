@@ -2,14 +2,13 @@ import SwiftData
 import SwiftUI
 
 /// S-93a · Controlli Wallet per singolo conto in «Modifica conto» / «Nuovo conto».
-/// Sostituisce il vecchio blocco generico «Collega il conto tramite notifiche».
+/// Il conto si riconosce dal nome della carta scritto nella notifica di Wallet.
 struct WalletAccountOptionSection: View {
-    let accountId: UUID
     let accountName: String
     @Binding var enabled: Bool
-    @Binding var digits: [String]
-    let otherAccountOwners: [String: (id: UUID, name: String)]
-    var onMoveConflict: ((String, UUID) -> Void)? = nil
+    @Binding var names: [String]
+    /// Nomi già usati da altri conti → nome di quel conto.
+    let otherOwners: [String: String]
 
     @State private var showManage = false
     @State private var showReceptionSheet = false
@@ -19,10 +18,10 @@ struct WalletAccountOptionSection: View {
         if !enabled {
             return L("wallet_account_toggle_hint_off", "Riconosci i pagamenti Wallet fatti con questo conto")
         }
-        if digits.isEmpty {
-            return L("wallet_account_no_digits", "Nessuna cifra impostata")
+        if names.isEmpty {
+            return L("wallet_account_needs_name", "Aggiungi il nome della carta: senza, al salvataggio si spegne.")
         }
-        return digits.map { "••\($0)" }.joined(separator: ", ")
+        return names.joined(separator: ", ")
     }
 
     var body: some View {
@@ -38,20 +37,11 @@ struct WalletAccountOptionSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: DS.Space.s)
-                Toggle("", isOn: Binding(
-                    get: { enabled },
-                    set: { next in
-                        if next && !enabled {
-                            // Regola (d): riaccensione da spento -> azzera tutte le 4 cifre registrate
-                            digits = []
-                        }
-                        enabled = next
-                    }
-                ))
-                .tint(DS.accent)
-                .labelsHidden()
-                .accessibilityLabel(Text(L("wallet_account_toggle_title", "Pagamenti con il telefono (Wallet)")))
-                .accessibilityIdentifier("toggle_accountWallet")
+                Toggle("", isOn: $enabled)
+                    .tint(DS.accent)
+                    .labelsHidden()
+                    .accessibilityLabel(Text(L("wallet_account_toggle_title", "Pagamenti con il telefono (Wallet)")))
+                    .accessibilityIdentifier("toggle_accountWallet")
             }
 
             if enabled {
@@ -67,11 +57,6 @@ struct WalletAccountOptionSection: View {
                             .font(DS.Typo.rowName.weight(.semibold))
                             .foregroundStyle(DS.accent)
                         Spacer(minLength: DS.Space.xs)
-                        if !digits.isEmpty {
-                            Text(digits.count.formatted())
-                                .font(DS.Typo.caption.monospacedDigit())
-                                .foregroundStyle(DS.smoke)
-                        }
                         Image(systemName: "chevron.right")
                             .font(DS.Typo.caption.weight(.semibold))
                             .foregroundStyle(DS.smoke)
@@ -104,16 +89,7 @@ struct WalletAccountOptionSection: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("account_walletSection")
         .sheet(isPresented: $showManage) {
-            WalletAssociationsSheet(
-                accountId: accountId,
-                accountName: accountName,
-                mode: .draft(
-                    enabled: $enabled,
-                    digits: $digits,
-                    otherOwners: otherAccountOwners,
-                    onMoveConflict: onMoveConflict
-                )
-            )
+            WalletAssociationsSheet(accountName: accountName, names: names, otherOwners: otherOwners) { names = $0 }
         }
         .sheet(isPresented: $showReceptionSheet) {
             NavigationStack {
@@ -134,111 +110,55 @@ struct WalletAccountOptionSection: View {
     }
 }
 
-/// S-93a · Schermata «Gestisci associazioni» per le ultime 4 cifre di un singolo conto.
-/// Riusata sia da «Modifica conto» (modalità draft) sia da «Conti collegati» (modalità live).
+/// «Gestisci associazioni»: i nomi delle carte di un conto. Chi la apre decide se salvare subito
+/// (Conti collegati) o insieme al conto (Modifica conto).
 struct WalletAssociationsSheet: View {
-    enum Mode {
-        case live(activeAccounts: [Account])
-        case draft(
-            enabled: Binding<Bool>,
-            digits: Binding<[String]>,
-            otherOwners: [String: (id: UUID, name: String)],
-            onMoveConflict: ((String, UUID) -> Void)?
-        )
-    }
-
-    let accountId: UUID
     let accountName: String
-    let mode: Mode
+    let otherOwners: [String: String]
+    let onChange: ([String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var editorTarget: EditorTarget?
-    @State private var pendingConflict: ConflictPrompt?
-    @State private var inlineError: String?
-    @State private var pendingDeleteDigits: String?
-    @State private var saving = false
-    private var vm: BankInboxViewModel { .shared }
+    @State private var names: [String]
+    @State private var adding = false
 
-    private struct EditorTarget: Identifiable {
-        let id = UUID()
-        let oldDigits: String? // nil = aggiungi, non-nil = modifica
-    }
-
-    private struct ConflictPrompt: Identifiable {
-        let id = UUID()
-        let oldDigits: String?
-        let newDigits: String
-        let otherAccountId: UUID
-        let otherAccountName: String
-    }
-
-    private var currentDigits: [String] {
-        switch mode {
-        case .live:
-            return vm.snapshot.walletActiveDigits(for: accountId)
-        case .draft(_, let digits, _, _):
-            return digits.wrappedValue
-        }
+    init(accountName: String, names: [String], otherOwners: [String: String], onChange: @escaping ([String]) -> Void) {
+        self.accountName = accountName
+        self.otherOwners = otherOwners
+        self.onChange = onChange
+        _names = State(initialValue: names)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.m) {
-                    Text(L("wallet_digits_explanation", "Inserisci le ultime 4 cifre delle carte collegate a questo conto nel Wallet del telefono."))
+                    Text(L("wallet_names_explanation", "Scrivi il nome della carta come compare in cima alla notifica di Wallet. Si aggiunge anche da solo quando confermi una bozza."))
                         .font(DS.Typo.secondary)
                         .foregroundStyle(DS.smoke)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if let inlineError {
-                        Text(inlineError)
-                            .font(DS.Typo.caption.weight(.semibold))
-                            .foregroundStyle(DS.danger)
-                            .accessibilityIdentifier("wallet_digits_inline_error")
-                    }
-
-                    if currentDigits.isEmpty {
+                    if names.isEmpty {
                         AutomationCard {
-                            VStack(alignment: .leading, spacing: DS.Space.xs) {
-                                Text(L("wallet_digits_empty_title", "Nessuna carta associata"))
-                                    .font(DS.Typo.rowName.weight(.semibold))
-                                    .foregroundStyle(DS.ink)
-                                Text(L("wallet_digits_empty_body", "Tocca «Aggiungi cifre» per abbinare le ultime 4 cifre della tua carta Wallet."))
-                                    .font(DS.Typo.secondary)
-                                    .foregroundStyle(DS.smoke)
-                            }
+                            Text(L("wallet_names_empty", "Nessun nome associato"))
+                                .font(DS.Typo.rowName.weight(.semibold))
+                                .foregroundStyle(DS.ink)
                         }
-                        .accessibilityIdentifier("wallet_digits_empty")
+                        .accessibilityIdentifier("wallet_names_empty")
                     } else {
                         VStack(spacing: DS.Space.s) {
-                            ForEach(currentDigits, id: \.self) { digits in
+                            ForEach(names, id: \.self) { name in
                                 AutomationCard {
                                     HStack(spacing: DS.Space.m) {
                                         Image(systemName: "creditcard.fill")
                                             .font(DS.Typo.rowName)
                                             .foregroundStyle(DS.accent)
                                             .accessibilityHidden(true)
-                                        Text("•••• \(digits)")
-                                            .font(DS.Typo.rowName.weight(.semibold).monospacedDigit())
+                                        Text(name)
+                                            .font(DS.Typo.rowName.weight(.semibold))
                                             .foregroundStyle(DS.ink)
                                         Spacer()
-                                        Button {
-                                            inlineError = nil
-                                            editorTarget = EditorTarget(oldDigits: digits)
-                                        } label: {
-                                            Image(systemName: "pencil")
-                                                .font(DS.Typo.rowName)
-                                                .foregroundStyle(DS.accent)
-                                                .frame(width: 44, height: 44)
-                                                .contentShape(Rectangle())
-                                        }
-                                        .buttonStyle(.plain)
-                                        .accessibilityLabel(Text(NSLocalizedString("Modifica", comment: "")))
-                                        .accessibilityIdentifier("btn_walletEditDigits_\(digits)")
-
                                         Button(role: .destructive) {
-                                            inlineError = nil
-                                            pendingDeleteDigits = digits
+                                            update(names.filter { $0 != name })
                                         } label: {
                                             Image(systemName: "trash")
                                                 .font(DS.Typo.rowName)
@@ -248,24 +168,23 @@ struct WalletAssociationsSheet: View {
                                         }
                                         .buttonStyle(.plain)
                                         .accessibilityLabel(Text(NSLocalizedString("Elimina", comment: "")))
-                                        .accessibilityIdentifier("btn_walletDeleteDigits_\(digits)")
+                                        .accessibilityIdentifier("btn_walletDeleteName_\(name)")
                                     }
                                     .frame(minHeight: 44)
                                 }
                                 .accessibilityElement(children: .contain)
-                                .accessibilityIdentifier("wallet_digits_row_\(digits)")
+                                .accessibilityIdentifier("wallet_name_row_\(name)")
                             }
                         }
                     }
 
                     Button {
-                        inlineError = nil
-                        editorTarget = EditorTarget(oldDigits: nil)
+                        adding = true
                     } label: {
                         HStack(spacing: DS.Space.s) {
                             Image(systemName: "plus")
                                 .font(DS.Typo.rowName.weight(.semibold))
-                            Text(L("wallet_add_digits", "Aggiungi cifre"))
+                            Text(L("wallet_add_name", "Aggiungi nome"))
                                 .font(DS.Typo.rowName.weight(.semibold))
                         }
                         .foregroundStyle(DS.onAccent)
@@ -273,9 +192,8 @@ struct WalletAssociationsSheet: View {
                         .background(DS.accent, in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .disabled(saving)
                     .padding(.top, DS.Space.xs)
-                    .accessibilityIdentifier("btn_walletAddDigits")
+                    .accessibilityIdentifier("btn_walletAddName")
                 }
                 .padding(DS.Layout.margin)
                 .frame(maxWidth: 580)
@@ -290,172 +208,20 @@ struct WalletAssociationsSheet: View {
                         .accessibilityIdentifier("btn_walletAssocClose")
                 }
             }
-            .sheet(item: $editorTarget) { target in
-                WalletDigitsInputSheet(
-                    initialDigits: target.oldDigits ?? "",
-                    isEditing: target.oldDigits != nil,
-                    onSubmit: { newDigits in
-                        await handleSaveDigits(oldDigits: target.oldDigits, newRaw: newDigits, moveFromConflict: false)
-                    }
-                )
+            .sheet(isPresented: $adding) {
+                WalletNameInputSheet(otherOwners: otherOwners) { name in
+                    update((names.filter { $0 != name } + [name]).sorted())
+                }
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
             }
-            .alert(
-                L("wallet_digits_conflict_title", "Cifre già collegate"),
-                isPresented: Binding(
-                    get: { pendingConflict != nil },
-                    set: { if !$0 { pendingConflict = nil } }
-                ),
-                presenting: pendingConflict
-            ) { conflict in
-                Button(
-                    String.localizedStringWithFormat(
-                        L("wallet_digits_conflict_keep_other", "Tieni su %@"),
-                        conflict.otherAccountName
-                    ),
-                    role: .cancel
-                ) {
-                    pendingConflict = nil
-                }
-                Button(
-                    String.localizedStringWithFormat(
-                        L("wallet_digits_conflict_move_here", "Sposta su %@"),
-                        accountName
-                    )
-                ) {
-                    let chosen = conflict
-                    pendingConflict = nil
-                    Task {
-                        _ = await handleSaveDigits(
-                            oldDigits: chosen.oldDigits,
-                            newRaw: chosen.newDigits,
-                            moveFromConflict: true
-                        )
-                    }
-                }
-            } message: { conflict in
-                Text(String.localizedStringWithFormat(
-                    L("wallet_digits_conflict_message", "Le cifre ••%@ sono già collegate a %@. Vuoi spostarle su %@ o lasciarle dove sono?"),
-                    conflict.newDigits,
-                    conflict.otherAccountName,
-                    accountName
-                ))
-            }
-            .alert(
-                NSLocalizedString("Elimina", comment: ""),
-                isPresented: Binding(
-                    get: { pendingDeleteDigits != nil },
-                    set: { if !$0 { pendingDeleteDigits = nil } }
-                ),
-                presenting: pendingDeleteDigits
-            ) { digits in
-                Button(NSLocalizedString("Annulla", comment: ""), role: .cancel) {
-                    pendingDeleteDigits = nil
-                }
-                Button(NSLocalizedString("Elimina", comment: ""), role: .destructive) {
-                    let target = digits
-                    pendingDeleteDigits = nil
-                    Task { await handleDeleteDigits(target) }
-                }
-            } message: { digits in
-                Text(String.localizedStringWithFormat(
-                    L("wallet_digits_delete_confirm", "Rimuovere le cifre •••• %@ da questo conto?"),
-                    digits
-                ))
-            }
         }
     }
 
-    private func handleSaveDigits(oldDigits: String?, newRaw: String, moveFromConflict: Bool) async -> String? {
-        guard let clean = BankInboxStore.normalizeWalletLast4(newRaw) else {
-            return L("wallet_digits_invalid", "Inserisci esattamente 4 cifre numeriche.")
-        }
-        if let old = oldDigits, old == clean { return nil }
-
-        switch mode {
-        case .draft(let enabledBinding, let digitsBinding, let otherOwners, let onMoveConflict):
-            if digitsBinding.wrappedValue.contains(clean) {
-                return L("wallet_digits_duplicate_same", "Queste cifre sono già collegate a questo conto.")
-            }
-            if let owner = otherOwners[clean] {
-                if !moveFromConflict {
-                    editorTarget = nil
-                    pendingConflict = ConflictPrompt(
-                        oldDigits: oldDigits,
-                        newDigits: clean,
-                        otherAccountId: owner.id,
-                        otherAccountName: owner.name
-                    )
-                    return nil
-                }
-                onMoveConflict?(clean, owner.id)
-            }
-            var updated = digitsBinding.wrappedValue
-            if let old = oldDigits {
-                updated.removeAll { $0 == old }
-            }
-            updated.append(clean)
-            updated.sort()
-            digitsBinding.wrappedValue = updated
-            enabledBinding.wrappedValue = true
-            return nil
-
-        case .live(let activeAccounts):
-            guard FullAccessGate.allowWrite() else { return nil }
-            saving = true
-            defer { saving = false }
-            let activeIDs = Set(activeAccounts.map(\.id))
-            let result: WalletDigitMutationResult
-            if let old = oldDigits {
-                result = await vm.editWalletDigits(
-                    oldDigits: old,
-                    newRawDigits: clean,
-                    for: accountId,
-                    activeAccountIds: activeIDs,
-                    moveFromConflict: moveFromConflict
-                )
-            } else {
-                result = await vm.addWalletDigits(
-                    clean,
-                    for: accountId,
-                    activeAccountIds: activeIDs,
-                    moveFromConflict: moveFromConflict
-                )
-            }
-            switch result {
-            case .saved:
-                return nil
-            case .invalidDigits:
-                return L("wallet_digits_invalid", "Inserisci esattamente 4 cifre numeriche.")
-            case .duplicateInSameAccount:
-                return L("wallet_digits_duplicate_same", "Queste cifre sono già collegate a questo conto.")
-            case .conflictWithAccount(let otherId):
-                let otherName = activeAccounts.first(where: { $0.id == otherId })?.name ?? L("Conto", "Conto")
-                editorTarget = nil
-                pendingConflict = ConflictPrompt(
-                    oldDigits: oldDigits,
-                    newDigits: clean,
-                    otherAccountId: otherId,
-                    otherAccountName: otherName
-                )
-                return nil
-            case .failed:
-                return L("bank_accounts_save_failed", "Salvataggio non riuscito.")
-            }
-        }
-    }
-
-    private func handleDeleteDigits(_ digits: String) async {
-        switch mode {
-        case .draft(_, let digitsBinding, _, _):
-            digitsBinding.wrappedValue.removeAll { $0 == digits }
-        case .live:
-            guard FullAccessGate.allowWrite() else { return }
-            saving = true
-            _ = await vm.removeWalletDigits(digits, for: accountId)
-            saving = false
-        }
+    private func update(_ next: [String]) {
+        guard FullAccessGate.allowWrite() else { return }
+        names = next
+        onChange(next)
     }
 
     private func L(_ key: String, _ fallback: String) -> String {
@@ -463,90 +229,62 @@ struct WalletAssociationsSheet: View {
     }
 }
 
-private struct WalletDigitsInputSheet: View {
-    let initialDigits: String
-    let isEditing: Bool
-    let onSubmit: (String) async -> String?
+private struct WalletNameInputSheet: View {
+    let otherOwners: [String: String]
+    let onSubmit: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var input: String
-    @State private var errorMessage: String?
-    @State private var saving = false
+    @State private var input = ""
+    @FocusState private var focused: Bool
 
-    init(initialDigits: String, isEditing: Bool, onSubmit: @escaping (String) async -> String?) {
-        self.initialDigits = initialDigits
-        self.isEditing = isEditing
-        self.onSubmit = onSubmit
-        _input = State(initialValue: initialDigits)
-    }
-
-    private var normalized: String? {
-        BankInboxStore.normalizeWalletLast4(input)
-    }
+    private var name: String? { BankInboxSnapshot.walletCardName(from: input) }
 
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: DS.Space.m) {
-                Text(L("wallet_digits_input_hint", "Inserisci le ultime 4 cifre della carta nel Wallet."))
+                Text(L("wallet_name_input_hint", "Nome della carta in Wallet"))
                     .font(DS.Typo.secondary)
                     .foregroundStyle(DS.smoke)
-                    .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: DS.Space.s) {
-                    Text("••••")
-                        .font(.system(size: 28, weight: .semibold, design: .rounded))
-                        .foregroundStyle(DS.smoke)
-                    TextField("1234", text: $input)
-                        .font(.system(size: 28, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(DS.ink)
-                        .keyboardType(.numberPad)
-                        .onChange(of: input) { _, next in
-                            let filtered = String(next.filter { $0.isASCII && $0.isNumber }.prefix(4))
-                            if filtered != next { input = filtered }
-                            errorMessage = nil
-                        }
-                        .accessibilityIdentifier("tf_walletDigitsInput")
-                }
-                .padding(DS.Space.m)
-                .background(DS.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+                TextField("buddy", text: $input)
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.ink)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($focused)
+                    .padding(DS.Space.m)
+                    .background(DS.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.divider, lineWidth: 1))
+                    .accessibilityIdentifier("tf_walletNameInput")
 
-                if let errorMessage {
-                    Text(errorMessage)
+                if let owner = name.flatMap({ otherOwners[$0] }) {
+                    Text(String.localizedStringWithFormat(
+                        L("wallet_name_moves", "Ora è su %@: salvando passa a questo conto."), owner))
                         .font(DS.Typo.caption.weight(.semibold))
                         .foregroundStyle(DS.danger)
-                        .accessibilityIdentifier("wallet_digits_input_error")
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 PrimaryButton(title: LocalizedStringKey(NSLocalizedString("Salva", comment: ""))) {
-                    guard !saving else { return }
-                    saving = true
-                    Task {
-                        let err = await onSubmit(input)
-                        saving = false
-                        if let err {
-                            errorMessage = err
-                        } else {
-                            dismiss()
-                        }
-                    }
+                    guard let name else { return }
+                    onSubmit(name)
+                    dismiss()
                 }
-                .disabled(normalized == nil || saving)
-                .accessibilityIdentifier("btn_walletDigitsSave")
+                .disabled(name == nil)
+                .accessibilityIdentifier("btn_walletNameSave")
 
                 Spacer()
             }
             .padding(DS.Layout.margin)
             .background(DS.paper)
-            .navigationTitle(isEditing
-                             ? L("wallet_edit_digits_title", "Modifica cifre")
-                             : L("wallet_add_digits", "Aggiungi cifre"))
+            .navigationTitle(L("wallet_add_name", "Aggiungi nome"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(NSLocalizedString("Annulla", comment: "")) { dismiss() }
                 }
             }
+            .onAppear { focused = true }
         }
     }
 
@@ -586,7 +324,7 @@ struct WalletLinkedAccountsSheet: View {
                         .font(DS.Typo.secondary)
                         .foregroundStyle(DS.smoke)
                 } else {
-                    Text(L("wallet_linked_accounts_caption", "Attiva Wallet per i conti che usi col telefono e imposta le ultime 4 cifre delle carte."))
+                    Text(L("wallet_linked_accounts_caption", "Attiva Wallet per i conti che usi col telefono e scrivi il nome della carta."))
                         .font(DS.Typo.secondary)
                         .foregroundStyle(DS.smoke)
                         .fixedSize(horizontal: false, vertical: true)
@@ -604,10 +342,12 @@ struct WalletLinkedAccountsSheet: View {
             }
             .sheet(item: $managingAccount) { account in
                 WalletAssociationsSheet(
-                    accountId: account.id,
                     accountName: account.name,
-                    mode: .live(activeAccounts: activeDigitalAccounts)
-                )
+                    names: vm.snapshot.walletNames(for: account.id),
+                    otherOwners: otherOwners(than: account.id)
+                ) { names in
+                    Task { await vm.saveWalletNames(names, for: account.id) }
+                }
             }
         }
         .task {
@@ -631,9 +371,17 @@ struct WalletLinkedAccountsSheet: View {
         }
     }
 
+    private func otherOwners(than id: UUID) -> [String: String] {
+        var owners: [String: String] = [:]
+        for account in activeDigitalAccounts where account.id != id {
+            for name in vm.snapshot.walletNames(for: account.id) { owners[name] = account.name }
+        }
+        return owners
+    }
+
     private func accountCard(_ account: Account) -> some View {
-        let isEnabled = vm.snapshot.isWalletEnabled(for: account.id)
-        let digits = vm.snapshot.walletActiveDigits(for: account.id)
+        let names = vm.snapshot.walletNames(for: account.id)
+        let isEnabled = vm.snapshot.isWalletEnabled(for: account.id) && !names.isEmpty
         return AutomationCard {
             HStack(spacing: DS.Space.m) {
                 Image(systemName: accountIconName(for: account.accountType))
@@ -646,11 +394,9 @@ struct WalletLinkedAccountsSheet: View {
                         .font(DS.Typo.rowName.weight(.semibold))
                         .foregroundStyle(DS.ink)
                     if isEnabled {
-                        Text(digits.isEmpty
-                             ? L("wallet_account_no_digits", "Nessuna cifra impostata")
-                             : digits.map { "••\($0)" }.joined(separator: ", "))
-                            .font(DS.Typo.caption.monospacedDigit())
-                            .foregroundStyle(digits.isEmpty ? DS.smoke : DS.accent)
+                        Text(names.joined(separator: ", "))
+                            .font(DS.Typo.caption)
+                            .foregroundStyle(DS.accent)
                     } else {
                         Text(account.accountType.localizedName)
                             .font(DS.Typo.caption)
@@ -662,9 +408,11 @@ struct WalletLinkedAccountsSheet: View {
                     get: { isEnabled },
                     set: { next in
                         guard savingAccountId == nil, FullAccessGate.allowWrite() else { return }
+                        // Si accende solo con un nome: si apre la scelta, e resta spento se non si aggiunge niente.
+                        guard !next else { managingAccount = account; return }
                         savingAccountId = account.id
                         Task {
-                            _ = await vm.setWalletAccountEnabled(accountId: account.id, enabled: next)
+                            await vm.saveWalletNames([], for: account.id)
                             savingAccountId = nil
                         }
                     }

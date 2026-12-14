@@ -342,7 +342,19 @@ struct BankAutomationGuide: View {
     var bank: String? = nil
 
     var body: some View {
-        if !BankFeatureFlags.genericNotificationsEnabled {
+        if !BankFeatureFlags.genericNotificationsEnabled, #available(iOS 27, *) {
+            // Comando già pronto (lo stesso modello a notifica): resta solo da scegliere Wallet come app.
+            AutomationStep(1, "wallet_guide_ready_step1", image: "automation-bank-model") {
+                AutomationLink("automation_add_in_shortcuts", url: AutomationLinks.bank, enableBankInbox: true)
+                    .accessibilityIdentifier("btn_bankGuideOpenShortcuts")
+            }
+            AutomationStep(2, "wallet_guide_ready_step2")
+            AutomationStep(3, "wallet_guide_ready_step3")
+            Text("wallet_guide_privacy_note")
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.smoke)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if !BankFeatureFlags.genericNotificationsEnabled {
             AutomationStep(1, "wallet_guide_ios_step1") {
                 AutomationLink("bank_notif_open_shortcuts", url: AutomationLinks.shortcuts, enableBankInbox: true)
                     .accessibilityIdentifier("btn_bankGuideOpenShortcuts")

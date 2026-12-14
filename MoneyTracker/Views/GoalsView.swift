@@ -261,8 +261,8 @@ struct AddGoalView: View {
             return
         }
         name          = g.name
-        target        = g.targetAmount.editableString
-        current       = g.currentAmount.editableString
+        target        = g.targetAmount.fieldString
+        current       = g.currentAmount.fieldString
         addSavings    = ""
         let stored = g.emoji
         selectedEmoji = (!stored.isEmpty && stored.unicodeScalars.allSatisfy { $0.value < 128 }) ? stored : "target"

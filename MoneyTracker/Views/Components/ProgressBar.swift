@@ -10,8 +10,11 @@ struct ProgressBar: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Capsule().fill(onHero ? DS.heroDivider : DS.divider)
-                Capsule().fill(BudgetStatus.color(for: progress))
-                    .frame(width: geometry.size.width * fraction)
+                // La barra si riempie da zero e cambia colore mentre passa le soglie.
+                Filling(value: fraction) { shown in
+                    Capsule().fill(BudgetStatus.color(for: shown >= fraction ? progress : shown))
+                        .frame(width: geometry.size.width * shown)
+                }
                 if onHero {
                     Rectangle().fill(DS.heroText).frame(width: 2)
                         .offset(x: max(0, geometry.size.width * 0.8 - 1))

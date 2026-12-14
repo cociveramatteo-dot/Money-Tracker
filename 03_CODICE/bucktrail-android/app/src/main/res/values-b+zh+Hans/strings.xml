@@ -1677,4 +1677,6 @@
     <string name="guide_step_k_5_body" formatted="false">创建预算或目标，并查看预算历史。</string>
     <string name="guide_step_k_6_title" formatted="false">账户</string>
     <string name="guide_step_k_6_body" formatted="false">添加账户或在账户间转账。</string>
+    <string name="vibrazioni">振动</string>
+    <string name="vibrazioni_descrizione">保存、切换标签页或长按图标时短促振动</string>
 </resources>

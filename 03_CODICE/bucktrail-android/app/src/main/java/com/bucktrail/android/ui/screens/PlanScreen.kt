@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.bucktrail.android.ui.components.popIn
 import com.bucktrail.android.R
 import com.bucktrail.android.data.AccountEntity
 import com.bucktrail.android.data.BudgetEntity
@@ -196,6 +197,7 @@ private fun BudgetContent(
     MonthBar(
         Fmt.monthYear(month, locale), { onMonthOffset(monthOffset - 1) }, { onMonthOffset(monthOffset + 1) },
         stringResource(R.string.mese_precedente), stringResource(R.string.mese_successivo), Modifier.padding(horizontal = 20.dp).padding(top = 8.dp),
+        onReset = { onMonthOffset(0) },
     )
     BudgetFlipHeroCard(
         summary = heroSummary,
@@ -223,7 +225,7 @@ private fun BudgetContent(
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             sortedBudgets.forEachIndexed { idx, b ->
                 androidx.compose.runtime.key(b.id) {
-                    Box(Modifier.conditionalGuideAnchor(idx == 0, GuideAnchorId.PLANNING_FIRST_BUDGET_CARD, cornerRadiusDp = 18f, paddingDp = 6f)) {
+                    Box(Modifier.popIn(idx, rise = 12).conditionalGuideAnchor(idx == 0, GuideAnchorId.PLANNING_FIRST_BUDGET_CARD, cornerRadiusDp = 18f, paddingDp = 6f)) {
                         BudgetCard(b, spentMap[b.id] ?: BigDecimal.ZERO, ledger.accounts, currency, actions.onDeleteBudget)
                     }
                 }
@@ -314,7 +316,7 @@ private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: Local
             ListSorting.sortGoals(goals, goalSort)
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            sortedGoals.forEach { g -> androidx.compose.runtime.key(g.id) { GoalCard(g, currency, today, actions) } }
+            sortedGoals.forEachIndexed { i, g -> androidx.compose.runtime.key(g.id) { Box(Modifier.popIn(i, rise = 12)) { GoalCard(g, currency, today, actions) } } }
         }
     }
 }
@@ -322,12 +324,13 @@ private fun GoalsContent(goals: List<GoalEntity>, currency: String, today: Local
 @Composable
 private fun ProgressRing(progress: Double) {
     val c = Bt.colors
+    val shown = com.bucktrail.android.ui.components.filling(progress.toFloat())
     Canvas(Modifier.padding(5.dp).size(74.dp)) {
         val w = 10.dp.toPx()
         val inset = w / 2
         val s = Size(size.width - w, size.height - w)
         drawArc(c.heroDivider, 0f, 360f, false, Offset(inset, inset), s, style = Stroke(w))
-        drawArc(c.heroAccent, -90f, (360 * progress).toFloat(), false, Offset(inset, inset), s, style = Stroke(w, cap = StrokeCap.Round))
+        drawArc(c.heroAccent, -90f, 360f * shown, false, Offset(inset, inset), s, style = Stroke(w, cap = StrokeCap.Round))
     }
 }
 
@@ -367,7 +370,7 @@ fun GoalCard(g: GoalEntity, currency: String, today: LocalDate, actions: PlanAct
                 ) { Icon(SfIcons.forName("plus"), null, tint = c.ink, modifier = Modifier.size(20.dp)) }
             }
             Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.divider)) {
-                Box(Modifier.fillMaxWidth(progress.toFloat().coerceIn(0f, 1f)).height(8.dp).clip(CircleShape).background(c.accent))
+                Box(Modifier.fillMaxWidth(com.bucktrail.android.ui.components.filling(progress.toFloat().coerceIn(0f, 1f))).height(8.dp).clip(CircleShape).background(c.accent))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(

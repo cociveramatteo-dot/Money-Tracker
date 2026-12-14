@@ -13,7 +13,11 @@ struct StatisticsView: View {
     @State private var selectedMonth = Date()
     @State private var trendMonths: Int = 6   // toggle 6 / 12
     /// 0→1: le barre del grafico si disegnano dal basso quando entri nella scheda o cambi 6/12 mesi.
-    @State private var chartProgress: Double = 1
+    /// Quanti mesi del grafico sono già saliti: crescono uno dopo l'altro.
+    @State private var risenMonths = 0
+    @State private var chartIntro: Task<Void, Never>?
+    /// Mese sotto il dito (tieni premuto e scorri sul grafico).
+    @State private var scrubbedMonth: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var splitIndexCache = SplitIndexCache()
 
@@ -119,9 +123,21 @@ struct StatisticsView: View {
     // MARK: - Body
 
     private func playChartIntro() {
-        guard !reduceMotion, !MoneyTrackerApp.isUITesting else { chartProgress = 1; return }
-        chartProgress = 0
-        withAnimation(.easeOut(duration: 0.7).delay(0.05)) { chartProgress = 1 }
+        chartIntro?.cancel()
+        guard !reduceMotion, !Motion.isOff else { risenMonths = .max; return }
+        risenMonths = 0
+        // Prima il grafico va in pagina a barre basse, poi salgono una dopo l'altra: animando subito,
+        // alla prima apertura Swift Charts animava anche l'inserimento e le barre entravano da sinistra.
+        let step = max(12, 240 / max(trendMonths, 1))
+        chartIntro = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(60))
+            for month in 1...trendMonths {
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.45)) { risenMonths = month }
+                try? await Task.sleep(for: .milliseconds(step))
+            }
+            risenMonths = .max
+        }
     }
 
     var body: some View {
@@ -222,23 +238,53 @@ struct StatisticsView: View {
                         .guideAnchor(.statisticsRangeToggle, cornerRadius: 10, padding: 3)
                     }
                     HStack(spacing: 14) {
-                        legendItem(color: DS.ink, label: "Uscite")
-                        legendItem(color: DS.heroAccent, label: "Entrate")
+                        if let stat = trend.first(where: { $0.label == scrubbedMonth }) {
+                            Text(stat.date.monthYearFormatted).font(DS.Typo.caption.weight(.semibold)).foregroundStyle(DS.ink)
+                            Spacer(minLength: 0)
+                            Text("−\(money(Decimal(stat.expenses)))").font(DS.Typo.caption.weight(.semibold)).monospacedDigit().foregroundStyle(DS.ink)
+                            Text("+\(money(Decimal(stat.income)))").font(DS.Typo.caption.weight(.semibold)).monospacedDigit().foregroundStyle(DS.accent)
+                        } else {
+                            legendItem(color: DS.ink, label: "Uscite")
+                            legendItem(color: DS.heroAccent, label: "Entrate")
+                        }
                     }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     if trend.allSatisfy({ $0.expenses == 0 && $0.income == 0 }) {
                         Text("Nessun dato disponibile.").font(DS.Typo.secondary).foregroundStyle(DS.smoke)
                     } else {
                         Chart {
-                            ForEach(trend) { stat in
-                                BarMark(x: .value("Mese", stat.label), y: .value("Importo", stat.expenses * chartProgress), width: .ratio(0.65))
+                            ForEach(Array(trend.enumerated()), id: \.element.id) { index, stat in
+                                let up: Double = index < risenMonths ? 1 : 0
+                                BarMark(x: .value("Mese", stat.label), y: .value("Importo", stat.expenses * up), width: .ratio(0.65))
                                     .foregroundStyle(DS.ink)
                                     .position(by: .value("Tipo", "Uscite")).cornerRadius(4)
-                                BarMark(x: .value("Mese", stat.label), y: .value("Importo", stat.income * chartProgress), width: .ratio(0.65))
+                                    .opacity(scrubbedMonth == nil || scrubbedMonth == stat.label ? 1 : 0.3)
+                                BarMark(x: .value("Mese", stat.label), y: .value("Importo", stat.income * up), width: .ratio(0.65))
                                     .foregroundStyle(DS.heroAccent)
                                     .position(by: .value("Tipo", "Entrate")).cornerRadius(4)
+                                    .opacity(scrubbedMonth == nil || scrubbedMonth == stat.label ? 1 : 0.3)
                             }
                         }
                         .frame(height: 130)
+                        .chartOverlay { proxy in
+                            GeometryReader { geometry in
+                                Color.clear.contentShape(Rectangle())
+                                    .gesture(
+                                        LongPressGesture(minimumDuration: 0.25)
+                                            .sequenced(before: DragGesture(minimumDistance: 0))
+                                            .onChanged { value in
+                                                guard case .second(true, let drag?) = value,
+                                                      let frame = proxy.plotFrame else { return }
+                                                let x = drag.location.x - geometry[frame].minX
+                                                guard let label: String = proxy.value(atX: x), label != scrubbedMonth else { return }
+                                                haptic(.soft)
+                                                scrubbedMonth = label
+                                            }
+                                            .onEnded { _ in scrubbedMonth = nil }
+                                    )
+                            }
+                        }
                         // Dominio fisso: le barre crescono dal basso senza che la scala cambi mentre si disegnano.
                         .chartYScale(domain: 0...max(trend.flatMap { [$0.expenses, $0.income] }.max() ?? 1, 1))
                         .chartYAxis(.hidden)
@@ -267,14 +313,17 @@ struct StatisticsView: View {
                     if categoryData.isEmpty {
                         Text("Nessuna uscita questo mese.").font(DS.Typo.secondary).foregroundStyle(DS.smoke)
                     }
-                    ForEach(categoryData) { cat in
+                    ForEach(Array(categoryData.enumerated()), id: \.element.id) { index, cat in
                         VStack(alignment: .leading, spacing: 5) {
                             categoryRowHeader(cat, monthSpent: categoriesTotal)
                             GeometryReader { geo in
                                 Capsule().fill(DS.divider)
-                                Capsule().fill(CategoryTint.tint(for: cat.name).foreground)
-                                    .frame(width: (categoryData.first?.amount ?? 0) > 0
-                                           ? geo.size.width * (cat.amount / categoryData[0].amount).asDouble : 0)
+                                Filling(value: (categoryData.first?.amount ?? 0) > 0
+                                        ? (cat.amount / categoryData[0].amount).asDouble : 0,
+                                        delay: Double(min(index, 8)) * Motion.stagger) { shown in
+                                    Capsule().fill(CategoryTint.tint(for: cat.name).foreground)
+                                        .frame(width: geo.size.width * shown)
+                                }
                             }.frame(height: 6)
                         }.padding(.vertical, 5)
                     }

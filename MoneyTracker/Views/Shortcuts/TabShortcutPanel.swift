@@ -73,7 +73,7 @@ private struct TabShortcutList: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(TabShortcut.list(for: tab)) { shortcut in
+            ForEach(Array(TabShortcut.list(for: tab).enumerated()), id: \.element.id) { index, shortcut in
                 let count = shortcut == .toConfirm ? overdueCount : nil
                 let enabled = shortcut == .toConfirm ? (count ?? 0) > 0 : (shortcut != .reimburse || !splits.isEmpty)
                 Button {
@@ -102,6 +102,7 @@ private struct TabShortcutList: View {
                 .opacity(enabled ? 1 : 0.4)
                 .disabled(!enabled)
                 .accessibilityIdentifier("shortcut_\(shortcut.rawValue)")
+                .popIn(index * 2 + 2, rise: 10, scale: 1)
             }
         }
     }

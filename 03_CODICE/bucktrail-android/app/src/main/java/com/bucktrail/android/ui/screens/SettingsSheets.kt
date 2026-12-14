@@ -360,6 +360,18 @@ fun SettingsSheet(
                 }
             }
             ThinDivider(color = c.fog)
+            // Vibrazioni
+            SettingsSection {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                OptionRow(stringResource(R.string.vibrazioni), stringResource(R.string.vibrazioni_descrizione)) {
+                    FormSwitch(
+                        com.bucktrail.android.ui.theme.Haptics.isEnabled(context),
+                        { com.bucktrail.android.ui.theme.Haptics.setEnabled(context, it) },
+                        stringResource(R.string.vibrazioni), Modifier.testTag("toggle_haptics"),
+                    )
+                }
+            }
+            ThinDivider(color = c.fog)
             // Home
             SettingsSection {
                 SectionLabel(stringResource(R.string.home))

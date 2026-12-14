@@ -1440,13 +1440,13 @@
 "wallet_digits_conflict_keep_other" = "%@ に残す";
 "wallet_digits_conflict_move_here" = "%@ に移動";
 "wallet_digits_delete_confirm" = "この口座から •••• %@ を削除しますか？";
-"wallet_linked_accounts_caption" = "スマホ決済に使う口座でWalletをオンにし、カードの下4桁を設定してください。";
+"wallet_linked_accounts_caption" = "iPhoneで支払う口座のウォレットをオンにして、カード名を入力してください。";
 "wallet_guide_title" = "Walletを接続";
 "wallet_guide_privacy_note" = "支払いは確認用の下書きとして端末内にのみ保存されます。テキストが外部に送信されることはありません。";
 "wallet_guide_ios_step1" = "「ショートカット」アプリを開き、「オートメーション」タブに移動します。";
 "wallet_guide_ios_step2" = "「+」をタップし、「トランザクション」（または「Wallet」）を選んでカードを選択し、「すぐに実行」に設定します。";
 "wallet_guide_ios_step3" = "Bucktrailの「Registra pagamento Wallet」アクションを追加し、金額・加盟店・カードを紐付けます。";
-"wallet_guide_ios_step4" = "「連携口座」または口座の編集画面で、カードの下4桁を設定してください。";
+"wallet_guide_ios_step4" = "「連携中の口座」または口座の編集でカード名を入力します。";
 "memory_amount_proposal" = "通常 %@";
 "· Ultimo usato" = "· 前回使用";
 
@@ -1813,3 +1813,15 @@
 "guide_step_k_6_body" = "口座の追加や口座間の振替。";
 "guide_map_tabbar_t" = "バー";
 "guide_map_tabbar_b" = "アイコンを長押しでショートカット";
+"wallet_guide_ready_step1" = "用意されたショートカットを「ショートカット」に追加します。";
+"wallet_guide_ready_step2" = "ショートカットで通知のイベントをタップし、アプリに「ウォレット」を選んで「すぐに実行」にします。";
+"wallet_guide_ready_step3" = "次の支払いで下書きが受信箱に届きます。初回に口座を選ぶと、カード名がその口座に紐づきます。";
+"wallet_account_needs_name" = "カード名を追加してください。名前がないと保存時にオフになります。";
+"wallet_names_explanation" = "ウォレットの通知の上部に表示されるカード名を入力してください。下書きを確認すると自動でも追加されます。";
+"wallet_names_empty" = "紐づく名前はありません";
+"wallet_add_name" = "名前を追加";
+"wallet_name_input_hint" = "ウォレットのカード名";
+"wallet_name_moves" = "現在は%@にあります。保存するとこの口座に移ります。";
+"Vibrazioni" = "バイブレーション";
+"Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "保存、タブの切り替え、アイコンの長押しで短く振動します";
+"Torna al mese di oggi" = "今月に戻る";

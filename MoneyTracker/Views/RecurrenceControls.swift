@@ -131,7 +131,7 @@ struct RecurrenceEditorView: View {
     private func load() {
         let rule = selection.rule, occurrence = selection.occurrence
         name = scope == 0 ? occurrence.name : rule.name
-        amount = (scope == 0 ? occurrence.amount : rule.amount).editableString
+        amount = (scope == 0 ? occurrence.amount : rule.amount).fieldString
         notes = scope == 0 ? occurrence.notes : rule.notes
         date = scope == 0 ? occurrence.date : scope == 1 ? occurrence.originalDate : rule.startDate
         frequency = rule.frequency

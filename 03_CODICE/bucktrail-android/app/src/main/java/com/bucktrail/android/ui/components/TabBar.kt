@@ -74,11 +74,17 @@ fun FloatingTabBar(
     onOpenPanel: (Tab) -> Unit,
     onClosePanel: () -> Unit,
     modifier: Modifier = Modifier,
+    showsAdd: Boolean = true,
 ) {
     val c = Bt.colors
     val shape = RoundedCornerShape(Dim.fabRadius.dp)
+    // Dove il «+» non c'è la barra arriva al margine destro, uguale a quello sinistro; senza rimbalzo.
+    val endPadding by animateDpAsState(
+        if (showsAdd) (Dim.tabBarSideMargin + Dim.fabSize + Dim.tabBarGap).dp else Dim.tabBarSideMargin.dp,
+        androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "tab_bar_width",
+    )
     Box(
-        modifier.navigationBarsPadding().padding(start = Dim.tabBarSideMargin.dp, end = (Dim.tabBarSideMargin + Dim.fabSize + Dim.tabBarGap).dp)
+        modifier.navigationBarsPadding().padding(start = Dim.tabBarSideMargin.dp, end = endPadding)
             .padding(bottom = Dim.tabBarBottom.dp).fillMaxWidth().height(Dim.tabBarHeight.dp)
             .guideAnchor(GuideAnchorId.TAB_BAR, cornerRadiusDp = Dim.fabRadius.toFloat(), paddingDp = 5f)
             .tintedShadow(14.dp, shape, c.ink.copy(alpha = 0.10f)).clip(shape).background(c.surface),
@@ -89,7 +95,7 @@ fun FloatingTabBar(
                 Tab.entries.forEach { tab ->
                     val lone = openPanel == tab
                     val hidden = openPanel != null && !lone
-                    val shift by animateDpAsState(if (lone) -itemWidth * tab.ordinal else 0.dp, spring(dampingRatio = 0.82f, stiffness = 320f), label = "tab_shift")
+                    val shift by animateDpAsState(if (lone) -itemWidth * tab.ordinal else 0.dp, spring(dampingRatio = 0.84f, stiffness = 130f), label = "tab_shift")
                     val fade by animateFloatAsState(if (hidden) 0f else 1f, spring(stiffness = 500f), label = "tab_fade")
                     TabBarButton(
                         tab = tab,

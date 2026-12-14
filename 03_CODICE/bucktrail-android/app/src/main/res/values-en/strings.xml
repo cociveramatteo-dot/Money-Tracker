@@ -1695,4 +1695,6 @@
     <string name="guide_step_k_5_body" formatted="false">Create a budget or a goal, and look back at your budget history.</string>
     <string name="guide_step_k_6_title" formatted="false">Accounts</string>
     <string name="guide_step_k_6_body" formatted="false">Add an account or move money between accounts.</string>
+    <string name="vibrazioni">Vibrations</string>
+    <string name="vibrazioni_descrizione">A short tap when you save, switch tabs or hold an icon</string>
 </resources>

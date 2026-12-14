@@ -173,6 +173,8 @@ private struct TourSpotlightLayer: View {
     @State private var revealed = false
     /// Ultimo buco mostrato: durante l'uscita resta fermo mentre la pagina sotto si muove.
     @State private var frozenHole: Hole? = nil
+    /// Stessa schermata della tappa prima: il riflettore non sparisce, scivola sul nuovo elemento.
+    @State private var gliding = false
 
     private struct ShownStep {
         let step: GuideTourStep
@@ -243,14 +245,14 @@ private struct TourSpotlightLayer: View {
                 .fill(veilColor)
                 .frame(width: holeRect.width, height: holeRect.height)
                 .position(x: holeRect.midX, y: holeRect.midY)
-                .animation(holeFade(visible, current: current)) { $0.opacity(visible && live != nil ? 0 : 1) }
+                .animation(holeFade(visible, current: current)) { $0.opacity((visible && live != nil) || gliding ? 0 : 1) }
                 .allowsHitTesting(false)
             // Anello verde Sentiero intorno al buco (come Giro1..5.png)
             RoundedRectangle(cornerRadius: holeRadius, style: .continuous)
                 .strokeBorder(DS.heroAccent, lineWidth: 2)
                 .frame(width: holeRect.width, height: holeRect.height)
                 .position(x: holeRect.midX, y: holeRect.midY)
-                .animation(holeFade(visible, current: current)) { $0.opacity(visible && live != nil ? 1 : 0) }
+                .animation(holeFade(visible, current: current)) { $0.opacity((visible && live != nil) || gliding ? 1 : 0) }
                 .allowsHitTesting(false)
 
             // Hit-testing selettivo: con un gesto «prova» i 4 quadranti attorno al buco assorbono i tocchi
@@ -336,9 +338,11 @@ private struct TourSpotlightLayer: View {
     private func present() async {
         let next = ShownStep(step: step, number: stepNumber, total: totalSteps, isLast: isLastStep, canGoBack: onBack != nil)
         let hadContent = shown != nil
+        let glide = hadContent && frozenHole != nil && GuideStore.shared.staysOnPage && !reduceMotion
+        gliding = glide
         revealed = false
         if hadContent {
-            try? await Task.sleep(for: .milliseconds(170))
+            try? await Task.sleep(for: .milliseconds(glide ? 90 : 140))
             guard !Task.isCancelled else { return }
         }
         shown = next
@@ -347,25 +351,31 @@ private struct TourSpotlightLayer: View {
         var stableSamples = 0
         var lastRect: CGRect? = nil
         while waited < 2600 {
-            try? await Task.sleep(for: .milliseconds(50))
+            try? await Task.sleep(for: .milliseconds(40))
             guard !Task.isCancelled else { return }
-            waited += 50
+            waited += 40
             guard GuideStore.shared.navigatedStepID == next.step.id else { continue }
             let rect = GuideAnchorRegistry.shared.records[next.step.anchor]?.globalRect
             if let rect, rect == lastRect { stableSamples += 1 } else { stableSamples = 0 }
             lastRect = rect
-            if stableSamples >= 5 { break }
+            if stableSamples >= 3 { break }
         }
         // Sicurezza: se l'ancora non compare (es. dati demo modificati), salta la tappa senza crash.
         if GuideAnchorRegistry.shared.records[next.step.anchor] == nil {
+            gliding = false
             onMissingAnchor()
             return
         }
-        revealed = true
+        if glide {
+            withAnimation(Motion.move) { revealed = true }
+        } else {
+            revealed = true
+        }
 
         // Annuncio VoiceOver + focus sulla bolla
-        try? await Task.sleep(for: .milliseconds(200))
+        try? await Task.sleep(for: .milliseconds(glide ? 340 : 200))
         guard !Task.isCancelled else { return }
+        gliding = false
         bubbleFocused = true
         let title = GuideL10n.string(next.step.titleKey, fallback: next.step.titleFallback)
         let announcement = GuideL10n.format(
@@ -657,8 +667,13 @@ private struct TourSpotlightLayer: View {
 }
 
 private struct SpotlightVeilShape: Shape {
-    let hole: CGRect
-    let cornerRadius: CGFloat
+    var hole: CGRect
+    var cornerRadius: CGFloat
+
+    var animatableData: AnimatablePair<CGRect.AnimatableData, CGFloat> {
+        get { AnimatablePair(hole.animatableData, cornerRadius) }
+        set { hole.animatableData = newValue.first; cornerRadius = newValue.second }
+    }
 
     nonisolated func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -940,13 +955,23 @@ private struct GuideMapOverlayLayer: View {
             presentAnchors = Set(map.pins.map(\.anchor))
             return
         }
-        // Il tempo di arrivare sulla scheda e finire lo scorrimento.
-        try? await Task.sleep(for: .milliseconds(750))
-        guard !Task.isCancelled else { return }
-        let records = GuideAnchorRegistry.shared.records
-        withAnimation(.easeOut(duration: 0.2)) {
-            presentAnchors = Set(records.filter { $0.value.globalRect.width > 1 && $0.value.globalRect.height > 1 }.keys)
+        // I pallini escono appena la schermata è ferma (tre letture uguali), non dopo un'attesa fissa.
+        // Con uno scorrimento in programma si aspetta almeno che sia partito.
+        let wanted = Set(map.pins.map(\.anchor))
+        let minimum = map.scrollTarget == nil ? 0 : 11
+        var last: [GuideAnchorID: CGRect] = [:]
+        var stable = 0
+        for sample in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(40))
+            guard !Task.isCancelled else { return }
+            let now = GuideAnchorRegistry.shared.records
+                .filter { wanted.contains($0.key) && $0.value.globalRect.width > 1 && $0.value.globalRect.height > 1 }
+                .mapValues(\.globalRect)
+            stable = !now.isEmpty && now == last ? stable + 1 : 0
+            last = now
+            if stable >= 2 && sample >= minimum { break }
         }
+        presentAnchors = Set(last.keys)
     }
 
     var body: some View {
@@ -978,6 +1003,7 @@ private struct GuideMapOverlayLayer: View {
                                 .shadow(color: Color.black.opacity(0.32), radius: 5, y: 2)
                         }
                         .buttonStyle(.plain)
+                        .popIn(pin.number - 1, rise: 0, scale: 0.3)
                         .position(pos)
                         .accessibilityLabel(
                             "\(pin.number). \(GuideL10n.string(pin.titleKey, fallback: pin.titleFallback)): \(GuideL10n.string(pin.bodyKey, fallback: pin.bodyFallback))"

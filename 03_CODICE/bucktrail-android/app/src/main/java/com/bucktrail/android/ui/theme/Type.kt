@@ -76,6 +76,6 @@ object Dim {
     /** Spazio riservato sotto i contenuti: tab bar (66) + offset (20) + respiro (8) = 94. */
     const val tabBarReserved = 94
     const val listBottomPadding = 100
-    const val fabSize = 66; const val fabRadius = 22; const val fabEnd = 14; const val fabBottom = 20
+    const val fabSize = 58; const val fabRadius = 22; const val fabEnd = 14; const val fabBottom = 20
     const val touchTarget = 44
 }

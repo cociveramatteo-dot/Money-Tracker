@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -31,7 +33,11 @@ import com.bucktrail.android.ui.theme.Typo
 fun TrailView(trail: BalanceTrail, firstLabel: String, todayLabel: String, lastLabel: String, modifier: Modifier = Modifier) {
     val c = Bt.colors
     Column(modifier.fillMaxWidth().clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(56.dp)) {
+        // Il sentiero si traccia dal primo del mese a oggi e poi avanti.
+        val drawn = filling(1f)
+        Canvas(Modifier.fillMaxWidth().height(56.dp).drawWithContent {
+            clipRect(right = size.width * drawn) { this@drawWithContent.drawContent() }
+        }) {
             val inset = 12.dp.toPx()
             val vInset = 8.dp.toPx()
             val all = trail.actual + trail.projected

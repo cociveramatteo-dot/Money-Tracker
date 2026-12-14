@@ -61,7 +61,7 @@ struct AppOpenCalendarView: View {
                 ForEach(0..<model.leadingBlanks, id: \.self) { index in
                     Color.clear.frame(height: 1).id("blank\(index)")
                 }
-                ForEach(model.days) { day in
+                ForEach(Array(model.days.enumerated()), id: \.element.id) { index, day in
                     RoundedRectangle(cornerRadius: 6)
                         .fill(day.opened ? DS.heroAccent : DS.heroText.opacity(day.isFuture ? 0.05 : 0.13))
                         .overlay {
@@ -70,6 +70,9 @@ struct AppOpenCalendarView: View {
                             }
                         }
                         .aspectRatio(1, contentMode: .fit)
+                        // Si accendono a onda, riga dopo riga; a ogni cambio mese.
+                        .popIn(index / 4, rise: 0, scale: 0.5)
+                        .id("\(month.timeIntervalSinceReferenceDate)-\(index)")
                 }
             }
             .accessibilityElement()

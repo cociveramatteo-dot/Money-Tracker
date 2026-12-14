@@ -33,7 +33,6 @@ struct WalletOnlyModeAndMemoryTests {
     func featureFlagBlocksGenericWhileWalletWorks() async throws {
         #expect(BankFeatureFlags.genericNotificationsEnabled == false)
         #expect(BankFeatureFlags.memoryPanelEnabled == false)
-        #expect(RegisterFromNotificationIntent.isDiscoverable == false)
 
         let (store, _, dir) = try makeStore()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -60,6 +59,49 @@ struct WalletOnlyModeAndMemoryTests {
         #expect(walletDraft?.amountCents == 450)
         let snap = await store.currentSnapshot()
         #expect(snap.visibleActiveDrafts.count == 1)
+    }
+
+    @Test("La notifica di Wallet letta dal comando pronto diventa una bozza; quelle delle banche no")
+    @MainActor
+    func walletNotificationFromReadyShortcut() async throws {
+        let (store, _, dir) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        await store.setEnabled(true)
+
+        let bank = await RegisterFromNotificationIntent.saveWalletNotification(
+            title: "Pagamento carta", body: "Pagamento di 12,50 EUR presso ESSELUNGA", appName: "UniCredit", store: store)
+        #expect(bank == nil)
+
+        let ticket = await RegisterFromNotificationIntent.saveWalletNotification(
+            title: "Trenitalia", body: "Il tuo biglietto è stato aggiornato", appName: "BANK_NAME", store: store)
+        #expect(ticket == nil)
+
+        // Il formato vero: nome carta, negozio con città, importo.
+        let draft = try #require(await RegisterFromNotificationIntent.saveWalletNotification(
+            title: "buddy", body: "McDonald's. Fidenza, Emilia-Romagna\n15,89 €", appName: "BANK_NAME", store: store))
+        #expect(draft.amountCents == 1589)
+        #expect(draft.cleanedMerchant?.localizedCaseInsensitiveContains("McDonald") == true)
+        #expect(draft.cleanedMerchant?.localizedCaseInsensitiveContains("Fidenza") == false)
+
+        // Alla conferma il nome della carta resta legato al conto, anche con la modalità a 4 cifre attiva.
+        let buddy = Account(name: "Conto buddy", type: .carta)
+        let other = Account(name: "Altra carta", type: .carta)
+        #expect(await store.markConfirmed(draftId: draft.id, linkedTransactionId: nil, accountId: buddy.id.uuidString))
+        let next = try #require(await RegisterFromNotificationIntent.saveWalletNotification(
+            title: "buddy", body: "Conad\n7,20 €", appName: "BANK_NAME", store: store))
+        let snapshot = await store.currentSnapshot()
+        let association = BankDraftAccounts(accounts: [buddy, other], snapshot: snapshot).resolveAssociation(next)
+        #expect(association.accountId == buddy.id)
+        #expect(snapshot.isWalletEnabled(for: buddy.id))
+
+        // A mano: il nome passa all'altro conto e il primo, rimasto senza, si spegne.
+        #expect(await store.saveWalletNames(["Buddy"], for: other.id))
+        var moved = await store.currentSnapshot()
+        #expect(moved.walletNames(for: other.id) == ["BUDDY"])
+        #expect(moved.isWalletEnabled(for: other.id) && !moved.isWalletEnabled(for: buddy.id))
+        #expect(await store.saveWalletNames([], for: other.id))
+        moved = await store.currentSnapshot()
+        #expect(!moved.isWalletEnabled(for: other.id))
     }
 
     @Test("Wallet 4-digit rules (a), (c), (d), validation, edit, delete and duplicate conflict resolution")

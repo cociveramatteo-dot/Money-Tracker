@@ -1442,13 +1442,13 @@
 "wallet_digits_conflict_keep_other" = "Garder sur %@";
 "wallet_digits_conflict_move_here" = "Déplacer vers %@";
 "wallet_digits_delete_confirm" = "Supprimer les chiffres •••• %@ de ce compte ?";
-"wallet_linked_accounts_caption" = "Activez Wallet pour les comptes utilisés avec le téléphone et saisissez les 4 derniers chiffres.";
+"wallet_linked_accounts_caption" = "Activez Wallet pour les comptes utilisés avec le téléphone et saisissez le nom de la carte.";
 "wallet_guide_title" = "Connecter Wallet";
 "wallet_guide_privacy_note" = "Les paiements restent sur votre téléphone comme brouillons à confirmer. Aucun texte ne quitte l'appareil.";
 "wallet_guide_ios_step1" = "Ouvrez l'app Raccourcis et allez dans l'onglet Automatisation.";
 "wallet_guide_ios_step2" = "Touchez « + », choisissez « Transaction » (ou « Wallet »), sélectionnez vos cartes et choisissez « Exécuter immédiatement ».";
 "wallet_guide_ios_step3" = "Ajoutez l'action « Registra pagamento Wallet » de Bucktrail et reliez Montant, Commerçant et Carte.";
-"wallet_guide_ios_step4" = "Définissez les 4 derniers chiffres des cartes dans « Comptes associés » ou en modifiant un compte.";
+"wallet_guide_ios_step4" = "Saisissez le nom de la carte dans « Comptes associés » ou en modifiant le compte.";
 "memory_amount_proposal" = "Habituellement %@";
 "· Ultimo usato" = "· Dernier utilisé";
 
@@ -1815,3 +1815,15 @@
 "guide_step_k_6_body" = "Ajoutez un compte ou virez de l'argent entre comptes.";
 "guide_map_tabbar_t" = "Barre";
 "guide_map_tabbar_b" = "Maintenez une icône pour les raccourcis";
+"wallet_guide_ready_step1" = "Ajoutez le raccourci déjà prêt dans Raccourcis.";
+"wallet_guide_ready_step2" = "Dans le raccourci, touchez l’événement de notification et choisissez l’app « Wallet », avec « Exécuter immédiatement ».";
+"wallet_guide_ready_step3" = "Au prochain paiement, le brouillon est dans la boîte. La première fois, choisissez le compte : le nom de la carte y reste associé.";
+"wallet_account_needs_name" = "Ajoutez le nom de la carte : sans lui, l’option se désactive à l’enregistrement.";
+"wallet_names_explanation" = "Saisissez le nom de la carte tel qu’il apparaît en haut de la notification Wallet. Il s’ajoute aussi tout seul quand vous confirmez un brouillon.";
+"wallet_names_empty" = "Aucun nom associé";
+"wallet_add_name" = "Ajouter un nom";
+"wallet_name_input_hint" = "Nom de la carte dans Wallet";
+"wallet_name_moves" = "Actuellement sur %@ : en enregistrant, il passe à ce compte.";
+"Vibrazioni" = "Vibrations";
+"Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "Un bref retour quand vous enregistrez, changez d’onglet ou maintenez une icône";
+"Torna al mese di oggi" = "Revenir au mois en cours";

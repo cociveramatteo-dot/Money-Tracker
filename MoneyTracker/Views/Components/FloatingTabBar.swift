@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Barra Sentiero: sole icone, con il «+» sulla stessa riga in un blocco a parte.
+/// Barra Sentiero: sole icone, con il «+» sulla stessa riga in un blocco a parte. Senza «+» la barra si allunga.
 /// Tocco = cambia scheda; pressione di un secondo = pannello delle scorciatoie di quella scheda
 /// (l'icona scivola a sinistra e resta sola). Lo stato di selezione resta del chiamante.
 struct FloatingTabBar<Add: View>: View {
@@ -8,16 +8,20 @@ struct FloatingTabBar<Add: View>: View {
     @Binding var selection: Int
     /// Scheda di cui è aperto il pannello scorciatoie.
     @Binding var openPanel: Int?
-    /// Il «+»: vuoto in Statistiche, ma il posto resta, così le icone non si spostano.
+    /// Dove il «+» non c'è (Statistiche) la barra arriva fino al margine destro, uguale a quello sinistro.
+    let showsAdd: Bool
     @ViewBuilder var add: Add
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var barWidth: CGFloat = 0
 
-    private var spring: Animation? { reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.82) }
+    /// Lo scivolamento dell'icona tenuta: abbastanza lento da vedersi, non solo da ritrovarsela a sinistra.
+    private var slide: Animation? { reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.84) }
+    /// Le altre icone spariscono subito, per lasciare libero il percorso; tornano quando il posto è di nuovo vuoto.
+    private var fade: Animation { openPanel == nil ? .easeIn(duration: 0.2).delay(0.22) : .easeOut(duration: 0.12) }
 
     var body: some View {
-        HStack(spacing: TabBarMetrics.gap) {
+        HStack(spacing: showsAdd ? TabBarMetrics.gap : 0) {
             HStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     let lone = openPanel == item.id
@@ -25,11 +29,15 @@ struct FloatingTabBar<Add: View>: View {
                         item: item,
                         active: openPanel == nil ? selection == item.id : lone,
                         onTap: { tap(item) },
-                        onHold: { withAnimation(spring) { openPanel = item.id } }
+                        onHold: { openPanel = item.id }
                     )
-                    // La tenuta scivola fino al primo posto, le altre spariscono.
+                    // La tenuta scivola fino al primo posto, le altre spariscono. Senza `geometryGroup` il passaggio
+                    // all'icona piena dissolve: svanisce a destra e ricompare a sinistra invece di scorrere.
+                    .geometryGroup()
                     .offset(x: lone ? -CGFloat(index) * barWidth / CGFloat(max(1, items.count)) : 0)
+                    .animation(slide, value: openPanel)
                     .opacity(openPanel == nil || lone ? 1 : 0)
+                    .animation(fade, value: openPanel)
                     .allowsHitTesting(openPanel == nil || lone)
                     .accessibilityHidden(openPanel != nil && !lone)
                 }
@@ -41,15 +49,17 @@ struct FloatingTabBar<Add: View>: View {
             .shadow(color: DS.ink.opacity(0.10), radius: 14, y: 8)
             .guideAnchor(.tabBar, cornerRadius: TabBarMetrics.radius, padding: 5)
 
-            add.frame(width: TabBarMetrics.height, height: TabBarMetrics.height)
+            add.frame(width: showsAdd ? TabBarMetrics.addSize : 0, height: TabBarMetrics.addSize, alignment: .leading)
         }
+        // Allungamento e accorciamento senza rimbalzo: si muove solo la barra, il contenuto cambia subito.
+        .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: showsAdd)
         .padding(.horizontal, TabBarMetrics.margin)
         .padding(.bottom, TabBarMetrics.bottom)
     }
 
     private func tap(_ item: TabBarItem) {
         if openPanel != nil {
-            withAnimation(spring) { openPanel = nil }
+            openPanel = nil
             return
         }
         guard selection != item.id else { return }
@@ -65,6 +75,9 @@ enum TabBarMetrics {
     static let margin: CGFloat = 14
     static let bottom: CGFloat = 20
     static let gap: CGFloat = 10
+    /// Il «+», un po' più piccolo della barra e centrato su di essa.
+    static let addSize: CGFloat = 58
+    static let addRadius: CGFloat = 19
     /// Spazio da riservare ai contenuti sotto la barra (66 + 20 + respiro).
     static let reservedHeight: CGFloat = height + bottom + 8
     /// Durata della pressione che apre il pannello; il cerchietto parte dopo `ringDelay`.
@@ -89,12 +102,15 @@ private struct TabBarButton: View {
 
     @State private var progress: CGFloat = 0
     @State private var ringTask: Task<Void, Never>? = nil
+    @State private var holds = 0
 
     var body: some View {
         Image(systemName: active ? item.selectedSymbol : item.symbol)
             .font(.system(size: 21, weight: active ? .semibold : .regular))
             .foregroundStyle(active ? DS.ink : DS.smoke)
             .frame(width: 44, height: 44)
+            // Vuota e piena si scambiano dentro lo stesso riquadro: mentre la barra si allunga non si sdoppiano.
+            .geometryGroup()
             .overlay {
                 Circle()
                     .trim(from: 0, to: progress)
@@ -107,10 +123,14 @@ private struct TabBarButton: View {
             .onTapGesture(perform: onTap)
             .onLongPressGesture(minimumDuration: TabBarMetrics.holdDuration, maximumDistance: 24) {
                 stopRing()
-                haptic(.medium)
+                holds += 1
                 onHold()
             } onPressingChanged: { pressing in
                 if pressing { startRing() } else { stopRing() }
+            }
+            // Colpo pieno: sotto il dito fermo quello medio non si sentiva.
+            .sensoryFeedback(trigger: holds) { _, _ in
+                Haptics.isEnabled ? .impact(weight: .heavy, intensity: 1) : nil
             }
             .accessibilityElement()
             .accessibilityLabel(Text(item.title))

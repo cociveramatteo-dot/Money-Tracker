@@ -31,12 +31,14 @@ data class DeleteConfirmation(
 
 @Composable
 fun DeleteConfirmationDialog(pending: DeleteConfirmation?, onDismiss: () -> Unit) {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     pending?.let { item ->
         BtAlert(
             title = stringResource(R.string.elimina),
             message = item.message,
             confirm = stringResource(R.string.elimina),
             onConfirm = {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                 onDismiss()
                 item.onConfirm()
             },

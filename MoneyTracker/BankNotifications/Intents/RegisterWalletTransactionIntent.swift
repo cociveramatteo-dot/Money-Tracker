@@ -22,11 +22,18 @@ struct RegisterWalletTransactionIntent: AppIntent {
     var nameText: String?
 
     func perform() async throws -> some IntentResult {
-        let store = BankInboxStore.intentShared
-        let enabled = await store.isEnabled()
-        guard enabled else { return .result() }
+        await Self.save(amountText: amountText, merchantText: merchantText ?? nameText, cardText: cardText,
+                        store: .intentShared)
+        return .result()
+    }
 
-        let cleanedMerchant = (merchantText ?? nameText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Salvataggio come bozza Wallet, comune a questa azione e alla notifica di Wallet letta dal comando pronto.
+    @discardableResult
+    static func save(amountText: String, merchantText: String?, cardText: String?,
+                     store: BankInboxStore) async -> BankDraftItem? {
+        guard await store.isEnabled() else { return nil }
+
+        let cleanedMerchant = (merchantText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let card = (cardText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanedAmount = amountText.trimmingCharacters(in: .whitespacesAndNewlines)
         let isMissingOrZeroAmount = Self.isZeroOrEmptyAmount(cleanedAmount)
@@ -46,8 +53,7 @@ struct RegisterWalletTransactionIntent: AppIntent {
             instrumentHint: card.isEmpty ? nil : card
         )
         let currency = UserDefaults.standard.string(forKey: "currencyCode") ?? "EUR"
-        _ = await store.ingest(envelope: envelope, appCurrency: currency, requiresEnabled: true)
-        return .result()
+        return await store.ingest(envelope: envelope, appCurrency: currency, requiresEnabled: true)
     }
 
     nonisolated static func isZeroOrEmptyAmount(_ raw: String) -> Bool {

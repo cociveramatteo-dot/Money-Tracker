@@ -1695,4 +1695,6 @@
     <string name="guide_step_k_5_body" formatted="false">Erstelle ein Budget oder Ziel und sieh dir den Budgetverlauf an.</string>
     <string name="guide_step_k_6_title" formatted="false">Konten</string>
     <string name="guide_step_k_6_body" formatted="false">Füge ein Konto hinzu oder buche zwischen Konten um.</string>
+    <string name="vibrazioni">Vibrationen</string>
+    <string name="vibrazioni_descrizione">Ein kurzes Tippen beim Speichern, Tabwechsel oder Gedrückthalten eines Symbols</string>
 </resources>

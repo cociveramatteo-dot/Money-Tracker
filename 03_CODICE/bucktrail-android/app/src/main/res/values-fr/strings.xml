@@ -1706,4 +1706,6 @@
     <string name="guide_step_k_5_body" formatted="false">Créez un budget ou un objectif, et revoyez l\'historique des budgets.</string>
     <string name="guide_step_k_6_title" formatted="false">Comptes</string>
     <string name="guide_step_k_6_body" formatted="false">Ajoutez un compte ou virez de l\'argent entre comptes.</string>
+    <string name="vibrazioni">Vibrations</string>
+    <string name="vibrazioni_descrizione">Un bref retour quand vous enregistrez, changez d’onglet ou maintenez une icône</string>
 </resources>

@@ -15,6 +15,7 @@ struct AccountsView: View {
     @AppStorage(SplitPreferences.includeInForecastKey) private var includeSplitsInForecast: Bool = true
     @AppStorage(AccountsTabOrderState.storageKey) private var accountsOrderJSON: String = ""
     @State private var editing: Account?           = nil
+    @Namespace private var rowZoom
     @State private var showSettings               = false
     @State private var showOrderSheet             = false
     @State private var accountToDelete: Account?  = nil
@@ -89,6 +90,7 @@ struct AccountsView: View {
                 }
             }
         }
+        .matchedTransitionSource(id: acc.id, in: rowZoom)
         .contextMenu {
             Button {
                 haptic(.soft)
@@ -362,7 +364,10 @@ struct AccountsView: View {
             .refreshable { await SyncService.shared.manualRefresh(context: context) }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showAdd) { AddAccountView() }
-            .sheet(item: $editing)        { AddAccountView(editing: $0) }
+            .sheet(item: $editing) { account in
+                AddAccountView(editing: account)
+                    .navigationTransition(.zoom(sourceID: account.id, in: rowZoom))
+            }
             .themedNavBar()
             .task { await BankInboxViewModel.shared.reload() }
             .onChange(of: scenePhase) { _, phase in
@@ -530,18 +535,15 @@ struct AddAccountView: View {
     @State private var walletEditEnabled: Bool? = nil
     @State private var walletCustomLast4: String = ""
     @State private var walletEnabled = false
-    @State private var walletDigits: [String] = []
-    @State private var walletMovedConflictDigits: Set<String> = []
+    @State private var walletNames: [String] = []
     @State private var walletLoadedFromStore = false
     private var bankVM: BankInboxViewModel { .shared }
 
-    private var otherWalletOwners: [String: (id: UUID, name: String)] {
+    private var otherWalletOwners: [String: String] {
         let currentId = editing?.id ?? draftAccountID
-        var map: [String: (id: UUID, name: String)] = [:]
+        var map: [String: String] = [:]
         for acc in allAccounts where !acc.isArchived && acc.accountType != .contanti && acc.id != currentId {
-            for d in bankVM.snapshot.walletActiveDigits(for: acc.id) where !walletMovedConflictDigits.contains(d) {
-                map[d] = (acc.id, acc.name)
-            }
+            for name in bankVM.snapshot.walletNames(for: acc.id) { map[name] = acc.name }
         }
         return map
     }
@@ -708,14 +710,10 @@ struct AddAccountView: View {
                                 }
                             } else {
                                 WalletAccountOptionSection(
-                                    accountId: editing?.id ?? draftAccountID,
                                     accountName: name.isEmpty ? String(localized: "Nuovo conto") : name,
                                     enabled: $walletEnabled,
-                                    digits: $walletDigits,
-                                    otherAccountOwners: otherWalletOwners,
-                                    onMoveConflict: { digits, _ in
-                                        walletMovedConflictDigits.insert(digits)
-                                    }
+                                    names: $walletNames,
+                                    otherOwners: otherWalletOwners
                                 )
                             }
                             ThinDivider()
@@ -771,9 +769,8 @@ struct AddAccountView: View {
                     await bankVM.migrateWalletAssociationsIfNeeded(activeAccountIds: activeIDs)
                     if !walletLoadedFromStore {
                         if let editing {
-                            let cfg = bankVM.snapshot.walletConfig(for: editing.id)
-                            walletEnabled = cfg.enabled
-                            walletDigits = cfg.enabled ? cfg.digits : []
+                            walletNames = bankVM.snapshot.walletNames(for: editing.id)
+                            walletEnabled = bankVM.snapshot.isWalletEnabled(for: editing.id) && !walletNames.isEmpty
                         }
                         walletLoadedFromStore = true
                     }
@@ -816,13 +813,13 @@ struct AddAccountView: View {
         }
         name             = a.name
         type             = a.accountType
-        balance = a.currentBalance == 0 ? "" : a.currentBalance.editableString
+        balance = a.currentBalance == 0 ? "" : a.currentBalance.fieldString
         excludeFromTotal = a.isExcludedFromTotal
         // Soglia esistente da UserDefaults — salvata come stringa (vedi save()), non Double,
         // per evitare qualunque conversione binaria su un valore finanziario.
         let raw = UserDefaults.standard.string(forKey: "balanceThreshold_\(a.id.uuidString)")
         let t = raw.flatMap { Decimal.parseAmount($0) } ?? 0
-        alertThresholdStr = t > 0 ? t.editableString : ""
+        alertThresholdStr = t > 0 ? t.fieldString : ""
     }
 
     private func save() async {
@@ -854,15 +851,8 @@ struct AddAccountView: View {
                     }
                 }
             } else if editing?.isArchived != true {
-                let activeIDs = Set(allAccounts.filter { !$0.isArchived && $0.accountType != .contanti }.map(\.id))
-                let res = await bankVM.saveWalletAccountConfig(
-                    accountId: id,
-                    enabled: walletEnabled,
-                    digits: walletDigits,
-                    activeAccountIds: activeIDs,
-                    moveConflictingDigits: !walletMovedConflictDigits.isEmpty
-                )
-                if res != .saved {
+                // Acceso solo se c'è un nome associato.
+                if !(await bankVM.saveWalletNames(walletEnabled ? walletNames : [], for: id)) {
                     bankSaveFailed = true
                     return
                 }
