@@ -3,7 +3,8 @@
 ## T-SENTIERO2 — richieste di Matteo del 14/12 pomeriggio (solo iOS)
 - **Fatto:** barretta di sincronizzazione solo per problemi e ritorno (`SyncNotice`); «trascina per aggiornare» ad anello; sentiero scorribile col dito in orizzontale con nuvolette; sentiero solo con spese fisse da confermare **o** un rosso in arrivo (test `HomeHeroFooterTests` cambiato per la nuova regola); avvisi per conto/totale in rosso (`TrailRisk`, funzione pura) con trasferimento precompilato; esempio «Acconto vacanze» nella demo (seed 8).
 - **Verifiche:** unit intera: falliti a tempo `ImportFlowModel` e `E2EDeadVault` (ripassati da soli 10/10), `StoreKitIntegrationTests` si blocca come prima. UI: 50 sulla Home e dintorni, 49 verdi + 1 ripassato da solo. Suite UI intera non rilanciata.
-- **Aperto:** **installazione da fare** (`.cantiere/strumenti/installa-coci.sh`, approvata da Matteo; iPhone non raggiungibile). Android non aggiornato.
+- **Installata:** 2.0 COCI su «iPhone di matthew» il 14/12 alle 15:34 (commit 49863cf, firma fino al 21/12 circa).
+- **Aperto:** prove di Matteo. Android non aggiornato.
 
 ---
 
