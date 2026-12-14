@@ -212,6 +212,12 @@ struct AddTransferView: View {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let storedTitle = trimmedTitle.isEmpty ? TransferPresentation.defaultStoredTitle : trimmedTitle
 
+        // Saldi di partenza, per mostrare il passaggio (solo trasferimento nuovo e già fatto).
+        let flight = editing == nil && isDone
+            ? TransferFlight(fromName: from.name, toName: to.name, amount: amt,
+                             fromBefore: from.currentBalance, toBefore: to.currentBalance)
+            : nil
+
         if let t = editing {
             guard let pair = TransferPresentation.pairedLeg(of: t, in: allTransactions) else { return }
             let debit = t.transactionType == .uscita ? t : pair
@@ -262,7 +268,8 @@ struct AddTransferView: View {
 
         if context.safeSave() {
             haptic(.success)
-            NotificationCenter.default.post(name: .movementSaved, object: "transfer")
+            NotificationCenter.default.post(name: .movementSaved, object: "transfer",
+                                            userInfo: flight.map { ["flight": $0] })
             dismiss()
         }
     }

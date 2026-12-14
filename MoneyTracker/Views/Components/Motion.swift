@@ -64,3 +64,56 @@ extension View {
         modifier(PopIn(index: index, rise: rise, scale: scale))
     }
 }
+
+/// Importo che conta da zero quando compare e poi segue i cambiamenti.
+struct CountingMoney: View {
+    let value: Decimal
+    let money: (Decimal) -> String
+    var delay: Double = 0
+
+    var body: some View {
+        Filling(value: 1, delay: delay) { fraction in
+            MoneyFrame(value: value, fraction: fraction, money: money)
+        }
+    }
+
+    private struct MoneyFrame: View, @MainActor Animatable {
+        let value: Decimal
+        var fraction: Double
+        let money: (Decimal) -> String
+
+        var animatableData: Double {
+            get { fraction }
+            set { fraction = newValue }
+        }
+
+        var body: some View {
+            guard fraction < 1 else { return Text(money(value)) }
+            var partial = value * Decimal(max(0, fraction))
+            var rounded = Decimal()
+            NSDecimalRound(&rounded, &partial, 2, .plain)
+            return Text(money(rounded))
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Il «+» della barra: i fogli di inserimento nascono da lì.
+    @Entry var fabNamespace: Namespace.ID? = nil
+}
+
+private struct GrowsFromPlus: ViewModifier {
+    @Environment(\.fabNamespace) private var namespace
+
+    func body(content: Content) -> some View {
+        if let namespace {
+            content.navigationTransition(.zoom(sourceID: "fab", in: namespace))
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func growsFromPlus() -> some View { modifier(GrowsFromPlus()) }
+}

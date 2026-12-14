@@ -657,7 +657,7 @@ struct TransactionsView: View {
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollIndicators(.hidden)
-        .refreshable { await SyncService.shared.manualRefresh(context: context) }
+        .trailRefresh { await SyncService.shared.manualRefresh(context: context) }
     }
 
     @ViewBuilder
@@ -1010,9 +1010,12 @@ struct TransactionsView: View {
         let pair = TransferPresentation.pairedLeg(of: t, in: all)
         guard !t.isTransfer || pair != nil else { return }
         let newValue = !t.isDone
-        t.isDone = newValue
-        pair?.isDone = newValue
-        if context.safeSave(), newValue { NotificationCenter.default.post(name: .movementSaved, object: "paid") }
+        let saved = withAnimation(Motion.draw) {
+            t.isDone = newValue
+            pair?.isDone = newValue
+            return context.safeSave()
+        }
+        if saved, newValue { NotificationCenter.default.post(name: .movementSaved, object: "paid") }
     }
 
     private func requestDelete(_ t: Transaction, rowLookup: SplitDeletion.RowLookup) {

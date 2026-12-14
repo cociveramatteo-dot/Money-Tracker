@@ -3,6 +3,8 @@ import SwiftUI
 struct WhatIfView: View {
     let baselines: [WhatIfBaseline]
     var tourSampleHypotheses: Bool = false
+    /// Saldo previsto giorno per giorno fino a fine mese (tutti i conti).
+    var projection: [Double] = []
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -319,8 +321,13 @@ struct WhatIfView: View {
     private func resultsCard(
         _ res: (todayNow: Decimal, todayWith: Decimal, endNow: Decimal, endWith: Decimal, delta: Decimal)
     ) -> some View {
-        Card {
+        let line = activeBaseline.name == nil && projection.count > 1
+            ? projection
+            : [res.todayNow, res.endNow].map { NSDecimalNumber(decimal: $0).doubleValue }
+        return Card {
             VStack(alignment: .leading, spacing: DS.Space.m) {
+                WhatIfTrail(before: line, shift: NSDecimalNumber(decimal: res.delta).doubleValue,
+                            colorOfShift: deltaColor(res.delta))
                 resultRow(
                     title: "Saldo di oggi",
                     nowText: money(res.todayNow),

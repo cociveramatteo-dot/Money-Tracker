@@ -35,6 +35,7 @@ struct DashboardView: View {
     @State private var showRecentMovements   = true
     @State private var showAccountOrder      = false
     @State private var editingTransaction: Transaction? = nil
+    @Namespace private var rowZoom
     @State private var recurrenceSelection: RecurrenceSelection? = nil
     @State private var selectedSplitId: UUID? = nil
     @State private var showSplitPeople = false
@@ -46,6 +47,8 @@ struct DashboardView: View {
     @ScaledMetric(relativeTo: .body) private var estimatedRowHeight: CGFloat = 66
     @ScaledMetric(relativeTo: .body) private var headerIconSize: CGFloat = 18
 
+    @State private var showsPinnedBalance = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private struct TrailInput: Equatable {
         let currentBalance: Decimal
         let day: Date
@@ -301,9 +304,17 @@ struct DashboardView: View {
                 }
             }
             }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top > 250
+            } action: { _, past in
+                withAnimation(reduceMotion ? nil : Motion.move) { showsPinnedBalance = past }
+            }
+            .overlay(alignment: .top) {
+                if showsPinnedBalance { pinnedBalance }
+            }
             .background(DS.paper)
             .scrollIndicators(.hidden)
-            .refreshable { await SyncService.shared.manualRefresh(context: context) }
+            .trailRefresh { await SyncService.shared.manualRefresh(context: context) }
             // «Oscura importi»: le cifre scorrono fino ai puntini (e tornano).
             .contentTransition(.numericText())
             .toolbar(.hidden, for: .navigationBar)
@@ -385,7 +396,8 @@ struct DashboardView: View {
                         plannedByAccount: projection.plannedByAccount,
                         appliedCredits: forecast.appliedCredits
                     ),
-                    tourSampleHypotheses: whatIfTourSample
+                    tourSampleHypotheses: whatIfTourSample,
+                    projection: (trail?.projected ?? []).map { NSDecimalNumber(decimal: $0.balance).doubleValue }
                 )
             }
             .onAppear {
@@ -435,7 +447,10 @@ struct DashboardView: View {
                     showSplitPeople = false
                 }
             }
-            .sheet(item: $editingTransaction)       { AddTransactionView(editing: $0) }
+            .sheet(item: $editingTransaction) { tx in
+                AddTransactionView(editing: tx)
+                    .navigationTransition(.zoom(sourceID: tx.id, in: rowZoom))
+            }
             .sheet(item: $recurrenceSelection)      { RecurrenceEditorView(selection: $0) }
             .sheet(isPresented: $showAccountOrder)  {
                 HomeAccountOrderSheet(
@@ -527,6 +542,29 @@ struct DashboardView: View {
         .accessibilityLabel(label)
     }
 
+    private var pinnedBalance: some View {
+        HStack {
+            Text("Saldo attuale").font(DS.Typo.secondary).foregroundStyle(DS.heroSecondary)
+            Spacer(minLength: DS.Space.s)
+            Text(money(totalCurrent)).font(DS.Typo.rowAmount).monospacedDigit()
+                .foregroundStyle(DS.heroText).rollingNumber(totalCurrent)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 18).frame(minHeight: 46)
+        .background(DS.hero, in: Capsule())
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+        .padding(.horizontal, 16).padding(.top, 4)
+        // Sotto la riga, il colore della pagina: le card non sbirciano fra la riga e il bordo alto.
+        .padding(.bottom, 6)
+        .background(alignment: .top) {
+            LinearGradient(stops: [.init(color: DS.paper, location: 0.75), .init(color: DS.paper.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .allowsHitTesting(false)
+        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+        .accessibilityHidden(true)
+    }
+
     // MARK: - Hero (saldo attuale + TrailView + saldo atteso)
 
     @ViewBuilder
@@ -542,7 +580,8 @@ struct DashboardView: View {
                 openCreditsTotal: openCreditsTotal
             )
             HomeHeroCard(
-                amount: Text(money(totalCurrent)),
+                total: totalCurrent,
+                money: money,
                 trail: trail,
                 showsTrail: footer.showsTrail(hasFixedExpenses: hasFixedExpenses),
                 monthStart: start,
@@ -750,8 +789,11 @@ struct DashboardView: View {
                 onConfirm: { t in
                     guard FullAccessGate.allowWrite() else { return }
                     haptic(.soft)
-                    t.isDone = true
-                    if context.safeSave() { NotificationCenter.default.post(name: .movementSaved, object: "paid") }
+                    let saved = withAnimation(Motion.draw) {
+                        t.isDone = true
+                        return context.safeSave()
+                    }
+                    if saved { NotificationCenter.default.post(name: .movementSaved, object: "paid") }
                     GuideStore.shared.tips.recordAction(.confirmedOverdue)
                     GuideStore.shared.handleInteractiveGesture(.confirmOverdue)
                 },
@@ -820,6 +862,7 @@ struct DashboardView: View {
                                 .listRowSeparatorTint(DS.divider)
                                 .listRowSeparator(t.persistentModelID == recent.last?.persistentModelID ? .hidden : .visible, edges: .bottom)
                                 .contentShape(Rectangle())
+                                .matchedTransitionSource(id: t.id, in: rowZoom)
                                 .onTapGesture {
                                     if let splitId = rowLookup.detailTarget(for: t, splitIndex: splitIndex) {
                                         selectedSplitId = splitId

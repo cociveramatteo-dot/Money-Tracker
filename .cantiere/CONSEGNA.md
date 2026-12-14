@@ -1,3 +1,15 @@
+# CONSEGNA — 2026-12-14 13:29 (capocantiere, Claude Code · Sonnet)
+
+## T-ANIM — animazioni e vibrazioni (ramo redesign-sentiero, solo iOS)
+- **Fatto:** il sentiero della Home partiva coperto dall'apertura: ora aspetta (`AppReveal`). Aggiunte le animazioni mancanti delle due liste di Matteo, vibrazione durante l'apertura, domanda «Vibrazioni» una sola volta (7 lingue). `Auth/AppLockGate.swift` toccato solo per segnalare quando il contenuto è scoperto.
+- **Crash trovato e corretto prima dell'installazione:** `TrailSeries` era isolato al filo principale (chiusura al cambio del saldo); test `TrailSeriesIsolationTests`.
+- **Verifiche:** 192 test UI: 185 passati, 5 saltati, 2 falliti per il crash, poi ripassati (8/8 di Scadute e Spese divise). Unit 764: 1 fallito a tempo (`E2EDeadVaultCleanupRetryTests`), passa da solo. Dopo la correzione la suite UI intera non è stata rilanciata.
+- **Non visto a occhio:** vibrazione di apertura e finestra «Vibrazioni», «+» che diventa foglio, icona categoria in volo, scorrimento del mese, dito sul grafico, riordino conti, zoom riga Home.
+- **Non fatto (scelta):** icona che cresce nello swipe (restano le azioni native), sfumatura chiaro/scuro (la fa iOS), apertura a mezzo secondo (l'attuale è approvata: chiedere). Android non aggiornato.
+- **Installata:** 2.0 COCI su «iPhone di matthew» il 14/12 (firma fino al 21/12 circa). `graphify-out/` lasciata fuori da git.
+
+---
+
 # CONSEGNA — 2026-12-14 04:59 (capocantiere, Claude Code · Sonnet)
 
 ## T-NOTTE — animazioni, vibrazioni, Wallet, velocità, sito (ramo redesign-sentiero)

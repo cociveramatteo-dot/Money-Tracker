@@ -1826,3 +1826,7 @@
 "Vibrazioni" = "Vibrations";
 "Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "A short tap when you save, switch tabs or hold an icon";
 "Torna al mese di oggi" = "Back to the current month";
+
+// Domanda sulle vibrazioni alla prima apertura
+"No, grazie" = "No, thanks";
+"Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema»." = "Bucktrail adds a gentle vibration to your gestures. If you don’t feel it, open Settings → Sounds & Haptics and turn on “System Haptics”.";

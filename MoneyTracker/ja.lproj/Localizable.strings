@@ -1825,3 +1825,7 @@
 "Vibrazioni" = "バイブレーション";
 "Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "保存、タブの切り替え、アイコンの長押しで短く振動します";
 "Torna al mese di oggi" = "今月に戻る";
+
+// Domanda sulle vibrazioni alla prima apertura
+"No, grazie" = "いいえ、結構です";
+"Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema»." = "Bucktrailは操作に合わせて軽く振動します。振動を感じない場合は、「設定」→「サウンドと触覚」で「システムの触覚」をオンにしてください。";

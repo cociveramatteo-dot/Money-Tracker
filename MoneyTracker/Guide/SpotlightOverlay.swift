@@ -1005,7 +1005,7 @@ private struct GuideMapOverlayLayer: View {
                                 .shadow(color: Color.black.opacity(0.32), radius: 5, y: 2)
                         }
                         .buttonStyle(.plain)
-                        .popIn(pin.number - 1, rise: 0, scale: 0.3)
+                        .modifier(PinFromElement(index: pin.number - 1, travel: travel(of: pin, to: pos)))
                         .position(pos)
                         .accessibilityLabel(
                             "\(pin.number). \(GuideL10n.string(pin.titleKey, fallback: pin.titleFallback)): \(GuideL10n.string(pin.bodyKey, fallback: pin.bodyFallback))"
@@ -1034,6 +1034,14 @@ private struct GuideMapOverlayLayer: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("guide_map_overlay_\(map.id.rawValue)")
         .task(id: map.id) { await collectPresentAnchors() }
+    }
+
+    /// Dal centro dell'elemento che spiega fino al posto del pallino.
+    private func travel(of pin: GuideMapPin, to pos: CGPoint) -> CGSize {
+        guard let entry = anchors[pin.anchor] else { return .zero }
+        let host = proxy.frame(in: .global)
+        return CGSize(width: entry.globalRect.midX - host.minX - pos.x,
+                      height: entry.globalRect.midY - host.minY - pos.y)
     }
 
     private func pinPosition(for pin: GuideMapPin, in size: CGSize, maxY: CGFloat) -> CGPoint? {
@@ -1197,5 +1205,25 @@ private struct GuideMapOverlayLayer: View {
         .background(DS.surface, in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(DS.fog, lineWidth: 1))
         .shadow(color: Color.black.opacity(0.18), radius: 18, y: 4)
+    }
+}
+
+/// I punti del «?» nascono uno dopo l'altro, ciascuno dal proprio elemento.
+private struct PinFromElement: ViewModifier {
+    let index: Int
+    let travel: CGSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = Motion.isOff
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(shown ? 1 : 0.3)
+            .offset(shown ? .zero : travel)
+            .opacity(shown ? 1 : 0)
+            .onAppear {
+                guard !shown else { return }
+                if reduceMotion { shown = true; return }
+                withAnimation(.smooth(duration: 0.34).delay(Double(min(index, 8)) * 0.045)) { shown = true }
+            }
     }
 }

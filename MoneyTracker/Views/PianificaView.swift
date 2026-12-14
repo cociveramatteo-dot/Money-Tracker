@@ -146,10 +146,10 @@ struct PianificaView: View {
                 }
             }
             }
-            .refreshable { await SyncService.shared.manualRefresh(context: context) }
+            .trailRefresh { await SyncService.shared.manualRefresh(context: context) }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showAddBudget) { AddBudgetView(month: selectedMonth) }
-            .sheet(isPresented: $showAddGoal)   { AddGoalView() }
+            .sheet(isPresented: $showAddBudget) { AddBudgetView(month: selectedMonth).growsFromPlus() }
+            .sheet(isPresented: $showAddGoal)   { AddGoalView().growsFromPlus() }
             .sheet(item: $editingGoal) { goal in
                 AddGoalView(editing: goal)
                     .navigationTransition(.zoom(sourceID: goal.id, in: rowZoom))

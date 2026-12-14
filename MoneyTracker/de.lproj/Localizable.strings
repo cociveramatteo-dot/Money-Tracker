@@ -1825,3 +1825,7 @@
 "Vibrazioni" = "Vibrationen";
 "Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "Ein kurzes Tippen beim Speichern, Tabwechsel oder Gedrückthalten eines Symbols";
 "Torna al mese di oggi" = "Zum aktuellen Monat";
+
+// Domanda sulle vibrazioni alla prima apertura
+"No, grazie" = "Nein, danke";
+"Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema»." = "Bucktrail begleitet deine Gesten mit einer leichten Vibration. Wenn du sie nicht spürst, öffne Einstellungen → Töne & Haptik und aktiviere „Systemhaptik“.";

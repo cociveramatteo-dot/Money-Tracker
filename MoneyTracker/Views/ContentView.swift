@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var fabOpen              = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showTransfer         = false
+    @Namespace private var fabZoom
     @State private var showAddBudget        = false
     @State private var showAddGoal          = false
     @State private var showAddAccount       = false
@@ -180,18 +181,21 @@ struct ContentView: View {
             }
 
         }
+        .environment(\.fabNamespace, fabZoom)
         .sheet(isPresented: $showAdd, onDismiss: {
             addTxPreselectSplitForTour = false
             GuideStore.shared.openSheetCount = max(0, GuideStore.shared.openSheetCount - 1)
         }) {
             AddTransactionView(preselectSplitForTour: addTxPreselectSplitForTour)
                 .onAppear { GuideStore.shared.openSheetCount += 1 }
+                .growsFromPlus()
         }
         .sheet(isPresented: $showTransfer, onDismiss: {
             GuideStore.shared.openSheetCount = max(0, GuideStore.shared.openSheetCount - 1)
         }) {
             AddTransferView()
                 .onAppear { GuideStore.shared.openSheetCount += 1 }
+                .growsFromPlus()
         }
         .sheet(isPresented: $showSettingsFromPaywall, onDismiss: {
             GuideStore.shared.openSheetCount = max(0, GuideStore.shared.openSheetCount - 1)
@@ -370,6 +374,7 @@ struct ContentView: View {
             .fabShadow()
             // Gira tutto il quadrato (sfondo e ombra compresi) di 45°: il «+» diventa «×» e poi torna a posto.
             .rotationEffect(.degrees(fabOpen ? 45 : 0))
+            .matchedTransitionSource(id: "fab", in: fabZoom)
             .accessibilityIdentifier("fabButton")
             .accessibilityLabel(fabLabel)
         } else {
@@ -390,6 +395,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .fabShadow()
+            .matchedTransitionSource(id: "fab", in: fabZoom)
             .accessibilityIdentifier("fabButton")
             .accessibilityLabel(fabLabel)
         }

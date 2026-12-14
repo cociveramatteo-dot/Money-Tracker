@@ -70,7 +70,10 @@ final class OpeningGate: ObservableObject {
 
     private init() {
         // Nei test automatici l'apertura è spenta: non deve cambiare i flussi esistenti.
-        isFinished = MoneyTrackerApp.isUITesting || MoneyTrackerApp.isRunningUnitTests
+        // `--opening` la riaccende per registrare e controllare le animazioni che vengono dopo.
+        isFinished = (MoneyTrackerApp.isUITesting && !ProcessInfo.processInfo.arguments.contains("--opening"))
+            || MoneyTrackerApp.isRunningUnitTests
+        if isFinished { AppReveal.shared.openingFinished() }
     }
 
     /// Millisecondi trascorsi dall'inizio (compreso l'eventuale «salta»).
@@ -84,6 +87,7 @@ final class OpeningGate: ObservableObject {
         guard !isFinished, startDate == nil else { return }
         startDate = Date()
         if UIAccessibility.isReduceMotionEnabled { offsetMs = BucktrailMarkFrame.end }
+        OpeningHaptics.start()
         runner = Task { [weak self] in
             while let self, !self.isFinished {
                 if self.elapsedMs(at: Date()) >= BucktrailMarkFrame.total { self.finish() }
@@ -96,11 +100,15 @@ final class OpeningGate: ObservableObject {
     func skip() {
         guard !isFinished, startDate != nil else { return }
         let now = elapsedMs(at: Date())
-        if now < BucktrailMarkFrame.end { offsetMs += BucktrailMarkFrame.end - now }
+        if now < BucktrailMarkFrame.end {
+            offsetMs += BucktrailMarkFrame.end - now
+            OpeningHaptics.skip()
+        }
     }
 
     func finish() {
         isFinished = true
+        AppReveal.shared.openingFinished()
         runner?.cancel()
         runner = nil
     }

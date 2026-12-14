@@ -361,9 +361,9 @@ struct AccountsView: View {
             .scrollContentBackground(.hidden)
             .background(DS.paper)
             .scrollIndicators(.hidden)
-            .refreshable { await SyncService.shared.manualRefresh(context: context) }
+            .trailRefresh { await SyncService.shared.manualRefresh(context: context) }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showAdd) { AddAccountView() }
+            .sheet(isPresented: $showAdd) { AddAccountView().growsFromPlus() }
             .sheet(item: $editing) { account in
                 AddAccountView(editing: account)
                     .navigationTransition(.zoom(sourceID: account.id, in: rowZoom))

@@ -30,12 +30,32 @@ struct HomeHeroFooterState: Equatable {
     }
 }
 
+/// Importo che segue il punto del sentiero; a disegno finito è il saldo esatto.
+private struct CountingAmount: View, @MainActor Animatable {
+    let trail: BalanceTrail
+    let total: Decimal
+    var reveal: Double
+    let money: (Decimal) -> String
+
+    var animatableData: Double {
+        get { reveal }
+        set { reveal = newValue }
+    }
+
+    var body: some View {
+        let walked = TrailReveal.actual(reveal)
+        Text(money(walked < 1 ? TrailReveal.balance(of: trail, at: walked) : total))
+    }
+}
+
 /// Hero della Home: saldo attuale, TrailView, saldo atteso (+ eventuali crediti da recuperare). Riceve testi già formattati.
 struct HomeHeroCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    let amount: Text
+    /// Saldo attuale; `money` lo formatta (o lo oscura).
+    let total: Decimal
+    let money: (Decimal) -> String
     let trail: BalanceTrail
     /// `false` = card compatta: solo «Saldo attuale» e importo, con lo stesso margine sopra e sotto.
     var showsTrail: Bool = true
@@ -50,15 +70,27 @@ struct HomeHeroCard: View {
     /// Tieni premuto il saldo: nasconde o mostra gli importi.
     var onHoldAmount: () -> Void = {}
 
+    @ObservedObject private var appReveal = AppReveal.shared
+    @State private var drawn: Double = AppReveal.shared.isPending && !Motion.isOff ? 0 : 1
+
+    private func playReveal() {
+        guard appReveal.isPending, !Motion.isOff, !reduceMotion else { drawn = 1; return }
+        guard appReveal.isReady else { drawn = 0; return }
+        drawn = 0
+        withAnimation(.easeInOut(duration: 1.3).delay(0.12)) { drawn = 1 }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
             Text("Saldo attuale").font(DS.Typo.secondary).foregroundStyle(DS.heroSecondary)
-            amount.font(DS.Typo.heroAmount).tracking(DS.Typo.heroAmountTracking)
+            // Il saldo conta insieme al punto che percorre il sentiero.
+            CountingAmount(trail: trail, total: total, reveal: showsTrail ? drawn : 1, money: money)
+                .font(DS.Typo.heroAmount).tracking(DS.Typo.heroAmountTracking)
                 .foregroundStyle(DS.heroText).lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityIdentifier("home_actualBalance")
                 .onLongPressGesture(minimumDuration: 0.45) { onHoldAmount() }
             if showsTrail {
-                TrailView(trail: trail, monthStart: monthStart, monthEnd: monthEnd)
+                TrailView(trail: trail, monthStart: monthStart, monthEnd: monthEnd, reveal: drawn)
                     .padding(.top, DS.Space.m)
                     .guideAnchor(.homeTrailChart, cornerRadius: 12, padding: 4)
                     .transition(.opacity)
@@ -75,6 +107,9 @@ struct HomeHeroCard: View {
         .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: showsTrail)
         .background(DS.hero, in: RoundedRectangle(cornerRadius: 26))
         .accessibilityElement(children: .contain)
+        .onAppear(perform: playReveal)
+        .onChange(of: appReveal.isReady) { _, _ in playReveal() }
+        .onChange(of: appReveal.isPending) { _, pending in if pending { playReveal() } }
     }
 
     @ViewBuilder

@@ -128,6 +128,8 @@ struct AddGoalView: View {
                         .scaledFont(size: 28, weight: .semibold)
                         .foregroundStyle(DS.ink)
 
+                    if let editing { GoalPath(progress: editing.progress) }
+
                     VStack(alignment: .leading, spacing: DS.Space.m) {
                         SectionLabel(text: "Icona")
                         Button { showEmojiPicker.toggle() } label: {

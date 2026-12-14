@@ -491,6 +491,7 @@ private struct RootView: View {
                 // autenticato: protegge i dati finanziari già caricati quando
                 // l'app torna in foreground, non la sola sessione Supabase.
                 mainAppView
+                    .asksForHaptics()
                     .appLockGate()
             }
         }

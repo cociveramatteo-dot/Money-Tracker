@@ -15,6 +15,8 @@ struct StatisticsView: View {
     /// 0→1: le barre del grafico si disegnano dal basso quando entri nella scheda o cambi 6/12 mesi.
     /// Quanti mesi del grafico sono già saliti: crescono uno dopo l'altro.
     @State private var risenMonths = 0
+    /// Cambio mese: il contenuto arriva dal lato del tempo verso cui ti muovi.
+    @State private var monthSlide: CGFloat = 0
     @State private var chartIntro: Task<Void, Never>?
     /// Mese sotto il dito (tieni premuto e scorri sul grafico).
     @State private var scrubbedMonth: String?
@@ -209,6 +211,7 @@ struct StatisticsView: View {
                     summaryTile("Netto", amount: monthIncome - monthSpent, color: DS.heroAccent, hero: true)
                 }
                 .padding(.horizontal, 16)
+                .offset(x: monthSlide * 34).opacity(1 - abs(monthSlide) * 0.8)
 
                 VStack(alignment: .leading, spacing: 10) {
                     let headerLayout = dynamicTypeSize.isAccessibilitySize
@@ -273,6 +276,17 @@ struct StatisticsView: View {
                         .chartOverlay { proxy in
                             GeometryReader { geometry in
                                 Color.clear.contentShape(Rectangle())
+                                    .simultaneousGesture(
+                                        DragGesture(minimumDistance: 10)
+                                            .updating($scrubbing) { drag, active, _ in
+                                                if abs(drag.translation.width) > abs(drag.translation.height) { active = true }
+                                            }
+                                            .onChanged { drag in
+                                                guard scrubbing || abs(drag.translation.width) > abs(drag.translation.height),
+                                                      let frame = proxy.plotFrame else { return }
+                                                scrub(at: drag.location.x - geometry[frame].minX, proxy: proxy)
+                                            }
+                                    )
                                     .gesture(
                                         LongPressGesture(minimumDuration: 0.25)
                                             .sequenced(before: DragGesture(minimumDistance: 0))
@@ -280,10 +294,7 @@ struct StatisticsView: View {
                                             .onChanged { value in
                                                 guard case .second(true, let drag?) = value,
                                                       let frame = proxy.plotFrame else { return }
-                                                let x = drag.location.x - geometry[frame].minX
-                                                guard let label: String = proxy.value(atX: x), label != scrubbedMonth else { return }
-                                                haptic(.soft)
-                                                scrubbedMonth = label
+                                                scrub(at: drag.location.x - geometry[frame].minX, proxy: proxy)
                                             }
                                     )
                             }
@@ -334,6 +345,7 @@ struct StatisticsView: View {
                 .foregroundStyle(DS.ink).padding(16)
                 .background(DS.surface, in: RoundedRectangle(cornerRadius: 22))
                 .padding(.horizontal, 16).padding(.top, 10)
+                .offset(x: monthSlide * 34).opacity(1 - abs(monthSlide) * 0.8)
 
                 let hasDetectedHabits = !SplitConsumers.habits(from: transactions, splitIndex: splitIndex).isEmpty
                 GuideInlineTipSlot(id: .t10Habits, condition: hasDetectedHabits)
@@ -374,7 +386,7 @@ struct StatisticsView: View {
         }
         .background(DS.paper)
         .scrollIndicators(.hidden)
-        .refreshable { await SyncService.shared.manualRefresh(context: context) }
+        .trailRefresh { await SyncService.shared.manualRefresh(context: context) }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showSettings) { SettingsView() }
         .onChange(of: GuideStore.shared.requestedPushHabits) { _, shouldPush in
@@ -393,7 +405,12 @@ struct StatisticsView: View {
         }
         .themedNavBar()
         .onChange(of: pdfURL) { _, url in if url != nil { showShareSheet = true } }
-        .onChange(of: selectedMonth) { _, _ in pdfURL = nil }
+        .onChange(of: selectedMonth) { old, new in
+            pdfURL = nil
+            guard !reduceMotion, !Motion.isOff else { return }
+            monthSlide = new > old ? 1 : -1
+            withAnimation(Motion.move) { monthSlide = 0 }
+        }
         // PERF-02: rebuild the byMonth dictionary only when the transaction list changes
         .onAppear {
             rebuildByMonth()
@@ -449,6 +466,13 @@ struct StatisticsView: View {
         all.filter { $0.name != adjustmentCategoryName }
     }
 
+    /// Il valore segue il dito, con un tocco leggero a ogni mese.
+    private func scrub(at x: CGFloat, proxy: ChartProxy) {
+        guard let label: String = proxy.value(atX: x), label != scrubbedMonth else { return }
+        haptic(.soft)
+        scrubbedMonth = label
+    }
+
     @ViewBuilder
     private func categoryRowHeader(_ cat: CategoryStat, monthSpent: Decimal) -> some View {
         let percentText = monthSpent > 0 ? PercentFormatting.whole((cat.amount / monthSpent).asDouble) : "0%"
@@ -462,7 +486,7 @@ struct StatisticsView: View {
                     .foregroundStyle(DS.smoke)
                     .lineLimit(1)
                 Spacer(minLength: 4)
-                Text(money(cat.amount))
+                CountingMoney(value: cat.amount, money: money)
                     .font(DS.Typo.rowAmount)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -483,7 +507,7 @@ struct StatisticsView: View {
                         .foregroundStyle(DS.smoke)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
-                    Text(money(cat.amount))
+                    CountingMoney(value: cat.amount, money: money)
                         .font(DS.Typo.rowAmount)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)

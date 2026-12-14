@@ -211,7 +211,8 @@ struct AppLockGate: ViewModifier {
             .onDisappear {
                 coverWindow.tearDown()
             }
-            .onChange(of: lockState.isShieldVisible) { _, _ in
+            .onChange(of: lockState.isShieldVisible, initial: true) { _, visible in
+                AppReveal.shared.shield(visible)
                 syncCoverWindow()
             }
             .onChange(of: lockState.showUnlockButton) { _, _ in
@@ -225,6 +226,7 @@ struct AppLockGate: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: UIScene.didEnterBackgroundNotification)) { event in
                 guard coverWindow.handles(event) else { return }
                 lockState.lock()
+                if lockState.isLocked { AppReveal.shared.arm() }
                 syncCoverWindow()
             }
             .onReceive(NotificationCenter.default.publisher(for: UIScene.didActivateNotification)) { event in

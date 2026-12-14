@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct AddTransactionView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -559,7 +560,20 @@ struct AddTransactionView: View {
                         .foregroundStyle(DS.smoke)
                     TextField("0", text: $amount)
                         .scaledFont(size: 56, weight: .black)
-                        .foregroundStyle(DS.ink)
+                        // Si vede il testo sopra, che anima la cifra entrante; il campo tiene cursore e tastiera.
+                        .foregroundStyle(amount.isEmpty || amount.count > 9 ? DS.ink : .clear)
+                        .overlay(alignment: .leading) {
+                            if amount.count <= 9 {
+                                Text(amount)
+                                    .scaledFont(size: 56, weight: .black)
+                                    .foregroundStyle(DS.ink)
+                                    .lineLimit(1)
+                                    .contentTransition(.numericText())
+                                    .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: amount)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                         .keyboardType(.decimalPad)
                         .focused($focus, equals: .importo)
                         .submitLabel(.next)
@@ -628,6 +642,13 @@ struct AddTransactionView: View {
                             .scaledFont(size: 14)
                             .foregroundStyle(DS.smoke)
                             .frame(width: 20)
+                            .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? "" : selectedCat?.name ?? "") { icon, away in
+                                icon.scaleEffect(1 + away * 1.1).offset(x: away * 40, y: -away * 34)
+                            } keyframes: { _ in
+                                MoveKeyframe(1.0)
+                                CubicKeyframe(1.0, duration: 0.12)
+                                SpringKeyframe(0.0, duration: 0.4, spring: .smooth)
+                            }
                         (selectedCat.map { DS.categoryText($0.name) } ?? Text("Scegli..."))
                             .scaledFont(size: 17, weight: .medium)
                             .foregroundStyle(selectedCat != nil ? DS.ink : DS.smoke)

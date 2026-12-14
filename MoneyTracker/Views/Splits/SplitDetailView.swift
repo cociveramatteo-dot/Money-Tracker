@@ -492,6 +492,8 @@ struct SplitDetailView: View {
             Text(value)
                 .font(DS.Typo.rowAmount)
                 .foregroundStyle(valueColor)
+                .contentTransition(.numericText())
+                .animation(Motion.draw, value: value)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -600,10 +602,12 @@ struct SplitDetailView: View {
         let statusPill = Group {
             if participant.isSettled {
                 HStack(spacing: 4) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .popIn(0, rise: 0, scale: 0.2)
-                        .scaledFont(size: 11)
-                        .accessibilityHidden(true)
+                    Filling(value: 1, delay: 0.2) { drawn in
+                        DrawnCheckShape().trim(from: 0, to: drawn)
+                            .stroke(DS.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    }
+                    .frame(width: 11, height: 8)
+                    .accessibilityHidden(true)
                     Text("Saldato")
                 }
                 .font(DS.Typo.caption.weight(.semibold))
@@ -616,6 +620,7 @@ struct SplitDetailView: View {
                 Text(money(participant.remaining))
                     .font(DS.Typo.caption.weight(.semibold))
                     .monospacedDigit()
+                    .rollingNumber(participant.remaining)
                     .foregroundStyle(DS.plannedText)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)

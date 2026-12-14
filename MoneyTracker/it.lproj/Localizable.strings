@@ -1411,3 +1411,7 @@
 "Vibrazioni" = "Vibrazioni";
 "Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona" = "Un tocco breve quando salvi, cambi scheda o tieni premuta un'icona";
 "Torna al mese di oggi" = "Torna al mese di oggi";
+
+// Domanda sulle vibrazioni alla prima apertura
+"No, grazie" = "No, grazie";
+"Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema»." = "Bucktrail accompagna i tuoi gesti con una leggera vibrazione. Se non la senti, apri Impostazioni → Suoni e vibrazioni e accendi «Vibrazione di sistema».";

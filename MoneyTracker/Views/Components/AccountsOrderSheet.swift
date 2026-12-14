@@ -45,6 +45,7 @@ struct RotatingAmountSortButton: View {
 /// (b) Senza categorie: tutti i conti attivi insieme per importo ↑/↓ (freccia 360°) o personalizzato.
 /// Include tutti i conti (anche esclusi dal totale) + ordinamento dedicato per i conti archiviati.
 struct AccountsOrderSheet: View {
+    @State private var liftedID: UUID?
     let activeAccounts: [Account]
     let archivedAccounts: [Account]
     let hideBalance: Bool
@@ -412,7 +413,7 @@ struct AccountsOrderSheet: View {
                 .foregroundStyle(DS.smoke)
             if canMove {
                 HStack(spacing: 2) {
-                    Button(action: onMoveUp) {
+                    Button { lift(account.id); onMoveUp() } label: {
                         Image(systemName: "arrow.up")
                             .scaledFont(size: 11, weight: .semibold)
                             .frame(width: 28, height: 28)
@@ -422,7 +423,7 @@ struct AccountsOrderSheet: View {
                     .foregroundStyle(canMoveUp ? DS.ink : DS.smoke.opacity(0.3))
                     .accessibilityIdentifier("btn_moveAccUp_\(account.name)")
 
-                    Button(action: onMoveDown) {
+                    Button { lift(account.id); onMoveDown() } label: {
                         Image(systemName: "arrow.down")
                             .scaledFont(size: 11, weight: .semibold)
                             .frame(width: 28, height: 28)
@@ -436,6 +437,19 @@ struct AccountsOrderSheet: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: 12))
+        .scaleEffect(liftedID == account.id ? 1.035 : 1)
+        .shadow(color: .black.opacity(liftedID == account.id ? 0.2 : 0), radius: 12, y: 6)
+        .zIndex(liftedID == account.id ? 1 : 0)
+    }
+
+    private func lift(_ id: UUID) {
+        haptic(.medium)
+        withAnimation(.spring(response: 0.22, dampingFraction: 0.7)) { liftedID = id }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(380))
+            if liftedID == id { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { liftedID = nil } }
+        }
     }
 
     private func orderedAccounts(in group: AccountCategoryGroup) -> [Account] {
@@ -488,7 +502,7 @@ struct AccountsOrderSheet: View {
         let allowed = Set(current.map { $0.id.uuidString })
         let ids = current.map { $0.id.uuidString }
         let moved = AccountOrdering.moveWithinCategory(ids: ids, allowedIdsInCategory: allowed, fromIndex: index, toIndex: index + delta)
-        withAnimation(.easeInOut(duration: 0.2)) {
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) {
             draft.setSortMode(.custom, for: cat)
             draft.setCustomIds(moved, for: cat)
         }
@@ -500,7 +514,7 @@ struct AccountsOrderSheet: View {
         guard target >= 0, target < ids.count else { return }
         let item = ids.remove(at: index)
         ids.insert(item, at: target)
-        withAnimation(.easeInOut(duration: 0.2)) {
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) {
             draft.flatSortMode = .custom
             draft.flatCustomIds = ids
         }
@@ -512,7 +526,7 @@ struct AccountsOrderSheet: View {
         guard target >= 0, target < ids.count else { return }
         let item = ids.remove(at: index)
         ids.insert(item, at: target)
-        withAnimation(.easeInOut(duration: 0.2)) {
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) {
             draft.archivedSortMode = .custom
             draft.archivedCustomIds = ids
         }
