@@ -5,8 +5,8 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
-### 1. Installare la 2.0 COCI con la rifinitura del 15 dicembre
-📍 Collega l'iPhone al Mac con il cavo e sbloccalo. ▶️ Scrivi in chat «reinstalla COCI» (va sopra l'app, senza cancellarla: i dati restano). La firma dura 7 giorni. ↩️ «si apre» o il messaggio che compare.
+### 1. ✅ 2.0 COCI installata il 2026-12-15 10:46 (f104115) sull'iPhone di matthew
+La firma dura 7 giorni (rinnovo entro ~22/12 con «reinstalla COCI»).
 
 ### 2. Provare le novità sull'iPhone (dopo l'installazione)
 📍 iPhone, app Bucktrail. ▶️ 1) Statistiche: tocca un mese, poi tocca un punto qualsiasi: si chiude; 2) Home: tocca il sentiero, poi fuori: la nuvoletta sparisce; 3) tieni premuta un'icona in basso: lo scuro copre tutto lo schermo; 4) passa a un'altra app: nell'elenco delle app la schermata è sfocata; 5) apri un foglio, scorri e trascina giù la tastiera. ↩️ «va bene» o cosa non va (con uno screenshot).
