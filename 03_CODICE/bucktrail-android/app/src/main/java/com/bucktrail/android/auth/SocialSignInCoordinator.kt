@@ -35,6 +35,35 @@ class SocialSignInCoordinator(
         AuthErrors.social(e)
     }
 
+    /** Ritorno dal browser: `null` se riuscito, altrimenti il messaggio d'errore. */
+    suspend fun completeApple(refreshToken: String): AuthMessage? = try {
+        auth.signInWithRefreshToken(refreshToken)
+        lastMethodStore.set(LoginMethod.APPLE)
+        null
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        AuthErrors.social(e)
+    }
+
+    companion object {
+        const val APPLE_REDIRECT = "bucktrail://auth-callback"
+
+        /** Indirizzo da aprire nel browser per «Continua con Apple» (accesso web di Supabase, ritorno in `bucktrail://auth-callback`). */
+        fun appleAuthorizeUrl(supabaseUrl: String): String =
+            supabaseUrl.trimEnd('/') + "/auth/v1/authorize?provider=apple&redirect_to=" +
+                java.net.URLEncoder.encode(APPLE_REDIRECT, "UTF-8")
+
+        /** Estrae il refresh token dal ritorno `bucktrail://auth-callback#access_token=…&refresh_token=…`. */
+        fun refreshTokenFrom(url: String?): String? {
+            if (url == null || !url.startsWith(APPLE_REDIRECT)) return null
+            val fragment = url.substringAfter('#', "")
+            if (fragment.isEmpty()) return null
+            return fragment.split('&').map { it.split('=', limit = 2) }
+                .firstOrNull { it.size == 2 && it[0] == "refresh_token" }?.get(1)?.takeIf { it.isNotBlank() }
+        }
+    }
+
     /** Chiamato al logout: pulisce lo stato Credential Manager (best effort), MA conserva `auth.lastMethod` (§5.2, §10). */
     suspend fun onSignOut() {
         googleGateway.clearCredentialState()

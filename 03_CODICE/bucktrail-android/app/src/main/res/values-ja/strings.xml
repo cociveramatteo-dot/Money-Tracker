@@ -876,6 +876,7 @@
 
     <!-- S-89 Social Auth -->
     <string name="auth_welcome_subtitle" formatted="false">大切なお金を、安全にわかりやすく管理。</string>
+    <string name="auth_continue_apple" formatted="false">Appleで続ける</string>
     <string name="auth_continue_google" formatted="false">Googleで続ける</string>
     <string name="auth_continue_email" formatted="false">メールで続ける</string>
     <string name="auth_last_used" formatted="false">前回使用</string>
@@ -1679,4 +1680,9 @@
     <string name="guide_step_k_6_body" formatted="false">口座の追加や口座間の振替。</string>
     <string name="vibrazioni">バイブレーション</string>
     <string name="vibrazioni_descrizione">保存、タブの切り替え、アイコンの長押しで短く振動します</string>
+    <string name="trail_risk_short" formatted="false">%1$s不足します</string>
+    <string name="trail_risk_back" formatted="false">%1$sにプラスに戻ります</string>
+    <string name="trail_risk_drops" formatted="false">%1$sは%2$sになります</string>
+    <string name="trail_risk_move" formatted="false">%2$sから%1$sを移しましょう</string>
+    <string name="trail_risk_move_month" formatted="false">今月分として%2$sから%1$sを移しましょう</string>
 </resources>

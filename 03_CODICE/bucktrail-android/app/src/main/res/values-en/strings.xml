@@ -891,6 +891,7 @@
 
     <!-- S-89 Social Auth -->
     <string name="auth_welcome_subtitle" formatted="false">Your money, safe and always in order.</string>
+    <string name="auth_continue_apple" formatted="false">Continue with Apple</string>
     <string name="auth_continue_google" formatted="false">Continue with Google</string>
     <string name="auth_continue_email" formatted="false">Continue with email</string>
     <string name="auth_last_used" formatted="false">Last used</string>
@@ -1697,4 +1698,9 @@
     <string name="guide_step_k_6_body" formatted="false">Add an account or move money between accounts.</string>
     <string name="vibrazioni">Vibrations</string>
     <string name="vibrazioni_descrizione">A short tap when you save, switch tabs or hold an icon</string>
+    <string name="trail_risk_short" formatted="false">You’re %1$s short</string>
+    <string name="trail_risk_back" formatted="false">Back in the black on %1$s</string>
+    <string name="trail_risk_drops" formatted="false">%1$s drops to %2$s</string>
+    <string name="trail_risk_move" formatted="false">Move %1$s from %2$s</string>
+    <string name="trail_risk_move_month" formatted="false">To cover the month, move %1$s from %2$s</string>
 </resources>

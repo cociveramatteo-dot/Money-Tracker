@@ -130,6 +130,7 @@ fun HomeScreen(
     onManageAccounts: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAccountOrder: () -> Unit,
+    onOpenTransfer: () -> Unit = {},
     onToggleDone: (TransactionEntity) -> Unit = {},
     onPostpone: (TransactionEntity) -> Unit = {},
     onToggleOpenCreditsExpanded: (Boolean) -> Unit = {},
@@ -194,6 +195,20 @@ fun HomeScreen(
             id = { it.id },
             name = { it.name },
             balance = { balances[it.id] ?: BigDecimal.ZERO },
+        )
+    }
+    // Avvisi del sentiero: giorni in cui i pianificati portano un conto o il totale sotto zero (funzione pura, non cambia niente).
+    val risks = remember(ledger.accounts, ledger.transactions, balances, today, zone) {
+        val included = ledger.accounts.filter { it.id in balances }
+        val ids = included.map { it.id }.toSet()
+        com.bucktrail.android.domain.TrailRisk.find(
+            accounts = included.map { com.bucktrail.android.domain.TrailRisk.Account(it.id, it.name, balances[it.id] ?: BigDecimal.ZERO) },
+            planned = ledger.transactionData.filter { !it.isDone && it.accountId in ids }.map {
+                com.bucktrail.android.domain.TrailRisk.Planned(
+                    it.accountId!!, java.time.Instant.ofEpochMilli(it.date.toEpochMilli()).atZone(zone).toLocalDate(), it.signedAmount,
+                )
+            },
+            today = today,
         )
     }
     val fixed = remember(ledger.transactions, ledger.splits, ledger.splitPayments, today, zone, splitIndex) {
@@ -370,6 +385,10 @@ fun HomeScreen(
                                 todayLabel = stringResource(R.string.oggi),
                                 lastLabel = "${trail.daysInMonth} ${Fmt.shortMonth(month, locale).lowercase(locale)}",
                             )
+                        }
+                        risks.firstOrNull()?.let { risk ->
+                            Spacer(Modifier.height(8.dp))
+                            TrailRiskNote(risk, today, locale, currency, hidden, hiddenText, onOpenTransfer)
                         }
                     }
                 }
@@ -674,5 +693,45 @@ fun FixedTotalTile(label: String, amount: String, color: Color, modifier: Modifi
     Column(modifier.clip(RoundedCornerShape(12.dp)).background(c.fog.copy(alpha = 0.5f)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = Typo.caption, color = c.smoke, maxLines = 1)
         FitText(amount, Typo.rowAmount.copy(fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)), color, minScale = 0.7f)
+    }
+}
+
+
+/** Avviso sotto il sentiero: primo giorno a rischio, con la proposta di trasferimento se c'è chi può prestare. */
+@Composable
+private fun TrailRiskNote(
+    risk: com.bucktrail.android.domain.TrailRisk, today: LocalDate, locale: java.util.Locale,
+    currency: String, hidden: Boolean, hiddenText: String, onOpenTransfer: () -> Unit,
+) {
+    val c = Bt.colors
+    fun fmt(v: BigDecimal) = money(v, currency, hidden, hiddenText)
+    val date = remember(risk.day, today, locale) {
+        today.withDayOfMonth(risk.day.coerceAtMost(today.lengthOfMonth())).format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", locale))
+    }
+    val lines = buildList {
+        risk.total?.let { total ->
+            add(stringResource(R.string.trail_risk_short, fmt(total.negate())))
+            risk.recoveryDay?.let { rd ->
+                val back = today.withDayOfMonth(rd.coerceAtMost(today.lengthOfMonth())).format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", locale))
+                add(stringResource(R.string.trail_risk_back, back))
+            }
+        } ?: risk.account?.let { account ->
+            add(stringResource(R.string.trail_risk_drops, account.name, fmt(account.balance)))
+            risk.move?.let { move ->
+                add(
+                    if (move.amount > account.balance.negate()) stringResource(R.string.trail_risk_move_month, fmt(move.amount), move.fromName)
+                    else stringResource(R.string.trail_risk_move, fmt(move.amount), move.fromName),
+                )
+            }
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.danger.copy(alpha = 0.14f))
+            .then(if (risk.move != null) Modifier.clickable(role = Role.Button, onClick = onOpenTransfer) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 8.dp).testTag("home_trailRisk"),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(date, style = Typo.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.danger)
+        lines.forEach { Text(it, style = Typo.caption, color = c.heroText) }
     }
 }

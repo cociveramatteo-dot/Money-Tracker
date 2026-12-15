@@ -55,8 +55,8 @@ android {
             buildConfigField("String", "SUPABASE_URL", "\"${supabaseValue("supabaseUrl", "url")}\"")
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseValue("supabaseKey", "anonKey")}\"")
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebId\"")
-            // Interruttore di rilascio S-89: resta false finché Matteo non configura S-89q/s e GOOGLE_WEB_CLIENT_ID.
-            buildConfigField("boolean", "SOCIAL_LOGIN_ENABLED", "false")
+            // Interruttore di rilascio S-89: acceso (decisione di Matteo, 15/12) anche se Google/Apple non sono ancora configurati su Supabase: i bottoni ci sono e mostrano un avviso.
+            buildConfigField("boolean", "SOCIAL_LOGIN_ENABLED", "true")
             val playKey = (findProperty("playLicensePublicKey") as String?)?.takeIf { it.isNotBlank() } ?: "[DA COMPLETARE]"
             buildConfigField("String", "PLAY_LICENSE_PUBLIC_KEY", "\"$playKey\"")
             // Interruttore di rilascio S-92: resta false finché Matteo non completa S-92q2/q4.

@@ -876,6 +876,7 @@
 
     <!-- S-89 Social Auth -->
     <string name="auth_welcome_subtitle" formatted="false">安全管理你的资金，清晰井然。</string>
+    <string name="auth_continue_apple" formatted="false">使用 Apple 继续</string>
     <string name="auth_continue_google" formatted="false">使用 Google 继续</string>
     <string name="auth_continue_email" formatted="false">使用邮箱继续</string>
     <string name="auth_last_used" formatted="false">上次使用</string>
@@ -1679,4 +1680,9 @@
     <string name="guide_step_k_6_body" formatted="false">添加账户或在账户间转账。</string>
     <string name="vibrazioni">振动</string>
     <string name="vibrazioni_descrizione">保存、切换标签页或长按图标时短促振动</string>
+    <string name="trail_risk_short" formatted="false">还差 %1$s</string>
+    <string name="trail_risk_back" formatted="false">%1$s 恢复为正</string>
+    <string name="trail_risk_drops" formatted="false">%1$s 将降至 %2$s</string>
+    <string name="trail_risk_move" formatted="false">从 %2$s 转入 %1$s</string>
+    <string name="trail_risk_move_month" formatted="false">为覆盖本月，从 %2$s 转入 %1$s</string>
 </resources>

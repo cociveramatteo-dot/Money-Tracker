@@ -105,8 +105,8 @@
     "semantic_hash": "55b58464e072a50d044333f74a8f3bfd"
   },
   "MoneyTracker/MoneyTrackerApp.swift": {
-    "mtime": 1797294021.7720768,
-    "ast_hash": "77a48175b04dcf2784280876a4fbaf93",
+    "mtime": 1797334615.8671336,
+    "ast_hash": "526099f5c598d9eded84572b8acc7969",
     "semantic_hash": ""
   },
   "MoneyTracker/Persistence/Logging.swift": {
@@ -215,8 +215,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/ContentView.swift": {
-    "mtime": 1797293977.6834133,
-    "ast_hash": "361f44baa1fe6b85b1f4d7b4ade3b77d",
+    "mtime": 1797333830.783619,
+    "ast_hash": "74802bc7d256f1b95b9f8f766c4003ab",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/DashboardView.swift": {
@@ -255,8 +255,8 @@
     "semantic_hash": ""
   },
   "docs/MoneyTracker.md": {
-    "mtime": 1797308599.6886358,
-    "ast_hash": "c1f39ca28fd2b942462345be2d19ee16",
+    "mtime": 1797340649.2073817,
+    "ast_hash": "fad683c47cee27dd8eca8e362b089cad",
     "semantic_hash": ""
   },
   "docs/MoneyTracker.pdf": {
@@ -460,8 +460,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Components/FloatingTabBar.swift": {
-    "mtime": 1797206612.3045328,
-    "ast_hash": "fe52370025617f45033e3da57e6c363a",
+    "mtime": 1797333794.5438895,
+    "ast_hash": "ef4ec45c02f550b7db075aee364bd86a",
     "semantic_hash": ""
   },
   "MoneyTracker/Views/Components/HeroCard.swift": {
@@ -520,13 +520,13 @@
     "semantic_hash": ""
   },
   ".cantiere/CHECKPOINT.md": {
-    "mtime": 1797023502.8031273,
-    "ast_hash": "2dd50e059622166e45cf833ddca4fd02",
+    "mtime": 1797310499.8319285,
+    "ast_hash": "930f938c73450ae761f84151c54b8f00",
     "semantic_hash": ""
   },
   ".cantiere/CONSEGNA.md": {
-    "mtime": 1797273038.884194,
-    "ast_hash": "a2279fe229ce19de5cc083f5830b073a",
+    "mtime": 1797310499.8328757,
+    "ast_hash": "6e5b2aafa28f146b709958d82ba9e6fb",
     "semantic_hash": ""
   },
   ".cantiere/DECISIONI.md": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   ".cantiere/DIARIO.md": {
-    "mtime": 1797273038.8840184,
-    "ast_hash": "80727d7a34f11533f81c7fde5580f3d6",
+    "mtime": 1797338634.579122,
+    "ast_hash": "dccfc0bf4f5dfcba92128a5b6cad7b42",
     "semantic_hash": ""
   },
   ".cantiere/MAPPA.md": {
@@ -545,18 +545,18 @@
     "semantic_hash": ""
   },
   ".cantiere/PAGELLE.md": {
-    "mtime": 1797023481.351873,
-    "ast_hash": "bb31ff12905662bebac39153a93a01e7",
+    "mtime": 1797310483.7546353,
+    "ast_hash": "de9a15ec66a9e672d5e763621f748c71",
     "semantic_hash": ""
   },
   ".cantiere/PER-MATTEO.md": {
-    "mtime": 1797308609.6192684,
-    "ast_hash": "4a96f808a2ccac2d544943beab6ea804",
+    "mtime": 1797338634.5787573,
+    "ast_hash": "1ca6bf571962f8f2f5956e1fc4d764ff",
     "semantic_hash": ""
   },
   ".cantiere/PIANO.md": {
-    "mtime": 1797273038.8848622,
-    "ast_hash": "222131e15bb758658172d2d683bf86c1",
+    "mtime": 1797310499.8339698,
+    "ast_hash": "1b3cb13256b93d1901e386bd487ef19f",
     "semantic_hash": ""
   },
   ".cantiere/SCAFFALE.md": {
@@ -570,8 +570,8 @@
     "semantic_hash": ""
   },
   ".cantiere/STATO.md": {
-    "mtime": 1797293367.9051394,
-    "ast_hash": "0cfd6fbefc55b5631d4b9fbf8d6f3cdf",
+    "mtime": 1797310499.8346026,
+    "ast_hash": "b2c77eab23b518ab2ffe867dca5ab6dd",
     "semantic_hash": ""
   },
   ".cantiere/bibliotecario/FONTI.md": {
@@ -835,8 +835,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/en.html": {
-    "mtime": 1797298328.2266548,
-    "ast_hash": "b10de94e786d555660e3db165fc203cc",
+    "mtime": 1797339033.1774278,
+    "ast_hash": "eca903cb9b531067ac3e95e4fc0656d7",
     "semantic_hash": ""
   },
   "SOCIAL/landing/fonts/OFL-Inter.txt": {
@@ -850,13 +850,13 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/index.html": {
-    "mtime": 1797298324.9476426,
-    "ast_hash": "0c3dc12c198cfe253a80fbf6333c9fa5",
+    "mtime": 1797339033.1771524,
+    "ast_hash": "38dc42c8b17fdd173a5f8682253d0e83",
     "semantic_hash": ""
   },
   "SOCIAL/landing/privacy.html": {
-    "mtime": 1797294232.2589557,
-    "ast_hash": "f40abdddb857f30537a25ad5db2cada4",
+    "mtime": 1797339028.0003297,
+    "ast_hash": "de9450602b8ecc95f5712af3da0cf473",
     "semantic_hash": ""
   },
   "SOCIAL/montaggio/README.md": {
@@ -880,18 +880,18 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/_worker.js": {
-    "mtime": 1797176564.7962003,
-    "ast_hash": "c6047a9d18e722b2c3b88b3303e6a8b5",
+    "mtime": 1797332914.6545088,
+    "ast_hash": "2841e218cab9a4003f10212083d29ae5",
     "semantic_hash": ""
   },
   "SOCIAL/landing/confermato.html": {
-    "mtime": 1797012124.472598,
-    "ast_hash": "006974728555804e684e103b5a7b9bd1",
+    "mtime": 1797337802.2074063,
+    "ast_hash": "d56604f3c12275adf76f57ac3c9f238d",
     "semantic_hash": ""
   },
   "SOCIAL/landing/confirmed.html": {
-    "mtime": 1797012124.472802,
-    "ast_hash": "a802ad79a9c261bfb501d617e0b8a37e",
+    "mtime": 1797337802.207692,
+    "ast_hash": "a57a31493479db611c0451dc21909ad5",
     "semantic_hash": ""
   },
   "SOCIAL/caroselli/presentazione-v1/build.py": {
@@ -975,8 +975,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/build.gradle.kts": {
-    "mtime": 1796935320.3380244,
-    "ast_hash": "2ebddb2cac79d08ed893a44af95f1a7d",
+    "mtime": 1797339101.3786333,
+    "ast_hash": "3139ef85b0986d00330a6fd6265bab9d",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/schemas/com.bucktrail.android.BucktrailDatabase/1.json": {
@@ -985,8 +985,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/MainActivity.kt": {
-    "mtime": 1797170549.1684577,
-    "ast_hash": "8fb92a3694c978352811230ac0f87b20",
+    "mtime": 1797339193.3907368,
+    "ast_hash": "783a386fa2f2a21fb871c8b7aa4063d2",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/gradlew": {
@@ -1290,8 +1290,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/sync/AuthManager.kt": {
-    "mtime": 1796929110.0215297,
-    "ast_hash": "07f5cac278a1195e008f02bc88b25115",
+    "mtime": 1797339101.3760977,
+    "ast_hash": "5f7aa55b8f1da0c3d6ad3e4e74b48930",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/sync/KeystoreSessionStore.kt": {
@@ -1340,13 +1340,13 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/AppViewModel.kt": {
-    "mtime": 1796929110.022209,
-    "ast_hash": "3f074653decd73f7eb02a2537a5a0780",
+    "mtime": 1797339201.1206472,
+    "ast_hash": "7d930843059ba1137c6adedcaf85251f",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/BucktrailApp.kt": {
-    "mtime": 1797207111.6791174,
-    "ast_hash": "4bd87e55dbecf85e7737cf0ff3a1f1ed",
+    "mtime": 1797339328.4943266,
+    "ast_hash": "9c9c9d23eea809214e7706b1ff9d66fd",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/Formatters.kt": {
@@ -1430,8 +1430,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/AuthScreens.kt": {
-    "mtime": 1797021915.3827763,
-    "ast_hash": "b8123e029bc6ccc17972532ef6a8264f",
+    "mtime": 1797339101.377185,
+    "ast_hash": "5522b623823aa23e6bfb832097a58ea8",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/Common.kt": {
@@ -1440,8 +1440,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/HomeScreen.kt": {
-    "mtime": 1797207070.5409055,
-    "ast_hash": "3a91718dea60c890951e108eab82139e",
+    "mtime": 1797339348.988499,
+    "ast_hash": "66b52fcad6ebd6071ba7828ffd62e047",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/MovementsScreen.kt": {
@@ -2215,13 +2215,13 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/about.html": {
-    "mtime": 1797014492.8749602,
-    "ast_hash": "c48707e513be0772a24f6e1be6139996",
+    "mtime": 1797337802.2062619,
+    "ast_hash": "ec7136f4604ad751f6aad8c5b7542fd8",
     "semantic_hash": ""
   },
   "SOCIAL/landing/chi-siamo.html": {
-    "mtime": 1797014492.8758051,
-    "ast_hash": "3bbda5c355da7c27d359a0cbfbe305cd",
+    "mtime": 1797337802.2071195,
+    "ast_hash": "314d4d6e6d2e5e60caeac2eae37a88f5",
     "semantic_hash": ""
   },
   "MoneyTracker/Sync/E2E/E2EController.swift": {
@@ -2375,8 +2375,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/privacy-en.html": {
-    "mtime": 1797294232.2582226,
-    "ast_hash": "de0a8487b53f43e6bd06e2892be34950",
+    "mtime": 1797339028.013461,
+    "ast_hash": "25ea6086f112a3a55764339899e5d388",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/androidTest/java/com/bucktrail/android/sync/TwoDeviceLiveSyncTest.kt": {
@@ -3765,8 +3765,8 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/auth/SocialSignInCoordinator.kt": {
-    "mtime": 1796200813.5999866,
-    "ast_hash": "65f47ef1b348cb8f14badfe32c277567",
+    "mtime": 1797339201.1198854,
+    "ast_hash": "da894a921734f8dd6ee4993a74dcfd22",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/banknotif/BankInboxCodec.kt": {
@@ -3865,13 +3865,13 @@
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/screens/AuthWelcomeScreen.kt": {
-    "mtime": 1797021915.3832097,
-    "ast_hash": "5bee5f9a0e8d43808a0a57a5795447e1",
+    "mtime": 1797339110.1545193,
+    "ast_hash": "9c4d8737ce4594228a5680071f6452b1",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/auth/SocialAuthAndroidTest.kt": {
-    "mtime": 1796200813.624111,
-    "ast_hash": "9dff18e4990b59aa24eba16d6df350d1",
+    "mtime": 1797339237.564861,
+    "ast_hash": "28d5f02e536c1c2fbe0bd4d8b07ab37f",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/auth/SocialAuthStringsTest.kt": {
@@ -4040,8 +4040,8 @@
     "semantic_hash": ""
   },
   "MoneyTracker/Auth/SocialAuthConfig.swift": {
-    "mtime": 1796200813.6463697,
-    "ast_hash": "0f151e3d30654d31b7e2c720633e2cdd",
+    "mtime": 1797339004.5957818,
+    "ast_hash": "9beacb175170e6e952f7cb18350056eb",
     "semantic_hash": ""
   },
   "MoneyTracker/Auth/SocialAuthErrorMapper.swift": {
@@ -4270,13 +4270,13 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/termini.html": {
-    "mtime": 1797294204.130363,
-    "ast_hash": "ed1783d2598bb83f31d2c645dd721762",
+    "mtime": 1797339028.0136545,
+    "ast_hash": "ef33df05a1ed67463a14d9212134dbb4",
     "semantic_hash": ""
   },
   "SOCIAL/landing/terms-en.html": {
-    "mtime": 1797294232.257723,
-    "ast_hash": "84ea262b0b44bca71bcf29121b996274",
+    "mtime": 1797339028.013809,
+    "ast_hash": "29920c8fe52aada8b5f74849bf3cb14c",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/banknotif/BankInboxLimitsAndDupTest.kt": {
@@ -6485,8 +6485,8 @@
     "semantic_hash": ""
   },
   "SOCIAL/landing/account-confermato.html": {
-    "mtime": 1797012124.4717586,
-    "ast_hash": "3f596da2a6c1620a31f3e9b330453119",
+    "mtime": 1797337802.206643,
+    "ast_hash": "4f2f78c83ae79a1abbd86e3e84bbe1c6",
     "semantic_hash": ""
   },
   "01_PROGETTO/reports/collegamento-banche-senza-canone.md": {
@@ -6625,8 +6625,8 @@
     "semantic_hash": ""
   },
   "MoneyTrackerUITests/QA/SiteScreenshotsUITests.swift": {
-    "mtime": 1797297999.2780676,
-    "ast_hash": "98e1b04f9d4080e7344043822de64361",
+    "mtime": 1797337715.289529,
+    "ast_hash": "6229a6c5fe3aa44a9cb27fbc0b4d956b",
     "semantic_hash": ""
   },
   "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/ui/components/BucktrailBrandMark.kt": {
@@ -6822,6 +6822,36 @@
   "MoneyTrackerUITests/OutsideTapUITests.swift": {
     "mtime": 1797293988.3766406,
     "ast_hash": "f791d77600c9ca93bac5d287c72c94ba",
+    "semantic_hash": ""
+  },
+  ".cantiere/strumenti/screen-app-100.sh": {
+    "mtime": 1797339437.6787045,
+    "ast_hash": "dc96f0d1aeb1949885f09c44d730be1a",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/main/java/com/bucktrail/android/domain/TrailRisk.kt": {
+    "mtime": 1797339278.7618754,
+    "ast_hash": "68685d6305c2620f9094c3a373d59999",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/auth/AppleWebSignInTest.kt": {
+    "mtime": 1797339222.4953146,
+    "ast_hash": "2c38babcf79a58a6bfc2e7296177e54a",
+    "semantic_hash": ""
+  },
+  "03_CODICE/bucktrail-android/app/src/test/java/com/bucktrail/android/domain/TrailRiskTest.kt": {
+    "mtime": 1797339295.0174778,
+    "ast_hash": "f64d0971f0be60b1f4ce4cf41b293409",
+    "semantic_hash": ""
+  },
+  "MoneyTrackerUITests/QA/AppScreenSweepUITests.swift": {
+    "mtime": 1797344169.7559273,
+    "ast_hash": "767300bc55fca4e73859af2acca04b16",
+    "semantic_hash": ""
+  },
+  "SOCIAL/screen-app-100/README.md": {
+    "mtime": 1797340651.689111,
+    "ast_hash": "bbd5829020c0003a02729031559d0eed",
     "semantic_hash": ""
   }
 }

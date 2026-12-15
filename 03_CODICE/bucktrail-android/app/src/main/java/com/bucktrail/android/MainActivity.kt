@@ -49,6 +49,19 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        completeAppleSignInIfNeeded(intent)
+    }
+
+    /** Ritorno da «Continua con Apple» (browser): scambia il refresh token con la sessione. */
+    private fun completeAppleSignInIfNeeded(intent: android.content.Intent?) {
+        val token = com.bucktrail.android.auth.SocialSignInCoordinator.refreshTokenFrom(intent?.dataString) ?: return
+        val app = application as BucktrailApplication
+        lifecycleScope.launch { app.socialAuth.completeApple(token) }
+    }
+
     override fun onResume() {
         super.onResume()
         // Calendario delle aperture (scorciatoie di Statistiche).

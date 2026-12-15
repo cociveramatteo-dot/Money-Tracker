@@ -519,6 +519,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
                 onEdit = edit, onDelete = requestDelete,
                 onSeeAllMovements = { tab = Tab.Movements }, onManageAccounts = { tab = Tab.Accounts },
                 onOpenSettings = { settingsOpen = true }, onOpenAccountOrder = { homeOrderOpen = true },
+                onOpenTransfer = { openEditor("transfer:new") },
                 onToggleDone = toggleDone,
                 onPostpone = requestPostpone,
                 onToggleOpenCreditsExpanded = { expanded ->
@@ -1042,6 +1043,7 @@ fun BucktrailApp(vm: AppViewModel = viewModel()) {
             resetPassword = vm::resetPassword,
             onClose = { authOpen = false },
             signInWithGoogle = vm::signInWithGoogle,
+            startAppleSignIn = vm::startAppleSignIn,
             lastLoginMethod = vm::lastLoginMethod,
         ),
     )

@@ -128,6 +128,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun signInWithGoogle(activity: android.app.Activity?): com.bucktrail.android.sync.AuthMessage? =
         application.socialAuth.signInWithGoogle(activity)
 
+    /** Apre il browser per «Continua con Apple». `null` = aperto; il resto arriva da `MainActivity` al ritorno. */
+    fun startAppleSignIn(activity: android.app.Activity?): com.bucktrail.android.sync.AuthMessage? {
+        if (activity == null || !application.syncConfigured || !com.bucktrail.android.BuildConfig.SOCIAL_LOGIN_ENABLED) {
+            return com.bucktrail.android.sync.AuthMessage.ProviderDisabled
+        }
+        return try {
+            val url = com.bucktrail.android.auth.SocialSignInCoordinator.appleAuthorizeUrl(com.bucktrail.android.BuildConfig.SUPABASE_URL)
+            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+            null
+        } catch (e: Exception) { com.bucktrail.android.sync.AuthMessage.ProviderDisabled }
+    }
+
     fun lastLoginMethod(): com.bucktrail.android.auth.LoginMethod? = application.lastLoginMethodStore.get()
 
     suspend fun signUp(email: String, password: String): Pair<com.bucktrail.android.sync.SignUpResult?, com.bucktrail.android.sync.AuthMessage?> =

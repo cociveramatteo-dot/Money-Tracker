@@ -53,6 +53,9 @@ class AuthManager(
         set(api.signInWithIdToken(provider, idToken, rawNonce))
     }
 
+    /** Accesso con Apple dal browser: il ritorno porta un refresh token, che si scambia con la sessione vera. */
+    suspend fun signInWithRefreshToken(refreshToken: String) { set(api.refresh(refreshToken)) }
+
     suspend fun signUp(email: String, password: String): SignUpResult {
         val s = api.signUp(email, password)
         return if (s != null) { set(s); SignUpResult.SignedIn } else SignUpResult.ConfirmationNeeded

@@ -902,6 +902,7 @@
 
     <!-- S-89 Social Auth -->
     <string name="auth_welcome_subtitle" formatted="false">Votre argent, en sécurité et toujours en ordre.</string>
+    <string name="auth_continue_apple" formatted="false">Continuer avec Apple</string>
     <string name="auth_continue_google" formatted="false">Continuer avec Google</string>
     <string name="auth_continue_email" formatted="false">Continuer avec l’e-mail</string>
     <string name="auth_last_used" formatted="false">Dernier utilisé</string>
@@ -1708,4 +1709,9 @@
     <string name="guide_step_k_6_body" formatted="false">Ajoutez un compte ou virez de l\'argent entre comptes.</string>
     <string name="vibrazioni">Vibrations</string>
     <string name="vibrazioni_descrizione">Un bref retour quand vous enregistrez, changez d’onglet ou maintenez une icône</string>
+    <string name="trail_risk_short" formatted="false">Il vous manque %1$s</string>
+    <string name="trail_risk_back" formatted="false">De retour dans le vert le %1$s</string>
+    <string name="trail_risk_drops" formatted="false">%1$s tombe à %2$s</string>
+    <string name="trail_risk_move" formatted="false">Déplacez %1$s depuis %2$s</string>
+    <string name="trail_risk_move_month" formatted="false">Pour tout le mois, déplacez %1$s depuis %2$s</string>
 </resources>

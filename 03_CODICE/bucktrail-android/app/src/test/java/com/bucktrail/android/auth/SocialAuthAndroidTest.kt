@@ -262,8 +262,11 @@ class SocialAuthAndroidTest {
     }
 
     @Test
-    fun androidManifestHasNoAuthCallbackIntentFilter() {
+    fun androidManifestHasOnlyTheAppleAuthCallback() {
+        // Decisione di Matteo (15/12): «Continua con Apple» anche su Android, con ritorno dal browser su bucktrail://auth-callback.
+        // Google resta nativo (Credential Manager): nessun altro ritorno web ammesso.
         val manifest = File("src/main/AndroidManifest.xml").readText()
-        assertFalse("D1 b / F5 violation: AndroidManifest must NOT contain auth-callback", manifest.contains("auth-callback"))
+        assertEquals(1, Regex("auth-callback").findAll(manifest).count() - Regex("<!--[^>]*auth-callback[^>]*-->").findAll(manifest).count())
+        assertFalse("nessun ritorno web per Google", manifest.contains("google-callback"))
     }
 }

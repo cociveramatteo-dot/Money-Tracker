@@ -891,6 +891,7 @@
 
     <!-- S-89 Social Auth -->
     <string name="auth_welcome_subtitle" formatted="false">Dein Geld, sicher und immer geordnet.</string>
+    <string name="auth_continue_apple" formatted="false">Mit Apple fortfahren</string>
     <string name="auth_continue_google" formatted="false">Mit Google fortfahren</string>
     <string name="auth_continue_email" formatted="false">Mit E-Mail fortfahren</string>
     <string name="auth_last_used" formatted="false">Zuletzt verwendet</string>
@@ -1697,4 +1698,9 @@
     <string name="guide_step_k_6_body" formatted="false">Füge ein Konto hinzu oder buche zwischen Konten um.</string>
     <string name="vibrazioni">Vibrationen</string>
     <string name="vibrazioni_descrizione">Ein kurzes Tippen beim Speichern, Tabwechsel oder Gedrückthalten eines Symbols</string>
+    <string name="trail_risk_short" formatted="false">Dir fehlen %1$s</string>
+    <string name="trail_risk_back" formatted="false">Ab %1$s wieder im Plus</string>
+    <string name="trail_risk_drops" formatted="false">%1$s sinkt auf %2$s</string>
+    <string name="trail_risk_move" formatted="false">%1$s von %2$s umbuchen</string>
+    <string name="trail_risk_move_month" formatted="false">Für den ganzen Monat %1$s von %2$s umbuchen</string>
 </resources>

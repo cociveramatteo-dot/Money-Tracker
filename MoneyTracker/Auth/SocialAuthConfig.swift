@@ -8,9 +8,9 @@ import Foundation
 // S-89q (Google Cloud), S-89r (Apple Developer) e S-89s (Supabase) e imposta qui i propri ID.
 
 enum SocialLogin {
-    /// Interruttore di rilascio: `false` finché S-89q/r/s non sono completati da Matteo.
+    /// Interruttore di rilascio: acceso (decisione di Matteo, 15/12) anche se Google (S-89q) e Apple a pagamento (S-89r) non sono ancora configurati: i bottoni ci sono e mostrano un avviso chiaro.
     /// In DEBUG il flusso nuovo è sempre visibile e testabile.
-    static let isEnabledInRelease = false
+    static let isEnabledInRelease = true
 
     static var isEnabledOnIOS: Bool {
         #if DEBUG

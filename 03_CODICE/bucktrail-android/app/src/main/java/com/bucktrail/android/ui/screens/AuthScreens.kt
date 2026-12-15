@@ -74,6 +74,7 @@ class AuthActions(
     val resetPassword: suspend (email: String) -> Unit,
     val onClose: () -> Unit,
     val signInWithGoogle: suspend (android.app.Activity?) -> AuthMessage? = { AuthMessage.GoogleNotConfigured },
+    val startAppleSignIn: (android.app.Activity?) -> AuthMessage? = { AuthMessage.ProviderDisabled },
     val lastLoginMethod: () -> com.bucktrail.android.auth.LoginMethod? = { null },
 )
 

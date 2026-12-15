@@ -139,6 +139,30 @@ fun AuthWelcomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // 0. Continua con Apple (in cima, come su iPhone)
+            WelcomeCapsuleButton(
+                title = stringResource(R.string.auth_continue_apple),
+                lastUsedLabel = if (lastMethod == LoginMethod.APPLE) lastUsedText else null,
+                loading = loadingMethod == LoginMethod.APPLE,
+                enabled = !isBusy,
+                background = if (dark) Color(0xFFFFFFFF) else Color(0xFF000000),
+                foreground = if (dark) Color(0xFF000000) else Color(0xFFFFFFFF),
+                border = if (dark) Color(0xFFFFFFFF) else Color(0xFF000000),
+                tag = "btn_authApple",
+                icon = {
+                    Icon(
+                        androidx.compose.ui.res.painterResource(R.drawable.ic_apple_logo),
+                        contentDescription = null,
+                        tint = if (dark) Color(0xFF000000) else Color(0xFFFFFFFF),
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                onClick = {
+                    error = null
+                    error = actions.startAppleSignIn(findActivity())
+                },
+            )
+
             // 1. Continua con Google
             WelcomeCapsuleButton(
                 title = stringResource(R.string.auth_continue_google),

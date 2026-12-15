@@ -1,6 +1,6 @@
 # MoneyTracker — Documento Completo
 
-*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.39 (app 2.0 COCI)*
+*App iOS finanza personale per il mercato italiano · Aggiornato: dicembre 2026 · Versione 3.57 (app 2.0 COCI)*
 
 > **Nome visualizzato:** l'app compare sotto l'icona come **"Bucktrail"** (`INFOPLIST_KEY_CFBundleDisplayName`). La cartella e il target Xcode si chiamano `MoneyTracker`. Il bundle identifier iOS è `com.bucktrail.app`.
 
@@ -629,6 +629,14 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 ## 10. Changelog
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
+
+### v3.57 (15 dicembre 2026) — Accesso con Apple e Google ovunque, Android allineato, archivio schermate
+
+- **Accesso con Apple e Google acceso** su iPhone (`SocialLogin.isEnabledInRelease = true`) e su Android (`SOCIAL_LOGIN_ENABLED = true` in release), anche se ancora non funzionanti: Google aspetta l'ID client (S-89q), Apple l'account a pagamento e l'abilitazione su Supabase (S-89r). Nessun identificativo inventato: i segnaposto restano «[DA COMPLETARE]» e i pulsanti mostrano un avviso chiaro. La build COCI firmata gratis non ha l'entitlement «Accedi con Apple»: il pulsante Apple darà errore finché non c'è l'account a pagamento.
+- **Android**: nuovo pulsante «Continua con Apple» (apre l'accesso web di Supabase nel browser, ritorno su `bucktrail://auth-callback`, scambio del refresh token), accanto a «Continua con Google»; stringhe in 7 lingue; test unitari del ritorno e dell'indirizzo.
+- **Android, avvisi del sentiero**: porting di `TrailRisk` (giorni in cui i pianificati portano un conto o il totale sotto zero, con proposta di trasferimento) e riquadro rosso sotto il sentiero della Home, che apre il trasferimento; testi in 7 lingue presi da iOS; 5 test.
+- **Sito**: Apple e Google tornano in privacy, termini, FAQ «Serve un account?» e scheda «Nell'app» (IT/EN).
+- **Archivio «screen app 100%»**: cartella `SOCIAL/screen-app-100/` con le catture di ogni schermata (schede, moduli, impostazioni e pagine collegate) in chiaro IT, scuro IT, chiaro EN, rifacibili con `.cantiere/strumenti/screen-app-100.sh` (test `AppScreenSweepUITests`).
 
 ### v3.56 (15 dicembre 2026) — Rifinitura di tutta l'app (iOS) e sito sulla 2.0 COCI
 - **Tocco fuori chiude:** mese scelto in Statistiche e nuvoletta del sentiero si chiudono toccando qualsiasi punto dello schermo.
