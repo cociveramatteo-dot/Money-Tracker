@@ -471,3 +471,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-15 10:46 | capocantiere (Claude Code · Sonnet) | installazione COCI | 2.0 COCI da f104115 installata sopra l'app sull'iPhone di matthew, dati invariati | prove di Matteo |
 | 2026-12-15 12:05 | capocantiere (Claude Code · Sonnet) | barra più bassa + sito | margine sotto la barra da 20 a 4 punti, schermate del sito rifatte, immagini con versione 20261215b, COCI reinstallata sull'iPhone | sito da caricare (Matteo) |
 | 2026-12-15 13:33 | capocantiere (Claude Code · Sonnet) | barra: riquadro fino al bordo, spazio uguale sopra e sotto | tutta l'app, schermate del sito rifatte intere senza spazio in alto (arg -HideDemoBanner nei test), COCI installata | sito da caricare (Matteo) |
+| 2026-12-15 13:43 | capocantiere (Claude Code · Sonnet) | chiusura | Matteo conferma app e sito a posto; verificato online: 73 immagini identiche | rinnovo firma iPhone entro ~22/12 |

@@ -5,16 +5,10 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
-### 1. ✅ 2.0 COCI installata il 2026-12-15 10:46 (f104115) sull'iPhone di matthew
-La firma dura 7 giorni (rinnovo entro ~22/12 con «reinstalla COCI»).
+### ✅ 2026-12-15 13:43 · App provata e sito pubblicato (Matteo)
+App 2.0 COCI sull'iPhone provata (barra in basso a posto) e sito sulla 2.0 COCI caricato su Cloudflare; controllato dal capocantiere: le 73 immagini online sono identiche a quelle del cantiere. Rinnovo firma iPhone entro ~22/12: scrivi «reinstalla COCI».
 
-### 2. Provare le novità sull'iPhone (dopo l'installazione)
-📍 iPhone, app Bucktrail. ▶️ 1) Statistiche: tocca un mese, poi tocca un punto qualsiasi: si chiude; 2) Home: tocca il sentiero, poi fuori: la nuvoletta sparisce; 3) tieni premuta un'icona in basso: lo scuro copre tutto lo schermo; 4) passa a un'altra app: nell'elenco delle app la schermata è sfocata; 5) apri un foglio, scorri e trascina giù la tastiera. ↩️ «va bene» o cosa non va (con uno screenshot).
-
-### 3. Sito sulla 2.0 COCI: guardarlo e caricarlo
-📍 Finder, cartella `Desktop/APP/MoneyTracker/SOCIAL/landing`. ▶️ Apri `index.html`, `en.html`, `privacy.html` e `termini.html` (testi aggiornati, datati 15/12). Poi dash.cloudflare.com → Workers & Pages → `bucktrailapp` → «Create deployment» → trascina la cartella `landing` → Deploy. ↩️ «pubblicato» o cosa cambiare.
-
-### 4. Comando Siri «Bilancio Sentiero» (nome vecchio, quando vuoi)
+### Comando Siri «Bilancio Sentiero» (nome vecchio, quando vuoi)
 Il nome è quello del comando rapido salvato su iCloud, non un testo dell'app. 📍 iPhone, app Comandi. ▶️ Rinomina il comando (es. «Saldo Bucktrail») → Condividi → Copia link iCloud. ↩️ Mandami nome e link: aggiorno app (7 lingue), sito e documento.
 
 ### Bucktrail sull'iPhone di Marta (installata il 2026-12-12 10:14)
