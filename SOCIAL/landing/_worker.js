@@ -107,8 +107,11 @@ const secure = (res, pathname = "") => {
 };
 
 const cacheHeader = (pathname) => {
-  if (pathname.startsWith("/fonts/") || pathname.startsWith("/assets/") || pathname === "/favicon.ico") {
-    // nomi file senza impronta: una settimana, così una schermata aggiornata arriva a tutti
+  if (pathname.startsWith("/assets/")) {
+    // schermate senza impronta nel nome: il browser le ricontrolla (304 se uguali), così una schermata nuova arriva subito a tutti
+    return "public, max-age=300, must-revalidate";
+  }
+  if (pathname.startsWith("/fonts/") || pathname === "/favicon.ico") {
     return "public, max-age=604800";
   }
   if (pathname.endsWith(".css") || pathname.endsWith(".js")) {
