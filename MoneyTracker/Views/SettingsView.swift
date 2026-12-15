@@ -145,7 +145,6 @@ struct SettingsView: View {
                             .foregroundStyle(DS.ink)
                         }
                         .buttonStyle(.plain)
-                        .guideAnchor(.settingsAuditLogRow, cornerRadius: 12, padding: 4)
                     }
 
                     ThinDivider()
