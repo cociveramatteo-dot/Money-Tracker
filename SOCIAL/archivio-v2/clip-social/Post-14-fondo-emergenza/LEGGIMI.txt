@@ -1,0 +1,26 @@
+POST 14 — Spese 900 € al mese: quanti mesi reggi se si ferma tutto? Il calcolo del fondo emergenza
+
+FILE
+7 immagini 1080x1350 (4:5): slide-01.png … slide-07.png, in questo ordine, UN SOLO SET per Instagram e TikTok.
+Gancio in slide 1; la penultima slide è «Da salvare»; l’ultima è la chiusura. Quando pubblicare lo decidi tu: conta solo l’ordine dei post.
+
+MUSICA
+Pubblica il carosello con un suono di tendenza, scelto da te in app (TikTok e Instagram).
+
+TIKTOK — FOTO / CAROSELLO
+Apri Da postare → Post-14-fondo-emergenza → salva le 7 immagini in Foto, selezionale in ordine e usa slide-01 come copertina.
+TITOLO (max 90 caratteri, 88 usati)
+Spese 900 € al mese: quanti mesi reggi se si ferma tutto? Il calcolo del fondo emergenza
+
+DESCRIZIONE TIKTOK (copia-incolla)
+Spese mensili × 3 è un buon punto di partenza per un fondo emergenza (esempio: 900 € × 3 = 2.700 €). Quanti mesi di scorta hai oggi? Mandalo a chi vive di imprevisti. Esempio illustrativo.
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+INSTAGRAM — POST / CAROSELLO
+Stesse immagini, stesso ordine, formato 4:5. Titolo della prima slide leggibile nel ritaglio profilo.
+DESCRIZIONE INSTAGRAM (copia-incolla)
+Spese mensili × 3 è un buon punto di partenza per un fondo emergenza (esempio: 900 € × 3 = 2.700 €). Quanti mesi di scorta hai oggi? Mandalo a chi vive di imprevisti. Esempio illustrativo.
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+DOPO LA PUBBLICAZIONE
+Controlla ordine e ritaglio, registra piattaforma/data/ora/link in SOCIAL/diario-metriche.csv. Dopo 24 ore rileva visualizzazioni, visione media, % fino all'ultima slide, salvataggi, condivisioni, commenti, visite al profilo e nuovi follower.

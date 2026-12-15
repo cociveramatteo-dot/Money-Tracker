@@ -1,0 +1,26 @@
+POST 19 — Tredicesima 1.400 €: dividila prima di spenderla e a gennaio sai dove sono finiti
+
+FILE
+7 immagini 1080x1350 (4:5): slide-01.png … slide-07.png, in questo ordine, UN SOLO SET per Instagram e TikTok.
+Gancio in slide 1; la penultima slide è «Da salvare»; l’ultima è la chiusura. Quando pubblicare lo decidi tu: conta solo l’ordine dei post.
+
+MUSICA
+Pubblica il carosello con un suono di tendenza, scelto da te in app (TikTok e Instagram).
+
+TIKTOK — FOTO / CAROSELLO
+Apri Da postare → Post-19-tredicesima-prima-che-sparisca → salva le 7 immagini in Foto, selezionale in ordine e usa slide-01 come copertina.
+TITOLO (max 90 caratteri, 81 usati)
+Tredicesima 1.400 €: dividila prima di spenderla e a gennaio sai dove sono finiti
+
+DESCRIZIONE TIKTOK (copia-incolla)
+Prima di spenderla dividi la tredicesima: regali, spese annuali, un obiettivo. Tu cosa ci fai con la tredicesima? Mandalo a chi la riceve a dicembre. Esempio illustrativo.
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+INSTAGRAM — POST / CAROSELLO
+Stesse immagini, stesso ordine, formato 4:5. Titolo della prima slide leggibile nel ritaglio profilo.
+DESCRIZIONE INSTAGRAM (copia-incolla)
+Prima di spenderla dividi la tredicesima: regali, spese annuali, un obiettivo. Tu cosa ci fai con la tredicesima? Mandalo a chi la riceve a dicembre. Esempio illustrativo.
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+DOPO LA PUBBLICAZIONE
+Controlla ordine e ritaglio, registra piattaforma/data/ora/link in SOCIAL/diario-metriche.csv. Dopo 24 ore rileva visualizzazioni, visione media, % fino all'ultima slide, salvataggi, condivisioni, commenti, visite al profilo e nuovi follower.

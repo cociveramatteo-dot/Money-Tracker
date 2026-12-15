@@ -1,3 +1,4 @@
-# CONSEGNA — 2026-12-15 16:08 (capocantiere)
-Fatto: accesso Apple+Google acceso (iOS, Android, sito); Android: pulsante Apple + avvisi sentiero; archivio `SOCIAL/screen-app-100/`; docs v3.57 + PDF.
-Aperto: Android non ancora allineato del tutto (nuvolette, statistiche a tocco, importi animati); Google (S-89q) e Apple (S-89r) da configurare; giudice sito 84/85/88; secondo giudice mancante; COCI sull'iPhone da reinstallare con `installa-coci.sh` (firma ~22/12); il sito va ricaricato su Cloudflare.
+# CONSEGNA — 2026-12-15 20:55 (capocantiere)
+Fatto: social ripartiti con nuovo target (giovani che fanno quadrare i conti). Post 5–24 archiviati (Drive `40_PROGETTI/bucktrail/da-postare/_archivio-v2-serie-problema`, locale `SOCIAL/archivio-v2/`). Nota «nuova fase» in `SOCIAL/direttive-social.md`. Ricerca fatta (formati, hook, dati Italia): evidenze quasi solo da blog, indicative.
+Aperto (da discutere con Matteo alla prossima ripresa): filo rosso proposto «Il mese vero»; 5 formati (busta paga, video mani+telefono 15–25 s, A vs B con dati veri, numero singolo, serie «30 giorni di budget»); serie pilota di 6 post. Restano gli aperti tecnici del 15/12: Wallet in attesa di Matteo, Android da provare, firma COCI ~22/12.
+Prossimo: «riprendiamo» → parlare dei post nuovi.

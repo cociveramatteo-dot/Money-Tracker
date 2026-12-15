@@ -2,6 +2,8 @@
 
 **Lettura obbligatoria all’inizio di ogni lavoro social.** Questo è il riferimento operativo. Il [manuale strategico](Bucktrail_Manuale_Strategico_v2.pdf) resta la fonte per idee, format, hook, metriche e cautele (§1.3, §4, §6, §9, §12). Per le funzioni verificare il [documento prodotto](../docs/MoneyTracker.md) e la build corrente. Il [calendario](calendario-v1.md) contiene proposte, approvazioni e storico.
 
+> **15/12/2026 — NUOVA FASE (decisione di Matteo):** target = giovani che fanno quadrare i conti (universitari, primi lavori, 1.500 €/mese, chi vuole andare a vivere da solo). I post 5–24 sono archiviati (`SOCIAL/archivio-v2/`, Drive `da-postare/_archivio-v2-serie-problema`); nuova serie in definizione con Matteo dopo la ricerca. Formati vari, serietà invariata, filo rosso comune. Le regole sotto valgono solo dove non contraddicono questa nota.
+
 ## Regole dal 25/11/2026 (prevalgono su tutto quanto segue)
 
 Perché: sui post 1–8 la visione media è 2–4 s, solo l’1–4% arriva all’ultima slide, 0 salvataggi e 0 condivisioni. Funziona il problema riconoscibile, non il nome della funzione.

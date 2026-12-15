@@ -1,0 +1,30 @@
+POST 13 — 7 lingue, valuta, tema chiaro o scuro e Face ID: tutto in un’app sola
+
+DATA E ORARI (Europe/Rome, indicativi: decide Matteo)
+ven 04/12/2026 · Instagram 22:00 · TikTok 18:00
+Giorni esclusi: domeniche, 24 e 25 dicembre, 1 gennaio.
+
+FILE
+7 immagini 1080x1350 (4:5): slide-01.png … slide-07.png, in questo ordine, UN SOLO SET per Instagram e TikTok.
+Testi dentro le zone sicure di entrambe le piattaforme. L’ultima slide è la chiusura (iOS e Android, sito, invito a seguire/like/condividere/salvare).
+
+TIKTOK — FOTO / CAROSELLO
+Apri Da postare → Post-13-impostazioni-lingue-tema → salva le 7 immagini in Foto, selezionale in ordine e usa slide-01 come copertina. Musica: la scegli tu in piattaforma.
+TITOLO (max 90 caratteri, 69 usati)
+7 lingue, valuta, tema chiaro o scuro e Face ID: tutto in un’app sola
+
+DESCRIZIONE TIKTOK (copia-incolla)
+Italiano, English, Deutsch, Español, Français, 日本語, 简体中文: l’app segue la lingua scelta in iOS. Cambia il simbolo della valuta (la cifra non cambia), scegli chiaro o scuro, attiva Face ID e prova tutto con i dati di esempio. Dati di esempio.
+In arrivo su iPhone e Android. Iscriviti alla lista d’attesa. bucktrailapp.com
+#bucktrail #finanzapersonale #educazionefinanziaria #budget #risparmiare #soldi #fintok #moneytok #appiphone #impostazioni #faceid #darkmode
+
+INSTAGRAM — POST / CAROSELLO
+Stesse immagini, stesso ordine, formato 4:5. Titolo della prima slide leggibile nel ritaglio profilo.
+DESCRIZIONE INSTAGRAM (copia-incolla)
+7 lingue, valuta, tema chiaro o scuro e Face ID: tutto in un’app sola
+Italiano, English, Deutsch, Español, Français, 日本語, 简体中文: l’app segue la lingua scelta in iOS. Cambia il simbolo della valuta (la cifra non cambia), scegli chiaro o scuro, attiva Face ID e prova tutto con i dati di esempio. Dati di esempio.
+In arrivo su iPhone e Android. Iscriviti alla lista d’attesa. Link in bio.
+#bucktrail #finanzapersonale #educazionefinanziaria #budget #risparmiare #soldi #appiphone #appfinanze #gestionespese #apputili #fintok #moneytok #impostazioni #faceid #darkmode
+
+DOPO LA PUBBLICAZIONE
+Controlla ordine e ritaglio, registra piattaforma/data/ora/link in SOCIAL/diario-metriche.csv. Dopo 24 ore rileva visualizzazioni, salvataggi, condivisioni, commenti e visite profilo.

@@ -1,0 +1,28 @@
+POST 18 — 1 app al posto di 5: Sentiero, spese divise, «E se…?», abitudini e molto altro
+
+FILE
+10 immagini 1080x1350 (4:5): slide-01.png … slide-10.png, in questo ordine, UN SOLO SET per Instagram e TikTok.
+Gancio in slide 1; la penultima slide è «Da salvare»; l’ultima è la chiusura. Quando pubblicare lo decidi tu: conta solo l’ordine dei post.
+
+MUSICA
+Pubblica il carosello con un suono di tendenza, scelto da te in app (TikTok e Instagram).
+
+TIKTOK — FOTO / CAROSELLO
+Apri Da postare → Post-18-panoramica-app-bucktrail → salva le 10 immagini in Foto, selezionale in ordine e usa slide-01 come copertina.
+TITOLO (max 90 caratteri, 78 usati)
+1 app al posto di 5: Sentiero, spese divise, «E se…?», abitudini e molto altro
+
+DESCRIZIONE TIKTOK (copia-incolla)
+Excel, note, calcolatrice, app della banca e spese divise: tutto in un’app sola, gratis al lancio. Sentiero del mese, spese divise, «E se…?», abitudini, doppio tocco e collegamento bancario. Quale funzione useresti per prima? Salvalo e mandalo a chi usa 5 app per i soldi. Dati di esempio.
+In arrivo su iPhone e Android. Iscriviti alla lista d’attesa. bucktrailapp.com
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+INSTAGRAM — POST / CAROSELLO
+Stesse immagini, stesso ordine, formato 4:5. Titolo della prima slide leggibile nel ritaglio profilo.
+DESCRIZIONE INSTAGRAM (copia-incolla)
+Excel, note, calcolatrice, app della banca e spese divise: tutto in un’app sola, gratis al lancio. Sentiero del mese, spese divise, «E se…?», abitudini, doppio tocco e collegamento bancario. Quale funzione useresti per prima? Salvalo e mandalo a chi usa 5 app per i soldi. Dati di esempio.
+In arrivo su iPhone e Android. Iscriviti alla lista d’attesa. Link in bio.
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+DOPO LA PUBBLICAZIONE
+Controlla ordine e ritaglio, registra piattaforma/data/ora/link in SOCIAL/diario-metriche.csv. Dopo 24 ore rileva visualizzazioni, visione media, % fino all'ultima slide, salvataggi, condivisioni, commenti, visite al profilo e nuovi follower.

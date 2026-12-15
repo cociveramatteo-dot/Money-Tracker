@@ -1,0 +1,26 @@
+POST 13 — 1.200 € al mese: quanti per uscire? La regola 50/30/20 in euro veri
+
+FILE
+8 immagini 1080x1350 (4:5): slide-01.png … slide-08.png, in questo ordine, UN SOLO SET per Instagram e TikTok.
+Gancio in slide 1; la penultima slide è «Da salvare»; l’ultima è la chiusura. Quando pubblicare lo decidi tu: conta solo l’ordine dei post.
+
+MUSICA
+Pubblica il carosello con un suono di tendenza, scelto da te in app (TikTok e Instagram).
+
+TIKTOK — FOTO / CAROSELLO
+Apri Da postare → Post-13-regola-50-30-20 → salva le 8 immagini in Foto, selezionale in ordine e usa slide-01 come copertina.
+TITOLO (max 90 caratteri, 67 usati)
+1.200 € al mese: quanti per uscire? La regola 50/30/20 in euro veri
+
+DESCRIZIONE TIKTOK (copia-incolla)
+Con 1.200 € la regola 50/30/20 dà 600 € di necessità, 360 € di desideri e 240 € di risparmio: una regola indicativa, da adattare. Tu come dividi lo stipendio? Salvalo. Esempio illustrativo.
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+INSTAGRAM — POST / CAROSELLO
+Stesse immagini, stesso ordine, formato 4:5. Titolo della prima slide leggibile nel ritaglio profilo.
+DESCRIZIONE INSTAGRAM (copia-incolla)
+Con 1.200 € la regola 50/30/20 dà 600 € di necessità, 360 € di desideri e 240 € di risparmio: una regola indicativa, da adattare. Tu come dividi lo stipendio? Salvalo. Esempio illustrativo.
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+DOPO LA PUBBLICAZIONE
+Controlla ordine e ritaglio, registra piattaforma/data/ora/link in SOCIAL/diario-metriche.csv. Dopo 24 ore rileva visualizzazioni, visione media, % fino all'ultima slide, salvataggi, condivisioni, commenti, visite al profilo e nuovi follower.

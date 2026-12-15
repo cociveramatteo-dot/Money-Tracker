@@ -1,0 +1,30 @@
+POST 07 — Quella spesa da 40 €: dov’è finita? Ritrovala in tre tocchi
+
+DATA E ORARI (Europe/Rome, indicativi: decide Matteo)
+ven 27/11/2026 · Instagram 22:00 · TikTok 18:00
+Giorni esclusi: domeniche, 24 e 25 dicembre, 1 gennaio.
+
+FILE
+8 immagini 1080x1350 (4:5): slide-01.png … slide-08.png, in questo ordine, UN SOLO SET per Instagram e TikTok.
+Testi dentro le zone sicure di entrambe le piattaforme. L’ultima slide è la chiusura (iOS e Android, sito, invito a seguire/like/condividere/salvare).
+
+TIKTOK — FOTO / CAROSELLO
+Apri Da postare → Post-07-trova-un-movimento → salva le 8 immagini in Foto, selezionale in ordine e usa slide-01 come copertina. Musica: la scegli tu in piattaforma.
+TITOLO (max 90 caratteri, 59 usati)
+Quella spesa da 40 €: dov’è finita? Ritrovala in tre tocchi
+
+DESCRIZIONE TIKTOK (copia-incolla)
+Cerca per nome, filtra per mese e categoria, imposta un intervallo di importo: in Movimenti ritrovi qualsiasi spesa in tre tocchi. Poi leggi il totale e scopri quanto pesano le piccole spese. Dati di esempio.
+In arrivo su iPhone e Android. Iscriviti alla lista d’attesa. bucktrailapp.com
+#bucktrail #finanzapersonale #educazionefinanziaria #budget #risparmiare #soldi #fintok #moneytok #appiphone #movimenti #spese #tracciaspese
+
+INSTAGRAM — POST / CAROSELLO
+Stesse immagini, stesso ordine, formato 4:5. Titolo della prima slide leggibile nel ritaglio profilo.
+DESCRIZIONE INSTAGRAM (copia-incolla)
+Quella spesa da 40 €: dov’è finita? Ritrovala in tre tocchi
+Cerca per nome, filtra per mese e categoria, imposta un intervallo di importo: in Movimenti ritrovi qualsiasi spesa in tre tocchi. Poi leggi il totale e scopri quanto pesano le piccole spese. Dati di esempio.
+In arrivo su iPhone e Android. Iscriviti alla lista d’attesa. Link in bio.
+#bucktrail #finanzapersonale #educazionefinanziaria #budget #risparmiare #soldi #appiphone #appfinanze #gestionespese #apputili #fintok #moneytok #movimenti #spese #tracciaspese
+
+DOPO LA PUBBLICAZIONE
+Controlla ordine e ritaglio, registra piattaforma/data/ora/link in SOCIAL/diario-metriche.csv. Dopo 24 ore rileva visualizzazioni, salvataggi, condivisioni, commenti e visite profilo.

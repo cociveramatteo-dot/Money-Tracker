@@ -1,0 +1,26 @@
+POST 23 — Dove sono finiti 200 € di questo mese? Ricostruiscilo in 3 passi con Movimenti
+
+FILE
+7 immagini 1080x1350 (4:5): slide-01.png … slide-07.png, in questo ordine, UN SOLO SET per Instagram e TikTok.
+Gancio in slide 1; la penultima slide è «Da salvare»; l’ultima è la chiusura. Quando pubblicare lo decidi tu: conta solo l’ordine dei post.
+
+MUSICA
+Pubblica il carosello con un suono di tendenza, scelto da te in app (TikTok e Instagram).
+
+TIKTOK — FOTO / CAROSELLO
+Apri Da postare → Post-23-dove-sono-finiti-200-euro → salva le 7 immagini in Foto, selezionale in ordine e usa slide-01 come copertina.
+TITOLO (max 90 caratteri, 78 usati)
+Dove sono finiti 200 € di questo mese? Ricostruiscilo in 3 passi con Movimenti
+
+DESCRIZIONE TIKTOK (copia-incolla)
+Apri Movimenti, filtra per categoria, guarda le Statistiche: in 3 passi trovi dove sono andati i soldi. Tu ti sei mai chiesto dove sono finiti? Salvalo per fine mese. Dati di esempio.
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+INSTAGRAM — POST / CAROSELLO
+Stesse immagini, stesso ordine, formato 4:5. Titolo della prima slide leggibile nel ritaglio profilo.
+DESCRIZIONE INSTAGRAM (copia-incolla)
+Apri Movimenti, filtra per categoria, guarda le Statistiche: in 3 passi trovi dove sono andati i soldi. Tu ti sei mai chiesto dove sono finiti? Salvalo per fine mese. Dati di esempio.
+#finanzapersonale #risparmio #budget #educazionefinanziaria #gestionespese
+
+DOPO LA PUBBLICAZIONE
+Controlla ordine e ritaglio, registra piattaforma/data/ora/link in SOCIAL/diario-metriche.csv. Dopo 24 ore rileva visualizzazioni, visione media, % fino all'ultima slide, salvataggi, condivisioni, commenti, visite al profilo e nuovi follower.
