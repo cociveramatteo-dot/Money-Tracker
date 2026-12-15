@@ -1,5 +1,5 @@
 # CHECKPOINT — MoneyTracker (Bucktrail)
-**Data:** 2026-12-15 16:08 · **Tag:** checkpoint-2026-12-15-1616 · **Fatto da:** capocantiere (Claude Code · Sonnet)
+**Data:** 2026-12-15 18:29 · **Tag:** checkpoint-2026-12-15-1829 · **Fatto da:** capocantiere (Claude Code · Sonnet)
 
 ## Siamo qui
 - **Accesso Apple e Google acceso** su iPhone e Android (2.0 COCI) e nel sito; non funzionano finché Matteo non configura Google (ID client, S-89q) e Apple (account a pagamento + Supabase, S-89r). Nessun identificativo inventato.
@@ -13,6 +13,9 @@
 |---|---|---|
 | 13–14/12 | capocantiere | Barra a icone, animazioni e vibrazioni, sentiero interattivo, avvisi di conto in rosso, grafici a tocco, sito (v3.54–3.55) |
 | 15/12 notte | capocantiere | Tocco fuori chiude, veli a tutto schermo, sfocatura tra le app, barre dei fogli, tastiera, doppio tocco su Salva, salvataggio fallito senza doppioni, budget, testi DE/JA/ZH, `TrailView` divisa in più file; sito e documento |
+
+## Aggiornamento sera (veloce)
+- Android: nuvolette sentiero, tocco barre statistiche, importi animati (build/test/lint verdi, da provare su telefono). Unit iOS 774/0 in seriale. Secondo giudice (agy) 82/79/76, difetti in PIANO. Sito ridistribuito da Matteo (15/12 sera). Wallet: aspetto l'esito di Matteo.
 
 ## Stato di salute
 | Controllo | Esito | Note |
