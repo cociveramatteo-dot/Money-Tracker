@@ -47,6 +47,7 @@ struct MoneyTrackerApp: App {
     // MARK: - Init
 
     init() {
+        PrivacyCover.start()
         if Self.isUITesting {
             // Persisted advanced filters and «nascondi importi» (toggled by the monkey test) must not leak between UI test launches.
             for key in ["hideBalance", "txFilterMin", "txFilterMax", "txFilterUseDates", AccountsTabOrderState.storageKey, HomeAccountSortMode.appStorageKey] {

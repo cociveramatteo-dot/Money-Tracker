@@ -35,6 +35,12 @@ final class TrailRiskTests: XCTestCase {
         XCTAssertEqual(risks.map(\.day), [20, 31])   // resta in rosso a fine mese
     }
 
+    func testDonorShortBeforeTheHoleIsNotProposed() throws {
+        let cassa = TrailRisk.Account(id: UUID(), name: "Cassa", balance: 100)
+        let risks = find([conto, cassa], [(cassa, 16, -80), (cassa, 18, 200), (conto, 20, -850)])
+        XCTAssertNil(try XCTUnwrap(risks.first).move)   // oggi Cassa presterebbe 50, ma il 16 andrebbe sotto
+    }
+
     func testTotalNegativeRecoversWithSalary() throws {
         let risks = find([conto], [(conto, 20, -1000), (conto, 25, 1500)])
         let first = try XCTUnwrap(risks.first)

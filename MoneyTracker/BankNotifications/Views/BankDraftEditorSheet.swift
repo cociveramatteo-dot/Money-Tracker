@@ -245,6 +245,7 @@ struct BankDraftEditorSheet: View {
             }
             .navigationTitle(L("bank_notif_edit_title", "Modifica bozza"))
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(NSLocalizedString("Annulla", comment: "")) { dismiss() }

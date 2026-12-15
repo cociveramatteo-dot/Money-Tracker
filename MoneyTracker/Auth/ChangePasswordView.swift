@@ -48,6 +48,7 @@ struct ChangePasswordView: View {
             .background(DS.paper)
             .navigationTitle(Text(hasPassword ? "pwd_title" : "pwd_set_title"))
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { dismiss() } label: { Text("pwd_close") }

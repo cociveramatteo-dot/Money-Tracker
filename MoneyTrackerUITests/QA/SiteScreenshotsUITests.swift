@@ -49,6 +49,24 @@ class SiteScreenshotsUITests: XCTestCase {
         shot("pannello")
     }
 
+    /// Anteprima dell'importazione: usa l'harness DEBUG (archivio in memoria vuoto, backup demo).
+    func testCaptureImportPreview() throws {
+        app.terminate()
+        app.launchArguments += ["-ImportUITestHarness"]
+        app.launch()
+        let gear = app.buttons.matching(NSPredicate(format: "label IN %@", ["Impostazioni", "Settings"])).firstMatch
+        XCTAssertTrue(gear.waitForExistence(timeout: 30))
+        gear.tap()
+        let row = app.buttons["settings_importData"]
+        scrollUntil(row)
+        row.tap()
+        let demo = app.buttons["Backup demo"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 5))
+        demo.tap()
+        XCTAssertTrue(app.buttons["import_apply"].waitForExistence(timeout: 15))
+        shot("importa")
+    }
+
     func testCaptureSiteScreens() throws {
         tab("tab_home"); shot("home")
         tab("tab_movimenti"); shot("movimenti")
@@ -73,6 +91,7 @@ class SiteScreenshotsUITests: XCTestCase {
                         .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80)))
                     sleep(1)
                 }
+                XCTAssertEqual(app.keyboards.count, 0, "La tastiera deve chiudersi trascinando il modulo")
                 shot("aggiungi")
                 for c in ["Annulla", "Cancel"] where app.buttons[c].exists { app.buttons[c].tap() }
             }
@@ -104,7 +123,6 @@ class SiteScreenshotsUITests: XCTestCase {
             gear.tap()
             let importRow = app.buttons["settings_importData"]
             scrollUntil(importRow)
-            shot("importa")
             let siri = app.buttons["btn_automationSiri"]
             scrollUntil(siri)
             if siri.exists && siri.isHittable { siri.tap(); shot("comandi") }

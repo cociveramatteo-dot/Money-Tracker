@@ -85,7 +85,7 @@ async function handle(request, env, ctx) {
 // Intestazioni di sicurezza su ogni risposta del sito
 const SECURITY = {
   "content-security-policy":
-    "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'sha256-QEJ0BB12Mdn/YDGZWl8RzFQmjdXCqLsEnyLnJEy1dMg=' 'sha256-YhaAw8Z6VcvpwIsfj8jdYim7FBBUm3ndatRrYpXGVeU=' 'sha256-a0KXOB/kqoivGurPCCjM0eD1gDlPnERkvtf3rrDKtm0='; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+    "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'sha256-+vzxjeLsyzf7bSyi3wWqUinyCLFXqW/7avV0lVXvh7w=' 'sha256-QEJ0BB12Mdn/YDGZWl8RzFQmjdXCqLsEnyLnJEy1dMg=' 'sha256-a0KXOB/kqoivGurPCCjM0eD1gDlPnERkvtf3rrDKtm0='; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; form-action 'self'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
   "strict-transport-security": "max-age=31536000; includeSubDomains",
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",

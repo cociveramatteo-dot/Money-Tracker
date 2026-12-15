@@ -51,7 +51,7 @@ struct TrailRisk: Equatable {
 
         // Saldo di ogni conto a fine di ogni giorno con movimenti (più l'ultimo del mese).
         let days = Set(changes.keys).union([lastDay]).sorted()
-        var running = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.balance) })
+        var running = Dictionary(accounts.map { ($0.id, $0.balance) }, uniquingKeysWith: { first, _ in first })
         var balances: [[UUID: Decimal]] = []
         for day in days {
             for (id, amount) in changes[day] ?? [:] where running[id] != nil { running[id, default: 0] += amount }
@@ -76,8 +76,9 @@ struct TrailRisk: Equatable {
             var move: Move?
             if negativeTotal == nil, let (debtor, _) = short {
                 let need = -(balances[index...].compactMap { $0[debtor.id] }.min() ?? 0)
+                // Il trasferimento si fa oggi: chi presta deve reggere anche i giorni prima del buco.
                 let donor = accounts.filter { $0.id != debtor.id }
-                    .map { account in (account, balances[index...].compactMap { $0[account.id] }.min() ?? account.balance) }
+                    .map { account in (account, balances.compactMap { $0[account.id] }.min() ?? account.balance) }
                     .max { $0.1 < $1.1 }
                 if need > 0, let (from, spare) = donor, min(spare, from.balance) >= need {
                     move = Move(fromID: from.id, fromName: from.name, toID: debtor.id, amount: need)

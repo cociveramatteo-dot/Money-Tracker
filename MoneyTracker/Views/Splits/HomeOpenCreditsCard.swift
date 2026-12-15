@@ -152,6 +152,7 @@ struct HomeOpenCreditsCard: View {
                 .font(DS.Typo.sectionTitle)
                 .foregroundStyle(DS.ink)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.7)
             Text(countSubtitle)
                 .font(DS.Typo.caption)
                 .foregroundStyle(DS.smoke)

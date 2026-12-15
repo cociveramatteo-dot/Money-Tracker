@@ -133,6 +133,7 @@ struct BankTransferPairEditorSheet: View {
             }
             .navigationTitle(L("bank_notif_transfer_pair_title", "Trasferimento tra i tuoi conti"))
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(NSLocalizedString("Annulla", comment: "")) { dismiss() }

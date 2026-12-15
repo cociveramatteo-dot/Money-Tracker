@@ -121,6 +121,7 @@ struct TransactionsAdvancedFilterSheet: View {
             .scrollIndicators(.hidden)
             .navigationTitle("Filtri")
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Fine") { showAdvancedFilter = false }

@@ -114,6 +114,7 @@ struct RecurrenceEditorView: View {
             .background(DS.paper)
             .tint(DS.ink)
             .navigationTitle("Ricorrenza")
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

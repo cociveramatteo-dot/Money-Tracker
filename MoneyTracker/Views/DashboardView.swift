@@ -671,7 +671,7 @@ struct DashboardView: View {
                 Text("→ \(money(acc.currentBalance + plannedDelta))").font(DS.Typo.caption).foregroundStyle(DS.plannedText)
                     .lineLimit(1).minimumScaleFactor(0.7)
             } else {
-                Text("nessun movimento").font(DS.Typo.caption).foregroundStyle(DS.smoke).lineLimit(1)
+                Text("nessun movimento").font(DS.Typo.caption).foregroundStyle(DS.smoke).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, DS.Space.m)

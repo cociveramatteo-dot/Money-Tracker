@@ -342,6 +342,7 @@ struct BankInboxSheet: View {
                              ? L("bank_notif_inbox_title", "Movimenti dalla banca")
                              : L("wallet_inbox_title", "Pagamenti Wallet"))
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(L("bank_notif_guide_short", "Guida")) {

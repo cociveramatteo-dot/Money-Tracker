@@ -241,6 +241,8 @@ struct AddGoalView: View {
             }
             .background(DS.paper)
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
@@ -273,7 +275,11 @@ struct AddGoalView: View {
         showEmojiPicker = false
     }
 
+    @State private var didSave = false
+
     private func save() {
+        // Un secondo tocco mentre il foglio si chiude non deve creare un doppione.
+        guard !didSave else { return }
         guard FullAccessGate.allowWrite() else { return }
         let t = Decimal.parseAmount(target) ?? 0
         guard t > 0 else { return }
@@ -306,6 +312,7 @@ struct AddGoalView: View {
             }
         }
         context.safeSave()
+        didSave = true
         dismiss()
     }
 }

@@ -96,6 +96,7 @@ struct WalletAccountOptionSection: View {
                 AutomationPage("wallet_settings_title") {
                     BankReceptionToggle()
                 }
+                .themedNavBar()
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(NSLocalizedString("Chiudi", comment: "")) { showReceptionSheet = false }
@@ -202,6 +203,7 @@ struct WalletAssociationsSheet: View {
             .background(DS.paper)
             .navigationTitle(accountName.isEmpty ? L("wallet_manage_associations", "Gestisci associazioni") : accountName)
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(NSLocalizedString("Chiudi", comment: "")) { dismiss() }
@@ -279,6 +281,7 @@ private struct WalletNameInputSheet: View {
             .background(DS.paper)
             .navigationTitle(L("wallet_add_name", "Aggiungi nome"))
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(NSLocalizedString("Annulla", comment: "")) { dismiss() }
@@ -334,6 +337,7 @@ struct WalletLinkedAccountsSheet: View {
                     }
                 }
             }
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(NSLocalizedString("Chiudi", comment: "")) { dismiss() }

@@ -124,7 +124,7 @@ struct AddBudgetView: View {
 
                         let cols = [GridItem(.flexible()), GridItem(.flexible())]
                         LazyVGrid(columns: cols, spacing: DS.Space.s) {
-                            ForEach(categories) { cat in
+                            ForEach(categories.filter { Self.canHaveBudget($0.name) || selectedCatNames.contains($0.name) }) { cat in
                                 let sel = selectedCatNames.contains(cat.name)
                                 Button {
                                     if sel {
@@ -243,6 +243,8 @@ struct AddBudgetView: View {
             }
             .background(DS.paper)
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
@@ -252,7 +254,16 @@ struct AddBudgetView: View {
         }
     }
 
+    /// Giroconti e rettifiche non sono spese: un tetto su di loro resterebbe sempre a zero.
+    static func canHaveBudget(_ category: String) -> Bool {
+        category != "Giroconto" && category != StatisticsView.adjustmentCategoryName
+    }
+
+    @State private var didSave = false
+
     private func save() {
+        // Un secondo tocco mentre il foglio si chiude non deve creare un doppione.
+        guard !didSave else { return }
         guard FullAccessGate.allowWrite() else { return }
         guard let l = Decimal.parseAmount(limit), l > 0 else { return }
         let cal = Calendar.current
@@ -274,6 +285,7 @@ struct AddBudgetView: View {
         )
         context.insert(budget)
         context.safeSave()
+        didSave = true
         dismiss()
     }
 }

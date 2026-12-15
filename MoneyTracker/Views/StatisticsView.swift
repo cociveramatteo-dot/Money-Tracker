@@ -305,6 +305,10 @@ struct StatisticsView: View {
                                             }
                                     )
                             }
+                            // Il mese scelto si lascia toccando un punto qualsiasi fuori dal grafico.
+                            .onTapOutside(isActive: scrubbedMonth != nil) {
+                                withAnimation(reduceMotion ? nil : Motion.move) { scrubbedMonth = nil }
+                            }
                         }
                         // Dominio fisso: le barre crescono dal basso senza che la scala cambi mentre si disegnano.
                         .chartYScale(domain: 0...max(trend.flatMap { [$0.expenses, $0.income] }.max() ?? 1, 1))

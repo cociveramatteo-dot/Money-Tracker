@@ -33,6 +33,7 @@ struct ImportPreviewSheet: View {
             }
             .navigationTitle("Importa dati")
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     GhostButton(title: "Annulla") { model.cancel() }

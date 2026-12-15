@@ -127,6 +127,7 @@ struct RecurringSeriesDetailView: View {
             .background(DS.paper)
             .navigationTitle(series?.name ?? "")
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Fine") { dismiss() }

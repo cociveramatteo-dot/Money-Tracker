@@ -11,6 +11,7 @@ struct BankSetupGuideSheet: View {
             AutomationPage(BankFeatureFlags.genericNotificationsEnabled ? "bank_notif_guide_title" : "wallet_guide_title") {
                 BankAutomationGuide(bank: bank)
             }
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Chiudi") { dismiss() }
@@ -209,6 +210,7 @@ struct BankMerchantMemorySheet: View {
                 table: nil
             ))
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(NSLocalizedString("Chiudi", comment: "")) { dismiss() }

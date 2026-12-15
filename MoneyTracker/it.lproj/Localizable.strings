@@ -1423,15 +1423,15 @@
 "Tutto di nuovo sincronizzato" = "Tutto di nuovo sincronizzato";
 
 // Nuvoletta del sentiero
-"Atteso il %@" = "Atteso il %@";
+"Atteso il %@" = "Atteso: %@";
 
 // Avvisi del sentiero
-"Il %@ vai in rosso" = "Il %@ vai in rosso";
-"Il %@ %@ va in rosso" = "Il %@ %@ va in rosso";
+"Il %@ vai in rosso" = "%@: vai in rosso";
+"Il %@ %@ va in rosso" = "%1$@: %2$@ va in rosso";
 "%@ va a %@" = "%@ va a %@";
 "Sposta %@ da %@" = "Sposta %@ da %@";
 "Sei sotto di %@" = "Sei sotto di %@";
-"Torni in positivo il %@" = "Torni in positivo il %@";
+"Torni in positivo il %@" = "Di nuovo in positivo: %@";
 "demo.tx.acconto" = "Acconto vacanze";
 "Trasferisci" = "Trasferisci";
 "Per tutto il mese sposta %@ da %@" = "Per tutto il mese sposta %@ da %@";

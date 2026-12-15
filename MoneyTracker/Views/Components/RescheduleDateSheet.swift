@@ -284,6 +284,7 @@ struct RescheduleDateSheet: View {
             .background(DS.paper)
             .navigationTitle(NSLocalizedString("Riprogramma", comment: "Reschedule sheet title"))
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {

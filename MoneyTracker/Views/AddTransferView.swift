@@ -142,6 +142,8 @@ struct AddTransferView: View {
             }
             .background(DS.paper)
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
@@ -212,7 +214,11 @@ struct AddTransferView: View {
         toAccount   = (t.transactionType == .entrata ? t : pair)?.account
     }
 
+    @State private var didSave = false
+
     private func save() {
+        // Un secondo tocco mentre il foglio si chiude non deve creare un doppione.
+        guard !didSave else { return }
         guard FullAccessGate.allowWrite() else { return }
         guard canSave, let from = fromAccount, let to = toAccount,
               let amt = Decimal.parseAmount(amount) else { return }
@@ -277,7 +283,11 @@ struct AddTransferView: View {
             haptic(.success)
             NotificationCenter.default.post(name: .movementSaved, object: "transfer",
                                             userInfo: flight.map { ["flight": $0] })
+            didSave = true
             dismiss()
+        } else {
+            // Salvataggio fallito: si butta tutto, così un secondo tentativo non raddoppia.
+            context.rollback()
         }
     }
 }

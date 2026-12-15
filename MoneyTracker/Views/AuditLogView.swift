@@ -55,6 +55,7 @@ struct AuditLogView: View {
             .background(DS.paper)
             .navigationTitle("Cronologia modifiche")
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Chiudi") { dismiss() }

@@ -99,7 +99,7 @@ struct ContentView: View {
 
             if openPanel != nil {
                 // Fuori dal pannello: un tocco lo chiude.
-                Color.black.opacity(0.18)
+                Color.black.opacity(FabMenuState.panelDim)
                     .ignoresSafeArea()
                     .onTapGesture { closePanel() }
                     .transition(.opacity)
@@ -115,7 +115,7 @@ struct ContentView: View {
                 || selectedTab == 2 || openPanel == 2
             if fabOpen {
                 // Sfondo che sfuma: toccandolo il menu del «+» si richiude.
-                Color.black.opacity(0.28)
+                Color.black.opacity(FabMenuState.fabDim)
                     .ignoresSafeArea()
                     .onTapGesture { closeFabMenu() }
                     .transition(.opacity)
@@ -224,7 +224,9 @@ struct ContentView: View {
         .onChange(of: openPanel) { _, panel in
             if panel != nil { fabOpen = false }
         }
-        .onChange(of: fabOpen) { _, isOpen in FabMenuState.shared.isOpen = isOpen }
+        .onChange(of: fabOpen ? FabMenuState.fabDim : openPanel != nil ? FabMenuState.panelDim : 0) { _, dim in
+            FabMenuState.shared.dim = dim
+        }
         .onChange(of: GuideStore.shared.requestedTab) { _, newTab in
             guard let newTab else { return }
             selectedTab = newTab

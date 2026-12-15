@@ -93,6 +93,7 @@ struct AccountsOrderSheet: View {
             .background(DS.paper)
             .navigationTitle(NSLocalizedString("account_order_title", value: "Ordina conti", comment: "Order accounts title"))
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }

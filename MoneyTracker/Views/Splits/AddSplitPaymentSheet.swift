@@ -140,6 +140,7 @@ struct AddSplitPaymentSheet: View {
             .scrollIndicators(.hidden)
             .navigationTitle("Registra incasso")
             .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
             .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

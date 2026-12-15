@@ -239,7 +239,7 @@ enum DS {
     private static let defaultCategoryNames: Set<String> = [
         "Cibo", "Trasporti", "Svago", "Shopping", "Salute", "Casa",
         "Abbonamenti", "Lavoro", "Istruzione", "Viaggi", "Regali",
-        "Giroconto", "Risparmio", "Altro"
+        "Giroconto", "Risparmio", "Altro", "Rettifica saldo"
     ]
 
     static func categoryText(_ name: String) -> Text {

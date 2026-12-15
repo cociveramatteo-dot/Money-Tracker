@@ -85,6 +85,7 @@ struct WhatIfView: View {
             }
             .navigationTitle("E se…?")
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Fine") { dismiss() }

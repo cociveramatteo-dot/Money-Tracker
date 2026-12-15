@@ -1,3 +1,11 @@
+# CONSEGNA — 2026-12-15 05:54 (capocantiere, Claude Code · Sonnet)
+
+## T-RIFINITURA — rifinitura di tutta l'app iOS e sito sulla 2.0 COCI
+- **Fatto:** elenco in `docs/MoneyTracker.md` v3.56; esiti, stress test e rischi in `CHECKPOINT.md`.
+- **Aperto:** installazione sull'iPhone (scollegato), prove di Matteo, sito da caricare su Cloudflare. Android non aggiornato.
+
+---
+
 # CONSEGNA — 2026-12-14 15:27 (capocantiere, Claude Code · Sonnet)
 
 ## Aggiornamento 2026-12-14 19:30 — T-SENTIERO3 e T-SITO4 (ramo redesign-sentiero)

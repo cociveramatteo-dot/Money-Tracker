@@ -374,6 +374,7 @@ struct AccountsView: View {
                 AddAccountView(editing: account)
                     .navigationTransition(.zoom(sourceID: account.id, in: rowZoom))
             }
+            .scrollDismissesKeyboard(.interactively)
             .themedNavBar()
             .task { await BankInboxViewModel.shared.reload() }
             .onChange(of: scenePhase) { _, phase in
@@ -760,6 +761,8 @@ struct AddAccountView: View {
                 }
             }
             }
+            .scrollDismissesKeyboard(.interactively)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }

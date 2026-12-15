@@ -95,6 +95,7 @@ struct MarkForReimbursementSheet: View {
             .accessibilityIdentifier("markReimbursement_sheet")
             .navigationTitle("Segna come da rimborsare")
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }

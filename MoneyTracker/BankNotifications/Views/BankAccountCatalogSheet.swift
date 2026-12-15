@@ -32,6 +32,7 @@ struct BankAccountCatalogSheet: View {
                     }
                 }
             }
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Chiudi") { dismiss() }.accessibilityIdentifier("btn_bankAccounts_close")
@@ -186,6 +187,7 @@ struct BankAccountLinkDetail: View {
         .background(DS.paper)
         .navigationTitle(account.name)
         .navigationBarTitleDisplayMode(.inline)
+        .themedNavBar()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Chiudi", action: onClose).accessibilityIdentifier("btn_bankAccounts_close")
@@ -381,6 +383,7 @@ private struct BankAccountLinkEditor: View {
             .tint(DS.accent)
             .navigationTitle("bank_notif_association_title")
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

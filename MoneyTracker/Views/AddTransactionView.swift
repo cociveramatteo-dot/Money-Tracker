@@ -207,6 +207,11 @@ struct AddTransactionView: View {
             .map { $0 }
     }
 
+    /// Coi caratteri grandi il testo sovrapposto verrebbe troncato: resta il campo, che scorre.
+    private var showsAnimatedAmount: Bool {
+        !amount.isEmpty && amount.count <= 9 && !dynamicTypeSize.isAccessibilitySize
+    }
+
     var body: some View {
         transactionForm
     }
@@ -361,6 +366,8 @@ struct AddTransactionView: View {
             }
             .navigationTitle(LocalizedStringKey(editing == nil ? "Nuovo movimento" : "Modifica movimento"))
             .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
@@ -561,9 +568,9 @@ struct AddTransactionView: View {
                     TextField("0", text: $amount)
                         .scaledFont(size: 56, weight: .black)
                         // Si vede il testo sopra, che anima la cifra entrante; il campo tiene cursore e tastiera.
-                        .foregroundStyle(amount.isEmpty || amount.count > 9 ? DS.ink : .clear)
+                        .foregroundStyle(showsAnimatedAmount ? .clear : DS.ink)
                         .overlay(alignment: .leading) {
-                            if amount.count <= 9 {
+                            if showsAnimatedAmount {
                                 Text(amount)
                                     .scaledFont(size: 56, weight: .black)
                                     .foregroundStyle(DS.ink)
@@ -965,7 +972,11 @@ struct AddTransactionView: View {
         }
     }
 
+    @State private var didSave = false
+
     private func save() {
+        // Un secondo tocco mentre il foglio si chiude non deve creare un doppione.
+        guard !didSave else { return }
         guard FullAccessGate.allowWrite() else { return }
         let amt = Decimal.parseAmount(amount) ?? 0
         guard amt > 0, !isSaveDisabled else { return }
@@ -1047,7 +1058,11 @@ struct AddTransactionView: View {
                 }
             }
         }
-        guard context.safeSave() else { return }
+        guard context.safeSave() else {
+            // Salvataggio fallito: si butta tutto, così un secondo tentativo non raddoppia.
+            context.rollback()
+            return
+        }
 
         if !demoModeEnabled {
             if editing == nil {
@@ -1090,6 +1105,7 @@ struct AddTransactionView: View {
 
         haptic(.success)
         NotificationCenter.default.post(name: .movementSaved, object: type == .uscita ? "expense" : "income")
+        didSave = true
         dismiss()
     }
 
@@ -1180,6 +1196,8 @@ struct CategoryPickerView: View {
             .scrollIndicators(.hidden)
             .navigationTitle("Categoria")
             .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Chiudi") { dismiss() }

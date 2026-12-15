@@ -630,6 +630,17 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 
 > Nota: le versioni 3.1 e successive sono state assegnate retroattivamente il 2026-11-17, una per blocco di lavoro coerente, in ordine crescente nel tempo.
 
+### v3.56 (15 dicembre 2026) — Rifinitura di tutta l'app (iOS) e sito sulla 2.0 COCI
+- **Tocco fuori chiude:** mese scelto in Statistiche e nuvoletta del sentiero si chiudono toccando qualsiasi punto dello schermo.
+- **Veli a tutto schermo:** tenendo premuta un'icona lo sfondo si scurisce anche sopra e sotto, senza fasce chiare.
+- **Riservatezza:** passando da un'app all'altra la schermata si sfoca.
+- **Fogli:** barra in alto piena (il testo non scorre più sotto «Annulla») e tastiera che si abbassa trascinando.
+- **Doppio tocco su Salva:** non può creare movimenti, trasferimenti, budget, obiettivi o categorie doppie. Se il salvataggio di un movimento o di un trasferimento fallisce, l'inserimento viene annullato: riprovando non nasce un doppione.
+- **Budget:** «Giroconto» e «Rettifica saldo» non sono più proponibili; «Rettifica saldo» è tradotta in tutte le lingue.
+- **Testi:** niente più titoli o scelte troncati in tedesco; in giapponese e cinese date nell'ordine anno, mese, giorno.
+- **Avvisi di rosso:** il conto che presta viene controllato su tutto il mese; quattro frasi italiane rese più chiare.
+- **Sito:** tutte le schermate IT/EN rifatte dalla 2.0 COCI; testi allineati all'app (account, sincronizzazione, Protezione avanzata); tolte funzioni che non esistono (confronto con l'anno precedente, medie mensili).
+
 ### v3.55 (14 dicembre 2026) — Sentiero interattivo, avvisi di conto in rosso, importi che girano (iOS)
 - **Sentiero:** parte quando la Home è visibile (non più coperto dall'apertura). Tocco o dito in orizzontale: nuvoletta con data e saldo atteso su oggi, sui giorni con movimenti in arrivo e a fine mese. Non cambia nessun dato; in verticale la pagina scorre come prima.
 - **Quando compare:** solo finché resta una spesa fissa da confermare (anche scaduta dai mesi prima) o c'è un rosso in arrivo. Sostituisce la regola precedente (pianificati o crediti bastavano).

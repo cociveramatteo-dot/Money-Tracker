@@ -64,6 +64,7 @@ struct MemorySettingsView: View {
         }
         .background(DS.paper)
         .navigationBarTitleDisplayMode(.inline)
+        .themedNavBar()
         .toolbar {
             if compactHeader {
                 ToolbarItem(placement: .principal) {

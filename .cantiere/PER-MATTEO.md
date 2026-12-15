@@ -5,18 +5,24 @@ in "Fatte" con la data. `riprendiamo` e il checkpoint te le ricordano, in ordine
 
 ## Da fare
 
-### Provare le novità sull'iPhone (installata il 2026-12-14)
-📍 iPhone, app Bucktrail. ▶️ 1) tocca un punto del sentiero; 2) in Statistiche tocca un mese; 3) tocca l'occhio e tieni premuto il patrimonio in Conti; 4) Impostazioni → Guida → giro guidato. ↩️ «va bene» o cosa non va.
+### 1. Installare la 2.0 COCI con la rifinitura del 15 dicembre
+📍 Collega l'iPhone al Mac con il cavo e sbloccalo. ▶️ Scrivi in chat «reinstalla COCI» (va sopra l'app, senza cancellarla: i dati restano). La firma dura 7 giorni. ↩️ «si apre» o il messaggio che compare.
 
-### Sito nuovo: guardarlo e caricarlo
-📍 Finder, cartella `Desktop/APP/MoneyTracker/SOCIAL/landing`. ▶️ Apri `index.html` e `en.html` (sezione «Novità»). Se ti va: dash.cloudflare.com → Workers & Pages → `bucktrailapp` → «Create deployment» → trascina la cartella `landing` → Deploy. ↩️ «pubblicato» o cosa cambiare.
+### 2. Provare le novità sull'iPhone (dopo l'installazione)
+📍 iPhone, app Bucktrail. ▶️ 1) Statistiche: tocca un mese, poi tocca un punto qualsiasi: si chiude; 2) Home: tocca il sentiero, poi fuori: la nuvoletta sparisce; 3) tieni premuta un'icona in basso: lo scuro copre tutto lo schermo; 4) passa a un'altra app: nell'elenco delle app la schermata è sfocata; 5) apri un foglio, scorri e trascina giù la tastiera. ↩️ «va bene» o cosa non va (con uno screenshot).
+
+### 3. Sito sulla 2.0 COCI: guardarlo e caricarlo
+📍 Finder, cartella `Desktop/APP/MoneyTracker/SOCIAL/landing`. ▶️ Apri `index.html`, `en.html`, `privacy.html` e `termini.html` (testi aggiornati, datati 15/12). Poi dash.cloudflare.com → Workers & Pages → `bucktrailapp` → «Create deployment» → trascina la cartella `landing` → Deploy. ↩️ «pubblicato» o cosa cambiare.
+
+### 4. Comando Siri «Bilancio Sentiero» (nome vecchio, quando vuoi)
+Il nome è quello del comando rapido salvato su iCloud, non un testo dell'app. 📍 iPhone, app Comandi. ▶️ Rinomina il comando (es. «Saldo Bucktrail») → Condividi → Copia link iCloud. ↩️ Mandami nome e link: aggiorno app (7 lingue), sito e documento.
 
 ### Bucktrail sull'iPhone di Marta (installata il 2026-12-12 10:14)
 1. 📍 iPhone di Marta. ▶️ Impostazioni → Generali → VPN e gestione dispositivi → profilo di Marta → Autorizza, poi apri Bucktrail. ↩️ «si apre» o il messaggio che compare.
 2. La firma dura 7 giorni. ▶️ Collega quel telefono e scrivi «reinstalla COCI a Marta» (l'account di Marta deve essere ancora in Xcode). Sopra l'app, senza cancellarla.
 
-### DECISIONE: accendere login e sincronizzazione (S-89/S-92)
-Il sito promette account Apple/Google e sincronizzazione al lancio, ma il codice di login è ancora spento. ▶️ Dimmi quando vuoi accenderlo e preparo il lavoro. ↩️ La data o «dopo i test».
+### DECISIONE: accesso con Apple e Google (S-89)
+Oggi l'app si usa con account email e password; il sito non promette più Apple e Google. ▶️ Quando vuoi accenderli dimmelo: preparo il lavoro e rimetto i due capitoli in privacy e termini. ↩️ La data o «dopo il lancio».
 
 
 ### MAIL DI CONFERMA E RESET PASSWORD — ✅ provata dal vivo il 2026-12-10 20:59

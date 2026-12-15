@@ -251,6 +251,8 @@ struct SettingsView: View {
                                         .scaledFont(size: 13, weight: .medium)
                                         .foregroundStyle(DS.ink)
                                         .lineLimit(1)
+                                        // La scelta si legge intera: semmai va a capo la descrizione accanto.
+                                        .fixedSize()
                                     Image(systemName: "chevron.up.chevron.down")
                                         .scaledFont(size: 10)
                                         .foregroundStyle(DS.smoke)
@@ -693,6 +695,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
@@ -1114,6 +1117,7 @@ struct SettingsView: View {
                 table: nil
             ))
             .navigationBarTitleDisplayMode(.inline)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(NSLocalizedString("Chiudi", comment: "")) {

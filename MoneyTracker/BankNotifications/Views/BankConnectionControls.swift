@@ -91,6 +91,7 @@ struct BankConnectionControls: View {
         .sheet(isPresented: $showReception) {
             NavigationStack {
                 AutomationPage("bank_notif_settings_section") { BankReceptionToggle() }
+                    .themedNavBar()
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button("Chiudi") { showReception = false }

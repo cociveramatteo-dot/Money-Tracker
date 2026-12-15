@@ -54,14 +54,27 @@ enum FormatterCache {
 
     static var monthYear: DateFormatter {
         if let f = _monthYear { return f }
-        let f = DateFormatter(); f.dateFormat = "MMMM yyyy"; f.locale = Locale.current
+        let f = localized("MMMM yyyy", cjkTemplate: "yMMMM")
         _monthYear = f; return f
     }
 
     static var dayMonth: DateFormatter {
         if let f = _dayMonth { return f }
-        let f = DateFormatter(); f.dateFormat = "d MMM"; f.locale = Locale.current
+        let f = localized("d MMM", cjkTemplate: "MMMd")
         _dayMonth = f; return f
+    }
+
+    /// Giapponese e cinese mettono anno e mese prima del giorno («2026年12月», «12月31日»):
+    /// lì l'ordine lo decide il sistema, nelle altre lingue resta quello dell'app.
+    static func localized(_ format: String, cjkTemplate: String, locale: Locale = .current) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = locale
+        if ["ja", "zh"].contains(locale.language.languageCode?.identifier) {
+            f.setLocalizedDateFormatFromTemplate(cjkTemplate)
+        } else {
+            f.dateFormat = format
+        }
+        return f
     }
 
     static var shortMonth: DateFormatter {

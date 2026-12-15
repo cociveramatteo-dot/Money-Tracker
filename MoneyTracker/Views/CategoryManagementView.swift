@@ -91,6 +91,8 @@ struct CategoryManagementView: View {
             .onChange(of: allTransactions) { _, _ in rebuildTxCount() }
             .navigationTitle("Categorie")
             .navigationBarTitleDisplayMode(.large)
+            .scrollDismissesKeyboard(.interactively)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { FullAccessGate.run { showAdd = true } } label: {
@@ -274,6 +276,8 @@ struct AddCategoryView: View {
             }
             .background(DS.paper)
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     GhostButton(title: "Annulla") { dismiss() }
@@ -296,7 +300,11 @@ struct AddCategoryView: View {
         showIconGrid = false
     }
 
+    @State private var didSave = false
+
     private func save() {
+        // Un secondo tocco mentre il foglio si chiude non deve creare un doppione.
+        guard !didSave else { return }
         guard FullAccessGate.allowWrite() else { return }
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
@@ -314,6 +322,7 @@ struct AddCategoryView: View {
             context.insert(Category(name: trimmed, icon: selectedIcon, isDefault: false))
         }
         context.safeSave()
+        didSave = true
         dismiss()
     }
 

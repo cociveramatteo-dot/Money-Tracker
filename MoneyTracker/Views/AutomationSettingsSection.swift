@@ -274,6 +274,7 @@ private struct AutomationPreviewSheet: View {
                     .frame(maxWidth: 370)
                     .frame(maxWidth: .infinity)
             }
+            .themedNavBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Chiudi") { dismiss() }
