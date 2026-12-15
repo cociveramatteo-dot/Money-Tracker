@@ -182,6 +182,8 @@ struct ContentView: View {
 
         }
         .environment(\.fabNamespace, fabZoom)
+        // Il riquadro della barra arriva fino al bordo dello schermo: spazio uguale sopra e sotto la barra (TabBarMetrics).
+        .ignoresSafeArea(.container, edges: .bottom)
         .sheet(isPresented: $showAdd, onDismiss: {
             addTxPreselectSplitForTour = false
             GuideStore.shared.openSheetCount = max(0, GuideStore.shared.openSheetCount - 1)

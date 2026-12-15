@@ -34,6 +34,10 @@ struct MoneyTrackerApp: App {
         return ProcessInfo.processInfo.arguments.contains("--uitesting")
     }
 
+    /// Solo per le schermate del sito (test UI): niente capsula «Modalità demo» e niente spazio riservato in alto.
+    static let hidesDemoBanner = ProcessInfo.processInfo.arguments.contains("--uitesting")
+        && ProcessInfo.processInfo.arguments.contains("-HideDemoBanner")
+
     /// True only when Xcode launches the app as the silent host for unit tests (`MoneyTrackerTests`).
     /// Prevents background StoreKit 2 queries from hitting `storekitd` before `SKTestSession` attaches.
     static var isRunningUnitTests: Bool {
@@ -794,7 +798,7 @@ private struct RootView: View {
                 }
                 if demoModeEnabled && MoneyTrackerApp.usingVolatileStore {
                     demoBanner
-                } else if demoModeEnabled {
+                } else if demoModeEnabled && !MoneyTrackerApp.hidesDemoBanner {
                     demoBanner.hidden()
                         .fixedSize(horizontal: false, vertical: true)
                         .layoutPriority(1)
@@ -803,6 +807,9 @@ private struct RootView: View {
                 ContentView()
                     .frame(maxHeight: .infinity)
                     .clipped()
+                    // La barra in basso arriva fino al bordo dello schermo (riquadro con spazio uguale sopra e sotto):
+                    // l'estensione va dopo il ritaglio, altrimenti il ritaglio la taglia al bordo dell'area sicura.
+                    .ignoresSafeArea(.container, edges: .bottom)
             }
                 // Sfondo dell'app + velo scuro quando il menu del «+» è aperto: copre le fasce fuori da ContentView
                 // (barra di stato/banner in alto, bordo sotto la tab bar) senza misurare nulla.
@@ -816,7 +823,7 @@ private struct RootView: View {
                 // La sincronizzazione lavora in silenzio: si avvisa solo se non riesce, e quando torna.
                 .overlay(alignment: .top) {
                     if !MoneyTrackerApp.usingVolatileStore {
-                        if demoModeEnabled { demoBanner }
+                        if demoModeEnabled && !MoneyTrackerApp.hidesDemoBanner { demoBanner }
                         else { SyncNoticeBanner(status: syncService.status) }
                     }
                 }

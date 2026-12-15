@@ -17,7 +17,7 @@ class SiteScreenshotsUITests: XCTestCase {
         continueAfterFailure = true
         app = XCUIApplication()
         app.launchArguments = ["--uitesting", "-AppleLanguages", "(\(Self.language))", "-AppleLocale", Self.locale,
-                               "-AppleInterfaceStyle", "Light", "-S91ResetWelcome", "-S91ResetTips"]
+                               "-AppleInterfaceStyle", "Light", "-S91ResetWelcome", "-S91ResetTips", "-HideDemoBanner"]
         app.launch()
         XCTAssertTrue(app.buttons["tab_home"].waitForExistence(timeout: 30))
         for label in ["Salta", "Non ora", "Chiudi", "Più tardi", "Skip", "Not now", "Close", "Later"] where app.buttons[label].exists { app.buttons[label].tap() }
@@ -42,7 +42,7 @@ class SiteScreenshotsUITests: XCTestCase {
     func testCaptureSentieroAndPanel() throws {
         tab("tab_home"); sleep(2)
         // Primo punto rosso del sentiero (dati demo): la nuvoletta resta 4 secondi.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: 0.377)).tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.343)).tap()
         shot("sentiero")
         sleep(5)
         app.buttons["tab_home"].press(forDuration: 1.4)
@@ -115,6 +115,12 @@ class SiteScreenshotsUITests: XCTestCase {
         let seeAll = app.buttons["home_openCredits_seeAll"]
         scrollUntil(seeAll)
         if seeAll.exists && seeAll.isHittable { seeAll.tap(); shot("spese-divise") }
+        else {
+            // Alternativa: il badge «Da recuperare» nella card Sentiero apre gli stessi crediti aperti.
+            tab("tab_home")
+            let badge = app.buttons["home_openCredits"]
+            if badge.waitForExistence(timeout: 5) { badge.tap(); sleep(1); shot("spese-divise") }
+        }
 
         // Comandi iOS e Importa: dalle Impostazioni.
         tab("tab_home")
