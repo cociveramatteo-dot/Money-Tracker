@@ -9,6 +9,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -30,12 +39,41 @@ import com.bucktrail.android.ui.theme.Typo
  * Nessuna cifra (non va oscurata) e nascosta a TalkBack: l'informazione sta già nei testi.
  */
 @Composable
-fun TrailView(trail: BalanceTrail, firstLabel: String, todayLabel: String, lastLabel: String, modifier: Modifier = Modifier) {
+fun TrailView(
+    trail: BalanceTrail, firstLabel: String, todayLabel: String, lastLabel: String, modifier: Modifier = Modifier,
+    dayLabel: (Int) -> String = { it.toString() }, moneyText: (java.math.BigDecimal) -> String = { it.toPlainString() },
+    riskLinesByDay: Map<Int, List<String>> = emptyMap(),
+) {
     val c = Bt.colors
     Column(modifier.fillMaxWidth().clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // Il sentiero si traccia dal primo del mese a oggi e poi avanti.
         val drawn = filling(1f)
-        Canvas(Modifier.fillMaxWidth().height(56.dp).drawWithContent {
+        // Punti toccabili: oggi, i pianificati e la fine del mese. Un tocco apre la nuvoletta, un tocco altrove (o 4 secondi) la chiude.
+        val stops = remember(trail) { (listOf(trail.actual.last()) + trail.plannedMarks + listOfNotNull(trail.projected.lastOrNull())).distinctBy { it.day } }
+        var selected by remember(trail) { mutableStateOf<Int?>(null) }
+        androidx.compose.runtime.LaunchedEffect(selected) { if (selected != null) { kotlinx.coroutines.delay(4000); selected = null } }
+        selected?.let { day ->
+            val stop = stops.firstOrNull { it.day == day }
+            if (stop != null) {
+                val risky = riskLinesByDay[day]
+                Column(
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                        .background(if (risky != null) c.danger.copy(alpha = 0.18f) else c.heroText.copy(alpha = 0.12f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp).testTag("home_trailBubble"),
+                ) {
+                    Text(dayLabel(stop.day) + " · " + moneyText(stop.balance), style = Typo.caption.copy(fontWeight = FontWeight.SemiBold), color = c.heroText)
+                    risky?.forEach { Text(it, style = Typo.caption, color = c.heroText) }
+                }
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(56.dp).testTag("home_trailChart").pointerInput(stops) {
+            detectTapGestures { p ->
+                val inset = 12.dp.toPx()
+                fun x(day: Int) = inset + (if (trail.daysInMonth > 1) (day - 1f) / (trail.daysInMonth - 1f) else 0f) * (size.width - 2 * inset)
+                val nearest = stops.minByOrNull { kotlin.math.abs(x(it.day) - p.x) }
+                selected = if (nearest != null && kotlin.math.abs(x(nearest.day) - p.x) <= 32.dp.toPx() && selected != nearest.day) nearest.day else null
+            }
+        }.drawWithContent {
             clipRect(right = size.width * drawn) { this@drawWithContent.drawContent() }
         }) {
             val inset = 12.dp.toPx()

@@ -801,3 +801,9 @@ Progetto: `.cantiere/progetto-s72-movimenti-abitudini.md` (architetto, 2026-11-2
   - [ ] **S-82s2 · Stress test file/rete/E2E + collaudo + Commissione** → consigliato: collaudatore (skill `stress-test`) · 4 h · dopo S-82k.
   - [?] **S-82r · Matteo: prova reale** → Matteo · 30 minuti · scontrino su iPhone visibile su Android; Protezione on/off con allegati; elimina account di prova. Poi merge solo con il suo ok.
   - [ ] **S-82x · (fase C, facoltativa) «Condividi → Bucktrail»** → Antigravity · ≈ 19 h · solo su richiesta di Matteo dopo S-82r · Progetto §15 fase C.
+
+## Aperti dal giro del 15/12 sera
+- [ ] Android: nuvolette del sentiero, tocco sulle barre delle statistiche e importi animati → fatti nel codice (build, test e lint verdi), **da provare su un Android vero**.
+- [ ] Sito/schermate, difetti del secondo giudice (Antigravity: Grafica 82, Uso 79, Testi 76; verdetto in `.cantiere/tmp/giudice-gemini.md`): conto troncato in `home-en.webp`, pulsante Trasferisci fuori schermo nel modulo, tab bar in Statistiche, rinomina comando «Bilancio Sentiero», colore % budget. Da verificare uno a uno (alcuni opinabili).
+- [?] Wallet: aspetto l'esito del pagamento di Matteo, poi preconfigurare l'automazione per tutti (memoria `project-wallet-automazione-prova`).
+- [?] Google (S-89q) e Apple (S-89r): configurazione di Matteo.

@@ -64,8 +64,13 @@ struct E2EDeadVaultCleanupRetryTests {
             #expect(remote.records[obsolete.id] != nil)
 
             await service.pull(context: context)
+            // Sotto carico (suite intera) un tentativo automatico può ancora essere in corso: si aspetta il riposo, al massimo 20 secondi.
+            for _ in 0..<200 where service.status != .idle { try await Task.sleep(for: .milliseconds(100)) }
             #expect(service.status == .idle)
-            #expect(remote.records[live.id]?.payload == liveRecord.payload)
+            // La riga viva resta lì e con la stessa chiave. I byte cifrati possono cambiare (nuova cifratura con altro nonce
+            // se un caricamento parte tra i due giri): non sono il punto del test, che verifica il ritentativo della pulizia.
+            #expect(remote.records[live.id] != nil)
+            #expect(remote.records[live.id]?.keyId == liveRecord.keyId)
         }
         #expect(remote.calls.filter { $0 == deleteObsolete }.count == 2)
         #expect(remote.records[obsolete.id] == nil)

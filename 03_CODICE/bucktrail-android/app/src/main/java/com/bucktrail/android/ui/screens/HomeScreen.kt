@@ -384,6 +384,9 @@ fun HomeScreen(
                                 firstLabel = "1 ${Fmt.shortMonth(month, locale).lowercase(locale)}",
                                 todayLabel = stringResource(R.string.oggi),
                                 lastLabel = "${trail.daysInMonth} ${Fmt.shortMonth(month, locale).lowercase(locale)}",
+                                dayLabel = { d -> "$d ${Fmt.shortMonth(month, locale).lowercase(locale)}" },
+                                moneyText = { v -> money(v, currency, hidden, hiddenText) },
+                                riskLinesByDay = risks.associate { it.day to riskLines(it, today, locale) { v -> money(v, currency, hidden, hiddenText) } },
                             )
                         }
                         risks.firstOrNull()?.let { risk ->
@@ -708,23 +711,7 @@ private fun TrailRiskNote(
     val date = remember(risk.day, today, locale) {
         today.withDayOfMonth(risk.day.coerceAtMost(today.lengthOfMonth())).format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", locale))
     }
-    val lines = buildList {
-        risk.total?.let { total ->
-            add(stringResource(R.string.trail_risk_short, fmt(total.negate())))
-            risk.recoveryDay?.let { rd ->
-                val back = today.withDayOfMonth(rd.coerceAtMost(today.lengthOfMonth())).format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", locale))
-                add(stringResource(R.string.trail_risk_back, back))
-            }
-        } ?: risk.account?.let { account ->
-            add(stringResource(R.string.trail_risk_drops, account.name, fmt(account.balance)))
-            risk.move?.let { move ->
-                add(
-                    if (move.amount > account.balance.negate()) stringResource(R.string.trail_risk_move_month, fmt(move.amount), move.fromName)
-                    else stringResource(R.string.trail_risk_move, fmt(move.amount), move.fromName),
-                )
-            }
-        }
-    }
+    val lines = riskLines(risk, today, locale, ::fmt)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.danger.copy(alpha = 0.14f))
             .then(if (risk.move != null) Modifier.clickable(role = Role.Button, onClick = onOpenTransfer) else Modifier)
@@ -733,5 +720,27 @@ private fun TrailRiskNote(
     ) {
         Text(date, style = Typo.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.danger)
         lines.forEach { Text(it, style = Typo.caption, color = c.heroText) }
+    }
+}
+
+/** Righe di testo di un avviso del sentiero (stesse della nuvoletta iOS). */
+@Composable
+internal fun riskLines(
+    risk: com.bucktrail.android.domain.TrailRisk, today: LocalDate, locale: java.util.Locale, fmt: (BigDecimal) -> String,
+): List<String> = buildList {
+    risk.total?.let { total ->
+        add(stringResource(R.string.trail_risk_short, fmt(total.negate())))
+        risk.recoveryDay?.let { rd ->
+            val back = today.withDayOfMonth(rd.coerceAtMost(today.lengthOfMonth())).format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", locale))
+            add(stringResource(R.string.trail_risk_back, back))
+        }
+    } ?: risk.account?.let { account ->
+        add(stringResource(R.string.trail_risk_drops, account.name, fmt(account.balance)))
+        risk.move?.let { move ->
+            add(
+                if (move.amount > account.balance.negate()) stringResource(R.string.trail_risk_move_month, fmt(move.amount), move.fromName)
+                else stringResource(R.string.trail_risk_move, fmt(move.amount), move.fromName),
+            )
+        }
     }
 }

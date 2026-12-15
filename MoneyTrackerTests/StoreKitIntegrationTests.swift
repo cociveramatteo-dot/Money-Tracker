@@ -67,7 +67,10 @@ struct StoreKitIntegrationTests {
             .appendingPathComponent("MoneyTracker/Store/Bucktrail.storekit")
     }
 
-    @Test("SKTestSession loads products, purchases trial & full, handles Ask to Buy and refund")
+    /// Dipende dal daemon StoreKit del simulatore, che a volte non risponde e blocca la suite per 600 s.
+    /// Il negozio è spento in Release (S-92): si accende solo a richiesta con `TEST_RUNNER_RUN_STOREKIT_E2E=1 xcodebuild test …`.
+    @Test("SKTestSession loads products, purchases trial & full, handles Ask to Buy and refund",
+          .enabled(if: ProcessInfo.processInfo.environment["RUN_STOREKIT_E2E"] == "1", "StoreKit E2E a richiesta (RUN_STOREKIT_E2E=1)"))
     func storeKitSessionEndToEnd() async throws {
         let session = try SKTestSession(contentsOf: storekitFileURL())
         defer { session.clearTransactions() }

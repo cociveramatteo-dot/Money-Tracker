@@ -129,3 +129,8 @@ L'app si sviluppa e si migliora per l'uso di Matteo: d'ora in poi la versione di
 - Per portare le modifiche sul suo iPhone: SOLO `.cantiere/strumenti/installa-coci.sh`, sopra l'app. Mai cancellare l'app, mai Run da Xcode sul suo telefono.
 - Sul telefono ci sono **dati veri**: ogni modifica allo schema dati va fatta con migrazione provata, e prima di installarla si chiede a Matteo di esportare un backup.
 - La firma gratuita dura 7 giorni: va rinnovata con lo stesso script.
+
+## Test unitari: sempre in seriale (decisione del 2026-12-15)
+
+La suite `MoneyTrackerTests` si lancia con `-parallel-testing-enabled NO`: i test pesanti (56.000 movimenti) in parallelo affamano il thread principale
+e fanno scadere a caso altri test (E2E, importazione). Il test StoreKit E2E è a richiesta (`TEST_RUNNER_RUN_STOREKIT_E2E=1`): dipende dal daemon StoreKit del simulatore.

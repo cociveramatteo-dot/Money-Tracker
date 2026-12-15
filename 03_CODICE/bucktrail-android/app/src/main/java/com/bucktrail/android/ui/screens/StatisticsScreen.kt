@@ -1,6 +1,7 @@
 package com.bucktrail.android.ui.screens
 
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -147,9 +148,9 @@ fun StatisticsScreen(
         )
         // Tre tile: Uscite, Entrate, Netto (hero)
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SummaryTile(stringResource(R.string.uscite), money(totals.expenses), c.ink, Modifier.weight(1f).testTag("statistics_expenses"))
-            SummaryTile(stringResource(R.string.entrate), money(totals.income), c.accent, Modifier.weight(1f))
-            SummaryTile(stringResource(R.string.netto), money(totals.income - totals.expenses), c.heroAccent, Modifier.weight(1f), hero = true)
+            SummaryTile(stringResource(R.string.uscite), com.bucktrail.android.ui.components.rollingMoney(totals.expenses) { money(it) }, c.ink, Modifier.weight(1f).testTag("statistics_expenses"))
+            SummaryTile(stringResource(R.string.entrate), com.bucktrail.android.ui.components.rollingMoney(totals.income) { money(it) }, c.accent, Modifier.weight(1f))
+            SummaryTile(stringResource(R.string.netto), com.bucktrail.android.ui.components.rollingMoney(totals.income - totals.expenses) { money(it) }, c.heroAccent, Modifier.weight(1f), hero = true)
         }
         // Andamento
         Column(
@@ -195,7 +196,7 @@ fun StatisticsScreen(
                 val summary = trend.joinToString(". ") {
                     resources.getString(R.string.statistiche_riepilogo_mese, Fmt.shortMonth(it.month, locale), money(it.income), money(it.expenses))
                 }
-                TrendChart(trend, range == 12, summary, scrubbed) { scrubbed = it }
+                TrendChart(trend, range == 12, summary, scrubbed, month, { m -> onMonthOffset(java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(today), m).toInt()) }) { scrubbed = it }
             }
         }
         // Per categoria
@@ -310,7 +311,7 @@ private fun Legend(color: androidx.compose.ui.graphics.Color, label: String) {
 
 /** Barre affiancate per mese (uscite `ink`, entrate `heroAccent`), altezza 130, asse Y nascosto, mese selezionato in grassetto. */
 @Composable
-private fun TrendChart(trend: List<Statistics.MonthStat>, short: Boolean, summary: String, scrubbed: Int?, onScrub: (Int?) -> Unit) {
+private fun TrendChart(trend: List<Statistics.MonthStat>, short: Boolean, summary: String, scrubbed: Int?, selected: YearMonth, onPick: (YearMonth) -> Unit, onScrub: (Int?) -> Unit) {
     val c = Bt.colors
     val locale = java.util.Locale.getDefault()
     val max = trend.maxOf { maxOf(it.expenses, it.income) }.toDouble().coerceAtLeast(1.0) * 1.08
@@ -323,7 +324,15 @@ private fun TrendChart(trend: List<Statistics.MonthStat>, short: Boolean, summar
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = false) { }.clearAndSetSemantics { contentDescription = summary }) {
         val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
         val scrub = androidx.compose.runtime.rememberUpdatedState(onScrub)
-        Canvas(Modifier.fillMaxWidth().height(108.dp).pointerInput(trend.size) {
+        val pick = androidx.compose.runtime.rememberUpdatedState(onPick)
+        Canvas(Modifier.fillMaxWidth().height(108.dp).testTag("statistics_trend_chart").pointerInput(trend.size) {
+            // Un tocco su una barra sceglie quel mese: tile e «Per categoria» seguono.
+            detectTapGestures { p ->
+                val i = (p.x / (size.width.toFloat() / trend.size)).toInt().coerceIn(0, trend.lastIndex)
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                pick.value(trend[i].month)
+            }
+        }.pointerInput(trend.size) {
             var month = -1
             fun pick(x: Float) {
                 val next = (x / (size.width.toFloat() / trend.size)).toInt().coerceIn(0, trend.lastIndex)
@@ -345,7 +354,7 @@ private fun TrendChart(trend: List<Statistics.MonthStat>, short: Boolean, summar
             val radius = CornerRadius(4.dp.toPx())
             trend.forEachIndexed { i, s ->
                 val left = i * slot + (slot - barW * 2) / 2
-                val dim = if (scrubbed == null || scrubbed == i) 1f else 0.3f
+                val dim = if (scrubbed != null) { if (scrubbed == i) 1f else 0.3f } else if (s.month == selected) 1f else 0.45f
                 listOf(s.expenses to c.ink, s.income to c.heroAccent).forEachIndexed { k, (v, color) ->
                     // Un mese dopo l'altro: ognuno sale nella sua finestra di tempo.
                     val start = 0.45f * i / maxOf(trend.size - 1, 1)
