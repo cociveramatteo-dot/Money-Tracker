@@ -639,6 +639,7 @@ La versione personale è una Release compilata con `-D COCI`. Sull’iPhone di M
 - **Budget:** «Giroconto» e «Rettifica saldo» non sono più proponibili; «Rettifica saldo» è tradotta in tutte le lingue.
 - **Testi:** niente più titoli o scelte troncati in tedesco; in giapponese e cinese date nell'ordine anno, mese, giorno.
 - **Avvisi di rosso:** il conto che presta viene controllato su tutto il mese; quattro frasi italiane rese più chiare.
+- **Barra in basso:** scende vicino al bordo (margine da 20 a 4 punti), meno spazio vuoto sotto; schermate del sito rifatte di conseguenza.
 - **Sito:** tutte le schermate IT/EN rifatte dalla 2.0 COCI; testi allineati all'app (account, sincronizzazione, Protezione avanzata); tolte funzioni che non esistono (confronto con l'anno precedente, medie mensili).
 
 ### v3.55 (14 dicembre 2026) — Sentiero interattivo, avvisi di conto in rosso, importi che girano (iOS)

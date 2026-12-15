@@ -73,12 +73,12 @@ enum TabBarMetrics {
     static let height: CGFloat = 66
     static let radius: CGFloat = 22
     static let margin: CGFloat = 14
-    static let bottom: CGFloat = 20
+    static let bottom: CGFloat = 4
     static let gap: CGFloat = 10
     /// Il «+», un po' più piccolo della barra e centrato su di essa.
     static let addSize: CGFloat = 58
     static let addRadius: CGFloat = 19
-    /// Spazio da riservare ai contenuti sotto la barra (66 + 20 + respiro).
+    /// Spazio da riservare ai contenuti sotto la barra (66 + 4 + respiro).
     static let reservedHeight: CGFloat = height + bottom + 8
     /// Durata della pressione che apre il pannello; il cerchietto parte dopo `ringDelay`.
     static let holdDuration: Double = 1.0
