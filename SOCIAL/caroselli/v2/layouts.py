@@ -183,7 +183,7 @@ def showcase_center(dark, title, sub, shot, size=72, sub_size=30, ph_w=418, ph_y
     px = (1080 - ph_w) // 2
     out += phone(shot, ph_w, px, ph_y)
     if nxt:
-        out += f'<div class="abs" style="right:110px;bottom:62px">{tease(nxt)}</div>'
+        out += f'<div class="abs" style="right:84px;bottom:58px">{tease(nxt)}</div>'
     return dark, out
 
 
@@ -208,14 +208,105 @@ def showcase_split(dark, title, sub, shot, stat_lbl, stat_val, stat_sub, note, r
     return dark, out
 
 
-def quad_phones(dark, title, sub, items, size=68, sub_size=30):
+def quick_and_bank(dark, title, sub, shot, nxt=None, size=62, sub_size=29):
+    """Slide 6 (S-96c): due card impilate a tutta larghezza — doppio tocco sul retro (con cattura reale) + collegamento banca (illustrazione essenziale)."""
+    out = col(H(title, size, 14) + P(sub, sub_size), 178, 84, 886)
+
+    # Card 1 · Doppio tocco sul retro dell'iPhone
+    c1_y, c1_h = 330, 434
+    ph_w = 178
+    ph_x = 84 + 886 - 30 - ph_w
+    ph_y = c1_y + 23
+    pill_bg = "rgba(255,255,255,.12)" if dark else "var(--soft)"
+    pill_fg = "var(--hi)" if dark else "var(--accent)"
+    out += (
+        f'<div class="abs card" style="left:84px;top:{c1_y}px;width:886px;height:{c1_h}px;padding:0">'
+        f'<div style="position:absolute;left:40px;top:40px;width:600px">'
+        f'<div class="lbl" style="font-size:21px;margin-bottom:14px">01 · COMANDI RAPIDI</div>'
+        f'<div class="sg" style="font-size:44px;line-height:1.06;color:var(--fg)">Doppio tocco sul retro</div>'
+        f'<div style="font-size:29px;line-height:1.36;color:var(--fg2);margin-top:16px">'
+        f'Tocchi due volte il retro dell’iPhone e si apre il modulo di Bucktrail: scrivi e salvi.'
+        f'</div>'
+        f'<div style="display:inline-flex;align-items:center;gap:10px;margin-top:26px;padding:11px 20px;border-radius:30px;background:{pill_bg};color:{pill_fg};font-family:SG;font-size:22px;letter-spacing:.01em">'
+        f'Tocco posteriore · Comandi'
+        f'</div>'
+        f'</div></div>'
+        + phone(shot, ph_w, ph_x, ph_y)
+    )
+
+    # Card 2 · Collegamento con la tua banca (illustrazione vettoriale sobria, senza loghi/nomi di banche)
+    c2_y, c2_h = c1_y + c1_h + 24, 396
+    panel_bg = "rgba(255,255,255,.08)" if dark else "var(--soft)"
+    tile_bg = "rgba(255,255,255,.14)" if dark else "#ffffff"
+    stroke_main = "#ffffff" if dark else "var(--ink)"
+    accent_c = "var(--hi)"
+    green_c = "#1F7A4D" if not dark else "#5FD19B"
+    green_bg = "#E3EFE7" if not dark else "rgba(95,209,155,.18)"
+
+    bank_svg = f'''
+    <div style="position:absolute;right:30px;top:34px;width:312px;height:328px;border-radius:26px;background:{panel_bg};display:flex;align-items:center;justify-content:center">
+      <svg width="286" height="270" viewBox="0 0 286 270" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Bank tile (left) -->
+        <rect x="8" y="84" width="84" height="84" rx="22" fill="{tile_bg}" />
+        <g stroke="{stroke_main}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(27, 102)">
+          <path d="M23 4L4 14h38L23 4z" />
+          <line x1="9" y1="20" x2="9" y2="34" />
+          <line x1="18" y1="20" x2="18" y2="34" />
+          <line x1="28" y1="20" x2="28" y2="34" />
+          <line x1="37" y1="20" x2="37" y2="34" />
+          <line x1="4" y1="40" x2="42" y2="40" />
+        </g>
+
+        <!-- Dotted Sentiero connector + arrow -->
+        <circle cx="107" cy="126" r="3.5" fill="{accent_c}" opacity=".45" />
+        <circle cx="121" cy="126" r="3.5" fill="{accent_c}" opacity=".75" />
+        <circle cx="135" cy="126" r="4" fill="{accent_c}" />
+        <path d="M144 118l8 8-8 8" stroke="{accent_c}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+
+        <!-- Minimal stylized phone outline (right, NOT a fake screenshot) -->
+        <rect x="166" y="34" width="110" height="196" rx="24" fill="{tile_bg}" stroke="{stroke_main}" stroke-width="3.5" />
+        <rect x="205" y="47" width="32" height="7" rx="3.5" fill="{stroke_main}" opacity=".25" />
+
+        <!-- Expense pill appearing inside phone -->
+        <rect x="178" y="88" width="86" height="58" rx="14" fill="{green_bg}" />
+        <circle cx="195" cy="108" r="8" fill="{green_c}" />
+        <path d="M191.5 108l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="208" y="103" width="44" height="7" rx="3.5" fill="{stroke_main}" opacity=".28" />
+        <text x="221" y="135" text-anchor="middle" font-family="SG" font-size="21" fill="{stroke_main}">-5,50 €</text>
+
+        <!-- Subtle bottom bars inside phone -->
+        <rect x="182" y="164" width="78" height="10" rx="5" fill="{stroke_main}" opacity=".12" />
+        <rect x="182" y="184" width="54" height="10" rx="5" fill="{stroke_main}" opacity=".09" />
+      </svg>
+    </div>
+    '''
+
+    out += (
+        f'<div class="abs card" style="left:84px;top:{c2_y}px;width:886px;height:{c2_h}px;padding:0">'
+        f'<div style="position:absolute;left:40px;top:46px;width:486px">'
+        f'<div class="lbl" style="font-size:21px;margin-bottom:14px">02 · COLLEGAMENTO BANCARIO</div>'
+        f'<div class="sg" style="font-size:44px;line-height:1.06;color:var(--fg)">Collegamento con la tua banca</div>'
+        f'<div style="font-size:29px;line-height:1.38;color:var(--fg2);margin-top:18px">'
+        f'Le spese della tua banca, senza scriverle a mano.'
+        f'</div>'
+        f'</div>'
+        + bank_svg
+        + '</div>'
+    )
+
+    if nxt:
+        out += f'<div class="abs" style="right:84px;bottom:58px">{tease(nxt)}</div>'
+    return dark, out
+
+
+def quad_phones(dark, title, sub, items, size=68, sub_size=30, nxt=None):
     """Griglia 2x2 di 4 telefoni interi verticali nitidi in schede pulite. items: [(label, desc, shot), ...]."""
     out = col(H(title, size, 14) + P(sub, sub_size), 178, 84, 886)
-    gap = 22
-    tw = (886 - gap) // 2   # 432 px
-    th = 442
-    ph_w = 186              # h ≈ 404 px, entra pulito in th=442
-    top0 = 332
+    gap = 20
+    tw = (886 - gap) // 2   # 433 px
+    th = 434
+    ph_w = 182              # h ≈ 396 px, entra pulito in th=434
+    top0 = 326
     for idx, (lab, desc, shot) in enumerate(items[:4]):
         r, c = divmod(idx, 2)
         tx = 84 + c * (tw + gap)
@@ -223,13 +314,15 @@ def quad_phones(dark, title, sub, items, size=68, sub_size=30):
         # Card background + right text column, with real vertical iPhone inside on left
         out += (
             f'<div class="abs card" style="left:{tx}px;top:{ty}px;width:{tw}px;height:{th}px;padding:0">'
-            f'<div style="position:absolute;left:{18 + ph_w + 18}px;top:34px;right:22px">'
+            f'<div style="position:absolute;left:{18 + ph_w + 18}px;top:34px;right:20px">'
             f'<div class="lbl" style="font-size:20px;margin-bottom:12px">0{idx+1}</div>'
-            f'<div class="sg" style="font-size:33px;line-height:1.08;color:var(--fg)">{lab}</div>'
-            f'<div style="font-size:25px;line-height:1.32;color:var(--fg2);margin-top:14px">{desc}</div>'
+            f'<div class="sg" style="font-size:32px;line-height:1.08;color:var(--fg)">{lab}</div>'
+            f'<div style="font-size:24px;line-height:1.32;color:var(--fg2);margin-top:14px">{desc}</div>'
             f'</div></div>'
             + phone(shot, ph_w, tx + 18, ty + 19)
         )
+    if nxt:
+        out += f'<div class="abs" style="right:84px;bottom:58px">{tease(nxt)}</div>'
     return dark, out
 
 
