@@ -488,3 +488,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-28 08:44 | capocantiere (Claude Code · Sonnet 5.6) | Social: Tino scelto | tornato al primo disegno, stile A+B (SOCIAL/clip-social/tino/stile-AB.png); proporzioni nuove bocciate | espressioni, motivetto, video «Il 20 del mese» |
 | 2026-12-28 08:45 | capocantiere (Claude Code · Sonnet 5.6) | Social: ricci di Tino | capelli ridisegnati a ciocche affusolate (SOCIAL/video/tino.py) | Matteo approva, poi video di prova |
 | 2026-12-28 08:47 | capocantiere (Claude Code · Sonnet 5.6) | Social: capelli di Tino | più bassi e aderenti ai lati della testa | Matteo approva, poi video di prova |
+| 2026-12-28 08:48 | capocantiere (Claude Code · Sonnet 5.6) | Social: capelli di Tino | sfumatura ai lati al posto delle basette | Matteo approva, poi video di prova |

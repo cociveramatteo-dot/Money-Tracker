@@ -268,6 +268,7 @@ def tino(k):
     k.shape(mouth, (104, 34, 36), 0, line=6)
     k.shape(smooth([(466, 878), (540, 888), (614, 874), (596, 896), (540, 905), (488, 898)]), c["white"], 0, line=3)
     k.shape(oval(540, 921, 38, 12), (214, 98, 96), 0, line=0)
+    fade(k)
     curls(k)
 
 
@@ -280,11 +281,10 @@ def curls(k):
     near = lambda x: 540 + (x - 540) * .93                          # lati aderenti al profilo della testa
     mass = Image.new("L", k.im.size)
     md = ImageDraw.Draw(mass)
-    md.polygon([(near(x) * S, low(y) * S) for x, y in smooth([(350, 660), (335, 520), (420, 420), (540, 390), (665, 420),
-                (748, 525), (732, 660), (700, 570), (640, 515), (540, 500), (440, 515), (382, 570)])], fill=255)
-    for x, y, r in ((345, 660, 36), (328, 600, 44), (326, 530, 48), (355, 465, 52), (408, 418, 52), (476, 385, 55),
-                    (552, 376, 55), (626, 390, 54), (690, 428, 52), (736, 486, 50), (754, 556, 46),
-                    (748, 624, 42), (732, 678, 32)):
+    md.polygon([(near(x) * S, low(y) * S) for x, y in smooth([(362, 560), (335, 520), (420, 420), (540, 390), (665, 420),
+                (748, 525), (718, 562), (700, 550), (640, 515), (540, 500), (440, 515), (382, 550)])], fill=255)
+    for x, y, r in ((330, 530, 42), (355, 465, 52), (408, 418, 52), (476, 385, 55),
+                    (552, 376, 55), (626, 390, 54), (690, 428, 52), (736, 486, 50), (748, 540, 40)):
         q = r * (1 - .28 * min(abs(x - 540) / 215, 1))              # ai lati il volume si assottiglia
         md.ellipse([(near(x) - q) * S, (low(y) - q) * S, (near(x) + q) * S, (low(y) + q) * S], fill=255)
     edge = mass.filter(ImageFilter.MaxFilter(st_width(k) * 2 * S + 1))
@@ -317,7 +317,6 @@ def curls(k):
         [(420, 425, 38), (492, 392, 40), (566, 386, 40), (640, 405, 38)],
         [(362, 488, 38), (448, 462, 42), (530, 444, 42), (612, 456, 42), (694, 474, 38)],
         [(338, 560, 36), (402, 526, 36), (482, 500, 38), (570, 502, 38), (652, 522, 36), (726, 548, 36)],
-        [(344, 634, 32), (370, 592, 28), (714, 600, 30), (734, 650, 28)],
         [(430, 545, 27), (505, 542, 30), (585, 548, 29), (655, 558, 25)],     # ciocche sulla fronte
     )
     for row in rows:
@@ -326,6 +325,35 @@ def curls(k):
             rv = r * rnd.uniform(.86, 1.22) * (1 - .25 * min(abs(x - 540) / 210, 1))
             lock(near(x) + rnd.randint(-8, 8), low(y) + rnd.randint(-8, 8), rv,
                  rnd.randint(150, 290) if turn == 1 else rnd.randint(-110, 30), turn, rv * .78)
+
+
+def fade(k):
+    """Sfumatura ai lati: capelli rasati, pieni in alto e sempre più radi verso le orecchie."""
+    size = k.im.size
+    scaled = lambda pts: [(x * S, y * S) for x, y in pts]
+    head = Image.new("L", size)
+    ImageDraw.Draw(head).polygon(scaled(smooth([(540, 465), (680, 495), (745, 620), (748, 760), (700, 885),
+                                 (610, 958), (540, 972), (470, 958), (380, 885), (332, 760), (335, 620), (400, 495)])), fill=255)
+    head = head.filter(ImageFilter.MinFilter(k.st["line"] * S + 1))      # il contorno del viso resta
+    band = Image.new("L", size)
+    bd = ImageDraw.Draw(band)
+    for flip in (False, True):
+        side = [(300, 500), (408, 500), (384, 575), (376, 650), (366, 712), (350, 735), (300, 735)]
+        bd.polygon(scaled([(1080 - x, y) if flip else (x, y) for x, y in side]), fill=255)
+    band = ImageChops.multiply(band.filter(ImageFilter.GaussianBlur(5 * S)), head)
+    ramp = Image.new("L", (1, H))
+    ramp.putdata([int(255 * max(0, min(1, (735 - y) / 160))) for y in range(H)])
+    ramp = ramp.resize(size)
+    k.paste(k.c["hair"], ImageChops.multiply(band, ramp).point(lambda v: v * 250 // 255), (0, 0))
+    dots = Image.new("L", size)
+    dd = ImageDraw.Draw(dots)
+    rnd = random.Random(9)
+    for y in range(540, 732, 7):
+        for x in list(range(330, 412, 7)) + list(range(668, 752, 7)):
+            if rnd.random() < (735 - y) / 150:
+                px, py = (x + rnd.uniform(-3, 3)) * S, (y + rnd.uniform(-3, 3)) * S
+                dd.ellipse([px - 2 * S, py - 2 * S, px + 2 * S, py + 2 * S], fill=235)
+    k.paste(mix(k.c["hair"], k.c["ink"], .45), ImageChops.multiply(dots, band), (0, 0))
 
 
 def st_width(k):
