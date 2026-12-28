@@ -308,11 +308,13 @@ def curls(k):
     rnd = random.Random(5)
     dome = [(362, 540), (358, 505), (378, 470), (408, 444), (445, 424), (490, 410), (540, 405),
             (590, 410), (635, 424), (672, 444), (702, 470), (722, 505), (718, 540)]
+    trim = lambda x, y: 540 + (x - 540) * (1 - .085 * max(0, min(1, (y - 405) / 70)))   # più corti ai lati in alto
+    dome = [(trim(x, y), y) for x, y in dome]
     mass = Image.new("L", k.im.size)
     md = ImageDraw.Draw(mass)
     md.polygon([(x * S, y * S) for x, y in dome + [(660, 525), (540, 515), (420, 525)]], fill=255)
     for i, (x, y) in enumerate(dome):
-        r = 24 if i in (0, len(dome) - 1) else 32 if i in (1, len(dome) - 2) else 38
+        r = 20 if i in (0, len(dome) - 1) else 25 if i in (1, len(dome) - 2) else 31 if i in (2, len(dome) - 3) else 38
         md.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=255)
     k.paste(ink, mass.filter(ImageFilter.MaxFilter(st_width(k) * 2 * S + 1)), (0, 0))
     k.paste(dark, mass, (0, 0))
@@ -349,7 +351,7 @@ def curls(k):
         for x, y, r in row:
             turn = rnd.choice((1, 1, -1)) * (1 if x < 540 else -1)
             rv = r * rnd.uniform(.92, 1.14)
-            lock(x + rnd.randint(-6, 6), y + rnd.randint(-5, 5), rv,
+            lock(trim(x, y) + rnd.randint(-6, 6), y + rnd.randint(-5, 5), rv,
                  rnd.randint(150, 290) if turn == 1 else rnd.randint(-110, 30), turn, rv * .8)
 
 
