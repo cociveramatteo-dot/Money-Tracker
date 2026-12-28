@@ -198,17 +198,28 @@ def chair(k):
         k.shape(box(245, y, 835, y + 74, 24), c["wood"], 20)
 
 
+def seat(k):
+    wood = k.c["wood"]
+    k.shape(box(205, 1425, 875, 1490, 24), wood, 22)
+
+
 def tino(k):
     c = k.c
     top, skin, hair = (50, 46, 56), c["skin"], c["hair"]
     # gambe e scarpe
     for s in (-1, 1):
         x = 540 + s * 100
-        k.shape([(x - 84, 1400), (x + 84, 1400), (x + 68, 1704), (x - 68, 1704)], c["pants"], 30)
+        k.shape([(x - 70, 1490), (x + 70, 1490), (x + 62, 1704), (x - 62, 1704)], c["pants"], 28)
         k.shape(smooth([(x - 82, 1680), (x + 82, 1680), (x + 102 + s * 8, 1750), (x, 1775), (x - 102 + s * 8, 1750)]),
                 c["white"], 24)
         k.stroke([(x - 88, 1742), (x + 88, 1742)], 9, (190, 50, 44))
-    k.shape(box(300, 1380, 780, 1450, 30), c["pants"], 24)
+    k.shape(smooth([(362, 1375), (540, 1395), (718, 1375), (712, 1440), (590, 1462), (540, 1432), (490, 1462), (368, 1440)]),
+            c["pants"], 22)
+    for s in (-1, 1):
+        X = lambda dx: 540 + s * dx
+        k.shape(smooth([(X(28), 1412), (X(105), 1392), (X(184), 1412), (X(200), 1482), (X(172), 1540),
+                        (X(105), 1558), (X(44), 1540), (X(20), 1482)]), c["pants"], 34)
+        k.stroke(smooth([(X(58), 1515), (X(108), 1534), (X(160), 1513)], False), 4, mix(c["pants"], c["ink"], .5))
     # busto
     k.shape(smooth([(385, 1020), (540, 1000), (695, 1020), (772, 1120), (756, 1300), (748, 1418),
                     (540, 1432), (332, 1418), (324, 1300), (308, 1120)]), top, 48)
@@ -388,6 +399,7 @@ def main():
     k = Canvas(STYLES["AB"])
     room(k)
     chair(k)
+    seat(k)
     tino(k)
     finish(k, "AB").save(OUT / "stile-AB.png")
     print(OUT / "stile-AB.png")

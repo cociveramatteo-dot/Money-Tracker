@@ -494,3 +494,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-28 08:55 | capocantiere (Claude Code · Sonnet 5.6) | Social: felpa di Tino | nera tie-dye a spirale con zip (SOCIAL/video/tino.py) | Matteo approva, poi video di prova |
 | 2026-12-28 08:57 | capocantiere (Claude Code · Sonnet 5.6) | Social: felpa di Tino | nera semplice, senza cappuccio né lacci | Matteo approva, poi video di prova |
 | 2026-12-28 08:58 | capocantiere (Claude Code · Sonnet 5.6) | Social: corpo di Tino | girocollo tondo, jeans dritti, fondo felpa dritto | Matteo approva, poi video di prova |
+| 2026-12-28 08:59 | capocantiere (Claude Code · Sonnet 5.6) | Social: fisico di Tino | seduto davvero: seduta della sedia, cosce e ginocchia al posto del rettangolo | Matteo approva, poi video di prova |
