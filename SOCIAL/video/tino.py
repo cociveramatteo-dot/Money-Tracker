@@ -268,26 +268,65 @@ def tino(k):
     k.shape(mouth, (104, 34, 36), 0, line=6)
     k.shape(smooth([(466, 878), (540, 888), (614, 874), (596, 896), (540, 905), (488, 898)]), c["white"], 0, line=3)
     k.shape(oval(540, 921, 38, 12), (214, 98, 96), 0, line=0)
-    # capelli ricci: ricci di contorno, massa piena, poi riccioli sopra
-    edge = [(345, 690), (322, 620), (320, 545), (348, 475), (402, 420), (472, 385), (548, 372), (624, 388),
-            (692, 425), (740, 485), (762, 555), (755, 628), (735, 692)]
-    for x, y in edge:
-        k.shape(oval(x, y, 50, 50), hair, 22)
-    k.shape(smooth([(345, 680), (335, 540), (410, 430), (540, 390), (675, 432), (748, 545), (735, 680),
-                    (700, 575), (640, 525), (540, 512), (440, 527), (385, 575)]), hair, 0, line=0)
-    dark, light = mix(hair, c["ink"], .5), mix(hair, c["white"], .24)
-    random.seed(11)
-    for x, y in ((395, 500), (470, 448), (550, 430), (630, 455), (695, 515), (430, 528), (515, 500),
-                 (600, 505), (668, 578), (368, 585), (725, 620), (350, 650)):
-        r, a0 = random.randint(27, 36), random.randint(150, 260)
-        curl = [(x + (r - i * 1.3) * math.cos(math.radians(a0 + i * 24)),
-                 y + (r - i * 1.3) * math.sin(math.radians(a0 + i * 24))) for i in range(14)]
-        k.stroke(curl, 7, dark)
-        k.stroke([(px - 4, py - 7) for px, py in curl[1:6]], 6, light)
-    for x, y, r in ((400, 545, 33), (462, 508, 39), (540, 498, 37), (616, 510, 40), (678, 547, 32)):   # frangia
-        k.shape(oval(x, y, r, r), hair, 18)
-        k.stroke([(x + r * .6 * math.cos(math.radians(d)), y + r * .6 * math.sin(math.radians(d)))
-                  for d in range(160, 401, 24)], 6, dark)
+    curls(k)
+
+
+def curls(k):
+    """Ricci: massa unica dal bordo mosso, poi ciocche a spirale affusolate (dall'alto verso la fronte)."""
+    c, hair = k.c, k.c["hair"]
+    ink, dark, light = c["ink"], mix(hair, c["ink"], .38), mix(hair, (255, 214, 160), .30)
+    rnd = random.Random(5)
+    mass = Image.new("L", k.im.size)
+    md = ImageDraw.Draw(mass)
+    md.polygon([(x * S, y * S) for x, y in smooth([(350, 660), (335, 520), (420, 420), (540, 390), (665, 420),
+                (748, 525), (732, 660), (700, 570), (640, 515), (540, 500), (440, 515), (382, 570)])], fill=255)
+    for x, y, r in ((345, 660, 36), (328, 600, 44), (326, 530, 48), (355, 465, 52), (408, 418, 52), (476, 385, 55),
+                    (552, 376, 55), (626, 390, 54), (690, 428, 52), (736, 486, 50), (754, 556, 46),
+                    (748, 624, 42), (732, 678, 32)):
+        md.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=255)
+    edge = mass.filter(ImageFilter.MaxFilter(st_width(k) * 2 * S + 1))
+    k.paste(ink, edge, (0, 0))
+    k.paste(dark, mass, (0, 0))
+
+    def ribbon(pts, widths, color):
+        d = ImageDraw.Draw(k.im)
+        for (x, y), w in zip(pts, widths):
+            r = w * S / 2
+            d.ellipse([x * S - r, y * S - r, x * S + r, y * S + r], fill=color)
+
+    def lock(x, y, r, start, turn, width):
+        sweep = rnd.uniform(215, 330)
+        n = 90
+        pts, widths = [], []
+        for i in range(n):
+            t = i / (n - 1)
+            a = math.radians(start + turn * sweep * t)
+            rr = r * (1 - .5 * t)
+            pts.append((x + rr * math.cos(a), y + rr * math.sin(a)))
+            widths.append(width * (.55 + .45 * math.sin(math.pi * min(t * 1.6, 1) / 1.6 + .35)) * (1 - t ** 2.2) + 3)
+        ribbon(pts, [w + 9 for w in widths], ink)
+        ribbon(pts, widths, hair)
+        ribbon([(px - 3, py + 5) for px, py in pts[4:70]], [w * .42 for w in widths[4:70]], mix(hair, ink, .2))
+        ribbon([(px + 2, py - 5) for px, py in pts[8:46]],
+               [max(w * .2 * math.sin(math.pi * i / 37), 1) for i, w in enumerate(widths[8:46])], light)
+
+    rows = (  # (x, y, raggio)
+        [(420, 425, 38), (492, 392, 40), (566, 386, 40), (640, 405, 38)],
+        [(362, 488, 38), (448, 462, 42), (530, 444, 42), (612, 456, 42), (694, 474, 38)],
+        [(338, 560, 36), (402, 526, 36), (482, 500, 38), (570, 502, 38), (652, 522, 36), (726, 548, 36)],
+        [(344, 634, 32), (370, 592, 28), (714, 600, 30), (734, 650, 28)],
+        [(430, 545, 27), (505, 542, 30), (585, 548, 29), (655, 558, 25)],     # ciocche sulla fronte
+    )
+    for row in rows:
+        for x, y, r in row:
+            turn = rnd.choice((1, 1, -1)) * (1 if x < 540 else -1)
+            rv = r * rnd.uniform(.86, 1.22)
+            lock(x + rnd.randint(-14, 14), y + rnd.randint(-12, 12), rv,
+                 rnd.randint(150, 290) if turn == 1 else rnd.randint(-110, 30), turn, rv * .78)
+
+
+def st_width(k):
+    return max(k.st["line"], 4) // 1
 
 
 def finish(k, key):
