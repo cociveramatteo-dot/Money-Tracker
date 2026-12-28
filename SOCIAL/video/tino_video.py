@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Reel di Tino, «Il 20 del mese», montato dalle illustrazioni generate con Gemini (cartella ai/).
 
+La voce è la registrazione ai/voce.wav.
 Uso: python3 SOCIAL/video/tino_video.py  ->  SOCIAL/clip-social/tino/tino-reel.mp4
 Le schermate dell'app sono ritagli veri da SOCIAL/screen-app-100 (dati di esempio).
 Il motivetto con la testa che balla è un solo pezzo: il resto è voce, effetti e silenzio.
@@ -217,18 +218,13 @@ PANIC = 1.4                                             # secondi finali senza m
 
 
 # ---------- audio ----------
-def voice(line, idx):
-    aiff, wav = OUT / f"v{idx}.aiff", OUT / f"v{idx}.wav"
-    subprocess.run(["say", "-v", "Alice", "-r", "215", "-o", aiff, line], check=True)
-    trim = "silenceremove=start_periods=1:start_threshold=-45dB,areverse," \
-           "silenceremove=start_periods=1:start_threshold=-45dB,areverse"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", aiff, "-af", trim,
-                    "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", wav], check=True)
-    with wave.open(str(wav)) as w:
-        data = w.readframes(w.getnframes())
-    aiff.unlink()
-    wav.unlink()
-    return [v / 32768 for v in struct.unpack(f"<{len(data) // 2}h", data)]
+def voice_track():
+    """Voce registrata (ai/voce.wav, Google AI Studio), alla frequenza del montaggio."""
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", AI / "voce.wav", "-ar", str(SR), "-ac", "1",
+                          "-f", "s16le", "-"], check=True, capture_output=True).stdout
+    data = [v / 32768 for v in struct.unpack(f"<{len(raw) // 2}h", raw)]
+    peak = max(map(abs, data))
+    return [v / peak * .9 for v in data]
 
 
 def add(buf, at, samples, gain=1.0):
@@ -250,38 +246,44 @@ ding = synth(.7, lambda t: (math.sin(2 * math.pi * 1568 * t) + .6 * math.sin(2 *
 click_ = synth(.09, lambda t: (rnd.random() * 2 - 1) * math.exp(-t * 90) + math.sin(2 * math.pi * 1400 * t) * math.exp(-t * 50))
 boom = synth(.8, lambda t: math.sin(2 * math.pi * 46 * t) * math.exp(-t * 4.5) + (rnd.random() * 2 - 1) * math.exp(-t * 25) * .5)
 
-# (detto, mostrato, parole chiave, pausa dopo)
+# (mostrato, parole chiave, inizio e fine in voce.wav, inizio di ogni parola in voce.wav, pausa dopo)
+# I tempi vengono dalla trascrizione Whisper della registrazione: se la voce cambia, vanno rifatti.
 LINES = [
-    ("Questo è Tino.", "Questo è Tino.", {"Tino."}, .12),
-    ("Oggi ha preso mille e trecentocinquanta euro.", "Oggi ha preso 1.350\u00a0€.", {"1.350\u00a0€."}, .15),
-    ("Il venti sarà a zero.", "Il 20 sarà a zero.", {"20", "zero."}, 4.6),
-    ("Non ha speso troppo.", "Non ha speso troppo.", set(), .4),
-    ("Non ha guardato avanti.", "Non ha guardato avanti.", {"guardato", "avanti."}, .55),
-    ("Con Bucktrail lo vedi prima.", "Con Bucktrail lo vedi prima.", {"Bucktrail", "prima."}, .2),
-    ("Il Sentiero ti mostra come arrivi a fine mese.", "Il Sentiero ti mostra come arrivi a fine mese.", {"Sentiero"}, .35),
-    ("Metti un tetto a ogni categoria.", "Metti un tetto a ogni categoria.", {"tetto"}, .35),
-    ("Vedi cosa pesa di più.", "Vedi cosa pesa di più.", {"pesa"}, .35),
-    ("E tieni il conto di chi ti deve soldi.", "E tieni il conto di chi ti deve soldi.", {"deve", "soldi."}, .5),
-    ("Domani: A, gli abbonamenti.", "Domani: A, gli abbonamenti,", {"A,"}, .15),
-    ("O B, i soldi prestati?", "o B, i soldi prestati?", {"B,"}, .2),
-    ("Scrivilo nei commenti.", "Scrivilo nei commenti.", {"commenti."}, 2.4),
+    ("Questo è Tino.", {"Tino."}, (0, .86), (0, .42, .49), .15),
+    ("Oggi ha preso 1.350\u00a0€.", {"1.350\u00a0€."}, (1.08, 4.55), (1.12, 1.44, 1.66, 2.09), .15),
+    ("Il 20 sarà a zero.", {"20", "zero."}, (5.55, 8.53), (6.59, 6.8, 7.31, 7.85, 7.98), 4.6),
+    ("Non ha speso troppo.", set(), (9.3, 10.55), (9.34, 9.54, 9.64, 9.88), .3),
+    ("Non ha guardato avanti.", {"guardato", "avanti."}, (10.96, 13.13), (11.65, 11.74, 11.88, 12.44), .55),
+    ("Con Bucktrail lo vedi prima.", {"Bucktrail", "prima."}, 1.2, None, .1),   # frase assente nella registrazione
+    ("Il Sentiero ti mostra come arrivi a fine mese.", {"Sentiero"}, (14.08, 16.55),
+     (14.12, 14.25, 14.6, 14.8, 15.15, 15.4, 15.86, 15.96, 16.18), .3),
+    ("Metti un tetto a ogni categoria.", {"tetto"}, (16.79, 18.66), (16.83, 17.24, 17.36, 17.66, 17.76, 18.0), .35),
+    ("Vedi cosa pesa di più.", {"pesa"}, (18.9, 20.12), (18.94, 19.1, 19.3, 19.55, 19.86), .35),
+    ("E tieni il conto di chi ti deve soldi.", {"deve", "soldi."}, (20.13, 22.17),
+     (20.13, 20.34, 20.54, 20.65, 20.88, 20.97, 21.16, 21.28, 21.53), .45),
+    ("Domani: A, gli abbonamenti,", {"A,"}, (22.42, 24.68), (22.77, 23.42, 23.88, 24.0), .15),
+    ("o B, i soldi prestati?", {"B,"}, (24.86, 26.44), (24.9, 25.0, 25.16, 25.51, 25.75), .2),
+    ("Scrivilo nei commenti.", {"commenti."}, (26.65, 27.7), (26.69, 27.0, 27.17), 2.4),
 ]
 
 
 def build_audio():
     words, spans, clips, t = [], [], [], .2
-    for i, (said, shown, keys, pause) in enumerate(LINES):
-        clip = voice(said, i)
-        dur = len(clip) / SR
-        clips.append((t, clip))
-        spans.append((t, t + dur))
+    track = voice_track()
+    for shown, keys, src, marks, pause in LINES:
         ws = shown.split(" ")
-        total = sum(len(w) + 2 for w in ws)
-        cur = t
-        for w in ws:
-            step = dur * (len(w) + 2) / total
-            words.append((cur, cur + step, w, w in keys))
-            cur += step
+        if marks is None:                                 # solo scritta, senza voce
+            dur = src
+            starts = [t + dur * n / len(ws) for n in range(len(ws))]
+        else:
+            a, b = src
+            dur = b - a
+            clips.append((t, track[int(a * SR):int(b * SR)]))
+            starts = [t + max(m - a, 0) for m in marks]
+        assert len(starts) == len(ws), shown
+        spans.append((t, t + dur))
+        for w, x, y in zip(ws, starts, starts[1:] + [t + dur]):
+            words.append((x, y, w, w in keys))
         t += dur + pause
     end = t
     buf = [0.0] * int(end * SR)
@@ -295,7 +297,7 @@ def build_audio():
         at += BEAT
         n += 1
     add(buf, spans[1][0] + .8, ding, .35)
-    add(buf, spans[2][0] + .7, boom, .7)
+    add(buf, spans[2][0] + 1.9, boom, .7)
     for d in range(19):
         add(buf, start + d * (stop - start) / 19, tick, .4)
     for i in range(11):
@@ -333,7 +335,7 @@ def frame(t, words, spans):
         img = camera(scene("felice"), 1.9 - .9 * (1 - (1 - k) ** 3), 542, 480 + 480 * k)
     elif t < start:                                       # «a ZERO»: tutto grigio, resta il rosso
         img = scene("felice", day=20)
-        if t > s[2] + .7:
+        if t > s[2] + 1.9:
             img = camera(only_red(img), 2.4, *CAL)
             day, money = 20, 0
     elif t < panic:                                       # IL BALLO: motivetto, testa a ritmo, i giorni passano
