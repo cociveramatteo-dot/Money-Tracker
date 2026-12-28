@@ -2,7 +2,8 @@
 """Reel di Tino, «Il 20 del mese», montato dalle illustrazioni generate con Gemini (cartella ai/).
 
 Uso: python3 SOCIAL/video/tino_video.py  ->  SOCIAL/clip-social/tino/tino-reel.mp4
-Se esiste ai/sentiero.png (schermata vera dell'app) finisce sul telefono; senza, lo schermo resta in tinta unita.
+Le schermate dell'app sono ritagli veri da SOCIAL/screen-app-100 (dati di esempio).
+Il motivetto con la testa che balla è un solo pezzo: il resto è voce, effetti e silenzio.
 """
 import math, random, struct, subprocess, wave
 from pathlib import Path
@@ -153,26 +154,41 @@ def hud(img, day, money):
                             fill=RED if low else (96, 148, 92), outline=INK, width=4)
 
 
-def phone(img, k):
-    """Telefono in primo piano che sale; schermo in tinta unita finché non c'è la schermata vera."""
-    w, h = 500, 1010
-    ph = Image.new("RGBA", (w, h))
-    d = ImageDraw.Draw(ph)
-    d.rounded_rectangle((0, 0, w - 1, h - 1), 74, fill=(34, 28, 26), outline=INK, width=8)
-    screen = (24, 24, w - 24, h - 24)
-    d.rounded_rectangle(screen, 54, fill=(38, 112, 108))
-    shot = AI / "sentiero.png"
-    if shot.exists():
-        s_ = Image.open(shot).convert("RGB").resize((w - 48, h - 48), Image.LANCZOS)
-        m = Image.new("L", s_.size)
-        ImageDraw.Draw(m).rounded_rectangle((0, 0, s_.width - 1, s_.height - 1), 54, fill=255)
-        ph.paste(s_, (24, 24), m)
-    else:
-        d.text((w // 2, h // 2), "IL SENTIERO", font=font(52), fill=WHITE, anchor="mm")
-    d.rounded_rectangle((w // 2 - 80, 40, w // 2 + 80, 82), 21, fill=(20, 16, 14))
-    ease = 1 - (1 - k) ** 3
-    ph = ph.rotate(-5 * ease, Image.BICUBIC, expand=True)
-    img.paste(ph, (540 - ph.width // 2, int(1920 - 1500 * ease)), ph)
+# ritagli veri dell'app (coordinate su uno screenshot largo 400): niente saldo a cinque cifre
+SHOTS = {"sentiero": ("001-home-1", (17, 244, 383, 392)), "budget": ("009-pianifica-1", (16, 395, 383, 720)),
+         "categorie": ("007-statistiche-1", (16, 476, 383, 774)), "recupero": ("031-movimenti__txFilterBlock_Da-rimborsare", (16, 292, 383, 473))}
+
+
+def card(name):
+    src, box = SHOTS[name]
+    im = Image.open(ROOT / "screen-app-100" / "it-chiaro" / f"{src}.png").convert("RGB")
+    k = im.width / 400
+    im = im.crop(tuple(int(v * k) for v in box))
+    im = im.resize((960, round(im.height * 960 / im.width)), Image.LANCZOS)
+    out = Image.new("RGBA", (im.width + 40, im.height + 40))
+    d = ImageDraw.Draw(out)
+    d.rounded_rectangle((0, 0, out.width - 1, out.height - 1), 56, fill=(243, 244, 239), outline=INK, width=9)
+    m = Image.new("L", im.size)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), 40, fill=255)
+    out.paste(im, (20, 20), m)
+    return out
+
+
+CARDS = {n: card(n) for n in SHOTS}
+
+
+def app_view(name, k, local):
+    """Stanza sfocata sullo sfondo, ritaglio dell'app che entra con un rimbalzo."""
+    base = camera(scene("telefono", day=5), 1.25, 600, 760).filter(ImageFilter.GaussianBlur(14))
+    img = ImageEnhance.Brightness(base).enhance(.45)
+    c = CARDS[name]
+    x = min(k / .3, 1)
+    scale = (1 - (1 - x) ** 3) * .18 + .82 + .03 * math.sin(math.pi * x) + .025 * local
+    c = c.resize((int(c.width * scale), int(c.height * scale)), Image.BICUBIC)
+    img.paste(c, (540 - c.width // 2, int(800 - c.height / 2 + 260 * (1 - x) ** 3)), c)
+    text(img, (540, 260), "Bucktrail", 84, YELLOW, 10)
+    text(img, (540, 1800), "Dati di esempio", 34, WHITE, 5)
+    return img
 
 
 def covered(img, letter, label, x, k, color, badge):
@@ -195,6 +211,9 @@ def covered(img, letter, label, x, k, color, badge):
 
 def text(img, xy, s, size, fill=WHITE, stroke=12):
     ImageDraw.Draw(img).text(xy, s, font=font(size), fill=fill, anchor="mm", stroke_width=stroke, stroke_fill=INK)
+
+
+PANIC = 1.4                                             # secondi finali senza musica: disperazione
 
 
 # ---------- audio ----------
@@ -234,12 +253,15 @@ boom = synth(.8, lambda t: math.sin(2 * math.pi * 46 * t) * math.exp(-t * 4.5) +
 # (detto, mostrato, parole chiave, pausa dopo)
 LINES = [
     ("Questo è Tino.", "Questo è Tino.", {"Tino."}, .12),
-    ("Oggi ha preso mille e trecentocinquanta euro.", "Oggi ha preso 1.350 €.", {"1.350", "€."}, .15),
+    ("Oggi ha preso mille e trecentocinquanta euro.", "Oggi ha preso 1.350\u00a0€.", {"1.350\u00a0€."}, .15),
     ("Il venti sarà a zero.", "Il 20 sarà a zero.", {"20", "zero."}, 4.6),
     ("Non ha speso troppo.", "Non ha speso troppo.", set(), .4),
     ("Non ha guardato avanti.", "Non ha guardato avanti.", {"guardato", "avanti."}, .55),
-    ("Con il Sentiero vedi come arrivi a fine mese.", "Con il Sentiero vedi come arrivi a fine mese.", {"Sentiero"}, .15),
-    ("Prima di arrivarci.", "Prima di arrivarci.", {"Prima"}, .45),
+    ("Con Bucktrail lo vedi prima.", "Con Bucktrail lo vedi prima.", {"Bucktrail", "prima."}, .2),
+    ("Il Sentiero ti mostra come arrivi a fine mese.", "Il Sentiero ti mostra come arrivi a fine mese.", {"Sentiero"}, .35),
+    ("Metti un tetto a ogni categoria.", "Metti un tetto a ogni categoria.", {"tetto"}, .35),
+    ("Vedi cosa pesa di più.", "Vedi cosa pesa di più.", {"pesa"}, .35),
+    ("E tieni il conto di chi ti deve soldi.", "E tieni il conto di chi ti deve soldi.", {"deve", "soldi."}, .5),
     ("Domani: A, gli abbonamenti.", "Domani: A, gli abbonamenti,", {"A,"}, .15),
     ("O B, i soldi prestati?", "o B, i soldi prestati?", {"B,"}, .2),
     ("Scrivilo nei commenti.", "Scrivilo nei commenti.", {"commenti."}, 2.4),
@@ -266,9 +288,9 @@ def build_audio():
     for at, clip in clips:
         add(buf, at, clip)
     start, stop, back = spans[2][1] + .15, spans[3][0] - .3, spans[5][0] - .15
-    at, n = 0.0, 0
-    while at < end - .1:                                  # un colpo e l'altro; tace nella suspense
-        if not stop <= at < back:
+    at, n = start, 0
+    while at < stop - PANIC:                              # un colpo e l'altro, solo nel pezzo del ballo
+        if True:
             add(buf, at, kick if n % 2 == 0 else clap, .42 if n % 2 == 0 else .27)
         at += BEAT
         n += 1
@@ -279,7 +301,9 @@ def build_audio():
     for i in range(11):
         add(buf, start + i * .38, whoosh, .18)
     for at, fx, g in [(stop + .05, boom, .8), (spans[4][0] - .1, boom, .7), (back, ding, .45), (back, whoosh, .3),
-                      (spans[7][0] + .2, click_, .7), (spans[8][0] + .1, click_, .7), (spans[9][1] + .15, ding, .4)]:
+                      (spans[10][0] + .2, click_, .7), (spans[11][0] + .1, click_, .7), (spans[12][1] + .15, ding, .4),
+                      (stop - PANIC, boom, .7), (spans[6][0] - .1, whoosh, .3), (spans[7][0] - .1, whoosh, .3),
+                      (spans[8][0] - .1, whoosh, .3), (spans[9][0] - .1, whoosh, .3)]:
         add(buf, at, fx, g)
     peak = max(map(abs, buf))
     with wave.open(str(OUT / "audio.wav"), "wb") as w:
@@ -294,55 +318,60 @@ def build_audio():
 FACE, CAL = (542, 480), (900, 700)
 # mentre passano i giorni: (immagine, zoom, centro) a stacchi di circa mezzo secondo
 CUTS = [("felice", 1.0, (540, 960)), ("felice", 2.6, CAL), ("felice", 1.9, FACE), ("preoccupato", 1.0, (540, 960)),
-        ("preoccupato", 2.3, FACE), ("preoccupato", 2.6, CAL), ("preoccupato", 1.5, (540, 760)),
-        ("disperato", 1.0, (540, 960)), ("disperato", 2.1, (555, 500)), ("disperato", 1.4, (540, 700))]
+        ("preoccupato", 2.6, CAL), ("preoccupato", 2.3, FACE), ("preoccupato", 1.4, (540, 760))]
 
 
 def frame(t, words, spans):
-    u = t / (2 * BEAT)
-    swing = math.cos(math.pi * u)
-    swing = math.copysign(abs(swing) ** .5, swing)
-    bob = 9 * abs(math.sin(math.pi * u))
     s = [a for a, _ in spans]
     start, stop, back = spans[2][1] + .15, s[3] - .3, s[5] - .15
+    panic = stop - PANIC
     day, money = 1, 1350
     if t < s[1]:                                          # aggancio: primo piano
-        img = camera(scene("felice", 5 * swing, bob), 2.2 - .2 * t, *FACE)
+        img = camera(scene("felice"), 2.2 - .2 * t, *FACE)
     elif t < s[2]:                                        # zoom indietro
         k = min((t - s[1]) / .3, 1)
-        img = camera(scene("felice", 5 * swing, bob), 1.9 - .9 * (1 - (1 - k) ** 3), 542, 480 + 480 * k)
+        img = camera(scene("felice"), 1.9 - .9 * (1 - (1 - k) ** 3), 542, 480 + 480 * k)
     elif t < start:                                       # «a ZERO»: tutto grigio, resta il rosso
-        img = scene("felice", 3 * swing, bob, day=20)
+        img = scene("felice", day=20)
         if t > s[2] + .7:
             img = camera(only_red(img), 2.4, *CAL)
             day, money = 20, 0
-    elif t < stop:                                        # i giorni passano
-        p = (t - start) / (stop - start)
-        day, money = 1 + int(19 * p), int(round(1350 * (1 - p) / 10)) * 10
+    elif t < panic:                                       # IL BALLO: motivetto, testa a ritmo, i giorni passano
+        p = (t - start) / (panic - start)
+        u = (t - start) / (2 * BEAT)
+        swing = math.cos(math.pi * u)
+        swing = math.copysign(abs(swing) ** .5, swing)
+        day, money = 1 + int(17 * p), int(round((1350 - 1200 * p) / 10)) * 10
         i = min(int(p * len(CUTS)), len(CUTS) - 1)
         name, zoom, (cx, cy) = CUTS[i]
-        local = p * len(CUTS) - i
-        shake = 10 * math.sin(t * 42) if name == "disperato" else 0
-        img = scene(name, 8 * swing, bob, day=day, fly=t - start)
-        if name != "disperato":
-            img = mood(img, .7 * p)
-        img = camera(img, zoom * (1 + .06 * local), cx + shake, cy)
+        img = scene(name, 11 * swing, 16 * abs(math.sin(math.pi * u)), day=day, fly=t - start)
+        img = camera(mood(img, .6 * p), zoom * (1 + .05 * (1 - (2 * u) % 1)), cx, cy)
+    elif t < stop:                                        # la musica si ferma: disperazione
+        p = (t - panic) / PANIC
+        day, money = 19 + int(p > .5), int(150 * (1 - min(p * 1.4, 1)) / 10) * 10
+        img = scene("disperato", day=day, fly=t - start)
+        img = camera(img, 1.0 + .9 * p, 555 + 8 * math.sin(t * 42), 960 - 460 * p)
     elif t < back:                                        # silenzio: solo gli occhi
         second = t >= s[4] - .1
         k = t - (s[4] - .1 if second else stop)
         img = camera(mood(PICS["occhi"], .55), (1.45 if second else 1.0) + .06 * k, 540, 800)
         day, money = None, None
-    elif t < s[7] - .1:                                   # il Sentiero
+    elif t < s[6] - .1:                                   # Tino scopre l'app
         k = t - back
-        img = camera(scene("telefono", day=5), 1.45 - .45 * min(k / .6, 1), 600, 720)
-        if t >= s[5] + 1.0:
-            phone(img, min((t - s[5] - 1.0) / .45, 1))
+        img = camera(scene("telefono", day=5), 1.6 - .5 * min(k / .6, 1) + .03 * k, 600, 720)
+        day, money = None, None
+    elif t < s[10] - .1:                                  # l'app, una funzione alla volta
+        for n, name in ((9, "recupero"), (8, "categorie"), (7, "budget"), (6, "sentiero")):
+            if t >= s[n] - .1:
+                break
+        k = t - (s[n] - .1)
+        img = app_view(name, k, min(k / 2.5, 1))
         day, money = None, None
     else:                                                 # A o B, poi invito
-        img = mood(scene("preoccupato", 6 * swing, bob), .35)
-        covered(img, "A", "ABBONAMENTI", 280, t - s[7] - .2, (214, 150, 40), (246, 190, 36))
-        covered(img, "B", "PRESTITI", 800, t - s[8] - .1, (52, 140, 132), (112, 208, 190))
-        if t > spans[9][1] + .15:
+        img = mood(scene("preoccupato"), .35)
+        covered(img, "A", "ABBONAMENTI", 280, t - s[10] - .2, (214, 150, 40), (246, 190, 36))
+        covered(img, "B", "PRESTITI", 800, t - s[11] - .1, (52, 140, 132), (112, 208, 190))
+        if t > spans[12][1] + .15:
             img = mood(img, .6)
             for n, (line, size, color) in enumerate((("IN ARRIVO SU", 78, WHITE), ("iPHONE E ANDROID", 78, YELLOW),
                                                      ("Iscriviti alla lista d'attesa", 58, WHITE), ("Gratis al lancio", 52, YELLOW))):
@@ -354,7 +383,7 @@ def frame(t, words, spans):
         if a <= t < b:
             pop = 1 + .2 * max(0, 1 - (t - a) / .1)
             size = int((110 if key else 82) * pop)
-            y = 640 if t >= s[7] else 1330
+            y = 640 if t >= s[10] else 1560 if t >= s[6] - .1 else 1330
             text(img, (540, y), word.upper() if key else word, size, YELLOW if key else WHITE, 11)
     if s[1] <= t < stop:
         text(img, (540, 1800), "Dati di esempio", 34, WHITE, 5)
