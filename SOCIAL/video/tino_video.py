@@ -3,7 +3,7 @@
 
 La voce è la registrazione ai/voce.wav.
 Uso: python3 SOCIAL/video/tino_video.py  ->  SOCIAL/clip-social/tino/tino-reel.mp4
-Le schermate dell'app sono ritagli veri da SOCIAL/screen-app-100 (dati di esempio).
+L'app si vede con gli occhi di Tino: ai/pov*.jpeg (schermo verde) + ai/app.mp4 (la registra registra-app.py).
 Il motivetto con la testa che balla è un solo pezzo: il resto è voce, effetti e silenzio.
 """
 import math, random, struct, subprocess, wave
@@ -155,62 +155,79 @@ def hud(img, day, money):
                             fill=RED if low else (96, 148, 92), outline=INK, width=4)
 
 
-# ritagli veri dell'app (coordinate su uno screenshot largo 400): niente saldo a cinque cifre
-SHOTS = {"sentiero": ("001-home-1", (17, 244, 383, 392)), "budget": ("009-pianifica-1", (16, 395, 383, 720)),
-         "categorie": ("007-statistiche-1", (16, 476, 383, 774)), "recupero": ("031-movimenti__txFilterBlock_Da-rimborsare", (16, 292, 383, 473))}
+# ---------- visuale di Tino: i suoi occhi, le sue mani, l'app registrata nel simulatore ----------
+NAT = 1512 / 1449                                       # coordinate di riferimento -> pixel dell'immagine originale
 
 
-def card(name):
-    src, box = SHOTS[name]
-    im = Image.open(ROOT / "screen-app-100" / "it-chiaro" / f"{src}.png").convert("RGB")
-    k = im.width / 400
-    im = im.crop(tuple(int(v * k) for v in box))
-    im = im.resize((960, round(im.height * 960 / im.width)), Image.LANCZOS)
-    out = Image.new("RGBA", (im.width + 40, im.height + 40))
-    d = ImageDraw.Draw(out)
-    d.rounded_rectangle((0, 0, out.width - 1, out.height - 1), 56, fill=(243, 244, 239), outline=INK, width=9)
-    m = Image.new("L", im.size)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), 40, fill=255)
-    out.paste(im, (20, 20), m)
+def pov_layer(name):
+    """Immagine in prima persona + maschera e ombre dello schermo verde."""
+    img = Image.open(AI / f"{name}.jpeg").convert("RGB")
+    r, g, b = img.split()
+    mask = ImageChops.subtract(g, ImageChops.lighter(r, b)).point(lambda v: 255 if v > 55 else 0)
+    mask = mask.filter(ImageFilter.MaxFilter(3))
+    return img, mask, g.point(lambda v: min(255, v * 255 // 222)), mask.getbbox()
+
+
+POV = {touch: pov_layer("pov-tocco" if touch else "pov") for touch in (False, True)}
+# (inizio, fine) di ogni schermata dentro ai/app.mp4, letti guardando il video: dopo una nuova registrazione
+# vanno ricontrollati (i segnali del test non coincidono con i tempi del filmato).
+SCREENS = {"sentiero": (29.5, 34.7), "budget": (38.6, 43.5), "categorie": (45.2, 50.5), "recupero": (54.6, 58.2)}
+TOUCH = {"sentiero": (1.4, 2.1), "budget": (.5, 1.2), "categorie": (.6, 1.3), "recupero": (.2, .8)}  # pollice sullo schermo
+_CLIPS = {}
+
+
+def app_frame(name, k):
+    """Fotogramma della registrazione: k secondi dopo l'inizio della schermata «name»."""
+    if name not in _CLIPS:
+        start, end = SCREENS[name]
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(start), "-t", str(end - start), "-i", AI / "app.mp4",
+                              "-vf", "scale=604:1312", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                             check=True, capture_output=True).stdout
+        size = 604 * 1312 * 3
+        _CLIPS[name] = [Image.frombytes("RGB", (604, 1312), raw[i:i + size]) for i in range(0, len(raw), size)]
+    frames = _CLIPS[name]
+    return frames[min(max(int(k * FPS), 0), len(frames) - 1)]
+
+
+def pov(name, k, since, touch):
+    img, mask, shade, box = POV[touch]
+    img = img.copy()
+    x0, y0, x1, y1 = box
+    full = POV[False][3]                                # lo schermo intero, anche dove c'è il pollice
+    fx0, fy0, fx1, fy1 = full
+    screen = app_frame(name, k)
+    fit = max((fx1 - fx0) / screen.width, (fy1 - fy0) / screen.height)
+    screen = screen.resize((math.ceil(screen.width * fit), math.ceil(screen.height * fit)), Image.LANCZOS)
+    layer = Image.new("RGB", img.size)
+    layer.paste(screen, (fx0 - (screen.width - (fx1 - fx0)) // 2, fy0))
+    lit = ImageChops.multiply(layer, Image.merge("RGB", (shade, shade, shade)))
+    img.paste(lit, (0, 0), mask)
+    d = ImageDraw.Draw(img)                              # il calendario segna lo stesso giorno della stanza
+    cx0, cy0, cx1, cy1 = (int(v * NAT) for v in CALENDAR)
+    d.rounded_rectangle((cx0 + 6, cy0 + 4, cx1 - 6, cy1 - 4), 8, fill=(240, 228, 198))
+    d.text(((cx0 + cx1) // 2, (cy0 + cy1) // 2), "5", font=font(150), anchor="mm", fill=INK)
+    ease = lambda v: (1 - math.cos(math.pi * min(max(v, 0), 1))) / 2
+    # prima tutto quello che vede, poi si avvicina allo schermo, alla fine rialza lo sguardo
+    z = 1.0 + .62 * ease((since - 1.0) / 1.1) - .42 * ease((k - 1.4) / .8) * (name == "recupero")
+    w, h = img.width / z, img.height / z
+    cx = 756 + 7 * math.sin(since * 1.7)
+    cy = 1344 - 75 * min((z - 1) / .62, 1) + 9 * math.sin(since * 2.3)
+    left = min(max(cx - w / 2, 0), img.width - w)
+    top = min(max(cy - h / 2, 0), img.height - h)
+    out = img.resize((W, H), Image.BICUBIC, box=(left, top, left + w, top + h))
+    text(out, (540, 1870), "Dati di esempio", 34, WHITE, 5)
     return out
 
 
-CARDS = {n: card(n) for n in SHOTS}
-
-
-def app_view(name, k, since, local):
-    """Sopra Tino che guarda il telefono, sotto quello che vede: il fascio di luce parte dal suo schermo.
-    k = secondi da questa schermata, since = secondi dalla prima."""
-    z = 1.5 + .012 * since + .05 * max(0, 1 - k / .25)                 # piccolo scatto a ogni schermata nuova
-    left, top = 560 - 390 / z, 440 - 300 / z
-    img = scene("telefono", day=5).resize((W, H), Image.BICUBIC, box=(left, top, left + W / z, top + H / z))
-    px, py = int((754 - left) * z), int((797 - top) * z)             # il suo telefono
-    grow = 1 - (1 - min(since / .35, 1)) ** 3
-    x0, x1 = int(px + (60 - px) * grow), int(px + (1020 - px) * grow)
-    y0, y1 = int(py + (1070 - py) * grow), int(py + (1830 - py) * grow)
-    beam = Image.new("RGBA", img.size)
-    ImageDraw.Draw(beam).polygon([(px - 25, py), (px + 25, py), (x1 - 40, y0 + 10), (x0 + 40, y0 + 10)],
-                                 fill=(255, 226, 130, 120))
-    img.paste(beam, (0, 0), beam.filter(ImageFilter.GaussianBlur(6)))
-    d = ImageDraw.Draw(img)
-    if x1 - x0 < 200:
-        return img
-    d.rounded_rectangle((x0, y0, x1, y1), 80, fill=(34, 28, 26), outline=INK, width=10)
-    d.rounded_rectangle((x0 + 22, y0 + 22, x1 - 22, y1 - 22), 60, fill=(243, 244, 239))
-    if grow < 1:
-        return img
-    screen = Image.new("RGB", (x1 - x0 - 44, y1 - y0 - 44), (243, 244, 239))
-    c = CARDS[name]
-    fit = min(880 / c.width, 600 / c.height)
-    c = c.resize((int(c.width * fit), int(c.height * fit)), Image.LANCZOS)
-    slide = int(700 * (1 - min(k / .25, 1)) ** 2)                    # scorre come col dito
-    screen.paste(c, ((screen.width - c.width) // 2, 90 + (610 - c.height) // 2 + slide - int(14 * local)), c)
-    ImageDraw.Draw(screen).rectangle((0, 0, screen.width, 90), fill=(243, 244, 239))
-    ImageDraw.Draw(screen).text((screen.width // 2, 55), "Bucktrail", font=font(54), fill=(30, 122, 80), anchor="mm")
-    m = Image.new("L", screen.size)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, screen.width - 1, screen.height - 1), 60, fill=255)
-    img.paste(screen, (x0 + 22, y0 + 22), m)
-    text(img, (540, 1875), "Dati di esempio", 34, WHITE, 5)
+def blink(img, k):
+    """Palpebre: 1 = occhi chiusi."""
+    if k > 0:
+        d = ImageDraw.Draw(img)
+        h = int(1020 * min(k, 1))
+        d.ellipse((-500, -700, 1580, h), fill=(14, 10, 8))
+        d.rectangle((0, 0, W, max(h - 420, 0)), fill=(14, 10, 8))
+        d.ellipse((-500, 1920 - h, 1580, 2620), fill=(14, 10, 8))
+        d.rectangle((0, min(1920 - h + 420, H), W, H), fill=(14, 10, 8))
     return img
 
 
@@ -271,21 +288,23 @@ boom = synth(.8, lambda t: math.sin(2 * math.pi * 46 * t) * math.exp(-t * 4.5) +
 # (mostrato, parole chiave, inizio e fine in voce.wav, inizio di ogni parola in voce.wav, pausa dopo)
 # I tempi vengono dalla trascrizione Whisper della registrazione: se la voce cambia, vanno rifatti.
 LINES = [
-    ("Questo è Tino.", {"Tino."}, (0, .86), (0, .42, .49), .15),
-    ("Oggi ha preso 1.350\u00a0€.", {"1.350\u00a0€."}, (1.08, 4.55), (1.12, 1.44, 1.66, 2.09), .15),
-    ("Il 20 sarà a zero.", {"20", "zero."}, (5.55, 8.53), (6.59, 6.8, 7.31, 7.85, 7.98), 4.6),
-    ("Non ha speso troppo.", set(), (9.3, 10.55), (9.34, 9.54, 9.64, 9.88), .3),
-    ("Non ha guardato avanti.", {"guardato", "avanti."}, (10.96, 13.13), (11.65, 11.74, 11.88, 12.44), .55),
-    ("Con Bucktrail lo vedi prima.", {"Bucktrail", "prima."}, 1.2, None, .1),   # frase assente nella registrazione
-    ("Il Sentiero ti mostra come arrivi a fine mese.", {"Sentiero"}, (14.08, 16.55),
-     (14.12, 14.25, 14.6, 14.8, 15.15, 15.4, 15.86, 15.96, 16.18), .3),
-    ("Metti un tetto a ogni categoria.", {"tetto"}, (16.79, 18.66), (16.83, 17.24, 17.36, 17.66, 17.76, 18.0), .35),
-    ("Vedi cosa pesa di più.", {"pesa"}, (18.9, 20.12), (18.94, 19.1, 19.3, 19.55, 19.86), .35),
-    ("E tieni il conto di chi ti deve soldi.", {"deve", "soldi."}, (20.13, 22.17),
-     (20.13, 20.34, 20.54, 20.65, 20.88, 20.97, 21.16, 21.28, 21.53), .45),
-    ("Domani: A, gli abbonamenti,", {"A,"}, (22.42, 24.68), (22.77, 23.42, 23.88, 24.0), .15),
-    ("o B, i soldi prestati?", {"B,"}, (24.86, 26.44), (24.9, 25.0, 25.16, 25.51, 25.75), .2),
-    ("Scrivilo nei commenti.", {"commenti."}, (26.65, 27.7), (26.69, 27.0, 27.17), 2.4),
+    ("Questo è Tino!", {"Tino!"}, (0, .95), (0, .45, .69), .12),
+    ("E oggi ha preso ben 1.350\u00a0€!", {"1.350\u00a0€!"}, (1.33, 5.62), (1.37, 1.5, 1.76, 1.95, 2.43, 2.72), .1),
+    ("Peccato che il 20 sarà a zero.", {"20", "zero."}, (6.34, 10.0), (6.38, 6.8, 7.07, 7.3, 8.05, 8.56, 8.75), 4.2),
+    ("E non perché ha speso troppo:", set(), (10.62, 12.7), (10.66, 11.28, 11.45, 11.78, 12.02, 12.26), .25),
+    ("perché non ha guardato avanti.", {"guardato", "avanti."}, (13.0, 14.76), (13.04, 13.3, 13.48, 13.61, 14.17), .55),
+    ("Con Bucktrail, invece, lo vede prima!", {"Bucktrail,", "prima!"}, (15.27, 17.1),
+     (15.32, 15.45, 15.82, 16.33, 16.48, 16.81), .35),
+    ("Il Sentiero gli mostra come arriva a fine mese,", {"Sentiero"}, (17.43, 20.1),
+     (17.47, 17.6, 17.98, 18.3, 18.65, 18.89, 19.31, 19.42, 19.66), .2),
+    ("mette un tetto a ogni categoria,", {"tetto"}, (20.36, 21.95), (20.4, 20.57, 20.65, 20.92, 20.99, 21.27), .25),
+    ("scopre cosa pesa di più", {"pesa"}, (22.11, 23.66), (22.15, 22.48, 22.84, 23.25, 23.35), .25),
+    ("e tiene il conto di chi gli deve soldi!", {"deve", "soldi!"}, (23.91, 26.37),
+     (23.95, 24.05, 24.28, 24.4, 24.7, 24.87, 25.13, 25.39, 25.73), .4),
+    ("E domani scegli tu!", {"tu!"}, (27.02, 28.11), (27.07, 27.2, 27.6, 27.95), .15),
+    ("A: gli abbonamenti.", {"A:"}, (28.71, 29.78), (28.76, 28.85, 29.0), .15),
+    ("O B: i soldi prestati?", {"B:"}, (29.98, 31.45), (30.03, 30.26, 30.69, 30.85, 31.18), .15),
+    ("Scrivilo nei commenti!", {"commenti!"}, (31.62, 32.95), (31.67, 32.31, 32.46), 2.4),
 ]
 
 
@@ -318,14 +337,15 @@ def build_audio():
             add(buf, at, kick if n % 2 == 0 else clap, .42 if n % 2 == 0 else .27)
         at += BEAT
         n += 1
-    add(buf, spans[1][0] + .8, ding, .35)
-    add(buf, spans[2][0] + 1.9, boom, .7)
+    add(buf, spans[1][0] + 1.4, ding, .35)
+    add(buf, spans[2][0] + 2.2, boom, .7)
     for d in range(19):
         add(buf, start + d * (stop - start) / 19, tick, .4)
     for i in range(11):
         add(buf, start + i * .38, whoosh, .18)
     for at, fx, g in [(stop + .05, boom, .8), (spans[4][0] - .1, boom, .7), (back, ding, .45), (back, whoosh, .3),
-                      (spans[10][0] + .2, click_, .7), (spans[11][0] + .1, click_, .7), (spans[12][1] + .15, ding, .4),
+                      (spans[11][0] + .1, click_, .7), (spans[12][0] + .1, click_, .7), (spans[13][1] + .15, ding, .4),
+                      (spans[5][0] + .35, whoosh, .35), (spans[6][0] + .9, click_, .3),
                       (stop - PANIC, boom, .7), (spans[6][0] - .1, whoosh, .3), (spans[7][0] - .1, whoosh, .3),
                       (spans[8][0] - .1, whoosh, .3), (spans[9][0] - .1, whoosh, .3)]:
         add(buf, at, fx, g)
@@ -357,7 +377,7 @@ def frame(t, words, spans):
         img = camera(scene("felice"), 1.9 - .9 * (1 - (1 - k) ** 3), 542, 480 + 480 * k)
     elif t < start:                                       # «a ZERO»: tutto grigio, resta il rosso
         img = scene("felice", day=20)
-        if t > s[2] + 1.9:
+        if t > s[2] + 2.2:
             img = camera(only_red(img), 2.4, *CAL)
             day, money = 20, 0
     elif t < panic:                                       # IL BALLO: motivetto, testa a ritmo, i giorni passano
@@ -380,22 +400,26 @@ def frame(t, words, spans):
         k = t - (s[4] - .1 if second else stop)
         img = camera(mood(PICS["occhi"], .55), (1.45 if second else 1.0) + .06 * k, 540, 800)
         day, money = None, None
-    elif t < s[6] - .1:                                   # Tino scopre l'app
+    elif t < s[10] - .1:                                  # entra nei suoi occhi e usa l'app
         k = t - back
-        img = camera(scene("telefono", day=5), 1.6 - .5 * min(k / .6, 1) + .03 * k, 600, 720)
-        day, money = None, None
-    elif t < s[10] - .1:                                  # l'app, una funzione alla volta
-        for n, name in ((9, "recupero"), (8, "categorie"), (7, "budget"), (6, "sentiero")):
-            if t >= s[n] - .1:
-                break
-        k = t - (s[n] - .1)
-        img = app_view(name, k, t - (s[6] - .1), min(k / 2.5, 1))
+        if k < .65:                                       # si avvicina al suo viso e chiude gli occhi
+            img = camera(scene("telefono", day=5), 1.3 + 2.4 * (k / .65) ** 2, 570, 620 - 180 * min(k / .5, 1))
+            img = blink(img, (k - .4) / .25)
+        else:
+            since = k - .65
+            name, local = "sentiero", since
+            for n, other in ((9, "recupero"), (8, "categorie"), (7, "budget")):
+                if t >= s[n] - .1:
+                    name, local = other, t - (s[n] - .1)
+                    break
+            touch = TOUCH[name][0] <= local < TOUCH[name][1]
+            img = blink(pov(name, local, since, touch), 1 - since / .25)
         day, money = None, None
     else:                                                 # A o B, poi invito
         img = mood(scene("preoccupato"), .35)
-        covered(img, "A", "ABBONAMENTI", 280, t - s[10] - .2, (214, 150, 40), (246, 190, 36))
-        covered(img, "B", "PRESTITI", 800, t - s[11] - .1, (52, 140, 132), (112, 208, 190))
-        if t > spans[12][1] + .15:
+        covered(img, "A", "ABBONAMENTI", 280, t - s[11] - .1, (214, 150, 40), (246, 190, 36))
+        covered(img, "B", "PRESTITI", 800, t - s[12] - .1, (52, 140, 132), (112, 208, 190))
+        if t > spans[13][1] + .15:
             img = mood(img, .6)
             for n, (line, size, color) in enumerate((("IN ARRIVO SU", 78, WHITE), ("iPHONE E ANDROID", 78, YELLOW),
                                                      ("Iscriviti alla lista d'attesa", 58, WHITE), ("Gratis al lancio", 52, YELLOW))):
@@ -407,7 +431,7 @@ def frame(t, words, spans):
         if a <= t < b:
             pop = 1 + .2 * max(0, 1 - (t - a) / .1)
             size = int((110 if key else 82) * pop)
-            y = 640 if t >= s[10] else 990 if t >= s[6] - .1 else 1330
+            y = 640 if t >= s[10] else 1700 if t >= s[5] else 1330
             text(img, (540, y), word.upper() if key else word, size, YELLOW if key else WHITE, 11)
     if s[1] <= t < stop:
         text(img, (540, 1800), "Dati di esempio", 34, WHITE, 5)
