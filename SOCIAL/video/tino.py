@@ -285,10 +285,10 @@ def fade(k):
                                   fill=255, width=k.st["line"] * S)
         ImageDraw.Draw(edge).line(mirror(smooth([(420, 505), (392, 545), (388, 600), (372, 648), (371, 690)], False), flip),
                                   fill=255, width=(k.st["line"] - 2) * S)
-    ramp = Image.new("L", (1, H))                                    # pieno fino a 640, pelle a 748
-    ramp.putdata([int(255 * max(0, min(1, (748 - y) / 108)) ** 1.3) for y in range(H)])
+    ramp = Image.new("L", (1, H))                                    # corto in alto, pelle a 690
+    ramp.putdata([int(255 * max(0, min(1, (692 - y) / 160)) ** 1.2) for y in range(H)])
     ramp = ramp.resize(size)
-    k.paste(mix(hair, ink, .22), ImageChops.multiply(mask, ramp), (0, 0))
+    k.paste(mix(hair, k.c["skin"], .18), ImageChops.multiply(mask, ramp).point(lambda v: v * 215 // 255), (0, 0))
     k.paste(ink, ImageChops.multiply(edge, ramp), (0, 0))
     grain = Image.new("L", size)                                     # capello cortissimo: trattini fitti
     gd = ImageDraw.Draw(grain)
@@ -296,9 +296,9 @@ def fade(k):
     for y in range(470, 770, 6):
         for x in list(range(322, 422, 6)) + list(range(658, 758, 6)):
             px, py = (x + rnd.uniform(-2, 2)) * S, (y + rnd.uniform(-2, 2)) * S
-            gd.line([(px, py), (px + rnd.uniform(-2, 2) * S, py + 4 * S)], fill=190, width=S)
+            gd.line([(px, py), (px + rnd.uniform(-2, 2) * S, py + 4 * S)], fill=140, width=S)
     soft = ramp.point(lambda v: min(255, v * 2))
-    k.paste(mix(hair, ink, .6), ImageChops.multiply(ImageChops.multiply(grain, mask), soft), (0, 0))
+    k.paste(mix(hair, ink, .35), ImageChops.multiply(ImageChops.multiply(grain, mask), soft), (0, 0))
 
 
 def curls(k):
