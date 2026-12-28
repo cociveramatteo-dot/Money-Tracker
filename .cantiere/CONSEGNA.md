@@ -3,3 +3,4 @@ Fatto: T-WALLET-SPAZIO. `RegisterFromNotificationIntent.saveWalletNotification` 
 Aperto: installare la 2.0 COCI (schema dati invariato) e provare un pagamento Wallet; se non arriva la bozza, controllare l'interruttore Wallet (spento = scarto silenzioso) e provare l'azione a mano in Comandi. Android da controllare. Post nuovi ancora da discutere.
 Matteo: le altre prove sull'iPhone vanno bene (28/12).
 2026-12-28 08:05: COCI da f50a8bf installata su «iPhone di matthew»; in attesa della prova Wallet.
+2026-12-28 08:12: bozza video post 25 (manovra) pronta, non ancora consegnata su Drive; attende il parere di Matteo e il voto del Senato.
