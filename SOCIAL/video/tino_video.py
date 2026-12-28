@@ -178,17 +178,39 @@ def card(name):
 CARDS = {n: card(n) for n in SHOTS}
 
 
-def app_view(name, k, local):
-    """Stanza sfocata sullo sfondo, ritaglio dell'app che entra con un rimbalzo."""
-    base = camera(scene("telefono", day=5), 1.25, 600, 760).filter(ImageFilter.GaussianBlur(14))
-    img = ImageEnhance.Brightness(base).enhance(.45)
+def app_view(name, k, since, local):
+    """Sopra Tino che guarda il telefono, sotto quello che vede: il fascio di luce parte dal suo schermo.
+    k = secondi da questa schermata, since = secondi dalla prima."""
+    z = 1.5 + .012 * since + .05 * max(0, 1 - k / .25)                 # piccolo scatto a ogni schermata nuova
+    left, top = 560 - 390 / z, 440 - 300 / z
+    img = scene("telefono", day=5).resize((W, H), Image.BICUBIC, box=(left, top, left + W / z, top + H / z))
+    px, py = int((754 - left) * z), int((797 - top) * z)             # il suo telefono
+    grow = 1 - (1 - min(since / .35, 1)) ** 3
+    x0, x1 = int(px + (60 - px) * grow), int(px + (1020 - px) * grow)
+    y0, y1 = int(py + (1070 - py) * grow), int(py + (1830 - py) * grow)
+    beam = Image.new("RGBA", img.size)
+    ImageDraw.Draw(beam).polygon([(px - 25, py), (px + 25, py), (x1 - 40, y0 + 10), (x0 + 40, y0 + 10)],
+                                 fill=(255, 226, 130, 120))
+    img.paste(beam, (0, 0), beam.filter(ImageFilter.GaussianBlur(6)))
+    d = ImageDraw.Draw(img)
+    if x1 - x0 < 200:
+        return img
+    d.rounded_rectangle((x0, y0, x1, y1), 80, fill=(34, 28, 26), outline=INK, width=10)
+    d.rounded_rectangle((x0 + 22, y0 + 22, x1 - 22, y1 - 22), 60, fill=(243, 244, 239))
+    if grow < 1:
+        return img
+    screen = Image.new("RGB", (x1 - x0 - 44, y1 - y0 - 44), (243, 244, 239))
     c = CARDS[name]
-    x = min(k / .3, 1)
-    scale = (1 - (1 - x) ** 3) * .18 + .82 + .03 * math.sin(math.pi * x) + .025 * local
-    c = c.resize((int(c.width * scale), int(c.height * scale)), Image.BICUBIC)
-    img.paste(c, (540 - c.width // 2, int(800 - c.height / 2 + 260 * (1 - x) ** 3)), c)
-    text(img, (540, 260), "Bucktrail", 84, YELLOW, 10)
-    text(img, (540, 1800), "Dati di esempio", 34, WHITE, 5)
+    fit = min(880 / c.width, 600 / c.height)
+    c = c.resize((int(c.width * fit), int(c.height * fit)), Image.LANCZOS)
+    slide = int(700 * (1 - min(k / .25, 1)) ** 2)                    # scorre come col dito
+    screen.paste(c, ((screen.width - c.width) // 2, 90 + (610 - c.height) // 2 + slide - int(14 * local)), c)
+    ImageDraw.Draw(screen).rectangle((0, 0, screen.width, 90), fill=(243, 244, 239))
+    ImageDraw.Draw(screen).text((screen.width // 2, 55), "Bucktrail", font=font(54), fill=(30, 122, 80), anchor="mm")
+    m = Image.new("L", screen.size)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, screen.width - 1, screen.height - 1), 60, fill=255)
+    img.paste(screen, (x0 + 22, y0 + 22), m)
+    text(img, (540, 1875), "Dati di esempio", 34, WHITE, 5)
     return img
 
 
@@ -367,7 +389,7 @@ def frame(t, words, spans):
             if t >= s[n] - .1:
                 break
         k = t - (s[n] - .1)
-        img = app_view(name, k, min(k / 2.5, 1))
+        img = app_view(name, k, t - (s[6] - .1), min(k / 2.5, 1))
         day, money = None, None
     else:                                                 # A o B, poi invito
         img = mood(scene("preoccupato"), .35)
@@ -385,7 +407,7 @@ def frame(t, words, spans):
         if a <= t < b:
             pop = 1 + .2 * max(0, 1 - (t - a) / .1)
             size = int((110 if key else 82) * pop)
-            y = 640 if t >= s[10] else 1560 if t >= s[6] - .1 else 1330
+            y = 640 if t >= s[10] else 990 if t >= s[6] - .1 else 1330
             text(img, (540, y), word.upper() if key else word, size, YELLOW if key else WHITE, 11)
     if s[1] <= t < stop:
         text(img, (540, 1800), "Dati di esempio", 34, WHITE, 5)
