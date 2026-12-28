@@ -168,10 +168,10 @@ def room(k):
     k.shape(box(850, 560, 1030, 615, 10), (190, 50, 44), 10)
     d = ImageDraw.Draw(k.im)
     d.text((940 * S, 700 * S), "1", font=ImageFont.truetype(FONT, 110 * S), fill=c["ink"], anchor="mm")
-    # lampada
-    k.stroke([(700, -20), (700, 190)], 7)
-    k.shape(smooth([(650, 190), (750, 190), (835, 300), (700, 318), (565, 300)]), c["metal"], 40)
-    k.shape(oval(700, 318, 46, 26), (255, 226, 130), 0, line=4)
+    # lampada (di lato, per non finire tra i capelli)
+    k.stroke([(890, -20), (890, 150)], 7)
+    k.shape(smooth([(840, 150), (940, 150), (1025, 260), (890, 278), (755, 260)]), c["metal"], 40)
+    k.shape(oval(890, 278, 46, 26), (255, 226, 130), 0, line=4)
     # mensola con salvadanaio
     k.shape(box(820, 940, 1060, 975, 6), c["wood"], 10)
     for x in (855, 915, 975):
@@ -189,37 +189,37 @@ def room(k):
     k.shape([(45, 1390), (175, 1390), (152, 1540), (68, 1540)], c["top"], 22)
 
 
-def chair(k):
+def legs(k):
+    """In piedi: jeans in un pezzo solo e scarpe, con l'ombra a terra."""
     c = k.c
-    for x in (212, 820):
-        k.shape(box(x, 790, x + 48, 1760, 20), c["wood"], 20)
-        k.shape(oval(x + 24, 782, 37, 37), c["wood"], 16)
-    for y in (850, 990, 1130):
-        k.shape(box(245, y, 835, y + 74, 24), c["wood"], 20)
+    jeans, ink = c["pants"], c["ink"]
+    shadow = Image.new("L", k.im.size)
+    ImageDraw.Draw(shadow).ellipse([300 * S, 1735 * S, 780 * S, 1805 * S], fill=120)
+    k.paste((20, 8, 6), shadow.filter(ImageFilter.GaussianBlur(14 * S)), (0, 0))
+    k.shape([(352, 1240), (728, 1240), (716, 1420), (690, 1704), (568, 1704), (548, 1430), (540, 1415),
+             (532, 1430), (512, 1704), (390, 1704), (364, 1420)], jeans, 36)
+    for s in (-1, 1):
+        X = lambda dx: 540 + s * dx
+        k.stroke([(X(8), 1340), (X(8), 1415)], 4, mix(jeans, ink, .5))
+        k.stroke(smooth([(X(58), 1550), (X(98), 1568), (X(140), 1552)], False), 4, mix(jeans, ink, .5))
+        x = 540 + s * 100
+        k.shape(smooth([(x - 82, 1680), (x + 82, 1680), (x + 102 + s * 8, 1750), (x, 1775), (x - 102 + s * 8, 1750)]),
+                c["white"], 24)
+        k.stroke([(x - 88, 1742), (x + 88, 1742)], 9, (190, 50, 44))
 
 
-def seat(k):
-    wood = k.c["wood"]
-    k.shape(box(205, 1425, 875, 1490, 24), wood, 22)
+def character(k, lift=140):
+    """Gambe sulla scena; busto e testa disegnati a parte e alzati di `lift`."""
+    legs(k)
+    upper = Canvas(k.st)
+    upper.im = Image.new("RGBA", k.im.size)
+    tino(upper)
+    k.im.alpha_composite(upper.im, (0, 0), (0, lift * S))
 
 
 def tino(k):
     c = k.c
     top, skin, hair = (50, 46, 56), c["skin"], c["hair"]
-    # gambe e scarpe
-    for s in (-1, 1):
-        x = 540 + s * 100
-        k.shape([(x - 70, 1490), (x + 70, 1490), (x + 62, 1704), (x - 62, 1704)], c["pants"], 28)
-        k.shape(smooth([(x - 82, 1680), (x + 82, 1680), (x + 102 + s * 8, 1750), (x, 1775), (x - 102 + s * 8, 1750)]),
-                c["white"], 24)
-        k.stroke([(x - 88, 1742), (x + 88, 1742)], 9, (190, 50, 44))
-    k.shape(smooth([(362, 1375), (540, 1395), (718, 1375), (712, 1440), (590, 1462), (540, 1432), (490, 1462), (368, 1440)]),
-            c["pants"], 22)
-    for s in (-1, 1):
-        X = lambda dx: 540 + s * dx
-        k.shape(smooth([(X(28), 1412), (X(105), 1392), (X(184), 1412), (X(200), 1482), (X(172), 1540),
-                        (X(105), 1558), (X(44), 1540), (X(20), 1482)]), c["pants"], 34)
-        k.stroke(smooth([(X(58), 1515), (X(108), 1534), (X(160), 1513)], False), 4, mix(c["pants"], c["ink"], .5))
     # busto
     k.shape(smooth([(385, 1020), (540, 1000), (695, 1020), (772, 1120), (756, 1300), (748, 1418),
                     (540, 1432), (332, 1418), (324, 1300), (308, 1120)]), top, 48)
@@ -398,9 +398,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     k = Canvas(STYLES["AB"])
     room(k)
-    chair(k)
-    seat(k)
-    tino(k)
+    character(k)
     finish(k, "AB").save(OUT / "stile-AB.png")
     print(OUT / "stile-AB.png")
 
