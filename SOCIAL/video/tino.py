@@ -276,14 +276,15 @@ def curls(k):
     c, hair = k.c, k.c["hair"]
     ink, dark, light = c["ink"], mix(hair, c["ink"], .38), mix(hair, (255, 214, 160), .30)
     rnd = random.Random(5)
+    low = lambda y: y if y > 545 else 545 - (545 - y) * .55          # volume basso: schiaccia sopra la fronte
     mass = Image.new("L", k.im.size)
     md = ImageDraw.Draw(mass)
-    md.polygon([(x * S, y * S) for x, y in smooth([(350, 660), (335, 520), (420, 420), (540, 390), (665, 420),
+    md.polygon([(x * S, low(y) * S) for x, y in smooth([(350, 660), (335, 520), (420, 420), (540, 390), (665, 420),
                 (748, 525), (732, 660), (700, 570), (640, 515), (540, 500), (440, 515), (382, 570)])], fill=255)
     for x, y, r in ((345, 660, 36), (328, 600, 44), (326, 530, 48), (355, 465, 52), (408, 418, 52), (476, 385, 55),
                     (552, 376, 55), (626, 390, 54), (690, 428, 52), (736, 486, 50), (754, 556, 46),
                     (748, 624, 42), (732, 678, 32)):
-        md.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=255)
+        md.ellipse([(x - r) * S, (low(y) - r) * S, (x + r) * S, (low(y) + r) * S], fill=255)
     edge = mass.filter(ImageFilter.MaxFilter(st_width(k) * 2 * S + 1))
     k.paste(ink, edge, (0, 0))
     k.paste(dark, mass, (0, 0))
@@ -321,7 +322,7 @@ def curls(k):
         for x, y, r in row:
             turn = rnd.choice((1, 1, -1)) * (1 if x < 540 else -1)
             rv = r * rnd.uniform(.86, 1.22)
-            lock(x + rnd.randint(-14, 14), y + rnd.randint(-12, 12), rv,
+            lock(x + rnd.randint(-14, 14), low(y) + rnd.randint(-8, 8), rv,
                  rnd.randint(150, 290) if turn == 1 else rnd.randint(-110, 30), turn, rv * .78)
 
 
