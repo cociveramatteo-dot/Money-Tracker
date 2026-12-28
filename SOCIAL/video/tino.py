@@ -268,15 +268,26 @@ def tino(k):
     k.shape(mouth, (104, 34, 36), 0, line=6)
     k.shape(smooth([(466, 878), (540, 888), (614, 874), (596, 896), (540, 905), (488, 898)]), c["white"], 0, line=3)
     k.shape(oval(540, 921, 38, 12), (214, 98, 96), 0, line=0)
-    # capelli: calotta e ciuffo
-    k.shape(smooth([(320, 700), (300, 560), (350, 450), (450, 392), (540, 405), (640, 385), (735, 455), (782, 565),
-                    (760, 700), (730, 600), (680, 545), (610, 585), (590, 530), (500, 590), (430, 562),
-                    (370, 615), (345, 690)]), hair, 46)
-    k.shape(smooth([(420, 440), (450, 350), (540, 305), (660, 318), (715, 375), (648, 366), (690, 430),
-                    (600, 415), (520, 455)]), hair, 30)
-    for pts in ([(410, 500), (480, 430), (560, 425)], [(600, 475), (670, 470), (725, 540)],
-                [(500, 385), (560, 345), (630, 350)]):
-        k.stroke(smooth(pts, False), 6, mix(hair, c["white"], .25))
+    # capelli ricci: ricci di contorno, massa piena, poi riccioli sopra
+    edge = [(345, 690), (322, 620), (320, 545), (348, 475), (402, 420), (472, 385), (548, 372), (624, 388),
+            (692, 425), (740, 485), (762, 555), (755, 628), (735, 692)]
+    for x, y in edge:
+        k.shape(oval(x, y, 50, 50), hair, 22)
+    k.shape(smooth([(345, 680), (335, 540), (410, 430), (540, 390), (675, 432), (748, 545), (735, 680),
+                    (700, 575), (640, 525), (540, 512), (440, 527), (385, 575)]), hair, 0, line=0)
+    dark, light = mix(hair, c["ink"], .5), mix(hair, c["white"], .24)
+    random.seed(11)
+    for x, y in ((395, 500), (470, 448), (550, 430), (630, 455), (695, 515), (430, 528), (515, 500),
+                 (600, 505), (668, 578), (368, 585), (725, 620), (350, 650)):
+        r, a0 = random.randint(27, 36), random.randint(150, 260)
+        curl = [(x + (r - i * 1.3) * math.cos(math.radians(a0 + i * 24)),
+                 y + (r - i * 1.3) * math.sin(math.radians(a0 + i * 24))) for i in range(14)]
+        k.stroke(curl, 7, dark)
+        k.stroke([(px - 4, py - 7) for px, py in curl[1:6]], 6, light)
+    for x, y, r in ((400, 545, 33), (462, 508, 39), (540, 498, 37), (616, 510, 40), (678, 547, 32)):   # frangia
+        k.shape(oval(x, y, r, r), hair, 18)
+        k.stroke([(x + r * .6 * math.cos(math.radians(d)), y + r * .6 * math.sin(math.radians(d)))
+                  for d in range(160, 401, 24)], 6, dark)
 
 
 def finish(k, key):
