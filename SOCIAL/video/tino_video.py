@@ -195,11 +195,13 @@ def pov(name, k, since, touch):
     x0, y0, x1, y1 = box
     full = POV[False][3]                                # lo schermo intero, anche dove c'è il pollice
     fx0, fy0, fx1, fy1 = full
-    screen = app_frame(name, k)
-    fit = max((fx1 - fx0) / screen.width, (fy1 - fy0) / screen.height)
-    screen = screen.resize((math.ceil(screen.width * fit), math.ceil(screen.height * fit)), Image.LANCZOS)
+    # l'app intera dentro lo schermo: si toglie la barra di stato del simulatore (il telefono disegnato ha la sua
+    # tacca) e si lascia un margine sopra e sotto, così la barra in basso non finisce negli angoli arrotondati
+    shot = app_frame(name, k).crop((0, 90, 604, 1312))
+    paper = shot.getpixel((4, 4))
     layer = Image.new("RGB", img.size)
-    layer.paste(screen, (fx0 - (screen.width - (fx1 - fx0)) // 2, fy0))
+    layer.paste(Image.new("RGB", (fx1 - fx0, fy1 - fy0), paper), (fx0, fy0))
+    layer.paste(shot.resize((fx1 - fx0, fy1 - fy0 - 70), Image.LANCZOS), (fx0, fy0 + 48))
     lit = ImageChops.multiply(layer, Image.merge("RGB", (shade, shade, shade)))
     img.paste(lit, (0, 0), mask)
     d = ImageDraw.Draw(img)                              # il calendario segna lo stesso giorno della stanza
