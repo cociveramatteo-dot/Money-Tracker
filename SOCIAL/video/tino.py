@@ -18,6 +18,8 @@ BASE = dict(wall=(233, 222, 190), panel=(172, 188, 168), floor=(150, 98, 62), wo
             metal=(72, 110, 108), sky=(96, 150, 178), plant=(70, 122, 78), accent=(240, 182, 44))
 
 STYLES = {
+    "AB": dict(name="MISTO: B CON LE LUCI DI A", line=6, shadow=.70, hatch=9, rim=True, grad=False, drop=False, dots=False,
+               pal=dict(wall=(208, 170, 128), panel=(100, 124, 118), floor=(116, 72, 50), sky=(40, 56, 100))),
     "A": dict(name="CINEMA", line=4, shadow=.62, hatch=0, rim=True, grad=True, drop=False, dots=False,
               pal=dict(wall=(196, 150, 112), panel=(74, 96, 100), floor=(104, 62, 46), sky=(34, 48, 92))),
     "B": dict(name="INCISIONE", line=8, shadow=.82, hatch=9, rim=False, grad=False, drop=False, dots=False, pal={}),
@@ -72,6 +74,7 @@ class Canvas:
     def __init__(self, st):
         self.st = st
         self.c = {**BASE, **st["pal"]}
+        self.tf = lambda x, y: (x, y)
         self.im = Image.new("RGBA", (W * S, H * S), self.c["wall"] + (255,))
 
     def paste(self, color, mask, at):
@@ -81,7 +84,7 @@ class Canvas:
 
     def shape(self, pts, color, shade=26, line=None, flat=False):
         st = self.st
-        pts = [(x * S, y * S) for x, y in pts]
+        pts = [(x * S, y * S) for x, y in (self.tf(*q) for q in pts)]
         pad = 60 * S
         x0 = max(int(min(p[0] for p in pts)) - pad, 0)
         y0 = max(int(min(p[1] for p in pts)) - pad, 0)
@@ -131,7 +134,7 @@ class Canvas:
 
     def stroke(self, pts, width, color=None):
         d = ImageDraw.Draw(self.im)
-        pts = [(x * S, y * S) for x, y in pts]
+        pts = [(x * S, y * S) for x, y in (self.tf(*q) for q in pts)]
         color = color or self.c["ink"]
         d.line(pts, fill=color, width=width * S, joint="curve")
         for x, y in (pts[0], pts[-1]):
@@ -161,15 +164,20 @@ def room(k):
              (360, 500), (360, 610)], mix(c["sky"], c["ink"], .55), 0, line=3)
     k.stroke([(225, 210), (225, 610)], 12, c["wood"])
     k.stroke([(90, 405), (360, 405)], 12, c["wood"])
+    scale = lambda ax, ay, f: (lambda x, y: (ax + (x - ax) * f, ay + (y - ay) * f))
     # calendario
-    k.shape(box(850, 560, 1030, 780, 10), c["white"], 12)
-    k.shape(box(850, 560, 1030, 615, 10), (190, 50, 44), 10)
+    k.shape(box(880, 560, 1020, 735, 10), c["white"], 12)
+    k.shape(box(880, 560, 1020, 608, 10), (190, 50, 44), 10)
+    for x in (915, 985):
+        k.shape(box(x - 7, 542, x + 7, 582, 7), c["metal"], 4, line=3)
     d = ImageDraw.Draw(k.im)
-    d.text((940 * S, 700 * S), "1", font=ImageFont.truetype(FONT, 110 * S), fill=c["ink"], anchor="mm")
+    d.text((950 * S, 672 * S), "1", font=ImageFont.truetype(FONT, 82 * S), fill=c["ink"], anchor="mm")
+    k.tf = lambda x, y: (x + 70, y * .72)
     # lampada
     k.stroke([(700, -20), (700, 190)], 7)
     k.shape(smooth([(650, 190), (750, 190), (835, 300), (700, 318), (565, 300)]), c["metal"], 40)
     k.shape(oval(700, 318, 46, 26), (255, 226, 130), 0, line=4)
+    k.tf = scale(960, 960, .82)
     # mensola con salvadanaio
     k.shape(box(820, 940, 1060, 975, 6), c["wood"], 10)
     for x in (855, 915, 975):
@@ -179,6 +187,7 @@ def room(k):
     k.shape(oval(1022, 885, 28, 32), mix(c["pig"], c["white"], .2), 8, line=4)
     k.shape(oval(975, 855, 8, 9), c["ink"], 0, line=0)
     k.stroke([(900, 816), (945, 812)], 9)
+    k.tf = lambda x, y: (x, y)
     # pianta
     for ang, ln in ((-38, 190), (-14, 260), (10, 230), (34, 170)):
         cx = 110 + math.sin(math.radians(ang)) * ln / 2
@@ -189,114 +198,206 @@ def room(k):
 
 def chair(k):
     c = k.c
-    for x in (212, 820):
-        k.shape(box(x, 790, x + 48, 1760, 20), c["wood"], 20)
-        k.shape(oval(x + 24, 782, 37, 37), c["wood"], 16)
-    for y in (850, 990, 1130):
-        k.shape(box(245, y, 835, y + 74, 24), c["wood"], 20)
+    wood = c["wood"]
+    for x in (236, 796):                                            # montanti
+        k.shape(box(x, 660, x + 48, 1360, 20), wood, 20)
+        k.shape(oval(x + 24, 648, 36, 36), wood, 16)
+        k.shape(box(x - 4, 700, x + 52, 718, 8), mix(wood, c["ink"], .2), 6, line=3)
+    for y in (720, 860, 1000):
+        k.shape(smooth([(270, y + 6), (540, y - 14), (810, y + 6), (812, y + 66), (540, y + 50), (268, y + 66)]), wood, 18)
+        k.stroke(smooth([(330, y + 30), (460, y + 20), (600, y + 24)], False), 3, mix(wood, c["ink"], .35))
+    for x in (262, 768):                                            # gambe davanti
+        k.shape(box(x, 1340, x + 50, 1745, 16), wood, 20)
+    k.shape(box(285, 1590, 795, 1622, 12), mix(wood, c["ink"], .15), 10)
+    k.shape(box(232, 1300, 848, 1372, 26), wood, 24)
+
+
+def note(k, cx, cy, ang):
+    c = k.c
+    a = math.radians(ang)
+    rot = lambda x, y: (cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a))
+    rect = lambda w, h: [rot(-w, -h), rot(w, -h), rot(w, h), rot(-w, h)]
+    k.shape(rect(52, 100), c["note"], 14)
+    k.shape(rect(39, 86), mix(c["note"], c["white"], .45), 0, line=3)
+    k.shape(oval(*rot(0, -36), 25, 25), c["note"], 6, line=3)
+    tile = Image.new("RGBA", (120 * S, 60 * S))
+    ImageDraw.Draw(tile).text((60 * S, 30 * S), "50", font=ImageFont.truetype(FONT, 34 * S),
+                              fill=mix(c["note"], c["ink"], .55), anchor="mm")
+    tile = tile.rotate(-ang, Image.BICUBIC, expand=True)
+    x, y = rot(0, -36)
+    k.im.alpha_composite(tile, (int(x * S - tile.width / 2), int(y * S - tile.height / 2)))
+
+
+def legs(k):
+    c = k.c
+    jeans, ink = c["pants"], c["ink"]
+    seam = mix(jeans, c["white"], .28)
+    for s in (-1, 1):
+        X = lambda dx: 540 + s * dx
+        k.shape(smooth([(X(58), 1440), (X(178), 1440), (X(170), 1570), (X(158), 1690), (X(76), 1690), (X(66), 1570)]), jeans, 30)
+        k.shape(box(min(X(70), X(166)), 1680, max(X(70), X(166)), 1712, 10), c["white"], 10, line=4)            # calzino
+        k.shape(box(min(X(68), X(168)), 1655, max(X(68), X(168)), 1690, 10), mix(jeans, c["white"], .14), 10, line=4)  # risvolto
+        k.stroke([(X(118), 1475), (X(116), 1650)], 3, seam)
+        k.stroke(smooth([(X(80), 1600), (X(120), 1622), (X(152), 1606)], False), 4, mix(jeans, ink, .5))
+        # scarpa: tomaia, punta, suola, lacci
+        k.shape(smooth([(X(72), 1700), (X(166), 1700), (X(205), 1748), (X(212), 1782), (X(118), 1796), (X(34), 1780), (X(46), 1738)]), c["top"], 24)
+        k.shape(smooth([(X(72), 1758), (X(130), 1744), (X(196), 1764), (X(118), 1784)]), c["white"], 12, line=4)
+        k.shape(smooth([(X(36), 1772), (X(120), 1786), (X(210), 1774), (X(206), 1800), (X(120), 1812), (X(40), 1798)]), c["white"], 10, line=5)
+        for y in (1712, 1728, 1744):
+            k.stroke([(X(96), y), (X(146), y + 6)], 5, c["white"])
+        # coscia vista di fronte, ginocchio in avanti
+        k.shape(smooth([(X(20), 1290), (X(170), 1285), (X(196), 1400), (X(182), 1478), (X(115), 1495), (X(48), 1478), (X(28), 1390)]), jeans, 36)
+        k.stroke(smooth([(X(66), 1440), (X(115), 1462), (X(168), 1438)], False), 4, mix(jeans, ink, .5))
+        k.stroke(smooth([(X(160), 1310), (X(176), 1390), (X(166), 1450)], False), 3, seam)
+
+
+def torso(k):
+    c = k.c
+    top, ink = c["top"], c["ink"]
+    fold = mix(top, ink, .45)
+    rib = mix(top, ink, .16)
+    # cappuccio dietro al collo
+    k.shape(smooth([(382, 850), (450, 770), (540, 800), (630, 770), (698, 850), (650, 905), (430, 905)]), mix(top, ink, .22), 22)
+    k.shape(smooth([(490, 760), (590, 760), (594, 860), (540, 885), (486, 860)]), mix(c["skin"], ink, .12), 20)
+    k.shape(smooth([(450, 845), (540, 868), (630, 845), (740, 885), (772, 975), (738, 1130), (748, 1300),
+                    (540, 1325), (332, 1300), (342, 1130), (308, 975), (340, 885)]), top, 46)
+    k.shape(smooth([(486, 858), (540, 872), (594, 858), (578, 912), (540, 945), (502, 912)]), c["white"], 12)   # maglietta
+    for s in (-1, 1):
+        k.shape(smooth([(540 + s * 50, 852), (540 + s * 92, 858), (540 + s * 52, 930), (540 + s * 6, 958), (540 + s * 30, 905)]),
+                mix(top, c["white"], .08), 10, line=4)
+    k.shape(smooth([(342, 1268), (540, 1290), (738, 1268), (746, 1320), (540, 1345), (334, 1320)]), rib, 14, line=5)
+    for x in range(360, 740, 18):
+        k.stroke([(x, 1292), (x, 1322)], 3, fold)
+    k.shape(smooth([(440, 1150), (540, 1140), (640, 1150), (690, 1262), (540, 1272), (390, 1262)]), mix(top, ink, .07), 16, line=4)
+    for s in (-1, 1):
+        k.stroke(smooth([(540 + s * 108, 1165), (540 + s * 122, 1215), (540 + s * 142, 1245)], False), 7, fold)
+        k.shape(oval(540 + s * 38, 930, 9, 9), c["metal"], 0, line=3)
+        cord = smooth([(540 + s * 38, 934), (540 + s * 52, 1000), (540 + s * 40, 1062)], False)
+        k.stroke(cord, 11)
+        k.stroke(cord, 6, c["white"])
+        k.shape(box(540 + s * 40 - 8, 1058, 540 + s * 40 + 8, 1092, 5), c["accent"], 4, line=3)
+        k.stroke(smooth([(540 + s * 150, 900), (540 + s * 190, 985), (540 + s * 176, 1075)], False), 4, fold)   # cucitura
+        k.stroke(smooth([(540 + s * 196, 1215), (540 + s * 150, 1228), (540 + s * 130, 1260)], False), 4, fold)
+
+
+def arms(k):
+    c = k.c
+    top, ink, skin = c["top"], c["ink"], c["skin"]
+    fold = mix(top, ink, .45)
+    for s in (-1, 1):
+        X = lambda dx: 540 + s * dx
+        k.shape(smooth([(X(165), 882), (X(232), 915), (X(272), 1020), (X(292), 1125), (X(268), 1188), (X(205), 1200),
+                        (X(130), 1160), (X(105), 1110), (X(130), 1075), (X(195), 1100), (X(196), 1040), (X(178), 965)]), top, 34)
+        for pts in ([(X(262), 1105), (X(225), 1128), (X(200), 1122)], [(X(270), 1145), (X(235), 1160), (X(212), 1185)]):
+            k.stroke(smooth(pts, False), 4, fold)
+        k.shape(smooth([(X(108), 1092), (X(152), 1102), (X(138), 1162), (X(96), 1146)]), mix(top, ink, .16), 10, line=5)
+        for j in range(4):
+            k.stroke([(X(112 + j * 10), 1102), (X(102 + j * 10), 1145)], 3, fold)
+
+
+def hands(k):
+    """Banconote a ventaglio: dorso dietro, pollici davanti."""
+    c = k.c
+    skin = c["skin"]
+    for s in (-1, 1):
+        X = lambda dx: 540 + s * dx
+        for j in range(3):
+            y = 1128 + j * 25
+            k.shape(smooth([(X(110), y - 4), (X(60), y - 8), (X(30), y + 4), (X(38), y + 20), (X(62), y + 20), (X(110), y + 22)]), skin, 9, line=4)
+    for dx, ang in ((-58, -22), (-6, -3), (50, 17)):
+        note(k, 540 + dx, 1070 + abs(dx) * .3, ang)
+    for s in (-1, 1):
+        X = lambda dx: 540 + s * dx
+        k.shape(smooth([(X(132), 1102), (X(96), 1092), (X(78), 1130), (X(84), 1185), (X(118), 1198), (X(142), 1160)]), skin, 18, line=5)
+        k.shape(smooth([(X(104), 1106), (X(66), 1108), (X(24), 1128), (X(14), 1148), (X(30), 1160), (X(62), 1148), (X(104), 1148)]), skin, 12, line=5)
+        k.shape(oval(X(28), 1143, 11, 8, s * 20), mix(skin, c["white"], .4), 0, line=2)
+        k.stroke(smooth([(X(68), 1122), (X(74), 1136), (X(70), 1146)], False), 3, mix(skin, c["ink"], .45))
+
+
+def head(k):
+    c = k.c
+    skin, hair, ink = c["skin"], c["hair"], c["ink"]
+    line = mix(skin, ink, .55)
+    for s in (-1, 1):                                               # orecchie
+        k.shape(oval(540 + s * 205, 752, 40, 58, s * 12), skin, 16, line=5)
+        k.stroke(smooth([(540 + s * 196, 724), (540 + s * 226, 742), (540 + s * 218, 772), (540 + s * 202, 782)], False), 4, line)
+        k.stroke(smooth([(540 + s * 205, 745), (540 + s * 214, 760), (540 + s * 202, 766)], False), 3, line)
+    k.shape(smooth([(540, 465), (672, 492), (736, 600), (742, 740), (712, 850), (636, 935), (576, 968), (504, 968),
+                    (444, 935), (368, 850), (338, 740), (344, 600), (408, 492)]), skin, 40, line=6)
+    for s in (-1, 1):
+        k.shape(oval(540 + s * 134, 818, 40, 20), mix(skin, (224, 90, 80), .28), 0, line=0, flat=True)
+        for dx, dy in ((100, 788), (124, 798), (146, 784)):          # lentiggini
+            k.shape(oval(540 + s * dx, dy, 4, 4), line, 0, line=0, flat=True)
+    for s in (-1, 1):                                               # occhi
+        x = 540 + s * 88
+        eye = smooth([(x - 50, 722), (x - 26, 692), (x + 8, 684), (x + 40, 697), (x + 52, 722), (x + 30, 752), (x - 6, 760), (x - 36, 746)])
+        k.shape(eye, c["white"], 10, line=3)
+        k.shape(oval(x - s * 6, 723, 28, 31), (112, 74, 42), 0, line=3)
+        k.shape(oval(x - s * 6, 724, 19, 22), (74, 46, 26), 0, line=0)
+        k.shape(oval(x - s * 6, 724, 12, 14), ink, 0, line=0)
+        k.shape(oval(x - s * 6 + 10, 712, 8, 8), (255, 255, 255), 0, line=0)
+        k.shape(oval(x - s * 6 - 9, 734, 4, 4), (255, 255, 255), 0, line=0)
+        k.stroke(smooth([(x - 54, 724), (x - 28, 692), (x + 8, 682), (x + 42, 695), (x + 56, 722)], False), 9)
+        k.stroke([(x + s * 50, 706), (x + s * 66, 696)], 6)          # ciglio
+        k.stroke(smooth([(x - 40, 668), (x, 656), (x + 40, 666)], False), 3, line)
+        brow = smooth([(x + s * 68, 644), (x + s * 14, 610), (x - s * 56, 622), (x - s * 54, 640), (x + s * 10, 632), (x + s * 66, 652)])
+        k.shape(brow, hair, 8, line=3)
+    k.stroke(smooth([(556, 735), (550, 795), (574, 826), (558, 846), (536, 842)], False), 5, line)
+    k.stroke(smooth([(506, 832), (512, 846), (530, 846)], False), 5, line)
+    k.shape(oval(550, 812, 9, 16), mix(skin, c["white"], .45), 0, line=0, flat=True)
+    # bocca: sorriso aperto con denti, lingua e fossette
+    k.shape(smooth([(468, 874), (505, 880), (540, 884), (578, 878), (616, 866), (602, 908), (572, 930), (538, 936), (502, 926), (480, 904)]),
+            (110, 36, 38), 0, line=5)
+    k.shape(smooth([(478, 880), (540, 890), (606, 874), (596, 894), (540, 904), (488, 896)]), c["white"], 0, line=2)
+    k.shape(smooth([(506, 922), (540, 908), (574, 922), (540, 932)]), (218, 104, 100), 0, line=0)
+    for s, y in ((-1, 874), (1, 866)):
+        k.stroke(smooth([(540 + s * 82, y - 12), (540 + s * 88, y), (540 + s * 80, y + 14)], False), 4, line)
+    k.stroke(smooth([(512, 954), (540, 960), (566, 954)], False), 3, line)
+    # capelli
+    k.shape(smooth([(338, 720), (306, 590), (342, 468), (438, 398), (540, 402), (648, 388), (738, 462), (776, 572),
+                    (742, 718), (728, 640), (704, 580), (672, 548), (622, 588), (600, 532), (522, 580), (470, 556),
+                    (410, 570), (376, 620), (356, 720)]), hair, 46, line=6)
+    k.shape(smooth([(408, 455), (436, 360), (524, 306), (648, 312), (722, 376), (652, 368), (706, 438), (618, 408),
+                    (548, 440), (470, 468)]), hair, 30, line=6)
+    light = mix(hair, c["white"], .22)
+    dark = mix(hair, ink, .5)
+    for pts in ([(428, 430), (492, 360), (580, 336)], [(470, 440), (540, 385), (640, 372)], [(360, 590), (380, 500), (448, 446)],
+                [(590, 455), (670, 470), (730, 556)], [(520, 540), (560, 480), (650, 476)]):
+        k.stroke(smooth(pts, False), 5, light)
+    for pts in ([(450, 540), (480, 480), (548, 458)], [(622, 570), (650, 520), (712, 560)], [(352, 660), (340, 580), (372, 520)]):
+        k.stroke(smooth(pts, False), 5, dark)
 
 
 def tino(k):
-    c = k.c
-    top, skin, hair = c["top"], c["skin"], c["hair"]
-    # gambe e scarpe
-    for s in (-1, 1):
-        x = 540 + s * 100
-        k.shape(smooth([(x - 85, 1400), (x + 85, 1400), (x + 72, 1560), (x + 68, 1700), (x - 68, 1700), (x - 72, 1560)]),
-                c["pants"], 34)
-        k.shape(smooth([(x - 82, 1680), (x + 82, 1680), (x + 102 + s * 8, 1750), (x, 1775), (x - 102 + s * 8, 1750)]),
-                c["white"], 24)
-        k.stroke([(x - 88, 1742), (x + 88, 1742)], 9, (190, 50, 44))
-    k.shape(box(300, 1380, 780, 1450, 30), c["pants"], 24)
-    # cappuccio e busto
-    k.shape(smooth([(360, 1010), (540, 930), (720, 1010), (690, 1090), (390, 1090)]), mix(top, c["ink"], .18), 24)
-    k.shape(smooth([(385, 1020), (540, 1000), (695, 1020), (772, 1120), (760, 1300), (775, 1415),
-                    (540, 1440), (305, 1415), (320, 1300), (308, 1120)]), top, 48)
-    k.shape(smooth([(400, 1285), (540, 1265), (680, 1285), (715, 1385), (540, 1398), (365, 1385)]),
-            mix(top, c["ink"], .08), 18, line=4)
-    k.shape(smooth([(470, 1000), (540, 990), (610, 1000), (580, 1070), (540, 1092), (500, 1070)]), c["white"], 14)
-    for s in (-1, 1):
-        k.stroke(smooth([(540 + s * 52, 1055), (540 + s * 62, 1140), (540 + s * 50, 1215)], False), 9, c["white"])
-        k.shape(box(540 + s * 50 - 9, 1205, 540 + s * 50 + 9, 1245, 6), c["accent"], 5, line=3)
-    # braccia
-    for s in (-1, 1):
-        X = lambda dx: 540 + s * dx
-        k.shape(smooth([(X(165), 1045), (X(250), 1085), (X(292), 1200), (X(268), 1300), (X(150), 1325),
-                        (X(85), 1285), (X(105), 1230), (X(185), 1215), (X(180), 1140)]), top, 34)
-        k.shape(oval(X(92), 1258, 34, 46, s * 25), mix(top, c["ink"], .2), 10)
-    # banconote
-    for i, (ang, dx) in enumerate(((-22, -55), (-4, -8), (15, 45))):
-        cx, cy = 540 + dx, 1190 + abs(dx) * .25
-        a = math.radians(ang)
-        rot = lambda x, y: (cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a))
-        k.shape([rot(-60, -105), rot(60, -105), rot(60, 105), rot(-60, 105)], c["note"], 16)
-        k.shape([rot(-42, -86), rot(42, -86), rot(42, 86), rot(-42, 86)], mix(c["note"], c["white"], .4), 0, line=3)
-        k.shape(oval(*rot(0, -38), 27, 27), c["note"], 8, line=3)
-    # mani
-    for s in (-1, 1):
-        X = lambda dx: 540 + s * dx
-        k.shape(smooth([(X(105), 1210), (X(50), 1228), (X(22), 1262), (X(45), 1300), (X(100), 1305), (X(125), 1260)]),
-                skin, 20)
-        for j in range(3):
-            k.shape(oval(X(38 + j * 4), 1238 + j * 27, 40, 15, -s * 12), skin, 8, line=4)
-    # collo e orecchie
-    k.shape(box(490, 915, 590, 1020, 40), mix(skin, c["ink"], .1), 20)
-    for s in (-1, 1):
-        k.shape(oval(540 + s * 208, 745, 44, 60, s * 14), skin, 16)
-        k.stroke(smooth([(540 + s * 200, 718), (540 + s * 228, 742), (540 + s * 208, 776)], False), 5)
-    # testa
-    k.shape(smooth([(540, 465), (680, 495), (745, 620), (748, 760), (700, 885), (610, 958), (540, 972),
-                    (470, 958), (380, 885), (332, 760), (335, 620), (400, 495)]), skin, 42)
-    for s in (-1, 1):                                               # guance
-        cheek = oval(540 + s * 138, 815, 42, 24)
-        k.shape(cheek, mix(skin, (224, 90, 80), .38), 0, line=0, flat=True)
-    # occhi
-    for s in (-1, 1):
-        x = 540 + s * 88
-        k.shape(oval(x, 718, 62, 70), c["white"], 14, line=5)
-        k.shape(oval(x - s * 8, 728, 31, 35), (96, 62, 36), 0, line=4)
-        k.shape(oval(x - s * 8, 729, 16, 19), c["ink"], 0, line=0)
-        k.shape(oval(x - s * 8 + 11, 715, 10, 10), (255, 255, 255), 0, line=0)
-        k.stroke(smooth([(x - 66, 700), (x, 645), (x + 66, 700)], False), 9)
-        k.stroke(smooth([(x + s * 66, 612), (x + s * 4, 578), (x - s * 62, 586)], False), 22, hair)
-    # naso
-    k.stroke(smooth([(552, 740), (548, 795), (575, 822), (548, 842), (516, 832)], False), 6)
-    # bocca
-    mouth = smooth([(455, 872), (540, 884), (625, 866), (600, 918), (540, 938), (484, 922)])
-    k.shape(mouth, (104, 34, 36), 0, line=6)
-    k.shape(smooth([(466, 878), (540, 888), (614, 874), (596, 896), (540, 905), (488, 898)]), c["white"], 0, line=3)
-    k.shape(oval(540, 921, 38, 12), (214, 98, 96), 0, line=0)
-    # capelli: calotta e ciuffo
-    k.shape(smooth([(320, 700), (300, 560), (350, 450), (450, 392), (540, 405), (640, 385), (735, 455), (782, 565),
-                    (760, 700), (730, 600), (680, 545), (610, 585), (590, 530), (500, 590), (430, 562),
-                    (370, 615), (345, 690)]), hair, 46)
-    k.shape(smooth([(420, 440), (450, 350), (540, 305), (660, 318), (715, 375), (648, 366), (690, 430),
-                    (600, 415), (520, 455)]), hair, 30)
-    for pts in ([(410, 500), (480, 430), (560, 425)], [(600, 475), (670, 470), (725, 540)],
-                [(500, 385), (560, 345), (630, 350)]):
-        k.stroke(smooth(pts, False), 6, mix(hair, c["white"], .25))
+    legs(k)
+    torso(k)
+    arms(k)
+    hands(k)
+    k.tf = lambda x, y: (540 + (x - 540) * .7, 800 + (y - 968) * .7)
+    head(k)
+    k.tf = lambda x, y: (x, y)
 
 
 def finish(k, key):
     st = k.st
-    if key == "A":
+    if key in ("A", "AB"):
         k.glow(700, 560, 520, (255, 196, 110, 60))
         k.paste((255, 222, 150, 30), _cone(), (0, 0))
     img = k.im.resize((W, H), Image.LANCZOS).convert("RGB")
     # vignetta
-    dark = {"A": .72, "B": .30, "C": .18, "D": 0}[key]
+    dark = {"A": .72, "AB": .62, "B": .30, "C": .18, "D": 0}[key]
     if dark:
         v = Image.new("L", (270, 480), 255)
         ImageDraw.Draw(v).ellipse([-30, 20, 300, 450], fill=0)
         v = v.filter(ImageFilter.GaussianBlur(55)).resize(img.size).point(lambda p: int(p * dark))
         img = Image.composite(Image.new("RGB", img.size, (22, 10, 14)), img, v)
-    if key in "BC":                                                 # grana della carta
+    if key in ("B", "C", "AB"):                                                 # grana della carta
         random.seed(3)
         noise = Image.frombytes("L", (540, 960), random.randbytes(540 * 960)).resize(img.size, Image.BILINEAR)
-        img = Image.blend(img, ImageChops.overlay(img, noise.convert("RGB")), .22 if key == "B" else .30)
+        img = Image.blend(img, ImageChops.overlay(img, noise.convert("RGB")), .30 if key == "C" else .20)
     d = ImageDraw.Draw(img)
     d.ellipse([40, 30, 170, 160], fill=(30, 20, 18))
-    d.text((105, 95), key, font=ImageFont.truetype(FONT, 82), fill=(255, 250, 238), anchor="mm")
+    d.text((105, 95), key, font=ImageFont.truetype(FONT, 82 if len(key) == 1 else 60), fill=(255, 250, 238), anchor="mm")
     d.text((540, 1840), st["name"], font=ImageFont.truetype(FONT, 56), fill=(255, 250, 238), anchor="mm",
            stroke_width=9, stroke_fill=(30, 20, 18))
     return img
@@ -310,15 +411,16 @@ def _cone():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    sheet = Image.new("RGB", (W * 2 + 30, H * 2 + 30), "white")
-    for i, (key, st) in enumerate(STYLES.items()):
-        k = Canvas(st)
+    keys = ("A", "AB", "B")
+    sheet = Image.new("RGB", (W * 3 + 60, H), "white")
+    for i, key in enumerate(keys):
+        k = Canvas(STYLES[key])
         room(k)
         chair(k)
         tino(k)
         img = finish(k, key)
         img.save(OUT / f"stile-{key}.png")
-        sheet.paste(img, ((i % 2) * (W + 30), (i // 2) * (H + 30)))
+        sheet.paste(img, (i * (W + 30), 0))
     sheet.resize((sheet.width // 2, sheet.height // 2), Image.LANCZOS).save(OUT / "confronto.png")
     print(OUT / "confronto.png")
 
