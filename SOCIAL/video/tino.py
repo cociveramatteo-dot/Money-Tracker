@@ -81,7 +81,7 @@ class Canvas:
         layer.putalpha(mask if len(color) == 3 else mask.point(lambda v: v * color[3] // 255))
         self.im.alpha_composite(layer, at)
 
-    def shape(self, pts, color, shade=26, line=None, flat=False):
+    def shape(self, pts, color, shade=26, line=None, flat=False, tex=None):
         st = self.st
         pts = [(x * S, y * S) for x, y in pts]
         pad = 60 * S
@@ -99,6 +99,10 @@ class Canvas:
             sh.paste(mask, (-9 * S, 13 * S))
             self.paste((40, 10, 30, 110), sh.filter(ImageFilter.GaussianBlur(8 * S)), (x0, y0))
         self.paste(color, mask, (x0, y0))
+        if tex is not None:
+            patch = tex.crop((x0, y0, x1, y1))
+            patch.putalpha(ImageChops.multiply(patch.getchannel("A"), mask))
+            self.im.alpha_composite(patch, (x0, y0))
         if shade and not flat:                                     # lato opposto alla luce (in alto a destra)
             lit = Image.new("L", mask.size)
             lit.paste(mask, (shade * S, -int(shade * .7) * S))
@@ -114,7 +118,7 @@ class Canvas:
                         gd.ellipse([gx, gy, gx + 7 * S, gy + 7 * S], fill=255)
                 self.paste(mix((0, 0, 0), color, .55), ImageChops.multiply(grid, dark), (x0, y0))
             else:
-                self.paste(shadow, dark, (x0, y0))
+                self.paste(shadow if tex is None else (0, 0, 0, 125), dark, (x0, y0))
             if st["hatch"]:
                 lines = Image.new("L", mask.size)
                 ld = ImageDraw.Draw(lines)
@@ -198,9 +202,39 @@ def chair(k):
         k.shape(box(245, y, 835, y + 74, 24), c["wood"], 20)
 
 
+def tiedye():
+    """Spirale tie-dye su nero: bracci dal petto, striature radiali e colore che sbava."""
+    w, h = W // 4, H // 4
+    rnd = random.Random(21)
+    streak = Image.frombytes("L", (240, 1), rnd.randbytes(240)).resize((1440, 1), Image.BICUBIC).load()
+    grain = Image.frombytes("L", (90, 160), rnd.randbytes(90 * 160)).resize((w, h), Image.BICUBIC).load()
+    alpha = bytearray(w * h)
+    for y in range(h):
+        for x in range(w):
+            dx, dy = x - 135, y - 300
+            r, a = math.hypot(dx, dy), math.atan2(dy, dx)
+            ray = (streak[int((a / (2 * math.pi) + .5) * 1439 + r * 1.6) % 1440, 0] - 128) / 128
+            v = math.sin(4 * a + r / 8.5 + 1.1 * ray + (grain[x, y] - 128) / 260)
+            alpha[y * w + x] = int(245 * max(0, min(1, (v + .15 * ray - .25) * 1.35)) ** 1.1)
+    out = Image.new("RGBA", (W * S, H * S), (212, 208, 222, 255))
+    out.putalpha(Image.frombytes("L", (w, h), bytes(alpha)).resize(out.size, Image.BICUBIC))
+    return out
+
+
+def zipper(k):
+    k.shape(box(526, 1070, 554, 1436, 8), (52, 48, 56), 0, line=3)
+    for i, y in enumerate(range(1078, 1430, 11)):
+        x = 533 if i % 2 else 540
+        k.shape(box(x, y, x + 8, y + 8, 2), (196, 198, 206), 0, line=0)
+    k.shape(box(528, 1088, 552, 1108, 6), (196, 198, 206), 5, line=3)
+    k.shape(box(532, 1105, 548, 1150, 8), (176, 178, 188), 6, line=3)
+    k.shape(box(537, 1128, 543, 1142, 3), (52, 48, 56), 0, line=0)
+
+
 def tino(k):
+    dye = tiedye()
     c = k.c
-    top, skin, hair = c["top"], c["skin"], c["hair"]
+    top, skin, hair = (36, 32, 40), c["skin"], c["hair"]
     # gambe e scarpe
     for s in (-1, 1):
         x = 540 + s * 100
@@ -211,20 +245,21 @@ def tino(k):
         k.stroke([(x - 88, 1742), (x + 88, 1742)], 9, (190, 50, 44))
     k.shape(box(300, 1380, 780, 1450, 30), c["pants"], 24)
     # cappuccio e busto
-    k.shape(smooth([(360, 1010), (540, 930), (720, 1010), (690, 1090), (390, 1090)]), mix(top, c["ink"], .18), 24)
+    k.shape(smooth([(360, 1010), (540, 930), (720, 1010), (690, 1090), (390, 1090)]), mix(top, c["ink"], .18), 24, tex=dye)
     k.shape(smooth([(385, 1020), (540, 1000), (695, 1020), (772, 1120), (760, 1300), (775, 1415),
-                    (540, 1440), (305, 1415), (320, 1300), (308, 1120)]), top, 48)
+                    (540, 1440), (305, 1415), (320, 1300), (308, 1120)]), top, 48, tex=dye)
     k.shape(smooth([(400, 1285), (540, 1265), (680, 1285), (715, 1385), (540, 1398), (365, 1385)]),
-            mix(top, c["ink"], .08), 18, line=4)
+            mix(top, c["ink"], .08), 18, line=4, tex=dye)
     k.shape(smooth([(470, 1000), (540, 990), (610, 1000), (580, 1070), (540, 1092), (500, 1070)]), c["white"], 14)
     for s in (-1, 1):
         k.stroke(smooth([(540 + s * 52, 1055), (540 + s * 62, 1140), (540 + s * 50, 1215)], False), 9, c["white"])
-        k.shape(box(540 + s * 50 - 9, 1205, 540 + s * 50 + 9, 1245, 6), c["accent"], 5, line=3)
+        k.shape(box(540 + s * 50 - 9, 1205, 540 + s * 50 + 9, 1245, 6), (196, 198, 206), 5, line=3)
+    zipper(k)
     # braccia
     for s in (-1, 1):
         X = lambda dx: 540 + s * dx
         k.shape(smooth([(X(165), 1045), (X(250), 1085), (X(292), 1200), (X(268), 1300), (X(150), 1325),
-                        (X(85), 1285), (X(105), 1230), (X(185), 1215), (X(180), 1140)]), top, 34)
+                        (X(85), 1285), (X(105), 1230), (X(185), 1215), (X(180), 1140)]), top, 34, tex=dye)
         k.shape(oval(X(92), 1258, 34, 46, s * 25), mix(top, c["ink"], .2), 10)
     # banconote
     for i, (ang, dx) in enumerate(((-22, -55), (-4, -8), (15, 45))):
