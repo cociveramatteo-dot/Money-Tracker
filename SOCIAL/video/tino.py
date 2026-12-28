@@ -260,7 +260,7 @@ def tino(k):
         k.shape(oval(x - s * 8, 729, 16, 19), c["ink"], 0, line=0)
         k.shape(oval(x - s * 8 + 11, 715, 10, 10), (255, 255, 255), 0, line=0)
         k.stroke(smooth([(x - 66, 700), (x, 645), (x + 66, 700)], False), 9)
-        k.stroke(smooth([(x + s * 66, 612), (x + s * 4, 578), (x - s * 62, 586)], False), 22, hair)
+        k.stroke(smooth([(x + s * 66, 640), (x + s * 4, 608), (x - s * 62, 616)], False), 22, hair)
     # naso
     k.stroke(smooth([(552, 740), (548, 795), (575, 822), (548, 842), (516, 832)], False), 6)
     # bocca
