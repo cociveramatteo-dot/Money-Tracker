@@ -498,3 +498,4 @@ I checkpoint hanno una riga che inizia con `== CHECKPOINT`.
 | 2026-12-28 08:59 | capocantiere (Claude Code · Sonnet 5.6) | Social: Tino in piedi | tolta la sedia, gambe intere, lampada spostata | Matteo approva, poi video di prova |
 | 2026-12-28 09:01 | capocantiere (Claude Code · Sonnet 5.6) | Social: mani di Tino | palmo, pollice con unghia, dita dietro e polsini | Matteo approva, poi video di prova |
 | 2026-12-28 09:12 | capocantiere (Claude Code · Sonnet 5.6) | Social: prima prova animata di Tino | disegno generato con Gemini da Matteo; SOCIAL/video/tino_video.py, 14,6 s | immagini «preoccupato» e «disperato»; voce; giudizio di Matteo |
+| 2026-12-28 09:33 | capocantiere (Claude Code · Sonnet 5.6) | Social: reel Tino «Il 20 del mese» | 21,8 s montato da 5 illustrazioni Gemini (SOCIAL/video/tino_video.py → clip-social/tino/tino-reel.mp4) | schermata vera del Sentiero (ai/sentiero.png), voce, giudizio di Matteo; tavola Claude Design creata ma vuota |
