@@ -285,10 +285,10 @@ def fade(k):
                                   fill=255, width=k.st["line"] * S)
         ImageDraw.Draw(edge).line(mirror(smooth([(420, 505), (392, 545), (388, 600), (372, 648), (371, 690)], False), flip),
                                   fill=255, width=(k.st["line"] - 2) * S)
-    ramp = Image.new("L", (1, H))                                    # corto in alto, pelle a 690
-    ramp.putdata([int(255 * max(0, min(1, (692 - y) / 160)) ** 1.2) for y in range(H)])
+    ramp = Image.new("L", (1, H))                                    # più visibile, e finisce al sopracciglio (y 625)
+    ramp.putdata([int(255 * max(0, min(1, (628 - y) / 105)) ** .9) for y in range(H)])
     ramp = ramp.resize(size)
-    k.paste(mix(hair, k.c["skin"], .18), ImageChops.multiply(mask, ramp).point(lambda v: v * 215 // 255), (0, 0))
+    k.paste(mix(hair, k.c["skin"], .06), ImageChops.multiply(mask, ramp).point(lambda v: v * 245 // 255), (0, 0))
     k.paste(ink, ImageChops.multiply(edge, ramp), (0, 0))
     grain = Image.new("L", size)                                     # capello cortissimo: trattini fitti
     gd = ImageDraw.Draw(grain)
