@@ -189,21 +189,6 @@ def room(k):
     k.shape([(45, 1390), (175, 1390), (152, 1540), (68, 1540)], c["top"], 22)
 
 
-def finger(pts, widths):
-    """Profilo affusolato con punta tonda lungo tre punti (radice, nocca, punta)."""
-    left, right = [], []
-    for j, ((x, y), w) in enumerate(zip(pts, widths)):
-        (ax, ay), (bx, by) = pts[max(j - 1, 0)], pts[min(j + 1, len(pts) - 1)]
-        d = math.hypot(bx - ax, by - ay) or 1
-        nx, ny, r = -(by - ay) / d, (bx - ax) / d, w / 2
-        left.append((x + nx * r, y + ny * r))
-        right.append((x - nx * r, y - ny * r))
-    (ax, ay), (tx, ty) = pts[-2], pts[-1]
-    d = math.hypot(tx - ax, ty - ay) or 1
-    cap = (tx + (tx - ax) / d * widths[-1] * .55, ty + (ty - ay) / d * widths[-1] * .55)
-    return smooth(left + [cap] + right[::-1])
-
-
 def legs(k):
     """In piedi: jeans in un pezzo solo e scarpe, con l'ombra a terra."""
     c = k.c
@@ -247,13 +232,7 @@ def tino(k):
         X = lambda dx: 540 + s * dx
         k.shape(smooth([(X(165), 1045), (X(250), 1085), (X(292), 1200), (X(268), 1300), (X(150), 1325),
                         (X(85), 1285), (X(105), 1230), (X(185), 1215), (X(180), 1140)]), top, 34)
-    # dita dietro alle banconote: spuntano sotto, piegate verso il centro
-    for i in (-1, 1):
-        X = lambda dx: 540 + i * dx
-        for root, mid, tip, w in (((96, 1262), (52, 1290), (16, 1296), 30), ((100, 1282), (58, 1314), (24, 1324), 28),
-                                  ((106, 1298), (68, 1334), (38, 1346), 25)):
-            pts = [(X(x), y) for x, y in (root, mid, tip)]
-            k.shape(finger(pts, (w + 4, w, w - 8)), mix(skin, c["ink"], .08), 10, line=4)
+        k.shape(oval(X(92), 1258, 34, 46, s * 25), mix(top, c["ink"], .2), 10)
     # banconote
     for i, (ang, dx) in enumerate(((-22, -55), (-4, -8), (15, 45))):
         cx, cy = 540 + dx, 1190 + abs(dx) * .25
@@ -262,22 +241,13 @@ def tino(k):
         k.shape([rot(-60, -105), rot(60, -105), rot(60, 105), rot(-60, 105)], c["note"], 16)
         k.shape([rot(-42, -86), rot(42, -86), rot(42, 86), rot(-42, 86)], mix(c["note"], c["white"], .4), 0, line=3)
         k.shape(oval(*rot(0, -38), 27, 27), c["note"], 8, line=3)
-    # mani: polsino, palmo di lato e pollice che stringe le banconote
-    crease = mix(skin, c["ink"], .38)
-    for i in (-1, 1):
-        X = lambda dx: 540 + i * dx
-        P = lambda pts: [(X(x), y) for x, y in pts]
-        k.shape(smooth(P([(132, 1222), (112, 1212), (80, 1220), (60, 1210), (38, 1194), (19, 1190), (12, 1203), (22, 1218),
-                          (42, 1232), (56, 1250), (62, 1280), (80, 1302), (104, 1306), (130, 1290)])), skin, 18, line=5)
-        k.shape(oval(X(23), 1202, 9, 13, -i * 52), mix(skin, c["white"], .45), 0, line=3)                  # unghia
-        k.stroke(smooth(P([(48, 1217), (54, 1224), (56, 1234)]), False), 3, crease)                        # nocca
-        k.stroke(smooth(P([(68, 1224), (82, 1244), (86, 1272), (80, 1290)]), False), 3, crease)            # piega del pollice
-        k.stroke(smooth(P([(100, 1228), (112, 1232)]), False), 3, crease)
-        k.shape(smooth(P([(122, 1214), (146, 1222), (152, 1262), (140, 1300), (120, 1306), (112, 1262)])),
-                mix(top, c["white"], .10), 8, line=5)
-        for y in (1232, 1250, 1268, 1286):
-            k.stroke(P([(122, y), (143, y + 3)]), 3, mix(top, c["ink"], .5))
-
+    # mani
+    for s in (-1, 1):
+        X = lambda dx: 540 + s * dx
+        k.shape(smooth([(X(105), 1210), (X(50), 1228), (X(22), 1262), (X(45), 1300), (X(100), 1305), (X(125), 1260)]),
+                skin, 20)
+        for j in range(3):
+            k.shape(oval(X(38 + j * 4), 1238 + j * 27, 40, 15, -s * 12), skin, 8, line=4)
     # collo e orecchie
     k.shape(box(490, 915, 590, 1020, 40), mix(skin, c["ink"], .1), 20)
     for s in (-1, 1):
