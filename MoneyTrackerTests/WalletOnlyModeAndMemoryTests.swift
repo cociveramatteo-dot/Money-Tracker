@@ -83,6 +83,13 @@ struct WalletOnlyModeAndMemoryTests {
         #expect(draft.cleanedMerchant?.localizedCaseInsensitiveContains("McDonald") == true)
         #expect(draft.cleanedMerchant?.localizedCaseInsensitiveContains("Fidenza") == false)
 
+        // iOS separa importo e simbolo con spazi non separabili.
+        for space in ["\u{00A0}", "\u{202F}"] {
+            let spaced = try #require(await RegisterFromNotificationIntent.saveWalletNotification(
+                title: "buddy", body: "Terminus Food\n3,50\(space)€", appName: "Wallet", store: store))
+            #expect(spaced.amountCents == 350)
+        }
+
         // Alla conferma il nome della carta resta legato al conto, anche con la modalità a 4 cifre attiva.
         let buddy = Account(name: "Conto buddy", type: .carta)
         let other = Account(name: "Altra carta", type: .carta)

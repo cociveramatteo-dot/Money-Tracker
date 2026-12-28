@@ -5,6 +5,7 @@ Lo scrive l'architetto o il capocantiere. Ogni task è AUTOSUFFICIENTE: chi lo e
 il task e i file indicati.
 
 ## In corso / prossimi
+- [~] T-WALLET-SPAZIO · pagamento Wallet che non diventa bozza (importo con spazio non separabile) — corretto su iOS e testato; installare e provare (Matteo). Poi: controllare Android; lasciare traccia visibile quando una notifica viene scartata.
 - [~] **T-RIFINITURA · Rifinitura di tutta l'app iOS e sito sulla 2.0 COCI** (15/12) — fatto e testato; installare, provare, caricare il sito (Matteo, `PER-MATTEO.md`).
 - [~] T-SENTIERO3 · tocco su grafico e sentiero, importi che girano, giro aggiornato — fatto il 2026-12-14, installata; da provare sull'iPhone (Matteo)
 - [?] T-SITO4 · sito con schermate e novità — da guardare e caricare su Cloudflare (Matteo)

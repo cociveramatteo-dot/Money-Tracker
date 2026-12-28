@@ -61,6 +61,8 @@ struct RegisterFromNotificationIntent: AppIntent {
     static func saveWalletNotification(title: String, body: String, appName: String?,
                                        store: BankInboxStore) async -> BankDraftItem? {
         guard isWalletApp(appName) else { return nil }
+        // iOS scrive gli importi con spazi non separabili («3,50\u{00A0}€») che il lettore non riconosce.
+        let body = body.replacingOccurrences(of: #"[\u00A0\u202F\u2009]"#, with: " ", options: .regularExpression)
         let text = [title, body].joined(separator: "\n")
         guard case .found(let amount) = BankAmountParser.extract(normalizedText: body) else { return nil }
         let amountText = String(format: "%d.%02d %@", Int(amount.cents / 100), Int(amount.cents % 100), amount.currency)
