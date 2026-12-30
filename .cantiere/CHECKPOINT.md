@@ -2,11 +2,10 @@
 **Data:** 2026-12-15 18:29 · **Tag:** checkpoint-2026-12-15-1829 · **Fatto da:** capocantiere (Claude Code · Sonnet)
 
 ## Siamo qui
-- **Accesso Apple e Google acceso** su iPhone e Android (2.0 COCI) e nel sito; non funzionano finché Matteo non configura Google (ID client, S-89q) e Apple (account a pagamento + Supabase, S-89r). Nessun identificativo inventato.
-- **Android**: pulsante «Continua con Apple» (browser → `bucktrail://auth-callback`), avvisi rossi del sentiero in Home (TrailRisk, 5 test). **Non ancora portate**: nuvolette del sentiero, tocco sulle barre delle statistiche, importi che girano, tour; nessun Android collegato per provarla.
-- **Archivio «screen app 100%»** in `SOCIAL/screen-app-100/` (IT chiaro, IT scuro, EN chiaro, ~110 schermate), rifacibile con `.cantiere/strumenti/screen-app-100.sh`.
-- Giudice sito: grafica 84, uso 85, testi 88 (testi corretti dopo: description e Wallet in privacy); non 10/10, nessun secondo giudice. Resta aperto.
-- Merge su `main` non fatto.
+- **2026-12-30 10:56 · Social: reel di Tino «Il 20 del mese»** (mascotte disegnata con Gemini, animata da codice, voce di Google AI Studio). Video: `SOCIAL/clip-social/tino/tino-reel.mp4` (37,5 s), visuale in prima persona con l'app vera nel telefono. Ultima correzione (app non più tagliata) consegnata a Matteo, giudizio finale da avere.
+- Si rifà con `python3 SOCIAL/video/tino_video.py`; app registrata con `python3 SOCIAL/video/registra-app.py` (poi ricontrollare i tagli `SCREENS`). Media fuori da git, copia in `02_RISORSE/lavorate/social-tino/`.
+- **App:** 2.0 COCI reinstallata sull'iPhone il 29/12 (firma da rinnovare entro il 05/01). Include la correzione Wallet del 28/12.
+- Merge su `main` non fatto. Voci tecniche precedenti (accesso Apple/Google, Android): vedi checkpoint in `archivio/checkpoint/`.
 
 ## Fatto dall'ultimo checkpoint (11/12 22:11)
 | Quando | Chi | Cosa |
@@ -20,14 +19,11 @@
 ## Stato di salute
 | Controllo | Esito | Note |
 |---|---|---|
-| Build / test | 🟡 | 15/12 pomeriggio: unit 774 verdi, 1 instabile (`E2EDeadVaultCleanupRetryTests`, attesa di stato sync, zona non toccata; StoreKit passato al secondo giro); Android: test+lint verdi; UI Auth verdi. 760 unit verdi; UI 192 (5 saltati): 1 fallito per un tocco a vuoto su Wallet, poi verde; movimenti, trasferimenti, conti e Wallet ripetuti sul codice finale |
-| Stress test | 🟢 | tabella sotto |
-| Commissione Suprema | 🟢 | 6 giudici 10/10 (prima dell'annullamento su salvataggio fallito, poi coperto dai test ripetuti) |
-| Giudice sito | 🟡 | grafica 84, uso 80, testi 76 **prima** delle correzioni; difetti sui testi corretti, voto non ripetuto; nessun secondo giudice |
-| Pagella (misurata) | 🟢 | 100/100 |
-| Guardiano | 🟢 | 14/12 16:45, 0 problemi (precedente al sito di stanotte) |
-| Lingue allineate | 🟢 | app 7 lingue, sito IT/EN |
-| Sicurezza | 🟢 | vedi Rischi |
+| Build / test | 🟢 | build COCI installata il 29/12; suite completa non rieseguita (checkpoint veloce) |
+| Pagella (misurata) | 🟢 | 100/100, senza i voti dei giudici |
+| Spazio / magazzino | 🟡 | file grandi in `QA/log/*.xcresult`: proposta di spostarli, non toccati |
+| Guardiano | ⚪ | rapporto vecchio di 15 giorni |
+| Commissione Suprema · `docs/MoneyTracker.md` | ⚪ | non eseguiti (checkpoint veloce); **il prossimo checkpoint deve essere completo** |
 | Grafo | 🟢 | aggiornato |
 
 ## Stress test (iOS, simulatore)
@@ -49,9 +45,9 @@
 17.344 nodi. `TrailView` è ora divisa in `TrailStop`, `TrailBubble`, `TrailCanvas`; `SentieroShapes` in `GoalPath`, `WhatIfTrail`, `TrailRefresh`; nuovi `OutsideTap` e `PrivacyCover`.
 
 ## Domani si riparte così
-1. Matteo installa e prova (`PER-MATTEO.md`, voci 1–2) e carica il sito (voce 3).
-2. Correggere quello che trova.
-3. Poi: nome del comando Siri, accesso Apple/Google, Android.
+1. Matteo guarda `tino-reel.mp4` e dice se va bene o cosa cambiare (durata 37,5 s: si può scendere a circa 32 accorciando il ballo e togliendo le categorie).
+2. Preparare titolo (max 90 caratteri), didascalia e 5 hashtag del reel, secondo `SOCIAL/direttive-social.md`.
+3. Poi il prossimo episodio di Tino (nel finale: A abbonamenti, B soldi prestati).
 
 ## Cose che deve fare Matteo
 - [ ] Installare la 2.0 COCI (telefono scollegato stanotte) e provarla.
